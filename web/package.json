@@ -13,6 +13,7 @@
     "typecheck": "tsc --runExternalCode --noEmit",
     "check:canary": "node scripts/check-canary.mjs",
     "check:locales": "node scripts/check-locales.mjs",
+    "check:ui": "node scripts/check-ui.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
     "test": "vitest run && node --test scripts/*.test.mjs",
     "test:e2e": "playwright test"
@@ -21,7 +22,8 @@
     "openapi-fetch": "0.17.0",
     "pinia": "4.1.1",
     "vue": "3.5.48",
-    "vue-i18n": "11.6.0"
+    "vue-i18n": "11.6.0",
+    "vue-router": "5.7.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

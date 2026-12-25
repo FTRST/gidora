@@ -51,3 +51,22 @@ for (const [name, entry, status] of [
     assert.equal(run('check-licenses.mjs', file).status, status)
   })
 }
+
+for (const [name, file, line, status] of [
+  ['a hand-aligned row fails', 'pages/A.vue', '<div class="flex items-end gap-2">', 1],
+  ['hand-aligned CSS fails', 'pages/A.vue', '.row { align-items: flex-end; }', 1],
+  ['a raw input fails', 'pages/A.vue', '<input v-model="x" />', 1],
+  ['a raw button fails', 'pages/A.vue', '<button', 1],
+  ['a browser dialog fails', 'pages/A.vue', "if (confirm('Sure?')) go()", 1],
+  ['a left margin fails, also in src/ui', 'ui/A.vue', '<p class="ml-2">', 1],
+  ['shared components may hold raw controls', 'ui/A.vue', '<input class="items-end" />', 0],
+  ['shared components pass in pages', 'pages/A.vue', '<FormRow><AppButton class="ms-2 justify-end" /></FormRow>', 0],
+]) {
+  test(`interface check: ${name}`, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gidora-'))
+    mkdirSync(join(dir, file.split('/')[0]))
+    writeFileSync(join(dir, file), line)
+    const r = run('check-ui.mjs', dir)
+    assert.equal(r.status, status, r.stderr)
+  })
+}

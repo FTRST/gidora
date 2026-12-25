@@ -29,5 +29,5 @@ looks at it. A few licences are accepted for build and test tools only.
 
 ## Left for later
 
-- ESLint: C5 adds it with the form-row rule.
+- ESLint: see [C5](c5-app-shell.md), which uses a smaller check for now.
 - Page routing: C5.

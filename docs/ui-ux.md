@@ -1,0 +1,68 @@
+# Interface guide
+
+These rules apply to everything in `web/src`. They start from the guide of the
+sibling project salescompel. See every shared component at `/components` in the
+running app. `npm run check:ui` enforces the rules marked **(checked)**.
+
+## Look
+
+- The font is Glacial Indifference. It has no Hebrew, so Hebrew uses the
+  system's font.
+- Black, white and thick rules carry the layout. **Red** is for links, actions
+  and errors. **Green** is for where you are and for what is done. Never rely on
+  color alone.
+- Use the colors named in `web/src/style.css`, such as `text-muted`. Each has a
+  light and a dark value. Don't use Tailwind's `dark:` classes: they follow the
+  system, not the theme the person chose.
+- The design is our own. Don't imitate Jira's.
+
+## Forms
+
+- Put inputs and buttons that belong on one line in a `FormRow`, with
+  `FormField` around each input and `FormActions` around the buttons. They share
+  lines for labels, controls and messages, so a button stays level with its
+  input whatever the labels, hints and errors do. Never align a row by hand
+  **(checked)**.
+- Use `TextInput` and `SelectInput`, not raw elements **(checked)**. If you need
+  another control, add it to `web/src/ui/` with `controlClass` from `field.ts`,
+  so it has the same height.
+- Every control has a visible label. Hints and errors go through `FormField`,
+  which connects them for screen readers. An error says how to fix the problem.
+- A form in a page or dialog has one primary button. It comes last in a dialog's
+  footer, after Cancel.
+
+## Dialogs
+
+- Use `AppDialog` for creating, editing and confirming. Never use the browser's
+  `alert`, `confirm` or `prompt` **(checked)**.
+- Only the X, Escape and the dialog's own buttons close it. Clicking outside
+  does nothing.
+- Set `dirty` while there are unsaved changes, so the X and Escape ask first.
+- Focus starts at the first field and goes back to what opened the dialog.
+
+## Pages
+
+- Start each page with `PageHeader`. Its slot holds the page's actions.
+- Each area replaces its `PlannedPage` in `web/src/router.ts`.
+- Keep what the person is looking at in the address, so links and reloads work.
+
+## Loading, empty and failed
+
+- Show `LoadingSpinner` where the content will appear, not over the whole page.
+- An empty list says why with `EmptyState`, and offers the next step.
+- A failure says what went wrong and offers to try again. Never show old data
+  beside an error, or an error as if it were an empty list.
+
+## Languages and small screens
+
+- All text comes from `web/src/locales/`, in every language.
+- Use start and end, not left and right: `ms-2`, not `ml-2` **(checked)**.
+- Look at new pages in German, for length, in Hebrew, for direction, and at
+  phone width. Nothing may scroll sideways except a board.
+- Buttons and links people tap are at least 44 pixels high.
+
+## Tests
+
+Browser tests find things by role and name, and wait for something to appear
+rather than for a time. New pages get the same width and accessibility checks as
+`web/e2e/shell.spec.ts`.

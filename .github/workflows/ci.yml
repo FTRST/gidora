@@ -94,6 +94,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:canary
       - run: npm run check:locales
+      - run: npm run check:ui
       - run: npm run check:licenses
       - run: npm run check:licenses -- ../api/package-lock.json
       - run: npm test
