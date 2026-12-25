@@ -8,7 +8,7 @@ Gidora is not affiliated with, endorsed by, or derived from Atlassian.
 
 ## Status
 
-Nothing runs yet. The first goal is 0.1.0, an early preview made for feedback
+Only an empty shell runs so far. The first goal is 0.1.0, an early preview made for feedback
 on the user interface. The [roadmap](docs/paths/README.md) lists the work and
 who can take it.
 
@@ -17,6 +17,18 @@ who can take it.
 Go and PostgreSQL on the server; Vue, TypeScript, Pinia and Tailwind in the
 browser. The interface starts in English, German, French, Brazilian Portuguese
 and Hebrew.
+
+## Run it from source
+
+You need Go 1.27 and Node 22.12 or later.
+
+```bash
+(cd web && npm ci && npm run build)
+go run ./cmd/gidora
+```
+
+Then open <http://127.0.0.1:8080>. Set `GIDORA_ADDR` to use another address.
+For live reload, also run `npm run dev` in `web/`.
 
 ## Taking part
 

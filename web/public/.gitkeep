@@ -1,0 +1,2 @@
+Copied to dist/ by each build. The copy in dist/ is committed so that the Go
+server compiles before the web app has been built.

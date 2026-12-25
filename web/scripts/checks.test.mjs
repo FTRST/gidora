@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const run = (script, arg) =>
+  spawnSync(process.execPath, [fileURLToPath(new URL(script, import.meta.url)), arg], { encoding: 'utf8' })
+
+function locales(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'gidora-'))
+  mkdirSync(join(dir, 'locales'))
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content)
+  return run('check-locales.mjs', dir)
+}
+
+const en = '{"a": "Hi {name}"}'
+test('complete languages pass', () => {
+  const r = locales({ 'locales/en.json': en, 'locales/de.json': '{"a": "Hallo {name}"}', 'x.ts': "t('a')" })
+  assert.equal(r.status, 0, r.stderr)
+})
+for (const [name, de, code, message] of [
+  ['a missing message', '{}', '', /"a" is missing/],
+  ['an empty message', '{"a": " "}', '', /empty/],
+  ['a lost placeholder', '{"a": "Hallo"}', '', /placeholders/],
+  ['an unknown message', '{"a": "{name}", "b": "x"}', '', /"b" is not in en/],
+  ['an unknown key in code', '{"a": "{name}"}', "t('gone')", /"gone" is not in en/],
+]) {
+  test(`${name} fails`, () => {
+    const r = locales({ 'locales/en.json': en, 'locales/de.json': de, 'x.ts': code })
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, message)
+  })
+}
+
+for (const [name, entry, status] of [
+  ['MIT', { license: 'MIT' }, 0],
+  ['MPL in a tool', { license: 'MPL-2.0', dev: true }, 0],
+  ['MPL in what we ship', { license: 'MPL-2.0' }, 1],
+  ['AGPL in a tool', { license: 'AGPL-3.0-only', dev: true }, 1],
+  ['a commercial licence', { license: 'SEE LICENSE IN LICENSE.md' }, 1],
+  ['no licence', {}, 1],
+]) {
+  test(`licence check: ${name} ${status ? 'fails' : 'passes'}`, () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'gidora-')), 'package-lock.json')
+    writeFileSync(file, JSON.stringify({ packages: { '': {}, 'node_modules/x': entry } }))
+    assert.equal(run('check-licenses.mjs', file).status, status)
+  })
+}
