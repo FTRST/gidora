@@ -65,6 +65,24 @@ can be claimed whenever the items they need have merged.
 The live status is always the issue list:
 `gh issue list -R occupysaas/gidora --label path --limit 100`.
 
+## After 0.1.0
+
+These areas have no briefs yet and can't be claimed. Add a 👍 to an issue to vote
+for it. Votes and 0.1.0 feedback help set the order. The security review is
+needed for 1.0.0 whatever the votes say.
+
+- [Workflow editor](https://github.com/occupysaas/gidora/issues/33)
+- [Detailed permissions](https://github.com/occupysaas/gidora/issues/34)
+- [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35)
+- [Notifications](https://github.com/occupysaas/gidora/issues/36)
+- [Reports and dashboards](https://github.com/occupysaas/gidora/issues/37)
+- [Automation](https://github.com/occupysaas/gidora/issues/38)
+- [Jira import](https://github.com/occupysaas/gidora/issues/39)
+- [Webhooks and app support](https://github.com/occupysaas/gidora/issues/40)
+- [Remaining REST API operations](https://github.com/occupysaas/gidora/issues/41)
+- [Single sign-on](https://github.com/occupysaas/gidora/issues/42)
+- [Security review for 1.0.0](https://github.com/occupysaas/gidora/issues/43)
+
 ## Claiming
 
 - **Claim:** comment `claiming` on the issue. The maintainer confirms by adding

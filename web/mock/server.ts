@@ -1,0 +1,43 @@
+import { operationList, type OperationId } from './contract.ts'
+import { seed } from './data.ts'
+import { ApiError } from './errors.ts'
+import { handlers, type Context } from './handlers.ts'
+import { views } from './views.ts'
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+const failure = (status: number, message: string, errors: Record<string, string> = {}) => json(status, { errorMessages: message ? [message] : [], errors })
+
+/** A mock of the whole API contract, with its own copy of the made-up data. */
+export function createMockServer() {
+  const state = seed()
+  return async function handle(request: Request): Promise<Response> {
+    const url = new URL(request.url)
+    const matching = operationList.filter((o) => o.pattern.test(url.pathname))
+    const operation = matching.find((o) => o.method === request.method)
+    if (!operation) return matching.length > 0 ? failure(405, 'This method is not allowed here.') : failure(404, 'There is nothing at this address.')
+
+    const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)
+    const text = await request.text()
+    let body: unknown
+    try {
+      body = text ? JSON.parse(text) : {}
+    } catch {
+      return failure(400, 'The request body is not valid JSON.')
+    }
+    const context = {
+      state,
+      view: views(state, url.origin),
+      params: Object.fromEntries(operation.names.map((name, i) => [name, values[i]!])),
+      query: url.searchParams,
+      body,
+    }
+    try {
+      const handler = handlers[operation.id] as (c: Context<OperationId>) => unknown
+      const reply = handler(context as Context<OperationId>)
+      return operation.status === 204 ? new Response(null, { status: 204 }) : json(operation.status, reply)
+    } catch (error) {
+      if (error instanceof ApiError) return failure(error.status, error.message, error.fields)
+      throw error
+    }
+  }
+}

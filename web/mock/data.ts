@@ -1,0 +1,184 @@
+// Made-up data for the mock server. Everyone and everything here is invented.
+
+export interface MockUser {
+  accountId: string
+  displayName: string
+  emailAddress: string
+  active: boolean
+}
+export interface MockProject {
+  id: string
+  key: string
+  name: string
+  description: string
+  leadAccountId: string
+}
+export interface MockComment {
+  id: string
+  author: string
+  body: Doc
+  created: string
+  updated: string
+}
+export interface MockChange {
+  id: string
+  author: string
+  created: string
+  field: string
+  from: string
+  to: string
+}
+export interface MockIssue {
+  id: string
+  key: string
+  projectId: string
+  typeId: string
+  statusId: string
+  priorityId: string
+  summary: string
+  description: Doc | null
+  assignee: string | null
+  reporter: string
+  labels: string[]
+  created: string
+  updated: string
+  duedate: string | null
+  inBacklog: boolean
+  comments: MockComment[]
+  changes: MockChange[]
+}
+export interface MockFilter {
+  id: string
+  name: string
+  description: string
+  jql: string
+  owner: string
+  favourite: boolean
+}
+export interface MockBoard {
+  id: number
+  name: string
+  type: string
+  projectId: string
+}
+// A type rather than an interface, so that it fits the contract's open object.
+export type Doc = {
+  type: 'doc'
+  version: number
+  content: { [key: string]: unknown }[]
+}
+
+export const doc = (...paragraphs: string[]): Doc => ({
+  type: 'doc',
+  version: 1,
+  content: paragraphs.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+})
+
+export const statusCategories = [
+  { id: 2, key: 'new', colorName: 'blue-gray', name: 'To Do' },
+  { id: 4, key: 'indeterminate', colorName: 'yellow', name: 'In Progress' },
+  { id: 3, key: 'done', colorName: 'green', name: 'Done' },
+]
+export const statuses = [
+  { id: '1', name: 'To Do', category: 2 },
+  { id: '2', name: 'In Progress', category: 4 },
+  { id: '3', name: 'Done', category: 3 },
+]
+export const issueTypes = [
+  { id: '1', name: 'Task', description: 'A piece of work.', subtask: false },
+  { id: '2', name: 'Bug', description: 'Something that is broken.', subtask: false },
+  { id: '3', name: 'Story', description: 'Something a user wants to do.', subtask: false },
+]
+export const priorities = [
+  { id: '1', name: 'Highest', statusColor: '#b42318' },
+  { id: '2', name: 'High', statusColor: '#c4320a' },
+  { id: '3', name: 'Medium', statusColor: '#b54708' },
+  { id: '4', name: 'Low', statusColor: '#175cd3' },
+  { id: '5', name: 'Lowest', statusColor: '#475467' },
+]
+export const resolutions = [
+  { id: '1', name: 'Done', description: 'The work is finished.' },
+  { id: '2', name: 'Won’t do', description: 'The work will not happen.' },
+]
+export const roles = [
+  { id: 1, name: 'Administrators', description: 'Can change the project.' },
+  { id: 2, name: 'Members', description: 'Can create and edit issues.' },
+  { id: 3, name: 'Viewers', description: 'Can read issues.' },
+]
+export const groups = [
+  { groupId: 'group-everyone', name: 'everyone' },
+  { groupId: 'group-admins', name: 'administrators' },
+]
+
+// Project, type, status, priority, person, backlog, labels, summary. The list
+// has long, right-to-left and accented text on purpose, to try out layouts.
+type Row = [string, string, string, string, string | null, boolean, string[], string]
+const rows: Row[] = [
+  ['DEMO', '3', '2', '2', 'user-ada', false, ['checkout'], 'Let shoppers save a basket for later'],
+  ['DEMO', '2', '1', '1', 'user-noam', false, ['checkout', 'urgent'], 'Paying twice when the page is slow'],
+  ['DEMO', '1', '1', '3', null, false, [], 'Write the returns page'],
+  ['DEMO', '1', '3', '4', 'user-mei', false, ['docs'], 'List the delivery countries'],
+  ['DEMO', '2', '2', '3', 'user-lucia', false, ['mobile'], 'The menu covers the search box on small phones when the keyboard is open and the person has made the text larger'],
+  ['DEMO', '3', '1', '3', 'user-jonas', true, ['search'], 'Search by colour and size'],
+  ['DEMO', '1', '1', '5', null, true, [], 'Replace the old favicon'],
+  ['DEMO', '2', '1', '2', 'user-ada', true, ['email'], 'Receipts arrive without a subject'],
+  ['DEMO', '3', '1', '4', null, true, ['search', 'mobile'], 'Remember recent searches'],
+  ['DEMO', '1', '3', '3', 'user-noam', false, [], 'Renew the shop’s certificate'],
+  ['LANG', '1', '1', '3', 'user-jonas', false, ['de'], 'Datenschutzgrundverordnungskonforme Einwilligungsverwaltung für Rechnungsempfängerinnen und Rechnungsempfänger einführen'],
+  ['LANG', '2', '2', '2', 'user-noam', false, ['he'], 'התפריט נפתח בצד הלא נכון בגרסה 2.0'],
+  ['LANG', '1', '3', '4', 'user-lucia', false, ['fr'], 'Vérifier l’affichage des accents : É, È, Ç et Œ'],
+  ['LANG', '3', '1', '3', 'user-mei', true, ['pt-BR'], 'Permitir que a pessoa escolha o idioma antes de entrar'],
+]
+
+/** A fresh copy of all the data, so that a restart or a test starts clean. */
+export function seed() {
+  const users: MockUser[] = [
+    { accountId: 'user-ada', displayName: 'Ada Bello', emailAddress: 'ada@example.com', active: true },
+    { accountId: 'user-noam', displayName: 'נועם לוי', emailAddress: 'noam@example.com', active: true },
+    { accountId: 'user-mei', displayName: 'Mei Tanaka', emailAddress: 'mei@example.com', active: true },
+    { accountId: 'user-lucia', displayName: 'Lúcia Araújo', emailAddress: 'lucia@example.com', active: true },
+    { accountId: 'user-jonas', displayName: 'Jonas Freiherr von Wolkenstein-Trostburg', emailAddress: 'jonas@example.com', active: true },
+    { accountId: 'user-former', displayName: 'Sam Former', emailAddress: 'sam@example.com', active: false },
+  ]
+  const projects: MockProject[] = [
+    { id: '10000', key: 'DEMO', name: 'Demo shop', description: 'A made-up online shop.', leadAccountId: 'user-ada' },
+    { id: '10001', key: 'LANG', name: 'Languages', description: 'Issues in several languages.', leadAccountId: 'user-jonas' },
+  ]
+  const counters = new Map<string, number>()
+  const issues: MockIssue[] = rows.map(([projectKey, typeId, statusId, priorityId, assignee, inBacklog, labels, summary], i) => {
+    const number = (counters.get(projectKey) ?? 0) + 1
+    counters.set(projectKey, number)
+    const created = new Date(Date.UTC(2026, 10, 2 + i, 9, 30)).toISOString()
+    return {
+      id: String(20000 + i),
+      key: `${projectKey}-${number}`,
+      projectId: projects.find((p) => p.key === projectKey)!.id,
+      typeId,
+      statusId,
+      priorityId,
+      summary,
+      description: i % 3 === 2 ? null : doc('What happens now, and what should happen instead.', 'Made-up details for the demo.'),
+      assignee,
+      reporter: 'user-ada',
+      labels: [...labels],
+      created,
+      updated: created,
+      duedate: i % 4 === 0 ? '2027-01-15' : null,
+      inBacklog,
+      comments:
+        i % 2 === 0
+          ? [{ id: String(30000 + i), author: 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
+          : [],
+      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }],
+    }
+  })
+  const filters: MockFilter[] = [
+    { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
+    { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false },
+  ]
+  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: `${p.name} board`, type: 'kanban', projectId: p.id }))
+  /** Project ID, role ID and account ID, joined with a slash. */
+  const roleMembers = new Set(projects.flatMap((p) => [`${p.id}/1/${p.leadAccountId}`, ...users.filter((u) => u.active).map((u) => `${p.id}/2/${u.accountId}`)]))
+  return { me: 'user-ada', nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+}
+export type State = ReturnType<typeof seed>

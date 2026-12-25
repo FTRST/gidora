@@ -1,0 +1,19 @@
+{
+  "platform": {
+    "C3": ["getServerInfo", "getCurrentUser", "searchProjects", "createProject", "getProject", "updateProject", "deleteProject"],
+    "C4": ["createIssue", "getIssue", "editIssue", "deleteIssue", "assignIssue", "getEditIssueMeta", "getCreateIssueMetaIssueTypes", "getCreateIssueMetaIssueTypeId"],
+    "W3": ["getComments", "addComment", "getComment", "updateComment", "deleteComment", "getChangeLogs"],
+    "B2": ["getTransitions", "doTransition"],
+    "Q1": ["parseJqlQueries"],
+    "Q2": ["searchAndReconsileIssuesUsingJql", "searchAndReconsileIssuesUsingJqlPost", "countIssues"],
+    "Q4": ["createFilter", "getFilter", "updateFilter", "deleteFilter", "getMyFilters", "getFavouriteFilters", "getFiltersPaginated", "setFavouriteForFilter", "deleteFavouriteForFilter"],
+    "A1": ["getFields", "getIssueAllTypes", "searchPriorities", "searchResolutions", "getStatuses", "getStatusCategories", "getAllStatuses", "getAllLabels"],
+    "A2": ["getUser", "findUsers", "findAssignableUsers", "getAllUsers", "findGroups", "bulkGetGroups", "getUsersFromGroup", "getMyPermissions"],
+    "P2": ["createUser", "getAllProjectRoles", "getProjectRoles", "getProjectRole", "addActorUsers", "deleteActor"]
+  },
+  "software": {
+    "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
+    "B2": ["rankIssues"],
+    "B3": ["getIssuesForBacklogJSIS", "moveIssuesToBacklogForBoard", "moveIssuesToBoard"]
+  }
+}

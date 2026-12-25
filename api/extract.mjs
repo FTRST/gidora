@@ -1,0 +1,127 @@
+// Writes openapi.json: the operations listed in operations.json, taken from
+// Atlassian's two public, Apache-2.0 API descriptions. Descriptions, summaries
+// and examples are left out, so none of Atlassian's text ends up in Gidora.
+// Usage: node extract.mjs <platform.json> <software.json>
+// CONTRIBUTING.md, "Changing the API contract", says where to get them.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { STATUS_CODES } from 'node:http'
+
+const here = (name) => new URL(name, import.meta.url)
+const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
+const [platformFile, softwareFile] = process.argv.slice(2)
+if (!softwareFile) throw new Error('usage: node extract.mjs <platform.json> <software.json>')
+
+const wanted = read(here('operations.json'))
+const overlay = read(here('overlay.json'))
+const sources = {
+  platform: { doc: read(platformFile), url: 'https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json' },
+  software: { doc: read(softwareFile), url: 'https://developer.atlassian.com/cloud/jira/software/swagger.v3.json' },
+}
+for (const [name, { doc }] of Object.entries(sources)) {
+  if (doc.info.license?.name !== 'Apache 2.0') throw new Error(`${name}: the licence is no longer Apache 2.0. Ask the maintainer.`)
+}
+
+// Objects whose keys are names chosen by the API. Their keys are never
+// keywords, so a property called "description" stays.
+const nameMaps = new Set(['properties', 'schemas', 'responses', 'content', 'headers', 'patternProperties'])
+const prose = new Set(['description', 'summary', 'example', 'examples', 'title', 'externalDocs', 'xml', 'tags', 'security', 'deprecated'])
+
+function strip(node, isNameMap = false) {
+  if (Array.isArray(node)) return node.map((n) => strip(n))
+  if (node === null || typeof node !== 'object') return node
+  const out = {}
+  for (const [key, value] of Object.entries(node)) {
+    if (!isNameMap && (prose.has(key) || key.startsWith('x-'))) continue
+    out[key] = strip(value, !isNameMap && nameMaps.has(key))
+  }
+  return out
+}
+
+const same = (a, b) => JSON.stringify(strip(a)) === JSON.stringify(strip(b))
+const platformSchemas = sources.platform.doc.components.schemas
+const softwareSchemas = sources.software.doc.components.schemas
+// Both descriptions use some names for different things.
+const rename = new Map(
+  Object.keys(softwareSchemas)
+    .filter((n) => platformSchemas[n] && !same(platformSchemas[n], softwareSchemas[n]))
+    .map((n) => [n, `Software${n}`]),
+)
+const refPrefix = '#/components/schemas/'
+function renameRefs(node) {
+  if (Array.isArray(node)) return node.map(renameRefs)
+  if (node === null || typeof node !== 'object') return node
+  return Object.fromEntries(
+    Object.entries(node).map(([k, v]) => {
+      if (k !== '$ref' || typeof v !== 'string') return [k, renameRefs(v)]
+      const name = v.slice(refPrefix.length)
+      return [k, refPrefix + (rename.get(name) ?? name)]
+    }),
+  )
+}
+
+const schemas = { ...strip(platformSchemas, true) }
+for (const [name, schema] of Object.entries(softwareSchemas)) schemas[rename.get(name) ?? name] = renameRefs(strip(schema))
+for (const [name, schema] of Object.entries(overlay.schemas)) {
+  if (schemas[name]) throw new Error(`overlay schema ${name} already exists upstream`)
+  schemas[name] = schema
+}
+for (const name of overlay.issueFieldsIn) schemas[name].properties.fields = { $ref: `${refPrefix}IssueFields` }
+
+const paths = {}
+const ids = new Set()
+for (const [source, items] of Object.entries(wanted)) {
+  const { doc, url } = sources[source]
+  const byId = new Map()
+  for (const [path, methods] of Object.entries(doc.paths)) {
+    for (const [method, op] of Object.entries(methods)) if (op.operationId) byId.set(op.operationId, { path, method, op, shared: methods.parameters })
+  }
+  for (const [item, operationIds] of Object.entries(items)) {
+    for (const id of operationIds) {
+      const found = byId.get(id)
+      if (!found) throw new Error(`${source}: no operation ${id}`)
+      if (found.op.deprecated) throw new Error(`${source}: ${id} is deprecated`)
+      if (ids.has(id)) throw new Error(`${id} is listed twice`)
+      ids.add(id)
+      const op = renameRefsIf(source, strip(found.op))
+      if (found.shared) op.parameters = [...strip(found.shared), ...(op.parameters ?? [])]
+      for (const [status, response] of Object.entries(op.responses)) response.description = STATUS_CODES[status] ?? 'Any other status'
+      ;(paths[found.path] ??= {})[found.method] = { ...op, 'x-source': `${url} (${id})`, 'x-gidora-item': item }
+    }
+  }
+}
+function renameRefsIf(source, op) {
+  return source === 'software' ? renameRefs(op) : op
+}
+
+// Keep only the schemas that the chosen operations reach.
+const kept = {}
+function keep(node) {
+  if (Array.isArray(node)) node.forEach(keep)
+  else if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) {
+      if (k === '$ref' && typeof v === 'string') {
+        const name = v.slice(refPrefix.length)
+        if (!schemas[name]) throw new Error(`unknown schema ${v}`)
+        if (!kept[name]) keep((kept[name] = schemas[name]))
+      } else keep(v)
+    }
+  }
+}
+keep(paths)
+
+const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)))
+const contract = {
+  openapi: '3.0.3',
+  info: {
+    title: 'Gidora API contract',
+    version: '0.1.0',
+    description: 'The operations Gidora plans for 0.1.0. Written by api/extract.mjs; do not edit. See NOTICE for its sources.',
+    license: { name: 'Apache 2.0', url: 'http://www.apache.org/licenses/LICENSE-2.0.html' },
+  },
+  servers: [{ url: '/' }],
+  security: [{ basicAuth: [] }],
+  paths: sorted(paths),
+  components: { securitySchemes: { basicAuth: { type: 'http', scheme: 'basic' } }, schemas: sorted(kept) },
+}
+writeFileSync(here('openapi.json'), JSON.stringify(contract, null, 2) + '\n')
+console.log(`${ids.size} operations, ${Object.keys(kept).length} schemas, ${[...rename.values()].filter((n) => kept[n]).length} renamed`)

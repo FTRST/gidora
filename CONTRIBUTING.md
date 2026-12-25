@@ -27,6 +27,26 @@
 - **No secrets or real data** in code, issues or logs. Write every ticket as if
   it were public.
 
+## Changing the API contract
+
+`api/openapi.json` lists every operation Gidora plans to support. It is
+generated, so don't edit it. To add an operation:
+
+1. Add its name to `api/operations.json`, under the roadmap item that needs it.
+   Deprecated operations are refused.
+2. Download the two descriptions named in [NOTICE](NOTICE), then run
+   `node api/extract.mjs <platform.json> <software.json>`. If that also changes
+   other operations, say so in the pull request.
+3. Run `cd api && npm ci && npm run generate` for the Go and TypeScript types.
+4. Add a handler in `web/mock/handlers.ts` and an example request in
+   `web/mock/server.test.ts`. Type checking fails until both exist.
+
+## Working on the interface without a server
+
+Run `npm run dev:mock` in `web/`. It serves the whole contract from made-up
+data in `web/mock/data.ts`, kept in memory until you restart it. Call it with
+the typed client in `web/src/api/client.ts`.
+
 ## Working on an item
 
 1. Read its brief in [docs/paths](docs/paths/README.md).
