@@ -1,0 +1,34 @@
+{
+  "schemas": {
+    "IssueFields": {
+      "type": "object",
+      "additionalProperties": {},
+      "properties": {
+        "summary": { "type": "string" },
+        "description": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/RichTextDocument" }] },
+        "project": { "$ref": "#/components/schemas/Project" },
+        "issuetype": { "$ref": "#/components/schemas/IssueTypeDetails" },
+        "status": { "$ref": "#/components/schemas/StatusDetails" },
+        "priority": { "$ref": "#/components/schemas/Priority" },
+        "resolution": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/Resolution" }] },
+        "assignee": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/User" }] },
+        "reporter": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/User" }] },
+        "labels": { "type": "array", "items": { "type": "string" } },
+        "created": { "type": "string" },
+        "updated": { "type": "string" },
+        "duedate": { "type": "string", "nullable": true }
+      }
+    },
+    "RichTextDocument": {
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["type", "version", "content"],
+      "properties": {
+        "type": { "type": "string", "enum": ["doc"] },
+        "version": { "type": "integer" },
+        "content": { "type": "array", "items": { "type": "object", "additionalProperties": {} } }
+      }
+    }
+  },
+  "issueFieldsIn": ["IssueBean", "SoftwareIssueBean"]
+}

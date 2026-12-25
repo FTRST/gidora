@@ -1,0 +1,146 @@
+// Turns the mock's plain records into the shapes the API contract describes.
+import type { components } from '../src/api/schema'
+import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
+import { groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
+import { notFound } from './errors.ts'
+
+type S = components['schemas']
+
+export function views(state: State, origin: string) {
+  const api = `${origin}/rest/api/3`
+  // Avatars use the web app's own files; there are none yet.
+  const avatarUrls = { '16x16': `${origin}/`, '24x24': `${origin}/`, '32x32': `${origin}/`, '48x48': `${origin}/` }
+
+  const user = (u: MockUser): S['User'] => ({
+    self: `${api}/user?accountId=${u.accountId}`,
+    accountId: u.accountId,
+    accountType: 'atlassian',
+    displayName: u.displayName,
+    emailAddress: u.emailAddress,
+    active: u.active,
+    timeZone: 'UTC',
+    avatarUrls,
+  })
+  const userDetails = (u: MockUser): S['UserDetails'] => ({
+    self: `${api}/user?accountId=${u.accountId}`,
+    accountId: u.accountId,
+    accountType: 'atlassian',
+    displayName: u.displayName,
+    emailAddress: u.emailAddress,
+    active: u.active,
+    timeZone: 'UTC',
+    avatarUrls,
+  })
+  const findUser = (id: string | null) => state.users.find((u) => u.accountId === id)
+  const person = (id: string | null) => {
+    const found = findUser(id)
+    return found ? user(found) : null
+  }
+  const author = (id: string) => userDetails(findUser(id)!)
+
+  const project = (p: MockProject): S['Project'] => ({
+    self: `${api}/project/${p.id}`,
+    id: p.id,
+    key: p.key,
+    name: p.name,
+    description: p.description,
+    lead: person(p.leadAccountId) ?? undefined,
+    projectTypeKey: 'software',
+    simplified: false,
+    style: 'classic',
+    isPrivate: false,
+    issueTypes: issueTypes.map((t) => issueType(t.id)),
+    avatarUrls,
+  })
+  const category = (id: number): S['StatusCategory'] => ({
+    self: `${api}/statuscategory/${id}`,
+    ...statusCategories.find((c) => c.id === id)!,
+  })
+  const status = (id: string): S['StatusDetails'] => {
+    const s = statuses.find((x) => x.id === id)!
+    return { self: `${api}/status/${id}`, id, name: s.name, description: '', iconUrl: `${origin}/`, statusCategory: category(s.category) }
+  }
+  const issueType = (id: string): S['IssueTypeDetails'] => {
+    const t = issueTypes.find((x) => x.id === id)!
+    return { self: `${api}/issuetype/${id}`, ...t, iconUrl: `${origin}/`, hierarchyLevel: 0 }
+  }
+  const priority = (id: string): S['Priority'] => {
+    const p = priorities.find((x) => x.id === id)!
+    return { self: `${api}/priority/${id}`, ...p, description: '', iconUrl: `${origin}/`, isDefault: id === '3' }
+  }
+  const fields = (i: MockIssue): S['IssueFields'] => ({
+    summary: i.summary,
+    description: i.description,
+    project: project(state.projects.find((p) => p.id === i.projectId)!),
+    issuetype: issueType(i.typeId),
+    status: status(i.statusId),
+    priority: priority(i.priorityId),
+    resolution: i.statusId === '3' ? { self: `${api}/resolution/1`, id: '1', name: 'Done', description: 'The work is finished.' } : null,
+    assignee: person(i.assignee),
+    reporter: person(i.reporter),
+    labels: i.labels,
+    created: i.created,
+    updated: i.updated,
+    duedate: i.duedate,
+  })
+  /** An issue with only the wanted fields. '*all' or nothing wanted gives every field. */
+  const issue = (i: MockIssue, wanted: string[] = []) => {
+    const all = fields(i)
+    const some = wanted.length === 0 || wanted.some((f) => f.startsWith('*')) ? all : Object.fromEntries(Object.entries(all).filter(([k]) => wanted.includes(k)))
+    return { id: i.id, key: i.key, self: `${api}/issue/${i.id}`, fields: some }
+  }
+  const comment = (i: MockIssue, c: MockComment): S['Comment'] => ({
+    self: `${api}/issue/${i.id}/comment/${c.id}`,
+    id: c.id,
+    author: author(c.author),
+    updateAuthor: author(c.author),
+    body: c.body,
+    created: c.created,
+    updated: c.updated,
+    jsdPublic: true,
+  })
+  const change = (c: MockChange): S['Changelog'] => ({
+    id: c.id,
+    author: author(c.author),
+    created: c.created,
+    items: [{ field: c.field, fieldId: c.field, fieldtype: 'jira', fromString: c.from, toString: c.to }],
+  })
+  const filter = (f: MockFilter): S['Filter'] => ({
+    self: `${api}/filter/${f.id}`,
+    id: f.id,
+    name: f.name,
+    description: f.description,
+    jql: f.jql,
+    owner: person(f.owner) ?? undefined,
+    favourite: f.favourite,
+    favouritedCount: f.favourite ? 1 : 0,
+    searchUrl: `${api}/search/jql?jql=${encodeURIComponent(f.jql)}`,
+    viewUrl: `${origin}/search?filter=${f.id}`,
+    sharePermissions: [],
+    editPermissions: [],
+  })
+  const board = (b: MockBoard) => {
+    const p = state.projects.find((x) => x.id === b.projectId)!
+    return {
+      id: b.id,
+      self: `${origin}/rest/agile/1.0/board/${b.id}`,
+      name: b.name,
+      type: b.type,
+      location: { projectId: Number(p.id), projectKey: p.key, projectName: p.name, displayName: `${p.name} (${p.key})`, name: p.name },
+    }
+  }
+  const role = (projectId: string, id: number): S['ProjectRole'] => {
+    const r = roles.find((x) => x.id === id)
+    if (!r) throw notFound('The role')
+    const members = state.users.filter((u) => state.roleMembers.has(`${projectId}/${id}/${u.accountId}`))
+    return {
+      self: `${api}/project/${projectId}/role/${id}`,
+      ...r,
+      actors: members.map((u, n) => ({ id: n + 1, displayName: u.displayName, type: 'atlassian-user-role-actor' as const, actorUser: { accountId: u.accountId } })),
+    }
+  }
+  const group = (g: (typeof groups)[number]) => ({ groupId: g.groupId, name: g.name })
+
+  return { api, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
+}
+export type Views = ReturnType<typeof views>

@@ -5,3 +5,14 @@ This product is an independent clean-room implementation. It is not
 affiliated with or endorsed by Atlassian. "Atlassian" and "Jira" are
 trademarks of Atlassian and are used here only nominatively to describe
 compatibility.
+
+The API description in api/openapi.json, and the code generated from it in
+internal/api/ and web/src/api/schema.d.ts, are derived from two descriptions
+published by Atlassian under the Apache License, Version 2.0:
+  - "The Jira Cloud platform REST API"
+    (https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json)
+  - "Jira Software Cloud API"
+    (https://developer.atlassian.com/cloud/jira/software/swagger.v3.json)
+Modified: only some operations are kept; descriptions, summaries and examples
+are removed; some schemas are renamed; and the schemas in api/overlay.json are
+added. Each operation's x-source names where it came from.

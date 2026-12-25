@@ -7,7 +7,11 @@ import { fileURLToPath } from 'node:url'
 
 const anywhere = new Set(['0BSD', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'MIT'])
 // Build and test tools only. These never become part of what Gidora ships.
-const toolsOnly = new Set(['BlueOak-1.0.0', 'MPL-2.0', 'PSF-2.0'])
+const toolsOnly = new Set(['BlueOak-1.0.0', 'MPL-2.0', 'PSF-2.0', 'Python-2.0'])
+
+// "(MIT OR CC0-1.0)" lets us pick, so one accepted choice is enough. Anything
+// more involved, such as AND, is left for a person.
+const choices = (license = '') => license.replace(/^\((.*)\)$/, '$1').split(' OR ')
 
 const lockfile = process.argv[2] ?? fileURLToPath(new URL('../package-lock.json', import.meta.url))
 const { packages } = JSON.parse(readFileSync(lockfile, 'utf8'))
@@ -17,8 +21,8 @@ let count = 0
 for (const [path, { license, dev, devOptional }] of Object.entries(packages)) {
   if (path === '') continue
   count++
-  if (anywhere.has(license)) continue
-  if (toolsOnly.has(license) && (dev || devOptional)) continue
+  if (choices(license).some((l) => anywhere.has(l))) continue
+  if ((dev || devOptional) && choices(license).some((l) => toolsOnly.has(l))) continue
   problems.push(`${path}: ${license ?? 'no licence'}`)
 }
 

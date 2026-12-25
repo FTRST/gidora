@@ -1,0 +1,178 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import Ajv from 'ajv'
+import addFormats from 'ajv-formats'
+import { beforeEach, describe, expect, it } from 'vitest'
+import contract from '../../api/openapi.json' with { type: 'json' }
+import { operationList, type OperationId } from './contract.ts'
+import { doc } from './data.ts'
+import { createMockServer } from './server.ts'
+
+let handle: ReturnType<typeof createMockServer>
+beforeEach(() => {
+  handle = createMockServer()
+})
+async function call(method: string, path: string, body?: unknown) {
+  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: JSON.stringify(body) }) }))
+  const text = await response.text()
+  return { status: response.status, body: text ? JSON.parse(text) : undefined }
+}
+
+// Turns OpenAPI's `nullable` into plain JSON Schema.
+function plain(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(plain)
+  if (typeof node !== 'object' || node === null) return node
+  const { nullable, ...rest } = node as Record<string, unknown>
+  const out = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, plain(v)]))
+  return nullable === true ? { anyOf: [out, { type: 'null' }] } : out
+}
+const ajv = new Ajv({ strict: false, allErrors: true })
+addFormats(ajv)
+ajv.addSchema(plain(contract) as object, 'contract')
+const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponent(p.replaceAll('~', '~0').replaceAll('/', '~1'))).join('')
+
+const issue = '/rest/api/3/issue/DEMO-1'
+const board = '/rest/agile/1.0/board/1'
+const boardIssues = '/rest/software/1.0/board/1'
+/** One working request for each operation. A new operation needs one here. */
+const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getServerInfo: ['/rest/api/3/serverInfo'],
+  getCurrentUser: ['/rest/api/3/myself'],
+  searchProjects: ['/rest/api/3/project/search?query=demo'],
+  createProject: ['/rest/api/3/project', { key: 'NEW', name: 'New project' }],
+  getProject: ['/rest/api/3/project/DEMO'],
+  updateProject: ['/rest/api/3/project/DEMO', { name: 'Renamed' }],
+  deleteProject: ['/rest/api/3/project/DEMO'],
+  createIssue: ['/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'New' } }],
+  getIssue: [issue],
+  editIssue: [issue, { fields: { summary: 'Changed' } }],
+  deleteIssue: [issue],
+  assignIssue: [`${issue}/assignee`, { accountId: 'user-mei' }],
+  getEditIssueMeta: [`${issue}/editmeta`],
+  getCreateIssueMetaIssueTypes: ['/rest/api/3/issue/createmeta/DEMO/issuetypes'],
+  getCreateIssueMetaIssueTypeId: ['/rest/api/3/issue/createmeta/DEMO/issuetypes/1'],
+  getComments: [`${issue}/comment`],
+  addComment: [`${issue}/comment`, { body: doc('Hello') }],
+  getComment: [`${issue}/comment/30000`],
+  updateComment: [`${issue}/comment/30000`, { body: doc('Edited') }],
+  deleteComment: [`${issue}/comment/30000`],
+  getChangeLogs: [`${issue}/changelog`],
+  getTransitions: [`${issue}/transitions`],
+  doTransition: [`${issue}/transitions`, { transition: { id: '3' } }],
+  parseJqlQueries: ['/rest/api/3/jql/parse?validation=strict', { queries: ['status = Done', '???'] }],
+  searchAndReconsileIssuesUsingJql: ['/rest/api/3/search/jql?jql=project%20%3D%20DEMO&maxResults=3'],
+  searchAndReconsileIssuesUsingJqlPost: ['/rest/api/3/search/jql', { jql: 'project = DEMO', fields: ['summary'] }],
+  countIssues: ['/rest/api/3/search/approximate-count', { jql: 'project = DEMO' }],
+  createFilter: ['/rest/api/3/filter', { name: 'New', jql: 'status = Done' }],
+  getFilter: ['/rest/api/3/filter/50000'],
+  updateFilter: ['/rest/api/3/filter/50000', { name: 'Renamed', jql: '' }],
+  deleteFilter: ['/rest/api/3/filter/50000'],
+  getMyFilters: ['/rest/api/3/filter/my'],
+  getFavouriteFilters: ['/rest/api/3/filter/favourite'],
+  getFiltersPaginated: ['/rest/api/3/filter/search'],
+  setFavouriteForFilter: ['/rest/api/3/filter/50001/favourite'],
+  deleteFavouriteForFilter: ['/rest/api/3/filter/50000/favourite'],
+  getFields: ['/rest/api/3/field'],
+  getIssueAllTypes: ['/rest/api/3/issuetype'],
+  searchPriorities: ['/rest/api/3/priority/search'],
+  searchResolutions: ['/rest/api/3/resolution/search'],
+  getStatuses: ['/rest/api/3/status'],
+  getStatusCategories: ['/rest/api/3/statuscategory'],
+  getAllStatuses: ['/rest/api/3/project/DEMO/statuses'],
+  getAllLabels: ['/rest/api/3/label'],
+  getUser: ['/rest/api/3/user?accountId=user-mei'],
+  findUsers: ['/rest/api/3/user/search?query=ada'],
+  findAssignableUsers: ['/rest/api/3/user/assignable/search?project=DEMO'],
+  getAllUsers: ['/rest/api/3/users/search'],
+  findGroups: ['/rest/api/3/groups/picker?query=every'],
+  bulkGetGroups: ['/rest/api/3/group/bulk'],
+  getUsersFromGroup: ['/rest/api/3/group/member?groupname=everyone'],
+  getMyPermissions: ['/rest/api/3/mypermissions?permissions=EDIT_ISSUES,BROWSE_PROJECTS'],
+  createUser: ['/rest/api/3/user', { emailAddress: 'new@example.com', products: [] }],
+  getAllProjectRoles: ['/rest/api/3/role'],
+  getProjectRoles: ['/rest/api/3/project/DEMO/role'],
+  getProjectRole: ['/rest/api/3/project/DEMO/role/2'],
+  addActorUsers: ['/rest/api/3/project/DEMO/role/1', { user: ['user-mei'] }],
+  deleteActor: ['/rest/api/3/project/DEMO/role/2?user=user-mei'],
+  getAllBoards: ['/rest/agile/1.0/board?projectKeyOrId=DEMO'],
+  createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 1, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
+  getBoard: [board],
+  deleteBoard: [board],
+  getConfiguration: [`${board}/configuration`],
+  getIssuesForBoardJSIS: [`${boardIssues}/issue`],
+  getIssuesForBacklogJSIS: [`${boardIssues}/backlog`],
+  rankIssues: ['/rest/agile/1.0/issue/rank', { issues: ['DEMO-3'], rankBeforeIssue: 'DEMO-1' }],
+  moveIssuesToBacklogForBoard: ['/rest/agile/1.0/backlog/1/issue', { issues: ['DEMO-1'] }],
+  moveIssuesToBoard: [`${board}/issue`, { issues: ['DEMO-6'] }],
+}
+
+describe('the contract', () => {
+  it('has exactly the operations listed in operations.json', () => {
+    const listed = JSON.parse(readFileSync('../api/operations.json', 'utf8')) as Record<string, Record<string, string[]>>
+    const ids = Object.values(listed).flatMap((items) => Object.values(items).flat())
+    expect(operationList.map((o) => o.id).sort()).toEqual(ids.sort())
+  })
+
+  it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+    const reply = await call(method, ...examples[id])
+    expect(reply.status, JSON.stringify(reply.body)).toBe(status)
+    if (status === 204) return expect(reply.body).toBeUndefined()
+
+    const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
+    const validate = ajv.compile({ $ref: `contract#${at}` })
+    validate(reply.body)
+    expect(validate.errors ?? []).toEqual([])
+  })
+})
+
+describe('the mock server', () => {
+  const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
+
+  it('keeps what was created, edited and moved', async () => {
+    const created = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, summary: 'First' } })
+    expect(created.body.key).toBe('DEMO-11')
+    const path = '/rest/api/3/issue/DEMO-11'
+    await call('PUT', path, { fields: { summary: 'Second', priority: { name: 'High' } } })
+    await call('POST', `${path}/transitions`, { transition: { id: '2' } })
+
+    const { fields } = (await call('GET', path)).body
+    expect([fields.summary, fields.priority.name, fields.status.name]).toEqual(['Second', 'High', 'In Progress'])
+    const history = (await call('GET', `${path}/changelog`)).body.values
+    expect(history.map((h: { items: { field: string }[] }) => h.items[0]!.field)).toEqual(['status', 'priority', 'summary'])
+  })
+
+  it('moves issues between the board and the backlog, and ranks them', async () => {
+    await call('POST', '/rest/agile/1.0/board/1/issue', { issues: ['DEMO-6'], rankBeforeIssue: 'DEMO-1' })
+    expect(keys((await call('GET', `${boardIssues}/issue`)).body)[0]).toBe('DEMO-6')
+    expect(keys((await call('GET', `${boardIssues}/backlog`)).body)).not.toContain('DEMO-6')
+  })
+
+  it('pages through a search without gaps or repeats', async () => {
+    const seen: string[] = []
+    let token = ''
+    do {
+      const { body } = await call('GET', `/rest/api/3/search/jql?jql=project%3DDEMO&maxResults=4${token && `&nextPageToken=${token}`}`)
+      seen.push(...keys(body))
+      token = body.nextPageToken ?? ''
+    } while (token)
+    expect(seen).toHaveLength(10)
+    expect(new Set(seen).size).toBe(10)
+  })
+
+  it('reports errors beside their fields', async () => {
+    const empty = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, summary: ' ' } })
+    expect(empty.status).toBe(400)
+    expect(empty.body.errors.summary).toBeTruthy()
+  })
+
+  it.each([
+    ['GET', '/rest/api/3/issue/NONE-1', 404],
+    ['GET', '/rest/api/3/nothing', 404],
+    ['PATCH', '/rest/api/3/myself', 405],
+    ['GET', '/rest/api/3/search/jql?jql=nonsense', 400],
+  ])('%s %s gives %i in the error format', async (method, path, status) => {
+    const reply = await call(method, path)
+    expect(reply.status).toBe(status)
+    expect(reply.body.errorMessages).toHaveLength(1)
+  })
+})

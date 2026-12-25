@@ -37,6 +37,8 @@ for (const [name, de, code, message] of [
 
 for (const [name, entry, status] of [
   ['MIT', { license: 'MIT' }, 0],
+  ['a choice that includes MIT', { license: '(MIT OR GPL-3.0-only)' }, 0],
+  ['MIT together with GPL', { license: '(MIT AND GPL-3.0-only)' }, 1],
   ['MPL in a tool', { license: 'MPL-2.0', dev: true }, 0],
   ['MPL in what we ship', { license: 'MPL-2.0' }, 1],
   ['AGPL in a tool', { license: 'AGPL-3.0-only', dev: true }, 1],
