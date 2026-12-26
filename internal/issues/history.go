@@ -30,23 +30,30 @@ type Change struct {
 // Record adds an entry to the issue's history, or nothing if there are no
 // changes. Call it in the transaction that makes the changes, with the issue
 // locked, so that entries are in the order of their times.
-func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) error {
-	return RecordAll(ctx, tx, []int64{issueID}, author, changes...)
+func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) (int64, error) {
+	ids, err := RecordAll(ctx, tx, []int64{issueID}, author, changes...)
+	if err != nil || len(ids) == 0 {
+		return 0, err
+	}
+	return ids[0], nil
 }
 
 // RecordAll adds the same entry to several issues.
-func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.User, changes ...Change) error {
+func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.User, changes ...Change) ([]int64, error) {
 	if len(changes) == 0 {
-		return nil
+		return nil, nil
 	}
 	items, err := json.Marshal(changes)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
-		SELECT id, $2, clock_timestamp(), $3 FROM issues WHERE id = ANY($1) AND project_id IN (SELECT visible_projects($2))`,
+	rows, err := tx.Query(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
+		SELECT id, $2, clock_timestamp(), $3 FROM issues WHERE id = ANY($1) AND project_id IN (SELECT visible_projects($2)) RETURNING id`,
 		issueIDs, author.AccountID, items)
-	return err
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
 func (i issue) location() string {

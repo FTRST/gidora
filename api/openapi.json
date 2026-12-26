@@ -6344,6 +6344,193 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/gidora/1/notifications": {
+      "get": {
+        "operationId": "getNotifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "description": "At most 100 per page."
+            }
+          },
+          {
+            "in": "query",
+            "name": "unread",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "values"
+                  ],
+                  "properties": {
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GidoraNotification"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/notifications/count": {
+      "get": {
+        "operationId": "getNotificationCount",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/notifications/read": {
+      "post": {
+        "operationId": "readNotifications",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "through"
+                ],
+                "properties": {
+                  "through": {
+                    "type": "string",
+                    "description": "Mark this notification and older ones as read."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/notifications/{id}": {
+      "put": {
+        "operationId": "setNotificationRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "read"
+                ],
+                "properties": {
+                  "read": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
+      }
+    },
     "/rest/gidora/1/oidc": {
       "get": {
         "operationId": "getOidc",
@@ -8921,6 +9108,68 @@
           "function"
         ],
         "type": "object"
+      },
+      "GidoraNotification": {
+        "type": "object",
+        "required": [
+          "id",
+          "issueKey",
+          "summary",
+          "kind",
+          "actor",
+          "created",
+          "read"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "issueKey": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "assignment",
+              "status",
+              "comment"
+            ]
+          },
+          "actor": {
+            "type": "object",
+            "required": [
+              "accountId",
+              "displayName"
+            ],
+            "properties": {
+              "accountId": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              }
+            }
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "fromStatus": {
+            "type": "string"
+          },
+          "toStatus": {
+            "type": "string"
+          },
+          "commentId": {
+            "type": "string"
+          }
+        }
       },
       "GroupDetails": {
         "additionalProperties": false,

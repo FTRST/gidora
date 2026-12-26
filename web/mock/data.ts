@@ -34,7 +34,18 @@ export interface MockChange {
   created: string
   items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string }[]
 }
+export interface MockNotification {
+  id: string
+  recipient: string
+  actor: string
+  kind: 'assignment' | 'comment' | 'status'
+  created: string
+  read: boolean
+  changeId?: string
+  commentId?: string
+}
 export interface MockIssue {
+  notifications: MockNotification[]
   custom?: Record<string, unknown[]>
   rank?: number
   id: string
@@ -179,6 +190,7 @@ export function seed() {
       description: i % 3 === 2 ? null : doc('What happens now, and what should happen instead.', 'Made-up details for the demo.'),
       assignee,
       reporter: 'user-ada',
+      notifications: [],
       watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
       created,
@@ -192,6 +204,12 @@ export function seed() {
       changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }] }],
     }
   })
+  const recent = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString()
+  const recipient = 'user-ada'
+  issues[0]!.notifications.push({ id: '59001', recipient, actor: 'user-mei', kind: 'assignment', created: recent(60), read: false })
+  issues[2]!.notifications.push({ id: '59002', recipient, actor: 'user-mei', kind: 'comment', commentId: '30002', created: recent(30), read: false })
+  issues[3]!.changes[0]!.author = 'user-noam'
+  issues[3]!.notifications.push({ id: '59003', recipient, actor: 'user-noam', kind: 'status', changeId: '40003', created: recent(120), read: true })
   const filters: MockFilter[] = [
     { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
     { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false },

@@ -8,6 +8,7 @@ import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
 import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { notificationHandlers, notify } from './notifications.ts'
 import { mockSearch, parse } from './jql.ts'
 import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
@@ -154,12 +155,18 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     labels: (i) => i.labels.join(' '),
     duedate: (i) => i.duedate ?? '',
   }
-  const items = Object.entries(read).map(([field, text]) => ({ field, from: text(before), to: text(issue) })).filter((x) => x.from !== x.to)
+  const items = Object.entries(read).map(([field, text]) => ({ field, from: text(before), to: text(issue) })).filter((x) =>
+    x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
   items.push(...customChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
-function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}) {
+/** Tells people about an edit. Changing a workflow stays quiet. */
+function announce(state: State, issue: MockIssue, before: MockIssue) {
+  const assignee = before.assignee !== issue.assignee ? issue.assignee : null
+  notify(state, issue, { assignee, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
+}
+function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false) {
   const issue = { ...before }
   input = { ...input }
   for (const [key, ops] of Object.entries(update ?? {})) {
@@ -204,6 +211,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   if ('duedate' in input) issue.duedate = (input.duedate as string | null) || null
   issue.updated = now()
   record(state, issue, before)
+  if (!creating) announce(state, issue, before)
   Object.assign(before, issue)
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
@@ -359,6 +367,7 @@ const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) 
   state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)) } : { signedIn: false, administrator: false }
 
 export const handlers: Handlers = {
+  ...notificationHandlers,
   ...workflowHandlers(findProject, record),
   // As on a server without an OpenID Connect provider.
   getOidc: () => ({ enabled: false }),
@@ -528,11 +537,12 @@ export const handlers: Handlers = {
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
-      inBacklog: false, comments: [], changes: [], watches: new Map(),
+      inBacklog: false, notifications: [], comments: [], changes: [], watches: new Map(),
     }
-    applyFields(state, issue, { summary: '', ...input }, body.update)
+    applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
     issue.changes = []
+    notify(state, issue, { assignee: issue.assignee })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
@@ -581,6 +591,7 @@ export const handlers: Handlers = {
     const before = { ...issue }
     assign(c.state, issue, c.body.accountId ?? null)
     record(c.state, issue, before)
+    announce(c.state, issue, before)
     return undefined
   },
   getEditIssueMeta: (c) => {
@@ -611,6 +622,7 @@ export const handlers: Handlers = {
     const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
     autoWatch(c.state, issue, c.state.me)
     issue.comments.push(comment)
+    notify(c.state, issue, { commentId: comment.id })
     issue.updated = time
     return c.view.comment(issue, comment)
   },
@@ -628,6 +640,7 @@ export const handlers: Handlers = {
     const comment = commentOf(c)
     requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS')
     issue.comments = issue.comments.filter((x) => x !== comment)
+    issue.notifications = issue.notifications.filter((n) => n.commentId !== comment.id)
     issue.updated = now()
     return undefined
   },
@@ -668,6 +681,7 @@ export const handlers: Handlers = {
     issue.inBacklog = false
     issue.updated = now()
     record(c.state, issue, before)
+    announce(c.state, issue, before)
     return undefined
   },
 

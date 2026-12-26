@@ -1,0 +1,228 @@
+// Package notifications delivers issue changes to each person's inbox.
+package notifications
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+)
+
+// Event describes only what changed. An assignment on creation has no ChangeID.
+type Event struct {
+	Assignee            string
+	Status              bool
+	ChangeID, CommentID int64
+}
+
+const cutoff = "statement_timestamp() - interval '90 days'"
+
+// Send runs after automatic watching, with the issue still locked.
+func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) error {
+	if e.Assignee == "" && !e.Status && e.CommentID == 0 {
+		return nil
+	}
+	tag, err := tx.Exec(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
+		SELECT u.account_id, i.id,
+			CASE WHEN u.account_id = $3 THEN 'assignment' WHEN $4 THEN 'status' ELSE 'comment' END,
+			$1, NULLIF($5::bigint, 0), NULLIF($6::bigint, 0)
+		FROM issues i
+		CROSS JOIN LATERAL (
+			SELECT $3::text AS account_id WHERE $3 <> ''
+			UNION
+			SELECT w.account_id FROM issue_watchers w
+			WHERE w.issue_id = i.id AND w.watching AND ($4 OR $6::bigint <> 0)
+		) candidates
+		JOIN users u USING (account_id)
+		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
+			AND u.active AND u.account_id <> $1 AND i.project_id IN (SELECT visible_projects(u.account_id))`,
+		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	_, err = tx.Exec(ctx, `DELETE FROM notifications WHERE id IN (
+		SELECT n.id FROM notifications n JOIN issues i ON i.id = n.issue_id
+		WHERE n.created_at < `+cutoff+` AND i.project_id IN (SELECT visible_projects($1))
+		ORDER BY n.created_at LIMIT 100 FOR UPDATE OF n SKIP LOCKED)`, actor)
+	return err
+}
+
+type service struct{ *auth.Service }
+
+func Routes(mux *http.ServeMux, accounts *auth.Service) {
+	s := service{accounts}
+	const path = "/rest/gidora/1/notifications"
+	mux.HandleFunc("GET "+path, accounts.Require(s.list))
+	mux.HandleFunc("GET "+path+"/count", accounts.Require(s.count))
+	mux.HandleFunc("PUT "+path+"/{id}", accounts.Require(s.setRead))
+	mux.HandleFunc("POST "+path+"/read", accounts.Require(s.readThrough))
+}
+
+const visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
+	AND i.project_id IN (SELECT visible_projects($1)) AND i.id = n.issue_id`
+
+type item struct {
+	ID         string          `json:"id"`
+	IssueKey   string          `json:"issueKey"`
+	Summary    string          `json:"summary"`
+	Kind       string          `json:"kind"`
+	Actor      api.UserDetails `json:"actor"`
+	Created    time.Time       `json:"created"`
+	Read       bool            `json:"read"`
+	FromStatus *string         `json:"fromStatus,omitempty"`
+	ToStatus   *string         `json:"toStatus,omitempty"`
+	CommentID  *string         `json:"commentId,omitempty"`
+}
+
+func positive(value string) (int64, bool) {
+	id, err := strconv.ParseInt(value, 10, 64)
+	return id, err == nil && id > 0 && strconv.FormatInt(id, 10) == value
+}
+
+func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q, err := url.ParseQuery(r.URL.RawQuery)
+	bad := httpapi.Fail(http.StatusBadRequest, "Invalid notification query.")
+	if err != nil {
+		return bad
+	}
+	for key, values := range q {
+		if len(values) != 1 || values[0] == "" || (key != "cursor" && key != "maxResults" && key != "unread") {
+			return bad
+		}
+	}
+	_, size, err := httpapi.Page(q, 50, 100)
+	if err != nil || size == 0 {
+		return bad
+	}
+	unread, err := httpapi.Bool(q, "unread")
+	if err != nil {
+		return err
+	}
+	var before *time.Time
+	var id int64
+	if cursor := q.Get("cursor"); cursor != "" {
+		stamp, key, _ := strings.Cut(cursor, ".")
+		micros, ok := positive(stamp)
+		at := time.UnixMicro(micros).UTC()
+		if !ok || at.Year() > 9999 {
+			return bad
+		}
+		before = &at
+		id, ok = positive(key)
+		if !ok {
+			return bad
+		}
+	}
+	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, n.kind,
+			n.actor, a.display_name, n.created_at, n.read_at IS NOT NULL, n.comment_id::text,
+			status.item->>'fromString', status.item->>'toString'
+		FROM notifications n JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
+		JOIN users a ON a.account_id = n.actor
+		LEFT JOIN issue_changes c ON c.id = n.change_id AND c.issue_id = i.id AND n.kind = 'status'
+		LEFT JOIN LATERAL jsonb_array_elements(c.items) status(item) ON status.item->>'field' = 'status'
+		WHERE `+visible+` AND (NOT $2 OR n.read_at IS NULL)
+			AND ($3::timestamptz IS NULL OR (n.created_at, n.id) < ($3, $4))
+		ORDER BY n.created_at DESC, n.id DESC LIMIT $5`, u.AccountID, unread, before, id, size+1)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	values := make([]item, 0, size)
+	page := map[string]any{}
+	for rows.Next() {
+		if len(values) == int(size) {
+			last := values[len(values)-1]
+			page["nextCursor"] = strconv.FormatInt(last.Created.UnixMicro(), 10) + "." + last.ID
+			rows.Close()
+			break
+		}
+		var v item
+		if err := rows.Scan(&v.ID, &v.IssueKey, &v.Summary, &v.Kind, &v.Actor.AccountId, &v.Actor.DisplayName,
+			&v.Created, &v.Read, &v.CommentID, &v.FromStatus, &v.ToStatus); err != nil {
+			return err
+		}
+		v.Created = v.Created.UTC()
+		values = append(values, v)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	page["values"] = values
+	httpapi.JSON(w, http.StatusOK, page)
+	return nil
+}
+
+func (s service) count(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	var count int
+	err := s.DB.QueryRow(r.Context(), `SELECT count(*) FROM (
+		SELECT 1 FROM notifications n, issues i WHERE `+visible+` AND n.read_at IS NULL LIMIT 100) unread`, u.AccountID).Scan(&count)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, map[string]int{"count": count})
+	return nil
+}
+
+var missing = httpapi.Fail(http.StatusNotFound, "The notification was not found.")
+
+func (s service) setRead(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	body, err := httpapi.Read[struct {
+		Read *bool `json:"read"`
+	}](w, r)
+	if err != nil {
+		return err
+	}
+	if body.Read == nil {
+		return httpapi.Invalid(map[string]string{"read": "Send true or false."})
+	}
+	id, ok := positive(r.PathValue("id"))
+	if !ok {
+		return missing
+	}
+	tag, err := s.DB.Exec(r.Context(), `UPDATE notifications n
+		SET read_at = CASE WHEN $3 THEN COALESCE(n.read_at, statement_timestamp()) END
+		FROM issues i WHERE `+visible+` AND n.id = $2`, u.AccountID, id, *body.Read)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return missing
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s service) readThrough(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	body, err := httpapi.Read[struct {
+		Through string `json:"through"`
+	}](w, r)
+	if err != nil {
+		return err
+	}
+	id, ok := positive(body.Through)
+	if !ok {
+		return httpapi.Invalid(map[string]string{"through": "Send a notification ID."})
+	}
+	var found bool
+	err = s.DB.QueryRow(r.Context(), `WITH boundary AS (
+			SELECT n.created_at, n.id FROM notifications n, issues i WHERE `+visible+` AND n.id = $2
+		), marked AS (
+			UPDATE notifications n SET read_at = statement_timestamp() FROM issues i, boundary b
+			WHERE `+visible+` AND n.read_at IS NULL AND (n.created_at, n.id) <= (b.created_at, b.id)
+		) SELECT EXISTS(SELECT 1 FROM boundary)`, u.AccountID, id).Scan(&found)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return missing
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}

@@ -59,7 +59,7 @@ func (c *catalog) storeStatus(id, name, description, category string) (string, e
 			if err != nil {
 				return "", err
 			}
-			if err := issues.RecordAll(c.ctx, c.tx, ids, c.user, returned()); err != nil {
+			if _, err := issues.RecordAll(c.ctx, c.tx, ids, c.user, returned()); err != nil {
 				return "", err
 			}
 		}
@@ -258,7 +258,7 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 			WHERE id=ANY($3) AND project_id IN (SELECT visible_projects($4))`, after.ID, s.returns, ids, c.user.AccountID); err != nil {
 			return err
 		}
-		if err := issues.RecordAll(c.ctx, c.tx, ids, c.user, changes...); err != nil {
+		if _, err := issues.RecordAll(c.ctx, c.tx, ids, c.user, changes...); err != nil {
 			return err
 		}
 	}

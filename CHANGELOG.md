@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The API lists assignments, status changes and new comments for each person
+  and lets them mark notifications as read or unread.
 - Administrators can define shared workflows through the API. Each project uses
   its workflow for new issues, moves and board columns.
 - Administrators can add custom fields through the API. Issues can store text,

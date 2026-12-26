@@ -22,6 +22,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/projects"
 )
 
@@ -419,7 +420,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if _, err = i.saveCustom(r.Context(), tx, u, custom); err != nil {
 			return err
 		}
-		return i.autoWatch(r.Context(), tx, u, issue{})
+		if err := i.autoWatch(r.Context(), tx, u, issue{}); err != nil {
+			return err
+		}
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee)})
 	})
 	if err != nil {
 		return err
@@ -524,7 +528,15 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
-		return Record(r.Context(), tx, i.id, u, append(changes, extra...)...)
+		id, err := Record(r.Context(), tx, i.id, u, append(changes, extra...)...)
+		if err != nil {
+			return err
+		}
+		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID}
+		if deref(i.assignee) != deref(before.assignee) {
+			event.Assignee = deref(i.assignee)
+		}
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, event)
 	})
 }
 
