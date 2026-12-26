@@ -41,8 +41,8 @@ const usage = `Usage:
   gidora allow-passwords                         let people sign in with passwords again
   gidora demo [-reset] [-ask-password]           fill an empty database with made-up content;
                                                  -reset starts a demo over
-  gidora import-jira -site URL -email ADDRESS -project KEY [-project KEY ...] -check [-people people.csv]
-                                                 check Jira Cloud without importing
+  gidora import-jira -site URL -email ADDRESS -project KEY [-project KEY ...] [-check | -admin ADDRESS] [-people people.csv]
+                                                 import or resume Jira Cloud projects. Use -check for a preview
                                                  read the API token from the terminal or standard input
   gidora version                                 print the version
   gidora help                                    print this text

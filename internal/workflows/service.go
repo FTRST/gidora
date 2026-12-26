@@ -136,10 +136,16 @@ func scope() *api.WorkflowScope {
 	return &api.WorkflowScope{Type: ptr(api.WorkflowScopeType("GLOBAL"))}
 }
 
+// LockChanges serializes status and workflow writes before locking projects.
+func LockChanges(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(712403)")
+	return err
+}
+
 func (c *catalog) load(write bool) error {
 	if write {
 		// Keep concurrent administrative batches in the same lock order.
-		if _, err := c.tx.Exec(c.ctx, "SELECT pg_advisory_xact_lock(712403)"); err != nil {
+		if err := LockChanges(c.ctx, c.tx); err != nil {
 			return err
 		}
 		var admin bool

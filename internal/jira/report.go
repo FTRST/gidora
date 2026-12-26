@@ -21,12 +21,16 @@ const (
 )
 
 type report struct {
-	estimate int
-	people   people
-	kinds    map[string]string
-	statuses map[string]Status
-	findings map[string]*finding
-	notes    []string
+	project   Project
+	order     []Status
+	members   map[string]bool
+	importing bool
+	estimate  int
+	people    people
+	kinds     map[string]string
+	statuses  map[string]Status
+	findings  map[string]*finding
+	notes     []string
 }
 
 type finding struct {
@@ -54,7 +58,11 @@ func (r *report) document(key string, raw json.RawMessage) {
 	message, links := issues.InspectDocument(raw)
 	r.add(changes, "Unsafe links removed", links, key)
 	if message != "" {
-		r.add(changes, "Documents needing repair", 1, key)
+		label := "Documents needing repair"
+		if r.importing {
+			label = "Documents converted to plain text"
+		}
+		r.add(changes, label, 1, key)
 		return
 	}
 	for _, id := range issues.Mentioned(raw, nil) {
@@ -73,6 +81,10 @@ func (r *report) issue(i Issue) error {
 		r.people.add(file.Author)
 	}
 	for _, log := range f.Worklog.Worklogs {
+		if log.Visibility != nil {
+			r.add(behind, "Restricted work logs omitted from originals", 1, key)
+			continue
+		}
 		r.people.add(log.Author)
 		r.people.add(log.UpdateAuthor)
 	}
@@ -106,8 +118,12 @@ func (r *report) issue(i Issue) error {
 	if f.Comment == nil {
 		r.add(changes, "Issues without comment information", 1, key)
 	}
-	r.add(comes, "Files (J4, contents unchecked)", len(f.Attachment), key)
-	r.add(comes, "Watches (J4, identities unchecked)", f.Watches.WatchCount, key)
+	later := comes
+	if r.importing {
+		later = behind
+	}
+	r.add(later, "Files (J4, contents unchecked)", len(f.Attachment), key)
+	r.add(later, "Watches (J4, identities unchecked)", f.Watches.WatchCount, key)
 	r.add(behind, "Links between issues", len(f.IssueLinks), key)
 	r.add(behind, "Component references", len(f.Components), key)
 	r.add(behind, "Version references", len(f.Versions)+len(f.FixVersions), key)
@@ -119,6 +135,10 @@ func (r *report) issue(i Issue) error {
 	}
 	for id, v := range raw.Fields {
 		if !strings.HasPrefix(id, "customfield_") || string(v) == "null" || string(v) == "[]" {
+			continue
+		}
+		if r.importing {
+			r.add(behind, "Custom field values (J3)", 1, key)
 			continue
 		}
 		kind := r.kinds[id]
@@ -148,10 +168,12 @@ func (r *report) issue(i Issue) error {
 	return nil
 }
 
+func (c Comment) restricted() bool { return c.Visibility != nil || c.JsdPublic != nil && !*c.JsdPublic }
+
 func (r *report) comment(key string, c Comment) {
 	r.people.add(c.Author)
 	r.people.add(c.UpdateAuthor)
-	if c.Visibility != nil || c.JsdPublic != nil && !*c.JsdPublic {
+	if c.restricted() {
 		r.add(behind, "Restricted comments", 1, key)
 		return
 	}
@@ -186,14 +208,18 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 	if err := r.compare(ctx, key, d); err != nil {
 		return err
 	}
-	if r.findings["Issues keeping their original keys"] == nil {
+	if !r.importing && r.findings["Issues keeping their original keys"] == nil {
 		r.notes = append(r.notes, "No issues visible to this account.")
 	}
 	r.add(comes, "Statuses by name and category", len(r.statuses), "")
 	r.add(comes, "People found", len(r.people), "")
 	r.add(changes, "Workflows allowing every move", 1, "")
 	var b strings.Builder
-	fmt.Fprintf(&b, "\n%s (Jira estimate: %d issues)\n", key, r.estimate)
+	if r.importing {
+		fmt.Fprintf(&b, "\n%s imported (findings for this run)\n", key)
+	} else {
+		fmt.Fprintf(&b, "\n%s (Jira estimate: %d issues)\n", key, r.estimate)
+	}
 	fmt.Fprintln(&b, "Only visible records are counted. Even with browse permission, Jira can hide issues with security levels and restricted comments.")
 	for _, note := range r.notes {
 		fmt.Fprintln(&b, strings.Map(func(c rune) rune {
@@ -218,11 +244,11 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 			fmt.Fprintln(&b)
 		}
 		if section == changes {
-			fmt.Fprintln(&b, "  Resolution follows status. Unmatched accounts start inactive. Active matched members get the default role. The lead administers the project.")
+			fmt.Fprintln(&b, "  Resolution follows status. Unmatched accounts start inactive. Direct members get the default role. The lead administers the project.")
 		}
 		if section == behind {
 			fmt.Fprintln(&b, "  Workflow rules, schemes, permissions, filters, dashboards and automation.")
-			fmt.Fprintln(&b, "  Sub-task relationships, links, components, versions, work logs and votes remain only in the original issue JSON.")
+			fmt.Fprintln(&b, "  Sub-task relationships, links, components, versions, unrestricted work logs and votes remain only in the original issue JSON.")
 		}
 	}
 	_, err := io.WriteString(out, b.String())

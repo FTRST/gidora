@@ -13,7 +13,8 @@ func TestImportJira(t *testing.T) {
 		args []string
 		want string
 	}{
-		{nil, "isn't available"},
+		{nil, "usage"},
+		{[]string{"-site", "https://example.org", "-email", "ada@example.com", "-project", "SHOP"}, "GIDORA_DATABASE_URL"},
 		{[]string{"-check"}, "-project"},
 		{[]string{"-check", "-token", "private"}, "usage"},
 		{[]string{"-check", "-site", "https://example.org", "-email", "ada@example.com", "-project", "SHOP"}, "token"},

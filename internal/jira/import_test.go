@@ -1,0 +1,236 @@
+package jira
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/jira/jiratest"
+	"github.com/occupysaas/gidora/internal/store/storetest"
+)
+
+func TestImportResume(t *testing.T) {
+	ctx := t.Context()
+	db := storetest.New(t)
+	exec := func(q string) {
+		t.Helper()
+		if _, err := db.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snapshot := func() string {
+		t.Helper()
+		var result string
+		err := db.QueryRow(ctx, `SELECT jsonb_build_array(
+ (SELECT jsonb_agg(ARRAY[email,display_name,active::text,administrator::text,password_hash] ORDER BY email) FROM users),
+ (SELECT jsonb_agg(ARRAY[p.key,p.last_issue_number::text,j.state,j.last_number::text] ORDER BY p.key)
+ FROM projects p JOIN jira_imports j ON j.project_id=p.id WHERE p.id IN (SELECT visible_projects('admin'))),
+ (SELECT jsonb_agg(ARRAY[p.key,u.email,m.role_id::text] ORDER BY p.key,u.email)
+ FROM project_members m JOIN projects p ON p.id=m.project_id JOIN users u USING(account_id) WHERE p.id IN (SELECT visible_projects('admin'))),
+ (SELECT jsonb_agg(jsonb_build_array(i.number,i.rank,i.summary,i.description,i.labels,i.created_at,i.updated_at,s.name,i.level_id IS NOT NULL,o.data,
+ (SELECT jsonb_agg(body ORDER BY id) FROM comments WHERE issue_id=i.id),
+ (SELECT jsonb_agg(items ORDER BY id) FROM issue_changes WHERE issue_id=i.id)) ORDER BY i.number)
+ FROM issues i JOIN statuses s ON s.id=i.status_id JOIN jira_originals o ON o.issue_id=i.id WHERE i.project_id IN (SELECT visible_projects('admin'))),
+ (SELECT jsonb_agg(ARRAY[kind,jira_id] ORDER BY kind,jira_id) FROM jira_ids))::text`).Scan(&result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	var want string
+	var requests int
+	for fail := 0; fail <= requests; fail++ {
+		exec(`TRUNCATE users RESTART IDENTITY CASCADE;
+ DELETE FROM workflows WHERE name<>'Default';
+ DELETE FROM security_schemes;
+ INSERT INTO users(account_id,email,display_name,password_hash,administrator) VALUES ('admin','ADA@example.com','Ada','unchanged',true)`)
+		run, cancel := context.WithCancel(ctx)
+		site := &jiratest.Site{}
+		c := fake(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if int(site.Requests.Load())+1 == fail {
+				cancel()
+			}
+			site.ServeHTTP(w, r)
+		}))
+		importShop := func(ctx context.Context) error { return c.Import(ctx, []string{"SHOP"}, "", "", db, io.Discard) }
+		err := importShop(run)
+		cancel()
+		if fail == 0 {
+			if err != nil {
+				t.Fatal(err)
+			}
+			requests = int(site.Requests.Load())
+			want = snapshot()
+			if !strings.Contains(want, "unchanged") || !strings.Contains(want, "Shipped") {
+				t.Fatal("missing data")
+			}
+		} else {
+			if err == nil {
+				t.Fatalf("request %d succeeded", fail)
+			}
+			if err := importShop(ctx); err != nil {
+				t.Fatalf("resume %d: %v", fail, err)
+			}
+			if snapshot() != want {
+				t.Fatalf("different rows after request %d", fail)
+			}
+		}
+		if err := importShop(ctx); err != nil || snapshot() != want {
+			t.Fatalf("repeat %d: %v", fail, err)
+		}
+	}
+}
+
+func TestImportProjects(t *testing.T) {
+	ctx := t.Context()
+	db := storetest.New(t)
+	c := fake(t, &jiratest.Site{})
+	keys := []string{"SHOP", "DEMO"}
+	run := func(admin string) error { return c.Import(ctx, keys, "", admin, db, io.Discard) }
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, key := range []string{"X", "LONGERTHANTEN", "BAD_KEY"} {
+		if c.Check(ctx, []string{key}, "", nil, io.Discard) == nil || c.Import(ctx, []string{key}, "", "", db, io.Discard) == nil {
+			t.Fatal("accepted key")
+		}
+	}
+	exec(`INSERT INTO users(account_id,email,display_name,password_hash,administrator) VALUES
+ ('admin','ada@example.com','Ada','',true),('other','mei@example.com','Mei','',true);
+ INSERT INTO projects(key,name,lead_account_id) VALUES ('DEMO','Demo','admin')`)
+	if err := run(""); err == nil || !strings.Contains(err.Error(), "-admin") {
+		t.Fatal(err)
+	}
+	admin := "ADA@example.com"
+	if run(admin) == nil {
+		t.Fatal("took key")
+	}
+	exec(`UPDATE projects SET key='OLD'; INSERT INTO former_project_keys SELECT 'DEMO',id FROM projects`)
+	if run(admin) == nil {
+		t.Fatal("took former key")
+	}
+	if used, err := KeyTaken(ctx, db, "admin", "SHOP"); err != nil || used {
+		t.Fatal("partial write")
+	}
+	exec("DELETE FROM projects")
+	if err := run(admin); err != nil {
+		t.Fatal(err)
+	}
+	var ok bool
+	if err := db.QueryRow(ctx, `SELECT (SELECT count(*) FROM users)=4 AND (SELECT count(*) FROM statuses)=4 AND
+ (SELECT count(*) FROM jira_originals)=4 AND (SELECT count(*) FROM jira_imports WHERE state='done')=2`).Scan(&ok); err != nil || !ok {
+		t.Fatalf("sharing: %v", err)
+	}
+	exec("UPDATE projects SET deleted_at=now()")
+	if err := run(admin); err != nil {
+		t.Fatal(err)
+	}
+	exec("DELETE FROM projects")
+	if err := run(admin); err != nil {
+		t.Fatal(err)
+	}
+	exec("DELETE FROM schema_migrations")
+	if err := run(admin); err == nil || !strings.Contains(err.Error(), "schema") {
+		t.Fatal(err)
+	}
+}
+
+func TestImportPeople(t *testing.T) {
+	ctx := t.Context()
+	db := storetest.New(t)
+	if _, err := db.Exec(ctx, `INSERT INTO users(account_id,email,display_name,password_hash,active,administrator) VALUES
+ ('admin','noam@example.com','Noam Levy','',true,true),
+ ('existing','ada@example.com','Ada','unchanged',false,true)`); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "people.csv")
+	if err := os.WriteFile(file, []byte("account ID,name,email,active in Jira\nmei,'=Mei Tanaka,mei@example.com,false\nnoam,Noam Levy,MEI@example.com,true\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c := fake(t, &jiratest.Site{})
+	run := func() error { return c.Import(ctx, []string{"SHOP"}, file, "", db, io.Discard) }
+	lock, err := pgx.ConnectConfig(ctx, db.Config().ConnConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close(ctx)
+	if _, err := lock.Exec(ctx, "SELECT pg_advisory_lock(712404,hashtext($1))", c.site); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(); err == nil || !strings.Contains(err.Error(), "lock") {
+		t.Fatal("concurrent import allowed")
+	}
+	if _, err := lock.Exec(ctx, "SELECT pg_advisory_unlock_all()"); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(); err != nil {
+		t.Fatal(err)
+	}
+	var ok bool
+	err = db.QueryRow(ctx, `SELECT (SELECT count(*) FROM users)=3
+ AND EXISTS(SELECT FROM users WHERE account_id='existing' AND display_name='Ada' AND password_hash='unchanged' AND administrator AND NOT active)
+ AND EXISTS(SELECT FROM projects p JOIN project_members m ON m.project_id=p.id JOIN users u ON u.account_id=m.account_id
+ WHERE p.id IN (SELECT visible_projects('admin')) AND p.lead_account_id='admin'
+ AND u.display_name='=Mei Tanaka' AND NOT u.active AND m.role_id=default_role())
+ AND (SELECT count(DISTINCT local_id) FROM jira_ids WHERE kind='person' AND jira_id IN ('mei','noam'))=1`).Scan(&ok)
+	if err != nil || !ok {
+		t.Fatalf("account matching: %v", err)
+	}
+}
+
+func TestImportDocument(t *testing.T) {
+	p := importProject{accounts: map[string]string{"ada": "local"}}
+	deep := strings.Repeat(`{"type":"quote","content":[`, 55) + `{"type":"text","text":"inside"}` + strings.Repeat("]}", 55)
+	for _, raw := range []string{`"inside"`, `{"type":"doc","version":1,"content":[` + deep + `]}`, `{"type":"doc","version":1,"content":[{"type":"text","text":"inside` + strings.Repeat("א", 33000) + `"}]}`} {
+		data := p.documentText(json.RawMessage(raw), false)
+		if issues.CheckDocument(data) != "" || !strings.Contains(string(data), "inside") || !strings.Contains(string(data), "original") {
+			t.Fatal("missing or invalid fallback")
+		}
+	}
+}
+
+func TestImportRefusesLostRestriction(t *testing.T) {
+	ctx := t.Context()
+	db := storetest.New(t)
+	if _, err := db.Exec(ctx, `INSERT INTO users(account_id,email,display_name,password_hash,administrator)
+ VALUES('admin','ada@example.com','Ada Bello','',true)`); err != nil {
+		t.Fatal(err)
+	}
+	first, cancel := context.WithCancel(ctx)
+	defer cancel()
+	site := &jiratest.Site{}
+	c := fake(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("nextPageToken") == "last" {
+			cancel()
+		}
+		site.ServeHTTP(w, r)
+	}))
+	run := func(ctx context.Context) error { return c.Import(ctx, []string{"SHOP"}, "", "", db, io.Discard) }
+	if run(first) == nil || first.Err() == nil {
+		t.Fatal("did not interrupt after the first page")
+	}
+	tag, err := db.Exec(ctx, `UPDATE issues SET level_id=NULL WHERE level_id IS NOT NULL AND project_id IN (SELECT visible_projects('admin'))`)
+	if err != nil || tag.RowsAffected() != 1 {
+		t.Fatalf("clear restriction: %v", err)
+	}
+	if err := run(ctx); !errors.Is(err, changed) {
+		t.Fatalf("published with a missing restriction: %v", err)
+	}
+	var hidden bool
+	err = db.QueryRow(ctx, `SELECT state='running' AND NOT EXISTS(SELECT FROM project_members WHERE project_id=j.project_id)
+ FROM jira_imports j WHERE j.project_id IN (SELECT visible_projects('admin'))`).Scan(&hidden)
+	if err != nil || !hidden {
+		t.Fatalf("premature publication: %v", err)
+	}
+}

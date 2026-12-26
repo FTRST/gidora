@@ -18,6 +18,9 @@ import (
 
 const rankStep int64 = 1_000_000_000
 
+// InitialRank leaves room between consecutive issues.
+func InitialRank(number int) int64 { return int64(number) * rankStep }
+
 type rankResult struct {
 	Issue  string `json:"issue"`
 	Status int    `json:"status"`

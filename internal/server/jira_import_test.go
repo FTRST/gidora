@@ -1,0 +1,139 @@
+package server
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/occupysaas/gidora/internal/jira"
+	"github.com/occupysaas/gidora/internal/jira/jiratest"
+)
+
+type jiraTransport struct {
+	http.Handler
+}
+
+func (h jiraTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w.Result(), nil
+}
+
+func TestJiraImport(t *testing.T) {
+	s, ada, mei, noam, noamID := newIssueSite(t)
+	ctx := t.Context()
+	exec := func(q string) {
+		t.Helper()
+		if _, err := s.db.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`UPDATE statuses SET category='done' WHERE name='To Do';
+ INSERT INTO permission_grants(scheme_id,permission,holder,group_id)
+ SELECT 1,'BROWSE_PROJECTS','group',id FROM groups WHERE built_in='everyone'`)
+	c, err := jira.New("https://example.org", "ada@example.com", "private")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Keep this test sequential. Only the Jira client uses the default transport directly.
+	old := http.DefaultTransport
+	defer func() { http.DefaultTransport = old }()
+	fake := &jiratest.Site{Extended: true}
+	stop, cancel := context.WithCancel(ctx)
+	defer cancel()
+	http.DefaultTransport = jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("nextPageToken") == "last" {
+			cancel()
+		}
+		fake.ServeHTTP(w, r)
+	})}
+	run := func(ctx context.Context, out io.Writer) error {
+		return c.Import(ctx, []string{"SHOP"}, "", "", s.db, out)
+	}
+	if run(stop, io.Discard) == nil || stop.Err() == nil {
+		t.Fatal("did not reach second page")
+	}
+	http.DefaultTransport = old
+	const project = "/rest/api/3/project/SHOP"
+	const first = issuePath + "/SHOP-1"
+	const last = issuePath + "/SHOP-3"
+	ada.want(200, "GET", first, "")
+	mei.want(404, "GET", project, "")
+	noam.want(404, "GET", project, "")
+	exec("DELETE FROM permission_grants WHERE holder='group'")
+	http.DefaultTransport = jiraTransport{fake}
+	var out strings.Builder
+	if err := run(ctx, &out); err != nil {
+		t.Fatal(err)
+	}
+	http.DefaultTransport = old
+	mei.want(404, "GET", project, "")
+	mei.want(404, "GET", last, "")
+	equal(t, "description", noam.want(200, "GET", project, "").at("description"), "A made-up shop")
+	noam.want(404, "GET", first, "")
+	noam.want(404, "GET", first+"/comment", "")
+	noam.want(404, "GET", first+"/changelog", "")
+	got := ada.want(200, "GET", first, "")
+	for _, v := range []struct {
+		want any
+		path []any
+	}{
+		{"Fix the cart", []any{"summary"}}, {"Task", []any{"issuetype", "name"}}, {"Medium", []any{"priority", "name"}},
+		{"To Do (SHOP)", []any{"status", "name"}}, {"new", []any{"status", "statusCategory", "key"}},
+		{"Restricted in Jira", []any{"security", "name"}}, {noamID, []any{"assignee", "accountId"}}, {s.ada, []any{"reporter", "accountId"}},
+		{"2027-01-31", []any{"duedate"}}, {"2026-12-25T12:00:00.000+0000", []any{"created"}},
+		{"2026-12-25T12:00:00.000+0000", []any{"updated"}},
+		{"Review", []any{"description", "content", 0, "content", 0, "text"}},
+		{s.ada, []any{"description", "content", 0, "content", 1, "attrs", "id"}},
+		{"unknown", []any{"description", "content", 0, "content", 2, "type"}},
+	} {
+		equal(t, fmt.Sprint(v.path), got.at(append([]any{"fields"}, v.path...)...), v.want)
+	}
+	equal(t, "labels", fmt.Sprint(got.at("fields", "labels")), "[two-words jira-type-epic]")
+	if strings.Contains(fmt.Sprint(got.body), "javascript:") {
+		t.Fatal("kept unsafe link")
+	}
+	comments := ada.want(200, "GET", first+"/comment", "")
+	equal(t, "comments", comments.at("total"), float64(1))
+	equal(t, "body", comments.at("comments", 0, "body", "content", 0, "content", 0, "text"), "Ready")
+	equal(t, "edited", comments.at("comments", 0, "updated"), "2026-12-26T12:00:00.000+0000")
+	equal(t, "inactive", comments.at("comments", 0, "author", "active"), false)
+	history := ada.want(200, "GET", first+"/changelog", "")
+	equal(t, "history", history.at("total"), float64(101))
+	equal(t, "author", history.at("values", 0, "author", "accountId"), noamID)
+	got = noam.want(200, "GET", last, "")
+	equal(t, "late status", got.at("fields", "status", "name"), "Shipped")
+	moves := noam.want(200, "GET", last+"/transitions", "")
+	equal(t, "global move", moves.at("transitions", 0, "isGlobal"), true)
+	equal(t, "fallback", got.at("fields", "reporter", "accountId"), s.ada)
+	equal(t, "resolution", got.at("fields", "resolution", "name"), "Done")
+	if !strings.Contains(fmt.Sprint(got.at("fields", "description")), "original") {
+		t.Fatal("missing repair note")
+	}
+	history = noam.want(200, "GET", last+"/changelog", "")
+	equal(t, "entries", history.at("total"), float64(1))
+	equal(t, "mapped", history.at("values", 0, "items", 0, "to"), got.at("fields", "status", "id"))
+	if strings.Contains(fmt.Sprint(history.body), "hidden") {
+		t.Fatal("description in history")
+	}
+	for _, want := range []string{"Restricted comments", "Documents converted to plain text", "History entries without supported fields", "Issues imported 2", "Accounts created 1"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("report missing %s", want)
+		}
+	}
+	var ok bool
+	err = s.db.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM notifications) AND NOT EXISTS(SELECT FROM issue_watchers)
+ AND EXISTS(SELECT FROM users WHERE email='mei@jira.invalid' AND NOT active AND NOT administrator AND password_hash='')
+ AND NOT EXISTS(SELECT FROM jira_originals WHERE data->'fields' ? 'comment' OR data::text LIKE '%private text%')`).Scan(&ok)
+	if err != nil || !ok {
+		t.Fatalf("unexpected side effects or private content: %v", err)
+	}
+	ada.want(204, "PUT", "/rest/gidora/1/project/SHOP/member/"+noamID+"?role=Administrator", "")
+	noam.want(200, "GET", first, "")
+	added := ada.want(201, "POST", issuePath, strings.ReplaceAll(newIssueBody("New"), "DEMO", "SHOP"))
+	equal(t, "number", added.at("key"), "SHOP-4")
+}

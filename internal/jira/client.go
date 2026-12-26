@@ -1,4 +1,4 @@
-// Package jira reads Jira Cloud for the server administrator's import check.
+// Package jira checks and imports Jira Cloud projects for server administrators.
 package jira
 
 import (

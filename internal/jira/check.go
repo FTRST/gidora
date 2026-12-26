@@ -12,18 +12,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/fields"
+	"github.com/occupysaas/gidora/internal/projects"
 )
 
 // Check reports each project and updates the optional people CSV after all
 // projects succeed. A nil database skips comparisons with Gidora.
 func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxpool.Pool, out io.Writer) error {
-	if len(keys) == 0 {
-		return errors.New("choose at least one project with -project")
-	}
-	for _, key := range keys {
-		if !projectKey.MatchString(key) {
-			return errors.New("use a Jira project key for -project")
-		}
+	if err := validateKeys(keys); err != nil {
+		return err
 	}
 	all, original, err := readPeople(path)
 	if err != nil {
@@ -33,21 +29,10 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 	if err != nil {
 		return err
 	}
-	var server struct{ DeploymentType string }
-	if err = c.read(ctx, platform+"serverInfo", nil, nil, &server); err != nil {
+	me, err := c.identity(ctx)
+	if err != nil {
 		return err
 	}
-	if server.DeploymentType != "Cloud" {
-		return errors.New("use a Jira Cloud site")
-	}
-	var me Person
-	if err = c.read(ctx, platform+"myself", nil, nil, &me); err != nil {
-		return err
-	}
-	if me.AccountID == "" {
-		return invalid
-	}
-
 	visible := map[string]bool{}
 	for batch := range slices.Chunk(keys, 50) {
 		err = values(ctx, c, platform+"project/search", url.Values{"keys": batch}, func(p Project) error {
@@ -99,15 +84,47 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 	return nil
 }
 
-func (c *Client) project(ctx context.Context, key string, r *report) error {
+func validateKeys(keys []string) error {
+	if len(keys) == 0 {
+		return errors.New("choose at least one project with -project")
+	}
+	for _, key := range keys {
+		if !projects.ValidKey(key) {
+			return errors.New("Gidora project keys must have 2 to 10 capital letters or digits, starting with a letter (no underscores)")
+		}
+	}
+	return nil
+}
+
+func (c *Client) identity(ctx context.Context) (Person, error) {
+	var server struct{ DeploymentType string }
+	if err := c.read(ctx, platform+"serverInfo", nil, nil, &server); err != nil {
+		return Person{}, err
+	}
+	if server.DeploymentType != "Cloud" {
+		return Person{}, errors.New("use a Jira Cloud site")
+	}
+	var me Person
+	if err := c.read(ctx, platform+"myself", nil, nil, &me); err != nil {
+		return Person{}, err
+	}
+	if me.AccountID == "" {
+		return Person{}, invalid
+	}
+
+	return me, nil
+}
+
+func (c *Client) details(ctx context.Context, key string, r *report) error {
 	path := platform + "project/" + key
 	var p Project
 	if err := c.read(ctx, path, nil, nil, &p); err != nil {
 		return err
 	}
-	if p.Key != key {
+	if p.ID == "" || p.Key != key {
 		return invalid
 	}
+	r.project = p
 	r.people.add(p.Lead)
 	var types []struct{ Statuses []Status }
 	if err := c.read(ctx, path+"/statuses", nil, nil, &types); err != nil {
@@ -115,6 +132,9 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 	}
 	for _, t := range types {
 		for _, s := range t.Statuses {
+			if _, seen := r.statuses[s.ID]; !seen {
+				r.order = append(r.order, s)
+			}
 			r.statuses[s.ID] = s
 		}
 	}
@@ -123,6 +143,13 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 			return err
 		}
 		r.notes = append(r.notes, "Jira did not show all project roles. Membership is incomplete.")
+	}
+	return nil
+}
+
+func (c *Client) project(ctx context.Context, key string, r *report) error {
+	if err := c.details(ctx, key, r); err != nil {
+		return err
 	}
 	if err := c.boards(ctx, key, r); err != nil {
 		if !errors.Is(err, denied) && !errors.Is(err, missing) {
@@ -164,7 +191,7 @@ func (c *Client) roles(ctx context.Context, path string, r *report) error {
 	if err := c.read(ctx, path+"/roledetails", nil, nil, &roles); err != nil {
 		return err
 	}
-	members := map[string]bool{}
+	r.members = map[string]bool{}
 	for _, role := range roles {
 		var details struct {
 			Actors []struct {
@@ -184,11 +211,11 @@ func (c *Client) roles(ctx context.Context, path string, r *report) error {
 			if a.ActorUser.AccountID != "" {
 				a.ActorUser.DisplayName = a.DisplayName
 				r.people.add(a.ActorUser)
-				members[a.ActorUser.AccountID] = true
+				r.members[a.ActorUser.AccountID] = true
 			}
 		}
 	}
-	r.add(changes, "Direct role members subject to account matching", len(members), "")
+	r.add(changes, "Direct role members subject to account matching", len(r.members), "")
 	return nil
 }
 

@@ -248,13 +248,15 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 
 var validKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,9}$`)
 
+func ValidKey(key string) bool { return validKey.MatchString(key) }
+
 // change holds the fields that create and update share. Nil leaves one alone.
 type change struct{ key, name, description, url, lead *string }
 
 // check trims the name and returns what is wrong.
 func (c *change) check() map[string]string {
 	errs := map[string]string{}
-	if c.key != nil && !validKey.MatchString(*c.key) {
+	if c.key != nil && !ValidKey(*c.key) {
 		errs["projectKey"] = "Use 2 to 10 capital letters or digits, starting with a letter."
 	}
 	if c.name != nil {
@@ -294,7 +296,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 	var id int64
 	err = s.save(r.Context(), u, 0, c.lead, func(tx pgx.Tx) (int64, error) {
-		if err := takeKey(r.Context(), tx, u.AccountID, 0, *c.key); err != nil {
+		if err := TakeKey(r.Context(), tx, u.AccountID, 0, *c.key); err != nil {
 			return 0, err
 		}
 		err := tx.QueryRow(r.Context(), `INSERT INTO projects (key, name, description, url, lead_account_id)
@@ -324,7 +326,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 	err = s.save(r.Context(), u, p.ID, c.lead, func(tx pgx.Tx) (int64, error) {
 		if c.key != nil {
-			if err := takeKey(r.Context(), tx, u.AccountID, p.ID, *c.key); err != nil {
+			if err := TakeKey(r.Context(), tx, u.AccountID, p.ID, *c.key); err != nil {
 				return 0, err
 			}
 		}
@@ -341,9 +343,9 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 	return s.get(w, r, u)
 }
 
-// takeKey makes sure that no other project had this key, and remembers the one
+// TakeKey makes sure that no other project had this key, and remembers the one
 // that the project gives up for it. A new project has the ID 0.
-func takeKey(ctx context.Context, tx pgx.Tx, viewer string, projectID int64, key string) error {
+func TakeKey(ctx context.Context, tx pgx.Tx, viewer string, projectID int64, key string) error {
 	// One at a time, so a key can't be given up and taken at the same moment.
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('project keys'))"); err != nil {
 		return err

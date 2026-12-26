@@ -10,6 +10,7 @@ import (
 )
 
 type Site struct {
+	Extended bool
 	// One entry per request: HTTP status, drop, redirect, broken or empty for success.
 	Failures                  []string
 	Redirect                  string
@@ -68,7 +69,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		end := min(start+1, len(values))
 		send(object{"values": values[start:end], "total": len(values), "startAt": start, "maxResults": 1, "isLast": end == len(values)})
 	}
-	shop := object{"key": "SHOP", "id": "10", "name": "Shop", "lead": ada}
+	shop := object{"key": "SHOP", "id": "10", "name": "Shop", "description": "A made-up shop", "lead": ada}
 	demo := object{"key": "DEMO", "id": "20", "name": "Demo", "lead": ada}
 	switch path {
 	case "serverInfo":
@@ -82,7 +83,11 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "project/DEMO":
 		send(demo)
 	case "project/SHOP/statuses", "project/DEMO/statuses":
-		send([]object{{"name": "Epic", "statuses": []object{todo, done}}, {"name": "Sub-task", "statuses": []object{todo}}})
+		statuses := []object{todo, done}
+		if s.Extended {
+			statuses = statuses[:1]
+		}
+		send([]object{{"name": "Epic", "statuses": statuses}, {"name": "Sub-task", "statuses": []object{todo}}})
 	case "project/SHOP/roledetails", "project/DEMO/roledetails":
 		send([]object{{"id": 1, "name": "Members"}})
 	case "project/SHOP/role/1", "project/DEMO/role/1":
@@ -102,13 +107,17 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if q.Get("nextPageToken") == "" {
-			send(object{"issues": []object{issue(key, 1)}, "nextPageToken": "last", "isLast": false})
+			send(object{"issues": []object{s.issue(key, 1)}, "nextPageToken": "last", "isLast": false})
 		} else {
-			send(object{"issues": []object{issue(key, 3)}, "isLast": true})
+			send(object{"issues": []object{s.issue(key, 3)}, "isLast": true})
 		}
 	case "issue/SHOP-1/comment", "issue/DEMO-1/comment":
 		s.CommentRequests.Add(1)
-		send(comments(start))
+		result := comments(start)
+		if s.Extended && start == 0 {
+			result["comments"].([]object)[0]["updated"] = "2026-12-26T12:00:00Z"
+		}
+		send(result)
 	case "changelog/bulkfetch":
 		var req struct {
 			IssueIDsOrKeys []string
@@ -132,6 +141,9 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				logs = append(logs, object{"id": strconv.Itoa(i + 1), "created": 1798200000000 + i, "author": noam, "items": []object{{"fieldId": "summary", "field": "summary", "toString": "Updated"}, {"fieldId": "components"}}})
 			}
 		}
+		if s.Extended && strings.HasSuffix(id, "3") {
+			logs = append(logs, object{"created": date, "author": ada, "items": []object{{"fieldId": "status", "from": "70", "fromString": "To Do", "to": "71", "toString": "Shipped"}, {"fieldId": "description", "toString": "hidden"}}}, object{"created": date, "items": []object{{"fieldId": "components"}}})
+		}
 		result["issueChangeLogs"] = []object{{"issueId": id, "changeHistories": logs}}
 		send(result)
 	case "/rest/agile/1.0/board":
@@ -151,7 +163,7 @@ func comments(start int) object {
 	return object{"startAt": start, "total": 2, "maxResults": 1, "comments": []object{c}}
 }
 
-func issue(key string, n int) object {
+func (s *Site) issue(key string, n int) object {
 	id := "10"
 	if key == "DEMO" {
 		id = "20"
@@ -179,6 +191,19 @@ func issue(key string, n int) object {
 		f["parent"] = object{"key": key + "-1"}
 		f["status"] = done
 		f["resolution"] = object{"name": "Fixed"}
+	}
+	if s.Extended {
+		f["assignee"] = noam
+		f["labels"] = []string{"two words", "two-words"}
+		f["duedate"] = "2027-01-31"
+		if n == 1 {
+			nodes := f["description"].(object)["content"].([]object)[0]
+			nodes["content"] = append(nodes["content"].([]object), object{"type": "mention", "attrs": object{"id": "ada"}}, object{"type": "unknown"})
+		} else {
+			f["description"] = object{"type": "doc", "version": 1, "content": []object{{"type": "text", "text": strings.Repeat("א", 33000)}}}
+			f["comment"] = object{"total": 1, "comments": []object{{"jsdPublic": false, "body": "private text"}}}
+			delete(f, "reporter")
+		}
 	}
 	return object{"key": key + "-" + number, "id": id + number, "fields": f}
 }

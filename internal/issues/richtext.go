@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	maxTextLength = 32767
+	MaxTextLength = 32767
 	maxTextDepth  = 50
 )
 
@@ -60,7 +60,7 @@ func InspectDocument(raw json.RawMessage) (string, int) {
 				length += utf8.RuneCountInString(*n.Text)
 			}
 			for _, mark := range n.Marks {
-				if mark.Type == "link" && !safeLink(mark.Attrs.Href) {
+				if mark.Type == "link" && !SafeLink(mark.Attrs.Href) {
 					unsafe++
 				}
 			}
@@ -73,7 +73,7 @@ func InspectDocument(raw json.RawMessage) (string, int) {
 	if message := check(doc.Content, 1); message != "" {
 		return message, unsafe
 	}
-	if length > maxTextLength {
+	if length > MaxTextLength {
 		return "The text can have at most 32767 characters.", unsafe
 	}
 	return "", unsafe
@@ -113,8 +113,8 @@ func mentions(raw json.RawMessage) []string {
 	return slices.Sorted(maps.Keys(seen))
 }
 
-// safeLink refuses addresses that would run a script when clicked.
-func safeLink(href string) bool {
+// SafeLink refuses addresses that would run a script when clicked.
+func SafeLink(href string) bool {
 	u, err := url.Parse(href)
 	if err != nil {
 		return false

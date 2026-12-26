@@ -16,8 +16,8 @@ type Person struct {
 }
 
 type Project struct {
-	ID, Key, Name string
-	Lead          Person
+	ID, Key, Name, Description string
+	Lead                       Person
 }
 
 type Status struct {
@@ -29,9 +29,11 @@ type Issue struct {
 	ID, Key string
 	Raw     json.RawMessage `json:"-"`
 	Fields  struct {
-		Creator, Reporter, Assignee Person
-		Description                 json.RawMessage
-		IssueType                   struct {
+		Summary, Created, Updated, DueDate string
+		Labels                             []string
+		Creator, Reporter, Assignee        Person
+		Description                        json.RawMessage
+		IssueType                          struct {
 			Name    string
 			Subtask bool
 		}
@@ -43,7 +45,10 @@ type Issue struct {
 		IssueLinks, Components, Versions, FixVersions []json.RawMessage
 		Worklog                                       struct {
 			Total    int
-			Worklogs []struct{ Author, UpdateAuthor Person }
+			Worklogs []struct {
+				Author, UpdateAuthor Person
+				Visibility           *struct{}
+			}
 		}
 		Votes   struct{ Votes int }
 		Watches struct{ WatchCount int }
