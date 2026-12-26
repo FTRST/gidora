@@ -6,6 +6,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,6 +66,7 @@ type value struct {
 	Text     *string         `json:"short_text,omitempty"`
 	Amount   *string         `json:"amount,omitempty"`
 	Day      *string         `json:"day,omitempty"`
+	Moment   *time.Time      `json:"moment,omitempty"`
 	Option   *string         `json:"option_id,omitempty"`
 	Account  *string         `json:"account_id,omitempty"`
 	Document json.RawMessage `json:"document,omitempty"`
@@ -73,12 +75,41 @@ type value struct {
 
 type values map[int64][]value
 
+// moment is empty for a value of another kind.
+func (v value) moment() string {
+	if v.Moment == nil {
+		return ""
+	}
+	return v.Moment.UTC().Format(TimeFormat)
+}
+
+var momentText = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)$`)
+
+// ParseMoment reads a date and time with its offset, and keeps milliseconds.
+func ParseMoment(text string) (time.Time, bool) {
+	if !momentText.MatchString(text) {
+		return time.Time{}, false
+	}
+	layout := "2006-01-02T15:04:05Z0700"
+	if text[len(text)-3] == ':' {
+		layout = time.RFC3339
+	}
+	t, err := time.Parse(layout, text)
+	t = t.UTC().Truncate(time.Millisecond)
+	return t, err == nil && t.Year() >= 1 && t.Year() <= 9999
+}
+
+// MomentHistory returns the exact value and the text that the history keeps.
+func MomentHistory(t time.Time) (string, string) {
+	return t.UTC().Format(TimeFormat), t.UTC().Format("2006-01-02 15:04:05 UTC")
+}
+
 func readValues(ctx context.Context, db metadata.Querier, viewer string, issues, ids []int64) (map[int64]values, error) {
 	out := map[int64]values{}
 	if len(ids) == 0 || len(issues) == 0 {
 		return out, nil
 	}
-	rows, err := db.Query(ctx, `SELECT v.issue_id, v.field_id, v.short_text, trim_scale(v.amount)::text, to_char(v.day, 'YYYY-MM-DD'),
+	rows, err := db.Query(ctx, `SELECT v.issue_id, v.field_id, v.short_text, trim_scale(v.amount)::text, to_char(v.day, 'YYYY-MM-DD'), v.moment,
 		v.option_id::text, v.account_id, v.document, coalesce(o.value, u.display_name, '')
 		FROM custom_values v JOIN issues i ON i.id = v.issue_id
 		JOIN custom_fields f ON f.id = v.field_id AND NOT f.trashed
@@ -90,7 +121,7 @@ func readValues(ctx context.Context, db metadata.Querier, viewer string, issues,
 	}
 	var issueID, fieldID int64
 	var v value
-	_, err = pgx.ForEachRow(rows, []any{&issueID, &fieldID, &v.Text, &v.Amount, &v.Day, &v.Option, &v.Account, &v.Document, &v.Label}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&issueID, &fieldID, &v.Text, &v.Amount, &v.Day, &v.Moment, &v.Option, &v.Account, &v.Document, &v.Label}, func() error {
 		if out[issueID] == nil {
 			out[issueID] = values{}
 		}
@@ -144,6 +175,8 @@ func (row values) render(f fields.Field, origin string, person func(string) *api
 			result = json.Number(*v.Amount)
 		case v.Day != nil:
 			result = *v.Day
+		case v.Moment != nil:
+			result = v.moment()
 		case v.Option != nil:
 			result = choiceValue(origin, *v.Option, v.Label)
 		case v.Account != nil:
@@ -254,6 +287,15 @@ func parseValues(f fields.Field, raw json.RawMessage, options []fields.Option, b
 				return nil, "Use a date such as 2027-01-31."
 			}
 			v.Day = &text
+		case "datetime":
+			if json.Unmarshal(part, &text) != nil {
+				return nil, bad
+			}
+			moment, ok := ParseMoment(text)
+			if !ok {
+				return nil, "Use a date and time with its offset from UTC, such as 2027-01-31T09:00:00.000+0100."
+			}
+			v.Moment = &moment
 		case "select", "multiselect":
 			var ref struct{ ID, Value *string }
 			if json.Unmarshal(part, &ref) != nil {
@@ -288,7 +330,7 @@ func parseValues(f fields.Field, raw json.RawMessage, options []fields.Option, b
 }
 
 func sameValue(a, b value) bool {
-	return deref(a.Text) == deref(b.Text) && deref(a.Day) == deref(b.Day) &&
+	return deref(a.Text) == deref(b.Text) && deref(a.Day) == deref(b.Day) && a.moment() == b.moment() &&
 		deref(a.Amount) == deref(b.Amount) && deref(a.Option) == deref(b.Option) &&
 		deref(a.Account) == deref(b.Account) && sameJSON(a.Document, b.Document)
 }
@@ -307,6 +349,9 @@ func historyText(list []value) (string, string) {
 			text = append(text, *v.Text)
 		case v.Day != nil:
 			text = append(text, *v.Day)
+		case v.Moment != nil:
+			id, label := MomentHistory(*v.Moment)
+			ids, text = append(ids, id), append(text, label)
 		case v.Amount != nil:
 			text = append(text, *v.Amount)
 		}
@@ -429,8 +474,8 @@ func (i issue) saveCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 		if len(after) == 0 {
 			continue
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO custom_values(issue_id, field_id, position, short_text, amount, day, option_id, account_id, document)
-			SELECT i.id, $2, a.n, a.v->>'short_text', (a.v->>'amount')::numeric, (a.v->>'day')::date,
+		_, err = tx.Exec(ctx, `INSERT INTO custom_values(issue_id, field_id, position, short_text, amount, day, moment, option_id, account_id, document)
+			SELECT i.id, $2, a.n, a.v->>'short_text', (a.v->>'amount')::numeric, (a.v->>'day')::date, (a.v->>'moment')::timestamptz,
 			(a.v->>'option_id')::bigint, a.v->>'account_id', a.v->'document'
 			FROM issues i CROSS JOIN jsonb_array_elements($4::jsonb) WITH ORDINALITY AS a(v, n)
 			WHERE i.id = $1 AND `+access.VisibleIssue("i", "$3"), i.id, f.ID, u.AccountID, after)

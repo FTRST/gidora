@@ -43,6 +43,7 @@ const custom: Record<string, { type: string; operators: string[] }> = {
   textarea: { type: 'string', operators: [...match, ...empty] },
   float: { type: 'number', operators: [...equality, ...compare, ...empty] },
   datepicker: { type: 'date', operators: [...equality, ...compare, ...empty] },
+  datetime: { type: 'datetime', operators: [...equality, ...compare, ...empty] },
   select: { type: 'option', operators: [...equality, ...empty] },
   multiselect: { type: 'option', operators: [...equality, ...empty] },
   userpicker: { type: 'user', operators: [...equality, ...empty] },

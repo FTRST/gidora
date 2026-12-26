@@ -5,6 +5,9 @@
 - [Pictures in descriptions and comments](docs/designs/w5-pictures.md): paste, drop or
   choose them while writing, and describe them for people who can't see them. The files
   of an issue have previews. An API client can only refer to files of the same issue.
+- [Fields with a date and a time](docs/designs/f7-date-time-fields.md), in forms, on issues,
+  in the history and in searches. Everyone sees and enters them in the time zone of their
+  browser. An import from Jira brings them over.
 - [Limit a comment to a role or group](docs/designs/p11-private-comments.md) when adding
   or editing it or moving an issue. Others don't see it, hear of it or find it counted.
   The Jira import keeps such comments if a role or group has the same name.

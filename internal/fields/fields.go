@@ -22,7 +22,7 @@ import (
 const prefix = "com.atlassian.jira.plugin.system.customfieldtypes:"
 
 var types = map[string]string{
-	"textfield": "string", "textarea": "string", "float": "number", "datepicker": "date",
+	"textfield": "string", "textarea": "string", "float": "number", "datepicker": "date", "datetime": "datetime",
 	"select": "option", "multiselect": "option", "userpicker": "user", "multiuserpicker": "user",
 }
 

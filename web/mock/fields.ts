@@ -21,7 +21,7 @@ export interface MockField {
 
 const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:'
 const types: Record<string, string> = {
-  textfield: 'string', textarea: 'string', float: 'number', datepicker: 'date',
+  textfield: 'string', textarea: 'string', float: 'number', datepicker: 'date', datetime: 'datetime',
   select: 'option', multiselect: 'option', userpicker: 'user', multiuserpicker: 'user',
 }
 const multiple = (f: MockField) => f.kind.startsWith('multi')
@@ -221,6 +221,17 @@ function documentOK(doc: unknown) {
   return object(doc) && doc.type === 'doc' && doc.version === 1 && valid(doc.content, 1) && length <= 32767
 }
 
+/** Milliseconds in UTC, as the API writes them. Nothing without an offset. */
+function moment(text: unknown) {
+  const parts = typeof text === 'string' && /^(\d{4}-\d\d-\d\d)(T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(\.\d+)?(Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)$/.exec(text)
+  if (!parts) return
+  const [, day, time, fraction = '', zone] = parts
+  const date = new Date(day! + time! + fraction.slice(0, 4) + zone!.replace(/(\d\d)(\d\d)$/, '$1:$2'))
+  const real = new Date(day!)
+  if (Number.isNaN(Number(date)) || real.toISOString().slice(0, 10) !== day || date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) return
+  return date.toISOString().replace('Z', '+0000')
+}
+
 export function setCustom(state: State, issue: MockIssue, input: Record<string, unknown>, eligible: (id: string) => boolean) {
   const custom = { ...issue.custom }
   for (const [key, raw] of Object.entries(input)) {
@@ -251,6 +262,8 @@ export function setCustom(state: State, issue: MockIssue, input: Record<string, 
         case 'date':
           if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v) || v.startsWith('0000') || !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) invalid(key)
           break
+        case 'datetime':
+          return moment(v) ?? invalid(key)
         default:
           if (f.kind === 'textarea' && documentOK(v)) checkPictures(issue, key, v as Doc, custom[key]?.[0] as Doc | undefined)
           if (f.kind === 'textarea' ? !documentOK(v) : typeof v !== 'string' || [...v].length > 255 || v.includes('\0')) invalid(key)
@@ -283,9 +296,10 @@ export function customChanges(state: State, before: MockIssue, issue: MockIssue)
     const text = (list: unknown[]) => list.map((v) => {
       if (types[f.kind] === 'option') return f.options.find((o) => o.id === v)?.value
       if (types[f.kind] === 'user') return state.users.find((u) => u.accountId === v)?.displayName
+      if (f.kind === 'datetime') return `${String(v).slice(0, 19).replace('T', ' ')} UTC`
       return f.kind === 'textarea' ? '' : String(v)
     }).join(', ')
-    const ids = (list: unknown[]) => ['option', 'user'].includes(types[f.kind]!) ? list.join(', ') : ''
+    const ids = (list: unknown[]) => ['option', 'user', 'datetime'].includes(types[f.kind]!) ? list.join(', ') : ''
     items.push({ field: f.id, name: f.name, from: text(old), to: text(next), fromId: ids(old), toId: ids(next) })
   }
   return items

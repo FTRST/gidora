@@ -7,7 +7,7 @@ import (
 
 var customColumns = map[string]string{
 	"textfield": "v.short_text", "textarea": "issue_plain_text(v.document)",
-	"float": "v.amount", "datepicker": "v.day",
+	"float": "v.amount", "datepicker": "v.day", "datetime": "v.moment",
 	"select": "v.option_id", "multiselect": "v.option_id",
 	"userpicker": "v.account_id", "multiuserpicker": "v.account_id",
 }

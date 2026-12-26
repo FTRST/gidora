@@ -16,6 +16,7 @@ scan with small pictures than with names alone.
   WebP, SVG and everything else gets no preview, because Go has no decoder for WebP
   and an SVG can hold scripts. A dependency would bring more code that reads hostile
   files.
+  In the list of files a WebP picture of up to 5 MB still shows itself, as before.
 - **Limits.** The size in the header and the kind of picture say how much memory
   decoding takes. More than 200 million bytes, which is about 50 megapixels of a usual
   photo, is refused before decoding. Two previews are made at once, each in at most

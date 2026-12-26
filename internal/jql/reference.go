@@ -144,7 +144,7 @@ func (c Catalog) Operators(field Field) []Operator {
 	switch c.custom[field].Kind {
 	case "textfield", "textarea":
 		field = "description"
-	case "float", "datepicker":
+	case "float", "datepicker", "datetime":
 		field = "duedate"
 	case "select", "multiselect", "userpicker", "multiuserpicker":
 		field = "assignee"

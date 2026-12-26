@@ -242,6 +242,8 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 		return v.Text, nil
 	case "datepicker":
 		field = "duedate"
+	case "datetime":
+		field = "created"
 	case "select", "multiselect":
 		var id string
 		for _, o := range b.refs.options[f.ID] {

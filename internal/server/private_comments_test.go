@@ -28,7 +28,7 @@ func newLimitedSite(t *testing.T) limitedSite {
 	l := limitedSite{site: s, ada: ada, mei: mei, noam: noam, noamID: noamID}
 	l.leaID = s.addUser("lea@example.com", "Lea Moreau", false)
 	l.lea = s.signIn("lea@example.com")
-	l.role = fmt.Sprint(ada.want(201, "POST", restPath+"/role", `{"name":"Quiet"}`).at("id"))
+	l.role = fmt.Sprint(ada.want(200, "POST", restPath+"/role", `{"name":"Quiet"}`).at("id"))
 	allow(ada, l.role, "BROWSE_PROJECTS", "ADD_COMMENTS", "EDIT_OWN_COMMENTS", "DELETE_OWN_COMMENTS", "DELETE_ALL_COMMENTS", "TRANSITION_ISSUES", "EDIT_ISSUES")
 	ada.want(204, "PUT", demoMembers+"/"+s.mei+"?role=Quiet", "")
 	ada.want(204, "PUT", demoMembers+"/"+l.leaID+"?role=Quiet", "")
@@ -277,7 +277,7 @@ func TestDeleteCommentReaders(t *testing.T) {
 	l.sees("after an edit", l.lea, inRole, false)
 
 	// A new role or group with the old name has nothing to do with them.
-	l.ada.want(201, "POST", restPath+"/role", `{"name":"Quiet"}`)
+	l.ada.want(200, "POST", restPath+"/role", `{"name":"Quiet"}`)
 	again := l.ada.want(201, "POST", groupPath, `{"name":"Team"}`).at("groupId").(string)
 	l.ada.want(201, "POST", groupUsers+again, person(l.leaID))
 	l.sees("same name", l.lea, inTeam, false)

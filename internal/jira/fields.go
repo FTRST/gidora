@@ -196,6 +196,15 @@ func (p *importProject) historyValue(ctx context.Context, tx pgx.Tx, key string,
 	if f.Kind == "textarea" {
 		return "", "", nil
 	}
+	if f.Kind == "datetime" {
+		// Without an offset the text could mean any time zone, so it stays as it is.
+		for _, s := range []string{id, text} {
+			if t, ok := issues.ParseMoment(s); ok {
+				exact, label := issues.MomentHistory(t)
+				return exact, label, nil
+			}
+		}
+	}
 	if text == "" {
 		if f.Kind == "userpicker" || f.Kind == "multiuserpicker" {
 			return p.accounts[id], "", nil
@@ -261,6 +270,13 @@ func (r *report) fieldValues(key string, f fields.Field, raw json.RawMessage) []
 					value = day
 				}
 			}
+		case "datetime":
+			var text string
+			if json.Unmarshal(part, &text) == nil {
+				if t, ok := issues.ParseMoment(text); ok {
+					value = t.Format(issues.TimeFormat)
+				}
+			}
 		case "select", "multiselect":
 			var ref struct{ Value string }
 			if json.Unmarshal(part, &ref) == nil {
@@ -293,6 +309,8 @@ func (p *importProject) saveValue(ctx context.Context, tx pgx.Tx, b *pgx.Batch, 
 		column, cast = "amount", "::numeric"
 	case "datepicker":
 		column, cast = "day", "::date"
+	case "datetime":
+		column, cast = "moment", "::timestamptz"
 	case "select", "multiselect":
 		column, cast = "option_id", "::bigint"
 	case "userpicker", "multiuserpicker":

@@ -148,7 +148,7 @@ func TestImportProjects(t *testing.T) {
 	}
 	var ok bool
 	if err := db.QueryRow(ctx, `SELECT (SELECT count(*) FROM users)=4 AND (SELECT count(*) FROM statuses)=4 AND
- (SELECT count(*) FROM custom_fields)=4 AND EXISTS(SELECT FROM custom_fields WHERE name='Size 2' AND kind='float')
+ (SELECT count(*) FROM custom_fields)=5 AND EXISTS(SELECT FROM custom_fields WHERE name='Size 2' AND kind='float')
  AND (SELECT count(*) FROM custom_options)=4 AND EXISTS(SELECT FROM custom_options WHERE value='BLUE' AND disabled)
  AND (SELECT count(*) FROM sprints WHERE project_id IN (SELECT visible_projects('admin')))=7
  AND EXISTS(SELECT FROM issues i JOIN sprints s ON s.id=i.sprint_id WHERE i.project_id IN (SELECT visible_projects('admin')) AND s.name='Next' AND s.state='future')
@@ -290,6 +290,8 @@ func TestImportFieldLimits(t *testing.T) {
 		{"float", "1e-400", ""},
 		{"datepicker", `"2026-02-29"`, ""},
 		{"datepicker", `"2028-02-29"`, "2028-02-29"},
+		{"datetime", `"2026-12-25T12:00:00.123+0530"`, "2026-12-25T06:30:00.123+0000"},
+		{"datetime", `"2026-12-25T12:00:00"`, ""},
 		{"textfield", `"` + strings.Repeat("א", 256) + `"`, strings.Repeat("א", 255)},
 		{"multiuserpicker", `[{"accountId":"-1"}]`, ""},
 		{"multiselect", `[{"value":"  "},{"value":" Blue "}]`, "Blue"},
@@ -299,7 +301,7 @@ func TestImportFieldLimits(t *testing.T) {
 			t.Errorf("%s: %v", tt.kind, got)
 		}
 	}
-	if r.findings["Invalid custom field values"].count != 5 || r.findings["Short text values shortened"].count != 1 {
+	if r.findings["Invalid custom field values"].count != 6 || r.findings["Short text values shortened"].count != 1 {
 		t.Error("missing field warnings")
 	}
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { encode } from './customFields'
+import { draftFor, encode } from './customFields'
 
 const field = { key: 'customfield_1', name: 'Cost', kind: 'float', options: [] }
 
@@ -19,4 +19,14 @@ it('rejects excess digits before rounding, grouping and numbers outside the serv
 it('sends very small decimals without rounding them to the nearest browser number', () => {
   const input = '1.23456789012345e-320'
   expect(JSON.stringify(encode(field, input, 'en').value)).toBe(input)
+})
+
+it('writes a date and time as one moment and refuses an incomplete one', () => {
+  const field = { key: 'customfield_1', name: 'Release', kind: 'datetime', options: [] }
+  const draft = draftFor(field, '2027-06-15T09:00:00.000+0000')
+  expect(encode(field, draft, 'en')).toEqual({ value: '2027-06-15T09:00:00.000Z' })
+  expect(encode(field, '', 'en')).toEqual({ value: null })
+  for (const input of ['incomplete', '2027-06-15', '2027-02-30T10:00', '12027-06-15T09:00']) {
+    expect(encode(field, input, 'en').error, input).toBeTruthy()
+  }
 })
