@@ -29,7 +29,7 @@ for (const [person, message] of [
 ] as const) {
   test(`${person} is refused: ${message}`, async ({ page }) => {
     await signIn(page, person)
-    await expect(page.getByRole('alert')).toContainText(message)
+    await expect(page.getByRole('alert').filter({ hasText: message })).toBeVisible()
     await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:8080\/sign-in/)
     expect((await page.request.get('/rest/api/3/myself')).status()).toBe(401)
   })
