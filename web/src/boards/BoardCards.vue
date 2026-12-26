@@ -12,7 +12,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import { useDrag } from './drag'
 import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; sprints: boolean; hasMore: Record<string, boolean>; canMove: boolean; notice?: string }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; truncated: boolean; sprints: boolean; hasMore: Record<string, boolean>; canMove: boolean; notice?: string }>()
 defineSlots<{ header?(props: { column: Column; count: string }): unknown; after?(props: { column: Column }): unknown }>()
 const { t } = useI18n()
 const name = useNames()
@@ -25,7 +25,21 @@ const moveDialog = useTemplateRef('moveDialog')
 const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, props.sprints, focus, (key, fields, move) => moveDialog.value!.show(key, fields, move))
 // Say what just happened to the sprint. A status is only read out when it changes.
 onMounted(() => requestAnimationFrame(() => (message.value ||= props.notice ?? '')))
-const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
+// Only the loaded cards can move here. The rest stay in their original column.
+const unloaded = props.columns.map((c) => props.truncated ? Math.max(0, (c.total ?? 0) - inColumn(props.issues, c).length) : 0)
+const groups = computed(() => props.columns.map((column, index) => {
+  const held = inColumn(cards.value, column)
+  const count = held.length + unloaded[index]!
+  const { min, max } = column
+  const warning = min !== undefined && count < min ? t('board.below') : max !== undefined && count > max ? t('board.above') : ''
+  const label = [
+    String(count) + (props.hasMore[column.id] ? '+' : ''),
+    min !== undefined && t('board.minimum', { min }),
+    max !== undefined && t('board.maximum', { max }),
+    warning,
+  ].filter(Boolean).join(' · ')
+  return { ...column, cards: held, count, label, warning }
+}))
 // These issues exist, so say where they are.
 const hidden = computed(() => props.backlog ? [] : cards.value.filter((card) => !props.columns.some((c) => holds(c, card))))
 const hiddenIn = computed(() => [...new Set(hidden.value.map((card) => name('status', card.fields?.status?.name)))])
@@ -52,9 +66,6 @@ function focus(move: Move) {
     void focusCard(remaining?.[move.index] ?? remaining?.at(-1))
   }
 }
-
-// A list that isn't complete shows a plus.
-const count = (column: Column) => String(inColumn(cards.value, column).length) + (props.hasMore[column.id] ? '+' : '')
 
 function transfer(card: Card) {
   const group = home(card)
@@ -144,23 +155,24 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       {{ t('board.hidden', { count: hidden.length }) }}
       <template v-for="(status, i) in hiddenIn" :key="status">{{ i ? ' · ' : '' }}<bdi>{{ status }}</bdi></template>
     </p>
-    <p v-if="!backlog && !cards.length" class="mb-4 text-muted">{{ t(sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
+    <p v-if="!backlog && !cards.length && !truncated" class="mb-4 text-muted">{{ t(sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
     <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
         class="min-w-0 grow wrap-anywhere aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
-        @click="active = column.id"><bdi>{{ name('status', column.name) }}</bdi> ({{ column.cards.length }})</AppButton>
+        @click="active = column.id"><bdi>{{ name('status', column.name) }}</bdi> ({{ column.label }})</AppButton>
     </div>
     <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">
       <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': !sections && column.id !== active }" class="min-w-0 pb-6">
-        <slot v-if="column.place" name="header" :column="column" :count="count(column)" />
-        <h2 v-else-if="!backlog || sections" tabindex="-1" class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
-          <bdi class="min-w-0 wrap-anywhere">{{ sections ? column.name : name('status', column.name) }}</bdi> <span class="rounded bg-tag px-2">{{ count(column) }}</span>
+        <slot v-if="column.place" name="header" :column="column" :count="column.label" />
+        <h2 v-else-if="!backlog || sections" tabindex="-1" class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-4 border-rule py-2">
+          <bdi class="min-w-0 wrap-anywhere">{{ sections ? column.name : name('status', column.name) }}</bdi>
+          <span class="min-w-0 rounded px-2 text-base wrap-anywhere" :class="column.warning ? 'border-2 border-accent text-accent' : 'bg-tag'">{{ column.label }}</span>
         </h2>
         <EmptyState v-else-if="!cards.length && !hasMore[column.id]" :title="t('backlog.empty')" :text="t('backlog.start')">
           <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
         </EmptyState>
-        <EmptyState v-if="(!backlog || sections) && !column.cards.length" quiet :title="t(!sections ? 'board.empty' : column.place ? 'sprint.empty' : 'backlog.empty')" />
+        <EmptyState v-if="(!backlog || sections) && !column.count" quiet :title="t(!sections ? 'board.empty' : column.place ? 'sprint.empty' : 'backlog.empty')" />
         <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"

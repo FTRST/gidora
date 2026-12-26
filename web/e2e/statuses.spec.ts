@@ -14,9 +14,8 @@ const card = (key: string, n: number, name: string) => ({
 
 async function show(page: Page, place: 'board' | 'backlog', names: string[], locale = 'en') {
   const key = (await newIssue(page.request)).split('-')[0]!
-  await page.route('**/rest/api/3/status', (route) => route.fulfill({ json: statuses }))
-  await page.route('**/rest/agile/1.0/board/*/configuration', (route) => route.fulfill({
-    json: { columnConfig: { columns: statuses.map((s) => ({ name: s.name, statuses: [{ id: s.id }] })) } },
+  await page.route('**/board-columns', (route) => route.fulfill({
+    json: { automatic: true, statuses, counts: {}, columns: statuses.map((s) => ({ name: s.name, statuses: [s.id] })) },
   }))
   const list = place === 'board' ? 'issue' : 'backlog'
   await page.route(`**/rest/software/1.0/board/*/${list}?*`, (route) => route.fulfill({ json: { issues: names.map((name, i) => card(key, i + 1, name)), isLast: true } }))

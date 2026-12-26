@@ -11694,6 +11694,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
           }
         }
       },
@@ -11702,7 +11712,8 @@
         "required": [
           "automatic",
           "columns",
-          "statuses"
+          "statuses",
+          "counts"
         ],
         "properties": {
           "automatic": {
@@ -11718,6 +11729,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StatusDetails"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "description": "Visible board issues by status ID. Missing entries mean zero.",
+            "additionalProperties": {
+              "type": "integer"
             }
           }
         }

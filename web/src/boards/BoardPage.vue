@@ -17,7 +17,7 @@ import BoardCards from './BoardCards.vue'
 import SprintDialog from './SprintDialog.vue'
 import SprintHeader from './SprintHeader.vue'
 import { openSprints, sprintActions, type Sprint, type SprintAction } from './sprints'
-import { everything, type Card, type Column, type Status } from './moves'
+import { everything, type Card, type Column } from './moves'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -107,17 +107,14 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   if (backlog.value) {
     if (planned) lists = [...open, { id: 0, name: t('nav.backlog') }].map(({ id, name }) => ({ id: `sprint-${id}`, name, statuses: [], place: id }))
   } else {
-    const [config, statuses] = await Promise.all([
-      api.GET('/rest/agile/1.0/board/{boardId}/configuration', { signal, params: { path } }),
-      api.GET('/rest/api/3/status', { signal }),
-    ])
+    const { data, response } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-columns', { signal, params: { path: { projectIdOrKey: key } } })
     if (signal.aborted) return
-    if (config.response.status === 404) return missing()
-    const groups = config.data?.columnConfig?.columns
-    if (!groups?.length || !statuses.data) throw new Error()
-    lists = groups.map((group, index) => {
-      const held = (group.statuses ?? []).flatMap(({ id }): Status[] => statuses.data.filter((s) => s.id === id))
-      return { id: held[0]?.id ?? `empty-${index}`, name: group.name ?? '', statuses: held }
+    if (response.status === 404) return missing()
+    if (!data?.columns.length) throw new Error()
+    lists = data.columns.map(({ name, statuses, min, max }, index) => {
+      const held = data.statuses.filter((s) => statuses.includes(s.id!))
+      const total = statuses.reduce((sum, id) => sum + (data.counts[id] ?? 0), 0)
+      return { id: held[0]?.id ?? `empty-${index}`, name, statuses: held, min, max, total }
     })
   }
   const pages = await Promise.all((backlog.value ? lists : [everything]).map((column) => read(column, signal)))
@@ -315,7 +312,7 @@ watch([wanted, status, title], ([key, state, title]) => {
         <AppButton v-if="mayManage" @click="showFinished(withoutFinished)">{{ t(withoutFinished ? 'backlog.showFinished' : 'backlog.leaveOut') }}</AppButton>
       </div>
       <p role="alert" class="font-bold text-accent">{{ failure }}</p>
-      <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :sprints="hasSprints" :notice="notice"
+      <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :truncated="!backlog && !!next['']" :sprints="hasSprints" :notice="notice"
         :has-more="backlog ? Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]])) : {}" :can-move="can('SCHEDULE_ISSUES') && (backlog || can('TRANSITION_ISSUES'))">
         <template #header="{ column, count }">
           <template v-for="s in sprints" :key="s.id">
