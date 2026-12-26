@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/issues"
 )
 
 // version2 adds the version 2 operations that jira-cli can't do without, and
@@ -100,35 +101,11 @@ func publicOnly(raw json.RawMessage) bool {
 	return p.Key == "sd.public.comment" && p.Value.Internal != nil && !*p.Value.Internal
 }
 
-// richText turns a string into a document, and a blank one into null. Blank
-// lines separate paragraphs. Wiki markup stays as it was typed.
+// richText turns a string into a document, and a blank one into null.
 func richText(in map[string]json.RawMessage, name string) {
 	var text *string
 	if json.Unmarshal(in[name], &text) != nil || text == nil {
 		return
 	}
-	paragraphs := []any{}
-	var lines []any
-	end := func() {
-		if len(lines) > 0 {
-			paragraphs = append(paragraphs, map[string]any{"type": "paragraph", "content": lines})
-		}
-		lines = nil
-	}
-	for _, line := range strings.Split(strings.ReplaceAll(*text, "\r\n", "\n"), "\n") {
-		if strings.TrimSpace(line) == "" {
-			end()
-			continue
-		}
-		if len(lines) > 0 {
-			lines = append(lines, map[string]any{"type": "hardBreak"})
-		}
-		lines = append(lines, map[string]any{"type": "text", "text": line})
-	}
-	end()
-	if len(paragraphs) == 0 {
-		in[name] = json.RawMessage("null")
-		return
-	}
-	in[name], _ = json.Marshal(map[string]any{"type": "doc", "version": 1, "content": paragraphs})
+	in[name] = issues.PlainDocument(*text)
 }

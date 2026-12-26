@@ -1,4 +1,5 @@
 import type { components } from '../src/api/schema'
+import { notInMoves } from './actions.ts'
 import { visibleField } from './screens.ts'
 import { seesIssue } from './data.ts'
 import { checkPictures } from './pictures.ts'
@@ -129,6 +130,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     deleteCustomField: ({ state, params, view }) => {
       const f = field(state, params.id, true)
       if (!f.trashed) invalid('id')
+      notInMoves(state, f.id)
       state.screens.version++
       for (const s of state.screens.screens) s.fields = s.fields.filter(x => x.key !== f.id)
       for (const s of state.schemes) s.grants = s.grants.filter(g => g.type !== 'userCustomField' || g.value !== f.id)
@@ -199,6 +201,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     deleteCustomFieldOption: ({ state, params }) => {
       const f = withOptions(state, params)
       if (!f.options.some((o) => o.id === params.optionId)) throw notFound('The choice')
+      notInMoves(state, f.id, params.optionId)
       if (state.issues.some((i) => i.custom?.[f.id]?.includes(params.optionId))) throw new ApiError(400, 'This choice is in use. Disable it instead.')
       f.options = f.options.filter((o) => o.id !== params.optionId)
       return undefined

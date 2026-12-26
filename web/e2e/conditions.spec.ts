@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import de from '../src/locales/de.json' with { type: 'json' }
+import en from '../src/locales/en.json' with { type: 'json' }
+import he from '../src/locales/he.json' with { type: 'json' }
 import { newIssue, open } from './helpers'
 
 /** Adds a workflow in which only these people can start or finish an issue. */
@@ -118,7 +121,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     for (const editing of [false, true]) {
       if (editing) {
         await page.locator('main ol > li').last().locator('ul button').first().click()
-        await expect(dialog.getByRole('group').last().getByRole('listitem')).toHaveCount(4)
+        await expect(dialog.getByRole('group', { name: { en, de, he }[locale]['workflow.who'] }).getByRole('listitem')).toHaveCount(4)
         expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

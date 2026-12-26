@@ -233,11 +233,7 @@ func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer
 		return nil, access.Forbidden
 	}
 	if i.assignee != nil && (before.assignee == nil || *before.assignee != *i.assignee) {
-		if err := access.LockRoles(ctx, tx, viewer, i.projectID, *i.assignee); err != nil {
-			return nil, err
-		}
-		var can bool
-		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2, $3))", *i.assignee, i.projectID, viewer).Scan(&can)
+		can, err := i.canAssign(ctx, tx, viewer, *i.assignee)
 		if err != nil {
 			return nil, err
 		}
@@ -257,6 +253,16 @@ func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer
 		}
 	}
 	return errs, nil
+}
+
+// canAssign says whether the account can be assigned issues of the project. The
+// locks keep that true until the end of the transaction.
+func (i issue) canAssign(ctx context.Context, tx pgx.Tx, viewer, account string) (can bool, err error) {
+	if err := access.LockRoles(ctx, tx, viewer, i.projectID, account); err != nil {
+		return false, err
+	}
+	err = tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2, $3))", account, i.projectID, viewer).Scan(&can)
+	return can, err
 }
 
 // fieldInfo describes the fields that viewer can set, for create and edit forms.

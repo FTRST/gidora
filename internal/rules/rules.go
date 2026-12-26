@@ -1,5 +1,5 @@
 // Package rules reads and checks the conditions of a workflow's moves, which say
-// who can make them.
+// who can make them, and their actions, which say what else they do.
 package rules
 
 import (
@@ -62,21 +62,8 @@ func Parse(data json.RawMessage) (*Group, error) {
 	if err := json.Unmarshal(data, &in); err != nil {
 		return nil, err
 	}
-	switch x := in.(type) {
-	case nil:
+	if blank(in) {
 		return nil, nil
-	case string:
-		if x == "" {
-			return nil, nil
-		}
-	case []any:
-		if len(x) == 0 {
-			return nil, nil
-		}
-	case map[string]any:
-		if len(x) == 0 {
-			return nil, nil
-		}
 	}
 	names := 0
 	g, err := parseGroup(in, 1, &names)
@@ -84,6 +71,17 @@ func Parse(data json.RawMessage) (*Group, error) {
 		return nil, err
 	}
 	return &g, nil
+}
+
+// blank covers what clients send for a setting that they don't use.
+func blank(v any) bool {
+	switch x := v.(type) {
+	case []any:
+		return len(x) == 0
+	case map[string]any:
+		return len(x) == 0
+	}
+	return v == nil || v == ""
 }
 
 func parseGroup(v any, depth int, names *int) (Group, error) {
@@ -297,7 +295,7 @@ func (r Rule) check(p Person) ([]Need, bool) {
 		return other, false
 	}
 	var need Need
-	met := false
+	met, named := false, false
 	for _, parameter := range []string{Roles, Groups, Permissions, Accounts} {
 		list := r.Parameters[parameter]
 		if list == "" {
@@ -323,14 +321,18 @@ func (r Rule) check(p Person) ([]Need, bool) {
 				c = Choice{Type: "reporter"}
 				met = met || p.Reporter
 			default:
-				// Never say who it is.
-				c = Choice{Type: "user"}
+				named = true
 				met = met || id == p.AccountID
+				continue
 			}
 			if !slices.Contains(need, c) {
 				need = append(need, c)
 			}
 		}
+	}
+	if named {
+		// Never say who it is. Last, because the order of IDs is random.
+		need = append(need, Choice{Type: "user"})
 	}
 	for name := range r.Parameters {
 		// It might take away what the others give.

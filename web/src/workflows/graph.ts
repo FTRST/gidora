@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { readActions, type Action } from './actions'
 import { readGroup, type Group } from './rules'
 
 export type Status = Schemas['StatusUpdate']
@@ -12,6 +13,8 @@ export type Move = {
   /** Who can make it. Without it, everyone who can change the status. */
   conditions?: Group
   screenId?: string
+  /** What it does besides changing the status, in this order. */
+  actions?: Action[]
 }
 export type Flow = {
   id: string
@@ -35,6 +38,7 @@ export function graph(f: Schemas['JiraWorkflow'], statuses: Status[]): Flow {
       links: (m.links ?? []).map(l => ({ fromStatusReference: l!.fromStatusReference! })),
       screenId: m.transitionScreen?.parameters?.screenId,
       conditions: readGroup(m.conditions),
+      actions: readActions(m.actions),
     })),
   }
 }
@@ -43,8 +47,8 @@ export function definition(f: Flow) {
   return {
     description: f.description,
     statuses: f.statuses.map(s => ({ statusReference: s.id, properties: {} })),
-    transitions: f.moves.map(({ conditions, screenId, ...move }) => ({
-      ...move, ...(conditions && { conditions }),
+    transitions: f.moves.map(({ conditions, screenId, actions, ...move }) => ({
+      ...move, ...(conditions && { conditions }), ...(actions?.length && { actions }),
       transitionScreen: screenId ? { ruleKey: 'system:transition-screen', parameters: { screenId } } : null,
     })),
   }
@@ -75,4 +79,10 @@ export function migrations(removed: Status[], targets: Record<string, string>) {
 export function missingNames(error: unknown) {
   const message = (error as Schemas['ErrorCollection'] | undefined)?.errorMessages?.[0]
   return message?.match(/^Choose replacements for (.*)\.$/s)?.[1]
+}
+
+/** The move with an action that the server refused. */
+export function wrongAction(error: unknown) {
+  const message = (error as Schemas['ErrorCollection'] | undefined)?.errorMessages?.[0]
+  return message?.match(/^Actions of the move "(.*)": /s)?.[1]
 }

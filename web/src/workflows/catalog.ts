@@ -1,4 +1,6 @@
 import { api, type Schemas } from '../api/client'
+import { choicesOf, fields, hasChoices, kind } from '../fields/fields'
+import { actionPeople, kindIn, type NamedField } from './actions'
 import { graph, type Status } from './graph'
 import { names, people } from './rules'
 
@@ -62,12 +64,26 @@ async function groups() {
   return data
 }
 
+async function priorities() {
+  const { data } = await api.GET('/rest/api/3/priority/search', { params: { query: { maxResults: '50' } } })
+  if (!data?.values) throw new Error()
+  return data.values.map(p => ({ id: p.id ?? '', name: p.name ?? '' }))
+}
+
 export async function catalog() {
-  const [flows, choices, usage, allRoles, allGroups, screens] = await Promise.all([definitions(), statuses(), projects(), roles(), groups(), api.GET('/rest/gidora/1/screens')])
+  const [flows, choices, usage, allRoles, allGroups, screens, allPriorities, active, trashed] = await Promise.all([definitions(), statuses(), projects(), roles(), groups(), api.GET('/rest/gidora/1/screens'), priorities(), fields(false), fields(true)])
   if (!screens.data) throw new Error()
-  const named = flows.flatMap(f => f.moves).flatMap(m => names(m.conditions))
+  const moves = flows.flatMap(f => f.moves)
+  const used = new Set(moves.flatMap(m => m.actions ?? []).map(a => a.parameters.field))
+  const allFields: NamedField[] = await Promise.all([...active, ...trashed].map(async (f, n) => ({
+    key: f.id, name: f.name, kind: kind(f), trashed: n >= active.length,
+    // The editor reads the others when someone chooses them.
+    options: n < active.length && hasChoices(f) && used.has(f.id) ? await choicesOf(f.id) : undefined,
+  })))
+  const named = moves.flatMap(m => names(m.conditions))
     .flatMap(c => c.startsWith('accountIds:') && !c.startsWith('accountIds:allow-') ? [c.slice('accountIds:'.length)] : [])
-  return { flows, choices, usage, screens: screens.data.screens, named: { roles: allRoles, groups: allGroups, people: await people([...new Set(named)]) } }
+    .concat(moves.flatMap(m => actionPeople(m.actions, key => kindIn({ fields: allFields }, key))))
+  return { flows, choices, usage, screens: screens.data.screens, named: { roles: allRoles, groups: allGroups, fields: allFields, priorities: allPriorities, people: await people([...new Set(named)]) } }
 }
 
 export type Catalog = Awaited<ReturnType<typeof catalog>>

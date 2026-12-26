@@ -20,12 +20,24 @@ export async function all<T>(read: (startAt: number) => Promise<{ data?: Page<T>
   }
 }
 
+/** All the choices of one field. */
+export function choicesOf(fieldId: string) {
+  const path = { fieldId, contextId: Number(fieldId.slice('customfield_'.length)) }
+  return all<Choice>((startAt) => api.GET(options, { params: { path, query: { startAt, maxResults: 100 } } }))
+}
+
 export function fields(trashed: boolean, id?: string) {
   return all<Field>((startAt) => {
     const query = { startAt, maxResults: 100, id: id ? [id] : undefined }
     if (trashed) return api.GET('/rest/api/3/field/search/trashed', { params: { query } })
     return api.GET('/rest/api/3/field/search', { params: { query: { ...query, type: ['custom'] } } })
   })
+}
+
+/** The workflows with an action that keeps something from being deleted. */
+export function inMoves(problem: unknown) {
+  const message = (problem as Schemas['ErrorCollection'] | undefined)?.errorMessages?.[0]
+  return message?.match(/^First remove the (?:field|choice) from the moves of these workflows: (.*)\.$/s)?.[1] ?? ''
 }
 
 export function failure(status: number) {

@@ -25,6 +25,8 @@ const paths = {
   picture: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15 9h.01',
   check: 'M4 13l5 5L20 6',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  up: 'M12 20V4M6 10l6-6 6 6',
+  down: 'M12 4v16M6 14l6 6 6-6',
   arrow: 'M4 12h16M14 6l6 6-6 6',
 }
 export type IconName = keyof typeof paths

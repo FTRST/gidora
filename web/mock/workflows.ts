@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
+import { parseActions } from './actions.ts'
 import type { Handlers } from './handlers.ts'
 import { defaultFlow, categoryOf, issueTypes, type Flow, type MockIssue, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
@@ -129,7 +130,7 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
     const ids = (input.statuses ?? []).map((x) => { check(x); return resolve(x.statusReference) })
     if (ids.some((x) => !lookup(s, x)) || new Set(ids).size !== ids.length) throw new ApiError(400, 'Invalid statuses.')
     const used = new Set<string>()
-    const transitions = (input.transitions ?? []).map(({ conditions: group, transitionScreen: sent, ...t }) => {
+    const transitions = (input.transitions ?? []).map(({ conditions: group, actions: sentActions, transitionScreen: sent, ...t }) => {
       const rule = sent === undefined ? old?.transitions.find(m => m.id === t.id)?.transitionScreen : sent
       const screenId = rule?.parameters?.screenId
       if (rule != null && (t.type === 'INITIAL' || (rule.id != null && (typeof rule.id !== 'string' || rule.id.includes('\0'))) || rule.ruleKey !== 'system:transition-screen' ||
@@ -145,7 +146,7 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
           !t.type || !['INITIAL', 'GLOBAL', 'DIRECTED'].includes(t.type) || (t.type === 'DIRECTED') !== !!links.length ||
           new Set(links.map((l) => l.fromStatusReference)).size !== links.length || links.some((l) => !ids.includes(l.fromStatusReference))) throw new ApiError(400, 'Invalid transition.')
       used.add(t.id)
-      return { id: t.id, name: t.name.trim(), type: t.type, links, toStatusReference: target, description: t.description, conditions, transitionScreen }
+      return { id: t.id, name: t.name.trim(), type: t.type, links, toStatusReference: target, description: t.description, conditions, actions: parseActions(s, t.name.trim(), sentActions), transitionScreen }
     })
     if (transitions.filter((t) => t.type === 'INITIAL').length !== 1) throw new ApiError(400, 'Choose one initial transition.')
     const reached = new Set<string>()

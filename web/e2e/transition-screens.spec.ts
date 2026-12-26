@@ -53,6 +53,8 @@ test('cancel returns to the card and saving keeps the chosen position', async ({
   await expect(dialog.getByLabel('Labels *')).toBeFocused()
   await dialog.getByLabel('Labels *').fill('released')
   await dialog.getByRole('button', { name: 'Save' }).click()
+  // The editor in it has a status of its own.
+  await expect(dialog).toBeHidden()
   await expect(page.locator('main').getByRole('status')).toContainText('position 2')
   const saved = await page.request.get('/rest/api/3/issue/' + key)
   expect((await saved.json()).fields.labels).toEqual(['released'])
