@@ -39,11 +39,14 @@ export function changeScreens(state: State, body: S['ScreenChange']) {
       data.assignments = data.assignments.filter(a => a.projectId !== projectId || a.issueTypeId !== issueTypeId)
       if (id) data.assignments.push({ id, projectId: projectId!, issueTypeId: issueTypeId! })
       break
-    case 'delete':
+    case 'delete': {
+      const used = state.workflows.filter(w => w.transitions.some(t => t.transitionScreen?.parameters.screenId === id))
+      if (used.length) throw new ApiError(409, 'First remove the screen from these workflows: ' + used.map(w => w.name).sort().join(', ') + '.')
       if (id === '1' || catalogue(state).assignments.some(a => a.id === id)) throw new ApiError(409, 'This screen is in use.')
       data.screens = data.screens.filter(s => s.id !== id)
       data.assignments = data.assignments.filter(a => a.id !== id)
       break
+    }
     case 'create':
     case 'update': {
       const previous = action === 'update' ? old : undefined
@@ -67,9 +70,9 @@ export function changeScreens(state: State, body: S['ScreenChange']) {
   data.version++
 }
 
-export function screen(state: State, project: string, type: string) {
+export function screen(state: State, project: string, type: string, screenId?: string) {
   const assigned = (scope: string) => state.screens.assignments.find(a => a.projectId === project && a.issueTypeId === scope)?.id
-  const id = assigned(type) ?? assigned('') ?? '1'
+  const id = screenId ?? assigned(type) ?? assigned('') ?? '1'
   return state.screens.screens.find(s => s.id === id)!.fields.filter(f => active(state, f.key)).map(f => {
     const custom = state.fields.find(c => c.id === f.key)
     return custom ? { ...f, kind: custom.kind, name: custom.name } : f
@@ -82,16 +85,18 @@ function content(n: unknown): boolean {
   return node.type === 'mention' || (typeof node.text === 'string' && !!node.text.trim()) || (Array.isArray(node.content) && node.content.some(content))
 }
 
-export function checkScreen(state: State, issue: MockIssue, before: MockIssue, input: Record<string, unknown>, creating: boolean) {
-  const fields = screen(state, issue.projectId, creating ? issue.typeId : before.typeId).filter(f => creating ? f.create : f.edit)
-  const allowed = new Set(['security', 'summary', 'issuetype', ...fields.map(f => f.key)])
+export function checkScreen(state: State, issue: MockIssue, before: MockIssue, input: Record<string, unknown>, creating: boolean, screenId?: string) {
+  const fields = screen(state, issue.projectId, creating ? issue.typeId : before.typeId, screenId).filter(f => creating ? f.create : f.edit)
+  const allowed = new Set(fields.map(f => f.key))
+  if (!screenId) allowed.add('summary').add('issuetype').add('security')
   if (creating) allowed.add('project')
   const errors: Record<string, string> = {}
   for (const key of Object.keys(input)) if (!allowed.has(key)) errors[key] = 'This field is not on the form.'
   for (const { key, required } of fields) {
-    if (!required || (!creating && !(key in input))) continue
+    if (!required || (!creating && !screenId && !(key in input))) continue
     if (key === 'reporter' && !state.admins.has(state.me)) continue
-    const v = input[key]
+    const v = !screenId || key in input ? input[key] : key === 'priority' ? issue.priorityId
+      : key.startsWith('customfield_') ? issue.custom?.[key]?.[0] : issue[key as keyof MockIssue]
     if (v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)
       || (key === 'assignee' && !issue.assignee) || (typeof v === 'object' && 'type' in v && v.type === 'doc' && !content(v))) {
       errors[key] = 'Enter a value for this required field.'

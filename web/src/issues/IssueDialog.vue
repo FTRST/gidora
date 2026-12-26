@@ -21,6 +21,9 @@ import type { Errors, Fields } from './useIssue'
 
 // Creates an issue, or edits all fields of one. With `issue` it edits.
 const props = defineProps<{
+  moving?: boolean
+  missing?: boolean
+  destination?: string
   issue?: { metadata: () => Promise<Lists | undefined>; key: string; canAssign: boolean; fields: Fields; save: (changed: Partial<Fields>) => Promise<Errors | undefined> }
   /** Key of the project to suggest for a new issue. */
   project?: string
@@ -153,8 +156,12 @@ async function loadChoices(project: string) {
   lists.value.issuetype = named.issuetype
   lists.value.priority = named.priority
   const has = (field: 'issuetype' | 'priority') => lists.value[field].some((o) => o.value === draft.value[field])
-  if (!has('issuetype')) suggest('issuetype', named.issuetype[0]?.value ?? '')
+  if (!props.moving && !has('issuetype')) suggest('issuetype', named.issuetype[0]?.value ?? '')
   if (named.priority.length && !has('priority')) suggest('priority', named.usual || (named.priority[0]?.value ?? ''))
+  if (props.moving) {
+    await nextTick()
+    if (mine === latest) document.querySelector<HTMLElement>('#issue-form input, #issue-form select, #issue-form [contenteditable=true]')?.focus()
+  }
 }
 watch(() => draft.value.project, (project) => {
   if (!open.value || props.issue) return
@@ -169,16 +176,16 @@ function changeType(value: string) {
   draft.value.issuetype = value
   if (!props.issue && draft.value.project) void loadChoices(draft.value.project)
 }
-const shown = (field: Field) => ['project', 'issuetype', 'summary'].includes(field) || order.value.includes(field)
+const shown = (field: Field) => (!props.moving && ['project', 'issuetype', 'summary'].includes(field)) || order.value.includes(field)
 const words = (text: string) => text.split(/\s+/).filter(Boolean)
 function check(): typeof errors.value {
   const d = draft.value
   const summary = d.summary.trim()
   return {
-    ...(!d.project && { project: t('issue.projectMissing') }),
-    ...(!d.issuetype && d.project && { issuetype: t('issue.typeMissing') }),
-    ...(!summary && { summary: t('issue.summaryMissing') }),
-    ...([...summary].length > 255 && { summary: t('issue.summaryTooLong') }),
+    ...(!props.moving && !d.project && { project: t('issue.projectMissing') }),
+    ...(!props.moving && !d.issuetype && d.project && { issuetype: t('issue.typeMissing') }),
+    ...(!props.moving && !summary && { summary: t('issue.summaryMissing') }),
+    ...(!props.moving && [...summary].length > 255 && { summary: t('issue.summaryTooLong') }),
     ...(shown('description') && textLength(d.description) > 32767 && { description: t('issue.descriptionTooLong') }),
     ...(shown('labels') && words(d.labels).some((label) => [...label].length > 255) && { labels: t('issue.labelTooLong') }),
   }
@@ -200,7 +207,9 @@ async function showErrors(found: Errors) {
 /** Shows what the server refused, in the person's own language. */
 function refused(found: Errors) {
   const known = [...fields.filter(shown), ...definitions.value.map(f => f.key)].filter((f) => found[f])
-  if (known.length === 0) problem.value = t(found.security ? 'security.denied' : 'issue.saveFailed')
+  if (props.moving && found.assignee && !shown('assignee')) problem.value = t('screens.assignment')
+  else if (props.moving && found.transition) problem.value = t('board.stale')
+  else if (known.length === 0) problem.value = t(found.security ? 'security.denied' : 'issue.saveFailed')
   return showErrors(Object.fromEntries(known.map((f) => [f, t(f === 'security' ? 'security.denied' : 'issue.refused')])))
 }
 
@@ -209,7 +218,7 @@ async function submit() {
   problem.value = ''
   const wrong = check()
   for (const f of fields) {
-    if (!shown(f) || !required.value.includes(f) || (props.issue && !differs(f)) || wrong[f]) continue
+    if (!shown(f) || !required.value.includes(f) || (props.issue && !props.moving && !differs(f)) || wrong[f]) continue
     const v = draft.value[f]
     if (!v || (typeof v === 'string' && !v.trim())) wrong[f] = t('screens.missing')
   }
@@ -219,7 +228,7 @@ async function submit() {
   busy.value = true
   if (props.issue) {
     const changed = fields.filter(f => shown(f) && differs(f))
-    const failed = changed.length > 0 || Object.keys(extra).length ? await props.issue.save(toFields(changed, extra)) : undefined
+    const failed = props.moving || changed.length > 0 || Object.keys(extra).length ? await props.issue.save(toFields(changed, extra)) : undefined
     if (failed) await refused(failed)
     else open.value = false
   } else {
@@ -254,22 +263,24 @@ async function create(extra: Fields) {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" wide :title="issue ? t('issue.editTitle', { key: issue.key }) : t('issue.create')" :dirty="dirty">
+  <AppDialog :open="open" @update:open="(!moving || !busy) && (open = $event)" wide :title="moving ? t('board.moveCard', { key: issue?.key }) : issue ? t('issue.editTitle', { key: issue.key }) : t('issue.create')" :dirty="dirty">
     <p v-if="noProjects">{{ session.administrator ? t('issue.noProjectsAdmin') : t('issue.noProjects') }}</p>
     <form v-else-if="open" id="issue-form" novalidate @submit.prevent="submit">
       <div role="alert">
         <div v-if="loadFailed" class="mb-4 flex flex-wrap items-center gap-4 rounded border border-accent p-3">
-          <p class="min-w-0 grow">{{ t('issue.choicesFailed') }}</p>
+          <p class="min-w-0 grow">{{ t(missing ? 'issue.notFoundText' : 'issue.choicesFailed') }}</p>
           <AppButton @click="load">{{ t('error.retry') }}</AppButton>
         </div>
       </div>
-      <p v-if="issue" class="mb-4 wrap-anywhere">{{ t('issue.project') }} * <bdi>{{ issue.fields.project?.name }}</bdi></p>
-      <FormRow>
+      <p v-if="moving && destination" class="mb-4 wrap-anywhere">{{ t('workflow.target') }} <bdi>{{ destination }}</bdi></p>
+      <p v-if="issue && !moving" class="mb-4 wrap-anywhere">{{ t('issue.project') }} * <bdi>{{ issue.fields.project?.name }}</bdi></p>
+      <FormRow v-if="!moving">
         <FormField v-if="!issue" :label="t('issue.project') + ' *'" :error="errors.project"><SelectInput v-model="draft.project" :options="lists.project" /></FormField>
         <FormField :label="t('issue.type') + ' *'" :error="errors.issuetype"><SelectInput :model-value="draft.issuetype" @update:model-value="changeType" :options="lists.issuetype" /></FormField>
       </FormRow>
-      <FormField :label="t('issue.summary') + ' *'" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
+      <FormField v-if="!moving" :label="t('issue.summary') + ' *'" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
       <LoadingSpinner v-if="loadingFields" />
+      <p v-else-if="moving && !loadFailed && !order.length">{{ t('issue.noMoveFields') }}</p>
       <CustomFields ref="custom" :order="loadingFields || loadFailed ? [] : order" :required="required" :fields="definitions"
         :initial="issue?.fields" :members="eligible" :errors="errors" v-slot="{ field }">
         <p v-if="field === 'description' && locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
@@ -286,7 +297,7 @@ async function create(extra: Fields) {
       </CustomFields>
     </form>
     <template #footer="{ close }">
-      <p role="alert" class="grow font-bold text-accent">{{ problem }}</p>
+      <p role="alert" class="min-w-0 grow wrap-anywhere font-bold text-accent">{{ problem && missing ? t('issue.notFoundText') : problem }}</p>
       <AppButton @click="close">{{ noProjects ? t('action.close') : t('action.cancel') }}</AppButton>
       <AppButton v-if="!noProjects" type="submit" form="issue-form" variant="primary">{{ issue ? t('action.save') : t('action.create') }}</AppButton>
     </template>

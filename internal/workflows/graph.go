@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -32,6 +33,9 @@ func clean(node any, inMove bool) error {
 		}
 	case map[string]any:
 		for key, v := range x {
+			if key == "transitionScreen" && inMove {
+				continue
+			}
 			if key == "conditions" && inMove {
 				group, err := condition(v)
 				if err != nil {
@@ -129,6 +133,13 @@ func empty(v any) bool {
 	return v == nil || v == ""
 }
 
+// Keep the distinction between an omitted screen and an explicit null.
+type moveDefinition api.TransitionUpdateDTO
+type moveInput struct {
+	moveDefinition
+	Screen json.RawMessage `json:"transitionScreen"`
+}
+
 func (c *catalog) save(r *http.Request) (any, error) {
 	// Both operations share the graph fields. The create request adds a name.
 	type definition api.WorkflowUpdate
@@ -136,7 +147,8 @@ func (c *catalog) save(r *http.Request) (any, error) {
 		Statuses  []api.WorkflowStatusUpdate `json:"statuses"`
 		Workflows []struct {
 			definition
-			Name string `json:"name"`
+			Name        string      `json:"name"`
+			Transitions []moveInput `json:"transitions"`
 		} `json:"workflows"`
 	}
 	if json.Unmarshal(c.body, &in) != nil || len(in.Workflows) == 0 {
@@ -148,6 +160,16 @@ func (c *catalog) save(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if c.roles, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		return nil, err
+	}
+	if _, err := fields.LockScreens(c.ctx, c.tx); err != nil {
+		return nil, err
+	}
+	rows, err = c.tx.Query(c.ctx, "SELECT id::text FROM screens")
+	if err != nil {
+		return nil, err
+	}
+	if c.screens, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
 		return nil, err
 	}
 	aliases := map[string]string{}
@@ -184,7 +206,7 @@ func (c *catalog) save(r *http.Request) (any, error) {
 			ids = append(ids, id)
 		}
 		f.Statuses = refs(ids)
-		moves, err := c.graph(input.Transitions, ids, resolve)
+		moves, err := c.graph(input.Transitions, ids, resolve, c.find(input.Id))
 		if err != nil {
 			return nil, err
 		}
@@ -246,7 +268,13 @@ func (c *catalog) save(r *http.Request) (any, error) {
 	return api.WorkflowReadResponse{Workflows: &out, Statuses: ptr(c.details(out))}, nil
 }
 
-func (c *catalog) graph(input []api.TransitionUpdateDTO, ids []string, resolve func(string) string) ([]api.WorkflowTransitions, error) {
+func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) string, old *api.JiraWorkflow) ([]api.WorkflowTransitions, error) {
+	previous := map[string]*api.WorkflowRuleConfiguration{}
+	if old != nil {
+		for _, m := range value(old.Transitions) {
+			previous[value(m.Id)] = m.TransitionScreen
+		}
+	}
 	moves := []api.WorkflowTransitions{}
 	used := map[string]bool{}
 	edges := map[string][]string{}
@@ -290,6 +318,21 @@ func (c *catalog) graph(input []api.TransitionUpdateDTO, ids []string, resolve f
 			return nil, bad("Choose INITIAL, GLOBAL or DIRECTED.")
 		}
 		m := api.WorkflowTransitions{Id: &id, Name: &name, Description: t.Description, Type: &kind, ToStatusReference: &target, Links: t.Links}
+		if t.Screen != nil {
+			d := json.NewDecoder(bytes.NewReader(t.Screen))
+			d.DisallowUnknownFields()
+			if d.Decode(&m.TransitionScreen) != nil {
+				return nil, bad("Invalid transition screen.")
+			}
+		} else {
+			m.TransitionScreen = previous[id]
+		}
+		if rule := m.TransitionScreen; rule != nil {
+			params := value(rule.Parameters)
+			if kind == "INITIAL" || strings.ContainsRune(value(rule.Id), 0) || rule.RuleKey != "system:transition-screen" || len(params) != 1 || !slices.Contains(c.screens, params["screenId"]) {
+				return nil, bad("Choose an existing screen for a non-initial move.")
+			}
+		}
 		if t.Conditions != nil {
 			if kind == "INITIAL" {
 				return nil, bad("The initial transition can't have conditions.")

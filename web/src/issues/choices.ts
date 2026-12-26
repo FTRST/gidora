@@ -121,5 +121,5 @@ export function useChoices() {
     }
   }
 
-  return { reporters, option, person, nobody, forIssue, forProject, people, projects }
+  return { lists, reporters, option, person, nobody, forIssue, forProject, people, projects }
 }

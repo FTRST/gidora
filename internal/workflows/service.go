@@ -31,6 +31,7 @@ type catalog struct {
 	statuses map[string]metadata.Status
 	order    []string
 	roles    []string // set by save
+	screens  []string
 	flows    []api.JiraWorkflow
 }
 

@@ -6,7 +6,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
-import type { Doc, MockFile, MockFilter, MockIssue, State } from './data.ts'
+import type { Doc, Flow, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
 import { securityOf, seesIssue, canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
@@ -186,17 +186,28 @@ function announce(state: State, issue: MockIssue, before: MockIssue) {
   for (const id of people) autoWatch(state, issue, id)
   notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
 }
-function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false) {
+function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false, move?: Flow['transitions'][number]) {
   const issue = { ...before }
+  const screenId = move?.transitionScreen?.parameters.screenId
+  if (move) {
+    const sent = { ...input, ...update }
+    if (!screenId && Object.keys(sent).length) throw new ApiError(400, '', { transition: 'This move does not accept field changes.' })
+    if ('assignee' in sent && !can(state, 'ASSIGN_ISSUES', issue.projectId, state.me, before)) throw new ApiError(400, '', { assignee: 'You cannot assign this issue.' })
+    if ('reporter' in sent && !state.admins.has(state.me)) throw new ApiError(400, '', { reporter: 'You cannot change the reporter.' })
+    issue.statusId = move.toStatusReference
+    issue.inBacklog = false
+  }
   input = { ...input }
   for (const [key, ops] of Object.entries(update ?? {})) {
+    if (move && (!Array.isArray(ops) || !ops.length || ops.some(op => !isObject(op) || Object.keys(op).length !== 1))) throw new ApiError(400, '', { [key]: 'Invalid update.' })
     if (key !== 'security' && !key.startsWith('customfield_')) {
       if (key in input || !Array.isArray(ops)) throw new ApiError(400, '', { [key]: 'Use one update.' })
       for (const op of ops) {
         if (!isObject(op)) throw new ApiError(400, '', { [key]: 'Invalid update.' })
         if ('set' in op) input[key] = op.set
         else if (key === 'labels' && ('add' in op || 'remove' in op)) {
-          const labels = (input.labels ?? issue.labels) as string[]
+          if (typeof ('add' in op ? op.add : op.remove) !== 'string') throw new ApiError(400, '', { labels: 'Use a label.' })
+          const labels = ('labels' in input ? input.labels ?? [] : issue.labels) as string[]
           if (!Array.isArray(labels)) throw new ApiError(400, '', { labels: 'Use a list.' })
           input.labels = 'add' in op ? [...new Set([...labels, op.add])] : labels.filter(l => l !== op.remove)
         } else throw new ApiError(400, '', { [key]: 'Invalid update.' })
@@ -236,15 +247,24 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   } else if (creating) issue.level = levels.find(l => l.isDefault)?.id
   if ('assignee' in input) {
     requireAccess(state, issue.projectId, 'ASSIGN_ISSUES', creating ? undefined : before)
-    assign(state, issue, isObject(input.assignee) ? String(input.assignee.accountId ?? input.assignee.id) : null)
+    const person = input.assignee
+    const id = isObject(person) ? ('accountId' in person ? person.accountId : person.id) : person
+    if (person !== null && (!isObject(person) || (id !== null && typeof id !== 'string') || id === '')) throw new ApiError(400, '', { assignee: 'Choose a person.' })
+    assign(state, issue, id === '-1' ? null : id as string | null)
   }
   if ('labels' in input) {
-    if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || !l || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
-    issue.labels = input.labels as string[]
+    if (input.labels === null) input.labels = []
+    if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || !l || [...l].length > 255 || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
+    issue.labels = [...new Set(input.labels as string[])]
   }
-  if ('duedate' in input) issue.duedate = (input.duedate as string | null) || null
+  if ('duedate' in input) {
+    const date = input.duedate
+    if (date != null && date !== '' && (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) throw new ApiError(400, '', { duedate: 'Use a date.' })
+    issue.duedate = date || null
+  }
   if ((creating || 'security' in input) && !seesIssue(state, issue)) throw new ApiError(400, '', { security: 'Choose a level you belong to.' })
-  checkScreen(state, issue, before, input, creating)
+  if (!move || screenId) checkScreen(state, issue, before, input, creating, screenId)
   issue.updated = now()
   record(state, issue, before)
   if (!creating) announce(state, issue, before)
@@ -357,15 +377,15 @@ const readOnlyFields = [
   { key: 'updated', name: 'Updated', schema: schema('datetime', 'updated') },
 ]
 
-function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', issue?: MockIssue) {
+function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue) {
   const all = [...editableFields(view), ...customMeta(state, view.api),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') }]
   const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
-  const rest = screen(state, project, type).filter(f => f[mode] && (f.key !== 'reporter' || state.admins.has(state.me)))
-  const fields = [...fixed, ...rest].map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+  const rest = screen(state, project, type, screenId).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
+  const fields = (screenId ? rest : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
   const levels = securityOf(state, project)?.levels
-  if (!levels?.length || !can(state, 'SET_ISSUE_SECURITY', project, state.me, issue)) return fields
+  if (screenId || !levels?.length || !can(state, 'SET_ISSUE_SECURITY', project, state.me, issue)) return fields
   const choices = levels.filter(l => seesIssue(state, { projectId: project, reporter: issue?.reporter ?? state.me, assignee: issue?.assignee ?? null, level: l.id }))
   const def = !issue && choices.find(l => l.isDefault)
   return [...fields, { key: 'security', name: 'Security level', schema: schema('securitylevel', 'security'), required: false,
@@ -748,7 +768,7 @@ export const handlers: Handlers = {
   },
   getEditIssueMeta: (c) => {
     const i = issueOf(c)
-    return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit', i).map((f) => [f.key, f])) }
+    return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit', undefined, i).map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
     projectOf(c)
@@ -853,25 +873,22 @@ export const handlers: Handlers = {
     return {
       transitions: offered(c.state, issue)
         .filter((s) => (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
-        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: false, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: !!s.conditions, ...(c.query.has('expand') && { fields: {} }) })),
+        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: !!s.transitionScreen, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: !!s.conditions, ...(c.query.has('expand') && {
+          fields: s.transitionScreen ? Object.fromEntries(form(c.state, c.view, issue.projectId, issue.typeId, 'edit', s.transitionScreen.parameters.screenId, issue).map(f => [f.key, f])) : {},
+        }) })),
     }
   },
   doTransition: (c) => {
     const issue = issueOf(c)
     const { transition, ...rest } = c.body ?? {}
-    if (typeof transition?.id !== 'string' || Object.entries(rest).some(([key, value]) => !['fields', 'update'].includes(key) || Object.keys(value ?? {}).length)
+    if (typeof transition?.id !== 'string' || Object.entries(rest).some(([key, value]) => !['fields', 'update'].includes(key) || (value != null && (!isObject(value) || Array.isArray(value))))
       || (c.query.size && (c.query.size !== 1 || !['true', 'false'].includes(c.query.get('preferFieldAssociatedErrors') ?? '')))) {
-      throw new ApiError(400, '', { transition: 'Send only a transition with its ID.' })
+      throw new ApiError(400, '', { transition: 'Send a transition ID and optional field changes.' })
     }
     requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES', issue)
     const next = offered(c.state, issue).find((s) => s.id === c.body.transition?.id)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
-    const before = { ...issue }
-    issue.statusId = next.toStatusReference
-    issue.inBacklog = false
-    issue.updated = now()
-    record(c.state, issue, before)
-    announce(c.state, issue, before)
+    applyFields(c.state, issue, c.body.fields ?? {}, c.body.update, false, next)
     return undefined
   },
 
