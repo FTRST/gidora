@@ -1,4 +1,4 @@
-import type { Schemas } from '../api/client'
+import { api, type Schemas } from '../api/client'
 
 export type Sprint = Schemas['Sprint']
 /** What people can do with a sprint, with the messages for the button and the result. */
@@ -28,4 +28,19 @@ export function suggestedEnd(planned: string | undefined, now = new Date()) {
   const end = new Date(now)
   end.setDate(end.getDate() + 14)
   return toDay(end)
+}
+
+/** The active and future sprints. */
+export async function openSprints(boardId: number, signal: AbortSignal) {
+  const all: Sprint[] = []
+  for (;;) {
+    const startAt = all.length
+    const { data } = await api.GET('/rest/agile/1.0/board/{boardId}/sprint', {
+      signal, params: { path: { boardId } }, querySerializer: () => `state=active,future&maxResults=100&startAt=${startAt}`,
+    })
+    const page = data as { values: Sprint[]; isLast: boolean } | undefined
+    if (!page?.values) throw new Error()
+    all.push(...page.values)
+    if (page.isLast || !page.values.length) return all
+  }
 }
