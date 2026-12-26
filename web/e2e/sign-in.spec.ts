@@ -74,9 +74,11 @@ test('an API token works until it is deleted', async ({ page, playwright, baseUR
   })
   expect((await script.get('/rest/api/3/myself')).status()).toBe(200)
 
-  await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Delete' }).click()
+  const row = page.getByRole('listitem').filter({ hasText: name })
+  await row.getByRole('button', { name: 'Delete' }).click()
   await dialog.getByRole('button', { name: 'Delete' }).click()
-  await expect(page.getByText(name)).toHaveCount(0)
+  await expect(dialog).toBeHidden()
+  await expect(row).toHaveCount(0)
   expect((await script.get('/rest/api/3/myself')).status()).toBe(401)
   await script.dispose()
 })
