@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Server administrators can edit workflows in Account and switch a project’s
+  workflow in its settings. Members can see which workflow their project uses.
+
 - Sign in with your OpenID Connect provider and manage the link in your account.
   Administrators can remove another person’s link in People.
 - The API lists assignments, status changes and new comments for each person

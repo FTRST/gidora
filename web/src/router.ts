@@ -29,6 +29,7 @@ export const router = createRouter({
   routes: [
     ...navigation,
     { path: '/people', name: 'people', meta: { title: 'people.title' }, component: () => import('./people/PeoplePage.vue') },
+    { path: '/workflows/:id?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
     { path: '/password', meta: { title: 'password.set', public: true }, component: PasswordForm, props: { reset: true } },
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
     { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },

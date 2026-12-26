@@ -1075,12 +1075,16 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "workflowId"
+                    "workflowId",
+                    "workflowName"
                   ],
                   "properties": {
                     "workflowId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "workflowName": {
+                      "type": "string"
                     }
                   }
                 }
