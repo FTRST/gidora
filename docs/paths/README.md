@@ -5,21 +5,34 @@ item has a one-page brief here and an issue labeled `path`.
 
 **Status:** [0.1.0](https://github.com/occupysaas/gidora/releases/tag/v0.1.0) is
 out, as an early preview for feedback on the interface. The items under
-[Next](#next) are open.
+[After 0.1.0](#after-010) are done and come with 0.2.0. Those under [Next](#next)
+are open.
 
 ## Next
 
-Five areas, one track each. Only the "Needs" column decides the order: an item can
-be claimed when everything it needs has merged, even if someone else is working
-in the same track. GitHub shows the same on each issue as "Blocked by".
+Track J is the [Jira import](https://github.com/occupysaas/gidora/issues/39), and has
+[one design](../designs/jira-import.md) for all of it. Only the "Needs" column
+decides the order: an item can be claimed when everything it needs has merged. GitHub
+shows the same on each issue as "Blocked by".
 
-| Track | Can start now | Area |
-|---|---|---|
-| S: [Statuses and workflows](https://github.com/occupysaas/gidora/issues/33) | none | statuses, transitions, the workflow editor |
-| P: [Projects and people](https://github.com/occupysaas/gidora/issues/34) | none | named permissions, roles, groups, schemes, issue security |
-| F: [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35) | none | fields that administrators add, and forms |
-| N: [Notifications](https://github.com/occupysaas/gidora/issues/36) | none | watching, mentions, messages in the app and by email |
-| L: [Single sign-on](https://github.com/occupysaas/gidora/issues/42) | none | signing in through an identity provider |
+| Item | Size | Needs | Notes | Issue |
+|---|---|---|---|---|
+| [J1 Read a Jira site and report](j1-jira-check.md) | Large | nothing |  | [#126](https://github.com/occupysaas/gidora/issues/126) |
+| [J2 Import projects and issues](j2-import-issues.md) | Large | J1 |  | [#127](https://github.com/occupysaas/gidora/issues/127) |
+| [J3 Import custom fields and sprints](j3-import-fields-sprints.md) | Medium | J2 |  | [#128](https://github.com/occupysaas/gidora/issues/128) |
+| [J4 Import files and watchers](j4-import-files-watchers.md) | Medium | J2 |  | [#129](https://github.com/occupysaas/gidora/issues/129) |
+| [J5 Page to run an import](j5-import-page.md) | Large | J2 |  | [#130](https://github.com/occupysaas/gidora/issues/130) |
+| [J6 Try it with a real Jira, and a guide](j6-import-check-guide.md) | Small | J3, J4 | maintainer-only | [#131](https://github.com/occupysaas/gidora/issues/131) |
+
+## After 0.1.0
+
+These five areas are finished:
+[workflows](https://github.com/occupysaas/gidora/issues/33) (S),
+[permissions](https://github.com/occupysaas/gidora/issues/34) (P),
+[custom fields and screens](https://github.com/occupysaas/gidora/issues/35) (F),
+[notifications](https://github.com/occupysaas/gidora/issues/36) (N) and
+[single sign-on](https://github.com/occupysaas/gidora/issues/42) (L). So are
+[attachments](w4-attachments.md) and [sprints](b4-sprints.md).
 
 | Item | Size | Needs | Issue |
 |---|---|---|---|
@@ -113,7 +126,6 @@ needed for 1.0.0 whatever the votes say.
 
 - [Reports and dashboards](https://github.com/occupysaas/gidora/issues/37)
 - [Automation](https://github.com/occupysaas/gidora/issues/38)
-- [Jira import](https://github.com/occupysaas/gidora/issues/39)
 - [Webhooks and app support](https://github.com/occupysaas/gidora/issues/40)
 - [Remaining REST API operations](https://github.com/occupysaas/gidora/issues/41)
 - [Security review for 1.0.0](https://github.com/occupysaas/gidora/issues/43)
