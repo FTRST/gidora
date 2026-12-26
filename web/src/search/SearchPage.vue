@@ -35,6 +35,7 @@ const failed = ref(false)
 const advanced = ref(false)
 let pending = ''
 const retry = ref(0)
+const sortedBy = ref('')
 const dirty = computed(() => draft.value !== jql.value)
 useUnsaved(() => dirty.value)
 
@@ -65,6 +66,17 @@ function apply(text: string) {
     return
   }
   void router.push({ query: { filter: id.value || undefined, jql: text === current.value?.jql ? undefined : text } })
+}
+
+// The form would go away while a query is checked, and the focus with it.
+function submit() {
+  advanced.value = true
+  apply(draft.value)
+}
+
+function sort(text: string, column: string) {
+  sortedBy.value = column
+  apply(text)
 }
 
 function change(next: Controls) {
@@ -133,7 +145,7 @@ async function clear() {
       <AppButton @click="clear">{{ t('search.clear') }}</AppButton>
     </div>
     <SimpleSearch v-if="values && !advanced" :values="values" @change="change" />
-    <form v-else-if="advanced || tree || error" @submit.prevent="apply(draft)">
+    <form v-else-if="advanced || tree || error" @submit.prevent="submit">
       <p v-if="tree && !values" class="mb-3">{{ t('search.complex') }}</p>
       <FormRow>
         <FormField :label="t('search.jql')" :error="draft === jql ? error : ''" class="[overflow-wrap:anywhere]">
@@ -145,7 +157,7 @@ async function clear() {
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')">
       <AppButton @click="retry++">{{ t('error.retry') }}</AppButton>
     </EmptyState>
-    <Results v-else-if="tree" :key="jql" :jql="jql" :order="tree.orderBy" @apply="apply" />
+    <Results v-else-if="tree" :key="jql" :jql="jql" :order="tree.orderBy" :sorted-by="sortedBy" @apply="sort" />
     <LoadingSpinner v-else-if="!error" />
   </template>
 </template>

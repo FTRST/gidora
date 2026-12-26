@@ -3,14 +3,15 @@ import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
+import { catchFocus } from '../app/focus'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import { sorted } from './query'
 
-const props = defineProps<{ jql: string; order?: Schemas['JqlQueryOrderByClause'] }>()
-const emit = defineEmits<{ apply: [jql: string] }>()
+const props = defineProps<{ jql: string; order?: Schemas['JqlQueryOrderByClause']; sortedBy?: string }>()
+const emit = defineEmits<{ apply: [jql: string, column: string] }>()
 const { t } = useI18n()
 const { formatTime } = useDates()
 const name = useNames()
@@ -24,7 +25,11 @@ const restarted = ref(false)
 const root = ref<HTMLElement>()
 const controller = new AbortController()
 onBeforeUnmount(() => controller.abort())
-onMounted(() => load())
+onMounted(async () => {
+  await load()
+  // Sorting makes a new table. Stay on the same column's button.
+  if (props.sortedBy) void catchFocus(() => root.value?.querySelector<HTMLElement>(`[data-sort=${props.sortedBy}]`))
+})
 
 async function load(more = false) {
   const signal = controller.signal
@@ -75,7 +80,7 @@ async function load(more = false) {
         <thead><tr>
           <th v-for="key in columns" :key="key" scope="col" class="text-start" :class="{ 'w-1/3': key === 'summary' }"
             :aria-sort="order?.fields[0]?.field.name === key ? (order.fields[0].direction === 'desc' ? 'descending' : 'ascending') : undefined">
-            <AppButton class="max-w-full px-1" @click="emit('apply', sorted(jql, order, key))">
+            <AppButton class="max-w-full px-1" :data-sort="key" @click="emit('apply', sorted(jql, order, key), key)">
               {{ t(key === 'key' ? 'search.key' : 'issue.' + key) }}
               <span v-if="order?.fields[0]?.field.name === key" aria-hidden="true">{{ order.fields[0].direction === 'desc' ? '↓' : '↑' }}</span>
             </AppButton>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import { catchFocus } from '../app/focus'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import FormField from '../ui/FormField.vue'
@@ -58,6 +59,11 @@ async function load() {
   }
 }
 onMounted(load)
+const root = useTemplateRef<HTMLElement>('root')
+async function retry() {
+  await load()
+  void catchFocus(() => root.value?.querySelector('select'))
+}
 
 const labels = { project: 'issue.project', type: 'issue.type', status: 'issue.status', assignee: 'issue.assignee' }
 
@@ -74,7 +80,7 @@ function options(key: (typeof fields)[number]) {
 
 <template>
   <AppButton class="mb-3 md:hidden" :aria-expanded="expanded" @click="expanded = !expanded">{{ t('search.controls', { count }) }}</AppButton>
-  <div :class="{ 'max-md:hidden': !expanded }">
+  <div ref="root" :class="{ 'max-md:hidden': !expanded }">
     <FormRow>
       <FormField v-for="key in fields" class="grid-cols-1" :key="key" :label="t(labels[key])">
         <SelectInput dir="auto" :options="options(key)" :model-value="values[key]" @update:model-value="emit('change', { ...values, [key]: $event })" />
@@ -83,6 +89,6 @@ function options(key: (typeof fields)[number]) {
         <TextInput dir="auto" type="search" v-model="words" @change="emit('change', { ...values, text: words })" />
       </FormField>
     </FormRow>
-    <p v-if="failed" role="alert">{{ t('issue.choicesFailed') }} <AppButton @click="load">{{ t('error.retry') }}</AppButton></p>
+    <p v-if="failed" role="alert">{{ t('issue.choicesFailed') }} <AppButton @click="retry">{{ t('error.retry') }}</AppButton></p>
   </div>
 </template>

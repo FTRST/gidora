@@ -6,7 +6,7 @@ import AppIcon, { type IconName } from './AppIcon.vue'
 defineProps<{ icon: IconName; label: string; to?: string }>()
 const button = useTemplateRef('button')
 defineExpose({ focus: () => button.value?.focus() })
-const classes = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent enabled:hover:border-current disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-selected aria-pressed:text-selected-ink [a]:hover:border-current'
+const classes = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent enabled:hover:border-current disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink [a]:hover:border-current'
 </script>
 
 <template>

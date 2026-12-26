@@ -8,10 +8,13 @@ export function useMembers(project: () => string | undefined, mine = false) {
   const failed = ref(false)
   const missing = ref(false)
   let latest = 0
+  let loaded: string | undefined
   async function loadMembers() {
     const projectIdOrKey = project()
     const request = ++latest
-    members.value = undefined
+    // Loading the same project again keeps the list, and so the focus in it.
+    if (projectIdOrKey !== loaded) members.value = undefined
+    loaded = projectIdOrKey
     failed.value = missing.value = false
     if (!projectIdOrKey || (mine && session.administrator)) return
     try {
@@ -21,7 +24,9 @@ export function useMembers(project: () => string | undefined, mine = false) {
       members.value = data
       failed.value = !data
     } catch {
-      if (request === latest) failed.value = true
+      if (request !== latest) return
+      members.value = undefined
+      failed.value = true
     }
   }
   watch(project, loadMembers, { immediate: true })
