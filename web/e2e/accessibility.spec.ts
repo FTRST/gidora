@@ -94,6 +94,8 @@ test('a dialog without fields reads out its text', async ({ page }) => {
   await button(page, 'Create API token').first().click()
   await dialog(page).getByLabel('Name').fill('Laptop')
   await page.keyboard.press('Enter')
+  // The X is there from the start, the other one once the token is made.
+  await expect(dialog(page).getByRole('button', { name: 'Close' })).toHaveCount(2)
   await dialog(page).getByRole('button', { name: 'Close' }).last().click()
   const token = page.getByRole('listitem').filter({ hasText: 'Laptop' }).first()
   await button(token, 'Delete').click()

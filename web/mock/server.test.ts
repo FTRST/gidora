@@ -226,6 +226,9 @@ describe('the contract', () => {
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
 
+    const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
+      .paths[path]![method.toLowerCase()]!.responses[String(status)]!
+    if (!content) return expect(reply.body).toBeUndefined()
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)
