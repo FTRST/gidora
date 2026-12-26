@@ -791,6 +791,7 @@ export const handlers: Handlers = {
     requireAccess(c.state, issue.projectId, 'CREATE_ATTACHMENTS', issue)
     const files = c.files
     if (!files?.length) throw new ApiError(400, 'Send at least one file in a form field named file.')
+    if (files.length > 20 || files.some(f => f.data.length > 25 << 20)) throw new ApiError(413, 'Send up to 20 files of at most 25 MiB each.')
     const added = files.map((f) => ({ id: newId(c.state), author: c.state.me, created: now(), ...f }))
     issue.files.push(...added)
     issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: added.map((f) => ({ field: 'attachment', from: '', to: f.name, toId: f.id })) })
