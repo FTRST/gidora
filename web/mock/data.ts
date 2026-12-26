@@ -15,6 +15,7 @@ export interface MockToken {
 export interface MockProject {
   id: string
   key: string
+  formerKeys?: string[]
   name: string
   description: string
   leadAccountId: string

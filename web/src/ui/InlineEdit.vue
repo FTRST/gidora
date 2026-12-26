@@ -17,8 +17,9 @@ const props = defineProps<{
    * Without it, the value can't be edited. */
   save?: () => Promise<string | undefined>
 }>()
-/** Sent before the editor opens, to fill in the current value. */
-const emit = defineEmits<{ start: [] }>()
+/** `start` comes before the editor opens, to fill in the current value.
+ * `saved` comes after it has closed. */
+const emit = defineEmits<{ start: []; saved: [] }>()
 const { t } = useI18n()
 const root = useTemplateRef<HTMLElement>('root')
 const editing = ref(false)
@@ -35,7 +36,7 @@ async function start() {
   await nextTick()
   // The text editor has tools before its text.
   const text = root.value?.querySelector<HTMLElement>('[contenteditable=true]')
-  ;(text ?? root.value?.querySelector<HTMLElement>('input, select'))?.focus()
+  ;(text ?? root.value?.querySelector<HTMLElement>('input, select, textarea'))?.focus()
 }
 async function stop() {
   editing.value = false
@@ -47,11 +48,13 @@ async function submit() {
   busy.value = true
   error.value = (await props.save()) ?? ''
   busy.value = false
-  if (!error.value) await stop()
+  if (error.value) return
+  await stop()
+  emit('saved')
 }
 // Escape gives up a short value, but never a long text by accident.
 function onEscape(event: KeyboardEvent) {
-  if (!root.value?.querySelector('[contenteditable=true]') && !event.defaultPrevented) void stop()
+  if (!root.value?.querySelector('[contenteditable=true], textarea') && !event.defaultPrevented) void stop()
 }
 </script>
 

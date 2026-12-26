@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useDates } from '../app/dates'
 import { pageTitle } from '../app/title'
 import RichText from '../richtext/RichText'
@@ -26,12 +26,17 @@ const { formatDate, formatTime } = useDates()
 const name = useNames()
 const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
+const router = useRouter()
 const { status, id, fields, load, save } = useIssue(() => String(route.params.key))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
 
-watch([status, id, () => fields.value.summary], () => {
+// An old link can have a key from before the project's key changed.
+watch([status, id], () => {
+  if (status.value === 'ready' && id.value !== route.params.key) void router.replace(`/browse/${id.value}`)
+})
+watch([status, id, () => fields.value.summary, () => route.path], () => {
   pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''
 })
 // The heading had focus while the page was loading. Its replacement takes it.
@@ -144,7 +149,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <template #editor><TextInput v-model="draft.duedate" type="date" /></template>
       </InlineEdit>
       <InlineEdit :label="t('issue.reporter')"><bdi>{{ fields.reporter?.displayName }}</bdi></InlineEdit>
-      <InlineEdit :label="t('issue.project')"><bdi>{{ fields.project?.name }}</bdi></InlineEdit>
+      <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
       <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
       <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
     </section>

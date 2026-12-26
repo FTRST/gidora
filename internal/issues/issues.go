@@ -91,14 +91,14 @@ func list(ctx context.Context, db querier, viewer auth.User, rest string, args .
 
 var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)
 
-// find returns the issue that r names, by ID or by key in any case. With lock,
-// it stays unchanged until the transaction ends.
+// find returns the issue that r names, by ID or by key in any case. A key with
+// the project's former key works too. With lock, the issue stays unchanged until the transaction ends.
 func find(r *http.Request, db querier, viewer auth.User, lock bool) (issue, error) {
 	idOrKey := r.PathValue("issueIdOrKey")
 	rest, args := "AND i.id = $2", []any(nil)
 	if parts := keyPattern.FindStringSubmatch(strings.ToUpper(idOrKey)); parts != nil {
 		number, _ := strconv.Atoi(parts[2])
-		rest, args = "AND p.key = $2 AND i.number = $3", []any{parts[1], number}
+		rest, args = "AND p.id = project_with_key($2) AND i.number = $3", []any{parts[1], number}
 	} else if id, err := strconv.ParseInt(idOrKey, 10, 64); err == nil {
 		args = []any{id}
 	} else {

@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { api, type Schemas } from '../api/client'
+import { useSessionStore } from '../stores/session'
+import AppButton from '../ui/AppButton.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import FormField from '../ui/FormField.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import PageHeader from '../ui/PageHeader.vue'
+import TextInput from '../ui/TextInput.vue'
+import ProjectDialog from './ProjectDialog.vue'
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const session = useSessionStore()
+const creating = ref(false)
+
+// The text to look for is in the address, so a link shows the same list.
+const query = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
+const typed = ref(query.value)
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(typed, (text) => {
+  clearTimeout(timer)
+  if (text.trim() !== query.value) timer = setTimeout(() => router.replace({ query: text.trim() ? { q: text.trim() } : {} }), 250)
+})
+onBeforeUnmount(() => clearTimeout(timer))
+
+const found = ref<Schemas['Project'][]>()
+const total = ref(0)
+const failed = ref(false)
+let latest = 0
+
+async function load(more = false) {
+  const mine = ++latest
+  failed.value = false
+  if (!more) found.value = undefined
+  let page
+  try {
+    page = (await api.GET('/rest/api/3/project/search', { params: { query: { query: query.value, orderBy: 'name', startAt: found.value?.length ?? 0, maxResults: 50 } } })).data
+  } catch {
+    // Handled below, like an answer without data.
+  }
+  if (mine !== latest) return
+  failed.value = !page?.values
+  if (!page?.values) return
+  found.value = [...(found.value ?? []), ...page.values]
+  total.value = page.total ?? 0
+}
+watch(query, (text) => {
+  if (text !== typed.value.trim()) typed.value = text // Back and Forward
+  void load()
+}, { immediate: true })
+</script>
+
+<template>
+  <PageHeader :title="t('nav.projects')">
+    <AppButton v-if="session.administrator" @click="creating = true">{{ t('project.create') }}</AppButton>
+  </PageHeader>
+  <div class="max-w-3xl">
+    <FormField :label="t('project.find')"><TextInput v-model="typed" type="search" dir="auto" autocomplete="off" /></FormField>
+    <ul v-if="found?.length" class="border-t border-hair">
+      <li v-for="project in found" :key="project.id" class="border-b border-hair">
+        <RouterLink :to="`/projects/${project.key}`" class="group flex min-h-16 items-center gap-4 py-2 wrap-anywhere">
+          <span class="min-w-0 grow">
+            <bdi class="font-bold group-hover:underline">{{ project.name }}</bdi>
+            <span class="block text-sm text-muted">{{ t('project.ledBy', { name: project.lead?.displayName ?? '' }) }}</span>
+          </span>
+          <bdi class="shrink-0 rounded bg-tag px-2 font-bold">{{ project.key }}</bdi>
+        </RouterLink>
+      </li>
+    </ul>
+    <EmptyState v-if="failed" class="mt-4" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load(!!found)">{{ t('error.retry') }}</AppButton></EmptyState>
+    <LoadingSpinner v-else-if="!found" />
+    <EmptyState v-else-if="found.length === 0 && query" :title="t('project.noMatch')" />
+    <EmptyState v-else-if="found.length === 0" :title="t('project.none')" :text="session.administrator ? t('project.noneAdmin') : t('project.noneMember')">
+      <AppButton v-if="session.administrator" variant="primary" @click="creating = true">{{ t('project.create') }}</AppButton>
+    </EmptyState>
+    <AppButton v-else-if="found.length < total" class="mt-4" @click="load(true)">{{ t('project.more') }}</AppButton>
+  </div>
+  <ProjectDialog v-model:open="creating" />
+</template>

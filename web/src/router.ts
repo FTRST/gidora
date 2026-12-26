@@ -18,7 +18,7 @@ declare module 'vue-router' {
 /** Pages in the navigation, in order. Each area replaces its PlannedPage. */
 export const navigation = [
   { path: '/', meta: { title: 'nav.home' }, component: HomePage },
-  { path: '/projects', meta: { title: 'nav.projects' }, component: PlannedPage }, // P1
+  { path: '/projects', meta: { title: 'nav.projects' }, component: () => import('./projects/ProjectsPage.vue') },
   { path: '/board', meta: { title: 'nav.board' }, component: PlannedPage }, // B1
   { path: '/backlog', meta: { title: 'nav.backlog' }, component: PlannedPage }, // B3
   { path: '/search', meta: { title: 'nav.search' }, component: PlannedPage }, // Q3
@@ -29,6 +29,7 @@ export const router = createRouter({
   routes: [
     ...navigation,
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
+    { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
     { path: '/sign-in', meta: { title: 'signIn.title', public: true }, component: SignInPage },
     // For people building pages. Not in the navigation.

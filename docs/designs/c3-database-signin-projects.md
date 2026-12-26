@@ -45,5 +45,4 @@ What differs from the published API is in
 - Limiting repeated sign-in attempts. Until then, don't expose Gidora to the
   internet, as SECURITY.md says.
 - Changing or resetting a password: P2.
-- What happens to issue keys when a project key changes: P1.
 - Restoring a deleted project.

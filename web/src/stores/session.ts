@@ -8,10 +8,13 @@ const PATH = '/rest/gidora/1/session'
 export const useSessionStore = defineStore('session', () => {
   const status = ref<'unknown' | 'signedOut' | 'signedIn' | 'failed'>('unknown')
   const user = ref<Schemas['User']>()
+  /** Only decides what to show. The server checks every request itself. */
+  const administrator = ref(false)
 
   function set(session: Schemas['Session']) {
     status.value = session.signedIn ? 'signedIn' : 'signedOut'
     user.value = session.user
+    administrator.value = session.administrator
   }
 
   // The session can end while a page is open. Any refused request shows that.
@@ -52,5 +55,5 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  return { status, user, load, signIn, signOut }
+  return { status, user, administrator, load, signIn, signOut }
 })
