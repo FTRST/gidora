@@ -131,8 +131,13 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await check()
     await field.press('Escape')
     await expect(button).toBeFocused()
+    // The narrowest screens have this button in the menu.
+    if (isMobile) {
+      const menu = { en: 'Open the main menu', de: 'Hauptmenü öffnen', he: 'פתיחת התפריט הראשי' }
+      await page.getByRole('button', { name: menu[locale] }).click()
+    }
     const create = { en: 'Create issue', de: 'Vorgang erstellen', he: 'יצירת משימה' }
-    await page.locator('header').getByRole('button', { name: create[locale] }).click()
+    await page.getByRole('button', { name: create[locale] }).click()
     await field.selectOption(String(id))
     await check()
   })
