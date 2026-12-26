@@ -93,7 +93,7 @@ export const statuses = [
   { id: '2', name: 'In Progress', category: 4 },
   { id: '3', name: 'Done', category: 3 },
 ]
-export const categoryOf = (statusId: string) => statusCategories.find((c) => c.id === statuses.find((s) => s.id === statusId)?.category)!
+export const categoryOf = (state: State, statusId: string) => statusCategories.find((c) => c.id === state.statuses.find((s) => s.id === statusId)?.category)!
 export const issueTypes = [
   { id: '1', name: 'Task', description: 'A piece of work.', subtask: false },
   { id: '2', name: 'Bug', description: 'Something that is broken.', subtask: false },
@@ -141,6 +141,15 @@ const rows: Row[] = [
 ]
 
 /** A fresh copy of all the data, so that a restart or a test starts clean. */
+export type Flow = {
+  id: string
+  name: string
+  description: string
+  version: { id: string; versionNumber: number }
+  statuses: { statusReference: string }[]
+  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[] }[]
+}
+export const defaultFlow = '00000000-0000-4000-8000-000000000001'
 export function seed() {
   const users: MockUser[] = [
     { accountId: 'user-ada', displayName: 'Ada Bello', emailAddress: 'ada@example.com', active: true },
@@ -194,7 +203,15 @@ export function seed() {
     { id: '1', name: 'Build server', created: '2026-11-02T09:30:00.000Z', lastUsed: '2026-12-01T08:00:00.000Z' },
     { id: '2', name: 'סקריפט לדוחות', created: '2026-11-20T09:30:00.000Z', lastUsed: null },
   ]
-  return { autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  const workflows: Flow[] = [{
+    id: defaultFlow, name: 'Default', description: '', version: { id: defaultFlow, versionNumber: 1 },
+    statuses: statuses.map((s) => ({ statusReference: s.id })),
+    transitions: [
+      { id: '0', name: 'Create', type: 'INITIAL', toStatusReference: statuses[0]!.id },
+      ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
+    ],
+  }]
+  return { workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
 }
 export type State = ReturnType<typeof seed>
 

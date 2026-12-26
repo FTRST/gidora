@@ -315,43 +315,83 @@
     "SoftwareIssueBean"
   ],
   "paths": {
-    "/rest/gidora/1/auto-watch": {
+    "/rest/gidora/1/project/{projectIdOrKey}/workflow": {
       "get": {
-        "operationId": "getAutoWatch",
+        "operationId": "getProjectWorkflow",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
+            "description": "The assigned workflow",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "boolean"
+                  "type": "object",
+                  "required": [
+                    "workflowId"
+                  ],
+                  "properties": {
+                    "workflowId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
                 }
               }
             }
-          },
-          "401": {}
-        },
-        "x-source": "Gidora's own operation",
-        "x-gidora-item": "N1"
+          }
+        }
       },
       "put": {
-        "operationId": "setAutoWatch",
+        "operationId": "setProjectWorkflow",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "boolean"
+                "type": "object",
+                "required": [
+                  "workflowId"
+                ],
+                "properties": {
+                  "workflowId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "statusMappings": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/StatusMigration"
+                    }
+                  }
+                }
               }
             }
           }
         },
         "responses": {
-          "204": {},
-          "400": {},
-          "401": {}
-        },
-        "x-source": "Gidora's own operation",
-        "x-gidora-item": "N1"
+          "204": {
+            "description": "Workflow assigned"
+          }
+        }
       }
     },
     "/rest/gidora/1/session": {
@@ -778,6 +818,45 @@
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P2",
         "security": []
+      }
+    },
+    "/rest/gidora/1/auto-watch": {
+      "get": {
+        "operationId": "getAutoWatch",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
+      },
+      "put": {
+        "operationId": "setAutoWatch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
       }
     },
     "/rest/gidora/1/oidc": {

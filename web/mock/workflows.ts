@@ -1,0 +1,236 @@
+import { randomUUID } from 'node:crypto'
+import type { components } from '../src/api/schema'
+import type { Handlers } from './handlers.ts'
+import { defaultFlow, categoryOf, issueTypes, type Flow, type MockIssue, type State } from './data.ts'
+import { ApiError, notFound } from './errors.ts'
+
+type S = components['schemas']
+type Status = State['statuses'][number]
+type RecordChange = (state: State, issue: MockIssue, before: MockIssue) => void
+const scope = { type: 'GLOBAL' as const }
+const categories = { TODO: 2, IN_PROGRESS: 4, DONE: 3 }
+const lookup = (s: State, id: string) => s.statuses.find((x) => x.id === id)!
+const present = ({ id, name, description, category }: Status) => ({
+  id, name, description, scope, statusCategory: (Object.keys(categories) as (keyof typeof categories)[]).find((k) => categories[k] === category)!,
+})
+function admin(s: State) {
+  if (!s.admins.has(s.me)) throw new ApiError(403, 'Only server administrators can do this.')
+}
+function flow(s: State, id: string) {
+  const f = s.workflows.find((w) => w.id === id)
+  if (!f) throw notFound('The workflow')
+  return f
+}
+export const flowOf = (s: State, p: string) => flow(s, s.assignments.get(p) ?? defaultFlow)
+export const columns = (s: State, p: string) => flowOf(s, p).statuses.map((x) => lookup(s, x.statusReference))
+export const offered = (s: State, i: MockIssue) => flowOf(s, i.projectId).transitions.filter((t) =>
+  t.toStatusReference !== i.statusId && (t.type === 'GLOBAL' || t.links?.some((l) => l.fromStatusReference === i.statusId)))
+function details(s: State, flows: Flow[]) {
+  const ids = new Set(flows.flatMap((f) => f.statuses.map((x) => x.statusReference)))
+  return {
+    workflows: flows.map((f) => ({ ...f, scope, isEditable: true })),
+    statuses: [...ids].map((id) => ({ ...present(lookup(s, id)), statusReference: id })),
+  }
+}
+
+function page<T>(q: URLSearchParams, all: T[], limit = 100) {
+  const startAt = Number(q.get('startAt') ?? 0)
+  const maxResults = Math.min(limit, Number(q.get('maxResults') ?? (limit === 100 ? 50 : limit)))
+  if (![startAt, maxResults].every((x) => Number.isInteger(x) && x >= 0)) throw new ApiError(400, 'Invalid page.')
+  return { startAt, maxResults, total: all.length, isLast: startAt + maxResults >= all.length, values: all.slice(startAt, startAt + maxResults) }
+}
+
+function write<T>(state: State, change: (copy: State) => T) {
+  admin(state)
+  const copy = structuredClone(state)
+  const result = change(copy)
+  Object.assign(state, copy)
+  return result
+}
+
+function status(s: State, input: S['StatusCreate'], id?: string) {
+  check(input)
+  const name = typeof input.name === 'string' ? input.name.trim() : ''
+  const category = Object.hasOwn(categories, input.statusCategory) && categories[input.statusCategory]
+  if (!name || [...name].length > 60 || /^\p{Nd}+$/u.test(name) || !category ||
+      s.statuses.some((x) => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, 'Invalid status.')
+  const data = { name, category, description: input.description ?? '' }
+  if (id !== undefined) {
+    const old = lookup(s, id)
+    if (!old) throw notFound('The status')
+    return Object.assign(old, data)
+  }
+  const created = { id: String(s.nextId++), ...data }
+  s.statuses.push(created)
+  return created
+}
+
+function remap(s: State, p: string, next: Flow, mappings: S['StatusMigration'][], record: RecordChange, overrides: S['StatusMappingDTO'][] = []) {
+  const keep = next.statuses.map((x) => x.statusReference)
+  const old = columns(s, p).map((x) => x.id)
+  const targets = new Map<string, string>()
+  function add(kind: string, list: S['StatusMigration'][]) {
+    for (const { oldStatusReference: from, newStatusReference: to } of list) {
+      if (!old.includes(from) || keep.includes(from) || !keep.includes(to) || targets.has(kind + '/' + from)) throw new ApiError(400, 'Invalid mapping.')
+      targets.set(kind + '/' + from, to)
+    }
+  }
+  add('', mappings)
+  for (const m of overrides) if (m.projectId === p) add(m.issueTypeId, m.statusMigrations)
+  for (const i of s.issues.filter((i) => i.projectId === p && !keep.includes(i.statusId))) {
+    const before = { ...i }
+    const id = targets.get(i.typeId + '/' + i.statusId) ?? targets.get('/' + i.statusId)
+    if (!id) throw new ApiError(400, 'Choose a replacement for ' + lookup(s, i.statusId).name)
+    i.statusId = id
+    if (categoryOf(s, id).key !== 'new') i.inBacklog = false
+    i.updated = new Date().toISOString()
+    record(s, i, before)
+  }
+}
+
+function check(input: object) {
+  for (const [key, value] of Object.entries(input)) {
+    if (key === 'scope' && (value?.type !== 'GLOBAL' || value.project)) throw new ApiError(400, 'Only GLOBAL scope is supported.')
+    if (['rules', 'actions', 'triggers', 'screens', 'screen', 'conditions', 'validators', 'properties', 'transitionScreen', 'approvalConfiguration', 'customIssueEventId'].includes(key)
+        && value != null && Object.keys(value).length) throw new ApiError(400, 'Unsupported field ' + key)
+  }
+}
+
+function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequest'], create: boolean, record: RecordChange) {
+  check(body)
+  if (!body.workflows?.length || ('scope' in body && body.scope && (body.scope.type !== 'GLOBAL' || body.scope.project))) throw new ApiError(400, 'Send global workflows.')
+  const refs = new Map<string, string>()
+  for (const x of body.statuses ?? []) {
+    const id = x.id ?? status(s, x).id
+    if (!x.statusReference || refs.has(x.statusReference) || !lookup(s, id) || (lookup(s, x.statusReference) && id !== x.statusReference)) throw new ApiError(400, 'Invalid statusReference.')
+    refs.set(x.statusReference, id)
+  }
+  const resolve = (ref = '') => refs.get(ref) ?? ref
+  const saved = body.workflows.map((input) => {
+    check(input)
+    const update = input as S['WorkflowUpdate']
+    if (create && update.id) throw new ApiError(400, 'Supply a workflow name without an ID.')
+    const old = create ? undefined : flow(s, update.id)
+    if (old && !update.version?.versionNumber) throw new ApiError(400, 'Supply versionNumber.')
+    if (old && (old.version.versionNumber !== update.version.versionNumber || (update.version.id && update.version.id !== old.id))) throw new ApiError(409, 'Reload the workflow.')
+    const id = old?.id ?? randomUUID()
+    const name = old?.name ?? (input as S['WorkflowCreate']).name?.trim()
+    if (!name || s.workflows.some((f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, 'Choose a unique name.')
+    const ids = (input.statuses ?? []).map((x) => { check(x); return resolve(x.statusReference) })
+    if (ids.some((x) => !lookup(s, x)) || new Set(ids).size !== ids.length) throw new ApiError(400, 'Invalid statuses.')
+    const used = new Set<string>()
+    const transitions = (input.transitions ?? []).map((t) => {
+      check(t)
+      const target = resolve(t.toStatusReference)
+      const links = (t.links ?? []).map((l) => ({ fromStatusReference: resolve(l?.fromStatusReference ?? '') }))
+      if (!t.id || !/^(0|[1-9]\d*)$/.test(t.id) || used.has(t.id) || !t.name?.trim() || !ids.includes(target) ||
+          !t.type || !['INITIAL', 'GLOBAL', 'DIRECTED'].includes(t.type) || (t.type === 'DIRECTED') !== !!links.length ||
+          new Set(links.map((l) => l.fromStatusReference)).size !== links.length || links.some((l) => !ids.includes(l.fromStatusReference))) throw new ApiError(400, 'Invalid transition.')
+      used.add(t.id)
+      return { id: t.id, name: t.name.trim(), type: t.type, links, toStatusReference: target, description: t.description }
+    })
+    if (transitions.filter((t) => t.type === 'INITIAL').length !== 1) throw new ApiError(400, 'Choose one initial transition.')
+    const reached = new Set<string>()
+    for (const _ of ids) for (const t of transitions) {
+      if (t.type !== 'DIRECTED' || t.links.some((l) => reached.has(l.fromStatusReference))) reached.add(t.toStatusReference)
+    }
+    for (const x of ids) if (!reached.has(x)) throw new ApiError(400, 'Unreachable status: ' + lookup(s, x).name)
+    const next = { id, name, description: input.description ?? '', version: { id, versionNumber: (old?.version.versionNumber ?? 0) + 1 },
+      statuses: ids.map((statusReference) => ({ statusReference })), transitions }
+    if (old) {
+      const normalize = (m: S['StatusMigration']) => ({ oldStatusReference: resolve(m.oldStatusReference), newStatusReference: resolve(m.newStatusReference) })
+      const overrides = (update.statusMappings ?? []).map((m) => ({ ...m, statusMigrations: m.statusMigrations.map(normalize) }))
+      for (const m of overrides) {
+        if (!s.projects.some((p) => p.id === m.projectId && flowOf(s, p.id) === old)) throw notFound('The project')
+        if (!issueTypes.some((t) => t.id === m.issueTypeId)) throw new ApiError(400, 'Choose an issue type.')
+      }
+      for (const p of s.projects) if (flowOf(s, p.id) === old) remap(s, p.id, next, (update.defaultStatusMappings ?? []).map(normalize), record, overrides)
+      Object.assign(old, next)
+    } else s.workflows.push(next)
+    return next
+  })
+  return details(s, saved)
+}
+
+type Operations = 'getProjectWorkflow' | 'setProjectWorkflow' | 'createStatuses' | 'updateStatuses' | 'deleteStatusesById' | 'getStatusesById' |
+  'search' | 'searchWorkflows' | 'readWorkflows' | 'createWorkflows' | 'updateWorkflows' | 'deleteInactiveWorkflow'
+
+export function workflowHandlers(project: (s: State, key: unknown) => { id: string }, record: RecordChange): Pick<Handlers, Operations> {
+  function ids(q: URLSearchParams) {
+    const out = q.getAll('id').flatMap((v) => v.split(','))
+    if (!out.length || out.includes('')) throw new ApiError(400, 'Supply status IDs.')
+    return out
+  }
+  return {
+    getProjectWorkflow: ({ state, params }) => ({ workflowId: flowOf(state, project(state, params.projectIdOrKey).id).id }),
+    setProjectWorkflow: ({ state, params, body }) => {
+      const p = project(state, params.projectIdOrKey).id
+      return write(state, (s) => {
+        remap(s, p, flow(s, body.workflowId), body.statusMappings ?? [], record)
+        s.assignments.set(p, body.workflowId)
+        return undefined
+      })
+    },
+    createStatuses: ({ state, body }) => write(state, (s) => {
+      check(body)
+      if (body.scope?.type !== 'GLOBAL' || body.scope.project || !body.statuses?.length) throw new ApiError(400, 'Send global statuses.')
+      return body.statuses.map((x) => present(status(s, x)))
+    }),
+    updateStatuses: ({ state, body }) => write(state, (s) => {
+      check(body)
+      if (!body.statuses?.length || new Set(body.statuses.map((x) => x.id)).size !== body.statuses.length) throw new ApiError(400, 'Send distinct statuses.')
+      for (const x of body.statuses) {
+        if (!x.id) throw new ApiError(400, 'Supply an ID.')
+        status(s, x, x.id)
+        for (const i of s.issues.filter((i) => i.statusId === x.id && i.inBacklog && categoryOf(s, x.id).key !== 'new')) {
+          const before = { ...i }
+          i.inBacklog = false
+          i.updated = new Date().toISOString()
+          record(s, i, before)
+        }
+      }
+      return undefined
+    }),
+    deleteStatusesById: ({ state, query }) => write(state, (s) => {
+      for (const id of ids(query)) {
+        if (!lookup(s, id)) throw notFound('The status')
+        if (s.workflows.some((f) => f.statuses.some((x) => x.statusReference === id))) throw new ApiError(409, 'Status in use.')
+        s.statuses = s.statuses.filter((x) => x.id !== id)
+      }
+      return undefined
+    }),
+    getStatusesById: ({ state, query }) => ids(query).map((id) => lookup(state, id)).filter(Boolean).map(present),
+    search: ({ state, query: q }) => {
+      const selected = q.has('projectId') ? columns(state, project(state, q.get('projectId')).id) : state.statuses
+      const all = q.get('includeGlobalStatuses') === 'true' ? state.statuses : selected
+      return page(q, all.map(present).filter((x) => x.name.toLowerCase().includes(q.get('searchString')?.toLowerCase() ?? '') &&
+        (!q.has('statusCategory') || x.statusCategory === q.get('statusCategory'))), 200)
+    },
+    searchWorkflows: ({ state, query: q }) => {
+      admin(state)
+      const selected = q.has('projectId') ? flowOf(state, project(state, q.get('projectId')).id) : undefined
+      if (q.has('scope') && q.get('scope') !== 'GLOBAL') throw new ApiError(400, 'Only GLOBAL scope is supported.')
+      const all = state.workflows.filter((f) => (!selected || selected === f) && f.name.toLowerCase().includes(q.get('queryString')?.toLowerCase() ?? '') &&
+        (!q.has('isActive') || String(state.projects.some((p) => flowOf(state, p.id) === f)) === q.get('isActive'))).sort((a, b) => a.name.localeCompare(b.name))
+      if (!['', 'name', '+name', 'name ASC', '-name', 'name DESC'].includes(q.get('orderBy') ?? '')) throw new ApiError(400, 'Order by name.')
+      if (['-name', 'name DESC'].includes(q.get('orderBy') ?? '')) all.reverse()
+      const result = page(q, all)
+      const data = details(state, result.values)
+      return { ...result, values: data.workflows, statuses: data.statuses }
+    },
+    readWorkflows: ({ state, body }) => {
+      admin(state)
+      const requested = (body.projectAndIssueTypes ?? []).map((x) => flowOf(state, project(state, x.projectId).id).id).concat(body.workflowIds ?? [])
+      return details(state, state.workflows.filter((f) => (!requested.length && !body.workflowNames?.length) || requested.includes(f.id) || body.workflowNames?.includes(f.name)))
+    },
+    createWorkflows: ({ state, body }) => write(state, (s) => save(s, body, true, record)),
+    updateWorkflows: ({ state, body }) => write(state, (s) => save(s, body, false, record)),
+    deleteInactiveWorkflow: ({ state: s, params }) => {
+      admin(s)
+      const f = flow(s, params.entityId!)
+      if (f.id === defaultFlow || s.projects.some((p) => flowOf(s, p.id) === f)) throw new ApiError(409, 'Workflow in use.')
+      s.workflows = s.workflows.filter((w) => w !== f)
+      return undefined
+    },
+  }
+}

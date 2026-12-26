@@ -385,14 +385,17 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := invalid(wrong); err != nil {
 			return err
 		}
-		all, err := metadata.ReadStatuses(r.Context(), tx)
+		if err := lockWorkflow(r.Context(), tx, u, i.projectID); err != nil {
+			return err
+		}
+		moves, err := available(r.Context(), tx, u, i, true)
 		if err != nil {
 			return err
 		}
-		var ok bool
-		if i.status, ok = metadata.First(all, metadata.ToDo); !ok {
-			return httpapi.Fail(http.StatusConflict, "There is no status for new issues.")
+		if len(moves) != 1 {
+			return httpapi.Fail(409, "Missing initial transition.")
 		}
+		i.status = moves[0].target
 		// This locks the project, so two new issues can't get one number.
 		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL AND id IN (SELECT visible_projects($2)) RETURNING last_issue_number",
 			i.projectID, u.AccountID).Scan(&i.number)
@@ -478,15 +481,15 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		}
 		i := before
 		if in.transition != "" {
-			all, err := metadata.ReadStatuses(r.Context(), tx)
+			all, err := available(r.Context(), tx, u, before, false)
 			if err != nil {
 				return err
 			}
-			n := slices.IndexFunc(all, func(s metadata.Status) bool { return strconv.Itoa(s.ID) == in.transition })
-			if n < 0 || all[n].ID == before.status.ID {
+			n := slices.IndexFunc(all, func(s move) bool { return s.id == in.transition })
+			if n < 0 {
 				return httpapi.Invalid(map[string]string{"transition": "Choose an available transition."})
 			}
-			i.status = all[n]
+			i.status = all[n].target
 			i.inBacklog = false
 		}
 		i.labels = slices.Clone(before.labels)
@@ -532,6 +535,9 @@ func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission) (
 	}
 	grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need)
 	if err != nil {
+		return issue{}, access.Grants{}, err
+	}
+	if err := lockWorkflow(r.Context(), tx, u, i.projectID); err != nil {
 		return issue{}, access.Grants{}, err
 	}
 	i, err = findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)

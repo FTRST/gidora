@@ -5436,6 +5436,239 @@
         "x-gidora-item": "A1"
       }
     },
+    "/rest/api/3/statuses": {
+      "post": {
+        "operationId": "createStatuses",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JiraStatus"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createStatuses)",
+        "x-gidora-item": "S2"
+      },
+      "put": {
+        "operationId": "updateStatuses",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateStatuses)",
+        "x-gidora-item": "S2"
+      },
+      "delete": {
+        "operationId": "deleteStatusesById",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteStatusesById)",
+        "x-gidora-item": "S2"
+      },
+      "get": {
+        "operationId": "getStatusesById",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JiraStatus"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatusesById)",
+        "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/statuses/search": {
+      "get": {
+        "operationId": "search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 200,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "searchString",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "statusCategory",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeGlobalStatuses",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfStatuses"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (search)",
+        "x-gidora-item": "S2"
+      }
+    },
     "/rest/api/3/user": {
       "get": {
         "operationId": "getUser",
@@ -5818,6 +6051,249 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllUsers)",
         "x-gidora-item": "A2"
+      }
+    },
+    "/rest/api/3/workflow/{entityId}": {
+      "delete": {
+        "operationId": "deleteInactiveWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entityId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteInactiveWorkflow)",
+        "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/workflows": {
+      "post": {
+        "operationId": "readWorkflows",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowReadResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (readWorkflows)",
+        "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/workflows/create": {
+      "post": {
+        "operationId": "createWorkflows",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowCreateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createWorkflows)",
+        "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/workflows/search": {
+      "get": {
+        "operationId": "searchWorkflows",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "queryString",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "isActive",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowSearchResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchWorkflows)",
+        "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/workflows/update": {
+      "post": {
+        "operationId": "updateWorkflows",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowUpdateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateWorkflows)",
+        "x-gidora-item": "S2"
       }
     },
     "/rest/gidora/1/auto-watch": {
@@ -6356,6 +6832,85 @@
         "x-gidora-item": "C3"
       }
     },
+    "/rest/gidora/1/project/{projectIdOrKey}/workflow": {
+      "get": {
+        "operationId": "getProjectWorkflow",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "workflowId"
+                  ],
+                  "properties": {
+                    "workflowId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setProjectWorkflow",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workflowId"
+                ],
+                "properties": {
+                  "workflowId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "statusMappings": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/StatusMigration"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/rest/gidora/1/session": {
       "get": {
         "operationId": "getSession",
@@ -6850,6 +7405,64 @@
         },
         "type": "object"
       },
+      "ApprovalConfiguration": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "active": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string"
+          },
+          "conditionType": {
+            "enum": [
+              "number",
+              "percent",
+              "numberPerPrincipal"
+            ],
+            "type": "string"
+          },
+          "conditionValue": {
+            "type": "string"
+          },
+          "exclude": {
+            "items": {
+              "enum": [
+                "assignee",
+                "reporter"
+              ],
+              "nullable": true,
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "prePopulatedFieldId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "transitionApproved": {
+            "type": "string"
+          },
+          "transitionRejected": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "conditionType",
+          "conditionValue",
+          "fieldId",
+          "transitionApproved",
+          "transitionRejected"
+        ],
+        "type": "object"
+      },
       "AvatarUrlsBean": {
         "additionalProperties": false,
         "properties": {
@@ -7165,6 +7778,61 @@
         "required": [
           "clauses",
           "operator"
+        ],
+        "type": "object"
+      },
+      "ConditionGroupConfiguration": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "conditionGroups": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionGroupConfiguration"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+            },
+            "type": "array"
+          },
+          "operation": {
+            "enum": [
+              "ANY",
+              "ALL"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConditionGroupUpdate": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "conditionGroups": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionGroupUpdate"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+            },
+            "type": "array"
+          },
+          "operation": {
+            "enum": [
+              "ANY",
+              "ALL"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation"
         ],
         "type": "object"
       },
@@ -7511,6 +8179,19 @@
               "$ref": "#/components/schemas/CustomFieldOptionUpdate"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DocumentVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "versionNumber": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -8898,6 +9579,117 @@
         },
         "type": "object"
       },
+      "JiraStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/StatusScope"
+          },
+          "statusCategory": {
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JiraWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isEditable": {
+            "type": "boolean"
+          },
+          "loopedTransitionContainerLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowScope"
+          },
+          "startPointLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowReferenceStatus"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "taskId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTransitions"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "updated": {
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersion"
+          }
+        },
+        "type": "object"
+      },
+      "JiraWorkflowStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowScope"
+          },
+          "statusCategory": {
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "type": "string"
+          },
+          "statusReference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "JqlQueriesToParse": {
         "additionalProperties": false,
         "properties": {
@@ -9890,6 +10682,39 @@
         },
         "type": "object"
       },
+      "PageOfStatuses": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nextPage": {
+            "type": "string"
+          },
+          "self": {
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/JiraStatus"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ParsedJqlQueries": {
         "additionalProperties": false,
         "properties": {
@@ -10258,6 +11083,22 @@
         },
         "type": "object"
       },
+      "ProjectAndIssueTypePair": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueTypeId",
+          "projectId"
+        ],
+        "type": "object"
+      },
       "ProjectCategory": {
         "additionalProperties": false,
         "properties": {
@@ -10424,6 +11265,19 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "ProjectId": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
         "type": "object"
       },
       "ProjectIdentifiers": {
@@ -12191,6 +13045,50 @@
         },
         "type": "object"
       },
+      "StatusCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "statusCategory"
+        ],
+        "type": "object"
+      },
+      "StatusCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/StatusScope"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/StatusCreate"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "scope",
+          "statuses"
+        ],
+        "type": "object"
+      },
       "StatusDetails": {
         "additionalProperties": true,
         "properties": {
@@ -12231,6 +13129,132 @@
             "readOnly": true
           }
         },
+        "type": "object"
+      },
+      "StatusLayoutUpdate": {
+        "additionalProperties": true,
+        "properties": {
+          "approvalConfiguration": {
+            "$ref": "#/components/schemas/ApprovalConfiguration"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "properties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "statusReference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "properties",
+          "statusReference"
+        ],
+        "type": "object"
+      },
+      "StatusMappingDTO": {
+        "additionalProperties": true,
+        "properties": {
+          "issueTypeId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "statusMigrations": {
+            "items": {
+              "$ref": "#/components/schemas/StatusMigration"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "issueTypeId",
+          "projectId",
+          "statusMigrations"
+        ],
+        "type": "object"
+      },
+      "StatusMigration": {
+        "additionalProperties": true,
+        "properties": {
+          "newStatusReference": {
+            "type": "string"
+          },
+          "oldStatusReference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "newStatusReference",
+          "oldStatusReference"
+        ],
+        "type": "object"
+      },
+      "StatusScope": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectId"
+          },
+          "type": {
+            "enum": [
+              "PROJECT",
+              "GLOBAL"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "StatusUpdate": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "statusCategory"
+        ],
+        "type": "object"
+      },
+      "StatusUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/StatusUpdate"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "statuses"
+        ],
         "type": "object"
       },
       "StringList": {
@@ -12305,6 +13329,71 @@
           "submitted",
           "submittedBy"
         ],
+        "type": "object"
+      },
+      "TransitionUpdateDTO": {
+        "additionalProperties": true,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/ConditionGroupUpdate"
+          },
+          "customIssueEventId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTransitionLinks"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "properties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "toStatusReference": {
+            "type": "string"
+          },
+          "transitionScreen": {
+            "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+          },
+          "triggers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTrigger"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "INITIAL",
+              "GLOBAL",
+              "DIRECTED"
+            ],
+            "type": "string"
+          },
+          "validators": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "Transitions": {
@@ -12894,6 +13983,505 @@
             },
             "readOnly": true,
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowCreate": {
+        "additionalProperties": false,
+        "maximum": 20,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "loopedTransitionContainerLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startPointLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/StatusLayoutUpdate"
+            },
+            "type": "array"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionUpdateDTO"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "statuses",
+          "transitions"
+        ],
+        "type": "object"
+      },
+      "WorkflowCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowScope"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStatusUpdate"
+            },
+            "maximum": 1000,
+            "type": "array"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowCreate"
+            },
+            "maximum": 20,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowCreateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflowStatus"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflow"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowLayout": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "x": {
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowReadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "projectAndIssueTypes": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectAndIssueTypePair"
+            },
+            "type": "array"
+          },
+          "workflowIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workflowNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowReadResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflowStatus"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflow"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowReferenceStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalConfiguration": {
+            "$ref": "#/components/schemas/ApprovalConfiguration"
+          },
+          "deprecated": {
+            "type": "boolean"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/WorkflowStatusLayout"
+          },
+          "properties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "statusReference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowRuleConfiguration": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "id": {
+            "nullable": true,
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "ruleKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ruleKey"
+        ],
+        "type": "object"
+      },
+      "WorkflowScope": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectId"
+          },
+          "type": {
+            "enum": [
+              "PROJECT",
+              "GLOBAL"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowSearchResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nextPage": {
+            "type": "string"
+          },
+          "self": {
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflowStatus"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowStatusLayout": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "x": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowStatusUpdate": {
+        "additionalProperties": true,
+        "maximum": 1000,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "type": "string"
+          },
+          "statusReference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "statusCategory",
+          "statusReference"
+        ],
+        "type": "object"
+      },
+      "WorkflowTransitionLinks": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "fromPort": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "fromStatusReference": {
+            "nullable": true,
+            "type": "string"
+          },
+          "toPort": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowTransitions": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/ConditionGroupConfiguration"
+          },
+          "customIssueEventId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTransitionLinks"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "properties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "toStatusReference": {
+            "type": "string"
+          },
+          "transitionScreen": {
+            "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+          },
+          "triggers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTrigger"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "INITIAL",
+              "GLOBAL",
+              "DIRECTED"
+            ],
+            "type": "string"
+          },
+          "validators": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRuleConfiguration"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowTrigger": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "ruleKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameters",
+          "ruleKey"
+        ],
+        "type": "object"
+      },
+      "WorkflowUpdate": {
+        "additionalProperties": true,
+        "maximum": 20,
+        "properties": {
+          "changeSummary": {
+            "maxLength": 2048,
+            "nullable": true,
+            "type": "string"
+          },
+          "defaultStatusMappings": {
+            "items": {
+              "$ref": "#/components/schemas/StatusMigration"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "loopedTransitionContainerLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "startPointLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "statusMappings": {
+            "items": {
+              "$ref": "#/components/schemas/StatusMappingDTO"
+            },
+            "type": "array"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/StatusLayoutUpdate"
+            },
+            "type": "array"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionUpdateDTO"
+            },
+            "type": "array"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersion"
+          }
+        },
+        "required": [
+          "id",
+          "statuses",
+          "transitions",
+          "version"
+        ],
+        "type": "object"
+      },
+      "WorkflowUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStatusUpdate"
+            },
+            "maximum": 1000,
+            "type": "array"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowUpdate"
+            },
+            "maximum": 20,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowUpdateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflowStatus"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "taskId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflow"
+            },
+            "type": "array",
+            "uniqueItems": true
           }
         },
         "type": "object"

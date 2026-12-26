@@ -149,7 +149,7 @@ func (s *Service) configuration(w http.ResponseWriter, r *http.Request, u auth.U
 	origin := s.Auth.Origin(r)
 	out := b.api(origin)
 	out["location"] = map[string]any{"type": api.GetConfiguration200JSONResponseBodyLocationTypeProject, "projectKeyOrId": b.Key}
-	all, err := metadata.ReadStatuses(r.Context(), s.DB)
+	all, err := metadata.ProjectStatuses(r.Context(), s.DB, u.AccountID, b.ProjectID)
 	if err != nil {
 		return err
 	}

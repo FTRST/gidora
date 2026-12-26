@@ -23,6 +23,7 @@ import (
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/users"
+	"github.com/occupysaas/gidora/internal/workflows"
 )
 
 // Config is what the server needs.
@@ -64,6 +65,7 @@ func New(c Config) (http.Handler, error) {
 	})
 	accounts := &auth.Service{DB: c.DB, Origin: origin}
 	accounts.Routes(mux)
+	workflows.Routes(mux, accounts)
 	if err := accounts.OIDCRoutes(mux, c.URL, c.OIDC); err != nil {
 		return nil, err
 	}

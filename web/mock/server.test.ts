@@ -34,6 +34,8 @@ const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponen
 const issue = '/rest/api/3/issue/DEMO-1'
 const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
+const spare = '00000000-0000-4000-8000-000000000002'
+const simple = { statuses: [{ statusReference: '1' }], transitions: [{ type: 'INITIAL', id: '0', name: 'Start', toStatusReference: '1' }] }
 const field = '/rest/api/3/field'
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
@@ -117,6 +119,18 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getIssueAllTypes: ['/rest/api/3/issuetype'],
   searchPriorities: ['/rest/api/3/priority/search'],
   searchResolutions: ['/rest/api/3/resolution/search'],
+  createStatuses: ['/rest/api/3/statuses', { scope: { type: 'GLOBAL' }, statuses: [{ name: 'Review', statusCategory: 'TODO' }] }],
+  updateStatuses: ['/rest/api/3/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO' }] }],
+  deleteStatusesById: ['/rest/api/3/statuses?id=99'],
+  getStatusesById: ['/rest/api/3/statuses?id=1'],
+  search: ['/rest/api/3/statuses/search'],
+  searchWorkflows: ['/rest/api/3/workflows/search'],
+  readWorkflows: ['/rest/api/3/workflows', { workflowNames: ['Default'] }],
+  createWorkflows: ['/rest/api/3/workflows/create', { workflows: [{ name: 'New', ...simple }] }],
+  updateWorkflows: ['/rest/api/3/workflows/update', { workflows: [{ id: spare, version: { versionNumber: 1 }, ...simple }] }],
+  deleteInactiveWorkflow: ['/rest/api/3/workflow/' + spare],
+  getProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow'],
+  setProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow', { workflowId: '00000000-0000-4000-8000-000000000001' }],
   getStatuses: ['/rest/api/3/status'],
   getStatusCategories: ['/rest/api/3/statuscategory'],
   getAllStatuses: ['/rest/api/3/project/DEMO/statuses'],
@@ -159,6 +173,16 @@ describe('the contract', () => {
   })
 
   it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (id === 'deleteStatusesById') {
+      const created = await call('POST', ...examples.createStatuses)
+      examples[id][0] = '/rest/api/3/statuses?id=' + created.body[0].id
+    }
+    if (id === 'deleteInactiveWorkflow' || id === 'updateWorkflows') {
+      const created = await call('POST', ...examples.createWorkflows)
+      const flow = created.body.workflows[0]
+      if (id === 'deleteInactiveWorkflow') examples[id][0] = '/rest/api/3/workflow/' + flow.id
+      else examples[id][1] = { workflows: [{ id: flow.id, version: flow.version, ...simple }] }
+    }
     if (examples[id][0].startsWith(extra) || id === 'getCustomFieldOption') {
       await call('POST', field, definition)
       await call('POST', options, { options: [{ value: 'Red' }] })
@@ -313,6 +337,20 @@ describe('the mock server', () => {
     expect(reply.status).toBe(status)
     expect(reply.body.errorMessages).toHaveLength(1)
   })
+})
+
+it('keeps the old workflow until every used status has a replacement', async () => {
+  const path = '/rest/gidora/1/project/DEMO/workflow'
+  const original = (await call('GET', path)).body
+  const created = await call('POST', ...examples.createWorkflows)
+  const workflowId = created.body.workflows[0].id
+  expect((await call('PUT', path, { workflowId })).status).toBe(400)
+  expect((await call('GET', path)).body).toEqual(original)
+  const statusMappings = ['2', '3'].map((oldStatusReference) => ({ oldStatusReference, newStatusReference: '1' }))
+  expect((await call('PUT', path, { workflowId, statusMappings })).status).toBe(204)
+  expect((await call('GET', issue + '/transitions')).body.transitions).toEqual([])
+  expect((await call('GET', board + '/configuration')).body.columnConfig.columns).toHaveLength(1)
+  expect((await call('DELETE', '/rest/api/3/workflow/' + workflowId)).status).toBe(409)
 })
 
 it('keeps custom values through trash and restore', async () => {
