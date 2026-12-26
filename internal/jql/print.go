@@ -54,14 +54,7 @@ func (e *Expr) write(b *strings.Builder, min int) {
 				b.WriteString(", ")
 			}
 			if v.Kind == Literal || v.Kind == Date || v.Kind == MembersOf {
-				b.WriteByte('"')
-				for _, r := range v.Text {
-					if r == '"' || r == '\\' {
-						b.WriteByte('\\')
-					}
-					b.WriteRune(r)
-				}
-				b.WriteByte('"')
+				b.WriteString(Quote(v.Text))
 			} else {
 				b.WriteString(v.Text)
 			}

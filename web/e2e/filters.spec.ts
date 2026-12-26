@@ -25,7 +25,7 @@ test('save, star, rename, update, copy and delete', async ({ page }) => {
   await button('Update filter').click()
   await expect(page).toHaveURL(address)
   await button('JQL query').click()
-  const box = page.getByRole('textbox', { name: 'JQL query' })
+  const box = page.getByRole('combobox', { name: 'JQL query' })
   await box.fill('type = Bug')
   await box.press('Enter')
   await button('Save as new').click()

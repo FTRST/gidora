@@ -13,10 +13,10 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
-import TextInput from '../ui/TextInput.vue'
 import ColumnChooser from './ColumnChooser.vue'
 import { catalogue, lastChoice, read, rememberChoice, resolve, standard } from './columns'
 import Filters from './Filters.vue'
+import JqlInput from './JqlInput.vue'
 import Results from './Results.vue'
 import SimpleSearch from './SimpleSearch.vue'
 import { controls, query, type Controls } from './query'
@@ -188,7 +188,7 @@ async function clear() {
       <p v-if="tree && !values" class="mb-3">{{ t('search.complex') }}</p>
       <FormRow>
         <FormField :label="t('search.jql')" :error="draft === jql ? error : ''" class="[overflow-wrap:anywhere]">
-          <TextInput v-model="draft" dir="ltr" />
+          <JqlInput v-model="draft" />
         </FormField>
         <FormActions><AppButton type="submit" variant="primary">{{ t('nav.search') }}</AppButton></FormActions>
       </FormRow>

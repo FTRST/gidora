@@ -731,6 +731,8 @@
   "search.results": "תוצאות החיפוש",
   "search.shown": "מוצגות {shown} מתוך {total}",
   "search.simple": "חיפוש פשוט",
+  "search.suggested": "הצעות: {count}. לבחירה השתמשו במקשי החיצים.",
+  "search.suggestions": "הצעות ל־⁦JQL⁩",
   "search.try": "שנו את החיפוש או צרו משימה.",
   "search.withFiles": "עם קבצים",
   "search.withoutFiles": "ללא קבצים",
