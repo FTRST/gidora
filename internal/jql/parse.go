@@ -189,7 +189,8 @@ var fields = map[string]Field{
 	"summary": "summary", "description": "description", "text": "text",
 	"type": "type", "issuetype": "type", "status": "status", "statuscategory": "statusCategory",
 	"priority": "priority", "resolution": "resolution", "assignee": "assignee", "reporter": "reporter",
-	"labels": "labels", "created": "created", "updated": "updated", "duedate": "duedate", "due": "duedate",
+	"labels": "labels", "created": "created", "createddate": "created",
+	"updated": "updated", "updateddate": "updated", "duedate": "duedate", "due": "duedate",
 }
 
 func (p *parser) field() (Field, error) {

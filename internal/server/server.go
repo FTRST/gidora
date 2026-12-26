@@ -70,6 +70,7 @@ func New(c Config) (http.Handler, error) {
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r)))
 	})
+	version2(mux)
 	// API paths never fall back to the web app: a client that asks for a
 	// missing endpoint must not get a page with status 200.
 	mux.HandleFunc("/rest/", httpapi.Handle(func(http.ResponseWriter, *http.Request) error {

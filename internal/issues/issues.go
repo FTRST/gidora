@@ -44,6 +44,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+one+"/changelog", s.Auth.Require(s.history))
 	mux.HandleFunc("GET /rest/api/3/field", s.Auth.Require(s.fields))
 	mux.HandleFunc("GET /rest/api/3/label", s.Auth.Require(s.labels))
+	mux.HandleFunc("GET /rest/api/2/issue/createmeta", s.Auth.Require(s.createMetaAll))
 	mux.HandleFunc("GET "+meta, s.Auth.Require(s.createMetaTypes))
 	mux.HandleFunc("GET "+meta+"/{issueTypeId}", s.Auth.Require(s.createMetaFields))
 }
@@ -495,5 +496,42 @@ func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u aut
 		return err
 	}
 	httpapi.JSON(w, http.StatusOK, api.PageOfCreateMetaIssueTypeWithField{Fields: &part, StartAt: &startAt, MaxResults: &maxResults, Total: &total})
+	return nil
+}
+
+// createMetaAll is a version 2 operation: projects, types and fields in one
+// answer, for older clients.
+func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q := r.URL.Query()
+	var keys []string
+	if q.Get("projectKeys") != "" {
+		keys = strings.Split(q.Get("projectKeys"), ",")
+	}
+	found, err := s.Projects.Visible(r.Context(), u, keys)
+	if err != nil {
+		return err
+	}
+	type issueType struct {
+		api.IssueTypeDetails
+		Fields map[string]api.FieldCreateMetadata `json:"fields,omitempty"`
+	}
+	origin := s.Auth.Origin(r)
+	var fields map[string]api.FieldCreateMetadata
+	if strings.Contains(q.Get("expand"), "projects.issuetypes.fields") {
+		fields = map[string]api.FieldCreateMetadata{}
+		for _, f := range fieldInfo(origin, u) {
+			fields[*f.Key] = f
+		}
+	}
+	var types []issueType
+	for _, t := range metadata.TypesAPI(origin) {
+		types = append(types, issueType{t, fields})
+	}
+	out := make([]map[string]any, len(found))
+	for n, p := range found {
+		link := projects.Link(origin, p.ID, p.Key, p.Name)
+		out[n] = map[string]any{"self": link.Self, "id": link.Id, "key": p.Key, "name": p.Name, "issuetypes": types}
+	}
+	httpapi.JSON(w, http.StatusOK, map[string]any{"projects": out})
 	return nil
 }
