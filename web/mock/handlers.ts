@@ -144,7 +144,8 @@ function rank(state: State, keys: string[] = [], before?: string, after?: string
 }
 function boardIssues(c: Any, inBacklog: boolean) {
   const board = boardOf(c)
-  const found = search(c.state, c.query.get('jql')).filter((i) => i.projectId === board.projectId && i.inBacklog === inBacklog)
+  const matches = new Set(search(c.state, c.query.get('jql')))
+  const found = c.state.issues.filter((i) => matches.has(i) && i.projectId === board.projectId && i.inBacklog === inBacklog)
   return tokenPage(found, c.query.get('nextPageToken'), c.query.get('maxResults'))
 }
 
@@ -364,11 +365,12 @@ export const handlers: Handlers = {
   }),
   searchAndReconsileIssuesUsingJql: ({ state, view, query }) => {
     const { issues, ...rest } = tokenPage(search(state, query.get('jql')), query.get('nextPageToken'), query.get('maxResults'))
-    return { ...rest, issues: issues.map((i) => view.issue(i, list(query, 'fields'))) }
+    const fields = list(query, 'fields')
+    return { ...rest, issues: issues.map((i) => fields.length ? view.issue(i, fields) : { id: i.id }) }
   },
   searchAndReconsileIssuesUsingJqlPost: ({ state, view, body }) => {
     const { issues, ...rest } = tokenPage(search(state, body.jql), body.nextPageToken, body.maxResults)
-    return { ...rest, issues: issues.map((i) => view.issue(i, body.fields)) }
+    return { ...rest, issues: issues.map((i) => body.fields?.length ? view.issue(i, body.fields) : { id: i.id }) }
   },
   countIssues: ({ state, body }) => ({ count: search(state, body.jql).length }),
 

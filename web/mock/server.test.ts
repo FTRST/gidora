@@ -162,7 +162,7 @@ describe('the mock server', () => {
     const seen: string[] = []
     let token = ''
     do {
-      const { body } = await call('GET', `/rest/api/3/search/jql?jql=project%3DDEMO&maxResults=4${token && `&nextPageToken=${token}`}`)
+      const { body } = await call('GET', `/rest/api/3/search/jql?jql=project%3DDEMO&fields=key&maxResults=4${token && `&nextPageToken=${token}`}`)
       seen.push(...keys(body))
       token = body.nextPageToken ?? ''
     } while (token)

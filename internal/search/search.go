@@ -1,0 +1,196 @@
+// Package search runs JQL against the issues a user can see.
+package search
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"errors"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/jql"
+)
+
+type service struct {
+	*issues.Service
+	secret [32]byte
+}
+
+func Routes(mux *http.ServeMux, list *issues.Service) {
+	s := &service{Service: list}
+	rand.Read(s.secret[:])
+	mux.HandleFunc("GET /rest/api/3/search/jql", s.Auth.Require(s.search))
+	mux.HandleFunc("POST /rest/api/3/search/jql", s.Auth.Require(s.search))
+	mux.HandleFunc("POST /rest/api/3/search/approximate-count", s.Auth.Require(s.count))
+	mux.HandleFunc("POST /rest/api/3/jql/parse", s.Auth.Require(s.parse))
+}
+
+func (s *service) token(viewer, query string, id int64, now time.Time) string {
+	data := binary.BigEndian.AppendUint64(nil, uint64(id))
+	data = binary.BigEndian.AppendUint64(data, uint64(now.UnixMicro()))
+	mac := hmac.New(sha256.New, s.secret[:])
+	mac.Write(data)
+	mac.Write([]byte(viewer + "\x00" + query))
+	return base64.RawURLEncoding.EncodeToString(mac.Sum(data))
+}
+
+func (s *service) cursor(viewer, query, token string) (int64, time.Time, error) {
+	if token == "" {
+		return 0, time.Now().UTC().Truncate(time.Microsecond), nil
+	}
+	invalid := httpapi.Fail(400, "Invalid nextPageToken. Start the search again.")
+	if len(token) != 64 {
+		return 0, time.Time{}, invalid
+	}
+	data, err := base64.RawURLEncoding.DecodeString(token)
+	if err != nil {
+		return 0, time.Time{}, invalid
+	}
+	id := int64(binary.BigEndian.Uint64(data))
+	now := time.UnixMicro(int64(binary.BigEndian.Uint64(data[8:]))).UTC()
+	if !hmac.Equal([]byte(token), []byte(s.token(viewer, query, id, now))) {
+		return 0, time.Time{}, invalid
+	}
+	return id, now, nil
+}
+
+func (s *service) read(ctx context.Context, fn func(pgx.Tx) error) error {
+	err := pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = '5s'"); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "57014" {
+		return httpapi.Fail(503, "Search timed out. Try a narrower query.")
+	}
+	return err
+}
+
+func compile(ctx context.Context, tx pgx.Tx, viewer string, now time.Time, q *jql.Query) (*builder, string, error) {
+	refs, err := resolve(ctx, tx, viewer, q.Where)
+	if err != nil {
+		return nil, "", err
+	}
+	b := &builder{viewer: viewer, refs: refs, now: now}
+	filter, err := b.expression(q.Where)
+	return b, " AND (" + filter + ")", err
+}
+
+func (s *service) count(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	in, err := httpapi.Read[*api.JQLCountRequestBean](w, r)
+	if err != nil {
+		return err
+	}
+	if in == nil {
+		return httpapi.Fail(400, "Send a JSON object.")
+	}
+	q, err := jql.Parse(value(in.Jql))
+	if err != nil {
+		return httpapi.Fail(400, err.Error())
+	}
+	var count int64
+	ctx := r.Context()
+	err = s.read(ctx, func(tx pgx.Tx) error {
+		b, filter, err := compile(ctx, tx, u.AccountID, time.Now().UTC(), q)
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, "SELECT count(*) FROM issues i WHERE i.project_id IN (SELECT visible_projects($1))"+filter, append([]any{u.AccountID}, b.args...)...).Scan(&count)
+	})
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, api.JQLCountResultsBean{Count: &count})
+	return nil
+}
+
+func value(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+const maxPage = 200
+
+func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	params, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		return httpapi.Fail(400, "Invalid query parameters.")
+	}
+	query, token, fields := params.Get("jql"), params.Get("nextPageToken"), params["fields"]
+	limit := int32(50)
+	if r.Method == http.MethodPost {
+		in, err := httpapi.Read[*api.SearchAndReconcileRequestBean](w, r)
+		if err != nil {
+			return err
+		}
+		if in == nil {
+			return httpapi.Fail(400, "Send a JSON object.")
+		}
+		query, token, fields = value(in.Jql), value(in.NextPageToken), nil
+		if in.Fields != nil {
+			fields = *in.Fields
+		}
+		if in.MaxResults != nil {
+			limit = min(*in.MaxResults, maxPage)
+		}
+	} else {
+		_, size, err := httpapi.Page(params, 50, maxPage)
+		if err != nil {
+			return err
+		}
+		limit = size
+	}
+	if limit < 1 {
+		return httpapi.Fail(400, "maxResults must be positive.")
+	}
+	q, err := jql.Parse(query)
+	if err != nil {
+		return httpapi.Fail(400, err.Error())
+	}
+	after, now, err := s.cursor(u.AccountID, query, token)
+	if err != nil {
+		return err
+	}
+	ctx := r.Context()
+	var page issues.Page
+	err = s.read(ctx, func(tx pgx.Tx) error {
+		b, filter, err := compile(ctx, tx, u.AccountID, now, q)
+		if err != nil {
+			return err
+		}
+		rest := filter + b.page(q.OrderBy, after, int(limit))
+		page, err = issues.List(ctx, tx, u, rest, b.args...)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	last := len(page) <= int(limit)
+	out := map[string]any{"isLast": last}
+	if !last {
+		page = page[:limit]
+		out["nextPageToken"] = s.token(u.AccountID, query, page.ID(len(page)-1), now)
+	}
+	// Release the transaction before the shared issue writer loads people.
+	out["issues"], err = s.WritePage(r, u, page, fields)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, out)
+	return nil
+}

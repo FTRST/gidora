@@ -72,9 +72,25 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// list returns the issues that viewer can see. rest continues the WHERE clause,
+// Page holds a batch of visible issues for rendering after the read transaction ends.
+type Page []issue
+
+func (p Page) ID(index int) int64 { return p[index].id }
+
+func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields []string) ([]map[string]any, error) {
+	if len(fields) == 0 {
+		out := make([]map[string]any, len(page))
+		for n, i := range page {
+			out[n] = map[string]any{"id": strconv.FormatInt(i.id, 10)}
+		}
+		return out, nil
+	}
+	return s.write(r, viewer, page, readFieldFilter(url.Values{"fields": fields}))
+}
+
+// List returns the issues that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $2.
-func list(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) ([]issue, error) {
+func List(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.project_id, i.number, p.key, p.name, p.lead_account_id, i.type_id, i.status_id, i.priority_id,
 			i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
 		FROM issues i JOIN projects p ON p.id = i.project_id
@@ -107,7 +123,7 @@ func find(r *http.Request, db querier, viewer auth.User, lock bool) (issue, erro
 	if lock {
 		rest += " FOR UPDATE OF i"
 	}
-	found, err := list(r.Context(), db, viewer, rest, args...)
+	found, err := List(r.Context(), db, viewer, rest, args...)
 	if err != nil {
 		return issue{}, err
 	}
