@@ -38,7 +38,7 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 	if err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), "SELECT "+Columns+` FROM users u
+	rows, err := s.DB.Query(r.Context(), "SELECT "+Columns+`, EXISTS (SELECT FROM oidc_links WHERE account_id = u.account_id) FROM users u
 		WHERE u.account_id IN (SELECT visible_users($1)) AND EXISTS
         (SELECT 1 FROM users v WHERE v.account_id = $1 AND v.administrator AND v.active) AND
 		(strpos(lower(u.display_name), lower($2)) > 0 OR strpos(lower(u.email), lower($2)) > 0)
@@ -46,13 +46,18 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 	if err != nil {
 		return err
 	}
-	users, err := pgx.CollectRows(rows, ScanUser)
+	type person struct {
+		api.Person
+		OIDCLinked bool `json:"oidcLinked"`
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (person, error) {
+		var v User
+		var linked bool
+		err := row.Scan(&v.AccountID, &v.Email, &v.DisplayName, &v.Administrator, &v.Active, &linked)
+		return person{api.Person{User: v.API(s.Origin(r), u), Administrator: v.Administrator}, linked}, err
+	})
 	if err != nil {
 		return err
-	}
-	out := make([]api.Person, len(users))
-	for i, v := range users {
-		out[i] = api.Person{User: v.API(s.Origin(r), u), Administrator: v.Administrator}
 	}
 	httpapi.JSON(w, 200, out)
 	return nil
@@ -115,7 +120,7 @@ func (s *Service) createPerson(w http.ResponseWriter, r *http.Request, u User) e
 	token := newSecret()
 	err := s.administer(ctx, u, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `INSERT INTO users(email, display_name, password_hash, administrator)
-		VALUES ($1, $2, $3, $4) RETURNING account_id`, person.Email, person.DisplayName, noPassword, person.Administrator).Scan(&person.AccountID)
+		VALUES ($1, $2, $3, $4) RETURNING account_id`, person.Email, person.DisplayName, "", person.Administrator).Scan(&person.AccountID)
 		if err != nil || !invite {
 			return err
 		}
@@ -256,12 +261,16 @@ func (s *Service) setPassword(w http.ResponseWriter, r *http.Request, password, 
 		if _, err := tx.Exec(ctx, "UPDATE users SET password_hash = $2, reset_hash = NULL, reset_until = NULL WHERE account_id = $1", id, hashPassword(password)); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, "DELETE FROM sessions WHERE account_id = $1 AND token_hash IS DISTINCT FROM $2", id, keep)
-		return err
+		return endSessions(ctx, tx, id, keep)
 	})
 	if err != nil {
 		return err
 	}
 	w.WriteHeader(204)
 	return nil
+}
+
+func endSessions(ctx context.Context, tx pgx.Tx, id string, keep []byte) error {
+	_, err := tx.Exec(ctx, "DELETE FROM sessions WHERE account_id = $1 AND token_hash IS DISTINCT FROM $2", id, keep)
+	return err
 }

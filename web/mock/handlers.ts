@@ -369,10 +369,39 @@ const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) 
 export const handlers: Handlers = {
   ...notificationHandlers,
   ...workflowHandlers(findProject, record),
-  // As on a server without an OpenID Connect provider.
-  getOidc: () => ({ enabled: false }),
-  startOidc: () => redirect('/sign-in?error=oidc-unavailable'),
-  finishOidc: () => redirect('/sign-in?error=oidc-unavailable'),
+  getOidc: ({ state }) => state.provider ? { enabled: true, name: state.provider } : { enabled: false },
+  startOidc: ({ state, query }) => {
+    if (!state.provider) return redirect('/sign-in?error=oidc-unavailable')
+    const dest = query.get('return') ?? '/'
+    try {
+      const decoded = decodeURIComponent(dest)
+      if (!dest.startsWith('/') || decoded.startsWith('//') || /[\\\p{Cc}]/u.test(decoded)
+        || new TextEncoder().encode(dest).length > 2500 || query.getAll('return').length > 1) return redirect('/sign-in?error=oidc-refused')
+    } catch {
+      return redirect('/sign-in?error=oidc-refused')
+    }
+    const mei = userOf(state, 'user-mei')
+    if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
+    state.oidcLinks.add(mei.accountId)
+    state.me = mei.accountId
+    state.signedIn = true
+    return redirect(dest)
+  },
+  finishOidc: ({ state }) => redirect(state.provider ? '/sign-in?error=oidc-expired' : '/sign-in?error=oidc-unavailable'),
+  getOidcLink: ({ state }) => ({ name: state.provider, linked: state.oidcLinks.has(state.me), hasPassword: state.passwords.get(state.me) !== '' }),
+  unlinkOidc: ({ state, body }) => {
+    if (!state.provider) throw notFound('The sign-in link')
+    if (state.passwords.get(state.me) === '') throw new ApiError(409)
+    if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, '', { current: 'Enter your current password.' })
+    if (!state.oidcLinks.delete(state.me)) throw notFound('The sign-in link')
+    return undefined
+  },
+  unlinkPersonOidc: ({ state, params }) => {
+    admin(state)
+    if (params.accountId === state.me) throw new ApiError(403)
+    if (!state.oidcLinks.delete(params.accountId!)) throw notFound('The sign-in link')
+    return undefined
+  },
   // Starts signed in. Any password works for a made-up person's email address.
   getSession: session,
   signIn: (c) => {
@@ -400,7 +429,7 @@ export const handlers: Handlers = {
   listPeople: ({ state, view, query }) => {
     admin(state)
     const all = state.users.filter((u) => matches(query.get('query'), u.displayName, u.emailAddress)).sort((a, b) => a.displayName.localeCompare(b.displayName))
-    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId) }))
+    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: state.oidcLinks.has(u.accountId) }))
   },
   invitePerson: ({ state, body }) => {
     const user = addUser(state, body.name, body.email)

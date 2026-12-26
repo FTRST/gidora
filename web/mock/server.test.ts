@@ -52,6 +52,9 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   passwordLink: ['/rest/gidora/1/people/user-mei/link'],
   changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
   resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
+  getOidcLink: ['/rest/gidora/1/oidc/link'],
+  unlinkOidc: ['/rest/gidora/1/oidc/link', { current: 'any' }],
+  unlinkPersonOidc: ['/rest/gidora/1/people/user-mei/oidc-link'],
   getOidc: ['/rest/gidora/1/oidc'],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
@@ -177,6 +180,11 @@ describe('the contract', () => {
   })
 
   it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
+      handle = createMockServer('Example')
+      await call('GET', ...examples.startOidc)
+      if (id === 'unlinkPersonOidc') await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+    }
     if (id === 'deleteStatusesById') {
       const created = await call('POST', ...examples.createStatuses)
       examples[id][0] = '/rest/api/3/statuses?id=' + created.body[0].id
