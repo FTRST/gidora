@@ -2,15 +2,25 @@
 
 ## Unreleased
 
+- Server administrators can [check and import Jira Cloud projects](docs/designs/j5-import-page.md)
+  from People. After a restart, enter the Jira token again to resume.
+- Server administrators can search people fields with `membersOf("Team")`.
+- Choose files when creating an issue and retry any that failed to upload.
 - Preview a Jira Cloud import with `gidora import-jira -check`. It lists what would
   come over, change or stay behind, and saves a private CSV of people to fill in the
   addresses that Jira hides. Omit `-check` to [import or resume](docs/designs/j2-import-issues.md)
   projects, people, workflows, issues, comments, history,
+  [custom fields and sprints](docs/designs/j3-import-fields-sprints.md), and
   [files and watchers](docs/designs/j4-import-files-watchers.md). The check
   counts files above the server limit.
 - Server administrators can restore deleted projects, or delete them for good, on the
   new Deleted projects page. Roles, schemes, workflows and choices that a deleted
   project still uses can no longer be deleted.
+- Rename workflows. When two people change a project's workflow, its board columns or a
+  shared status at the same time, the second one is told instead of overwriting the first.
+- [Look back at closed sprints](docs/designs/b5-manage-sprints.md) with their issues,
+  put planned ones in order, and leave finished issues out of the backlog. Deleting a
+  closed sprint now needs the permission to administer the project, also in the API.
 
 ## 0.2.0-rc.1
 

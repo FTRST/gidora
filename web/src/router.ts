@@ -36,6 +36,7 @@ export const router = createRouter({
     { path: '/people/groups/:id', name: 'group', meta: { title: 'groups.group' }, component: () => import('./people/GroupPage.vue') },
     { path: '/people/sign-in', name: 'signInSettings', meta: { title: 'signIn.settings' }, component: () => import('./people/SignInSettings.vue') },
     { path: '/people/email', name: 'emailSettings', meta: { title: 'email.title' }, component: () => import('./people/EmailSettings.vue') },
+    { path: '/people/jira-import', name: 'jiraImport', meta: { title: 'jira.title' }, component: () => import('./people/JiraImport.vue') },
     { path: '/email/stop/:token', meta: { title: 'email.stop', public: true }, component: () => import('./notifications/StopEmails.vue') },
     { path: '/people', name: 'people', meta: { title: 'people.title' }, component: () => import('./people/PeoplePage.vue') },
     { path: '/screens', name: 'screens', meta: { title: 'screens.title' }, component: () => import('./fields/ScreensPage.vue') },
@@ -46,6 +47,7 @@ export const router = createRouter({
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
     { path: '/deleted-projects', name: 'deletedProjects', meta: { title: 'trash.title' }, component: () => import('./projects/DeletedProjectsPage.vue') },
     { path: '/projects/:key/columns', meta: { title: 'columns.title' }, component: () => import('./boards/ColumnsPage.vue') },
+    { path: '/projects/:key/sprints', meta: { title: 'sprint.closedTitle' }, component: () => import('./boards/ClosedSprintsPage.vue') },
     { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },
     { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
@@ -65,7 +67,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'fields', 'screens', 'choices', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'jiraImport', 'fields', 'screens', 'choices', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

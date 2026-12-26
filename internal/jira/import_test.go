@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/jira/jiratest"
 	"github.com/occupysaas/gidora/internal/store/storetest"
@@ -43,6 +44,13 @@ func TestImportResume(t *testing.T) {
  (SELECT jsonb_agg(body ORDER BY id) FROM comments WHERE issue_id=i.id),
  (SELECT jsonb_agg(items ORDER BY id) FROM issue_changes WHERE issue_id=i.id)) ORDER BY i.number)
  FROM issues i JOIN statuses s ON s.id=i.status_id JOIN jira_originals o ON o.issue_id=i.id WHERE i.project_id IN (SELECT visible_projects('admin'))),
+ (SELECT fields FROM screens WHERE id=1),
+ (SELECT jsonb_agg(f ORDER BY id) FROM custom_fields f),
+ (SELECT jsonb_agg(o ORDER BY id) FROM custom_options o),
+ (SELECT jsonb_agg(v ORDER BY v.issue_id,v.field_id,v.position) FROM custom_values v JOIN issues i ON i.id=v.issue_id WHERE i.project_id IN (SELECT visible_projects('admin'))),
+ (SELECT jsonb_agg(s ORDER BY id) FROM sprints s WHERE project_id IN (SELECT visible_projects('admin'))),
+ (SELECT jsonb_agg(jsonb_build_array(i.number,i.sprint_id,i.in_backlog,m.sprint_id,m.finished) ORDER BY i.number,m.sprint_id)
+ FROM issues i LEFT JOIN sprint_issues m ON m.issue_id=i.id WHERE i.project_id IN (SELECT visible_projects('admin'))),
  (SELECT jsonb_agg(ARRAY[kind,jira_id] ORDER BY kind,jira_id) FROM jira_ids))::text`).Scan(&result)
 		if err != nil {
 			t.Fatal(err)
@@ -52,7 +60,8 @@ func TestImportResume(t *testing.T) {
 	var want string
 	var requests int
 	for fail := 0; fail <= requests; fail++ {
-		exec(`TRUNCATE users RESTART IDENTITY CASCADE;
+		exec(`TRUNCATE users,custom_fields,jira_ids RESTART IDENTITY CASCADE;
+ UPDATE screens SET fields=(SELECT jsonb_agg(e ORDER BY n) FROM jsonb_array_elements(fields) WITH ORDINALITY a(e,n) WHERE e->>'key' NOT LIKE 'customfield%');
  DELETE FROM workflows WHERE name<>'Default';
  DELETE FROM security_schemes;
  INSERT INTO users(account_id,email,display_name,password_hash,administrator) VALUES ('admin','ADA@example.com','Ada','unchanged',true)`)
@@ -73,7 +82,8 @@ func TestImportResume(t *testing.T) {
 			}
 			requests = int(site.Requests.Load())
 			want = snapshot()
-			if !strings.Contains(want, "unchanged") || !strings.Contains(want, "Shipped") || !strings.Contains(want, "notes.txt") || !strings.Contains(want, "watchers") {
+			if !strings.Contains(want, "unchanged") || !strings.Contains(want, "Shipped") || !strings.Contains(want, "12345.6789012345") || !strings.Contains(want, "Current") ||
+				!strings.Contains(want, "notes.txt") || !strings.Contains(want, "watchers") {
 				t.Fatal("missing data")
 			}
 		} else {
@@ -128,12 +138,21 @@ func TestImportProjects(t *testing.T) {
 		t.Fatal("partial write")
 	}
 	exec("DELETE FROM projects")
+	exec(`INSERT INTO custom_fields(name,kind) VALUES ('Size','textfield'),('SHADE','select');
+ INSERT INTO custom_options(field_id,value,disabled,position) SELECT id,'BLUE',true,1 FROM custom_fields WHERE name='SHADE'`)
 	if err := run(admin); err != nil {
 		t.Fatal(err)
 	}
 	var ok bool
 	if err := db.QueryRow(ctx, `SELECT (SELECT count(*) FROM users)=4 AND (SELECT count(*) FROM statuses)=4 AND
- (SELECT count(*) FROM jira_originals)=4 AND (SELECT count(*) FROM jira_imports WHERE state='done')=2`).Scan(&ok); err != nil || !ok {
+ (SELECT count(*) FROM custom_fields)=4 AND EXISTS(SELECT FROM custom_fields WHERE name='Size 2' AND kind='float')
+ AND (SELECT count(*) FROM custom_options)=4 AND EXISTS(SELECT FROM custom_options WHERE value='BLUE' AND disabled)
+ AND (SELECT count(*) FROM sprints WHERE project_id IN (SELECT visible_projects('admin')))=7
+ AND EXISTS(SELECT FROM issues i JOIN sprints s ON s.id=i.sprint_id WHERE i.project_id IN (SELECT visible_projects('admin')) AND s.name='Next' AND s.state='future')
+ AND (SELECT count(*) FROM sprint_issues m JOIN issues i ON i.id=m.issue_id WHERE i.project_id IN (SELECT visible_projects('admin')) AND m.finished)=2
+ AND (SELECT count(*) FROM custom_values v JOIN issues i ON i.id=v.issue_id JOIN custom_options o ON o.id=v.option_id
+ WHERE i.project_id IN (SELECT visible_projects('admin')) AND o.disabled)=2
+ AND (SELECT count(*) FROM jira_originals)=4 AND (SELECT count(*) FROM jira_imports WHERE state='done')=2`).Scan(&ok); err != nil || !ok {
 		t.Fatalf("sharing: %v", err)
 	}
 	exec("UPDATE projects SET deleted_at=now()")
@@ -236,5 +255,27 @@ func TestImportRefusesLostRestriction(t *testing.T) {
  FROM jira_imports j WHERE j.project_id IN (SELECT visible_projects('admin'))`).Scan(&hidden)
 	if err != nil || !hidden {
 		t.Fatalf("premature publication: %v", err)
+	}
+}
+
+func TestImportFieldLimits(t *testing.T) {
+	r := report{findings: map[string]*finding{}, people: people{}}
+	for _, tt := range []struct{ kind, raw, want string }{
+		{"float", "1.23456789012345e-2", "0.0123456789012345"},
+		{"float", "1234567890123456", ""},
+		{"float", "1e-400", ""},
+		{"datepicker", `"2026-02-29"`, ""},
+		{"datepicker", `"2028-02-29"`, "2028-02-29"},
+		{"textfield", `"` + strings.Repeat("א", 256) + `"`, strings.Repeat("א", 255)},
+		{"multiuserpicker", `[{"accountId":"-1"}]`, ""},
+		{"multiselect", `[{"value":"  "},{"value":" Blue "}]`, "Blue"},
+	} {
+		got := r.fieldValues("SHOP-1", fields.Field{Kind: tt.kind}, json.RawMessage(tt.raw))
+		if strings.Join(got, ",") != tt.want {
+			t.Errorf("%s: %v", tt.kind, got)
+		}
+	}
+	if r.findings["Invalid custom field values"].count != 5 || r.findings["Short text values shortened"].count != 1 {
+		t.Error("missing field warnings")
 	}
 }

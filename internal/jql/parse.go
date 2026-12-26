@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/fields"
 )
 
@@ -16,12 +17,13 @@ const (
 )
 
 type Catalog struct {
-	byName map[string][]string
-	custom map[Field]fields.Field
+	canSeeMembers bool
+	byName        map[string][]string
+	custom        map[Field]fields.Field
 }
 
-func NewCatalog(all []fields.Field) Catalog {
-	c := Catalog{map[string][]string{}, map[Field]fields.Field{}}
+func NewCatalog(all []fields.Field, administrator bool) Catalog {
+	c := Catalog{access.Administer.Allows(administrator, nil), map[string][]string{}, map[Field]fields.Field{}}
 	for _, f := range all {
 		id := "cf[" + strconv.FormatInt(f.ID, 10) + "]"
 		name := strings.ToLower(f.Name)
@@ -56,7 +58,7 @@ func (p *parser) accept(s string) bool {
 
 // Parse returns a positioned *Error for an invalid query.
 func Parse(input string) (*Query, error) {
-	return Catalog{}.Parse(input)
+	return Catalog{canSeeMembers: true}.Parse(input)
 }
 
 func (c Catalog) Parse(input string) (*Query, error) {
@@ -185,6 +187,25 @@ func (p *parser) comparison() (*Expr, error) {
 		return nil, err
 	}
 	list := e.Op == In || e.Op == NotIn
+	if list && p.peek().is("membersOf") && p.tokens[1].is("(") {
+		t := p.take()
+		p.take()
+		if !p.person(field) {
+			return nil, t.pos.errorf("use membersOf() with watcher, assignee, reporter or a custom people field")
+		}
+		if !p.canSeeMembers {
+			return nil, t.pos.errorf("only server administrators can use membersOf()")
+		}
+		name := p.take()
+		if !name.literal() || strings.ContainsRune(name.text, 0) || name.text == "" {
+			return nil, name.pos.errorf("expected a group name")
+		}
+		if !p.accept(")") {
+			return nil, p.peek().pos.errorf("expected ) after the group name")
+		}
+		e.Values = []Value{{Pos: t.pos, Kind: MembersOf, Text: name.text}}
+		return e, nil
+	}
 	// A function can take the place of a list.
 	bare := list && field == "sprint" && p.peek().kind == word && sprintFunction(p.peek().text) != "" && p.tokens[1].is("(")
 	if list && !bare && !p.accept("(") {
@@ -332,6 +353,11 @@ func sprintFunction(name string) string {
 	return ""
 }
 
+func (p *parser) person(field Field) bool {
+	kind := p.custom[field].Kind
+	return field == "assignee" || field == "reporter" || field == "watcher" || kind == "userpicker" || kind == "multiuserpicker"
+}
+
 func (p *parser) value(field Field, op Operator) (Value, error) {
 	t := p.take()
 	kind := p.custom[field].Kind
@@ -346,14 +372,16 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 		}
 		v.Kind, v.Text = Sprints, sprintFunction(t.text)+"()"
 	case t.kind == word && p.accept("("):
+		if t.is("membersOf") {
+			return v, t.pos.errorf("use membersOf() in place of the list after IN or NOT IN")
+		}
 		if !t.is("currentUser") {
 			return v, t.pos.errorf("function %s() is not supported yet", t.text)
 		}
 		if !p.accept(")") {
 			return v, p.peek().pos.errorf("expected ) because currentUser takes no arguments")
 		}
-		person := field == "assignee" || field == "reporter" || field == "watcher" || kind == "userpicker" || kind == "multiuserpicker"
-		if !person || op == Is || op == IsNot {
+		if !p.person(field) || op == Is || op == IsNot {
 			return v, t.pos.errorf("use currentUser() with =, !=, IN or NOT IN on watcher, assignee or reporter, or a custom people field")
 		}
 		v.Kind, v.Text = CurrentUser, "currentUser()"

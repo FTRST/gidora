@@ -97,6 +97,8 @@ export interface MockSprint {
   startDate?: string
   endDate?: string
   completeDate?: string
+  /** Its place, if it swapped with another one. Otherwise that's its ID. */
+  position?: number
   /** What it had when it closed, and whether each issue was finished. */
   issues: Map<string, boolean>
 }
@@ -279,7 +281,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), projectSchemes: new Map<string, number>(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
+  return { trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], withoutFinished: new Set<string>(), screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), projectSchemes: new Map<string, number>(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
 }
 export type State = ReturnType<typeof seed>
 

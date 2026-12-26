@@ -110,6 +110,11 @@ func (c *catalog) status(r *http.Request) (any, error) {
 			ids = append(ids, id)
 		}
 	case "PUT":
+		if strings.HasPrefix(r.URL.Path, "/rest/gidora/") {
+			if err := c.unchanged(); err != nil {
+				return nil, err
+			}
+		}
 		in, err := decode[api.StatusUpdateRequest](c.body)
 		if err != nil {
 			return nil, err
@@ -186,6 +191,28 @@ func (c *catalog) status(r *http.Request) (any, error) {
 	lo := min(total, start)
 	out = out[lo:min(total, lo+int64(size))]
 	return api.PageOfStatuses{Values: &out, Total: &total, StartAt: &start, MaxResults: &size, IsLast: ptr(lo+int64(size) >= total)}, nil
+}
+
+// unchanged refuses edits of statuses that differ from what the person saw.
+// The rest of the body is the same as for the documented operation.
+func (c *catalog) unchanged() error {
+	in, err := decode[api.StatusEdits](c.body)
+	if err != nil {
+		return err
+	}
+	for _, edit := range in.Statuses {
+		if !edit.Seen.StatusCategory.Valid() {
+			return bad("Send each status as you saw it.")
+		}
+		s, ok := c.statuses[edit.Id]
+		if !ok {
+			return pgx.ErrNoRows
+		}
+		if edit.Seen.Name != s.Name || edit.Seen.Description != s.Description || string(edit.Seen.StatusCategory) != categories[s.Category] {
+			return httpapi.Fail(409, "Someone else changed a status meanwhile.")
+		}
+	}
+	return nil
 }
 
 func members(f *api.JiraWorkflow) []string {

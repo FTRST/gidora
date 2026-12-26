@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
-import { focusError } from '../app/focus'
+import { catchFocus, focusError } from '../app/focus'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
@@ -30,6 +30,8 @@ const removed = computed(() => flows.value.find(f => f.id === current.value?.id)
 const busy = ref(false)
 const error = ref('')
 const names = ref('')
+const conflict = ref(false)
+const reloadButton = useTemplateRef('reloadButton')
 
 async function load(edit = false) {
   if (busy.value) return
@@ -42,10 +44,13 @@ async function load(edit = false) {
       flows.value = await definitions()
       if (!flows.value.some(f => f.id === current.value?.id)) throw new Error()
       selected.value = current.value.id
+      conflict.value = false
+      error.value = names.value = ''
       open.value = true
     }
   } catch {
-    failed.value = true
+    if (open.value) error.value = t('error.text')
+    else failed.value = true
   } finally {
     busy.value = false
   }
@@ -57,8 +62,13 @@ watch(selected, () => {
   error.value = names.value = ''
 })
 
+async function reload() {
+  await load(true)
+  void catchFocus(() => document.querySelector<HTMLElement>('dialog[open] select'))
+}
+
 async function save() {
-  if (busy.value || !next.value) return
+  if (busy.value || !next.value || conflict.value) return
   if (next.value.id === current.value?.id) {
     open.value = false
     return
@@ -71,11 +81,16 @@ async function save() {
   try {
     const { response, error: reason } = await api.PUT(assignment, {
       params: { path: { projectIdOrKey: props.project } },
-      body: { workflowId: id, statusMappings: migrations(removed.value, targets.value) },
+      body: { workflowId: id, seenWorkflowId: current.value?.id, statusMappings: migrations(removed.value, targets.value) },
     })
     if (response.ok) {
       current.value = { id, name }
       open.value = false
+      return
+    }
+    if (response.status === 409) {
+      conflict.value = true
+      void catchFocus(() => reloadButton.value?.$el)
       return
     }
     if (response.status === 404) {
@@ -106,10 +121,12 @@ async function save() {
         <SelectInput v-model="selected" dir="auto" :disabled="busy" :options="flows.map(f => ({ value: f.id, label: f.name }))" />
       </FormField>
       <Replacements v-if="next" :inert="busy" v-model="targets" :removed="removed" :choices="next.statuses" :attempted="attempted" />
+      <p v-if="conflict" role="alert" class="text-accent">{{ t('workflow.assignConflict') }}</p>
       <p role="alert" class="text-accent">{{ error }} <bdi>{{ names }}</bdi></p>
       <template #footer="{ close }">
         <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
-        <AppButton variant="primary" @click="save">{{ t('action.save') }}</AppButton>
+        <AppButton v-if="conflict" ref="reloadButton" @click="reload">{{ t('workflow.reload') }}</AppButton>
+        <AppButton v-else variant="primary" @click="save">{{ t('action.save') }}</AppButton>
       </template>
     </AppDialog>
   </section>

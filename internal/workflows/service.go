@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -40,6 +41,7 @@ type catalog struct {
 func Routes(mux *http.ServeMux, a *auth.Service) {
 	for _, pattern := range []string{
 		"GET " + projectPath, "PUT " + projectPath,
+		"PUT /rest/gidora/1/statuses", "PUT /rest/gidora/1/workflow/{id}/name",
 		"GET /rest/api/3/statuses", "DELETE /rest/api/3/statuses", "PUT /rest/api/3/statuses", "POST /rest/api/3/statuses", "GET /rest/api/3/statuses/search",
 		"POST /rest/api/3/workflows", "GET /rest/api/3/workflows/search", "POST /rest/api/3/workflows/create", "POST /rest/api/3/workflows/update", "DELETE /rest/api/3/workflow/{entityId}",
 	} {
@@ -90,6 +92,8 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				switch {
 				case project != "":
 					out, err = c.assign(project)
+				case strings.HasSuffix(pattern, "/name"):
+					out, err = c.rename(r.PathValue("id"))
 				case strings.Contains(pattern, "/statuses"):
 					out, err = c.status(r)
 				default:
@@ -241,10 +245,14 @@ func (c *catalog) assign(p string) (any, error) {
 	}
 	in, err := decode[struct {
 		WorkflowID string                `json:"workflowId"`
+		Seen       *string               `json:"seenWorkflowId"`
 		Mappings   []api.StatusMigration `json:"statusMappings"`
 	}](c.body)
 	if err != nil {
 		return nil, err
+	}
+	if in.Seen != nil && *in.Seen != old {
+		return nil, httpapi.Fail(409, "Someone else changed the project's workflow meanwhile.")
 	}
 	f := c.find(in.WorkflowID)
 	if f == nil {
@@ -255,6 +263,39 @@ func (c *catalog) assign(p string) (any, error) {
 	}
 	_, err = c.tx.Exec(c.ctx, "UPDATE projects SET workflow_id=$1 WHERE id::text=$2 AND id IN (SELECT visible_projects($3))", in.WorkflowID, p, c.user.AccountID)
 	return nil, err
+}
+
+func (c *catalog) rename(id string) (any, error) {
+	f := c.find(id)
+	if f == nil {
+		return nil, pgx.ErrNoRows
+	}
+	in, err := decode[api.WorkflowName](c.body)
+	if err != nil {
+		return nil, err
+	}
+	name := strings.TrimSpace(in.Name)
+	if name == "" || utf8.RuneCountInString(name) > 255 {
+		return nil, httpapi.Invalid(map[string]string{"name": "Use 1 to 255 characters."})
+	}
+	if in.Version == 0 {
+		return nil, httpapi.Invalid(map[string]string{"version": "Send the version that you read."})
+	}
+	if in.Version != *f.Version.VersionNumber {
+		return nil, httpapi.Fail(409, "Someone else changed the workflow meanwhile.")
+	}
+	out := api.WorkflowName{}
+	err = c.tx.QueryRow(c.ctx, "UPDATE workflows SET name=$1,version=version+1 WHERE id=$2 RETURNING name,version", name, id).Scan(&out.Name, &out.Version)
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return nil, httpapi.Invalid(map[string]string{"name": "Another workflow uses this name."})
+	}
+	if err != nil {
+		return nil, err
+	}
+	// A name means nothing to an unfinished Jira import, so it can go on.
+	_, err = c.tx.Exec(c.ctx, "UPDATE jira_imports SET workflow_version=$1 WHERE workflow_id=$2 AND workflow_version=$3 AND state='running'", out.Version, id, in.Version)
+	return out, err
 }
 
 func (c *catalog) workflow(r *http.Request) (any, error) {

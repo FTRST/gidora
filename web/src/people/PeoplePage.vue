@@ -144,6 +144,7 @@ async function submit() {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/security">{{ t('security.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/sign-in">{{ t('signIn.settings') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/email">{{ t('email.title') }}</RouterLink>
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/jira-import">{{ t('jira.title') }}</RouterLink>
     <AppButton @click="start('people.add')">{{ t('people.add') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">

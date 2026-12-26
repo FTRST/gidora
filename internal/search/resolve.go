@@ -43,6 +43,12 @@ var personLookup = `
                AND u.account_id IN (i.assignee_account_id, i.reporter_account_id))
  ORDER BY v, (u.account_id = v) DESC, (lower(u.display_name) = lower(v)) DESC, u.account_id`
 
+// Recheck the viewer in the same snapshot as the membership query.
+const groupLookup = `
+ SELECT v, g.id::text FROM unnest($2::text[]) v
+ JOIN groups g ON g.name = v
+ WHERE EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)`
+
 // Sprints of several projects can have the same name. Then all of them match,
 // but an ID wins over names.
 const sprintLookup = `
@@ -64,7 +70,7 @@ type references struct {
 	levels, sprints, sprintFunctions map[string][]int64
 	custom                           map[jql.Field]fields.Field
 	options                          map[int64][]fields.Option
-	projects, issues, people         map[string]string
+	projects, issues, people, groups map[string]string
 	statuses                         []metadata.Status
 }
 
@@ -86,7 +92,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
 	choices := map[int64]bool{}
-	refs := references{levels: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
+	refs := references{levels: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
 		if e == nil {
@@ -112,7 +118,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 		}
 		if group := refs.forField(e.Field); group != nil {
 			for _, v := range e.Values {
-				if v.Kind != jql.Empty && v.Kind != jql.CurrentUser {
+				if v.Kind == jql.MembersOf {
+					refs.groups[v.Text] = ""
+				} else if v.Kind != jql.Empty && v.Kind != jql.CurrentUser {
 					group[v.Text] = ""
 				}
 			}
@@ -122,7 +130,7 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 	for _, batch := range []struct {
 		sql   string
 		group map[string]string
-	}{{projectLookup, refs.projects}, {issueLookup, refs.issues}, {personLookup, refs.people}} {
+	}{{projectLookup, refs.projects}, {issueLookup, refs.issues}, {personLookup, refs.people}, {groupLookup, refs.groups}} {
 		if len(batch.group) == 0 {
 			continue
 		}

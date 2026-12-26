@@ -593,6 +593,9 @@
           "items": {
             "$ref": "#/components/schemas/BoardColumn"
           }
+        },
+        "seen": {
+          "$ref": "#/components/schemas/BoardColumnsSeen"
         }
       }
     },
@@ -1134,6 +1137,350 @@
         },
         "leftBacklog": {
           "type": "integer"
+        }
+      }
+    },
+    "JiraFinding": {
+      "type": "object",
+      "required": [
+        "group",
+        "code",
+        "count",
+        "args"
+      ],
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "JiraProject": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "reason",
+        "estimate",
+        "issues",
+        "files",
+        "accounts",
+        "done",
+        "findings"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "estimate": {
+          "type": "integer"
+        },
+        "issues": {
+          "type": "integer"
+        },
+        "files": {
+          "type": "integer"
+        },
+        "accounts": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/JiraFinding"
+          }
+        }
+      }
+    },
+    "JiraPerson": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "email",
+        "match"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        }
+      }
+    },
+    "JiraRun": {
+      "type": "object",
+      "required": [
+        "id",
+        "step",
+        "site",
+        "email",
+        "problem",
+        "projects",
+        "people"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string"
+        },
+        "site": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/JiraProject"
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/JiraPerson"
+          }
+        }
+      }
+    },
+    "JiraAction": {
+      "type": "object",
+      "required": [
+        "action"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "description": "list, check, match, start, stop, resume or discard"
+        },
+        "id": {
+          "type": "string",
+          "x-go-type-skip-optional-pointer": true
+        },
+        "site": {
+          "type": "string",
+          "x-go-type-skip-optional-pointer": true
+        },
+        "email": {
+          "type": "string",
+          "x-go-type-skip-optional-pointer": true
+        },
+        "token": {
+          "type": "string",
+          "writeOnly": true,
+          "x-go-type-skip-optional-pointer": true
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-go-type-skip-optional-pointer": true
+        },
+        "addresses": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "x-go-type-skip-optional-pointer": true
+        }
+      }
+    },
+    "BoardColumnsSeen": {
+      "type": "object",
+      "description": "The columns as they were read.",
+      "required": [
+        "automatic",
+        "columns"
+      ],
+      "properties": {
+        "automatic": {
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/BoardColumn"
+          }
+        }
+      }
+    },
+    "WorkflowName": {
+      "type": "object",
+      "description": "A workflow's name and version. Send the version that was read.",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "StatusSeen": {
+      "type": "object",
+      "description": "A status as it was read.",
+      "required": [
+        "name",
+        "description",
+        "statusCategory"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statusCategory": {
+          "type": "string",
+          "enum": [
+            "TODO",
+            "IN_PROGRESS",
+            "DONE"
+          ]
+        }
+      }
+    },
+    "StatusEdit": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "statusCategory",
+        "seen"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statusCategory": {
+          "type": "string",
+          "enum": [
+            "TODO",
+            "IN_PROGRESS",
+            "DONE"
+          ]
+        },
+        "seen": {
+          "$ref": "#/components/schemas/StatusSeen"
+        }
+      }
+    },
+    "StatusEdits": {
+      "type": "object",
+      "required": [
+        "statuses"
+      ],
+      "properties": {
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusEdit"
+          }
+        }
+      }
+    },
+    "ClosedSprint": {
+      "type": "object",
+      "required": [
+        "sprint",
+        "counts"
+      ],
+      "properties": {
+        "sprint": {
+          "$ref": "#/components/schemas/Sprint"
+        },
+        "counts": {
+          "$ref": "#/components/schemas/SprintCounts"
+        }
+      }
+    },
+    "ClosedSprints": {
+      "type": "object",
+      "required": [
+        "values",
+        "startAt",
+        "maxResults",
+        "total",
+        "isLast"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ClosedSprint"
+          }
+        },
+        "startAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "maxResults": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "isLast": {
+          "type": "boolean"
+        }
+      }
+    },
+    "BacklogSettings": {
+      "type": "object",
+      "required": [
+        "withoutFinished"
+      ],
+      "properties": {
+        "withoutFinished": {
+          "type": "boolean"
         }
       }
     }
@@ -2047,6 +2394,10 @@
                     "items": {
                       "$ref": "#/components/schemas/StatusMigration"
                     }
+                  },
+                  "seenWorkflowId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 }
               }
@@ -2056,7 +2407,12 @@
         "responses": {
           "204": {
             "description": "Workflow assigned"
-          }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
         }
       }
     },
@@ -2321,7 +2677,8 @@
           "400": {},
           "401": {},
           "403": {},
-          "404": {}
+          "404": {},
+          "409": {}
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S4"
@@ -2814,6 +3171,234 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P8"
+      }
+    },
+    "/rest/gidora/1/jira-import": {
+      "get": {
+        "operationId": "getJiraRun",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraRun"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "J5"
+      },
+      "post": {
+        "operationId": "changeJiraRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JiraAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraRun"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "409": {},
+          "502": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "J5"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/name": {
+      "put": {
+        "operationId": "renameWorkflow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowName"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S6"
+      }
+    },
+    "/rest/gidora/1/statuses": {
+      "put": {
+        "operationId": "saveStatuses",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusEdits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S6"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
+      "get": {
+        "operationId": "getClosedSprints",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedSprints"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/backlog-settings": {
+      "get": {
+        "operationId": "getBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      },
+      "put": {
+        "operationId": "setBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacklogSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
       }
     }
   }

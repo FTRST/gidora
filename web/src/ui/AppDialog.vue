@@ -52,6 +52,10 @@ async function keepEditing() {
   const back = before?.isConnected ? before : firstField()
   if (back instanceof HTMLElement) back.focus()
 }
+// An upload can finish while the discard question is open.
+watch(() => props.dirty, dirty => {
+  if (!dirty && asking.value && open.value) void keepEditing()
+})
 // Browsers let a page refuse to close a dialog only once. A second Escape would
 // lose the changes, so it must not get that far.
 function onEscape(event: KeyboardEvent) {

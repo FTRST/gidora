@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/agile/1.0/sprint/{sprintId}/swap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["swapSprint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/attachment/content/{id}": {
         parameters: {
             query?: never;
@@ -1700,6 +1716,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/jira-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getJiraRun"];
+        put?: never;
+        post: operations["changeJiraRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/language": {
         parameters: {
             query?: never;
@@ -1956,6 +1988,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/project/{projectIdOrKey}/backlog-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBacklogSettings"];
+        put: operations["setBacklogSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/board-columns": {
         parameters: {
             query?: never;
@@ -1965,6 +2013,22 @@ export interface paths {
         };
         get: operations["getBoardColumns"];
         put: operations["setBoardColumns"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getClosedSprints"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2164,6 +2228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveStatuses"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/tokens": {
         parameters: {
             query?: never;
@@ -2191,6 +2271,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteApiToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/workflow/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["renameWorkflow"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2355,6 +2451,9 @@ export interface components {
             /** Format: uri */
             "48x48"?: string;
         };
+        BacklogSettings: {
+            withoutFinished: boolean;
+        };
         BoardColumn: {
             name: string;
             statuses: string[];
@@ -2365,6 +2464,12 @@ export interface components {
             statuses: components["schemas"]["StatusDetails"][];
         };
         BoardColumnsChange: {
+            columns: components["schemas"]["BoardColumn"][];
+            seen?: components["schemas"]["BoardColumnsSeen"];
+        };
+        /** @description The columns as they were read. */
+        BoardColumnsSeen: {
+            automatic: boolean;
             columns: components["schemas"]["BoardColumn"][];
         };
         BulkCustomFieldOptionCreateRequest: {
@@ -2408,6 +2513,20 @@ export interface components {
             readonly historyMetadata?: components["schemas"]["HistoryMetadata"];
             readonly id?: string;
             readonly items?: components["schemas"]["ChangeDetails"][];
+        };
+        ClosedSprint: {
+            sprint: components["schemas"]["Sprint"];
+            counts: components["schemas"]["SprintCounts"];
+        };
+        ClosedSprints: {
+            values: components["schemas"]["ClosedSprint"][];
+            /** Format: int64 */
+            startAt: number;
+            /** Format: int32 */
+            maxResults: number;
+            /** Format: int64 */
+            total: number;
+            isLast: boolean;
         };
         Comment: {
             readonly author?: components["schemas"]["UserDetails"];
@@ -3010,6 +3129,50 @@ export interface components {
         JQLCountResultsBean: {
             /** Format: int64 */
             count?: number;
+        };
+        JiraAction: {
+            /** @description list, check, match, start, stop, resume or discard */
+            action: string;
+            id?: string;
+            site?: string;
+            email?: string;
+            token?: string;
+            keys?: string[];
+            addresses?: {
+                [key: string]: string;
+            };
+        };
+        JiraFinding: {
+            group: string;
+            code: string;
+            count: number;
+            args: string[];
+        };
+        JiraPerson: {
+            id: string;
+            name: string;
+            email: string;
+            match: string;
+        };
+        JiraProject: {
+            key: string;
+            name: string;
+            reason: string;
+            estimate: number;
+            issues: number;
+            files: number;
+            accounts: number;
+            done: boolean;
+            findings: components["schemas"]["JiraFinding"][];
+        };
+        JiraRun: {
+            id: string;
+            step: string;
+            site: string;
+            email: string;
+            problem: string;
+            projects: components["schemas"]["JiraProject"][];
+            people: components["schemas"]["JiraPerson"][];
         };
         JiraStatus: {
             description?: string;
@@ -4327,6 +4490,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        StatusEdit: {
+            id: string;
+            name: string;
+            description?: string;
+            /** @enum {string} */
+            statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
+            seen: components["schemas"]["StatusSeen"];
+        };
+        StatusEdits: {
+            statuses: components["schemas"]["StatusEdit"][];
+        };
         StatusLayoutUpdate: {
             approvalConfiguration?: components["schemas"]["ApprovalConfiguration"];
             layout?: components["schemas"]["WorkflowLayout"];
@@ -4359,6 +4533,13 @@ export interface components {
             project?: components["schemas"]["ProjectId"];
             /** @enum {string} */
             type: "PROJECT" | "GLOBAL";
+        };
+        /** @description A status as it was read. */
+        StatusSeen: {
+            name: string;
+            description: string;
+            /** @enum {string} */
+            statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
         };
         StatusUpdate: {
             description?: string;
@@ -4626,6 +4807,12 @@ export interface components {
             /** Format: double */
             y?: number;
         } | null;
+        /** @description A workflow's name and version. Send the version that was read. */
+        WorkflowName: {
+            name: string;
+            /** Format: int64 */
+            version: number;
+        };
         WorkflowReadRequest: {
             projectAndIssueTypes?: components["schemas"]["ProjectAndIssueTypePair"][];
             workflowIds?: string[];
@@ -5749,6 +5936,54 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    swapSprint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sprintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    sprintToSwapWith?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11843,6 +12078,99 @@ export interface operations {
             };
         };
     };
+    getJiraRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraRun"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeJiraRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JiraAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraRun"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setLanguage: {
         parameters: {
             query?: never;
@@ -12630,6 +12958,94 @@ export interface operations {
             };
         };
     };
+    getBacklogSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacklogSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setBacklogSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BacklogSettings"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getBoardColumns: {
         parameters: {
             query?: never;
@@ -12704,6 +13120,59 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getClosedSprints: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosedSprints"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12994,12 +13463,49 @@ export interface operations {
                     /** Format: uuid */
                     workflowId: string;
                     statusMappings?: components["schemas"]["StatusMigration"][];
+                    /** Format: uuid */
+                    seenWorkflowId?: string;
                 };
             };
         };
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13523,6 +14029,63 @@ export interface operations {
             };
         };
     };
+    saveStatuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusEdits"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getApiTokens: {
         parameters: {
             query?: never;
@@ -13636,6 +14199,67 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    renameWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowName"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowName"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

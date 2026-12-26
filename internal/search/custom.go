@@ -62,6 +62,9 @@ func (b *builder) custom(e *jql.Expr, f fields.Field, negated bool) (string, err
 func (b *builder) sortColumn(field jql.Field) string {
 	f, ok := b.refs.custom[field]
 	if !ok {
+		if field == "sprint" {
+			return sprintOrder
+		}
 		return columns[field]
 	}
 	col, join := customColumns[f.Kind], ""
