@@ -28,11 +28,6 @@ nothing limits repeated sign-in attempts.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
   It saves shared status edits separately after the graph. Each status has its
   own board column.
-- Three fixed roles: Administrator, Member and Viewer.
-  Clients can check [named permissions](designs/p3-named-permissions.md).
-  [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
-- Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
-  comes later. Each status has its own board column.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
   and filled in through the API only. They apply everywhere and JQL cannot
   search them yet.
