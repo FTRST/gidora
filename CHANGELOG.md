@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The server supports OpenID Connect sign-in for existing accounts.
 - Statuses are in the database, ready for a workflow editor. Upgrading keeps every
   issue's status. There are still three.
 - The board can have more than three columns.
