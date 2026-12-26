@@ -10,6 +10,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
 )
@@ -51,15 +52,36 @@ func (s *Service) transitions(w http.ResponseWriter, r *http.Request, u auth.Use
 		return err
 	}
 	out := []api.IssueTransition{}
+	var meta []api.FieldCreateMetadata
+	expanded := map[string]json.RawMessage{"": json.RawMessage("{}")}
 	yes, no := true, false
 	for _, entry := range all {
 		status := entry.target.API(s.Auth.Origin(r))
 		if q.Has("transitionId") && q.Get("transitionId") != entry.id {
 			continue
 		}
-		t := api.IssueTransition{Id: &entry.id, Name: &entry.name, To: &status, IsAvailable: &yes, IsGlobal: &entry.global, HasScreen: &no, IsInitial: &no, IsConditional: &entry.conditional}
+		hasScreen := entry.screen != ""
+		t := api.IssueTransition{Id: &entry.id, Name: &entry.name, To: &status, IsAvailable: &yes, IsGlobal: &entry.global, HasScreen: &hasScreen, IsInitial: &no, IsConditional: &entry.conditional}
 		if q.Has("expand") {
-			t.Fields = &map[string]api.FieldMetadata{}
+			if expanded[entry.screen] == nil {
+				if meta == nil {
+					meta, err = s.formFields(r, u)
+					if err != nil {
+						return err
+					}
+				}
+				screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.typeID, entry.screen)
+				if err != nil {
+					return err
+				}
+				form := formMetadata(meta, screen, false, &entry)
+				expanded[entry.screen], err = orderedFields(form, true)
+				if err != nil {
+					return err
+				}
+			}
+			// Preserve screen order when encoding the fields object.
+			t.AdditionalProperties = map[string]any{"fields": expanded[entry.screen]}
 		}
 		out = append(out, t)
 	}
@@ -72,7 +94,7 @@ func (s *Service) transition(w http.ResponseWriter, r *http.Request, u auth.User
 	if err != nil {
 		return err
 	}
-	invalid := httpapi.Invalid(map[string]string{"transition": "Send only a transition with its ID."})
+	invalid := httpapi.Invalid(map[string]string{"transition": "Send a transition ID and optional field changes."})
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	prefer := q.Get("preferFieldAssociatedErrors")
 	if err != nil || len(q) > 0 && (len(q) != 1 || len(q["preferFieldAssociatedErrors"]) != 1 || prefer != "true" && prefer != "false") {
@@ -84,14 +106,37 @@ func (s *Service) transition(w http.ResponseWriter, r *http.Request, u auth.User
 	if json.Unmarshal(body["transition"], &target) != nil || target.ID == "" {
 		return invalid
 	}
-	// Some clients always send these. Anything in them would be lost.
+	in := input{transition: target.ID}
 	for name, value := range body {
-		var edits map[string]json.RawMessage
-		if name != "transition" && (name != "fields" && name != "update" || json.Unmarshal(value, &edits) != nil || len(edits) > 0) {
+		switch name {
+		case "transition":
+		case "fields":
+			if json.Unmarshal(value, &in.Fields) != nil {
+				return invalid
+			}
+		case "update":
+			var updates map[string]json.RawMessage
+			if json.Unmarshal(value, &updates) != nil {
+				return invalid
+			}
+			in.Update = make(map[string][]map[string]json.RawMessage)
+			for key, ops := range updates {
+				var list []map[string]json.RawMessage
+				if json.Unmarshal(ops, &list) != nil || len(list) == 0 {
+					return httpapi.Invalid(map[string]string{key: "Supply field operations."})
+				}
+				for _, op := range list {
+					if len(op) != 1 {
+						return httpapi.Invalid(map[string]string{key: "Supply one operation at a time."})
+					}
+				}
+				in.Update[key] = list
+			}
+		default:
 			return invalid
 		}
 	}
-	if err := s.change(r, u, input{transition: target.ID}); err != nil {
+	if err := s.change(r, u, in); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -99,7 +144,8 @@ func (s *Service) transition(w http.ResponseWriter, r *http.Request, u auth.User
 }
 
 type move struct {
-	id, name            string
+	id, name, screen    string
+	canAssign           bool
 	global, conditional bool
 	target              metadata.Status
 }
@@ -115,6 +161,11 @@ func lockWorkflow(ctx context.Context, tx pgx.Tx, u auth.User, project int64) er
 func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, initial bool) ([]move, error) {
 	// Read the current status and the moves in one snapshot, even on GET.
 	rows, err := db.Query(ctx, `SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', NULLIF(t->'conditions', 'null') IS NOT NULL,
+        coalesce(t #>> '{transitionScreen,parameters,screenId}', ''),
+        ($7 OR EXISTS (SELECT 1 FROM project_permissions g
+          WHERE g.project_id = p.id AND g.account_id = $2 AND g.permission = $8)
+          OR EXISTS (SELECT 1 FROM issue_permissions g
+            WHERE g.issue_id = i.id AND g.account_id = $2 AND g.permission = $8)),
         s.id, s.name, s.description, s.category::text
     FROM projects p JOIN workflows w ON w.id = p.workflow_id
     LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3
@@ -135,12 +186,12 @@ func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, i
         OR i.reporter_account_id = $2 AND 'allow-reporter' = ANY(string_to_array(who->>'accountIds', ','))
         OR EXISTS (SELECT 1 FROM project_roles r WHERE r.project_id = p.id AND r.account_id = $2
           AND r.role_id::text = ANY(string_to_array(who->>'roleIds', ','))))
-    ORDER BY n`, i.projectID, u.AccountID, i.id, initial, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues)
+    ORDER BY n`, i.projectID, u.AccountID, i.id, initial, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues, access.AssignIssues.Allows(u.Administrator, nil), access.AssignIssues)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (m move, err error) {
-		err = row.Scan(&m.id, &m.name, &m.global, &m.conditional, &m.target.ID, &m.target.Name, &m.target.Description, &m.target.Category)
+		err = row.Scan(&m.id, &m.name, &m.global, &m.conditional, &m.screen, &m.canAssign, &m.target.ID, &m.target.Name, &m.target.Description, &m.target.Category)
 		return m, err
 	})
 }

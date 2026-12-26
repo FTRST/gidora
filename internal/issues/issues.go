@@ -555,6 +555,16 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			if n < 0 {
 				return httpapi.Invalid(map[string]string{"transition": "Choose an available transition."})
 			}
+			in.screen = all[n].screen
+			if in.screen == "" && len(in.Fields)+len(in.Update) > 0 {
+				return httpapi.Invalid(map[string]string{"transition": "This move does not accept field changes."})
+			}
+			if in.assigns() && !grants.Can(access.AssignIssues) {
+				return httpapi.Invalid(map[string]string{"assignee": "You cannot assign this issue."})
+			}
+			if (in.Fields["reporter"] != nil || in.Update["reporter"] != nil) && !grants.Can(access.ModifyReporter) {
+				return httpapi.Invalid(map[string]string{"reporter": "You cannot change the reporter."})
+			}
 			i.status = all[n].target
 			i.inBacklog = false
 		}
@@ -569,7 +579,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err := invalid(errs); err != nil {
 			return err
 		}
-		if !in.assignment && in.transition == "" {
+		if !in.assignment && (in.transition == "" || in.screen != "") {
 			if err := i.checkScreen(r.Context(), tx, u, in, custom, before); err != nil {
 				return err
 			}

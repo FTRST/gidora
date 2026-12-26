@@ -56,8 +56,9 @@ async function roles() {
 }
 
 export async function catalog() {
-  const [flows, choices, usage, allRoles] = await Promise.all([definitions(), statuses(), projects(), roles()])
-  return { flows, choices, usage, roles: allRoles }
+  const [flows, choices, usage, allRoles, screens] = await Promise.all([definitions(), statuses(), projects(), roles(), api.GET('/rest/gidora/1/screens')])
+  if (!screens.data) throw new Error()
+  return { flows, choices, usage, roles: allRoles, screens: screens.data.screens }
 }
 
 export type Catalog = Awaited<ReturnType<typeof catalog>>

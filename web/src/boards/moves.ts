@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useUnsaved } from '../app/unsaved'
 import { useNames } from '../issues/names'
-import { transition } from '../issues/useIssue'
+import { readIssue, transition, type Fields } from '../issues/useIssue'
 
 /** `place` is the ID of the sprint that has the card, or 0 for the backlog. */
 export type Card = Schemas['SoftwareIssueBean'] & { place?: number }
@@ -58,12 +58,13 @@ export async function offered(issueIdOrKey: string) {
   return { code: response.status, moves: data?.transitions ?? [] }
 }
 
-export function useMoves(initial: Card[], boardId: number, backlog: boolean, sprints: boolean, focus: (move: Move) => void) {
+export function useMoves(initial: Card[], boardId: number, backlog: boolean, sprints: boolean, focus: (move: Move) => void, ask: (key: string, fields: Fields, move: string) => Promise<boolean>) {
   const { t } = useI18n()
   const name = useNames()
   const saved = shallowRef(initial)
   const queue = shallowRef<Move[]>([])
-  const cards = computed(() => queue.value.reduce((all, move) => place(all, move).ordered, saved.value))
+  const paused = ref(false)
+  const cards = computed(() => paused.value ? saved.value : queue.value.reduce((all, move) => place(all, move).ordered, saved.value))
   const message = ref('')
   const error = ref('')
   useUnsaved(() => queue.value.length > 0)
@@ -143,8 +144,32 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, spr
           notOffered = !way?.id
           if (!way?.id) throw new Error()
           code = 0
-          code = await transition(id, way.id)
-          if (code !== 204) throw new Error()
+          if (way.hasScreen) {
+            paused.value = true
+            focus(move)
+            const params = { path: { issueIdOrKey: id } }
+            const { data, response } = await api.GET('/rest/api/3/issue/{issueIdOrKey}', { params, parseAs: 'text' })
+            code = response.status
+            const issue = data && readIssue(data)
+            if (!issue || !issue.fields) throw new Error()
+            if (!await ask(issue.key!, issue.fields, way.id)) {
+              message.value = t('board.cancelled', { key })
+              queue.value = queue.value.slice(1)
+              paused.value = false
+              focus(move)
+              continue
+            }
+            paused.value = false
+            focus(move)
+            // The card may now have a different assignee or priority.
+            const card = transitioned.find(c => c.id === id)!
+            const fresh = await api.GET('/rest/api/3/issue/{issueIdOrKey}', { params }).catch(() => undefined)
+            if (fresh?.data?.fields) card.fields = fresh.data.fields
+            else error.value = t('board.refreshFailed', { key })
+          } else {
+            code = await transition(id, way.id)
+            if (code !== 204) throw new Error()
+          }
           partial = true
           code = 0
         }
@@ -161,8 +186,9 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, spr
         else if (backlog) message.value = t('backlog.reordered', { key, position })
         else message.value = t('board.moved', { key, status: name('status', to?.name ?? move.column.name), position })
       } catch {
+        paused.value = false
         failed = true
-        if (partial) saved.value = transitioned
+        if (partial) saved.value = transitioned.concat(saved.value.slice(count))
         const why = notOffered ? t('board.notOffered') : code === 400 && move.transfer && !backlog && !sprints ? t('backlog.onlyToDo')
           : code === 404 && destination ? t('board.stale') : reason(code)
         if (partial) error.value = t('board.partial', { key, reason: why })

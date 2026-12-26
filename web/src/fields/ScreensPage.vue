@@ -58,6 +58,7 @@ const project = ref('')
 const scope = ref('')
 const error = ref('')
 const nameError = ref('')
+const workflows = ref('')
 const busy = ref(false)
 const snapshot = () => JSON.stringify([id.value, name.value, rows.value])
 const initial = ref('')
@@ -73,7 +74,7 @@ function assigned() {
 }
 function start(mode: typeof action.value, source?: Screen) {
   action.value = mode
-  error.value = nameError.value = ''
+  error.value = nameError.value = workflows.value = ''
   id.value = mode === 'create' ? '' : source?.id ?? ''
   name.value = mode === 'create' ? '' : source?.name ?? ''
   rows.value = source?.fields.map(f => ({ ...f })) ?? []
@@ -100,7 +101,7 @@ async function move(index: number, by: number) {
 
 async function save() {
   if (busy.value || !data.value) return
-  error.value = nameError.value = ''
+  error.value = nameError.value = workflows.value = ''
   const body: Schemas['ScreenChange'] = { version: data.value.version, action: action.value, id: id.value }
   if (action.value === 'assign') {
     body.projectId = project.value
@@ -121,7 +122,9 @@ async function save() {
         nameError.value = t('screens.invalid')
         return focusError('#screen-form')
       }
-      error.value = t(failure(response.status))
+      const message = (refused as Schemas['ErrorCollection'] | undefined)?.errorMessages?.[0]
+      workflows.value = message?.match(/^First remove the screen from these workflows: (.*)\.$/s)?.[1] ?? ''
+      error.value = t(workflows.value ? 'screens.inWorkflow' : failure(response.status))
       return
     }
     open.value = false
@@ -185,7 +188,7 @@ async function save() {
         </template>
       </form>
       <template #footer="{ close }">
-        <p role="alert" class="grow text-accent">{{ error }}</p>
+        <p role="alert" class="min-w-0 grow wrap-anywhere text-accent">{{ error }} <bdi>{{ workflows }}</bdi></p>
         <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
         <AppButton form="screen-form" type="submit" :variant="action === 'delete' ? 'danger' : 'primary'">{{ t(action === 'delete' ? 'action.delete' : 'action.save') }}</AppButton>
       </template>

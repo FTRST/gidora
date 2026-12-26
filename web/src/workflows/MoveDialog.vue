@@ -7,15 +7,17 @@ import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import FormField from '../ui/FormField.vue'
+import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import type { Move, Status } from './graph'
 
-const props = defineProps<{ statuses: Status[]; people: { id: string; name: string }[] }>()
+const props = defineProps<{ statuses: Status[]; screens: { id: string; name: string }[]; people: { id: string; name: string }[] }>()
 const emit = defineEmits<{ apply: [move: Move] }>()
 const { t } = useI18n()
 const display = useNames()
 const open = ref(false)
 const original = ref<Move>()
+const screenId = ref('')
 const name = ref('')
 const any = ref(false)
 const sources = ref<Record<string, boolean>>({})
@@ -28,11 +30,12 @@ const options = computed(() => props.statuses.filter(s => s.id !== target.value?
 const selected = computed(() => options.value.filter(s => sources.value[s.id]))
 const invalid = computed(() => !name.value.trim() || [...name.value.trim()].length > 255)
 const initial = computed(() => original.value?.type === 'INITIAL')
-const dirty = computed(() => name.value !== original.value?.name || any.value !== (original.value?.type === 'GLOBAL') ||
+const dirty = computed(() => screenId.value !== (original.value?.screenId ?? '') || name.value !== original.value?.name || any.value !== (original.value?.type === 'GLOBAL') ||
   who.value.join() !== original.value?.who.join() || options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
 
 function show(move: Move) {
   original.value = move
+  screenId.value = move.screenId ?? ''
   name.value = move.name
   any.value = move.type === 'GLOBAL'
   sources.value = Object.fromEntries(move.links.map(l => [l.fromStatusReference, true]))
@@ -50,7 +53,7 @@ function apply() {
     ...original.value!, name: name.value.trim(),
     type: initial.value ? 'INITIAL' : any.value ? 'GLOBAL' : 'DIRECTED',
     links: any.value || initial.value ? [] : selected.value.map(s => ({ fromStatusReference: s.id })),
-    who: who.value,
+    who: who.value, screenId: screenId.value || undefined,
   })
   open.value = false
 }
@@ -73,6 +76,9 @@ function apply() {
       <p :id="hint" class="text-sm text-muted">{{ t('workflow.whoHint') }}</p>
       <CheckBox v-for="p in people" :key="p.id" :model-value="!!allowed[p.id]" @update:model-value="allowed[p.id] = $event" :label="'\u2068' + p.name + '\u2069'" />
     </fieldset>
+    <FormField v-if="!initial" :label="t('workflow.screen')">
+      <SelectInput v-model="screenId" dir="auto" :options="[{ value: '', label: t('workflow.noScreen') }, ...screens.map(s => ({ value: s.id, label: s.name }))]" />
+    </FormField>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton variant="primary" @click="apply">{{ t('workflow.apply') }}</AppButton>

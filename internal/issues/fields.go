@@ -21,6 +21,7 @@ import (
 // input is the body of a create or edit request.
 type input struct {
 	assignment bool
+	screen     string
 	transition string                                  // only set by the transition operation
 	Fields     map[string]json.RawMessage              `json:"fields"`
 	Update     map[string][]map[string]json.RawMessage `json:"update"`

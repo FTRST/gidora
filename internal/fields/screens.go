@@ -36,14 +36,19 @@ type ScreenField struct {
 }
 
 func Screen(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int) ([]ScreenField, error) {
+	return Form(ctx, db, viewer, project, kind, "")
+}
+
+// Form uses the assigned screen unless the workflow names one.
+func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID string) ([]ScreenField, error) {
 	rows, err := db.Query(ctx, `SELECT item, coalesce(c.name,''), coalesce(c.kind,'')
 		FROM screens s CROSS JOIN LATERAL jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, pos)
 		LEFT JOIN custom_fields c ON 'customfield_' || c.id = item->>'key'
-		WHERE $1::bigint IN (SELECT visible_projects($2)) AND s.id = coalesce((
+		WHERE $1::bigint IN (SELECT visible_projects($2)) AND s.id = coalesce(nullif($4::text,'')::bigint, (
 			SELECT screen_id FROM screen_assignments
 			WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2))
 				AND type_id IN ('', $3) ORDER BY type_id DESC LIMIT 1), 1)
-		AND (c.id IS NULL OR NOT c.trashed) ORDER BY pos`, project, viewer, strconv.Itoa(kind))
+		AND (c.id IS NULL OR NOT c.trashed) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
 	if err != nil {
 		return nil, err
 	}
@@ -195,6 +200,16 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		}
 		return err
 	case "delete":
+		var names []string
+		err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM workflows w WHERE EXISTS (
+			SELECT FROM jsonb_array_elements(w.transitions) t WHERE t #>> '{transitionScreen,parameters,screenId}' = $1)
+			ORDER BY name)`, s.Id).Scan(&names)
+		if err != nil {
+			return err
+		}
+		if len(names) > 0 {
+			return httpapi.Fail(409, "First remove the screen from these workflows: "+strings.Join(names, ", ")+".")
+		}
 		tag, err := tx.Exec(ctx, `DELETE FROM screens WHERE id::text = $1 AND id <> 1 AND NOT EXISTS
 			(SELECT 1 FROM screen_assignments WHERE screen_id = screens.id AND project_id IN (SELECT visible_projects($2)))`, s.Id, viewer)
 		if err != nil {

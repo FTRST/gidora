@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import TransitionDialog from '../issues/TransitionDialog.vue'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
@@ -19,7 +20,8 @@ const lists = useTemplateRef<HTMLElement>('lists')
 // The backlog page has a section for each sprint, one below the other.
 const sections = computed(() => props.backlog && props.sprints)
 const active = ref(props.columns[0]!.id)
-const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, props.sprints, focus)
+const moveDialog = useTemplateRef('moveDialog')
+const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, props.sprints, focus, (key, fields, move) => moveDialog.value!.show(key, fields, move))
 // Say what just happened to the sprint. A status is only read out when it changes.
 onMounted(() => requestAnimationFrame(() => (message.value ||= props.notice ?? '')))
 const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
@@ -189,6 +191,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       </section>
     </div>
   </div>
+  <TransitionDialog ref="moveDialog" />
   <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="!same || position !== 'top'">
     <FormField v-if="!backlog || sections" :label="t(sections ? 'sprint.place' : 'issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
       <SelectInput v-model="target" :dir="sections ? 'auto' : undefined" :options="destinations" @update:model-value="position = 'top'" />
