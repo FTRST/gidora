@@ -19,6 +19,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import IssueActivity from './IssueActivity.vue'
 import IssueDialog from './IssueDialog.vue'
+import Watchers from './Watchers.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
 import { useNames } from './names'
@@ -150,6 +151,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         {{ name('priority', fields.priority?.name) }}
         <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
       </InlineEdit>
+      <Watchers v-if="fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
     </div>
 
     <section class="issue-text min-w-0">

@@ -38,7 +38,7 @@ test('any number of columns stay in one row and fit the page', async ({ page, is
     await page.setViewportSize({ width: 375, height: 800 })
     await expect(page.getByRole('button', { name: `${long} (0)` })).toBeVisible()
   } else {
-    const headings = page.locator('main h2')
+    const headings = page.locator('main section > h2:first-child')
     await expect(headings).toHaveCount(6)
     const tops = await headings.evaluateAll((all) => all.map((h) => Math.round(h.getBoundingClientRect().top)))
     expect(new Set(tops).size).toBe(1)
@@ -52,7 +52,7 @@ test('any number of columns stay in one row and fit the page', async ({ page, is
 
 test('a status with the name of a priority is not translated', async ({ page, isMobile }) => {
   await show(page, 'board', ['To Do'], 'de')
-  const columns = isMobile ? page.locator('main button[data-column]') : page.locator('main h2')
+  const columns = isMobile ? page.locator('main button[data-column]') : page.locator('main section > h2:first-child')
   await expect(columns.nth(2)).toContainText('High')
   await expect(columns.nth(3)).not.toContainText('Done')
 })
@@ -63,7 +63,9 @@ test('the backlog takes issues from every To Do status, also right after a move'
   const backlog = dialog.getByRole('option', { name: 'Backlog' })
   if (isMobile) await page.getByRole('button', { name: 'Ready (1)' }).click()
   await move(page, `${key}-1`).click()
-  await expect(backlog).toHaveCount(1)
+  await dialog.getByLabel('Status').selectOption({ label: 'Backlog' })
+  await expect(dialog).toContainText('The status will stay the same.')
+  await dialog.getByLabel('Status').selectOption({ label: 'Ready' })
   await dialog.getByRole('button', { name: 'Cancel' }).click()
 
   if (isMobile) await page.getByRole('button', { name: 'High (1)' }).click()

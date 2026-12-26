@@ -1,11 +1,7 @@
 import type { Handlers } from './handlers.ts'
 import type { State } from './data.ts'
-import { roles } from './data.ts'
+import { roleOf } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
-
-export function roleOf(state: State, project: string, id: string) {
-  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
-}
 
 const names = {
   ADMINISTER: 'Manage the server',
@@ -24,6 +20,7 @@ const names = {
   EDIT_OWN_COMMENTS: 'Edit own comments',
   DELETE_ALL_COMMENTS: 'Delete any comment',
   DELETE_OWN_COMMENTS: 'Delete own comments',
+  MANAGE_WATCHERS: 'Manage other people’s watches',
   ADMINISTER_PROJECTS: 'Manage projects',
 }
 type Permission = keyof typeof names
@@ -44,6 +41,7 @@ export function can(state: State, key: Permission, project = '', id = state.me) 
     case 'ASSIGNABLE_USER': return member
     case 'MODIFY_REPORTER': return admin
     case 'ADMINISTER_PROJECTS':
+    case 'MANAGE_WATCHERS':
     case 'DELETE_ALL_COMMENTS': return admin || role === 1
     default: return admin || member
   }

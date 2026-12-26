@@ -1,7 +1,7 @@
 // Turns the mock's plain records into the shapes the API contract describes.
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
-import { categoryOf, groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
+import { watcherIds, categoryOf, groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
 import { notFound } from './errors.ts'
 
 type S = components['schemas']
@@ -68,7 +68,12 @@ export function views(state: State, origin: string) {
     const p = priorities.find((x) => x.id === id)!
     return { self: `${api}/priority/${id}`, ...p, description: '', iconUrl: `${origin}/`, isDefault: id === '3' }
   }
+  const watches = (i: MockIssue): S['Watchers'] => {
+    const ids = watcherIds(state, i)
+    return { self: `${api}/issue/${i.id}/watchers`, watchCount: ids.length, isWatching: ids.includes(state.me) }
+  }
   const fields = (i: MockIssue): S['IssueFields'] => ({
+    watches: watches(i),
     summary: i.summary,
     description: i.description,
     project: project(state.projects.find((p) => p.id === i.projectId)!),
@@ -86,7 +91,8 @@ export function views(state: State, origin: string) {
   /** An issue with only the wanted fields. '*all' or nothing wanted gives every field. */
   const issue = (i: MockIssue, wanted: string[] = []) => {
     const all = fields(i)
-    const some = wanted.length === 0 || wanted.some((f) => f.startsWith('*')) ? all : Object.fromEntries(Object.entries(all).filter(([k]) => wanted.includes(k)))
+    const includeAll = wanted.every((f) => f.startsWith('-')) || wanted.some((f) => f.startsWith('*'))
+    const some = Object.fromEntries(Object.entries(all).filter(([k]) => (includeAll || wanted.includes(k)) && !wanted.includes('-' + k)))
     return { id: i.id, key: i.key, self: `${api}/issue/${i.id}`, fields: some }
   }
   const comment = (i: MockIssue, c: MockComment): S['Comment'] => ({
@@ -138,6 +144,6 @@ export function views(state: State, origin: string) {
   }
   const group = (g: (typeof groups)[number]) => ({ groupId: g.groupId, name: g.name })
 
-  return { api, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
+  return { api, watches, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
 }
 export type Views = ReturnType<typeof views>

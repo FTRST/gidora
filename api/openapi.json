@@ -2961,6 +2961,135 @@
         "x-gidora-item": "B2"
       }
     },
+    "/rest/api/3/issue/{issueIdOrKey}/watchers": {
+      "get": {
+        "operationId": "getIssueWatchers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Watchers"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueWatchers)",
+        "x-gidora-item": "N1"
+      },
+      "post": {
+        "operationId": "addWatcher",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addWatcher)",
+        "x-gidora-item": "N1"
+      },
+      "delete": {
+        "operationId": "removeWatcher",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeWatcher)",
+        "x-gidora-item": "N1"
+      }
+    },
     "/rest/api/3/issuetype": {
       "get": {
         "operationId": "getIssueAllTypes",
@@ -4753,6 +4882,175 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllUsers)",
         "x-gidora-item": "A2"
+      }
+    },
+    "/rest/gidora/1/auto-watch": {
+      "get": {
+        "operationId": "getAutoWatch",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
+      },
+      "put": {
+        "operationId": "setAutoWatch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
+      }
+    },
+    "/rest/gidora/1/oidc": {
+      "get": {
+        "operationId": "getOidc",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "enabled"
+                  ],
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/oidc/callback": {
+      "get": {
+        "operationId": "finishOidc",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "iss",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_description",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_uri",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/oidc/start": {
+      "get": {
+        "operationId": "startOidc",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "return",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L1"
       }
     },
     "/rest/gidora/1/password": {
@@ -7095,6 +7393,9 @@
                 "$ref": "#/components/schemas/User"
               }
             ]
+          },
+          "watches": {
+            "$ref": "#/components/schemas/Watchers"
           },
           "labels": {
             "type": "array",
@@ -11076,6 +11377,32 @@
             "items": {
               "type": "string"
             },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Watchers": {
+        "additionalProperties": false,
+        "properties": {
+          "isWatching": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "self": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "watchCount": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "watchers": {
+            "items": {
+              "$ref": "#/components/schemas/UserDetails"
+            },
+            "readOnly": true,
             "type": "array"
           }
         },

@@ -254,6 +254,9 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 	}
 	c := comment{author: u.AccountID}
 	err = s.change(r, u, access.AddComments, func(tx pgx.Tx, issue issues.Ref) error {
+		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, u.AccountID); err != nil {
+			return err
+		}
 		c.issueID = issue.ID
 		return tx.QueryRow(r.Context(), `INSERT INTO comments (issue_id, author_account_id, body, created_at)
 			VALUES ($1, $2, $3, clock_timestamp()) RETURNING id, body, created_at`, issue.ID, u.AccountID, body).Scan(&c.id, &c.body, &c.created)

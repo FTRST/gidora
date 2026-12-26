@@ -42,6 +42,9 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   passwordLink: ['/rest/gidora/1/people/user-mei/link'],
   changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
   resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
+  getOidc: ['/rest/gidora/1/oidc'],
+  startOidc: ['/rest/gidora/1/oidc/start'],
+  finishOidc: ['/rest/gidora/1/oidc/callback'],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
   signOut: ['/rest/gidora/1/session'],
@@ -60,6 +63,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteProject: ['/rest/api/3/project/DEMO'],
   createIssue: ['/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'New' } }],
   getIssue: [issue],
+  getIssueWatchers: [`${issue}/watchers`],
+  addWatcher: [`${issue}/watchers`, 'user-mei'],
+  removeWatcher: [`${issue}/watchers?accountId=user-ada`],
+  getAutoWatch: ['/rest/gidora/1/auto-watch'],
+  setAutoWatch: ['/rest/gidora/1/auto-watch', false],
   editIssue: [issue, { fields: { summary: 'Changed' } }],
   deleteIssue: [issue],
   assignIssue: [`${issue}/assignee`, { accountId: 'user-mei' }],
@@ -137,7 +145,7 @@ describe('the contract', () => {
     if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
-    if (status === 204) return expect(reply.body).toBeUndefined()
+    if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
 
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
@@ -283,4 +291,14 @@ describe('the mock server', () => {
     expect(reply.status).toBe(status)
     expect(reply.body.errorMessages).toHaveLength(1)
   })
+})
+
+it('keeps a stop after commenting and uses the same watchers in search', async () => {
+  await call('DELETE', ...examples.removeWatcher)
+  await call('POST', ...examples.addComment)
+  expect((await call('GET', ...examples.getIssueWatchers)).body.isWatching).toBe(false)
+  const search = () => call('POST', '/rest/api/3/search/jql', { jql: 'key = DEMO-1 AND watcher = currentUser()' })
+  expect((await search()).body.issues).toHaveLength(0)
+  await call('POST', `${issue}/watchers`, 'user-ada')
+  expect((await search()).body.issues).toHaveLength(1)
 })

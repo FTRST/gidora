@@ -68,6 +68,7 @@ func TestNamedPermissions(t *testing.T) {
 				{"EDIT_OWN_COMMENTS", write, "PUT", own, commentBody("Edited"), 200},
 				{"DELETE_OWN_COMMENTS", write, "DELETE", own, "", 204},
 				{"DELETE_ALL_COMMENTS", manage, "DELETE", theirs, "", 204},
+				{"MANAGE_WATCHERS", manage, "POST", one + "/watchers", `"` + s.ada + `"`, 204},
 				{"ADMINISTER_PROJECTS", manage, "PUT", project, `{"name":"Changed"}`, 200},
 				{"DELETE_ISSUES", write, "DELETE", one, "", 204},
 				{"ADMINISTER", server, "GET", peoplePath, "", 200},

@@ -22,7 +22,7 @@ A hidden project still gives 404 before a missing grant can give 403.
 | ASSIGNABLE_USER | no | yes | yes | yes | no | no |
 | MODIFY_REPORTER | no | no | no | no | yes | no |
 | ADD_COMMENTS, EDIT_OWN_COMMENTS, DELETE_OWN_COMMENTS | no | yes | yes | yes | yes | no |
-| DELETE_ALL_COMMENTS, ADMINISTER_PROJECTS | no | no | yes | yes | yes | no |
+| DELETE_ALL_COMMENTS, MANAGE_WATCHERS, ADMINISTER_PROJECTS | no | no | yes | yes | yes | no |
 | ADMINISTER, CREATE_PROJECT (global) | no | no | no | no | yes | no |
 | USER_PICKER (global) | yes | yes | yes | yes | yes | yes |
 

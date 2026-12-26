@@ -33,6 +33,7 @@ const (
 	EditOwnComments    Permission = "EDIT_OWN_COMMENTS"
 	DeleteAllComments  Permission = "DELETE_ALL_COMMENTS"
 	DeleteOwnComments  Permission = "DELETE_OWN_COMMENTS"
+	ManageWatchers     Permission = "MANAGE_WATCHERS"
 	AdministerProjects Permission = "ADMINISTER_PROJECTS"
 	Administer         Permission = "ADMINISTER"
 	CreateProject      Permission = "CREATE_PROJECT"
@@ -64,6 +65,7 @@ var (
 		EditOwnComments:    {name: "Edit own comments", roles: members, serverAdmin: true},
 		DeleteAllComments:  {name: "Delete any comment", roles: admins, serverAdmin: true},
 		DeleteOwnComments:  {name: "Delete own comments", roles: members, serverAdmin: true},
+		ManageWatchers:     {name: "Manage other people’s watches", roles: admins, serverAdmin: true},
 		AdministerProjects: {name: "Manage projects", roles: admins, serverAdmin: true},
 		Administer:         {name: "Manage the server", serverAdmin: true, global: true},
 		CreateProject:      {name: "Create projects", serverAdmin: true, global: true},

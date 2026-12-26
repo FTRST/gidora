@@ -10,7 +10,8 @@
     "A1": ["getFields", "getIssueAllTypes", "searchPriorities", "searchResolutions", "getStatuses", "getStatusCategories", "getAllStatuses", "getAllLabels"],
     "A2": ["getUser", "findUsers", "findAssignableUsers", "getAllUsers", "findGroups", "bulkGetGroups", "getUsersFromGroup", "getMyPermissions"],
     "P2": ["createUser", "getAllProjectRoles", "getProjectRoles", "getProjectRole", "addActorUsers", "deleteActor"],
-    "P3": ["getAllPermissions", "getBulkPermissions"]
+    "P3": ["getAllPermissions", "getBulkPermissions"],
+    "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

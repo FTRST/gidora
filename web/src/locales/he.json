@@ -12,7 +12,7 @@
   "activity.title": "פעילות",
   "backlog.empty": "צבר המשימות ריק",
   "backlog.inBacklog": "בצבר המשימות",
-  "backlog.keepsStatus": "הסטטוס יישאר ”לביצוע”.",
+  "backlog.keepsStatus": "הסטטוס יישאר ללא שינוי.",
   "backlog.location": "מיקום המשימה",
   "backlog.moveCard": "העברה ללוח · ⁦{key}⁩",
   "backlog.onBoard": "בלוח",
@@ -282,5 +282,13 @@
   "tokens.new": "אסימון ה־⁦API⁩ החדש שלך",
   "tokens.newHint": "העתיקו אותו עכשיו. הוא לא יוצג שוב.",
   "tokens.title": "אסימוני ⁦API⁩",
-  "tokens.token": "אסימון ⁦API⁩"
+  "tokens.token": "אסימון ⁦API⁩",
+  "watch.auto": "מעקב אוטומטי",
+  "watch.disable": "כיבוי המעקב האוטומטי",
+  "watch.empty": "אין עוקבים אחרי המשימה הזאת.",
+  "watch.enable": "הפעלת המעקב האוטומטי",
+  "watch.explanation": "מעקב אוטומטי אחרי משימות שדיווחתם עליהן, שקיבלתם לאחריותכם או שהגבתם עליהן. אם הפסקתם לעקוב אחרי משימה, המעקב לא יתחדש אוטומטית.",
+  "watch.people": "עוקבים",
+  "watch.start": "מעקב ({count})",
+  "watch.stop": "הפסקת מעקב ({count})"
 }
