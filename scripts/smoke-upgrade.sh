@@ -105,8 +105,9 @@ compare() {
 }
 
 echo "Start Gidora $from"
-curl -fsSL --retry 3 -o "$work/old/compose.yaml" \
-	"https://raw.githubusercontent.com/occupysaas/gidora/v$from/compose.yaml"
+# CI has only the newest commit.
+git rev-parse -q --verify "v$from^{commit}" >/dev/null || git fetch -q --depth 1 origin tag "v$from"
+git show "v$from:compose.yaml" >"$work/old/compose.yaml"
 "${compose[@]}" up -d --quiet-pull --no-build
 healthy
 password=$("${compose[@]}" run --rm -T gidora demo | sed -n 's/^The password for all of them.*: //p')
