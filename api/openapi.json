@@ -3233,6 +3233,82 @@
         "x-gidora-item": "C3"
       }
     },
+    "/rest/api/3/permissions": {
+      "get": {
+        "operationId": "getAllPermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Permissions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllPermissions)",
+        "x-gidora-item": "P3"
+      }
+    },
+    "/rest/api/3/permissions/check": {
+      "post": {
+        "operationId": "getBulkPermissions",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkPermissionsRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkPermissionGrants"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkPermissions)",
+        "x-gidora-item": "P3"
+      }
+    },
     "/rest/api/3/priority/search": {
       "get": {
         "operationId": "searchPriorities",
@@ -5560,6 +5636,115 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "BulkPermissionGrants": {
+        "additionalProperties": false,
+        "properties": {
+          "globalPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "projectPermissions": {
+            "items": {
+              "$ref": "#/components/schemas/BulkProjectPermissionGrants"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "globalPermissions",
+          "projectPermissions"
+        ],
+        "type": "object"
+      },
+      "BulkPermissionsRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "globalPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "projectPermissions": {
+            "items": {
+              "$ref": "#/components/schemas/BulkProjectPermissions"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "BulkProjectPermissionGrants": {
+        "additionalProperties": false,
+        "properties": {
+          "issues": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "permission": {
+            "type": "string"
+          },
+          "projects": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "issues",
+          "permission",
+          "projects"
+        ],
+        "type": "object"
+      },
+      "BulkProjectPermissions": {
+        "additionalProperties": false,
+        "properties": {
+          "issues": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "projects": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "permissions"
+        ],
         "type": "object"
       },
       "ChangeDetails": {

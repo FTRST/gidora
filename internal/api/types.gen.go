@@ -1181,6 +1181,33 @@ type AvatarUrlsBean struct {
 	N48x48 *string `json:"48x48,omitempty"`
 }
 
+// BulkPermissionGrants defines model for BulkPermissionGrants.
+type BulkPermissionGrants struct {
+	GlobalPermissions  []string                      `json:"globalPermissions"`
+	ProjectPermissions []BulkProjectPermissionGrants `json:"projectPermissions"`
+}
+
+// BulkPermissionsRequestBean defines model for BulkPermissionsRequestBean.
+type BulkPermissionsRequestBean struct {
+	AccountId          *string                   `json:"accountId,omitempty"`
+	GlobalPermissions  *[]string                 `json:"globalPermissions,omitempty"`
+	ProjectPermissions *[]BulkProjectPermissions `json:"projectPermissions,omitempty"`
+}
+
+// BulkProjectPermissionGrants defines model for BulkProjectPermissionGrants.
+type BulkProjectPermissionGrants struct {
+	Issues     []int64 `json:"issues"`
+	Permission string  `json:"permission"`
+	Projects   []int64 `json:"projects"`
+}
+
+// BulkProjectPermissions defines model for BulkProjectPermissions.
+type BulkProjectPermissions struct {
+	Issues      *[]int64 `json:"issues,omitempty"`
+	Permissions []string `json:"permissions"`
+	Projects    *[]int64 `json:"projects,omitempty"`
+}
+
 // ChangeDetails defines model for ChangeDetails.
 type ChangeDetails struct {
 	Field      *string `json:"field,omitempty"`
@@ -3265,6 +3292,9 @@ type DoTransitionJSONRequestBody = IssueUpdateDetails
 
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
+
+// GetBulkPermissionsJSONRequestBody defines body for GetBulkPermissions for application/json ContentType.
+type GetBulkPermissionsJSONRequestBody = BulkPermissionsRequestBean
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProjectDetails
