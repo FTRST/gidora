@@ -297,17 +297,16 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 }
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	err := s.change(r, u, access.DeleteOwnComments, func(tx pgx.Tx, issue issues.Ref) error {
+	err := s.change(r, u, access.BrowseProjects, func(tx pgx.Tx, issue issues.Ref) error {
 		c, err := find(r, tx, u, issue.ID)
 		if err != nil {
 			return err
 		}
-		if u.AccountID != c.author {
-			if _, err := access.Require(r.Context(), tx, u.AccountID, issue.ProjectID, access.DeleteAllComments); err != nil {
-				return err
-			}
+		if !issue.Grants.Can(access.DeleteAllComments) && (u.AccountID != c.author || !issue.Grants.Can(access.DeleteOwnComments)) {
+			return access.Forbidden
 		}
-		_, err = tx.Exec(r.Context(), "DELETE FROM comments WHERE id = $1", c.id)
+		_, err = tx.Exec(r.Context(), `DELETE FROM comments WHERE id = $1 AND issue_id = $2
+			AND $3::bigint IN (SELECT visible_projects($4))`, c.id, issue.ID, issue.ProjectID, u.AccountID)
 		return err
 	})
 	if err != nil {

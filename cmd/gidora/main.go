@@ -184,7 +184,7 @@ func addUser(ctx context.Context, args []string, in *os.File, out io.Writer) err
 // loadDemo fills the database with made-up content and prints how to sign in.
 func loadDemo(ctx context.Context, args []string, in *os.File, out io.Writer) error {
 	flags := flag.NewFlagSet("demo", flag.ContinueOnError)
-	reset := flags.Bool("reset", false, "delete everything in a demo database and load the demo again")
+	reset := flags.Bool("reset", false, "replace demo accounts and projects, keeping roles and statuses")
 	ask := flags.Bool("ask-password", false, "ask for the password of the demo accounts, or read it from standard input, instead of making one up")
 	if err := flags.Parse(args); err != nil {
 		return err

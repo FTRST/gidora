@@ -56,7 +56,7 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 						return err
 					}
 				}
-				if !access.Administer.Allows(u.Administrator, "") && (write || key == "" && !strings.Contains(pattern, "/statuses")) {
+				if !access.Administer.Allows(u.Administrator, nil) && (write || key == "" && !strings.Contains(pattern, "/statuses")) {
 					return httpapi.Fail(403, "Only server administrators can do this.")
 				}
 				if r.Method == "PUT" || r.Method == "POST" {
