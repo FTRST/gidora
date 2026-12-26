@@ -1,4 +1,4 @@
-import type { State } from './data.ts'
+import { closeComments, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Context, Handlers } from './handlers.ts'
 import type { OperationId } from './contract.ts'
@@ -75,6 +75,7 @@ export const roleHandlers = {
     for (const [key, id] of c.state.projectGroups) if (id === r.id) c.state.projectGroups.set(key, swap)
     for (const l of c.state.security.flatMap(s => s.levels)) l.members = l.members.filter(g => !holds(g, r))
     for (const s of c.state.schemes) s.grants = s.grants.filter(g => !holds(g, r))
+    closeComments(c.state, 'role', String(r.id))
     c.state.roles.splice(c.state.roles.indexOf(r), 1)
     return undefined
   },

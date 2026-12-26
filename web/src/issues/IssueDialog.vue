@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { api } from '../api/client'
+import { api, type Schemas } from '../api/client'
 import { isBlank, textLength, type Doc } from '../richtext/doc'
 import RichTextEditor from '../richtext/RichTextEditor.vue'
 import { toEditor } from '../richtext/schema'
@@ -14,6 +14,7 @@ import FormRow from '../ui/FormRow.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import { isolate, upload } from './attachments'
+import CommentReaders from './CommentReaders.vue'
 import DraftFiles from './DraftFiles.vue'
 import CustomFields from './CustomFields.vue'
 import type { Custom } from './customFields'
@@ -27,7 +28,7 @@ const props = defineProps<{
   moving?: boolean
   missing?: boolean
   destination?: string
-  issue?: { metadata: () => Promise<Lists | undefined>; key: string; canAssign: boolean; fields: Fields; save: (changed: Partial<Fields>) => Promise<Errors | undefined> }
+  issue?: { metadata: () => Promise<Lists | undefined>; key: string; canAssign: boolean; fields: Fields; save: (changed: Partial<Fields>, readers?: Schemas['Visibility']) => Promise<Errors | undefined> }
   /** Key of the project to suggest for a new issue. */
   project?: string
 }>()
@@ -44,6 +45,8 @@ type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
 const before = ref<Draft>({ ...empty })
 const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority' | 'resolution', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [], resolution: [] })
+/** Who can read the comment, if it isn't everyone. */
+const readers = ref<Schemas['Visibility']>()
 const canAssign = ref(false)
 const keys = ref<Record<string, string>>({})
 const errors = ref<Errors>({})
@@ -78,7 +81,7 @@ const fields = Object.keys(empty) as Field[]
 const dirty = computed(() => {
   if (!open.value) return false
   if (created.value) return busy.value
-  return !!sprint.value || files.value.length > 0 || custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))
+  return !!sprint.value || !!readers.value || files.value.length > 0 || custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))
 })
 /** Fills in a value that the person hasn't chosen themselves. */
 function suggest(field: 'project' | 'issuetype' | 'priority' | 'resolution' | 'assignee' | 'security', value: string) {
@@ -93,6 +96,7 @@ watch(open, (isOpen) => {
   created.value = undefined
   progress.value = ''
   files.value = []
+  readers.value = undefined
   scheduleProject.value = sprint.value = ''
   canAttach.value = false
   if (!isOpen) return
@@ -277,7 +281,7 @@ async function submit() {
   if (props.issue) {
     // What the list shows is what the issue gets, also when the default changes meanwhile.
     const changed = fields.filter(f => shown(f) && (f === 'resolution' || (f === 'comment' ? !noComment() : differs(f))))
-    const failed = props.moving || changed.length > 0 || Object.keys(extra).length ? await props.issue.save(toFields(changed, extra)) : undefined
+    const failed = props.moving || changed.length > 0 || Object.keys(extra).length ? await props.issue.save(toFields(changed, extra), changed.includes('comment') ? readers.value : undefined) : undefined
     if (failed) await refused(failed)
     else open.value = false
   } else {
@@ -402,7 +406,10 @@ async function create(extra: Fields, mine: number) {
         </FormField>
         <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
         <FormField v-else-if="field === 'resolution'" :label="label(field)" :error="errors.resolution"><SelectInput v-model="draft.resolution" :options="lists.resolution" /></FormField>
-        <FormField v-else-if="field === 'comment'" :label="label(field)" :error="errors.comment"><RichTextEditor v-model="draft.comment" :place="{ issueKey: issue!.key }" /></FormField>
+        <template v-else-if="field === 'comment'">
+          <FormField :label="label(field)" :error="errors.comment"><RichTextEditor v-model="draft.comment" :place="{ issueKey: issue!.key }" /></FormField>
+          <CommentReaders v-model="readers" :issue="issue!.key" />
+        </template>
         <FormField v-else-if="field === 'labels'" :label="label(field)" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
         <FormField v-else-if="field === 'duedate'" :label="label(field)" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
       </CustomFields>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, shallowRef, watch } from 'vue'
-import { api } from '../api/client'
+import { api, type Schemas } from '../api/client'
 import { useNames } from './names'
 import { useChoices } from './choices'
 import IssueDialog from './IssueDialog.vue'
@@ -49,11 +49,11 @@ async function metadata() {
   }
 }
 
-async function save({ comment, ...fields }: Partial<Fields>): Promise<Errors | undefined> {
+async function save({ comment, ...fields }: Partial<Fields>, visibility?: Schemas['Visibility']): Promise<Errors | undefined> {
   const { key, move } = issue.value!
   try {
     const { response, error } = await api.POST('/rest/api/3/issue/{issueIdOrKey}/transitions', {
-      params: { path: { issueIdOrKey: key } }, body: { transition: { id: move }, fields, ...(comment ? { update: { comment: [{ add: { body: comment } }] } } : {}) },
+      params: { path: { issueIdOrKey: key } }, body: { transition: { id: move }, fields, ...(comment ? { update: { comment: [{ add: { body: comment, ...(visibility && { visibility }) } }] } } : {}) },
     })
     missing.value = response.status === 404
     if (!response.ok) return (error as { errors?: Errors } | undefined)?.errors ?? {}

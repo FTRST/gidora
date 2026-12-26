@@ -10,6 +10,14 @@ import { boardType, presentSprint } from './sprints.ts'
 
 type S = components['schemas']
 
+/** The role or group that a comment is for, in the API's words. */
+export function readers(state: State, { type, value }: NonNullable<MockComment['limit']>): S['Visibility'] {
+  const role = type === 'role' && state.roles.find((r) => String(r.id) === value)
+  const group = type === 'group' && state.groups.find((g) => g.groupId === value)
+  if (role) return { type, value: role.name, identifier: role.name }
+  return group ? { type, value: group.name, identifier: group.groupId } : { type, value: '', identifier: null }
+}
+
 export function views(state: State, origin: string) {
   const api = `${origin}/rest/api/3`
   // Avatars use the web app's own files; there are none yet.
@@ -119,6 +127,7 @@ export function views(state: State, origin: string) {
     created: c.created,
     updated: c.updated,
     jsdPublic: true,
+    ...(c.limit && { visibility: readers(state, c.limit) }),
   })
   const change = (c: MockChange): S['Changelog'] => ({
     id: c.id,

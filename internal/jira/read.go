@@ -67,7 +67,7 @@ type Comment struct {
 	ID, Created, Updated string
 	Author, UpdateAuthor Person
 	Body                 json.RawMessage
-	Visibility           *struct{}
+	Visibility           *struct{ Type, Value string }
 	JsdPublic            *bool
 }
 

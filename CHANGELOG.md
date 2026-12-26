@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Limit a comment to a role or group](docs/designs/p11-private-comments.md) when adding
+  or editing it or moving an issue. Others don't see it, hear of it or find it counted.
+  The Jira import keeps such comments if a role or group has the same name.
 - [Comment and choose a resolution](docs/designs/s8-comments-on-moves.md) while moving an
   issue. Screens can require both. Server administrators manage the list of resolutions.
   Issues that are already finished stay "Done".

@@ -25,7 +25,11 @@ nothing limits repeated sign-in attempts.
   changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
   of these reach them in the app and by [email](email.md), for all projects at once.
 - [Issue security](designs/p7-issue-security.md) leaves gaps in issue numbers.
-  It covers whole issues. Individual comments and fields have no separate restrictions.
+  It covers whole issues. Fields have no separate restrictions.
+- [Comments for a role or group](designs/p11-private-comments.md) don't change the
+  issue's update time, so programs that ask for recent changes miss them. The
+  list of people to mention doesn't say who can't read the comment. Files
+  belong to the issue, even if only a limited comment refers to them.
 - [Permission schemes](designs/p9-scheme-choices.md) support people fields.
   There are no group fields. Security levels cannot use field values.
 - Each person and [group](designs/p5-groups.md) has one role per project.
@@ -105,7 +109,8 @@ in English.
 - One client has been tested, [jira-cli](compat/clients.md).
 - No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
-  once. It skips restricted comments and group memberships.
+  once. It skips group memberships, and restricted comments unless a role or
+  group has the same name.
   [Custom fields and sprints](designs/j3-import-fields-sprints.md) exclude
   unsupported types and sprints outside visible Scrum boards. Only one sprint
   stays active. [File and watcher import](designs/j4-import-files-watchers.md)

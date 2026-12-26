@@ -1,5 +1,5 @@
 import type { Handlers } from './handlers.ts'
-import { groupsOf, inGroup, type State } from './data.ts'
+import { closeComments, groupsOf, inGroup, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
 import { workflowsNaming } from './rules.ts'
@@ -58,6 +58,7 @@ export const groupHandlers = {
     for (const key of state.projectGroups.keys()) if (key.endsWith(`/${g.groupId}`)) state.projectGroups.delete(key)
     for (const l of state.security.flatMap(s => s.levels)) l.members = l.members.filter(x => x.value !== g.groupId)
     for (const s of state.schemes) s.grants = s.grants.filter((x) => x.value !== g.groupId)
+    closeComments(state, 'group', g.groupId)
     return undefined
   },
   addUserToGroup: ({ state, view, query, body }) => {

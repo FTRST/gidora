@@ -9599,6 +9599,44 @@
         "x-gidora-item": "P5"
       }
     },
+    "/rest/gidora/1/issue/{issueIdOrKey}/comment-visibility": {
+      "get": {
+        "operationId": "getCommentVisibilityChoices",
+        "parameters": [
+          {
+            "name": "issueIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Visibility"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P11"
+      }
+    },
     "/rest/gidora/1/issue/{issueIdOrKey}/unavailable-moves": {
       "get": {
         "operationId": "getUnavailableMoves",

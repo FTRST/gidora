@@ -110,9 +110,13 @@ func (c *Client) importProjects(ctx context.Context, keys []string, known people
 	if err != nil {
 		return err
 	}
+	limits, err := readLimits(ctx, conn)
+	if err != nil {
+		return writeError(ctx, err)
+	}
 	var jobs []*importProject
 	for _, key := range keys {
-		r := &report{importing: true, defs: defs, people: people{}, statuses: map[string]Status{}, findings: map[string]*finding{}}
+		r := &report{importing: true, defs: defs, people: people{}, statuses: map[string]Status{}, findings: map[string]*finding{}, limits: limits}
 		if err := c.details(ctx, key, r); err != nil {
 			return fmt.Errorf("read project %s: %w", key, err)
 		}

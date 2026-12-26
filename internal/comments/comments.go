@@ -32,6 +32,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+all, s.Auth.Require(s.add))
 	mux.HandleFunc("PUT "+all+"/{id}", s.Auth.Require(s.edit))
 	mux.HandleFunc("DELETE "+all+"/{id}", s.Auth.Require(s.remove))
+	mux.HandleFunc("GET /rest/gidora/1/issue/{issueIdOrKey}/comment-visibility", s.Auth.Require(s.choices))
 	// With "comment" in the pattern, ServeMux couldn't choose between this and
 	// issue/createmeta/{projectIdOrKey}/issuetypes, and refuses to start.
 	get := s.Auth.Require(s.get)
@@ -50,6 +51,7 @@ type comment struct {
 	body        json.RawMessage
 	created     time.Time
 	edited      *time.Time // nil if it never was
+	visibility  issues.Visibility
 }
 
 // querier is a database pool or a transaction.
@@ -58,31 +60,38 @@ type querier interface {
 }
 
 // from starts every query for comments. $1 is the viewer and $2 the issue.
-var from = ` FROM comments c JOIN issues i ON i.id = c.issue_id
-	WHERE ` + access.VisibleIssue("i", "$1") + ` AND c.issue_id = $2`
+var from = ` FROM comments c JOIN issues i ON i.id = c.issue_id LEFT JOIN roles r ON r.id = c.role_id LEFT JOIN groups g ON g.id = c.group_id
+	WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.VisibleComment("c", "i", "$1") + ` AND c.issue_id = $2`
 
 // list returns comments that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $3.
 func list(ctx context.Context, db querier, viewer auth.User, issueID int64, rest string, args ...any) ([]comment, error) {
-	rows, err := db.Query(ctx, "SELECT c.id, c.issue_id, c.author_account_id, c.body, c.created_at, c.edited_at"+from+rest,
+	rows, err := db.Query(ctx, `SELECT c.id, c.issue_id, c.author_account_id, c.body, c.created_at, c.edited_at,
+			coalesce(c.visibility, ''), coalesce(r.name, g.name, ''), coalesce(r.name, g.id::text)`+from+rest,
 		append([]any{viewer.AccountID, issueID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (c comment, err error) {
-		err = row.Scan(&c.id, &c.issueID, &c.author, &c.body, &c.created, &c.edited)
+		err = row.Scan(&c.id, &c.issueID, &c.author, &c.body, &c.created, &c.edited, &c.visibility.Type, &c.visibility.Value, &c.visibility.Identifier)
 		return c, err
 	})
 }
 
+var notFound = httpapi.Fail(http.StatusNotFound, "The comment was not found.")
+
 // find returns the comment of this issue that r names.
 func find(r *http.Request, db querier, viewer auth.User, issueID int64) (comment, error) {
-	notFound := httpapi.Fail(http.StatusNotFound, "The comment was not found.")
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
 		return comment{}, notFound
 	}
-	found, err := list(r.Context(), db, viewer, issueID, " AND c.id = $3", id)
+	return byID(r.Context(), db, viewer, issueID, id)
+}
+
+// byID says the same of a comment that viewer can't see as of none.
+func byID(ctx context.Context, db querier, viewer auth.User, issueID, id int64) (comment, error) {
+	found, err := list(ctx, db, viewer, issueID, " AND c.id = $3", id)
 	if err != nil {
 		return comment{}, err
 	}
@@ -114,6 +123,9 @@ func (s *Service) write(r *http.Request, viewer auth.User, found ...comment) ([]
 			"self": fmt.Sprintf("%s/rest/api/3/issue/%d/comment/%d", origin, c.issueID, c.id), "id": strconv.FormatInt(c.id, 10),
 			"author": author, "updateAuthor": author, "body": c.body,
 			"created": c.created.UTC().Format(issues.TimeFormat), "updated": updated.UTC().Format(issues.TimeFormat),
+		}
+		if !c.visibility.Everyone() {
+			out[n]["visibility"] = c.visibility
 		}
 	}
 	return out, nil
@@ -174,28 +186,56 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 	return s.reply(w, r, u, http.StatusOK, c)
 }
 
-// read returns the text of the comment in the request.
-func read(w http.ResponseWriter, r *http.Request) (json.RawMessage, error) {
-	in, err := httpapi.Read[map[string]json.RawMessage](w, r)
+// choices lists what the viewer can limit a comment on this issue to.
+func (s *Service) choices(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	issue, err := issues.Find(r, s.DB, u)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	body, errs := issues.ReadComment(in)
-	if len(errs) > 0 {
-		return nil, httpapi.Invalid(errs)
+	rows, err := s.DB.Query(r.Context(), `SELECT type, name, identifier FROM (
+			SELECT 'role' AS type, r.name, r.name AS identifier FROM roles r
+			WHERE r.id IN (SELECT m.role_id FROM project_roles m WHERE m.project_id = $2 AND m.account_id = $1) AND $2 IN (SELECT visible_projects($1))
+			UNION ALL
+			SELECT 'group', g.name, g.id::text FROM groups g WHERE g.id IN (SELECT p.group_id FROM group_people p WHERE p.account_id = $1)
+		) choices ORDER BY type DESC, lower(name)`, u.AccountID, issue.ProjectID)
+	if err != nil {
+		return err
 	}
-	return body, nil
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (v issues.Visibility, err error) {
+		return v, row.Scan(&v.Type, &v.Value, &v.Identifier)
+	})
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, append([]issues.Visibility{}, out...))
+	return nil
 }
 
-// change runs do in a transaction with the issue locked, and marks the issue
-// as updated.
-func (s *Service) change(r *http.Request, u auth.User, need access.Permission, do func(tx pgx.Tx, issue issues.Ref) error) error {
+// read returns the comment in the request.
+func read(w http.ResponseWriter, r *http.Request) (issues.NewComment, error) {
+	in, err := httpapi.Read[map[string]json.RawMessage](w, r)
+	if err != nil {
+		return issues.NewComment{}, err
+	}
+	c, errs := issues.ReadComment(in)
+	if len(errs) > 0 {
+		return c, httpapi.Invalid(errs)
+	}
+	return c, nil
+}
+
+// change runs do in a transaction with the issue locked, and those of groups
+// that the viewer is in. If do says that everyone who can see the issue can
+// notice the change, the issue counts as updated. A new time without anything
+// to see would give a limited comment away.
+func (s *Service) change(r *http.Request, u auth.User, need access.Permission, groups []string, do func(tx pgx.Tx, issue issues.Ref) (open bool, err error)) error {
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		issue, err := issues.FindToChange(r, tx, u, need)
+		issue, err := issues.FindToChange(r, tx, u, need, groups...)
 		if err != nil {
 			return err
 		}
-		if err := do(tx, issue); err != nil {
+		open, err := do(tx, issue)
+		if err != nil || !open {
 			return err
 		}
 		_, err = tx.Exec(r.Context(), `UPDATE issues SET updated_at = clock_timestamp()
@@ -205,22 +245,29 @@ func (s *Service) change(r *http.Request, u auth.User, need access.Permission, d
 }
 
 func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	body, err := read(w, r)
+	in, err := read(w, r)
 	if err != nil {
 		return err
 	}
-	c := comment{author: u.AccountID}
-	err = s.change(r, u, access.AddComments, func(tx pgx.Tx, issue issues.Ref) error {
-		mentioned := issues.Mentioned(body, nil)
-		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, append(mentioned, u.AccountID)...); err != nil {
-			return err
-		}
-		added, err := issues.AddComment(r.Context(), tx, u, issue.ID, body)
+	var c comment
+	err = s.change(r, u, access.AddComments, in.Visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
+		ctx := r.Context()
+		limits, err := in.Visibility.Limits(ctx, tx, u, issue.ProjectID, "visibility")
 		if err != nil {
-			return err
+			return false, err
 		}
-		c.id, c.issueID, c.body, c.created = added.ID, issue.ID, added.Body, added.Created
-		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, InComment: mentioned})
+		id, err := issues.AddComment(ctx, tx, u, issue.ID, in.Body, limits)
+		if err != nil {
+			return false, err
+		}
+		if c, err = byID(ctx, tx, u, issue.ID, id); err != nil {
+			return false, err
+		}
+		mentioned := issues.Mentioned(in.Body, nil)
+		if err := issues.AutoWatch(ctx, tx, u, issue.ID, id, append(mentioned, u.AccountID)...); err != nil {
+			return false, err
+		}
+		return c.visibility.Everyone(), notifications.Send(ctx, tx, u.AccountID, issue.ID, notifications.Event{CommentID: id, InComment: mentioned})
 	})
 	if err != nil {
 		return err
@@ -229,29 +276,53 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 }
 
 func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	body, err := read(w, r)
+	in, err := read(w, r)
 	if err != nil {
 		return err
 	}
 	var c comment
-	err = s.change(r, u, access.EditOwnComments, func(tx pgx.Tx, issue issues.Ref) (err error) {
-		if c, err = find(r, tx, u, issue.ID); err != nil {
-			return err
+	err = s.change(r, u, access.EditOwnComments, in.Visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
+		ctx := r.Context()
+		before, err := find(r, tx, u, issue.ID)
+		if err != nil {
+			return false, err
 		}
-		if c.author != u.AccountID {
-			return httpapi.Fail(http.StatusForbidden, "Only its author can edit a comment.")
+		if before.author != u.AccountID {
+			return false, httpapi.Fail(http.StatusForbidden, "Only its author can edit a comment.")
 		}
-		mentioned := issues.Mentioned(body, c.body)
-		err = tx.QueryRow(r.Context(), `UPDATE comments c SET body = $2, edited_at = clock_timestamp()
-			FROM issues i WHERE c.id = $1 AND i.id = c.issue_id AND `+access.VisibleIssue("i", "$3")+` RETURNING c.body, c.edited_at`,
-			c.id, body, u.AccountID).Scan(&c.body, &c.edited)
-		if err != nil || len(mentioned) == 0 {
-			return err
+		// Authors can keep a role or group that they have left.
+		if in.Visibility != nil && !same(*in.Visibility, before.visibility) {
+			limits, err := in.Visibility.Limits(ctx, tx, u, issue.ProjectID, "visibility")
+			if err != nil {
+				return false, err
+			}
+			if err := notifications.Forget(ctx, tx, u.AccountID, before.id); err != nil {
+				return false, err
+			}
+			if err := issues.LimitComment(ctx, tx, u, before.id, limits); err != nil {
+				return false, err
+			}
+			if err := notifications.Forget(ctx, tx, u.AccountID, before.id); err != nil {
+				return false, err
+			}
 		}
-		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, mentioned...); err != nil {
-			return err
+		if _, err := tx.Exec(ctx, `UPDATE comments c SET body = $2, edited_at = clock_timestamp()
+			FROM issues i WHERE c.id = $1 AND i.id = c.issue_id AND `+access.VisibleIssue("i", "$3")+` AND `+access.VisibleComment("c", "i", "$3"),
+			before.id, in.Body, u.AccountID); err != nil {
+			return false, err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, InComment: mentioned, Edited: true})
+		if c, err = byID(ctx, tx, u, issue.ID, before.id); err != nil {
+			return false, err
+		}
+		open := before.visibility.Everyone() || c.visibility.Everyone()
+		mentioned := issues.Mentioned(in.Body, before.body)
+		if len(mentioned) == 0 {
+			return open, nil
+		}
+		if err := issues.AutoWatch(ctx, tx, u, issue.ID, c.id, mentioned...); err != nil {
+			return false, err
+		}
+		return open, notifications.Send(ctx, tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, InComment: mentioned, Edited: true})
 	})
 	if err != nil {
 		return err
@@ -259,18 +330,43 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	return s.reply(w, r, u, http.StatusOK, c)
 }
 
+// same says whether a request repeats the visibility that a comment has. As in
+// Limits, either the name or the identifier is enough.
+func same(sent, has issues.Visibility) bool {
+	id, hasID := "", ""
+	if sent.Identifier != nil {
+		id = *sent.Identifier
+	}
+	if has.Identifier != nil {
+		hasID = *has.Identifier
+	}
+	if sent.Value == "" && id == "" {
+		return sent.Type == has.Type && has.Value == ""
+	}
+	return sent.Type == has.Type && (sent.Value == "" || strings.EqualFold(sent.Value, has.Value)) && (id == "" || strings.EqualFold(id, hasID))
+}
+
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	err := s.change(r, u, access.BrowseProjects, func(tx pgx.Tx, issue issues.Ref) error {
+	// The group that lets them see it must be locked before the issue.
+	issue, err := issues.Find(r, s.DB, u)
+	if err != nil {
+		return err
+	}
+	seen, err := find(r, s.DB, u, issue.ID)
+	if err != nil {
+		return err
+	}
+	err = s.change(r, u, access.BrowseProjects, seen.visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
 		c, err := find(r, tx, u, issue.ID)
 		if err != nil {
-			return err
+			return false, err
 		}
 		if !issue.Grants.Can(access.DeleteAllComments) && (u.AccountID != c.author || !issue.Grants.Can(access.DeleteOwnComments)) {
-			return access.Forbidden
+			return false, access.Forbidden
 		}
-		_, err = tx.Exec(r.Context(), `DELETE FROM comments WHERE id = $1 AND issue_id = $2
-			AND EXISTS (SELECT 1 FROM issues i WHERE i.id=$2 AND i.project_id=$3 AND `+access.VisibleIssue("i", "$4")+`)`, c.id, issue.ID, issue.ProjectID, u.AccountID)
-		return err
+		_, err = tx.Exec(r.Context(), `DELETE FROM comments c USING issues i WHERE c.id = $1 AND c.issue_id = $2 AND i.id = c.issue_id AND i.project_id = $3
+			AND `+access.VisibleIssue("i", "$4")+` AND `+access.VisibleComment("c", "i", "$4"), c.id, issue.ID, issue.ProjectID, u.AccountID)
+		return c.visibility.Everyone(), err
 	})
 	if err != nil {
 		return err

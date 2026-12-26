@@ -3539,6 +3539,39 @@
         }
       }
     },
+    "/rest/gidora/1/issue/{issueIdOrKey}/comment-visibility": {
+      "get": {
+        "operationId": "getCommentVisibilityChoices",
+        "parameters": [
+          {
+            "name": "issueIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Visibility"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P11"
+      }
+    },
     "/rest/gidora/1/issue/{issueIdOrKey}/unavailable-moves": {
       "get": {
         "operationId": "getUnavailableMoves",

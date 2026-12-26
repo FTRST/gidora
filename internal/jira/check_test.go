@@ -178,6 +178,25 @@ func TestFindings(t *testing.T) {
 	if r.findings["Restricted comments"] == nil || f.count != 7 {
 		t.Fatal("inspected a private comment")
 	}
+	type limit = struct{ Type, Value string }
+	r.limits = limits{"role/quiet": "7", "group/team": "8"}
+	quiet := &limit{Type: "role", Value: "Quiet"}
+	for _, tc := range []struct {
+		comment Comment
+		leaves  bool
+	}{
+		{Comment{}, false},
+		{Comment{Visibility: quiet}, false},
+		{Comment{Visibility: &limit{Type: "group", Value: "TEAM"}}, false},
+		{Comment{Visibility: &limit{Type: "group", Value: "Quiet"}}, true},
+		{Comment{Visibility: &limit{Type: "role", Value: "Other"}}, true},
+		{Comment{Visibility: &limit{}}, true},
+		{Comment{Visibility: quiet, JsdPublic: new(false)}, true},
+	} {
+		if got := r.leaves(tc.comment); got != tc.leaves {
+			t.Errorf("leaves(%+v) = %t", tc.comment, got)
+		}
+	}
 }
 
 func TestReadLimits(t *testing.T) {

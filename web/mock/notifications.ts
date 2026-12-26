@@ -1,4 +1,4 @@
-import { securityOf, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
+import { securityOf, seesComment, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { nodes, type Doc, type Node } from '../src/richtext/doc.ts'
 
@@ -14,6 +14,15 @@ export function mentioned(doc: Doc | null | undefined, before?: Doc | null) {
   return [...mentions(doc)].filter((id) => !old.has(id))
 }
 
+const seesCommentOf = (state: State, issue: MockIssue, commentId: string | undefined, id: string) => {
+  const comment = commentId && issue.comments.find((c) => c.id === commentId)
+  return !comment || seesComment(state, issue, comment, id)
+}
+/** Deletes the messages about a comment for those who can't see it. */
+export function forget(state: State, issue: MockIssue, commentId: string) {
+  issue.notifications = issue.notifications.filter((n) => n.commentId !== commentId || seesCommentOf(state, issue, commentId, n.recipient))
+}
+
 export function notify(state: State, issue: MockIssue, event: Event) {
   const recipients = new Set((event.commentId && !event.edited) || event.status ? watcherIds(state, issue) : [])
   if (event.assignee && seesIssue(state, issue, event.assignee)) recipients.add(event.assignee)
@@ -21,12 +30,13 @@ export function notify(state: State, issue: MockIssue, event: Event) {
   recipients.delete(state.me)
   const created = new Date().toISOString()
   for (const recipient of recipients) {
-    const inComment = !!event.inComment?.includes(recipient)
+    const allowed = seesCommentOf(state, issue, event.commentId, recipient)
+    const inComment = allowed && !!event.inComment?.includes(recipient)
     const watching = watcherIds(state, issue).includes(recipient)
     // Each person hears about the first of these that they didn't turn off.
     const kind = [
       recipient === event.assignee && 'assignment', (inComment || event.mentioned?.includes(recipient)) && 'mention',
-      watching && event.status && 'status', watching && event.commentId && !event.edited && 'comment',
+      watching && event.status && 'status', watching && allowed && event.commentId && !event.edited && 'comment',
     ].find((k): k is MockNotification['kind'] => !!k && state.notify.get(recipient)?.[k] !== 'none')
     if (!kind) continue
     const commentId = kind === 'comment' || (kind === 'mention' && inComment) ? event.commentId : undefined
@@ -48,7 +58,7 @@ function visible(state: State) {
   return state.issues.flatMap((issue) => {
     if (!seesIssue(state, issue, state.me)) return []
     issue.notifications = issue.notifications.filter((n) => Date.parse(n.created) >= cutoff)
-    return issue.notifications.filter((n) => n.recipient === state.me).map((n) => ({ n, issue }))
+    return issue.notifications.filter((n) => n.recipient === state.me && seesCommentOf(state, issue, n.commentId, state.me)).map((n) => ({ n, issue }))
   }).sort((a, b) => Date.parse(b.n.created) - Date.parse(a.n.created) || Number(b.n.id) - Number(a.n.id))
 }
 

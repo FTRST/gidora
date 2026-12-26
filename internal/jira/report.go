@@ -33,6 +33,7 @@ type report struct {
 	statuses  map[string]Status
 	findings  map[string]*finding
 	notes     []any // Fixed English strings or a note with arguments.
+	limits    limits
 }
 
 type finding struct {
@@ -167,14 +168,28 @@ func (r *report) issue(i *Issue) error {
 	return nil
 }
 
-func (c Comment) restricted() bool { return c.Visibility != nil || c.JsdPublic != nil && !*c.JsdPublic }
+// limits are the IDs of Gidora's roles and groups by type and lower case name.
+type limits map[string]string
+
+func (l limits) of(c Comment) string {
+	return l[c.Visibility.Type+"/"+strings.ToLower(c.Visibility.Value)]
+}
+
+// leaves says whether a comment stays in Jira, because nothing here has the
+// same readers. Without its limit more people could read it.
+func (r *report) leaves(c Comment) bool {
+	return c.JsdPublic != nil && !*c.JsdPublic || c.Visibility != nil && r.limits.of(c) == ""
+}
 
 func (r *report) comment(key string, c Comment) {
 	r.people.add(c.Author)
 	r.people.add(c.UpdateAuthor)
-	if c.restricted() {
+	if r.leaves(c) {
 		r.add(behind, "Restricted comments", 1, key)
 		return
+	}
+	if c.Visibility != nil {
+		r.add(comes, "Comments for a role or group with the same name", 1, key)
 	}
 	r.add(comes, "Comments", 1, key)
 	r.document(key, c.Body)

@@ -177,6 +177,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   updateWorkflows: ['/rest/api/3/workflows/update', { workflows: [{ id: spare, version: { versionNumber: 1 }, ...simple }] }],
   deleteInactiveWorkflow: ['/rest/api/3/workflow/' + spare],
   getUnavailableMoves: ['/rest/gidora/1/issue/DEMO-1/unavailable-moves'],
+  getCommentVisibilityChoices: ['/rest/gidora/1/issue/DEMO-1/comment-visibility'],
   getProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow'],
   getBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns'],
   setBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns', { columns: [{ name: 'Open', statuses: ['1', '2'] }] }],
@@ -886,6 +887,30 @@ describe('notifications', () => {
     await as('mei')
     const { values } = (await call('GET', path)).body
     expect(values.filter((n: { commentId?: string }) => n.commentId === id).map((n: { kind: string }) => n.kind)).toEqual(['mention'])
+  })
+
+  it('hides a limited comment and its message from others', async () => {
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const mention = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'user-mei', text: '@Mei' } }] }] }
+    const total = async () => (await call('GET', issue + '/comment')).body.total
+    const before = { total: await total(), updated: (await call('GET', issue)).body.fields.updated }
+    const role = { type: 'role', value: 'Administrator', identifier: 'Administrator' }
+    expect((await call('POST', issue + '/comment', { body: mention, visibility: { type: 'group', value: 'Customer support' } })).status).toBe(400)
+    const { status, body } = await call('POST', issue + '/comment', { body: mention, visibility: role })
+    expect([status, body.visibility]).toEqual([201, role])
+    expect((await call('GET', issue)).body.fields.updated).toBe(before.updated)
+    const one = issue + '/comment/' + body.id
+    await as('mei')
+    expect(await total()).toBe(before.total)
+    for (const [method, sent] of [['GET'], ['PUT', { body: doc('x') }], ['DELETE']] as const) expect((await call(method, one, sent)).status).toBe(404)
+    const messages = async () => (await call('GET', path)).body.values.filter((n: { commentId?: string }) => n.commentId === body.id)
+    expect(await messages()).toEqual([])
+    await as('ada')
+    expect((await call('PUT', one, { body: mention })).body.visibility).toEqual(role)
+    expect((await call('PUT', one, { body: mention, visibility: null })).body.visibility).toBeUndefined()
+    await as('mei')
+    expect(await total()).toBe(before.total + 1)
+    expect(await messages()).toEqual([])
   })
 
   it('keeps later arrivals unread and removes deleted comments', async () => {
