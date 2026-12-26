@@ -1221,6 +1221,110 @@
         "x-gidora-item": "B2"
       }
     },
+    "/rest/agile/1.0/issue/{issueIdOrKey}/estimation": {
+      "get": {
+        "operationId": "getIssueEstimationForBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "boardId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getIssueEstimationForBoard)",
+        "x-gidora-item": "B7"
+      },
+      "put": {
+        "operationId": "estimateIssueForBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "boardId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (estimateIssueForBoard)",
+        "x-gidora-item": "B7"
+      }
+    },
     "/rest/agile/1.0/sprint": {
       "post": {
         "operationId": "createSprint",
@@ -10518,6 +10622,41 @@
         }
       }
     },
+    "/rest/gidora/1/project/{projectIdOrKey}/backlog-estimates": {
+      "get": {
+        "operationId": "getBacklogEstimates",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogEstimates"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B7"
+      }
+    },
     "/rest/gidora/1/project/{projectIdOrKey}/backlog-settings": {
       "get": {
         "operationId": "getBacklogSettings",
@@ -10727,6 +10866,83 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "B5"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/estimation": {
+      "get": {
+        "operationId": "getEstimation",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimationSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B7"
+      },
+      "put": {
+        "operationId": "setEstimation",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimationChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B7"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/group": {
@@ -12367,6 +12583,14 @@
         },
         "type": "object"
       },
+      "BacklogEstimates": {
+        "type": "object",
+        "properties": {
+          "estimates": {
+            "$ref": "#/components/schemas/Estimates"
+          }
+        }
+      },
       "BacklogSettings": {
         "type": "object",
         "required": [
@@ -12443,6 +12667,9 @@
             "additionalProperties": {
               "type": "integer"
             }
+          },
+          "estimates": {
+            "$ref": "#/components/schemas/Estimates"
           }
         }
       },
@@ -13369,6 +13596,91 @@
           }
         },
         "type": "object"
+      },
+      "EstimateField": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "EstimateSum": {
+        "type": "object",
+        "required": [
+          "sum",
+          "missing"
+        ],
+        "properties": {
+          "sum": {
+            "type": "string",
+            "description": "An exact decimal."
+          },
+          "missing": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Visible issues without an estimate."
+          }
+        }
+      },
+      "Estimates": {
+        "type": "object",
+        "description": "Omitted while estimates are off.",
+        "required": [
+          "field",
+          "sums"
+        ],
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/EstimateField"
+          },
+          "sums": {
+            "type": "object",
+            "description": "Visible issues only. The keys are the positions of the columns from 0, or on the backlog page the sprint IDs and 0 for the backlog. Missing entries mean zero.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EstimateSum"
+            }
+          }
+        }
+      },
+      "EstimationChange": {
+        "type": "object",
+        "required": [
+          "fieldId"
+        ],
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "EstimationSettings": {
+        "type": "object",
+        "required": [
+          "fieldId",
+          "fields"
+        ],
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "type": "array",
+            "description": "The number fields to choose from.",
+            "items": {
+              "$ref": "#/components/schemas/EstimateField"
+            }
+          }
+        }
       },
       "ExpandPrioritySchemePage": {
         "additionalProperties": true,

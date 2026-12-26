@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Estimates](docs/designs/b7-estimates.md): choose a number field for a project, and the
+  board and the backlog add it up for each column and sprint. Change an estimate right on
+  the backlog. The API has the published operations for a board's estimates.
 - [Comment and choose a resolution](docs/designs/s8-comments-on-moves.md) while moving an
   issue. Screens can require both. Server administrators manage the list of resolutions.
   Issues that are already finished stay "Done".

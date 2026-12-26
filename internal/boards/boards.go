@@ -193,6 +193,15 @@ func (s *Service) configuration(w http.ResponseWriter, r *http.Request, u auth.U
 		cols = append(cols, col)
 	}
 	out["columnConfig"] = map[string]any{"columns": cols, "constraintType": constraint}
+	field, err := s.estimateField(r.Context(), u, b.ProjectID)
+	if err != nil {
+		return err
+	}
+	if field != nil {
+		out["estimation"] = map[string]any{"type": "field", "field": map[string]any{"fieldId": field.Key(), "displayName": field.Name}}
+	} else if b.Type == "scrum" {
+		out["estimation"] = map[string]any{"type": "none"}
+	}
 	httpapi.JSON(w, http.StatusOK, out)
 	return nil
 }

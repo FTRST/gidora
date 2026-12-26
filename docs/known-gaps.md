@@ -15,9 +15,13 @@ nothing limits repeated sign-in attempts.
   accounts. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
-- [Sprints](designs/b4-sprints.md) have no reports or estimates. A board shows
+- [Sprints](designs/b4-sprints.md) have no reports. A board shows
   all its issues again once every sprint is deleted. [Sprint](designs/b6-sprint-field.md)
   is outside screen settings and Edit all.
+- [Estimates](designs/b7-estimates.md) are added up on the board and the backlog, not for
+  closed sprints or in searches. A project administrator has to choose the number field,
+  also after an import from Jira. On the backlog only people who can edit every issue of
+  the project get the button to change one.
 - [Attachments](designs/w4-attachments.md) have no thumbnails and nothing limits
   their total size. [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.

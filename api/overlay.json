@@ -604,6 +604,9 @@
           "additionalProperties": {
             "type": "integer"
           }
+        },
+        "estimates": {
+          "$ref": "#/components/schemas/Estimates"
         }
       }
     },
@@ -1590,6 +1593,99 @@
           "items": {
             "$ref": "#/components/schemas/UnavailableMove"
           }
+        }
+      }
+    },
+    "EstimateField": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "EstimateSum": {
+      "type": "object",
+      "required": [
+        "sum",
+        "missing"
+      ],
+      "properties": {
+        "sum": {
+          "type": "string",
+          "description": "An exact decimal."
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Visible issues without an estimate."
+        }
+      }
+    },
+    "Estimates": {
+      "type": "object",
+      "description": "Omitted while estimates are off.",
+      "required": [
+        "field",
+        "sums"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/components/schemas/EstimateField"
+        },
+        "sums": {
+          "type": "object",
+          "description": "Visible issues only. The keys are the positions of the columns from 0, or on the backlog page the sprint IDs and 0 for the backlog. Missing entries mean zero.",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/EstimateSum"
+          }
+        }
+      }
+    },
+    "BacklogEstimates": {
+      "type": "object",
+      "properties": {
+        "estimates": {
+          "$ref": "#/components/schemas/Estimates"
+        }
+      }
+    },
+    "EstimationSettings": {
+      "type": "object",
+      "required": [
+        "fieldId",
+        "fields"
+      ],
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "nullable": true
+        },
+        "fields": {
+          "type": "array",
+          "description": "The number fields to choose from.",
+          "items": {
+            "$ref": "#/components/schemas/EstimateField"
+          }
+        }
+      }
+    },
+    "EstimationChange": {
+      "type": "object",
+      "required": [
+        "fieldId"
+      ],
+      "properties": {
+        "fieldId": {
+          "type": "string",
+          "nullable": true
         }
       }
     }
@@ -3567,6 +3663,98 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S7"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/estimation": {
+      "get": {
+        "operationId": "getEstimation",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimationSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B7"
+      },
+      "put": {
+        "operationId": "setEstimation",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimationChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B7"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/backlog-estimates": {
+      "get": {
+        "operationId": "getBacklogEstimates",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogEstimates"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B7"
       }
     }
   }

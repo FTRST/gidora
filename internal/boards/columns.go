@@ -87,6 +87,9 @@ func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User
 		return err
 	}
 	out := api.BoardColumns{Automatic: chosen == nil, Columns: arrange(chosen, statuses), Counts: counts, Statuses: []api.StatusDetails{}}
+	if out.Estimates, err = s.columnEstimates(r.Context(), u, id, out.Columns); err != nil {
+		return err
+	}
 	if len(ids) > 0 {
 		out.TransitionIssueIds = &ids
 	}
@@ -97,6 +100,12 @@ func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User
 	return nil
 }
 
+// onBoard continues the WHERE clause for the issues i that the board of project $1 shows.
+const onBoard = `
+		AND CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = $1)
+			THEN i.sprint_id = (SELECT id FROM sprints WHERE project_id = $1 AND state = 'active')
+			ELSE NOT i.in_backlog END`
+
 // Count the whole board, including cards beyond the web app's display limit.
 func (s *Service) boardCounts(ctx context.Context, project int64, u auth.User) (map[string]int, []string, error) {
 	rows, err := s.DB.Query(ctx, `SELECT i.status_id::text, count(*),
@@ -104,10 +113,7 @@ func (s *Service) boardCounts(ctx context.Context, project int64, u auth.User) (
 			AND NOT EXISTS (SELECT 1 FROM project_permissions WHERE project_id = $1 AND account_id = $2 AND permission = $4)
 			AND i.id IN (SELECT issue_id FROM issue_permissions WHERE project_id = $1 AND account_id = $2 AND permission = $4))
 		FROM issues i
-		WHERE i.project_id = $1 AND `+access.VisibleIssue("i", "$2")+`
-		AND CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = $1)
-			THEN i.sprint_id = (SELECT id FROM sprints WHERE project_id = $1 AND state = 'active')
-			ELSE NOT i.in_backlog END
+		WHERE i.project_id = $1 AND `+access.VisibleIssue("i", "$2")+onBoard+`
 		GROUP BY i.status_id`, project, u.AccountID, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues)
 	if err != nil {
 		return nil, nil, err
