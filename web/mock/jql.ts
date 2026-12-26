@@ -1,5 +1,6 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
+import { placeOf } from './sprints.ts'
 import { knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
@@ -271,7 +272,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
   const found = state.issues.filter((i) => seesIssue(state, i) && (!tree.where || matches(i, tree.where)))
   return found.sort((a, b) => {
     for (const { field, direction } of tree.orderBy?.fields ?? [{ field: { name: 'created' }, direction: 'desc' }]) {
-      const sortValue = (i: MockIssue) => field.name === 'watcher' ? watcherIds(state, i).join(',') : read(field.name, i)[0]
+      const sortValue = (i: MockIssue) => field.name === 'watcher' ? watcherIds(state, i).join(',') : field.name === 'sprint' ? firstSprint(state, i) : read(field.name, i)[0]
       const x = sortValue(a), y = sortValue(b)
       if (x === y) continue
       const f = custom.get(field.name)
@@ -287,6 +288,11 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
   })
 }
 
+/** The place of the first of the issue's sprints. */
+function firstSprint(state: State, i: MockIssue) {
+  const places = state.sprints.filter((s) => s.id === i.sprintId || s.issues.has(i.id)).map(placeOf)
+  return places.length ? String(Math.min(...places)) : undefined
+}
 const named = (list: { id: string; name: string }[], id: string) => [id, ...list.filter((x) => x.id === id).map((x) => x.name)]
 type Values = (state: State, issue: MockIssue) => string[]
 const project: Values = (state, i) => state.projects.filter((p) => p.id === i.projectId).flatMap((p) => [p.id, p.key, p.name, ...(p.formerKeys ?? [])])

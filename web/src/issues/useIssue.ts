@@ -34,6 +34,8 @@ export function useIssue(key: () => string) {
   const id = ref('')
   const screen = ref<PageField[]>([])
   const inBacklog = ref(false)
+  /** Whether the board or the backlog page can show it. */
+  const hasPlace = ref(true)
   const fields = ref<Fields>({})
   let latest = 0
 
@@ -50,6 +52,7 @@ export function useIssue(key: () => string) {
         fields.value = data.fields
         screen.value = (data.properties?.screen as PageField[] | undefined) ?? []
         inBacklog.value = data.properties?.inBacklog === true
+        hasPlace.value = data.properties?.listed !== false
         result = 'ready'
       } else if (response.status === 404) result = 'missing'
     } catch {
@@ -94,5 +97,5 @@ export function useIssue(key: () => string) {
     return true
   }
 
-  return { status, id, fields, screen, inBacklog, load, refresh, save, saveStatus }
+  return { status, id, fields, screen, inBacklog, hasPlace, load, refresh, save, saveStatus }
 }

@@ -6,6 +6,9 @@
   come over, change or stay behind, and saves a private CSV of people to fill in the
   addresses that Jira hides. Omit `-check` to [import or resume](docs/designs/j2-import-issues.md)
   projects, people, workflows, issues, comments and history.
+- [Look back at closed sprints](docs/designs/b5-manage-sprints.md) with their issues,
+  put planned ones in order, and leave finished issues out of the backlog. Deleting a
+  closed sprint now needs the permission to administer the project, also in the API.
 
 ## 0.2.0-rc.1
 

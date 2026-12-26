@@ -22,6 +22,10 @@ var columns = map[jql.Field]string{
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
 }
 
+// sprintOrder is the sprint column with the places of the sprints for their IDs.
+const sprintOrder = `nullif(ARRAY(SELECT coalesce(s.position, s.id) FROM sprints s
+	JOIN (SELECT i.sprint_id AS id UNION SELECT m.sprint_id FROM sprint_issues m WHERE m.issue_id = i.id) x ON x.id = s.id ORDER BY 1), '{}')`
+
 var comparisons = map[jql.Operator]string{
 	jql.Equal: "=", jql.NotEqual: "<>", jql.In: "IN", jql.NotIn: "NOT IN",
 	jql.Less: "<", jql.LessEqual: "<=", jql.Greater: ">", jql.GreaterEqual: ">=",
