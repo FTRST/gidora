@@ -5425,6 +5425,92 @@
         "x-gidora-item": "A1"
       }
     },
+    "/rest/api/3/jql/autocompletedata": {
+      "get": {
+        "operationId": "getAutoComplete",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JQLReferenceData"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAutoComplete)",
+        "x-gidora-item": "F10"
+      }
+    },
+    "/rest/api/3/jql/autocompletedata/suggestions": {
+      "get": {
+        "operationId": "getFieldAutoCompleteForQueryString",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fieldName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fieldValue",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "predicateName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "predicateValue",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoCompleteSuggestions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFieldAutoCompleteForQueryString)",
+        "x-gidora-item": "F10"
+      }
+    },
     "/rest/api/3/jql/parse": {
       "post": {
         "operationId": "parseJqlQueries",
@@ -12235,6 +12321,30 @@
         },
         "type": "object"
       },
+      "AutoCompleteSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AutoCompleteSuggestions": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AutoCompleteSuggestion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "AvatarUrlsBean": {
         "additionalProperties": false,
         "properties": {
@@ -13568,6 +13678,64 @@
         ],
         "type": "object"
       },
+      "FieldReferenceData": {
+        "additionalProperties": false,
+        "properties": {
+          "auto": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string"
+          },
+          "cfid": {
+            "type": "string"
+          },
+          "deprecated": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string"
+          },
+          "deprecatedSearcherKey": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "operators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "orderable": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string"
+          },
+          "searchable": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FieldUpdateOperation": {
         "additionalProperties": false,
         "properties": {
@@ -13952,6 +14120,38 @@
           "arguments",
           "function"
         ],
+        "type": "object"
+      },
+      "FunctionReferenceData": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "isList": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string"
+          },
+          "supportsListAndSingleValueOperators": {
+            "enum": [
+              "true",
+              "false"
+            ],
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "GidoraNotification": {
@@ -14850,6 +15050,30 @@
           "count": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "JQLReferenceData": {
+        "additionalProperties": false,
+        "properties": {
+          "jqlReservedWords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "visibleFieldNames": {
+            "items": {
+              "$ref": "#/components/schemas/FieldReferenceData"
+            },
+            "type": "array"
+          },
+          "visibleFunctionNames": {
+            "items": {
+              "$ref": "#/components/schemas/FunctionReferenceData"
+            },
+            "type": "array"
           }
         },
         "type": "object"

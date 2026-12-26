@@ -5,6 +5,8 @@
 - [Comment and choose a resolution](docs/designs/s8-comments-on-moves.md) while moving an
   issue. Screens can require both. Server administrators manage the list of resolutions.
   Issues that are already finished stay "Done".
+- [Suggestions while typing JQL](docs/designs/f10-jql-suggestions.md): fields, operators,
+  functions and values, by keyboard or pointer. They only show what you can see.
 - [Combine rules for who can make a move](docs/designs/s7-more-move-rules.md): people,
   groups and permissions besides roles, and any or all of them. The issue page says
   what a missing move needs. Remove a group from these rules before deleting it.

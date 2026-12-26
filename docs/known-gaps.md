@@ -53,7 +53,9 @@ nothing limits repeated sign-in attempts.
 - Search results show at most ten [columns](designs/f9-search-columns.md) besides the key
   and the summary. With more than eight columns they are cards, without headings to sort by.
   Not every heading can sort.
-- Saved filters are private. There are no suggestions while typing JQL.
+- Saved filters are private.
+- [Suggestions while typing JQL](designs/f10-jql-suggestions.md) find built-in statuses,
+  types and priorities by their English names only, because JQL needs those. Dates have none.
 - Projects can be deleted through the API only. Server administrators restore them, or
   delete them for good, on the Deleted projects page.
 - Up to 0.2.0-rc.1, deleting a role, scheme or security level didn't look at deleted

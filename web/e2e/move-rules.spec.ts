@@ -133,7 +133,7 @@ test('the issue says what a missing move needs', async ({ page }) => {
   await open(page, '/browse/' + issue)
   const edit = page.getByRole('button', { name: /Edit: Status/ })
   await edit.click()
-  await expect(page.getByLabel('Status', { exact: true }).getByRole('option')).toHaveText(['To Do', /In Progress/])
+  await expect(page.getByLabel('Status', { exact: true }).getByRole('option')).toHaveText(['To Do', 'Begin'])
   const ship = page.getByRole('listitem').filter({ hasText: 'Ship' })
   await expect(ship).toContainText(group.name)
   await expect(ship).toContainText('The assignee')
@@ -143,7 +143,7 @@ test('the issue says what a missing move needs', async ({ page }) => {
   expect((await page.request.post('/rest/api/3/group/user?groupId=' + group.id, { data: { accountId } })).status()).toBe(201)
   await page.reload()
   await edit.click()
-  await expect(page.getByLabel('Status', { exact: true }).getByRole('option', { name: /Done/ })).toBeAttached()
+  await expect(page.getByLabel('Status', { exact: true }).getByRole('option', { name: 'Ship' })).toBeAttached()
   await expect(page.getByText('Moves you can’t make')).toBeHidden()
 })
 

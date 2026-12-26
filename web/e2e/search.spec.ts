@@ -22,7 +22,7 @@ test('controls, sorting, reload and Back keep the query', async ({ page, isMobil
   }
   await page.reload()
   await page.getByRole('button', { name: 'JQL query' }).click()
-  await expect(page.getByRole('textbox', { name: 'JQL query' })).toHaveValue(new RegExp(`project = "${project}" AND assignee IS EMPTY`))
+  await expect(page.getByRole('combobox', { name: 'JQL query' })).toHaveValue(new RegExp(`project = "${project}" AND assignee IS EMPTY`))
   await page.getByRole('link', { name: new RegExp(key) }).click()
   await expect(page).toHaveURL(new RegExp('/browse/' + key + '$'))
 })
@@ -31,7 +31,7 @@ test('complex queries stay intact and syntax errors have a position', async ({ p
   const jql = 'type = Bug OR NOT status = Done'
   await open(page, '/search?jql=' + encodeURIComponent(jql))
   await expect(page.getByText(/conditions that the simple controls/)).toBeVisible()
-  const box = page.getByRole('textbox', { name: 'JQL query' })
+  const box = page.getByRole('combobox', { name: 'JQL query' })
   await expect(box).toHaveValue(jql)
   await box.fill('project =')
   await box.press('Enter')

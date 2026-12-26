@@ -748,6 +748,8 @@
   "search.results": "Resultados da pesquisa",
   "search.shown": "Exibindo {shown} de {total}",
   "search.simple": "Pesquisa simples",
+  "search.suggested": "Sugestões: {count}. Use as setas para escolher.",
+  "search.suggestions": "Sugestões de JQL",
   "search.try": "Altere sua pesquisa ou crie um item.",
   "search.withFiles": "Com arquivos",
   "search.withoutFiles": "Sem arquivos",

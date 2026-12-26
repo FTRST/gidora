@@ -15,6 +15,7 @@ import { findGroup, groupHandlers } from './groups.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
+import { reference, suggestions } from './suggestions.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
@@ -958,6 +959,8 @@ export const handlers: Handlers = {
       }
     }) }
   },
+  getAutoComplete: ({ state }) => reference(state),
+  getFieldAutoCompleteForQueryString: ({ state, query }) => suggestions(state, query),
   searchAndReconsileIssuesUsingJql: ({ state, view, query }) => {
     const { issues, ...rest } = tokenPage(search(state, query.get('jql')), query.get('nextPageToken'), query.get('maxResults'))
     const fields = list(query, 'fields')

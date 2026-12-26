@@ -60,6 +60,7 @@ func TestResolutions(t *testing.T) {
 	id := ada.want(201, "POST", resolutionPath, `{"name":" Won't do ","description":"Nobody will."}`).at("id").(string)
 	duplicate := addResolution(ada, "Duplicate")
 	equal(t, "at the end", resolutionNames(mei), "Done, Won't do, Duplicate")
+	same(t, "suggested in JQL", mei.suggested("resolution", "won"), "Won't do")
 
 	ada.want(204, "PUT", resolutionPath+"/"+id, `{"name":"Declined"}`)
 	got = mei.want(200, "GET", resolutionPath+"/"+id, "")
