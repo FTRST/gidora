@@ -71,6 +71,7 @@ test('members can read the settings but not change them', async ({ page }) => {
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...(await response.json()), administrator: false } })
   })
+  await page.route('**/rest/api/3/mypermissions*', (route) => route.fulfill({ json: { permissions: { ADMINISTER_PROJECTS: { havePermission: false } } } }))
   await page.route('**/rest/gidora/1/project/*/member*', async (route) => {
     const response = await route.fetch()
     await route.fulfill({ response, json: (await response.json()).map((u: object) => ({ ...u, role: 'Member' })) })

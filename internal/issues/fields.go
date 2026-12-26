@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -161,9 +162,13 @@ func addLabel(i *issue, label string) string {
 }
 
 // apply makes the changes that in asks for, and returns what is wrong.
-func (i *issue) apply(in input) map[string]string {
+func (i *issue) apply(in input, custom map[string]json.RawMessage) map[string]string {
 	errs := map[string]string{}
 	set := func(name string, value json.RawMessage) {
+		if strings.HasPrefix(name, "customfield_") {
+			custom[name] = value
+			return
+		}
 		setter, known := setters[name]
 		if !known {
 			errs[name] = "This field doesn't exist or can't be set."
@@ -177,6 +182,10 @@ func (i *issue) apply(in input) map[string]string {
 	for name, operations := range in.Update {
 		if _, twice := in.Fields[name]; twice {
 			errs[name] = "Change a field in fields or in update, not in both."
+			continue
+		}
+		if strings.HasPrefix(name, "customfield_") && (len(operations) != 1 || len(operations[0]) != 1) {
+			errs[name] = "Use one set operation."
 			continue
 		}
 		for _, operation := range operations {
@@ -200,13 +209,18 @@ func (i *issue) apply(in input) map[string]string {
 	return errs
 }
 
+func (in input) assigns() bool { return in.Fields["assignee"] != nil || in.Update["assignee"] != nil }
+
 // checkPeople checks the people that changed from before: they need an account
 // that works, and the assignee must be a member of the project.
-func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer auth.User) (map[string]string, error) {
+func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer string, grants access.Grants, assigning bool) (map[string]string, error) {
 	errs := map[string]string{}
+	if assigning && !grants.Can(access.AssignIssues) {
+		return nil, access.Forbidden
+	}
 	if i.assignee != nil && (before.assignee == nil || *before.assignee != *i.assignee) {
 		var can bool
-		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2)) AND $2 IN (SELECT visible_projects($3))", *i.assignee, i.projectID, viewer.AccountID).Scan(&can)
+		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2, $3, $4))", *i.assignee, i.projectID, access.AssignableUser.Roles(), viewer).Scan(&can)
 		if err != nil {
 			return nil, err
 		}
@@ -219,7 +233,7 @@ func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer
 		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE account_id = $1)", i.reporter).Scan(&known); err != nil {
 			return nil, err
 		}
-		if !viewer.Administrator {
+		if !grants.Can(access.ModifyReporter) {
 			errs["reporter"] = "Only an administrator can choose the reporter."
 		} else if !known {
 			errs["reporter"] = "Choose someone who has an account."
@@ -259,7 +273,7 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 	add("assignee", "Assignee", "user", "", false, set, nil)
 	add("labels", "Labels", "array", "string", false, []string{"add", "set", "remove"}, nil)
 	add("duedate", "Due date", "date", "", false, set, nil)
-	if viewer.Administrator {
+	if access.ModifyReporter.Allows(viewer.Administrator, "") {
 		add("reporter", "Reporter", "user", "", false, set, nil)
 		*out[len(out)-1].HasDefaultValue = true
 	}

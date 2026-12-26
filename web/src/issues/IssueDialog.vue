@@ -18,7 +18,7 @@ import type { Errors, Fields } from './useIssue'
 
 // Creates an issue, or edits all fields of one. With `issue` it edits.
 const props = defineProps<{
-  issue?: { key: string; fields: Fields; save: (changed: Partial<Fields>) => Promise<Errors | undefined> }
+  issue?: { key: string; canAssign: boolean; fields: Fields; save: (changed: Partial<Fields>) => Promise<Errors | undefined> }
   /** Key of the project to suggest for a new issue. */
   project?: string
 }>()
@@ -208,7 +208,7 @@ async function create() {
       <p v-if="locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
       <FormField v-else :label="t('issue.description')" :error="errors.description"><RichTextEditor v-model="draft.description" /></FormField>
       <FormRow>
-        <FormField :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
+        <FormField v-if="!issue || issue.canAssign" :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
         <FormField :label="t('issue.priority')" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
       </FormRow>
       <FormRow>

@@ -2,8 +2,14 @@
 
 ## Unreleased
 
-- Administrators can define shared workflows through the API. Each project uses its workflow for new issues, moves and board columns.
-
+- Administrators can define shared workflows through the API. Each project uses
+  its workflow for new issues, moves and board columns.
+- Administrators can add custom fields through the API. Issues can store text,
+  numbers, dates, choices and people, with changes in the issue history.
+- Clients can list and check permissions for projects and issues. The three roles keep their existing access.
+- Watch issues, see who watches them and find yours with `watcher = currentUser()`.
+  You can turn off automatic watching on your account page.
+- The server supports OpenID Connect sign-in for existing accounts.
 - Statuses are in the database, ready for a workflow editor. Upgrading keeps every
   issue's status.
 - The board can have more than three columns.

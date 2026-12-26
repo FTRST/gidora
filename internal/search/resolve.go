@@ -52,7 +52,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 		return refs.projects
 	case "key":
 		return refs.issues
-	case "assignee", "reporter":
+	case "assignee", "reporter", "watcher":
 		return refs.people
 	}
 	return nil

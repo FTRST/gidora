@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -55,7 +56,7 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 						return err
 					}
 				}
-				if !u.Administrator && (write || key == "" && !strings.Contains(pattern, "/statuses")) {
+				if !access.Administer.Allows(u.Administrator, "") && (write || key == "" && !strings.Contains(pattern, "/statuses")) {
 					return httpapi.Fail(403, "Only server administrators can do this.")
 				}
 				if r.Method == "PUT" || r.Method == "POST" {

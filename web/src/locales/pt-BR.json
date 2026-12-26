@@ -282,5 +282,13 @@
   "tokens.new": "Seu novo token de API",
   "tokens.newHint": "Copie o token agora. Ele não será exibido novamente.",
   "tokens.title": "Tokens de API",
-  "tokens.token": "Token de API"
+  "tokens.token": "Token de API",
+  "watch.auto": "Acompanhamento automático",
+  "watch.disable": "Desativar o acompanhamento automático",
+  "watch.empty": "Ninguém está acompanhando este item.",
+  "watch.enable": "Ativar o acompanhamento automático",
+  "watch.explanation": "Acompanhe automaticamente os itens que você relata ou comenta e os que são atribuídos a você. Se você parar de acompanhar um item, o acompanhamento não será retomado automaticamente.",
+  "watch.people": "Quem acompanha",
+  "watch.start": "Acompanhar ({count})",
+  "watch.stop": "Parar de acompanhar ({count})"
 }

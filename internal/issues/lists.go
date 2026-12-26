@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -16,24 +17,37 @@ var readOnlyFields = []struct{ key, name, kind string }{
 	{"resolution", "Resolution", "resolution"},
 	{"created", "Created", "datetime"},
 	{"updated", "Updated", "datetime"},
+	{"watches", "Watchers", "watches"},
 }
 
 // fields lists every field that an issue has.
 func (s *Service) fields(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+	out := SystemFields(s.Auth.Origin(r))
+	all, err := fields.List(r.Context(), s.DB, nil)
+	if err != nil {
+		return err
+	}
+	for _, f := range all {
+		out = append(out, f.Details())
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+func SystemFields(origin string) []api.FieldDetails {
 	var out []api.FieldDetails
 	add := func(key, name *string, schema *api.JsonTypeBean) {
 		navigable := true
 		out = append(out, api.FieldDetails{Id: key, Key: key, Name: name, Custom: new(bool), Navigable: &navigable, Schema: schema})
 	}
 	// Administrators can set every field that can be set.
-	for _, f := range fieldInfo(s.Auth.Origin(r), auth.User{Administrator: true}) {
+	for _, f := range fieldInfo(origin, auth.User{Administrator: true}) {
 		add(f.Key, f.Name, f.Schema)
 	}
 	for _, f := range readOnlyFields {
 		add(&f.key, &f.name, &api.JsonTypeBean{Type: &f.kind, System: &f.key})
 	}
-	httpapi.JSON(w, http.StatusOK, out)
-	return nil
+	return out
 }
 
 // labels lists the labels of the issues that u can see, and no others: a label

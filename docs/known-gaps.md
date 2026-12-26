@@ -10,16 +10,22 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
+- [OpenID Connect](designs/l1-openid-sign-in.md) works on the server for existing
+  accounts. The [sign-in button and linked accounts](https://github.com/occupysaas/gidora/issues/91) come later.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
-- No [notifications](https://github.com/occupysaas/gidora/issues/36) or emails.
-  An administrator passes on the links for new accounts and forgotten passwords.
+- Watching an issue sends no [notifications](https://github.com/occupysaas/gidora/issues/36)
+  yet. Administrators can manage other people's watches only through the API.
+- There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
 - Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
   comes later. Each status has its own board column.
 - Three fixed roles: Administrator, Member and Viewer.
-  [Detailed permissions](https://github.com/occupysaas/gidora/issues/34) come later.
-- No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
-  or links between issues.
+  Clients can check [named permissions](designs/p3-named-permissions.md).
+  [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
+  and filled in through the API only. They apply everywhere and JQL cannot
+  search them yet.
+- No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Changes by other
@@ -58,9 +64,8 @@ in English.
   [the decisions](compat/decisions.md) say where they differ.
   [The rest](https://github.com/occupysaas/gidora/issues/41) comes later.
 - One client has been tested, [jira-cli](compat/clients.md).
-- No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40),
-  [import](https://github.com/occupysaas/gidora/issues/39) or
-  [single sign-on](https://github.com/occupysaas/gidora/issues/42).
+- No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40) or
+  [import](https://github.com/occupysaas/gidora/issues/39).
 
 ## Running it
 

@@ -208,25 +208,26 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	none := q.Has("categoryId") ||
 		q.Has("status") && !slices.Contains(q["status"], "live") ||
 		q.Has("typeKey") && !slices.Contains(strings.Split(q.Get("typeKey"), ","), "software")
-	filter := ""
+	var roles []string
 	switch q.Get("action") {
 	case "", "view", "browse":
 	case "edit":
-		filter = " AND project_role($1, p.id) = 'Administrator'"
+		roles = access.AdministerProjects.Roles()
 	case "create":
-		filter = " AND project_role($1, p.id) IN ('Administrator', 'Member')"
+		roles = access.CreateIssues.Roles()
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "action can be view, browse, edit or create.")
 	}
 
-	where := filter + ` AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
+	where := ` AND ($8::text[] IS NULL OR project_role($1, p.id) = ANY($8))
+		AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
 		AND (NOT $4 OR p.id = ANY($5)) AND (NOT $6 OR p.key = ANY($7))`
-	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys}
+	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, roles}
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from+where, args...).Scan(&total); err != nil {
 		return err
 	}
-	found, err := s.list(r.Context(), where+" ORDER BY "+order+" "+direction+", p.id LIMIT $8 OFFSET $9", append(args, maxResults, startAt)...)
+	found, err := s.list(r.Context(), where+" ORDER BY "+order+" "+direction+", p.id LIMIT $9 OFFSET $10", append(args, maxResults, startAt)...)
 	if err != nil {
 		return err
 	}
@@ -270,7 +271,7 @@ func (c *change) check() map[string]string {
 }
 
 func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if !u.Administrator {
+	if !access.CreateProject.Allows(u.Administrator, "") {
 		return httpapi.Fail(http.StatusForbidden, "Only an administrator can create a project.")
 	}
 	body, err := httpapi.Read[api.CreateProjectDetails](w, r)
@@ -363,7 +364,7 @@ func takeKey(ctx context.Context, tx pgx.Tx, viewer string, projectID int64, key
 func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *string, write func(pgx.Tx) (int64, error)) error {
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
 		if project != 0 {
-			if _, err := access.Require(ctx, tx, u.AccountID, project, access.Administrator); err != nil {
+			if _, err := access.Require(ctx, tx, u.AccountID, project, access.AdministerProjects); err != nil {
 				return err
 			}
 		} else {
@@ -371,7 +372,7 @@ func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *st
 			if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1 FOR SHARE", u.AccountID).Scan(&admin); err != nil {
 				return err
 			}
-			if !admin {
+			if !access.CreateProject.Allows(admin, "") {
 				return httpapi.Fail(403, "Only an administrator can create a project.")
 			}
 		}
@@ -412,7 +413,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return httpapi.Fail(http.StatusBadRequest, "enableUndo must be true or false.")
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		if _, err := access.Require(r.Context(), tx, u.AccountID, p.ID, access.Administrator); err != nil {
+		if _, err := access.Require(r.Context(), tx, u.AccountID, p.ID, access.AdministerProjects); err != nil {
 			return err
 		}
 		_, err := tx.Exec(r.Context(), sql+" AND id IN (SELECT visible_projects($2))", p.ID, u.AccountID)

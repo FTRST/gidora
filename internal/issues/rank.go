@@ -67,7 +67,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 				}
 				project = at.projectID
 			}
-			if _, err := access.Require(ctx, tx, u.AccountID, project, access.Member); err != nil {
+			if _, err := access.Require(ctx, tx, u.AccountID, project, access.ScheduleIssues); err != nil {
 				return err
 			}
 			if err := lockWorkflow(ctx, tx, u, project); err != nil {

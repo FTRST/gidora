@@ -1,4 +1,5 @@
 // Made-up data for the mock server. Everyone and everything here is invented.
+import type { MockField } from './fields.ts'
 
 export interface MockUser {
   accountId: string
@@ -31,9 +32,10 @@ export interface MockChange {
   id: string
   author: string
   created: string
-  items: { field: string; from: string; to: string }[]
+  items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string }[]
 }
 export interface MockIssue {
+  custom?: Record<string, unknown[]>
   rank?: number
   id: string
   key: string
@@ -44,6 +46,7 @@ export interface MockIssue {
   summary: string
   description: Doc | null
   assignee: string | null
+  watches: Map<string, boolean>
   reporter: string
   labels: string[]
   created: string
@@ -176,6 +179,7 @@ export function seed() {
       description: i % 3 === 2 ? null : doc('What happens now, and what should happen instead.', 'Made-up details for the demo.'),
       assignee,
       reporter: 'user-ada',
+      watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
       created,
       updated: created,
@@ -207,6 +211,23 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  return { workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
 }
 export type State = ReturnType<typeof seed>
+
+export function roleOf(state: State, project: string, id: string) {
+  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
+}
+
+export function visibleUsers(state: State) {
+  return state.users.filter((u) => state.admins.has(state.me) || u.accountId === state.me ||
+    state.projects.some((p) => roleOf(state, p.id, state.me) && roleOf(state, p.id, u.accountId)))
+}
+
+export function canWatch(state: State, project: string, id: string) {
+  return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || !!roleOf(state, project, id))
+}
+
+export function watcherIds(state: State, issue: MockIssue) {
+  return [...issue.watches.keys()].filter((id) => issue.watches.get(id) && canWatch(state, issue.projectId, id)).sort()
+}

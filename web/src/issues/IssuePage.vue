@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
-import { useMembers } from '../projects/members'
+import { usePermissions } from '../projects/permissions'
 import { useDates } from '../app/dates'
 import { pageTitle } from '../app/title'
 import RichText from '../richtext/RichText'
@@ -19,6 +19,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import IssueActivity from './IssueActivity.vue'
 import IssueDialog from './IssueDialog.vue'
+import Watchers from './Watchers.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
 import { useNames } from './names'
@@ -31,11 +32,11 @@ const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
 const { status, id, fields, inBacklog, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
-const { role, failed, missing, loadMembers } = useMembers(() => status.value === 'ready' ? fields.value.project?.id : undefined, true)
+const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () => status.value === 'ready' ? id.value : undefined)
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
 })
-const canEdit = computed(() => role.value === 'Administrator' || role.value === 'Member')
+const canEdit = computed(() => can('EDIT_ISSUES'))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
@@ -129,7 +130,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         </RouterLink>
         <AppButton v-if="canEdit" @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
       </div>
-      <EmptyState v-if="failed" :title="t('error.title')"><AppButton @click="loadMembers">{{ t('error.retry') }}</AppButton></EmptyState>
+      <EmptyState v-if="failed" :title="t('error.title')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
       <InlineEdit :label="t('issue.summary')" :save="canEdit ? saveSummary : undefined" @start="draft.summary = fields.summary ?? ''">
         <template #heading><PageHeader plain :title="fields.summary ?? ''" /></template>
         <template #editor><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></template>
@@ -137,11 +138,11 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     </div>
 
     <div class="issue-first grid content-start gap-3">
-      <InlineEdit :label="t('issue.status')" :hint="choiceHint('status')" :save="canEdit ? storeStatus : undefined" @start="startStatus">
+      <InlineEdit :label="t('issue.status')" :hint="choiceHint('status')" :save="can('TRANSITION_ISSUES') ? storeStatus : undefined" @start="startStatus">
         <StatusTag v-if="fields.status" :status="fields.status" />
         <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /></template>
       </InlineEdit>
-      <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="canEdit ? saveAssignee : undefined" @start="startAssignee()">
+      <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="can('ASSIGN_ISSUES') ? saveAssignee : undefined" @start="startAssignee()">
         <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
         <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
         <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
@@ -150,6 +151,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         {{ name('priority', fields.priority?.name) }}
         <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
       </InlineEdit>
+      <Watchers v-if="fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
     </div>
 
     <section class="issue-text min-w-0">
@@ -160,7 +162,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
         <template #editor><RichTextEditor v-model="description" /></template>
       </InlineEdit>
-      <IssueActivity class="issue-activity" :issue="id" :fields="fields" :role="role" @changed="refresh" />
+      <IssueActivity class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
     </section>
 
     <section class="issue-rest grid content-start gap-3" :aria-label="t('issue.details')">
@@ -183,7 +185,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
       <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
     </section>
-    <IssueDialog v-if="canEdit" v-model:open="editingAll" :issue="{ key: id, fields, save }" />
+    <IssueDialog v-if="canEdit" v-model:open="editingAll" :issue="{ key: id, fields, save, canAssign: can('ASSIGN_ISSUES') }" />
   </article>
 </template>
 

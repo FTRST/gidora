@@ -188,7 +188,7 @@ var fields = map[string]Field{
 	"project": "project", "key": "key", "issuekey": "key", "issue": "key", "id": "key",
 	"summary": "summary", "description": "description", "text": "text",
 	"type": "type", "issuetype": "type", "status": "status", "statuscategory": "statusCategory",
-	"priority": "priority", "resolution": "resolution", "assignee": "assignee", "reporter": "reporter",
+	"priority": "priority", "resolution": "resolution", "assignee": "assignee", "reporter": "reporter", "watcher": "watcher",
 	"labels": "labels", "created": "created", "createddate": "created",
 	"updated": "updated", "updateddate": "updated", "duedate": "duedate", "due": "duedate",
 }
@@ -225,7 +225,7 @@ func operators(field Field) []Operator {
 		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
 	}
 	switch field {
-	case "priority", "resolution", "assignee", "reporter", "labels", "duedate":
+	case "priority", "resolution", "assignee", "reporter", "watcher", "labels", "duedate":
 		ops = append(ops, Is, IsNot)
 	}
 	return ops
@@ -285,8 +285,8 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 		if !p.accept(")") {
 			return v, p.peek().pos.errorf("expected ) because currentUser takes no arguments")
 		}
-		if field != "assignee" && field != "reporter" || op == Is || op == IsNot {
-			return v, t.pos.errorf("use currentUser() with =, !=, IN or NOT IN on assignee or reporter")
+		if field != "assignee" && field != "reporter" && field != "watcher" || op == Is || op == IsNot {
+			return v, t.pos.errorf("use currentUser() with =, !=, IN or NOT IN on watcher, assignee or reporter")
 		}
 		v.Kind, v.Text = CurrentUser, "currentUser()"
 	case t.is("EMPTY") || t.is("NULL"):

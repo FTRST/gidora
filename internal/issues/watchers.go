@@ -1,0 +1,153 @@
+package issues
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+)
+
+func (s *Service) WatchRoutes(mux *http.ServeMux) {
+	const path = "/rest/api/3/issue/{issueIdOrKey}/watchers"
+	mux.HandleFunc("GET "+path, s.Auth.Require(s.watchers))
+	mux.HandleFunc("POST "+path, s.Auth.Require(s.changeWatcher))
+	mux.HandleFunc("DELETE "+path, s.Auth.Require(s.changeWatcher))
+	mux.HandleFunc("GET /rest/gidora/1/auto-watch", s.Auth.Require(s.getAutoWatch))
+	mux.HandleFunc("PUT /rest/gidora/1/auto-watch", s.Auth.Require(s.setAutoWatch))
+}
+
+func (s *Service) getAutoWatch(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	var enabled bool
+	if err := s.DB.QueryRow(r.Context(), "SELECT auto_watch FROM users WHERE account_id = $1", u.AccountID).Scan(&enabled); err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, enabled)
+	return nil
+}
+
+func (s *Service) setAutoWatch(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	enabled, err := httpapi.Read[*bool](w, r)
+	if err != nil {
+		return err
+	}
+	if enabled == nil {
+		return httpapi.Fail(http.StatusBadRequest, "Send true or false.")
+	}
+	if _, err = s.DB.Exec(r.Context(), "UPDATE users SET auto_watch = $2 WHERE account_id = $1", u.AccountID, *enabled); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// AutoWatch runs in the transaction that caused the watch. An explicit stop wins.
+func AutoWatch(ctx context.Context, tx pgx.Tx, viewer auth.User, issueID int64, accounts ...string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO issue_watchers (issue_id, account_id, watching)
+		SELECT i.id, u.account_id, true FROM issues i CROSS JOIN users u
+		WHERE i.id = $1 AND i.project_id IN (SELECT visible_projects($2))
+		  AND u.account_id = ANY($3) AND u.active AND u.auto_watch
+		  AND i.project_id IN (SELECT visible_projects(u.account_id))
+		ON CONFLICT DO NOTHING`, issueID, viewer.AccountID, accounts)
+	return err
+}
+
+func (i issue) watchSummary(origin string, viewer auth.User) api.Watchers {
+	self := selfLink(origin, i.id) + "/watchers"
+	count, watching := int32(len(i.watchers)), slices.Contains(i.watchers, viewer.AccountID)
+	return api.Watchers{Self: &self, WatchCount: &count, IsWatching: &watching}
+}
+
+func (s *Service) watchers(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	i, err := find(r, s.DB, u)
+	if err != nil {
+		return err
+	}
+	users, err := s.Auth.Users(r.Context(), i.watchers)
+	if err != nil {
+		return err
+	}
+	origin := s.Auth.Origin(r)
+	out := i.watchSummary(origin, u)
+	people := make([]api.UserDetails, 0, len(i.watchers))
+	for _, id := range i.watchers {
+		p := users[id].API(origin, u)
+		people = append(people, api.UserDetails{
+			Self: p.Self, AccountId: p.AccountId, AccountType: (*string)(p.AccountType), DisplayName: p.DisplayName,
+			EmailAddress: p.EmailAddress, Active: p.Active, TimeZone: p.TimeZone,
+		})
+	}
+	slices.SortStableFunc(people, func(a, b api.UserDetails) int { return strings.Compare(*a.DisplayName, *b.DisplayName) })
+	out.Watchers = &people
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Service) changeWatcher(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	i, err := find(r, s.DB, u)
+	if err != nil {
+		return err
+	}
+	add := r.Method == http.MethodPost
+	var id string
+	if add {
+		id, err = httpapi.Read[api.AddWatcherJSONRequestBody](w, r)
+		if err != nil {
+			return err
+		}
+	} else if ids := r.URL.Query()["accountId"]; len(ids) == 1 {
+		id = ids[0]
+	}
+	if !utf8.ValidString(id) || strings.TrimSpace(id) == "" || utf8.RuneCountInString(id) > 128 || strings.ContainsRune(id, 0) {
+		return httpapi.Invalid(map[string]string{"accountId": "Send one account ID."})
+	}
+	need := access.BrowseProjects
+	if id != u.AccountID {
+		need = access.ManageWatchers
+	}
+	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if _, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need); err != nil {
+			return err
+		}
+		result, err := tx.Exec(r.Context(), `INSERT INTO issue_watchers (issue_id, account_id, watching)
+			SELECT i.id, u.account_id, $4::boolean FROM issues i CROSS JOIN users u
+			WHERE i.id = $1 AND i.project_id IN (SELECT visible_projects($2))
+			  AND u.account_id = $3 AND u.active AND i.project_id IN (SELECT visible_projects(u.account_id))
+			ON CONFLICT (issue_id, account_id) DO UPDATE SET watching = excluded.watching`, i.id, u.AccountID, id, add)
+		if err != nil {
+			return err
+		}
+		if result.RowsAffected() == 0 {
+			if _, err := find(r, tx, u); err != nil {
+				return err
+			}
+			return httpapi.Invalid(map[string]string{"accountId": "Choose someone who can see this issue."})
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before issue) error {
+	var accounts []string
+	if i.reporter != before.reporter {
+		accounts = append(accounts, i.reporter)
+	}
+	if i.assignee != nil && *i.assignee != deref(before.assignee) {
+		accounts = append(accounts, *i.assignee)
+	}
+	if len(accounts) == 0 {
+		return nil
+	}
+	return AutoWatch(ctx, tx, u, i.id, accounts...)
+}
