@@ -1,0 +1,230 @@
+package jira
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
+	"slices"
+	"strings"
+	"unicode"
+
+	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/metadata"
+)
+
+const (
+	comes   = "Comes over"
+	changes = "Changes"
+	behind  = "Stays behind"
+)
+
+type report struct {
+	estimate int
+	people   people
+	kinds    map[string]string
+	statuses map[string]Status
+	findings map[string]*finding
+	notes    []string
+}
+
+type finding struct {
+	section string
+	count   int
+	keys    []string
+}
+
+func (r *report) add(section, label string, n int, key string) {
+	if n <= 0 {
+		return
+	}
+	f := r.findings[label]
+	if f == nil {
+		f = &finding{section: section}
+		r.findings[label] = f
+	}
+	f.count += n
+	if key != "" && len(f.keys) < 5 && !slices.Contains(f.keys, key) {
+		f.keys = append(f.keys, key)
+	}
+}
+
+func (r *report) document(key string, raw json.RawMessage) {
+	message, links := issues.InspectDocument(raw)
+	r.add(changes, "Unsafe links removed", links, key)
+	if message != "" {
+		r.add(changes, "Documents needing repair", 1, key)
+		return
+	}
+	for _, id := range issues.Mentioned(raw, nil) {
+		r.people.add(Person{AccountID: id})
+	}
+}
+
+func (r *report) issue(i Issue) error {
+	f, key := i.Fields, i.Key
+	r.add(comes, "Issues keeping their original keys", 1, key)
+	r.statuses[f.Status.ID] = f.Status
+	r.people.add(f.Creator)
+	r.people.add(f.Assignee)
+	r.people.add(f.Reporter)
+	for _, file := range f.Attachment {
+		r.people.add(file.Author)
+	}
+	for _, log := range f.Worklog.Worklogs {
+		r.people.add(log.Author)
+		r.people.add(log.UpdateAuthor)
+	}
+	if _, ok := metadata.Find(metadata.Types, "", f.IssueType.Name); !ok {
+		r.add(changes, "Issues changed to Task with a type label", 1, key)
+	} else {
+		r.add(comes, "Issues keeping their type", 1, key)
+	}
+	if _, ok := metadata.Find(metadata.Priorities, "", f.Priority.Name); !ok {
+		r.add(changes, "Issues with priority changed to Medium", 1, key)
+	} else {
+		r.add(comes, "Issues keeping their priority", 1, key)
+	}
+	resolution := ""
+	if f.Status.StatusCategory.Key == metadata.Finished {
+		resolution = metadata.Resolutions[0].Name
+	}
+	if resolution != f.Resolution.Name {
+		r.add(changes, "Resolutions changed to follow status", 1, key)
+	}
+	if f.Security != nil {
+		r.add(changes, "Secured issues limited to project administrators", 1, key)
+	}
+	if f.IssueType.Subtask {
+		r.add(behind, "Sub-task relationships", 1, key)
+	}
+	if f.Description != nil && string(f.Description) != "null" {
+		r.add(comes, "Descriptions", 1, key)
+		r.document(key, f.Description)
+	}
+	if f.Comment == nil {
+		r.add(changes, "Issues without comment information", 1, key)
+	}
+	r.add(comes, "Files (J4, contents unchecked)", len(f.Attachment), key)
+	r.add(comes, "Watches (J4, identities unchecked)", f.Watches.WatchCount, key)
+	r.add(behind, "Links between issues", len(f.IssueLinks), key)
+	r.add(behind, "Component references", len(f.Components), key)
+	r.add(behind, "Version references", len(f.Versions)+len(f.FixVersions), key)
+	r.add(behind, "Work logs", f.Worklog.Total, key)
+	r.add(behind, "Votes", f.Votes.Votes, key)
+	var raw struct{ Fields map[string]json.RawMessage }
+	if json.Unmarshal(i.Raw, &raw) != nil {
+		return invalid
+	}
+	for id, v := range raw.Fields {
+		if !strings.HasPrefix(id, "customfield_") || string(v) == "null" || string(v) == "[]" {
+			continue
+		}
+		kind := r.kinds[id]
+		switch kind {
+		case "":
+			r.add(behind, "Unsupported custom field values", 1, key)
+			continue
+		case "textarea":
+			r.document(key, v)
+		case "userpicker":
+			var p Person
+			if json.Unmarshal(v, &p) != nil {
+				return invalid
+			}
+			r.people.add(p)
+		case "multiuserpicker":
+			var users []Person
+			if json.Unmarshal(v, &users) != nil {
+				return invalid
+			}
+			for _, p := range users {
+				r.people.add(p)
+			}
+		}
+		r.add(comes, "Custom field values (J3)", 1, key)
+	}
+	return nil
+}
+
+func (r *report) comment(key string, c Comment) {
+	r.people.add(c.Author)
+	r.people.add(c.UpdateAuthor)
+	if c.Visibility != nil || c.JsdPublic != nil && !*c.JsdPublic {
+		r.add(behind, "Restricted comments", 1, key)
+		return
+	}
+	r.add(comes, "Comments", 1, key)
+	r.document(key, c.Body)
+}
+
+func (r *report) history(key string, h History) {
+	r.people.add(h.Author)
+	for _, item := range h.Items {
+		field := item.FieldID
+		if field == "" {
+			field = item.Field
+		}
+		if field == "assignee" || field == "reporter" || r.kinds[field] == "userpicker" {
+			r.people.add(Person{AccountID: item.From, DisplayName: item.FromString})
+			r.people.add(Person{AccountID: item.To, DisplayName: item.ToString})
+		}
+		switch field {
+		case "summary", "description", "issuetype", "priority", "status", "resolution", "labels", "duedate", "security", "assignee", "reporter":
+		default:
+			if r.kinds[field] == "" {
+				r.add(behind, "Unsupported history items", 1, key)
+				continue
+			}
+		}
+		r.add(comes, "History items with author and date", 1, key)
+	}
+}
+
+func (r *report) print(ctx context.Context, key string, d comparison, out io.Writer) error {
+	if err := r.compare(ctx, key, d); err != nil {
+		return err
+	}
+	if r.findings["Issues keeping their original keys"] == nil {
+		r.notes = append(r.notes, "No issues visible to this account.")
+	}
+	r.add(comes, "Statuses by name and category", len(r.statuses), "")
+	r.add(comes, "People found", len(r.people), "")
+	r.add(changes, "Workflows allowing every move", 1, "")
+	var b strings.Builder
+	fmt.Fprintf(&b, "\n%s (Jira estimate: %d issues)\n", key, r.estimate)
+	fmt.Fprintln(&b, "Only visible records are counted. Even with browse permission, Jira can hide issues with security levels and restricted comments.")
+	for _, note := range r.notes {
+		fmt.Fprintln(&b, strings.Map(func(c rune) rune {
+			if !unicode.IsPrint(c) {
+				return ' '
+			}
+			return c
+		}, note))
+	}
+	labels := slices.Sorted(maps.Keys(r.findings))
+	for _, section := range []string{comes, changes, behind} {
+		fmt.Fprintln(&b, section)
+		for _, label := range labels {
+			f := r.findings[label]
+			if f.section != section {
+				continue
+			}
+			fmt.Fprintf(&b, "  %-54s %d", label, f.count)
+			if len(f.keys) > 0 {
+				fmt.Fprintf(&b, " (%s)", strings.Join(f.keys, ", "))
+			}
+			fmt.Fprintln(&b)
+		}
+		if section == changes {
+			fmt.Fprintln(&b, "  Resolution follows status. Unmatched accounts start inactive. Active matched members get the default role. The lead administers the project.")
+		}
+		if section == behind {
+			fmt.Fprintln(&b, "  Workflow rules, schemes, permissions, filters, dashboards and automation.")
+			fmt.Fprintln(&b, "  Sub-task relationships, links, components, versions, work logs and votes remain only in the original issue JSON.")
+		}
+	}
+	_, err := io.WriteString(out, b.String())
+	return err
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preview a Jira Cloud import with `gidora import-jira -check`. Save a private
+  CSV of people to fill in addresses Jira hides.
 - Limit an issue to people in a security level. Server administrators can share
   schemes across projects and choose a default level for new issues.
 - Workflows can ask for fields during a status change. The board, issue page

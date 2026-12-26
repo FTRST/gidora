@@ -33,11 +33,20 @@ const badDocument = `Use a document: an object with type "doc", version 1 and co
 // Kinds of content that Gidora doesn't know are fine: they are stored
 // unchanged, and the web app shows a placeholder.
 func CheckDocument(raw json.RawMessage) string {
+	message, unsafe := InspectDocument(raw)
+	if unsafe > 0 {
+		return "Links must start with http://, https://, mailto: or tel:, or stay on this site."
+	}
+	return message
+}
+
+// InspectDocument reports structural and length errors separately from unsafe links.
+func InspectDocument(raw json.RawMessage) (string, int) {
 	var doc node
 	if err := json.Unmarshal(raw, &doc); err != nil || doc.Type != "doc" || string(doc.Version) != "1" || doc.Content == nil {
-		return badDocument
+		return badDocument, 0
 	}
-	length := 0
+	length, unsafe := 0, 0
 	var check func(nodes []node, depth int) string
 	check = func(nodes []node, depth int) string {
 		if depth > maxTextDepth {
@@ -52,7 +61,7 @@ func CheckDocument(raw json.RawMessage) string {
 			}
 			for _, mark := range n.Marks {
 				if mark.Type == "link" && !safeLink(mark.Attrs.Href) {
-					return "Links must start with http://, https://, mailto: or tel:, or stay on this site."
+					unsafe++
 				}
 			}
 			if message := check(n.Content, depth+1); message != "" {
@@ -62,12 +71,12 @@ func CheckDocument(raw json.RawMessage) string {
 		return ""
 	}
 	if message := check(doc.Content, 1); message != "" {
-		return message
+		return message, unsafe
 	}
 	if length > maxTextLength {
-		return "The text can have at most 32767 characters."
+		return "The text can have at most 32767 characters.", unsafe
 	}
-	return ""
+	return "", unsafe
 }
 
 // Mentioned returns the accounts that a document mentions and before doesn't.

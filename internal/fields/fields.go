@@ -26,6 +26,15 @@ var types = map[string]string{
 	"select": "option", "multiselect": "option", "userpicker": "user", "multiuserpicker": "user",
 }
 
+// Kind returns the supported kind for a full Jira custom type, or an empty string.
+func Kind(custom string) string {
+	kind, ok := strings.CutPrefix(custom, prefix)
+	if !ok || types[kind] == "" {
+		return ""
+	}
+	return kind
+}
+
 type Field struct {
 	ID                      int64
 	Name, Description, Kind string
@@ -119,11 +128,11 @@ func (s service) create(w http.ResponseWriter, r *http.Request, _ auth.User) err
 	if err != nil {
 		return err
 	}
-	f := Field{Name: strings.TrimSpace(b.Name), Kind: strings.TrimPrefix(b.Type, prefix)}
+	f := Field{Name: strings.TrimSpace(b.Name), Kind: Kind(b.Type)}
 	if !valid(f.Name) {
 		return badName
 	}
-	if types[f.Kind] == "" || prefix+f.Kind != b.Type {
+	if f.Kind == "" {
 		return httpapi.Invalid(map[string]string{"type": "Choose a supported field type."})
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {

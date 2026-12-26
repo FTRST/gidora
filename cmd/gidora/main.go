@@ -41,11 +41,14 @@ const usage = `Usage:
   gidora allow-passwords                         let people sign in with passwords again
   gidora demo [-reset] [-ask-password]           fill an empty database with made-up content;
                                                  -reset starts a demo over
+  gidora import-jira -site URL -email ADDRESS -project KEY [-project KEY ...] -check [-people people.csv]
+                                                 check Jira Cloud without importing
+                                                 read the API token from the terminal or standard input
   gidora version                                 print the version
   gidora help                                    print this text
 
 Settings, from the environment:
-  GIDORA_DATABASE_URL        the PostgreSQL database, required
+  GIDORA_DATABASE_URL        the PostgreSQL database, optional for import-jira -check
   GIDORA_ADDR                the address to listen on, 127.0.0.1:8080 by default
   GIDORA_URL                 the site's public address, needed behind a proxy, for HTTPS or OpenID Connect
   GIDORA_OIDC_ISSUER         provider URL, paired with GIDORA_OIDC_CLIENT_ID
@@ -69,6 +72,8 @@ func main() {
 	switch args := os.Args[1:]; {
 	case len(args) == 0:
 		err = run(ctx, func(string) {})
+	case args[0] == "import-jira":
+		err = importJira(ctx, args[1:], os.Stdin, os.Stdout)
 	case args[0] == "add-user":
 		err = addUser(ctx, args[1:], os.Stdin, os.Stdout)
 	case args[0] == "allow-passwords" && len(args) == 1:
@@ -292,8 +297,12 @@ func loadDemo(ctx context.Context, args []string, in *os.File, out io.Writer) er
 // readPassword asks at a terminal without showing the password. Otherwise it
 // reads one line.
 func readPassword(in *os.File, out io.Writer) (string, error) {
+	return readSecret(in, out, "Password (at least 12 characters): ")
+}
+
+func readSecret(in *os.File, out io.Writer, prompt string) (string, error) {
 	if fd := int(in.Fd()); term.IsTerminal(fd) {
-		_, _ = fmt.Fprint(out, "Password (at least 12 characters): ")
+		_, _ = fmt.Fprint(out, prompt)
 		password, err := term.ReadPassword(fd)
 		_, _ = fmt.Fprintln(out)
 		return string(password), err

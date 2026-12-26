@@ -1,0 +1,184 @@
+// Package jiratest serves two made-up Jira Cloud projects, SHOP and DEMO.
+package jiratest
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync/atomic"
+)
+
+type Site struct {
+	// One entry per request: HTTP status, drop, redirect, broken or empty for success.
+	Failures                  []string
+	Redirect                  string
+	Requests, CommentRequests atomic.Int64
+}
+
+type object = map[string]any
+
+var ada = object{"accountId": "ada", "displayName": "Ada Bello", "emailAddress": "ada@example.com", "active": true}
+var mei = object{"accountId": "mei", "displayName": "=Mei Tanaka", "active": false}
+var noam = object{"accountId": "noam", "displayName": "Noam Levy", "emailAddress": "noam@example.com", "active": true}
+var todo = object{"id": "70", "name": "To Do", "statusCategory": object{"key": "new"}}
+var done = object{"id": "71", "name": "Shipped", "statusCategory": object{"key": "done"}}
+
+const date = "2026-12-25T12:00:00.000+0000"
+
+func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	n := s.Requests.Add(1) - 1
+	if n < int64(len(s.Failures)) {
+		f := s.Failures[n]
+		switch f {
+		case "drop":
+			panic(http.ErrAbortHandler)
+		case "redirect":
+			http.Redirect(w, r, s.Redirect, 302)
+			return
+		case "broken":
+			_, _ = w.Write([]byte("{"))
+			return
+		case "":
+		default:
+			code, _ := strconv.Atoi(f)
+			w.Header().Set("Retry-After", "0")
+			http.Error(w, "private ada@example.com", code)
+			return
+		}
+	}
+	if _, _, ok := r.BasicAuth(); !ok {
+		w.WriteHeader(401)
+		return
+	}
+	path := strings.TrimPrefix(r.URL.Path, "/rest/api/3/")
+	post := path == "changelog/bulkfetch" || path == "search/approximate-count"
+	if post && r.Method != "POST" || !post && r.Method != "GET" {
+		w.WriteHeader(405)
+		return
+	}
+	q := r.URL.Query()
+	start, _ := strconv.Atoi(q.Get("startAt"))
+	send := func(v any) { w.Header().Set("Content-Type", "application/json"); _ = json.NewEncoder(w).Encode(v) }
+	page := func(values ...object) {
+		if start < 0 || start > len(values) {
+			w.WriteHeader(400)
+			return
+		}
+		end := min(start+1, len(values))
+		send(object{"values": values[start:end], "total": len(values), "startAt": start, "maxResults": 1, "isLast": end == len(values)})
+	}
+	shop := object{"key": "SHOP", "id": "10", "name": "Shop", "lead": ada}
+	demo := object{"key": "DEMO", "id": "20", "name": "Demo", "lead": ada}
+	switch path {
+	case "serverInfo":
+		send(object{"deploymentType": "Cloud"})
+	case "myself":
+		send(ada)
+	case "project/search":
+		page(shop, demo)
+	case "project/SHOP":
+		send(shop)
+	case "project/DEMO":
+		send(demo)
+	case "project/SHOP/statuses", "project/DEMO/statuses":
+		send([]object{{"name": "Epic", "statuses": []object{todo, done}}, {"name": "Sub-task", "statuses": []object{todo}}})
+	case "project/SHOP/roledetails", "project/DEMO/roledetails":
+		send([]object{{"id": 1, "name": "Members"}})
+	case "project/SHOP/role/1", "project/DEMO/role/1":
+		send(object{"actors": []object{{"displayName": "Noam Levy", "actorUser": object{"accountId": "noam"}}, {"actorGroup": object{"name": "team"}}}})
+	case "field":
+		const prefix = "com.atlassian.jira.plugin.system.customfieldtypes:"
+		send([]object{{"id": "customfield_1", "name": "Size", "custom": true, "schema": object{"custom": prefix + "float"}}, {"id": "customfield_2", "name": "Shade", "custom": true, "schema": object{"custom": prefix + "radiobuttons"}}})
+	case "search/approximate-count":
+		send(object{"count": 2})
+	case "search/jql":
+		key := "SHOP"
+		if strings.Contains(q.Get("jql"), "DEMO") {
+			key = "DEMO"
+		}
+		if q.Get("fields") != "*all" || !strings.Contains(strings.ToLower(q.Get("jql")), "order by key") {
+			w.WriteHeader(400)
+			return
+		}
+		if q.Get("nextPageToken") == "" {
+			send(object{"issues": []object{issue(key, 1)}, "nextPageToken": "last", "isLast": false})
+		} else {
+			send(object{"issues": []object{issue(key, 3)}, "isLast": true})
+		}
+	case "issue/SHOP-1/comment", "issue/DEMO-1/comment":
+		s.CommentRequests.Add(1)
+		send(comments(start))
+	case "changelog/bulkfetch":
+		var req struct {
+			IssueIDsOrKeys []string
+			NextPageToken  string
+		}
+		if json.NewDecoder(r.Body).Decode(&req) != nil || len(req.IssueIDsOrKeys) != 1 {
+			w.WriteHeader(400)
+			return
+		}
+		id := req.IssueIDsOrKeys[0]
+		logs := []object{}
+		result := object{}
+		if strings.HasSuffix(id, "1") {
+			first, last := 0, 100
+			if req.NextPageToken == "" {
+				result["nextPageToken"] = "more"
+			} else {
+				first, last = 100, 101
+			}
+			for i := first; i < last; i++ {
+				logs = append(logs, object{"id": strconv.Itoa(i + 1), "created": 1798200000000 + i, "author": noam, "items": []object{{"fieldId": "summary", "field": "summary", "toString": "Updated"}, {"fieldId": "components"}}})
+			}
+		}
+		result["issueChangeLogs"] = []object{{"issueId": id, "changeHistories": logs}}
+		send(result)
+	case "/rest/agile/1.0/board":
+		page(object{"id": 1, "type": "scrum"}, object{"id": 2, "type": "kanban"})
+	case "/rest/agile/1.0/board/1/sprint":
+		page(object{"id": 5, "state": "closed"}, object{"id": 6, "state": "active"})
+	default:
+		w.WriteHeader(404)
+	}
+}
+
+func comments(start int) object {
+	c := object{"id": strconv.Itoa(start + 1), "author": mei, "created": date, "updated": date, "body": object{"type": "doc", "version": 1, "content": []object{{"type": "paragraph", "content": []object{{"type": "text", "text": "Ready"}}}}}}
+	if start == 1 {
+		c["visibility"] = object{"type": "role", "value": "Members"}
+	}
+	return object{"startAt": start, "total": 2, "maxResults": 1, "comments": []object{c}}
+}
+
+func issue(key string, n int) object {
+	id := "10"
+	if key == "DEMO" {
+		id = "20"
+	}
+	number := strconv.Itoa(n)
+	f := object{"summary": "Fix the cart", "created": date, "updated": date, "reporter": ada, "priority": object{"name": "High"}, "status": todo, "comment": object{"total": 0, "comments": []object{}}}
+	if n == 1 {
+		link := object{"type": "link", "attrs": object{"href": "javascript:void(0)"}}
+		f["description"] = object{"type": "doc", "version": 1, "content": []object{{"type": "paragraph", "content": []object{{"type": "text", "text": "Review", "marks": []object{link, link}}}}}}
+		f["issuetype"] = object{"name": "Epic"}
+		f["priority"] = object{"name": "Urgent"}
+		f["security"] = object{"id": "7"}
+		f["customfield_1"] = 12
+		f["customfield_2"] = object{"value": "Blue"}
+		f["comment"] = comments(0)
+		f["attachment"] = []object{{"id": "31", "filename": "notes.txt", "size": 5, "author": ada, "created": date}}
+		f["watches"] = object{"watchCount": 1}
+		f["components"] = []object{{"name": "Cart"}}
+		f["versions"] = []object{{"name": "One"}}
+		f["issuelinks"] = []object{{"id": "1"}}
+		f["worklog"] = object{"total": 3}
+		f["votes"] = object{"votes": 2}
+	} else {
+		f["issuetype"] = object{"name": "Sub-task", "subtask": true}
+		f["parent"] = object{"key": key + "-1"}
+		f["status"] = done
+		f["resolution"] = object{"name": "Fixed"}
+	}
+	return object{"key": key + "-" + number, "id": id + number, "fields": f}
+}
