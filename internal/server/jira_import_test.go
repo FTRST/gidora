@@ -43,6 +43,7 @@ func TestJiraImport(t *testing.T) {
 	old := http.DefaultTransport
 	defer func() { http.DefaultTransport = old }()
 	fake := &jiratest.Site{Extended: true}
+	c.FileTransport = jiraTransport{fake}
 	stop, cancel := context.WithCancel(ctx)
 	defer cancel()
 	http.DefaultTransport = jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +127,7 @@ func TestJiraImport(t *testing.T) {
 		}
 	}
 	var ok bool
-	err = s.db.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM notifications) AND NOT EXISTS(SELECT FROM issue_watchers)
+	err = s.db.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM notifications) AND (SELECT count(*) FROM issue_watchers)=2
  AND EXISTS(SELECT FROM users WHERE email='mei@jira.invalid' AND NOT active AND NOT administrator AND password_hash='')
  AND NOT EXISTS(SELECT FROM jira_originals WHERE data->'fields' ? 'comment' OR data::text LIKE '%private text%')`).Scan(&ok)
 	if err != nil || !ok {
@@ -149,6 +150,7 @@ func TestRenameDuringJiraImport(t *testing.T) {
 	defer func() { http.DefaultTransport = old }()
 	ada.http.Transport = old
 	fake := &jiratest.Site{}
+	c.FileTransport = jiraTransport{fake}
 	const flow = "/rest/gidora/1/project/SHOP/workflow"
 	renamed := false
 	http.DefaultTransport = jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

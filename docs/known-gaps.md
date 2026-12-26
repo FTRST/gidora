@@ -90,7 +90,10 @@ in English.
 - No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips restricted comments, group memberships, custom fields,
-  sprints, files and watchers. Review Default permissions before importing.
+  and sprints. [File and watcher import](designs/j4-import-files-watchers.md)
+  skips files over the limit, unavailable files, files of the wrong size and
+  watches Jira hides. Pictures inside text stay as they were. The check uses
+  file sizes and watch counts only. Review Default permissions before importing.
   Database copies contain original issue data. Tests use a made-up Jira.
 
 ## Running it

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"mime"
-	"mime/multipart"
 	"net/http"
 	"slices"
 	"strconv"
@@ -231,8 +230,17 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 		if len(*ids) == maxFiles {
 			return nil, httpapi.Fail(http.StatusRequestEntityTooLarge, fmt.Sprintf("Send at most %d files at once.", maxFiles))
 		}
-		if err := s.store(r.Context(), u, issueID, part, ids); err != nil {
-			if errors.Is(err, errBroken) {
+		id, err := Stage(r.Context(), s.DB, u.AccountID, issueID, u.AccountID, part.FileName())
+		if err != nil {
+			return nil, err
+		}
+		*ids = append(*ids, id)
+		size, err := StorePieces(r.Context(), s.DB, u.AccountID, issueID, id, part.Header.Get("Content-Type"), part, s.Limit)
+		if err == nil && size > s.Limit {
+			return nil, httpapi.Fail(http.StatusRequestEntityTooLarge, fmt.Sprintf("%q is larger than %d MiB.", cleanName(part.FileName()), s.Limit>>20))
+		}
+		if err != nil {
+			if errors.Is(err, ErrBroken) {
 				return nil, broken
 			}
 			return nil, err
@@ -268,51 +276,59 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 	return found, err
 }
 
-var errBroken = errors.New("the upload stopped")
+var ErrBroken = errors.New("the upload stopped")
 
-// store saves one file, unseen, a piece at a time.
-func (s *Service) store(ctx context.Context, u auth.User, issueID int64, part *multipart.Part, ids *[]int64) error {
-	name := cleanName(part.FileName())
+// Stage creates a hidden file. The caller publishes it by setting created_at.
+func Stage(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, viewer string, issueID int64, author, name string) (int64, error) {
+	var id int64
+	err := db.QueryRow(ctx, `INSERT INTO attachments (issue_id, author_account_id, filename, mime_type)
+        SELECT i.id, $2, $3, '' FROM issues i WHERE i.id = $1 AND `+access.VisibleIssue("i", "$4")+` RETURNING id`,
+		issueID, author, cleanName(name), viewer).Scan(&id)
+	if gone(err) {
+		return 0, httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+	}
+	return id, err
+}
+
+// StorePieces writes a staged file. A size above limit means the caller must discard it.
+func StorePieces(ctx context.Context, db interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}, viewer string, issueID, id int64, declared string, src io.Reader, limit int64) (int64, error) {
 	var piece bytes.Buffer
-	var id, size int64
+	var size int64
+	var kind string
 	for number := 0; ; number++ {
 		piece.Reset()
-		n, err := piece.ReadFrom(io.LimitReader(part, pieceSize))
+		n, err := piece.ReadFrom(io.LimitReader(src, min(pieceSize, limit-size+1)))
 		if err != nil {
-			return errBroken
+			return size + n, errors.Join(ErrBroken, err)
 		}
-		if size += n; size > s.Limit {
-			return httpapi.Fail(http.StatusRequestEntityTooLarge, fmt.Sprintf("%q is larger than %d MiB.", name, s.Limit>>20))
+		if size += n; size > limit {
+			return size, nil
 		}
 		if number == 0 {
-			err = s.DB.QueryRow(ctx, `INSERT INTO attachments (issue_id, author_account_id, filename, mime_type)
-				SELECT i.id, $2, $3, $4 FROM issues i WHERE i.id = $1 AND `+access.VisibleIssue("i", "$2")+` RETURNING id`,
-				issueID, u.AccountID, name, typeOf(piece.Bytes(), part.Header.Get("Content-Type"))).Scan(&id)
-			if gone(err) {
-				return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
-			}
-			if err != nil {
-				return err
-			}
-			*ids = append(*ids, id)
+			kind = typeOf(piece.Bytes(), declared)
 		}
 		if n > 0 {
-			tag, err := s.DB.Exec(ctx, `INSERT INTO attachment_pieces (attachment_id, number, data)
-				SELECT $1, $2, $3 FROM issues i WHERE i.id = $4 AND `+access.VisibleIssue("i", "$5"), id, number, piece.Bytes(), issueID, u.AccountID)
+			tag, err := db.Exec(ctx, `INSERT INTO attachment_pieces (attachment_id, number, data)
+                SELECT a.id, $2, $3 FROM attachments a JOIN issues i ON i.id = a.issue_id
+                WHERE a.id = $1 AND i.id = $4 AND a.created_at IS NULL AND `+access.VisibleIssue("i", "$5"), id, number, piece.Bytes(), issueID, viewer)
 			if gone(err) || err == nil && tag.RowsAffected() == 0 {
-				return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+				return size, httpapi.Fail(http.StatusNotFound, "The issue was not found.")
 			}
 			if err != nil {
-				return err
+				return size, err
 			}
 		}
 		if n < pieceSize {
-			tag, err := s.DB.Exec(ctx, `UPDATE attachments a SET size = $2 FROM issues i
-				WHERE a.id = $1 AND i.id = a.issue_id AND `+access.VisibleIssue("i", "$3"), id, size, u.AccountID)
+			tag, err := db.Exec(ctx, `UPDATE attachments a SET size = $2, mime_type = $4 FROM issues i
+                WHERE a.id = $1 AND i.id = a.issue_id AND a.created_at IS NULL AND `+access.VisibleIssue("i", "$3"), id, size, viewer, kind)
 			if err == nil && tag.RowsAffected() == 0 {
-				return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+				return size, httpapi.Fail(http.StatusNotFound, "The issue was not found.")
 			}
-			return err
+			return size, err
 		}
 	}
 }
