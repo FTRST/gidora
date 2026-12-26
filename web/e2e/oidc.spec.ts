@@ -14,6 +14,12 @@ async function provider(page: Page, name = 'Example') {
   })
 }
 
+/** Answers for the server, which would say that nobody is signed in. */
+async function asAdministrator(page: Page) {
+  await page.route('**/rest/gidora/1/session', (route) => route.fulfill({ json: { signedIn: true, administrator: true } }))
+  await page.route('**/rest/gidora/1/notifications/count', (route) => route.fulfill({ json: { count: 0 } }))
+}
+
 test('keyboard sign-in returns to the account and removal checks the password', async ({ page }) => {
   await provider(page)
   await open(page, '/account')
@@ -122,7 +128,7 @@ test('administrators choose who gets an account and turn passwords off', async (
   await provider(page)
   const settings = { passwords: true, accountDomains: ['example.com'], provider: 'Example', viaProvider: false }
   const sent: unknown[] = []
-  await page.route('**/rest/gidora/1/session', (route) => route.fulfill({ json: { signedIn: true, administrator: true } }))
+  await asAdministrator(page)
   await page.route('**/rest/gidora/1/sign-in-settings', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: settings })
     const body = route.request().postDataJSON()
@@ -170,7 +176,7 @@ test('the sign-in page has no password form when passwords are off', async ({ pa
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
   test(`sign-in settings fit and pass accessibility checks in ${locale}, ${theme}`, async ({ page }) => {
     await provider(page)
-    await page.route('**/rest/gidora/1/session', (route) => route.fulfill({ json: { signedIn: true, administrator: true } }))
+    await asAdministrator(page)
     await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: ['example.com'], provider: 'Example', viaProvider: false } }))
     await open(page, '/people/sign-in', locale, theme)
     await expect(page.getByRole('checkbox')).toBeVisible()
