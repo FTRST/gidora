@@ -31,7 +31,7 @@ function info(state: State, view: Views, s: Scheme, query: URLSearchParams) {
   }
 }
 
-function check(state: State, { permission = '', holder }: Sent): Omit<Grant, 'id'> {
+export function check(state: State, { permission = '', holder }: Sent): Omit<Grant, 'id'> {
   if (!projectPermissions.includes(permission)) throw bad('Choose a known project permission that can be granted.')
   const { type = '', parameter, value: sent } = holder ?? {}
   if (['projectLead', 'reporter', 'assignee'].includes(type)) {

@@ -147,7 +147,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 
 func setBacklog(ctx context.Context, tx pgx.Tx, u auth.User, i issue, backlog bool) error {
 	tag, err := tx.Exec(ctx, `UPDATE issues SET in_backlog = $1, updated_at = clock_timestamp()
-		WHERE id = $2 AND project_id IN (SELECT visible_projects($3))`, backlog, i.id, u.AccountID)
+		WHERE id = $2 AND `+access.VisibleIssue("issues", "$3"), backlog, i.id, u.AccountID)
 	if err != nil {
 		return err
 	}
@@ -170,7 +170,7 @@ func setSprint(ctx context.Context, tx pgx.Tx, u auth.User, i issue, to *Sprint)
 		return nil
 	}
 	tag, err := tx.Exec(ctx, `UPDATE issues SET sprint_id = $1, in_backlog = $2, updated_at = clock_timestamp()
-		WHERE id = $3 AND project_id IN (SELECT visible_projects($4))`, target, to == nil && i.status.Category == metadata.ToDo, i.id, u.AccountID)
+		WHERE id = $3 AND `+access.VisibleIssue("issues", "$4"), target, to == nil && i.status.Category == metadata.ToDo, i.id, u.AccountID)
 	if err != nil {
 		return err
 	}

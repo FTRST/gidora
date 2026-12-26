@@ -1,4 +1,4 @@
-import { canWatch, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
+import { securityOf, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { nodes, type Doc, type Node } from '../src/richtext/doc.ts'
 
@@ -16,8 +16,8 @@ export function mentioned(doc: Doc | null | undefined, before?: Doc | null) {
 
 export function notify(state: State, issue: MockIssue, event: Event) {
   const recipients = new Set((event.commentId && !event.edited) || event.status ? watcherIds(state, issue) : [])
-  if (event.assignee && canWatch(state, issue.projectId, event.assignee)) recipients.add(event.assignee)
-  for (const id of event.mentioned ?? []) if (canWatch(state, issue.projectId, id)) recipients.add(id)
+  if (event.assignee && seesIssue(state, issue, event.assignee)) recipients.add(event.assignee)
+  for (const id of event.mentioned ?? []) if (seesIssue(state, issue, id)) recipients.add(id)
   recipients.delete(state.me)
   const created = new Date().toISOString()
   for (const recipient of recipients) {
@@ -42,7 +42,7 @@ export function notify(state: State, issue: MockIssue, event: Event) {
 function visible(state: State) {
   const cutoff = Date.now() - 90 * 86400000
   return state.issues.flatMap((issue) => {
-    if (!canWatch(state, issue.projectId, state.me)) return []
+    if (!seesIssue(state, issue, state.me)) return []
     issue.notifications = issue.notifications.filter((n) => Date.parse(n.created) >= cutoff)
     return issue.notifications.filter((n) => n.recipient === state.me).map((n) => ({ n, issue }))
   }).sort((a, b) => Date.parse(b.n.created) - Date.parse(a.n.created) || Number(b.n.id) - Number(a.n.id))
@@ -52,6 +52,7 @@ function item(state: State, issue: MockIssue, n: MockNotification) {
   const { accountId, displayName } = state.users.find((user) => user.accountId === n.actor)!
   const status = n.kind === 'status' && issue.changes.find((c) => c.id === n.changeId)?.items.find((i) => i.field === 'status')
   return {
+    securityLevel: securityOf(state, issue.projectId)?.levels.find(l => l.id === issue.level)?.name,
     id: n.id, issueKey: issue.key, summary: issue.summary, kind: n.kind, created: n.created, read: n.read,
     actor: { accountId, displayName }, commentId: n.commentId,
     ...(status && { fromStatus: status.from, toStatus: status.to }),

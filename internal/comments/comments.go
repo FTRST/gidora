@@ -58,8 +58,8 @@ type querier interface {
 }
 
 // from starts every query for comments. $1 is the viewer and $2 the issue.
-const from = ` FROM comments c JOIN issues i ON i.id = c.issue_id
-	WHERE i.project_id IN (SELECT visible_projects($1)) AND c.issue_id = $2`
+var from = ` FROM comments c JOIN issues i ON i.id = c.issue_id
+	WHERE ` + access.VisibleIssue("i", "$1") + ` AND c.issue_id = $2`
 
 // list returns comments that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $3.
@@ -244,7 +244,7 @@ func (s *Service) change(r *http.Request, u auth.User, need access.Permission, d
 			return err
 		}
 		_, err = tx.Exec(r.Context(), `UPDATE issues SET updated_at = clock_timestamp()
-			WHERE id = $1 AND project_id IN (SELECT visible_projects($2))`, issue.ID, u.AccountID)
+			WHERE id = $1 AND `+access.VisibleIssue("issues", "$2"), issue.ID, u.AccountID)
 		return err
 	})
 }
@@ -263,7 +263,7 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 		c.issueID = issue.ID
 		err := tx.QueryRow(r.Context(), `INSERT INTO comments (issue_id, author_account_id, body, created_at)
 			SELECT id, $2, $3, clock_timestamp() FROM issues
-			WHERE id = $1 AND project_id IN (SELECT visible_projects($2)) RETURNING id, body, created_at`, issue.ID, u.AccountID, body).Scan(&c.id, &c.body, &c.created)
+			WHERE id = $1 AND `+access.VisibleIssue("issues", "$2")+` RETURNING id, body, created_at`, issue.ID, u.AccountID, body).Scan(&c.id, &c.body, &c.created)
 		if err != nil {
 			return err
 		}
@@ -289,8 +289,9 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 			return httpapi.Fail(http.StatusForbidden, "Only its author can edit a comment.")
 		}
 		mentioned := issues.Mentioned(body, c.body)
-		err = tx.QueryRow(r.Context(), "UPDATE comments SET body = $2, edited_at = clock_timestamp() WHERE id = $1 RETURNING body, edited_at",
-			c.id, body).Scan(&c.body, &c.edited)
+		err = tx.QueryRow(r.Context(), `UPDATE comments c SET body = $2, edited_at = clock_timestamp()
+			FROM issues i WHERE c.id = $1 AND i.id = c.issue_id AND `+access.VisibleIssue("i", "$3")+` RETURNING c.body, c.edited_at`,
+			c.id, body, u.AccountID).Scan(&c.body, &c.edited)
 		if err != nil || len(mentioned) == 0 {
 			return err
 		}
@@ -315,7 +316,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return access.Forbidden
 		}
 		_, err = tx.Exec(r.Context(), `DELETE FROM comments WHERE id = $1 AND issue_id = $2
-			AND $3::bigint IN (SELECT visible_projects($4))`, c.id, issue.ID, issue.ProjectID, u.AccountID)
+			AND EXISTS (SELECT 1 FROM issues i WHERE i.id=$2 AND i.project_id=$3 AND `+access.VisibleIssue("i", "$4")+`)`, c.id, issue.ID, issue.ProjectID, u.AccountID)
 		return err
 	})
 	if err != nil {

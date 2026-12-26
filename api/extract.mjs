@@ -65,6 +65,7 @@ for (const [name, schema] of Object.entries(overlay.schemas)) {
   if (schemas[name]) throw new Error(`overlay schema ${name} already exists upstream`)
   schemas[name] = schema
 }
+Object.assign(schemas.SecurityScheme.properties, overlay.securitySchemeProperties)
 for (const name of overlay.issueFieldsIn) schemas[name].properties.fields = { $ref: `${refPrefix}IssueFields` }
 
 const paths = {}

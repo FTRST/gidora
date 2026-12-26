@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -25,7 +26,7 @@ type Attachment struct {
 func Attachments(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) ([]Attachment, error) {
 	rows, err := db.Query(ctx, `SELECT a.id, a.issue_id, i.project_id, a.author_account_id, a.filename, a.mime_type, a.size, a.created_at
 		FROM attachments a JOIN issues i ON i.id = a.issue_id
-		WHERE a.created_at IS NOT NULL AND i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
+		WHERE a.created_at IS NOT NULL AND `+access.VisibleIssue("i", "$1")+` `+rest, append([]any{viewer.AccountID}, args...)...)
 	if err != nil {
 		return nil, err
 	}

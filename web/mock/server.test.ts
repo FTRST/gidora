@@ -200,6 +200,15 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteProjectRole: ['/rest/api/3/role/3'],
   getRoleDetails: ['/rest/gidora/1/role/3'],
   setRoleDetails: ['/rest/gidora/1/role/3', { version: 1, default: true }],
+  getIssueSecuritySchemes: ['/rest/api/3/issuesecurityschemes'],
+  createIssueSecurityScheme: ['/rest/api/3/issuesecurityschemes', { name: 'Private', levels: [{ name: 'Secret' }] }],
+  getIssueSecurityScheme: ['/rest/api/3/issuesecurityschemes/60000'],
+  deleteSecurityScheme: ['/rest/api/3/issuesecurityschemes/60000'],
+  getSecurityLevelMembers: ['/rest/api/3/issuesecurityschemes/level/member'],
+  getProjectIssueSecurityScheme: ['/rest/api/3/project/DEMO/issuesecuritylevelscheme'],
+  getSecurityLevelsForProject: ['/rest/api/3/project/DEMO/securitylevel'],
+  getIssueSecurityLevel: ['/rest/api/3/securitylevel/60001'],
+  saveIssueSecurity: ['/rest/gidora/1/security', { project: 'DEMO', version: 0, previous: 0, schemeId: 60000 }],
   getAllPermissionSchemes: ['/rest/api/3/permissionscheme?expand=permissions'],
   createPermissionScheme: ['/rest/api/3/permissionscheme', { name: 'Open' }],
   getPermissionScheme: [scheme + '?expand=permissions'],
@@ -208,7 +217,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getPermissionSchemeGrants: [scheme + '/permission'],
   createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
   getPermissionSchemeGrant: [scheme + '/permission/1'],
-  deletePermissionSchemeEntity: [scheme + '/permission/15'],
+  deletePermissionSchemeEntity: [scheme + '/permission/20'],
   getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
   assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
   getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
@@ -269,6 +278,8 @@ describe('the contract', () => {
       await call('POST', options, { options: [{ value: 'Red' }] })
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
     }
+    if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
+    if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
@@ -300,6 +311,26 @@ describe('the mock server', () => {
     expect((await call('GET', '/rest/api/3/mypermissions?issueKey=DEMO-1&permissions=UNKNOWN')).status).toBe(400)
   })
 
+  it('hides issues inside a visible project until the viewer joins the level', async () => {
+    const { body } = await call('POST', ...examples.createIssueSecurityScheme)
+    const schemeId = Number(body.id)
+    const path = '/rest/api/3/issuesecurityschemes/' + body.id
+    const level = (await call('GET', path)).body.levels[0]
+    await call('PUT', '/rest/gidora/1/security', { project: 'DEMO', previous: 0, version: 0, schemeId })
+    const issue = '/rest/api/3/issue/DEMO-1'
+    await call('PUT', issue, { fields: { security: { id: level.id } } })
+    const signIn = (email: string) => call('POST', '/rest/gidora/1/session', { email, password: 'any' })
+    await signIn('mei@example.com')
+    expect((await call('GET', '/rest/api/3/project/DEMO')).status).toBe(200)
+    expect((await call('GET', issue)).status).toBe(404)
+    expect((await call('POST', '/rest/api/3/search/jql', { jql: 'level = Secret' })).status).toBe(400)
+    await signIn('ada@example.com')
+    await call('PUT', '/rest/gidora/1/security', { schemeId, version: 1, levels: [{ id: level.id, members: [{ type: 'user', value: 'user-mei' }] }] })
+    await signIn('mei@example.com')
+    expect((await call('GET', issue)).body.fields.security.name).toBe('Secret')
+    expect((await call('POST', '/rest/api/3/search/jql', { jql: 'level = Secret' })).body.issues).toHaveLength(1)
+  })
+
   it('follows permission schemes as the server does', async () => {
     const grants = scheme + '/permission'
     const add = (permission: string, holder: object) => call('POST', grants, { permission, holder })
@@ -311,7 +342,7 @@ describe('the mock server', () => {
       { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
       { permission: 'EDIT_ISSUES', holder: { type: 'assignee' } },
     ] })
-    expect(saved.body.permissions).toHaveLength(20)
+    expect(saved.body.permissions).toHaveLength(21)
     expect((await call('PUT', scheme, { name: 'Default', version: 1 })).status).toBe(409)
 
     await signIn('mei@example.com')

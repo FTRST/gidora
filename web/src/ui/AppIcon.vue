@@ -2,6 +2,7 @@
 // Original line icons on a 24 by 24 grid. Decorative: the control or text
 // beside an icon carries its name.
 const paths = {
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   globe: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
   theme: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18M12 7l5 0M12 12h9M12 17h5',
   menu: 'M4 6h16M4 12h16M4 18h16',

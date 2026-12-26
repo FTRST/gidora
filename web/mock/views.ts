@@ -2,7 +2,8 @@
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockProject, MockSprint, MockUser, State } from './data.ts'
-import { watcherIds, categoryOf, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
+import { levelInfo } from './security.ts'
+import { securityOf, watcherIds, categoryOf, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 import { boardType, presentSprint } from './sprints.ts'
 
@@ -80,6 +81,7 @@ export function views(state: State, origin: string) {
   }
   const sprint = (s: MockSprint) => presentSprint(state, s, origin)
   const fields = (i: MockIssue): S['IssueFields'] => ({
+    security: securityOf(state, i.projectId)?.levels.filter(l => l.id === i.level).map(l => levelInfo(api, l))[0] ?? null,
     watches: watches(i),
     summary: i.summary,
     description: i.description,

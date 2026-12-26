@@ -10,6 +10,7 @@ import { usePermissions } from './permissions'
 import ProjectGroups from './ProjectGroups.vue'
 import ProjectMembers from './ProjectMembers.vue'
 import ProjectPermissions from '../permissions/ProjectPermissions.vue'
+import ProjectSecurity from '../permissions/ProjectSecurity.vue'
 import ProjectWorkflow from '../workflows/ProjectWorkflow.vue'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -115,6 +116,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
   </template>
 
   <article v-else class="grid max-w-3xl gap-4">
+    <p v-if="route.query.accessLost === '1'" role="status" class="font-bold">{{ t('security.lost') }}</p>
     <InlineEdit :label="t('project.name')" :save="ifAllowed(saveName)" @start="draft.name = project.name ?? ''">
       <template #heading><PageHeader plain :title="project.name ?? ''" /></template>
       <template #editor><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></template>
@@ -136,6 +138,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     </InlineEdit>
     <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" @missing="status = 'missing'" />
     <ProjectPermissions v-if="project.id && manage" :key="project.id" :project="project.id" @changed="reload" />
+    <ProjectSecurity v-if="project.id && manage" :key="'security-' + project.id" :project="project.id" />
     <EmptyState v-if="failed || permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="reload">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!members" />
     <template v-else>

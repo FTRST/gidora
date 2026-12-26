@@ -26,7 +26,7 @@ function memberships(state: State, id: number) {
 }
 const holds = (g: { type: string; value?: string }, r: Role) => g.type === 'projectRole' && g.value === String(r.id)
 function details(c: Request, r: Role) {
-  return { ...info(c, r), version: r.version, schemes: c.state.schemes.filter(s => s.grants.some(g => holds(g, r))).length, members: memberships(c.state, r.id).length + [...c.state.projectGroups.values()].filter(id => id === r.id).length }
+  return { ...info(c, r), version: r.version, schemes: c.state.schemes.filter(s => s.grants.some(g => holds(g, r))).length + c.state.security.filter(s => s.levels.some(l => l.members.some(g => holds(g, r)))).length, members: memberships(c.state, r.id).length + [...c.state.projectGroups.values()].filter(id => id === r.id).length }
 }
 function change(c: Request, body: { name?: string; description?: string }, r?: Role, full = false) {
   check(c.state)
@@ -73,6 +73,7 @@ export const roleHandlers = {
       c.state.roleMembers.add(item.replace(`/${r.id}/`, `/${swap}/`))
     }
     for (const [key, id] of c.state.projectGroups) if (id === r.id) c.state.projectGroups.set(key, swap)
+    for (const l of c.state.security.flatMap(s => s.levels)) l.members = l.members.filter(g => !holds(g, r))
     for (const s of c.state.schemes) s.grants = s.grants.filter(g => !holds(g, r))
     c.state.roles.splice(c.state.roles.indexOf(r), 1)
     return undefined

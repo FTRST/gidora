@@ -26,7 +26,7 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 	if err != nil {
 		return err
 	}
-	allowed := map[string]bool{"summary": true, "issuetype": true}
+	allowed := map[string]bool{"security": true, "summary": true, "issuetype": true}
 	wrong := map[string]string{}
 	for _, f := range screen {
 		if creating && !f.Create || !creating && !f.Edit {
@@ -96,7 +96,8 @@ func blankDocument(raw json.RawMessage) bool {
 	return !filled(doc)
 }
 
-func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreateMetadata, project int64, kind int, create bool) ([]api.FieldCreateMetadata, error) {
+func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreateMetadata, project int64, kind int, id int64, origin string) ([]api.FieldCreateMetadata, error) {
+	create := id == 0
 	screen, err := fields.Screen(ctx, s.DB, u.AccountID, project, kind)
 	if err != nil {
 		return nil, err
@@ -118,7 +119,7 @@ func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreate
 			out = append(out, f)
 		}
 	}
-	return out, nil
+	return s.securityField(ctx, u, origin, project, id, out)
 }
 
 // A Go map would sort the fields alphabetically on the wire.

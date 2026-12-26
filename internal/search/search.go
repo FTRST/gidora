@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/fields"
@@ -114,7 +115,7 @@ func (s *service) count(w http.ResponseWriter, r *http.Request, u auth.User) err
 		if err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, "SELECT count(*) FROM issues i WHERE i.project_id IN (SELECT visible_projects($1))"+filter, append([]any{u.AccountID}, b.args...)...).Scan(&count)
+		return tx.QueryRow(ctx, "SELECT count(*) FROM issues i WHERE "+access.VisibleIssue("i", "$1")+filter, append([]any{u.AccountID}, b.args...)...).Scan(&count)
 	})
 	if err != nil {
 		return err

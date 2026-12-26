@@ -54,6 +54,7 @@ export interface MockNotification {
   commentId?: string
 }
 export interface MockIssue {
+  level?: string
   notifications: MockNotification[]
   custom?: Record<string, unknown[]>
   rank?: number
@@ -146,7 +147,7 @@ export const resolutions = [
 ]
 const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
   'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS']
-export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'DELETE_ALL_ATTACHMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS']
+export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'DELETE_ALL_ATTACHMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS', 'SET_ISSUE_SECURITY']
 function initialRoles() {
   return [
     { id: 1, name: 'Administrator', admin: true, default: false },
@@ -277,7 +278,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { sprints: [] as MockSprint[], screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), projectSchemes: new Map<string, number>(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
+  return { security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), projectSchemes: new Map<string, number>(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
 }
 export type State = ReturnType<typeof seed>
 
@@ -337,5 +338,34 @@ export function canWatch(state: State, project: string, id: string) {
 }
 
 export function watcherIds(state: State, issue: MockIssue) {
-  return [...issue.watches.keys()].filter((id) => issue.watches.get(id) && canWatch(state, issue.projectId, id)).sort()
+  return [...issue.watches.keys()].filter((id) => issue.watches.get(id) && seesIssue(state, issue, id)).sort()
+}
+
+export type Level = { id: string; name: string; description: string; isDefault: boolean; members: Grant[] }
+export type SecurityScheme = { id: number; name: string; description: string; version: number; levels: Level[] }
+export function securityOf(state: State, project: string) {
+  return state.security.find(s => s.id === state.projectSecurity.get(project))
+}
+
+type Candidate = Pick<MockIssue, 'projectId' | 'level' | 'reporter' | 'assignee'>
+export function seesIssue(state: State, issue: Candidate, id = state.me) {
+  const project = issue.projectId
+  if (!canWatch(state, project, id)) return false
+  if (!issue.level || state.admins.has(id)) return true
+  const level = securityOf(state, project)?.levels.find(l => l.id === issue.level)
+  return !!level?.members.some(({ type, value }) => {
+    switch (type) {
+      case 'user': return value === id
+      case 'projectRole': return rolesOf(state, project, id).some(r => String(r.id) === value)
+      case 'group': return groupsOf(state, id).some(g => g.groupId === value)
+      case 'projectLead': return state.projects.some(p => p.id === project && p.leadAccountId === id)
+      case 'reporter': return issue.reporter === id
+      case 'assignee': return issue.assignee === id
+    }
+  })
+}
+export function knownLevels(state: State, projectId: string) {
+  return securityOf(state, projectId)?.levels.filter(l =>
+    seesIssue(state, { projectId, level: l.id, reporter: '', assignee: null }) ||
+    state.issues.some(i => i.projectId === projectId && i.level === l.id && seesIssue(state, i))) ?? []
 }

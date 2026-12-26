@@ -53,23 +53,24 @@ func (s *Service) Routes(mux *http.ServeMux) {
 }
 
 type issue struct {
-	id, projectID, rank     int64
-	inBacklog               bool // only for a board without sprints
-	hasSprints              bool // whether the board has any
-	sprint                  *int64
-	sprintName              string
-	finishedEarlier         bool // in a sprint that is closed now
-	number                  int
-	projectKey, projectName string
-	typeID, priorityID      int
-	status                  metadata.Status
-	summary                 string
-	description             json.RawMessage // nil when there is none
-	assignee                *string
-	reporter                string
-	labels, watchers        []string
-	due                     *time.Time
-	created, updated        time.Time
+	id, projectID, rank                int64
+	inBacklog                          bool // only for a board without sprints
+	hasSprints                         bool // whether the board has any
+	sprint                             *int64
+	sprintName                         string
+	finishedEarlier                    bool // in a sprint that is closed now
+	number                             int
+	projectKey, projectName            string
+	typeID, priorityID                 int
+	status                             metadata.Status
+	level, levelName, levelDescription string
+	summary                            string
+	description                        json.RawMessage // nil when there is none
+	assignee                           *string
+	reporter                           string
+	labels, watchers                   []string
+	due                                *time.Time
+	created, updated                   time.Time
 }
 
 func (i issue) key() string { return fmt.Sprintf("%s-%d", i.projectKey, i.number) }
@@ -103,15 +104,15 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, reques
 func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, EXISTS (SELECT 1 FROM sprints s WHERE s.project_id = i.project_id), i.sprint_id,
 			coalesce((SELECT s.name FROM sprints s WHERE s.id = i.sprint_id), ''), `+finishedEarlier+`, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
-			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id)
-		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id
-		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
+			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id),coalesce(l.id::text,''),coalesce(l.name,''),coalesce(l.description,'')
+		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id LEFT JOIN security_levels l ON l.id=i.level_id
+		WHERE `+access.VisibleIssue("i", "$1")+` `+rest, append([]any{viewer.AccountID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
 		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.hasSprints, &i.sprint, &i.sprintName, &i.finishedEarlier, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
-			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers)
+			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers, &i.level, &i.levelName, &i.levelDescription)
 		return i, err
 	})
 }
@@ -174,7 +175,7 @@ func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrK
 		// the issue if the change it waited for gave it another one.
 		id := found[0].id
 		var rows pgx.Rows
-		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 AND project_id IN (SELECT visible_projects($2)) FOR UPDATE", id, viewer.AccountID); err == nil {
+		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 AND "+access.VisibleIssue("issues", "$2")+" FOR UPDATE", id, viewer.AccountID); err == nil {
 			rows.Close()
 			err = rows.Err()
 		}
@@ -276,7 +277,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 		status := i.status.API(origin)
 		priority := metadata.PriorityAPI(metadata.ByID(metadata.Priorities, i.priorityID), origin)
 		fields := api.IssueFields{
-			Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
+			Security: i.security(origin), Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
 			Resolution: i.status.Category.Resolution(origin), Reporter: person(i.reporter), Labels: &i.labels,
 			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{},
 		}
@@ -356,7 +357,7 @@ func (f fieldFilter) pick(fields api.IssueFields) (map[string]json.RawMessage, e
 	}
 	// The generated code leaves these out when they are empty. The contract
 	// has them as null, so clients can tell "nobody" from "not asked for".
-	for _, name := range []string{"assignee", "description", "duedate", "resolution", "sprint"} {
+	for _, name := range []string{"assignee", "description", "duedate", "resolution", "sprint", "security"} {
 		if out[name] == nil {
 			out[name] = json.RawMessage("null")
 		}
@@ -448,6 +449,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := invalid(wrong); err != nil {
 			return err
 		}
+		if err := i.checkSecurity(r.Context(), tx, u.AccountID, grants, issue{}, in); err != nil {
+			return err
+		}
 		if err := lockWorkflow(r.Context(), tx, u, i.projectID); err != nil {
 			return err
 		}
@@ -469,10 +473,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		err = tx.QueryRow(r.Context(), `INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, description,
-				assignee_account_id, reporter_account_id, labels, due_date, rank)
-			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+				assignee_account_id, reporter_account_id, labels, due_date, rank,level_id)
+			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,nullif($14::text,'')::bigint
 			WHERE $1 IN (SELECT visible_projects($13)) RETURNING id`,
-			i.projectID, i.number, i.typeID, i.status.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, int64(i.number)*rankStep, u.AccountID).Scan(&i.id)
+			i.projectID, i.number, i.typeID, i.status.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, int64(i.number)*rankStep, u.AccountID, i.level).Scan(&i.id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}
@@ -505,7 +509,9 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	}
 	if r.URL.Query().Get("returnIssue") == "true" {
 		r.URL.RawQuery = "" // the documented parameters don't include fields
-		return s.get(w, r, u)
+		if err := s.get(w, r, u); !errors.Is(err, errNotFound) {
+			return err
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
@@ -574,10 +580,18 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 				return err
 			}
 		}
-		err = tx.QueryRow(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
+		if err := i.checkSecurity(r.Context(), tx, u.AccountID, grants, before, in); err != nil {
+			return err
+		}
+		// Reassignment can end our access. Save custom values while we still have it.
+		extra, err := i.saveCustom(r.Context(), tx, u, custom)
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRow(r.Context(), `UPDATE issues SET level_id=nullif($13::text,'')::bigint,type_id = $2, priority_id = $3, summary = $4, description = $5,
 				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, in_backlog = $11, updated_at = clock_timestamp()
-			WHERE id = $1 AND project_id IN (SELECT visible_projects($12)) RETURNING updated_at`,
-			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.status.ID, i.inBacklog, u.AccountID).Scan(&i.updated)
+			WHERE id = $1 AND `+access.VisibleIssue("issues", "$12")+` RETURNING updated_at`,
+			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.status.ID, i.inBacklog, u.AccountID, i.level).Scan(&i.updated)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
@@ -588,10 +602,6 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return err
 		}
 		changes, err := i.changesFrom(r.Context(), tx, before)
-		if err != nil {
-			return err
-		}
-		extra, err := i.saveCustom(r.Context(), tx, u, custom)
 		if err != nil {
 			return err
 		}
@@ -629,7 +639,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(r.Context(), "DELETE FROM issues WHERE id = $1 AND project_id IN (SELECT visible_projects($2))", i.id, u.AccountID)
+		_, err = tx.Exec(r.Context(), "DELETE FROM issues WHERE id = $1 AND "+access.VisibleIssue("issues", "$2"), i.id, u.AccountID)
 		return err
 	})
 	if err != nil {
@@ -648,7 +658,7 @@ func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) 
 	if err != nil {
 		return err
 	}
-	form, err := s.onForm(r.Context(), u, all, i.projectID, i.typeID, false)
+	form, err := s.onForm(r.Context(), u, all, i.projectID, i.typeID, i.id, s.Auth.Origin(r))
 	if err != nil {
 		return err
 	}
@@ -698,7 +708,7 @@ func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u aut
 	if err != nil {
 		return err
 	}
-	all, err = s.onForm(r.Context(), u, all, p.ID, kind.ID, true)
+	all, err = s.onForm(r.Context(), u, all, p.ID, kind.ID, 0, s.Auth.Origin(r))
 	if err != nil {
 		return err
 	}
@@ -741,7 +751,7 @@ func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.U
 			entry := issueType{IssueTypeDetails: t}
 			if all != nil {
 				kind, _ := metadata.Find(metadata.Types, *t.Id, "")
-				form, err := s.onForm(r.Context(), u, all, p.ID, kind.ID, true)
+				form, err := s.onForm(r.Context(), u, all, p.ID, kind.ID, 0, s.Auth.Origin(r))
 				if err != nil {
 					return err
 				}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/mail"
@@ -116,7 +117,7 @@ func (e Emails) message(ctx context.Context, id int64) (mail.Message, error) {
 		LEFT JOIN LATERAL jsonb_array_elements(c.items) status(item) ON status.item->>'field' = 'status'
 		WHERE n.id = $1 AND n.read_at IS NULL AND n.created_at > now() - `+emailLife+`
 			AND NOT EXISTS (SELECT 1 FROM notification_settings s WHERE s.account_id = n.recipient AND s.kind = n.kind)
-			AND u.active AND u.email_notifications AND i.project_id IN (SELECT visible_projects(n.recipient))`, id).
+			AND u.active AND u.email_notifications AND `+access.VisibleIssue("i", "n.recipient"), id).
 		Scan(&m.To, &m.Language, &stop, &kind, &actor, &created, &issue, &key, &summary, &from, &to)
 	if err != nil {
 		return m, err

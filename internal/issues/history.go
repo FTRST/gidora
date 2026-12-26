@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -84,6 +85,7 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 		return due.Format(time.DateOnly)
 	}
 
+	add("security", before.level, before.levelName, i.level, i.levelName)
 	text("summary", before.summary, i.summary)
 	if !sameJSON(before.description, i.description) {
 		changes = append(changes, Change{Field: "description"})
@@ -158,14 +160,14 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if err != nil {
 		return err
 	}
-	const from = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
+	var from = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
 		CROSS JOIN LATERAL (
 			SELECT jsonb_agg(item ORDER BY n) AS items
 			FROM jsonb_array_elements(c.items) WITH ORDINALITY AS a(item, n)
 			WHERE item->>'fieldId' IS NULL OR EXISTS (
 				SELECT 1 FROM custom_fields f WHERE NOT f.trashed AND 'customfield_' || f.id = item->>'fieldId')
 		) shown
-		WHERE i.project_id IN (SELECT visible_projects($1)) AND c.issue_id = $2 AND shown.items IS NOT NULL`
+		WHERE ` + access.VisibleIssue("i", "$1") + ` AND c.issue_id = $2 AND shown.items IS NOT NULL`
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from, u.AccountID, i.id).Scan(&total); err != nil {
 		return err

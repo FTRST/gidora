@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
@@ -23,22 +24,22 @@ const projectLookup = `
  WHERE p.id IN (SELECT visible_projects($1))
  ORDER BY v, (p.id::text = v) DESC, (p.id = project_with_key(upper(v))) DESC NULLS LAST, p.id`
 
-const issueLookup = `
+var issueLookup = `
  SELECT v, i.id::text FROM unnest($2::text[]) v
  JOIN issues i ON i.id = CASE WHEN v ~ '^[0-9]+$' AND pg_input_is_valid(v, 'bigint') THEN v::bigint END OR
    (v ~ '^[a-zA-Z][a-zA-Z0-9]*-[0-9]+$' AND i.project_id = project_with_key(upper(split_part(v,'-',1)))
      AND i.number = CASE WHEN pg_input_is_valid(split_part(v,'-',2), 'integer') THEN split_part(v,'-',2)::integer END)
- WHERE i.project_id IN (SELECT visible_projects($1))`
+ WHERE ` + access.VisibleIssue("i", "$1")
 
 // People named on a visible issue may have left its project since. Only
 // administrators can name someone else by email address, because others could
 // use this to find out addresses.
-const personLookup = `
+var personLookup = `
  SELECT DISTINCT ON (v) v, u.account_id FROM unnest($2::text[]) v
  JOIN users u ON u.account_id = v OR lower(u.display_name) = lower(v) OR lower(u.email) = lower(v)
    AND (u.account_id = $1 OR EXISTS (SELECT 1 FROM users a WHERE a.account_id = $1 AND a.administrator))
  WHERE u.account_id IN (SELECT visible_users($1))
-    OR EXISTS (SELECT 1 FROM issues i WHERE i.project_id IN (SELECT visible_projects($1))
+    OR EXISTS (SELECT 1 FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `
                AND u.account_id IN (i.assignee_account_id, i.reporter_account_id))
  ORDER BY v, (u.account_id = v) DESC, (lower(u.display_name) = lower(v)) DESC, u.account_id`
 
@@ -49,16 +50,22 @@ const sprintLookup = `
  JOIN sprints s ON s.id::text = v OR lower(s.name) = lower(v)
  WHERE s.project_id IN (SELECT visible_projects($1))`
 
+var levelLookup = `
+ SELECT DISTINCT v,l.id,l.id::text=v FROM unnest($2::text[]) v
+ JOIN security_levels l ON l.id::text=v OR lower(l.name)=lower(v)
+ JOIN projects p ON p.security_scheme_id=l.scheme_id
+ WHERE ` + access.VisibleLevel("$1")
+
 const stateLookup = "SELECT id FROM sprints WHERE state = $2::text::sprint_state AND project_id IN (SELECT visible_projects($1))"
 
 var sprintStates = map[string]string{"openSprints()": "active", "closedSprints()": "closed", "futureSprints()": "future"}
 
 type references struct {
-	sprints, sprintFunctions map[string][]int64
-	custom                   map[jql.Field]fields.Field
-	options                  map[int64][]fields.Option
-	projects, issues, people map[string]string
-	statuses                 []metadata.Status
+	levels, sprints, sprintFunctions map[string][]int64
+	custom                           map[jql.Field]fields.Field
+	options                          map[int64][]fields.Option
+	projects, issues, people         map[string]string
+	statuses                         []metadata.Status
 }
 
 func (refs references) forField(field jql.Field) map[string]string {
@@ -79,7 +86,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
 	choices := map[int64]bool{}
-	refs := references{sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
+	refs := references{levels: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
 		if e == nil {
@@ -91,6 +98,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 			choices[f.ID] = true
 		}
 		for _, v := range e.Values {
+			if e.Field == "level" && v.Kind != jql.Empty {
+				refs.levels[v.Text] = nil
+			}
 			if e.Field != "sprint" || v.Kind == jql.Empty {
 				continue
 			}
@@ -127,7 +137,7 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 			return refs, err
 		}
 	}
-	if err := refs.findSprints(ctx, tx, viewer); err != nil {
+	if err := refs.findLists(ctx, tx, viewer); err != nil {
 		return refs, err
 	}
 	var err error
@@ -139,7 +149,7 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 	return refs, err
 }
 
-func (refs references) findSprints(ctx context.Context, tx pgx.Tx, viewer string) error {
+func (refs references) findLists(ctx context.Context, tx pgx.Tx, viewer string) error {
 	for name := range refs.sprintFunctions {
 		rows, err := tx.Query(ctx, stateLookup, viewer, sprintStates[name])
 		if err != nil {
@@ -149,10 +159,17 @@ func (refs references) findSprints(ctx context.Context, tx pgx.Tx, viewer string
 			return err
 		}
 	}
-	if len(refs.sprints) == 0 {
+	if err := lookupIDs(ctx, tx, viewer, levelLookup, refs.levels); err != nil {
+		return err
+	}
+	return lookupIDs(ctx, tx, viewer, sprintLookup, refs.sprints)
+}
+
+func lookupIDs(ctx context.Context, tx pgx.Tx, viewer, query string, found map[string][]int64) error {
+	if len(found) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, sprintLookup, viewer, slices.Collect(maps.Keys(refs.sprints)))
+	rows, err := tx.Query(ctx, query, viewer, slices.Collect(maps.Keys(found)))
 	if err != nil {
 		return err
 	}
@@ -161,14 +178,14 @@ func (refs references) findSprints(ctx context.Context, tx pgx.Tx, viewer string
 	var id int64
 	var byID bool
 	_, err = pgx.ForEachRow(rows, []any{&value, &id, &byID}, func() error {
-		refs.sprints[value] = append(refs.sprints[value], id)
+		found[value] = append(found[value], id)
 		if byID {
 			exact[value] = id
 		}
 		return nil
 	})
 	for value, id := range exact {
-		refs.sprints[value] = []int64{id}
+		found[value] = []int64{id}
 	}
 	return err
 }

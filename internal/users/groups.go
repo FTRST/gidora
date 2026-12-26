@@ -369,7 +369,7 @@ func (s *Service) allGroups(w http.ResponseWriter, r *http.Request, u auth.User)
 			EXISTS (SELECT FROM provider_groups p WHERE p.group_id = g.id),
 			(SELECT count(*) FROM group_people p WHERE p.group_id = g.id),
 			(SELECT count(*) FROM project_groups p WHERE p.group_id = g.id AND p.project_id IN (SELECT visible_projects($1))),
-			(SELECT count(DISTINCT scheme_id) FROM permission_grants p WHERE p.group_id = g.id)
+			(SELECT count(DISTINCT scheme_id) FROM permission_grants p WHERE p.group_id = g.id) + (SELECT count(DISTINCT l.scheme_id) FROM security_members m JOIN security_levels l ON l.id=m.level_id WHERE m.group_id=g.id)
 		FROM groups g ORDER BY lower(g.name)`, u.AccountID)
 	if err != nil {
 		return err

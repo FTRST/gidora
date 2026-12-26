@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Limit an issue to people in a security level. Server administrators can share
+  schemes across projects and choose a default level for new issues.
 - Permission schemes decide who can do what in the projects that use them. They can
   allow something to roles, groups, single people, the project lead, the reporter and
   the assignee. Project settings say why someone has a permission.

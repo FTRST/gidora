@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SecurityTag from '../issues/SecurityTag.vue'
 import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNames } from '../issues/names'
@@ -166,7 +167,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
             <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 min-w-0 items-center gap-2 p-3 wrap-anywhere"
               :class="{ 'grow basis-96 lg:grid-cols-[7rem_2fr_1fr_1fr]': backlog }">
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
-              <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
+              <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi><SecurityTag :name="card.fields?.security?.name" /></span>
               <span class="flex flex-wrap gap-2 text-sm">
                 <span v-if="column.statuses.length > 1 || sections" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name('type', card.fields?.issuetype?.name) }}</span>
