@@ -5,7 +5,7 @@ import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
-import { categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
+import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mockSearch, parse } from './jql.ts'
 import type { Views } from './views.ts'
@@ -40,9 +40,6 @@ function tokenPage(all: MockIssue[], token: string | null | undefined, max: numb
 const matches = (text: string | null, ...values: string[]) => values.some((v) => v.toLowerCase().includes((text ?? '').toLowerCase()))
 const list = (query: URLSearchParams, name: string) => query.getAll(name).flatMap((v) => v.split(',')).filter(Boolean)
 
-function roleOf(state: State, project: string, id: string) {
-  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
-}
 function access(state: State, project: string) {
   return state.admins.has(state.me) ? 1 : roleOf(state, project, state.me)?.id
 }
@@ -102,6 +99,17 @@ function issueOf({ state, params }: Any) {
   if (!i) throw notFound('The issue')
   return i
 }
+function autoWatch(state: State, issue: MockIssue, id: string | null) {
+  if (id && !issue.watches.has(id) && state.autoWatch.get(id) !== false && canWatch(state, issue.projectId, id)) issue.watches.set(id, true)
+}
+function changeWatcher(c: Any, id: unknown, watching: boolean) {
+  const issue = issueOf(c)
+  if (typeof id !== 'string' || !id.trim() || [...id].length > 128 || id.includes('\0')) throw new ApiError(400, 'Send one account ID.')
+  if (id !== c.state.me) requireAccess(c.state, issue.projectId)
+  if (!canWatch(c.state, issue.projectId, id)) throw new ApiError(400, '', { accountId: 'Choose someone who can see this issue.' })
+  issue.watches.set(id, watching)
+  return undefined
+}
 function commentOf(c: Any) {
   const found = issueOf(c).comments.find((x) => x.id === c.params.id)
   if (!found) throw notFound('The comment')
@@ -137,6 +145,8 @@ function choose(value: unknown, from: { id: string; name: string }[], field: str
 }
 /** Adds what is different from before to the issue's history, as one entry. */
 function record(state: State, issue: MockIssue, before: MockIssue) {
+  if (before.assignee !== issue.assignee) autoWatch(state, issue, issue.assignee)
+  if (before.reporter !== issue.reporter) autoWatch(state, issue, issue.reporter)
   const nameOf = (list: { id: string; name: string }[], id: string) => list.find((x) => x.id === id)!.name
   const read: Record<string, (i: MockIssue) => string> = {
     summary: (i) => i.summary,
@@ -154,6 +164,12 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
 }
 function applyFields(state: State, issue: MockIssue, input: Record<string, unknown> = {}) {
   const before = { ...issue }
+  if ('watches' in input) throw new ApiError(400, '', { watches: 'This field cannot be set.' })
+  if ('reporter' in input) {
+    const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
+    if (typeof id !== 'string' || (!state.admins.has(state.me) && id !== issue.reporter) || !state.users.some((u) => u.accountId === id)) throw new ApiError(400, '', { reporter: 'Choose a reporter.' })
+    issue.reporter = id
+  }
   if ('summary' in input) {
     const summary = typeof input.summary === 'string' ? input.summary.trim() : ''
     if (!summary) throw new ApiError(400, '', { summary: 'Enter a summary.' })
@@ -262,6 +278,7 @@ function editableFields(view: Views) {
   ]
 }
 const readOnlyFields = [
+  { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'project', name: 'Project', schema: schema('project', 'project') },
   { key: 'status', name: 'Status', schema: schema('status', 'status') },
   { key: 'resolution', name: 'Resolution', schema: schema('resolution', 'resolution') },
@@ -496,14 +513,30 @@ export const handlers: Handlers = {
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: statuses.find((s) => categoryOf(s.id).key === 'new')!.id, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
-      inBacklog: false, comments: [], changes: [],
+      inBacklog: false, comments: [], changes: [], watches: new Map(),
     }
     applyFields(state, issue, { summary: '', ...input })
+    autoWatch(state, issue, issue.reporter)
     issue.changes = []
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
   },
+  getAutoWatch: ({ state }) => state.autoWatch.get(state.me) ?? true,
+  setAutoWatch: ({ state, body }) => {
+    if (typeof body !== 'boolean') throw new ApiError(400, 'Send true or false.')
+    state.autoWatch.set(state.me, body)
+    return undefined
+  },
+  getIssueWatchers: (c) => {
+    const issue = issueOf(c)
+    const ids = watcherIds(c.state, issue)
+    const watchers = ids.map((id) => c.state.users.find((u) => u.accountId === id)!)
+      .sort((a, b) => a.displayName.localeCompare(b.displayName)).map(c.view.userDetails)
+    return { ...c.view.watches(issue), watchers }
+  },
+  addWatcher: (c) => changeWatcher(c, c.body, true),
+  removeWatcher: (c) => changeWatcher(c, c.query.getAll('accountId').length === 1 && c.query.get('accountId'), false),
   getIssue: (c) => {
     const issue = issueOf(c)
     return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog } }
@@ -553,6 +586,7 @@ export const handlers: Handlers = {
     requireAccess(c.state, issue.projectId, 2)
     const time = now()
     const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
+    autoWatch(c.state, issue, c.state.me)
     issue.comments.push(comment)
     issue.updated = time
     return c.view.comment(issue, comment)
@@ -805,10 +839,6 @@ function commentBody({ body, ...rest }: { body?: unknown }): Doc {
   if (other) throw new ApiError(400, '', { [other]: 'This field doesn’t exist or can’t be set.' })
   if (!isObject(body) || body.type !== 'doc' || !Array.isArray(body.content) || isBlank(body as unknown as Doc)) throw new ApiError(400, '', { body: 'Enter a comment.' })
   return body as unknown as Doc
-}
-function visibleUsers(state: State) {
-  return state.users.filter((u) => state.admins.has(state.me) || u.accountId === state.me ||
-    state.projects.some((p) => roleOf(state, p.id, state.me) && roleOf(state, p.id, u.accountId)))
 }
 
 function people(state: State, query: URLSearchParams) {

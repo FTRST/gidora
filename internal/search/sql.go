@@ -14,6 +14,7 @@ var columns = map[jql.Field]string{
 	"resolution":     "(SELECT category FROM statuses WHERE id = i.status_id AND category = 'done')",
 	"priority":       "(-i.priority_id)",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
+	"watcher": "watcher_ids(i.id, i.project_id)",
 	"created": "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
 }
@@ -85,7 +86,7 @@ func (b *builder) expression(e *jql.Expr) (string, error) {
 		params = append(params, b.bind(value))
 	}
 	values := strings.Join(params, ",")
-	if e.Field == "labels" {
+	if e.Field == "labels" || e.Field == "watcher" {
 		match := col + " && ARRAY[" + values + "]::text[]"
 		if e.Op == jql.NotEqual || e.Op == jql.NotIn {
 			match = "NOT (" + match + ")"

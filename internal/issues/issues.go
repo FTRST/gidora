@@ -61,7 +61,7 @@ type issue struct {
 	description             json.RawMessage // nil when there is none
 	assignee                *string
 	reporter                string
-	labels                  []string
+	labels, watchers        []string
 	due                     *time.Time
 	created, updated        time.Time
 }
@@ -94,7 +94,7 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields
 // and its own arguments start at $2.
 func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
-			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
+			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id)
 		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id
 		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
 	if err != nil {
@@ -102,7 +102,7 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
 		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
-			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
+			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers)
 		return i, err
 	})
 }
@@ -235,6 +235,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			Resolution: i.status.Category.Resolution(origin), Reporter: person(i.reporter), Labels: &i.labels,
 			Created: &created, Updated: &updated,
 		}
+		fields.Set("watches", i.watchSummary(origin, viewer))
 		if i.assignee != nil {
 			fields.Assignee = person(*i.assignee)
 		}
@@ -397,7 +398,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		return i.autoWatch(r.Context(), tx, u, issue{})
 	})
 	if err != nil {
 		return err
@@ -482,6 +486,9 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return errNotFound
 		}
 		if err != nil {
+			return err
+		}
+		if err := i.autoWatch(r.Context(), tx, u, before); err != nil {
 			return err
 		}
 		changes, err := i.changesFrom(r.Context(), tx, before)
