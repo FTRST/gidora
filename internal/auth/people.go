@@ -53,7 +53,7 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (person, error) {
 		var v User
 		var linked bool
-		err := row.Scan(&v.AccountID, &v.Email, &v.DisplayName, &v.Administrator, &v.Active, &linked)
+		err := row.Scan(&v.AccountID, &v.Email, &v.DisplayName, &v.Administrator, &v.Active, &v.TimeZone, &linked)
 		return person{api.Person{User: v.API(s.Origin(r), u), Administrator: v.Administrator}, linked}, err
 	})
 	if err != nil {
