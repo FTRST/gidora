@@ -13,6 +13,24 @@ export async function catchFocus(target: () => HTMLElement | null | undefined) {
   if (lost()) target()?.focus()
 }
 
+/** Focuses something on a page that is still loading, and keeps it in view until
+ * the person does something. What loads later above it would push it away. */
+export function focusInView(target: HTMLElement) {
+  target.tabIndex = -1
+  target.focus()
+  const actions = ['wheel', 'touchmove', 'pointerdown', 'keydown']
+  const stop = () => {
+    size.disconnect()
+    for (const name of actions) removeEventListener(name, stop, true)
+  }
+  const size = new ResizeObserver(() => {
+    if (document.activeElement === target) target.scrollIntoView({ block: 'nearest' })
+    else stop()
+  })
+  size.observe(document.body)
+  for (const name of actions) addEventListener(name, stop, { capture: true, passive: true })
+}
+
 /** After a refused form: goes to its first field with an error. */
 export async function focusError(form: string | HTMLElement | null) {
   await nextTick()

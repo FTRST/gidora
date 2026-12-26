@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
-import { showMore } from '../app/focus'
+import { focusInView, showMore } from '../app/focus'
 import type { Doc } from '../richtext/doc'
 import RichText from '../richtext/RichText'
 import { toEditor } from '../richtext/schema'
@@ -49,8 +49,7 @@ onMounted(async () => {
     const target = root.value?.querySelector<HTMLElement>(anchor)
     if (document.activeElement !== document.body && document.activeElement?.tagName !== 'H1') return
     if (target) {
-      target.tabIndex = -1
-      target.focus()
+      focusInView(target)
       return
     }
     const before = items.value?.length ?? 0
