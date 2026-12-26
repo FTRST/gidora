@@ -5,13 +5,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export COMPOSE_PROJECT_NAME=gidora-smoke GIDORA_PORT=${GIDORA_PORT:-18490}
+export COMPOSE_PROJECT_NAME=gidora-smoke GIDORA_VERSION=smoke GIDORA_PORT=${GIDORA_PORT:-18490}
 site=http://127.0.0.1:$GIDORA_PORT
 work=$(mktemp -d)
 finish() {
 	status=$?
 	[ "$status" = 0 ] || docker compose logs --tail 50 gidora db || true
-	docker compose down --volumes --rmi local || status=1
+	docker compose down --volumes || status=1
+	docker image rm ghcr.io/occupysaas/gidora:smoke || status=1
 	rm -rf "$work"
 	exit "$status"
 }

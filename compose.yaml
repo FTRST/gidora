@@ -4,6 +4,9 @@ name: gidora
 
 services:
   gidora:
+    # In a copy of the repository this is built, unless GIDORA_VERSION names a
+    # release.
+    image: ghcr.io/occupysaas/gidora:${GIDORA_VERSION:-dev}
     build: .
     restart: unless-stopped
     depends_on:

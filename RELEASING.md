@@ -7,8 +7,9 @@ is public before that. After it, the image and the release are public at once.
 ## Steps
 
 1. **Choose the version.** `0.2.0` for new features, `0.2.1` for fixes only,
-   and `0.2.0-rc.1` to try things out. Add it to `CHANGELOG.md` through a pull
-   request, since the release text links there.
+   and `0.2.0-rc.1` to try things out. Give it a part in `CHANGELOG.md` through
+   a pull request, headed `## 0.2.0`. That becomes the start of the release's
+   text; `./scripts/release-text.sh 0.2.0 occupysaas/gidora` shows all of it.
 2. **Tag the merged commit** and push the tag:
 
    ```bash

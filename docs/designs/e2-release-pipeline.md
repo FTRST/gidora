@@ -24,6 +24,11 @@ on `main` has no result of its own to look up.
 digest, and the program in the image has answered with the right version. Only
 the exact version is tagged, never `latest`.
 
+**Archives and image have signed build proofs,** which
+`gh attestation verify` checks. The registry has the image's proof too, under a
+tag that starts with `sha256-`, as for zeroauthy and SalesCompel. That tag isn't
+an image to run.
+
 **The job that can write doesn't run packages' code** outside a container build.
 The archives are built in a job that can only read, without caches.
 
@@ -48,10 +53,4 @@ the other jobs cover them.
 
 ## Left for later
 
-- Build provenance. GitHub offers it for private repositories only on
-  Enterprise Cloud. Add `actions/attest-build-provenance` once the repository is
-  public.
-- `compose.yaml` still builds the image. It can use the published one once that
-  is public.
-- E3: `CHANGELOG.md`, which the release text links to.
 - The programs for macOS, Windows and arm64 are built but not run anywhere.
