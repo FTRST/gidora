@@ -1,5 +1,5 @@
-// Package metadata lists the issue types, statuses and priorities. They are
-// the same in every project for now.
+// Package metadata lists the issue types, statuses, priorities and resolutions.
+// They are the same in every project for now.
 package metadata
 
 import (
@@ -30,8 +30,9 @@ var (
 		{2, "Bug", "Something that is broken."},
 		{3, "Story", "Something a user wants to do."},
 	}
-	Statuses   = []Entry{{StatusToDo, "To Do", ""}, {2, "In Progress", ""}, {StatusDone, "Done", ""}}
-	Priorities = []Entry{{1, "Highest", ""}, {2, "High", ""}, {PriorityMedium, "Medium", ""}, {4, "Low", ""}, {5, "Lowest", ""}}
+	Statuses    = []Entry{{StatusToDo, "To Do", ""}, {2, "In Progress", ""}, {StatusDone, "Done", ""}}
+	Priorities  = []Entry{{1, "Highest", ""}, {2, "High", ""}, {PriorityMedium, "Medium", ""}, {4, "Low", ""}, {5, "Lowest", ""}}
+	Resolutions = []Entry{{1, "Done", "The work is finished."}}
 )
 
 type category struct {
@@ -86,17 +87,29 @@ func TypesAPI(origin string) []api.IssueTypeDetails {
 	return out
 }
 
+func (c category) api(origin string) api.StatusCategory {
+	return api.StatusCategory{
+		Self: ptr(fmt.Sprintf("%s/rest/api/3/statuscategory/%d", origin, c.id)),
+		Id:   &c.id, Key: &c.key, ColorName: &c.color, Name: &c.name,
+	}
+}
+
 // StatusAPI returns a status in the API's format.
 func StatusAPI(e Entry, origin string) api.StatusDetails {
-	c := categories[e.ID]
 	return api.StatusDetails{
 		Self: ptr(fmt.Sprintf("%s/rest/api/3/status/%d", origin, e.ID)), Id: ptr(strconv.Itoa(e.ID)),
 		Name: &e.Name, Description: &e.Description,
-		StatusCategory: &api.StatusCategory{
-			Self: ptr(fmt.Sprintf("%s/rest/api/3/statuscategory/%d", origin, c.id)),
-			Id:   &c.id, Key: &c.key, ColorName: &c.color, Name: &c.name,
-		},
+		StatusCategory: ptr(categories[e.ID].api(origin)),
 	}
+}
+
+// StatusesAPI returns every status in the API's format.
+func StatusesAPI(origin string) []api.StatusDetails {
+	out := make([]api.StatusDetails, len(Statuses))
+	for i, e := range Statuses {
+		out[i] = StatusAPI(e, origin)
+	}
+	return out
 }
 
 // PriorityAPI returns a priority in the API's format.
@@ -113,5 +126,10 @@ func ResolutionAPI(statusID int, origin string) *api.Resolution {
 	if statusID != StatusDone {
 		return nil
 	}
-	return &api.Resolution{Self: ptr(origin + "/rest/api/3/resolution/1"), Id: ptr("1"), Name: ptr("Done"), Description: ptr("The work is finished.")}
+	e := Resolutions[0]
+	return &api.Resolution{Self: ptr(resolutionLink(origin, e)), Id: ptr(strconv.Itoa(e.ID)), Name: &e.Name, Description: &e.Description}
+}
+
+func resolutionLink(origin string, e Entry) string {
+	return fmt.Sprintf("%s/rest/api/3/resolution/%d", origin, e.ID)
 }

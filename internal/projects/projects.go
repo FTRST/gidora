@@ -36,6 +36,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+project, s.Auth.Require(s.get))
 	mux.HandleFunc("PUT "+project, s.Auth.Require(s.update))
 	mux.HandleFunc("DELETE "+project, s.Auth.Require(s.remove))
+	mux.HandleFunc("GET "+project+"/statuses", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET "+member, s.Auth.Require(s.members))
 	mux.HandleFunc("PUT "+member+"/{accountId}", s.Auth.Require(s.addMember))
 	mux.HandleFunc("DELETE "+member+"/{accountId}", s.Auth.Require(s.removeMember))
@@ -128,6 +129,21 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 	return nil
 }
 
+// statuses lists the statuses that each issue type can have: all of them.
+func (s *Service) statuses(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	if _, err := s.find(r, u); err != nil {
+		return err
+	}
+	origin := s.Auth.Origin(r)
+	all := metadata.StatusesAPI(origin)
+	out := make([]api.IssueTypeWithStatus, len(metadata.Types))
+	for i, t := range metadata.TypesAPI(origin) {
+		out[i] = api.IssueTypeWithStatus{Self: t.Self, Id: t.Id, Name: t.Name, Subtask: t.Subtask, Statuses: &all}
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
 var orders = map[string]string{
 	"":     "p.key",
 	"key":  "p.key",
@@ -195,14 +211,10 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	for i, p := range found {
 		values[i] = p.api(origin, u)
 	}
-	self, last := origin+r.URL.RequestURI(), startAt+int64(len(values)) >= total
-	page := api.PageBeanProject{Self: &self, StartAt: &startAt, MaxResults: &maxResults, Total: &total, IsLast: &last, Values: &values}
-	if !last && maxResults > 0 {
-		q.Set("startAt", strconv.FormatInt(startAt+int64(maxResults), 10))
-		next := origin + r.URL.Path + "?" + q.Encode()
-		page.NextPage = &next
-	}
-	httpapi.JSON(w, http.StatusOK, page)
+	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
+	httpapi.JSON(w, http.StatusOK, api.PageBeanProject{
+		Self: self, NextPage: next, IsLast: last, StartAt: &startAt, MaxResults: &maxResults, Total: &total, Values: &values,
+	})
 	return nil
 }
 

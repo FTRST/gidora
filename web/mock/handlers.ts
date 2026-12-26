@@ -1,6 +1,7 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import type { components } from '../src/api/schema'
+import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
 import { groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
@@ -87,15 +88,28 @@ function choose(value: unknown, from: { id: string; name: string }[], field: str
   if (!found) throw new ApiError(400, '', { [field]: 'Choose one of the listed values.' })
   return found.id
 }
-function change(state: State, issue: MockIssue, field: string, from: string, to: string) {
-  if (from !== to) issue.changes.unshift({ id: newId(state), author: state.me, created: now(), field, from, to })
+/** Adds what is different from before to the issue's history, as one entry. */
+function record(state: State, issue: MockIssue, before: MockIssue) {
+  const nameOf = (list: { id: string; name: string }[], id: string) => list.find((x) => x.id === id)!.name
+  const read: Record<string, (i: MockIssue) => string> = {
+    summary: (i) => i.summary,
+    issuetype: (i) => nameOf(issueTypes, i.typeId),
+    status: (i) => nameOf(statuses, i.statusId),
+    priority: (i) => nameOf(priorities, i.priorityId),
+    assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
+    labels: (i) => i.labels.join(' '),
+    duedate: (i) => i.duedate ?? '',
+  }
+  const items = Object.entries(read).map(([field, text]) => ({ field, from: text(before), to: text(issue) })).filter((x) => x.from !== x.to)
+  if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
+  if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
 function applyFields(state: State, issue: MockIssue, input: Record<string, unknown> = {}) {
+  const before = { ...issue }
   if ('summary' in input) {
     const summary = typeof input.summary === 'string' ? input.summary.trim() : ''
     if (!summary) throw new ApiError(400, '', { summary: 'Enter a summary.' })
     if (summary.length > 255) throw new ApiError(400, '', { summary: 'Use 255 characters or fewer.' })
-    change(state, issue, 'summary', issue.summary, summary)
     issue.summary = summary
   }
   if ('description' in input) {
@@ -104,11 +118,7 @@ function applyFields(state: State, issue: MockIssue, input: Record<string, unkno
     issue.description = d as Doc | null
   }
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
-  if ('priority' in input) {
-    const next = choose(input.priority, priorities, 'priority', issue.priorityId)
-    change(state, issue, 'priority', priorities.find((p) => p.id === issue.priorityId)!.name, priorities.find((p) => p.id === next)!.name)
-    issue.priorityId = next
-  }
+  if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', issue.priorityId)
   if ('assignee' in input) assign(state, issue, isObject(input.assignee) ? String(input.assignee.accountId ?? input.assignee.id) : null)
   if ('labels' in input) {
     if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
@@ -116,12 +126,11 @@ function applyFields(state: State, issue: MockIssue, input: Record<string, unkno
   }
   if ('duedate' in input) issue.duedate = (input.duedate as string | null) || null
   issue.updated = now()
+  record(state, issue, before)
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
   const next = accountId ? state.users.find((u) => u.accountId === accountId && u.active) : undefined
   if (accountId && !next) throw new ApiError(400, '', { assignee: 'Choose someone who can be assigned.' })
-  const before = state.users.find((u) => u.accountId === issue.assignee)
-  change(state, issue, 'assignee', before?.displayName ?? '', next?.displayName ?? '')
   issue.assignee = next?.accountId ?? null
   issue.updated = now()
 }
@@ -142,11 +151,23 @@ function rank(state: State, keys: string[] = [], before?: string, after?: string
   state.issues = rest
   return moving
 }
-function boardIssues(c: Any, inBacklog: boolean) {
+function boardIssues(c: Any) {
   const board = boardOf(c)
-  const matches = new Set(search(c.state, c.query.get('jql')))
-  const found = c.state.issues.filter((i) => matches.has(i) && i.projectId === board.projectId && i.inBacklog === inBacklog)
-  return tokenPage(found, c.query.get('nextPageToken'), c.query.get('maxResults'))
+  if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
+  if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
+  const token = c.query.get('nextPageToken')
+  const max = c.query.get('maxResults')
+  for (const value of [token, max]) {
+    if (value !== null && (!/^\d+$/.test(value) || Number(value) < 1)) throw new ApiError(400, 'Use a positive whole number.')
+  }
+  const size = Math.min(100, Number(max ?? 50))
+  const number = (i: MockIssue) => Number(i.key.split('-')[1])
+  const all = c.state.issues.filter((i) => i.projectId === board.projectId)
+  // The mock also lets later items rank issues explicitly.
+  const after = all.findIndex((i) => number(i) === Number(token))
+  const found = after >= 0 ? all.slice(after + 1) : all.filter((i) => number(i) > Number(token))
+  const issues = found.slice(0, size)
+  return { issues, isLast: found.length <= size, ...(found.length > size && { nextPageToken: String(number(issues[size - 1]!)) }) }
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
@@ -241,7 +262,7 @@ export const handlers: Handlers = {
     const lead = userOf(state, body.leadAccountId ?? state.me)
     const id = newId(state)
     state.projects.push({ id, key: body.key, name: body.name.trim(), description: body.description ?? '', leadAccountId: lead.accountId })
-    state.boards.push({ id: Number(newId(state)), name: `${body.name.trim()} board`, type: 'kanban', projectId: id })
+    state.boards.push({ id: Number(newId(state)), name: body.name.trim(), type: 'kanban', projectId: id })
     state.roleMembers.add(`${id}/1/${lead.accountId}`)
     return { id: Number(id), key: body.key, self: `${view.api}/project/${id}` }
   },
@@ -255,7 +276,11 @@ export const handlers: Handlers = {
       p.key = key
       for (const i of c.state.issues) if (i.projectId === p.id) i.key = i.key.replace(/^[^-]+/, key)
     }
-    if (c.body.name !== undefined) p.name = c.body.name
+    if (c.body.name !== undefined) {
+      p.name = c.body.name
+      const board = c.state.boards.find((b) => b.projectId === p.id)
+      if (board) board.name = p.name
+    }
     if (c.body.description !== undefined) p.description = c.body.description
     if (c.body.leadAccountId) p.leadAccountId = userOf(c.state, c.body.leadAccountId).accountId
     return c.view.project(p)
@@ -297,7 +322,10 @@ export const handlers: Handlers = {
     return undefined
   },
   assignIssue: (c) => {
-    assign(c.state, issueOf(c), c.body.accountId ?? null)
+    const issue = issueOf(c)
+    const before = { ...issue }
+    assign(c.state, issue, c.body.accountId ?? null)
+    record(c.state, issue, before)
     return undefined
   },
   getEditIssueMeta: (c) => {
@@ -318,26 +346,30 @@ export const handlers: Handlers = {
 
   getComments: (c) => {
     const issue = issueOf(c)
-    const { values, startAt, maxResults, total } = page(c.query, issue.comments.map((x) => c.view.comment(issue, x)))
+    const { values, startAt, maxResults, total } = page(c.query, (c.query.get('orderBy') === '-created' ? issue.comments.toReversed() : issue.comments).map((x) => c.view.comment(issue, x)))
     return { comments: values, startAt, maxResults, total }
   },
   addComment: (c) => {
     const issue = issueOf(c)
-    const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body.body), created: now(), updated: now() }
+    const time = now()
+    const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
     issue.comments.push(comment)
+    issue.updated = time
     return c.view.comment(issue, comment)
   },
   getComment: (c) => c.view.comment(issueOf(c), commentOf(c)),
   updateComment: (c) => {
     const comment = commentOf(c)
-    comment.body = commentBody(c.body.body)
-    comment.updated = now()
+    if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
+    comment.body = commentBody(c.body)
+    comment.updated = issueOf(c).updated = now()
     return c.view.comment(issueOf(c), comment)
   },
   deleteComment: (c) => {
     const issue = issueOf(c)
     const comment = commentOf(c)
     issue.comments = issue.comments.filter((x) => x !== comment)
+    issue.updated = now()
     return undefined
   },
   getChangeLogs: (c) => page(c.query, issueOf(c).changes.map(c.view.change)),
@@ -354,9 +386,10 @@ export const handlers: Handlers = {
     const issue = issueOf(c)
     const next = statuses.find((s) => s.id === c.body.transition?.id && s.id !== issue.statusId)
     if (!next) throw new ApiError(400, 'This status change is not available.')
-    change(c.state, issue, 'status', statuses.find((s) => s.id === issue.statusId)!.name, next.name)
+    const before = { ...issue }
     issue.statusId = next.id
     issue.updated = now()
+    record(c.state, issue, before)
     return undefined
   },
 
@@ -469,7 +502,19 @@ export const handlers: Handlers = {
 
   getAllBoards: ({ state, view, query }) => {
     const wanted = query.get('projectKeyOrId')
-    const found = state.boards.filter((b) => (!wanted || findProject(state, wanted).id === b.projectId) && matches(query.get('name'), b.name))
+    const projectId = (key: string) => state.projects.find((p) => p.key === key || p.id === key || p.formerKeys?.includes(key))?.id
+    const project = wanted && projectId(wanted)
+    const location = query.get('projectLocation')
+    const located = location && projectId(location)
+    const types = list(query, 'projectTypeLocation')
+    const other = query.has('accountIdLocation') || (!!types.length && !types.includes('software'))
+    const negate = query.get('negateLocationFiltering') === 'true' && !!(location || other || types.length)
+    const order = query.get('orderBy')?.trim() || 'name'
+    if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
+    const found = state.boards.filter((b) => (!wanted || project === b.projectId)
+      && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), b.name)
+      && (!query.has('type') || query.get('type') === b.type) && !query.has('filterId'))
+    found.sort((a, b) => (order === '-name' ? -1 : 1) * a.name.localeCompare(b.name) || a.id - b.id)
     return page(query, found.map(view.board))
   },
   createBoard: ({ state, view, body }) => {
@@ -486,18 +531,21 @@ export const handlers: Handlers = {
     return undefined
   },
   getConfiguration: (c) => {
-    const { id, self, name, type } = c.view.board(boardOf(c))
+    const { id, self, name, type, location } = c.view.board(boardOf(c))
     return {
-      id, self, name, type,
+      id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
       columnConfig: { constraintType: 'none', columns: statuses.map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
     }
   },
   getIssuesForBoardJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, false)
+    const { issues, ...rest } = boardIssues(c)
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   getIssuesForBacklogJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, true)
+    const board = boardOf(c)
+    const matches = new Set(search(c.state, c.query.get('jql')))
+    const found = c.state.issues.filter((i) => matches.has(i) && i.projectId === board.projectId && i.inBacklog)
+    const { issues, ...rest } = tokenPage(found, c.query.get('nextPageToken'), c.query.get('maxResults'))
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   rankIssues: ({ state, body }) => {
@@ -516,8 +564,10 @@ export const handlers: Handlers = {
   },
 }
 
-function commentBody(body: unknown): Doc {
-  if (!isObject(body) || body.type !== 'doc' || !Array.isArray(body.content) || body.content.length === 0) throw new ApiError(400, '', { comment: 'Enter a comment.' })
+function commentBody({ body, ...rest }: { body?: unknown }): Doc {
+  const other = Object.keys(rest)[0]
+  if (other) throw new ApiError(400, '', { [other]: 'This field doesn’t exist or can’t be set.' })
+  if (!isObject(body) || body.type !== 'doc' || !Array.isArray(body.content) || isBlank(body as unknown as Doc)) throw new ApiError(400, '', { body: 'Enter a comment.' })
   return body as unknown as Doc
 }
 const people = (state: State, query: URLSearchParams) =>

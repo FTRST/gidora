@@ -29,12 +29,14 @@ const issueLookup = `
      AND i.number = CASE WHEN pg_input_is_valid(split_part(v,'-',2), 'integer') THEN split_part(v,'-',2)::integer END)
  WHERE i.project_id IN (SELECT visible_projects($1))`
 
+// People named on a visible issue may have left its project since.
 const personLookup = `
- SELECT v, v FROM unnest($2::text[]) v
- WHERE v = $1
-    OR v IN (SELECT account_id FROM project_members WHERE project_id IN (SELECT visible_projects($1)))
+ SELECT DISTINCT ON (v) v, u.account_id FROM unnest($2::text[]) v
+ JOIN users u ON u.account_id = v OR lower(u.display_name) = lower(v)
+ WHERE u.account_id IN (SELECT visible_users($1))
     OR EXISTS (SELECT 1 FROM issues i WHERE i.project_id IN (SELECT visible_projects($1))
-               AND v IN (i.assignee_account_id, i.reporter_account_id))`
+               AND u.account_id IN (i.assignee_account_id, i.reporter_account_id))
+ ORDER BY v, (u.account_id = v) DESC, u.account_id`
 
 type references struct {
 	projects, issues, people map[string]string

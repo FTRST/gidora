@@ -13,13 +13,13 @@ Only fixed columns and operators go into SQL. Values are parameters.
 
 A signed token identifies the last issue and fixes the clock for relative
 dates. Read its sort values again so even a long description fits in a
-short token. Adding issues can't move the boundary. Editing or deleting
-the boundary issue can change the remaining results.
+short token. Adding issues can't move the boundary. Editing the
+boundary issue can move it. If it was deleted, the answer is 400, since an early
+end would look like a complete result.
 
 PostgreSQL extracts description text when it stores an issue. This also
 covers issues present before the migration.
 
 ## Left for later
 
-- Display names when there is a shared rule for who can see whom.
 - Local time zones and the search page (Q3).

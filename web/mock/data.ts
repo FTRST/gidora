@@ -31,9 +31,7 @@ export interface MockChange {
   id: string
   author: string
   created: string
-  field: string
-  from: string
-  to: string
+  items: { field: string; from: string; to: string }[]
 }
 export interface MockIssue {
   id: string
@@ -174,16 +172,16 @@ export function seed() {
       inBacklog,
       comments:
         i % 2 === 0
-          ? [{ id: String(30000 + i), author: 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
+          ? [{ id: String(30000 + i), author: i % 4 === 0 ? 'user-ada' : 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
           : [],
-      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }],
+      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }] }],
     }
   })
   const filters: MockFilter[] = [
     { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
     { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false },
   ]
-  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: `${p.name} board`, type: 'kanban', projectId: p.id }))
+  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: p.name, type: 'kanban', projectId: p.id }))
   /** Project ID, role ID and account ID, joined with a slash. */
   const roleMembers = new Set(projects.flatMap((p) => [`${p.id}/1/${p.leadAccountId}`, ...users.filter((u) => u.active).map((u) => `${p.id}/2/${u.accountId}`)]))
   const tokens: MockToken[] = [

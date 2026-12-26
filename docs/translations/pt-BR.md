@@ -1,0 +1,16 @@
+# Brazilian Portuguese
+
+| English | Portuguese | Note |
+| --- | --- | --- |
+| Issue | Item | Tarefa and erro are types of item. |
+| Key | Chave | Distinguish chave do projeto from chave do item. |
+| Lead | Líder do projeto | Use líder beside a name in the list. |
+| Assignee | Responsável | Use Ninguém for an unassigned item. |
+| Reporter | Relatado por | Introduces a name without specifying gender. Informado por can be read as "informed by". |
+| Label | Etiqueta | A tag used to group items. |
+| Board | Quadro | For the Kanban view. Keep Backlog for the queue. |
+| API token | Token de API | Use tokens de API in the plural. |
+
+Use você with third-person verbs. Prefer quem or pessoa for an unknown person.
+Use infinitives on buttons and direct instructions such as Digite and Escolha.
+Use Brazilian terms such as senha, salvar and excluir.

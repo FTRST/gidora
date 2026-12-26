@@ -175,6 +175,15 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		}
 		rest := filter + b.page(q.OrderBy, after, int(limit))
 		page, err = issues.List(ctx, tx, u, rest, b.args...)
+		if err != nil || len(page) > 0 || after == 0 {
+			return err
+		}
+		// Nothing after the last issue, or that issue is gone? An early end
+		// would look like a complete result.
+		last, err := issues.List(ctx, tx, u, "AND i.id = $2", after)
+		if err == nil && len(last) == 0 {
+			err = httpapi.Fail(400, "An issue was deleted, so the next page can't be found. Start the search again.")
+		}
 		return err
 	})
 	if err != nil {
