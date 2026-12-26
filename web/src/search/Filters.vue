@@ -10,7 +10,8 @@ import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import TextInput from '../ui/TextInput.vue'
 
-const props = defineProps<{ current?: Schemas['Filter']; jql: string; valid: boolean }>()
+const props = defineProps<{ current?: Schemas['Filter']; jql: string; valid: boolean; columns?: string[]; rearranged: boolean }>()
+const savedColumns = defineModel<string[]>('saved')
 const filters = defineModel<Schemas['Filter'][]>()
 const { t } = useI18n()
 const route = useRoute()
@@ -27,7 +28,7 @@ const busy = ref(false)
 const failed = ref(false)
 const message = ref('')
 const nameError = ref('')
-const changed = computed(() => props.current && props.current.jql !== props.jql)
+const changed = computed(() => props.current && (props.current.jql !== props.jql || props.rearranged))
 const title = computed(() => t(mode.value === 'delete' ? 'filter.confirm' : mode.value === 'rename' ? 'filter.rename' : 'filter.save'))
 
 async function load() {
@@ -62,6 +63,15 @@ function edit(action: typeof mode.value) {
   open.value = true
 }
 
+async function saveColumns(id: string, columns: string[]) {
+  try {
+    const { response } = await api.PUT('/rest/api/3/filter/{id}/columns', { params: { path: { id: Number(id) } }, body: { columns } })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
 async function save(action: typeof mode.value | 'star' | 'update') {
   if (busy.value) return
   nameError.value = message.value = ''
@@ -74,7 +84,9 @@ async function save(action: typeof mode.value | 'star' | 'update') {
   const address = route.fullPath
   const current = props.current
   const params = { path: { id: Number(current?.id) } }
-  const jql = props.jql
+  const { jql, columns } = props
+  // Only what was chosen. The default can change with the query.
+  const change = action === 'create' || (action === 'update' && props.rearranged) ? columns : undefined
   busy.value = true
   try {
     if (action === 'delete') {
@@ -82,7 +94,7 @@ async function save(action: typeof mode.value | 'star' | 'update') {
       if (!result.response.ok) throw new Error()
       open.value = false
       filters.value = list.value.filter((f) => f.id !== current?.id)
-      if (address === route.fullPath) await router.replace({ path: '/search', query: { jql } })
+      if (address === route.fullPath) await router.replace({ path: '/search', query: { jql, columns: columns?.join() } })
       return
     }
     const result = action === 'create'
@@ -100,9 +112,12 @@ async function save(action: typeof mode.value | 'star' | 'update') {
     }
     const saved = result.data
     filters.value = [...list.value.filter((f) => f.id !== saved.id), saved]
+    const lost = !!change && !await saveColumns(saved.id!, change)
+    if (lost) message.value = t('filter.columnsFailed')
     open.value = false
+    if (change && !lost && (address === route.fullPath || route.query.filter === saved.id)) savedColumns.value = change
     if (address === route.fullPath && (action === 'create' || action === 'update')) {
-      await router.push({ query: { filter: saved.id } })
+      await router.push({ query: { filter: saved.id, columns: lost ? change.join() : undefined } })
     }
   } catch {
     message.value = t('issue.saveFailed')

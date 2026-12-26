@@ -29,6 +29,8 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
       if (!isMobile) {
+        // So many columns show cards. A table has headings to sort by.
+        await open(page, `/search?jql=${encodeURIComponent(jql)}&columns=issuekey,summary,${ids[1]}`, locale, theme)
         const cost = page.getByRole('button', { name: names[1]!, exact: true })
         await cost.click()
         await expect(cost).toBeFocused()

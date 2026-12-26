@@ -18,18 +18,24 @@ import (
 	"github.com/occupysaas/gidora/internal/jql"
 )
 
-type service struct{ *auth.Service }
+type service struct {
+	*auth.Service
+	system func(string) []api.FieldDetails
+}
 
 const base = "/rest/api/3/filter"
 
-func Routes(mux *http.ServeMux, accounts *auth.Service) {
-	s := service{accounts}
+func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []api.FieldDetails) {
+	s := service{accounts, system}
 	mux.HandleFunc("POST "+base, s.Require(s.save))
 	mux.HandleFunc("PUT "+base+"/{id}", s.Require(s.save))
 	mux.HandleFunc("GET "+base+"/{id}", s.Require(s.one))
 	mux.HandleFunc("DELETE "+base+"/{id}", s.Require(s.one))
 	for _, method := range []string{"PUT", "DELETE"} {
 		mux.HandleFunc(method+" "+base+"/{id}/favourite", s.Require(s.one))
+	}
+	for _, method := range []string{"GET", "PUT", "DELETE"} {
+		mux.HandleFunc(method+" "+base+"/{id}/columns", s.Require(s.columns))
 	}
 	for _, path := range []string{"/my", "/favourite", "/search"} {
 		mux.HandleFunc("GET "+base+path, s.Require(s.list))

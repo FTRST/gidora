@@ -20,6 +20,7 @@ it('translates a built-in name only as what it is', () => {
   const name = names()
   expect(name('priority', 'High')).toBe(de['name.high'])
   expect(name('status', 'Done')).toBe(de['name.done'])
+  expect(name('resolution', 'Done')).toBe(de['name.done'])
   expect(name('role', 'Member')).toBe(de['name.member'])
   expect(name('type', 'Bug')).toBe(de['name.bug'])
   for (const other of ['High', 'Member', 'Bug', 'constructor', 'done']) expect(name('status', other)).toBe(other)

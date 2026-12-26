@@ -2184,6 +2184,17 @@ type ClosedSprints struct {
 	Values     []ClosedSprint `json:"values"`
 }
 
+// ColumnItem defines model for ColumnItem.
+type ColumnItem struct {
+	Label *string `json:"label,omitempty"`
+	Value *string `json:"value,omitempty"`
+}
+
+// ColumnRequestBody defines model for ColumnRequestBody.
+type ColumnRequestBody struct {
+	Columns *[]string `json:"columns,omitempty"`
+}
+
 // Comment defines model for Comment.
 type Comment struct {
 	Author                 *UserDetails      `json:"author,omitempty"`
@@ -5649,6 +5660,12 @@ type CreateFilterJSONRequestBody = Filter
 
 // UpdateFilterJSONRequestBody defines body for UpdateFilter for application/json ContentType.
 type UpdateFilterJSONRequestBody = Filter
+
+// SetColumnsJSONRequestBody defines body for SetColumns for application/json ContentType.
+type SetColumnsJSONRequestBody = ColumnRequestBody
+
+// SetColumnsMultipartRequestBody defines body for SetColumns for multipart/form-data ContentType.
+type SetColumnsMultipartRequestBody = ColumnRequestBody
 
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = AddGroupBean

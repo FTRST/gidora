@@ -88,6 +88,7 @@ export interface MockFilter {
   jql: string
   owner: string
   favourite: boolean
+  columns?: string[]
 }
 export interface MockSprint {
   id: number
@@ -265,7 +266,7 @@ export function seed() {
   issues[3]!.notifications.push({ id: '59003', recipient, actor: 'user-noam', kind: 'status', changeId: '40003', created: recent(120), read: true })
   const filters: MockFilter[] = [
     { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
-    { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false },
+    { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false, columns: ['issuekey', 'summary', 'duedate', 'priority'] },
   ]
   const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: p.name, type: 'kanban', projectId: p.id }))
   /** Project ID, role ID and account ID, joined with a slash. */

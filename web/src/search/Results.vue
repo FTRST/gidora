@@ -3,32 +3,23 @@ import SecurityTag from '../issues/SecurityTag.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
-import { useDates } from '../app/dates'
 import { catchFocus } from '../app/focus'
-import CustomValue from '../issues/CustomValue.vue'
-import type { Custom } from '../issues/customFields'
-import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
-import { customKeys, sorted } from './query'
+import ColumnValue from './ColumnValue.vue'
+import { isFixed, type Column } from './columns'
+import { sorted } from './query'
 
-const props = defineProps<{ jql: string; tree: Schemas['JqlQuery']; sortedBy?: string }>()
+const props = defineProps<{ jql: string; columns: Column[]; tree: Schemas['JqlQuery']; sortedBy?: string }>()
 const emit = defineEmits<{ apply: [jql: string, column: string] }>()
 const { t } = useI18n()
-const { formatTime } = useDates()
-const name = useNames()
-const builtins = ['type', 'key', 'summary', 'status', 'priority', 'assignee', 'updated']
 const order = props.tree.orderBy
-const keys = customKeys(props.tree)
-const custom = shallowRef<Custom[]>([])
-const columns = computed(() => [
-  ...builtins.map(key => ({ key, label: t(key === 'key' ? 'search.key' : 'issue.' + key), sortable: true })),
-  ...custom.value.map(f => ({
-    key: 'cf[' + f.key.slice('customfield_'.length) + ']', label: f.name,
-    sortable: f.kind !== 'textarea' && !f.kind.startsWith('multi'),
-  })),
-])
+// More columns would break words. Cards have room for them.
+const widest = 8
+const details = computed(() => props.columns.filter((c) => !isFixed(c.id)))
+// The level stands beside the summary, unless it has a column.
+const tagged = computed(() => !props.columns.some((c) => c.id === 'security'))
 const issues = shallowRef<Schemas['IssueBean'][]>([])
 const total = ref(0)
 const token = ref<string>()
@@ -52,11 +43,10 @@ async function load(more = false) {
   loading.value = true
   if (!more) issues.value = []
   try {
-    const fields = ['summary', 'issuetype', 'status', 'priority', 'assignee', 'updated', 'security', ...keys]
-    const [page, count, catalog] = await Promise.all([
+    const fields = ['summary', 'security', ...details.value.map((c) => c.id)]
+    const [page, count] = await Promise.all([
       api.POST('/rest/api/3/search/jql', { signal, body: { jql, fields, nextPageToken: more ? token.value : undefined, maxResults: 50 } }),
       more ? undefined : api.POST('/rest/api/3/search/approximate-count', { signal, body: { jql } }),
-      !more && keys.length ? api.GET('/rest/api/3/field', { signal }) : undefined,
     ])
     if (signal.aborted) return
     if (more && page.response.status === 400) {
@@ -64,13 +54,6 @@ async function load(more = false) {
       return load()
     }
     if (!page.data?.issues || (!more && count?.data?.count == null)) throw new Error()
-    if (!more) {
-      custom.value = keys.map(key => {
-        const field = catalog?.data?.find(f => f.id === key)
-        if (!field?.name || !field.schema?.custom) throw new Error()
-        return { key, name: field.name, kind: field.schema.custom.split(':').pop()!, options: [] }
-      })
-    }
     total.value = count?.data?.count ?? total.value
     issues.value = issues.value.concat(page.data.issues)
     token.value = page.data.nextPageToken
@@ -97,44 +80,40 @@ async function load(more = false) {
       <AppButton @click="load()">{{ t('error.retry') }}</AppButton>
     </EmptyState>
     <template v-else-if="issues.length">
-      <table class="hidden w-full table-fixed text-start [overflow-wrap:anywhere] xl:table">
+      <table v-if="columns.length <= widest" class="hidden w-full table-fixed text-start [overflow-wrap:anywhere] xl:table">
         <thead><tr>
-          <th v-for="{ key, label, sortable } in columns" :key="key" scope="col" class="text-start" :class="{ 'w-1/3': key === 'summary' && !custom.length, 'w-1/5': key === 'summary' && custom.length }"
-            :aria-sort="order?.fields[0]?.field.name === key ? (order.fields[0].direction === 'desc' ? 'descending' : 'ascending') : undefined">
-            <AppButton v-if="sortable" class="max-w-full px-1" :data-sort="key" @click="emit('apply', sorted(jql, order, key), key)">
+          <th v-for="{ id, label, sort } in columns" :key="id" scope="col" class="pe-1 text-start" :class="id === 'summary' && (columns.length > 7 ? 'w-1/5' : 'w-1/3')"
+            :aria-sort="sort && order?.fields[0]?.field.name === sort ? (order.fields[0].direction === 'desc' ? 'descending' : 'ascending') : undefined">
+            <AppButton v-if="sort" class="max-w-full px-1!" :data-sort="sort" @click="emit('apply', sorted(jql, order, sort), sort)">
               <bdi class="min-w-0">{{ label }}</bdi>
-              <span v-if="order?.fields[0]?.field.name === key" aria-hidden="true">{{ order.fields[0].direction === 'desc' ? '↓' : '↑' }}</span>
+              <span v-if="order?.fields[0]?.field.name === sort" aria-hidden="true">{{ order.fields[0].direction === 'desc' ? '↓' : '↑' }}</span>
             </AppButton>
             <bdi v-else>{{ label }}</bdi>
           </th>
         </tr></thead>
         <tbody>
           <tr v-for="i in issues" :key="i.id" class="border-b border-hair">
-            <td>{{ name('type', i.fields?.issuetype?.name) }}</td>
-            <td><RouterLink data-result class="flex min-h-11 items-center font-bold text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.key }}</bdi></RouterLink></td>
-            <td><RouterLink class="flex min-h-11 items-center pe-2 text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.fields?.summary }}</bdi></RouterLink><SecurityTag :name="i.fields?.security?.name" /></td>
-            <td><bdi>{{ name('status', i.fields?.status?.name) }}</bdi></td>
-            <td>{{ name('priority', i.fields?.priority?.name) }}</td>
-            <td><bdi>{{ i.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></td>
-            <td>{{ i.fields?.updated && formatTime(i.fields.updated) }}</td>
-            <td v-for="f in custom" :key="f.key" class="pe-1">
-              <CustomValue :field="f" :value="i.fields?.[f.key]" />
+            <td v-for="c in columns" :key="c.id" class="pe-1">
+              <RouterLink v-if="c.id === 'issuekey'" data-result class="flex min-h-11 items-center font-bold text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.key }}</bdi></RouterLink>
+              <template v-else-if="c.id === 'summary'">
+                <RouterLink class="flex min-h-11 items-center pe-2 text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.fields?.summary }}</bdi></RouterLink>
+                <SecurityTag v-if="tagged" :name="i.fields?.security?.name" />
+              </template>
+              <ColumnValue v-else :column="c" :issue="i" />
             </td>
           </tr>
         </tbody>
       </table>
-      <ul class="grid gap-3 xl:hidden">
+      <ul class="grid gap-3" :class="{ 'xl:hidden': columns.length <= widest }">
         <li v-for="i in issues" :key="i.id" class="rounded border border-rule">
           <RouterLink data-result class="grid gap-2 p-3 [overflow-wrap:anywhere] hover:bg-accent-soft" :to="'/browse/' + i.key">
             <span class="font-bold text-accent underline"><bdi>{{ i.key }}</bdi> · <bdi>{{ i.fields?.summary }}</bdi></span>
-            <SecurityTag :name="i.fields?.security?.name" />
-            <span>{{ name('type', i.fields?.issuetype?.name) }} · <bdi>{{ name('status', i.fields?.status?.name) }}</bdi> · {{ name('priority', i.fields?.priority?.name) }}</span>
-            <span><bdi>{{ i.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi> · {{ i.fields?.updated && formatTime(i.fields.updated) }}</span>
+            <SecurityTag v-if="tagged" :name="i.fields?.security?.name" />
           </RouterLink>
-          <dl v-if="custom.length" class="grid gap-2 border-t border-hair p-3 wrap-anywhere">
-            <div v-for="f in custom" :key="f.key" class="min-w-0">
-              <dt class="text-sm text-muted"><bdi>{{ f.name }}</bdi></dt>
-              <dd><CustomValue :field="f" :value="i.fields?.[f.key]" /></dd>
+          <dl v-if="details.length" class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2 border-t border-hair p-3 wrap-anywhere">
+            <div v-for="c in details" :key="c.id" class="min-w-0">
+              <dt class="text-sm text-muted"><bdi>{{ c.label }}</bdi></dt>
+              <dd><ColumnValue :column="c" :issue="i" /></dd>
             </div>
           </dl>
         </li>

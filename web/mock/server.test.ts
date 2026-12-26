@@ -129,6 +129,9 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getFilter: ['/rest/api/3/filter/50000'],
   updateFilter: ['/rest/api/3/filter/50000', { name: 'Renamed', jql: '' }],
   deleteFilter: ['/rest/api/3/filter/50000'],
+  getColumns: ['/rest/api/3/filter/50001/columns'],
+  setColumns: ['/rest/api/3/filter/50000/columns', { columns: ['duedate', 'summary'] }],
+  resetColumns: ['/rest/api/3/filter/50001/columns'],
   getMyFilters: ['/rest/api/3/filter/my'],
   getFavouriteFilters: ['/rest/api/3/filter/favourite'],
   getFiltersPaginated: ['/rest/api/3/filter/search'],
@@ -583,6 +586,24 @@ describe('the mock server', () => {
     expect((await call('GET', path + '/search')).body.total).toBe(0)
     expect((await call('DELETE', path + '/50000')).status).toBe(404)
     expect((await call('POST', path, { name: 'Mine' })).status).toBe(200)
+  })
+
+  it('keeps the columns of a filter and hides those in the trash', async () => {
+    const path = '/rest/api/3/filter/50000/columns'
+    const ids = async () => (await call('GET', path)).body.map((c: { value: string }) => c.value)
+    expect((await call('GET', path)).status).toBe(404)
+    await call('POST', field, definition)
+    expect((await call('PUT', path, { columns: ['customfield_10001', 'issuekey'] })).status).toBe(200)
+    expect(await ids()).toEqual(['customfield_10001', 'issuekey'])
+    await call('POST', extra + '/trash')
+    expect(await ids()).toEqual(['issuekey'])
+    for (const columns of [['customfield_10001'], ['status', 'status'], ['nothing']]) expect((await call('PUT', path, { columns })).status).toBe(400)
+    expect((await call('PUT', path, {})).status).toBe(200)
+    expect(await ids()).toEqual([])
+    expect((await call('DELETE', path)).status).toBe(204)
+    expect((await call('GET', path)).status).toBe(404)
+    await call('POST', ...examples.signIn)
+    for (const method of ['GET', 'PUT', 'DELETE']) expect((await call(method, path, method === 'PUT' ? {} : undefined)).status).toBe(400)
   })
 
   it('validates backlog batches before moving and records both changes on a transition', async () => {
