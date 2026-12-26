@@ -45,6 +45,18 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 - Anything else with unsaved changes calls `useUnsaved`.
 - Focus starts at the first field and goes back to what opened the dialog.
 
+## Keyboards and screen readers
+
+- The focus must never get lost. When a button goes away with what it did, move
+  the focus on with `catchFocus`. Use `showMore` for "Show more" and
+  `focusError` for a refused form. All are in `web/src/app/focus.ts`.
+- A list stays on the page while more of it, or a new copy, is loading.
+- Don't disable a button while its request runs, because that drops the focus.
+  Ignore the second click instead.
+- Buttons that repeat for each item say which one they belong to, with
+  `aria-describedby` or a longer `aria-label` that contains the visible text.
+- Forced colors remove backgrounds. Show what matters with a border or text too.
+
 ## Pages
 
 - Start each page with `PageHeader`. Its slot holds the page's actions. Use
@@ -54,7 +66,8 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 ## Loading, empty and failed
 
 - Show `LoadingSpinner` where the content will appear, not over the whole page.
-- An empty list says why with `EmptyState`, and offers the next step.
+- An empty list says why with `EmptyState`, and offers the next step. Screen
+  readers announce it, unless it's `quiet`.
 - A failure says what went wrong and offers to try again. Never show old data
   beside an error, or an error as if it were an empty list.
 

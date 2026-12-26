@@ -27,6 +27,7 @@ const languageOptions = languages.map((l) => ({ value: l.code, label: l.name, la
 const themeNames = { system: 'theme.system', light: 'theme.light', dark: 'theme.dark' }
 const themeOptions = computed(() => themes.map((value) => ({ value, label: t(themeNames[value]) })))
 const menuOpen = ref(false)
+const skip = () => document.getElementById('main')?.focus()
 
 watch([() => route.meta.title, language, pageTitle], ([title, , own]) => {
   document.title = own || title ? `${own || t(title)} · Gidora` : 'Gidora'
@@ -80,7 +81,8 @@ router.afterEach(async (to, from, failure) => {
 
 <template>
   <div class="flex min-h-dvh flex-col">
-    <a href="#main" class="sr-only z-20 bg-bg p-3 font-bold text-accent focus:not-sr-only focus:absolute">{{ t('nav.skip') }}</a>
+    <!-- Not through the address, which may hold a password link's secret. -->
+    <a href="#main" class="sr-only z-20 bg-bg font-bold text-accent focus:not-sr-only focus:absolute focus:p-3" @click.prevent="skip">{{ t('nav.skip') }}</a>
     <header class="flex min-h-16 items-center gap-2 border-b-4 border-rule bg-black px-2 text-white sm:px-4">
       <IconButton v-if="signedIn" class="lg:hidden" icon="menu" :label="t('nav.open')" @click="menuOpen = true" />
       <RouterLink to="/" class="px-2 text-xl font-bold tracking-wide" dir="ltr" translate="no">GID<span class="text-brand">ORA</span></RouterLink>

@@ -31,6 +31,17 @@ nothing limits repeated sign-in attempts.
 - Projects can be deleted through the API only.
 - Dates in searches count in UTC.
 
+## Accessibility
+
+Every page was checked with a keyboard, at high zoom and with an automatic
+checker, but **nobody has tried a screen reader yet**. The
+[accessibility design](designs/i5-accessibility-pass.md) lists what to try.
+
+- On a phone or at high zoom, Tab goes through an issue's comments before some
+  of its details.
+- Required fields aren't marked until you leave one empty.
+- On narrow screens, search results can only be sorted with JQL.
+
 ## Languages
 
 German, French, Brazilian Portuguese and Hebrew were translated and reviewed by

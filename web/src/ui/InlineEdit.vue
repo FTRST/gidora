@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { focusError } from '../app/focus'
 import { useUnsaved } from '../app/unsaved'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
@@ -48,7 +49,7 @@ async function submit() {
   busy.value = true
   error.value = (await props.save()) ?? ''
   busy.value = false
-  if (error.value) return
+  if (error.value) return focusError(root.value)
   await stop()
   emit('saved')
 }

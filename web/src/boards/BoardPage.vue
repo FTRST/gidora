@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import { catchFocus } from '../app/focus'
 import { pageTitle } from '../app/title'
 import { useMembers } from '../projects/members'
 import { useSessionStore } from '../stores/session'
@@ -126,13 +127,17 @@ async function readCards(signal: AbortSignal) {
 }
 
 async function more() {
+  if (loadingMore.value) return
   const current = signal
   loadingMore.value = true
   moreFailed.value = false
   try {
     await readCards(current)
   } catch {
-    if (!current.aborted) moreFailed.value = true
+    if (current.aborted) return
+    moreFailed.value = true
+    // "Show more" is gone. "Try again" comes after the last issue.
+    void catchFocus(() => document.querySelector<HTMLElement>('main li:last-child a'))
   } finally {
     if (!current.aborted) loadingMore.value = false
   }
@@ -176,11 +181,11 @@ watch([wanted, status, title], ([key, state, title]) => {
     <p v-if="!backlog && next" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
     <BoardCards :key="route.meta.title + wanted" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :has-more="!!next" :can-move="role === 'Administrator' || role === 'Member'" />
     <template v-if="backlog && next">
-      <LoadingSpinner v-if="loadingMore" />
-      <EmptyState v-else-if="moreFailed" role="alert" :title="t('error.title')" :text="t('error.text')">
+      <EmptyState v-if="moreFailed" :title="t('error.title')" :text="t('error.text')">
         <AppButton @click="more">{{ t('error.retry') }}</AppButton>
       </EmptyState>
       <AppButton v-else @click="more">{{ t('activity.more') }}</AppButton>
+      <LoadingSpinner v-if="loadingMore" />
     </template>
   </template>
 </template>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
+import { showMore } from '../app/focus'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -30,6 +31,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 const found = ref<Schemas['Project'][]>()
 const total = ref(0)
+const list = useTemplateRef<HTMLElement>('list')
 const failed = ref(false)
 let latest = 0
 
@@ -61,7 +63,7 @@ watch(query, (text) => {
   </PageHeader>
   <div class="max-w-3xl">
     <FormField :label="t('project.find')"><TextInput v-model="typed" type="search" dir="auto" autocomplete="off" /></FormField>
-    <ul v-if="found?.length" class="border-t border-hair">
+    <ul v-if="found?.length" ref="list" class="border-t border-hair">
       <li v-for="project in found" :key="project.id" class="border-b border-hair">
         <RouterLink :to="`/projects/${project.key}`" class="group flex min-h-16 items-center gap-4 py-2 wrap-anywhere">
           <span class="min-w-0 grow">
@@ -78,7 +80,7 @@ watch(query, (text) => {
     <EmptyState v-else-if="found.length === 0" :title="t('project.none')" :text="session.administrator ? t('project.noneAdmin') : t('project.noneMember')">
       <AppButton v-if="session.administrator" variant="primary" @click="creating = true">{{ t('project.create') }}</AppButton>
     </EmptyState>
-    <AppButton v-else-if="found.length < total" class="mt-4" @click="load(true)">{{ t('project.more') }}</AppButton>
+    <AppButton v-else-if="found.length < total" class="mt-4" @click="showMore(() => list, () => load(true))">{{ t('project.more') }}</AppButton>
   </div>
   <ProjectDialog v-model:open="creating" />
 </template>

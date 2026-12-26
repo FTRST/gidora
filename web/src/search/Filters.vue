@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
+import { catchFocus, focusError } from '../app/focus'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
@@ -40,10 +41,20 @@ async function load() {
   }
 }
 onMounted(load)
+
+// Buttons and links here often go away when they're used. The first one stays.
+const bar = useTemplateRef<HTMLElement>('bar')
+const stay = () => catchFocus(() => bar.value?.querySelector('button'))
+watch(expanded, stay)
+async function retry() {
+  await load()
+  void stay()
+}
 // Back must not retarget an open rename or delete dialog to another filter.
 onBeforeRouteUpdate(() => !open.value)
 
 function edit(action: typeof mode.value) {
+  if (busy.value) return
   mode.value = action
   initial.value = name.value = action === 'rename' ? props.current!.name : ''
   star.value = false
@@ -57,7 +68,7 @@ async function save(action: typeof mode.value | 'star' | 'update') {
   if (action === 'rename' || action === 'create') {
     if (!name.value.trim() || [...name.value.trim()].length > 255) {
       nameError.value = t('filter.invalid')
-      return
+      return focusError('#save-filter')
     }
   }
   const address = route.fullPath
@@ -97,29 +108,30 @@ async function save(action: typeof mode.value | 'star' | 'update') {
     message.value = t('issue.saveFailed')
   } finally {
     busy.value = false
+    void (nameError.value ? focusError('#save-filter') : stay())
   }
 }
 </script>
 
 <template>
-  <div class="mb-4 border-b border-hair pb-3 [overflow-wrap:anywhere]">
-    <p v-if="failed" role="alert">{{ t('filter.failed') }} <AppButton @click="load">{{ t('error.retry') }}</AppButton></p>
+  <div ref="bar" class="mb-4 border-b border-hair pb-3 [overflow-wrap:anywhere]">
+    <p v-if="failed" role="alert">{{ t('filter.failed') }} <AppButton @click="retry">{{ t('error.retry') }}</AppButton></p>
     <LoadingSpinner v-else-if="!filters" />
     <div v-else class="flex flex-wrap items-center gap-2">
       <AppButton :aria-expanded="expanded" @click="expanded = !expanded">{{ t('filter.list') }} ({{ list.length }})</AppButton>
       <template v-if="current">
         <strong class="min-w-0"><bdi>{{ current.name }}</bdi></strong>
-        <AppButton :disabled="busy" @click="save('star')">{{ t(current.favourite ? 'filter.unstar' : 'filter.star') }}</AppButton>
-        <AppButton :disabled="busy" @click="edit('rename')">{{ t('filter.rename') }}</AppButton>
-        <AppButton :disabled="busy" @click="edit('delete')">{{ t('action.delete') }}</AppButton>
-        <AppButton v-if="changed" :disabled="busy || !valid" variant="primary" @click="save('update')">{{ t('filter.update') }}</AppButton>
+        <AppButton @click="save('star')">{{ t(current.favourite ? 'filter.unstar' : 'filter.star') }}</AppButton>
+        <AppButton @click="edit('rename')">{{ t('filter.rename') }}</AppButton>
+        <AppButton @click="edit('delete')">{{ t('action.delete') }}</AppButton>
+        <AppButton v-if="changed" :disabled="!valid" variant="primary" @click="save('update')">{{ t('filter.update') }}</AppButton>
       </template>
-      <AppButton v-if="changed || !route.query.filter" :disabled="busy || !valid" @click="edit('create')">{{ t(changed ? 'filter.copy' : 'action.save') }}</AppButton>
+      <AppButton v-if="changed || !route.query.filter" :disabled="!valid" @click="edit('create')">{{ t(changed ? 'filter.copy' : 'action.save') }}</AppButton>
     </div>
     <p v-if="!open && message" role="alert">{{ message }}</p>
     <ul v-if="expanded" class="mt-2 max-h-64 overflow-y-auto">
       <li v-for="f in list" :key="f.id">
-        <RouterLink class="flex min-h-11 items-center gap-2 font-bold text-accent underline" :to="{ query: { filter: f.id } }" @click="expanded = false">
+        <RouterLink class="flex min-h-11 items-center gap-2 px-1 font-bold text-accent underline focus-visible:-outline-offset-3" :to="{ query: { filter: f.id } }" :aria-current-value="f.id === current?.id ? 'page' : 'false'" @click="expanded = false">
           <span v-if="f.favourite" :aria-label="t('filter.starred')" role="img">★</span><bdi>{{ f.name }}</bdi>
         </RouterLink>
       </li>
@@ -137,8 +149,8 @@ async function save(action: typeof mode.value | 'star' | 'update') {
     <p v-if="message" role="alert">{{ message }}</p>
     <template #footer="{ close }">
       <AppButton :disabled="busy" @click="close">{{ t('action.cancel') }}</AppButton>
-      <AppButton v-if="mode === 'delete'" :disabled="busy" variant="danger" @click="save('delete')">{{ t('action.delete') }}</AppButton>
-      <AppButton v-else form="save-filter" type="submit" variant="primary" :disabled="busy">{{ t('action.save') }}</AppButton>
+      <AppButton v-if="mode === 'delete'" variant="danger" @click="save('delete')">{{ t('action.delete') }}</AppButton>
+      <AppButton v-else form="save-filter" type="submit" variant="primary">{{ t('action.save') }}</AppButton>
     </template>
   </AppDialog>
 </template>

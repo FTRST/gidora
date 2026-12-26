@@ -108,12 +108,12 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
         <EmptyState v-else-if="!cards.length && !hasMore" :title="t('backlog.empty')" :text="t('backlog.start')">
           <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
         </EmptyState>
-        <EmptyState v-if="!backlog && !column.cards.length" :title="t('board.empty')" />
+        <EmptyState v-if="!backlog && !column.cards.length" quiet :title="t('board.empty')" />
         <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"
             :class="{ 'flex flex-wrap items-center': backlog, 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="canMove && start($event, card)">
-            <span v-if="before === card" class="absolute inset-x-0 -top-2 h-1 bg-accent"></span>
+            <span v-if="before === card" class="absolute inset-x-0 -top-2 border-t-4 border-accent"></span>
             <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 min-w-0 items-center gap-2 p-3 wrap-anywhere"
               :class="{ 'grow basis-96 lg:grid-cols-[7rem_2fr_1fr_1fr]': backlog }">
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
@@ -134,7 +134,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
             </div>
           </li>
         </ol>
-        <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 h-1 bg-accent"></div>
+        <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 border-t-4 border-accent"></div>
       </section>
     </div>
   </div>

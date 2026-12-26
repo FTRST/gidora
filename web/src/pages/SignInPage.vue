@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { focusError } from '../app/focus'
 import { afterSignIn } from '../router'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
@@ -23,7 +24,8 @@ const passwordError = computed(() => (tried.value && !password.value ? t('signIn
 
 async function submit() {
   tried.value = true
-  if (busy.value || emailError.value || passwordError.value) return
+  if (emailError.value || passwordError.value) return focusError('#sign-in')
+  if (busy.value) return
   busy.value = true
   problem.value = undefined
   const result = await session.signIn(email.value, password.value)
@@ -37,7 +39,7 @@ async function submit() {
   <div class="mx-auto max-w-sm">
     <PageHeader :title="t('signIn.title')" />
     <!-- The page checks the fields itself, so messages are in the chosen language. -->
-    <form novalidate @submit.prevent="submit">
+    <form id="sign-in" novalidate @submit.prevent="submit">
       <FormField :label="t('signIn.email')" :error="emailError"><TextInput v-model="email" type="email" autocomplete="username" /></FormField>
       <FormField :label="t('signIn.password')" :error="passwordError"><TextInput v-model="password" type="password" autocomplete="current-password" /></FormField>
       <div role="alert">

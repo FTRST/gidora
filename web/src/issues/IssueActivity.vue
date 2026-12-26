@@ -16,7 +16,7 @@ const router = useRouter()
 
 const history = computed(() => route.query.activity === 'history')
 const show = (activity?: string) => router.replace({ query: { ...route.query, activity } })
-const chosen = 'aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink'
+const chosen = 'aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline'
 </script>
 
 <template>

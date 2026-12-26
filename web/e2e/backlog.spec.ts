@@ -12,7 +12,8 @@ async function putInBacklog(page: Page, issues: string[]) {
 
 const move = (page: Page, key: string) => page.getByRole('button', { name: `Move ${key}`, exact: true })
 const link = (page: Page, key: string) => page.getByRole('link', { name: new RegExp(key) })
-const result = (page: Page) => page.locator('main').getByRole('status')
+// The empty backlog is announced after it.
+const result = (page: Page) => page.locator('main').getByRole('status').first()
 
 test('an issue links to its location and moves both ways by keyboard', async ({ page }) => {
   const issue = await newIssue(page.request)

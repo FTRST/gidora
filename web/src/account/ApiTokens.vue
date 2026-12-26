@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
+import { catchFocus, focusError } from '../app/focus'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -20,13 +21,14 @@ const loadFailed = ref(false)
 
 async function load() {
   loadFailed.value = false
-  tokens.value = undefined
+  let found
   try {
-    tokens.value = (await api.GET(PATH)).data
+    found = (await api.GET(PATH)).data
   } catch {
     // Handled below, like an answer without data.
   }
-  loadFailed.value = !tokens.value
+  tokens.value = found
+  loadFailed.value = !found
 }
 onMounted(load)
 
@@ -35,6 +37,7 @@ const name = ref('')
 const nameError = ref('')
 const created = ref('')
 const copied = ref(false)
+const section = useTemplateRef<HTMLElement>('section')
 const result = useTemplateRef<HTMLElement>('result')
 const canCopy = !!navigator.clipboard // only on HTTPS and on this computer
 const busy = ref(false)
@@ -50,7 +53,7 @@ async function create() {
   nameError.value = ''
   if (!name.value.trim() || [...name.value.trim()].length > 100) {
     nameError.value = t('tokens.nameError')
-    return
+    return focusError('#create-token')
   }
   busy.value = true
   actionFailed.value = false
@@ -93,7 +96,9 @@ async function remove() {
     // 404: it was deleted somewhere else, which is just as good.
     if (response.ok || response.status === 404) {
       removing.value = false
-      void load()
+      await load()
+      // The button that asked is gone with its token.
+      void catchFocus(() => section.value?.querySelector('button'))
     } else actionFailed.value = true
   } catch {
     actionFailed.value = true
@@ -103,7 +108,7 @@ async function remove() {
 </script>
 
 <template>
-  <section>
+  <section ref="section">
     <div class="mb-2 flex flex-wrap items-center gap-4">
       <h2 class="min-w-0 grow text-lg">{{ t('tokens.title') }}</h2>
       <AppButton @click="startCreating">{{ t('tokens.create') }}</AppButton>
@@ -126,7 +131,7 @@ async function remove() {
       <div v-if="created" ref="result">
         <FormRow>
           <FormField :label="t('tokens.token')" :hint="t('tokens.newHint')"><TextInput :model-value="created" readonly dir="ltr" /></FormField>
-          <FormActions v-if="canCopy"><AppButton @click="copy">{{ copied ? t('tokens.copied') : t('tokens.copy') }}</AppButton></FormActions>
+          <FormActions v-if="canCopy"><AppButton @click="copy">{{ copied ? t('tokens.copied') : t('tokens.copy') }}</AppButton><p role="status" class="sr-only">{{ copied ? t('tokens.copied') : '' }}</p></FormActions>
         </FormRow>
       </div>
       <form v-else id="create-token" novalidate @submit.prevent="create">
