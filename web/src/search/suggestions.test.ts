@@ -9,7 +9,7 @@ const option = (id: string, value: string) => ({ id, value, disabled: false })
 function start(me = 'user-ada') {
   const state = seed()
   state.me = me
-  for (const [i, [name, kind]] of ([['Tech lead', 'userpicker'], ['Colour', 'select'], ['Order', 'float'], ['Notes', 'textarea'], ['Due', 'datepicker']] as const).entries()) {
+  for (const [i, [name, kind]] of ([['Tech lead', 'userpicker'], ['Colour', 'select'], ['Order', 'float'], ['Notes', 'textarea'], ['Due', 'datepicker'], ['Launch', 'datetime']] as const).entries()) {
     const context = String(10001 + i)
     state.fields.push({ id: 'customfield_' + context, context, name, kind, description: '', trashed: false, options: kind === 'select' ? [option('10001', 'Red')] : [] })
   }

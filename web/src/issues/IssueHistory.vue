@@ -14,7 +14,7 @@ import type { Fields } from './useIssue'
 
 const props = defineProps<{ issue: string; fields: Fields }>()
 const { t } = useI18n()
-const { formatDate, formatTime } = useDates()
+const { formatDate, formatTime, formatMoment } = useDates()
 const name = useNames()
 
 const { items, total, failed, load } = usePaged<Schemas['Changelog']>(async (startAt) => {
@@ -48,8 +48,11 @@ const labels: Record<string, string> = {
 const kinds: Record<string, Kind> = { issuetype: 'type', status: 'status', resolution: 'resolution', priority: 'priority' }
 type Item = Schemas['ChangeDetails']
 const label = (item: Item) => (labels[item.fieldId ?? ''] ? t(labels[item.fieldId!]!) : item.field)
-function value(item: Item, text?: string) {
+// Only a field with a date and a time has this in place of an ID.
+const exact = /^\d{4}-\d\d-\d\dT[\d:.]+\+0000$/
+function value(item: Item, text?: string, id?: string) {
   if (!text) return ''
+  if (item.fieldId?.startsWith('customfield_') && id && exact.test(id)) return formatMoment(id)
   if (item.fieldId === 'location') return t(text === 'Backlog' ? 'nav.backlog' : 'nav.board')
   if (item.fieldId === 'duedate') return formatDate(text)
   const kind = kinds[item.fieldId ?? '']
@@ -57,8 +60,8 @@ function value(item: Item, text?: string) {
 }
 /** Before and after. `toString` is also a method, so it can't be read blindly. */
 const sides = (item: Item) => [
-  { title: t('history.before'), text: value(item, item.fromString) },
-  { title: t('history.after'), text: value(item, Object.hasOwn(item, 'toString') ? item.toString as unknown as string : '') },
+  { title: t('history.before'), text: value(item, item.fromString, item.from) },
+  { title: t('history.after'), text: value(item, Object.hasOwn(item, 'toString') ? item.toString as unknown as string : '', item.to) },
 ]
 </script>
 

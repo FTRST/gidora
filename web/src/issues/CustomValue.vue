@@ -8,11 +8,12 @@ import { draftFor, type Custom } from './customFields'
 
 const props = defineProps<{ field: Custom; value: unknown }>()
 const { t, locale } = useI18n()
-const { formatDate } = useDates()
+const { formatDate, formatTime } = useDates()
 const current = computed(() => draftFor(props.field, props.value))
 const text = computed(() => {
   const value = String(props.value)
   if (props.field.kind === 'datepicker') return formatDate(value)
+  if (props.field.kind === 'datetime') return formatTime(value)
   if (props.field.kind === 'float') {
     const format = new Intl.NumberFormat(locale.value, { maximumSignificantDigits: 15 })
     // Intl accepts exact decimal strings, though the ES2023 types omit them.

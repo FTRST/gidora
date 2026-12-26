@@ -1,18 +1,27 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+// The API writes +0000, which not every browser reads.
+export const readTime = (text: string) => new Date(text.replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))
+
 /** Dates in the chosen language. */
 export function useDates() {
   const { locale } = useI18n()
   const day = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
   const calendarDay = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }))
   const time = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
-  // The API writes +0000, which not every browser reads.
-  const read = (text: string) => new Date(text.replace(/([+-]\d\d)(\d\d)$/, '$1:$2'))
   return {
     /** The day of a moment, where the reader is. */
-    formatDay: (text: string) => day.value.format(read(text)),
-    formatTime: (text: string) => time.value.format(read(text)),
+    formatDay: (text: string) => day.value.format(readTime(text)),
+    formatTime: (text: string) => time.value.format(readTime(text)),
+    /** With its time zone, and with seconds if it has any. */
+    formatMoment: (text: string) => {
+      const date = readTime(text)
+      return new Intl.DateTimeFormat(locale.value, {
+        year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+        second: date.getSeconds() ? '2-digit' : undefined, timeZoneName: 'short',
+      }).format(date)
+    },
     /** A day without a time, such as a due date. It's the same everywhere. */
     formatDate: (text: string) => calendarDay.value.format(new Date(`${text}T00:00:00Z`)),
   }

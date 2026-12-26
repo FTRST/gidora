@@ -7,7 +7,7 @@ import AppButton from '../ui/AppButton.vue'
 import FormField from '../ui/FormField.vue'
 import type { Option } from './choices'
 import CustomControl from './CustomControl.vue'
-import { draftFor, encode, peopleField, type Custom, type Draft } from './customFields'
+import { draftFor, encode, peopleField, timeZone, type Custom, type Draft } from './customFields'
 import type { Errors, Fields } from './useIssue'
 
 const props = defineProps<{ order: string[]; required: string[]; fields: Custom[]; initial?: Fields; members: Option[]; errors: Errors }>()
@@ -19,6 +19,8 @@ const initial = props.initial
 const changes = ref<Record<string, Draft>>({})
 const dirty = computed(() => Object.keys(changes.value).length > 0)
 const before = (f: Custom) => draftFor(f, initial?.[f.key])
+const draftOf = (f: Custom) => f.key in changes.value ? changes.value[f.key]! : before(f)
+const hint = (f: Custom) => f.kind === 'datetime' ? t('custom.timeZone', { zone: timeZone(draftOf(f), initial?.[f.key]) }) : undefined
 const locked = (f: Custom) => f.kind === 'textarea' && !toEditor(before(f) as Doc | null)
 
 function update(f: Custom, draft: Draft) {
@@ -44,7 +46,7 @@ function collect(errors: Errors) {
       if (!initial && props.required.includes(f.key)) errors[f.key] = t('screens.missing')
       continue
     }
-    const { value, error } = encode(f, changes.value[f.key]!, locale.value)
+    const { value, error } = encode(f, changes.value[f.key]!, locale.value, initial?.[f.key])
     if (error) errors[f.key] = t(error)
     else if (props.required.includes(f.key) && (value == null || (typeof value === 'string' && !value.trim()))) errors[f.key] = t('screens.missing')
     else values[f.key] = value
@@ -61,8 +63,8 @@ defineExpose({ dirty, collect })
       <AppButton v-if="key === first" class="mb-4" :aria-expanded="expanded" @click="expanded = !expanded">{{ t('custom.more') }}</AppButton>
       <template v-if="expanded || required.includes(key)">
         <p v-if="locked(f)" class="wrap-anywhere"><bdi>{{ f.name }}</bdi> {{ t('custom.locked') }}</p>
-        <FormField v-else :label="f.name + (required.includes(key) ? ' *' : '')" :error="errors[f.key]">
-          <CustomControl :field="f" :members="members" :model-value="f.key in changes ? changes[f.key]! : before(f)"
+        <FormField v-else :label="f.name + (required.includes(key) ? ' *' : '')" :hint="hint(f)" :error="errors[f.key]">
+          <CustomControl :field="f" :members="members" :model-value="draftOf(f)"
             @update:model-value="update(f, $event)" />
         </FormField>
       </template>

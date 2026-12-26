@@ -344,7 +344,7 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 			return v, t.pos.errorf("expected a decimal number")
 		}
 		v.Kind = Number
-	case kind == "datepicker" || field == "created" || field == "updated" || field == "duedate":
+	case kind == "datepicker" || kind == "datetime" || field == "created" || field == "updated" || field == "duedate":
 		if relative.MatchString(t.text) {
 			v.Kind = RelativeDate
 			break

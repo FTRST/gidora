@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { readTime } from '../app/dates'
 import { textLength, type Doc } from '../richtext/doc'
 import type { Option } from './choices'
 
@@ -17,6 +18,32 @@ export function customFields(fields: Schemas['FieldMetadata'][]): Custom[] {
   }))
 }
 
+// The browser's time zone decides what these mean. Seconds are left out.
+const pad = (n: number, length = 2) => String(n).padStart(length, '0')
+const clock = (d: Date) => `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+
+/** The moment of a date and time here. Nothing if there is none, such as in the
+ * hour that a clock change skips. When an hour repeats, it's the first one, or
+ * the one with the same offset as the value before. */
+function moment(text: string, before?: unknown) {
+  if (typeof before === 'string') {
+    const same = new Date(Date.parse(text + 'Z') + readTime(before).getTimezoneOffset() * 60000)
+    if (clock(same) === text) return same
+  }
+  const date = new Date(text)
+  return clock(date) === text ? date : undefined
+}
+
+/** The time zone for the hint, with its offset at the time in the draft. */
+export function timeZone(draft: Draft, before?: unknown) {
+  const date = (typeof draft === 'string' && moment(draft, before)) || new Date()
+  const format = new Intl.DateTimeFormat('en', { timeZoneName: 'longOffset' })
+  const offset = format.formatToParts(date).find((p) => p.type === 'timeZoneName')!.value
+  const name = format.resolvedOptions().timeZone
+  // Both read from left to right, also in Hebrew.
+  return `\u2066${name} (${offset.replace('GMT', 'UTC')})\u2069`
+}
+
 export const peopleField = (f: Custom) => f.kind === 'userpicker' || f.kind === 'multiuserpicker'
 
 export function draftFor(f: Custom, value: unknown): Draft {
@@ -25,6 +52,7 @@ export function draftFor(f: Custom, value: unknown): Draft {
     const values = value == null ? [] : Array.isArray(value) ? value : [value]
     return values.map(v => peopleField(f) ? { value: v.accountId, label: v.displayName } : { value: v.id, label: v.value })
   }
+  if (f.kind === 'datetime' && value != null) return clock(readTime(String(value)))
   return String(value ?? '')
 }
 
@@ -45,7 +73,8 @@ function decimal(input: string, locale: string) {
   return raw?.((n < 0 ? '-' : '') + integer + (match[3] ? '.' + match[3] : '') + (match[4] ?? ''))
 }
 
-export function encode(f: Custom, draft: Draft, locale: string): { value?: unknown; error?: string } {
+/** `before` is the value that the draft started from. */
+export function encode(f: Custom, draft: Draft, locale: string, before?: unknown): { value?: unknown; error?: string } {
   if (draft === '' || draft === null) return { value: null }
   if (Array.isArray(draft)) {
     const values = draft.map(o => peopleField(f) ? { accountId: o.value } : { id: o.value })
@@ -55,6 +84,12 @@ export function encode(f: Custom, draft: Draft, locale: string): { value?: unkno
   if (f.kind === 'float') {
     const value = decimal(draft, locale)
     return value === undefined ? { error: 'custom.number' } : { value }
+  }
+  if (f.kind === 'datetime') {
+    // Only a complete date and time can be read at all.
+    if (Number.isNaN(Date.parse(draft + 'Z'))) return { error: 'custom.dateTime' }
+    const value = moment(draft, before)
+    return value ? { value: value.toISOString() } : { error: 'custom.skippedTime' }
   }
   if (f.kind === 'textfield' && [...draft].length > 255) return { error: 'custom.shortText' }
   return { value: draft }

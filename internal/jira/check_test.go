@@ -47,7 +47,7 @@ func TestCheck(t *testing.T) {
 		"Unsafe links removed 2", "Unsupported custom field values 1", "History items with author and date 101",
 		"Missing issue numbers left unused 1", "Issues with priority changed to Medium 1", "Sub-task relationships 1",
 		"Issues changed to Task with a type label 2", "Files (contents unchecked) 1", "Watches (identities unchecked) 1",
-		"People without an email address 1", "Comments 1", "Custom field values 4", "Statuses by name and category 2",
+		"People without an email address 1", "Comments 1", "Custom field values 5", "Statuses by name and category 2",
 	} {
 		if !strings.Contains(report, want) {
 			t.Errorf("missing %q in %s", want, out.String())

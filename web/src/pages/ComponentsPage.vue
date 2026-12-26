@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
+import DateTimeInput from '../ui/DateTimeInput.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
@@ -22,6 +23,7 @@ const statuses = computed(() => [
   { value: 'done', label: t('components.done') },
 ])
 const dialogOpen = ref(false)
+const moment = ref('')
 const name = ref('')
 </script>
 
@@ -59,8 +61,9 @@ const name = ref('')
     <section>
       <h2 class="mb-3 text-lg">{{ t('components.dialog') }}</h2>
       <AppButton @click="dialogOpen = true">{{ t('components.openDialog') }}</AppButton>
-      <AppDialog v-model:open="dialogOpen" :title="t('components.dialog')" :dirty="name !== ''" @update:open="name = ''">
+      <AppDialog v-model:open="dialogOpen" :title="t('components.dialog')" :dirty="name + moment !== ''" @update:open="name = moment = ''">
         <FormField :label="t('components.name')" :hint="t('components.nameHint')"><TextInput v-model="name" /></FormField>
+        <FormField :label="t('fields.datetime')"><DateTimeInput v-model="moment" /></FormField>
         <template #footer>
           <AppButton @click="dialogOpen = false">{{ t('action.cancel') }}</AppButton>
           <AppButton variant="primary" @click="dialogOpen = false">{{ t('action.save') }}</AppButton>
