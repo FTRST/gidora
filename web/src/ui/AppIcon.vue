@@ -20,10 +20,12 @@ const paths = {
   outdent: 'M4 5h16M12 12h8M4 19h16M7 9l-3 3 3 3',
   quote: 'M5 5v14M10 8h10M10 12h10M10 16h6',
   check: 'M4 13l5 5L20 6',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  arrow: 'M4 12h16M14 6l6 6-6 6',
 }
 export type IconName = keyof typeof paths
 // These point along the line of text, so they turn around in Hebrew.
-const mirrored = new Set<IconName>(['bullets', 'indent', 'outdent', 'quote'])
+const mirrored = new Set<IconName>(['bullets', 'indent', 'outdent', 'quote', 'arrow'])
 defineProps<{ name: IconName }>()
 </script>
 

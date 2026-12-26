@@ -103,7 +103,7 @@ export function views(state: State, origin: string) {
     id: c.id,
     author: author(c.author),
     created: c.created,
-    items: [{ field: c.field, fieldId: c.field, fieldtype: 'jira', fromString: c.from, toString: c.to }],
+    items: c.items.map((x) => ({ field: x.field, fieldId: x.field, fieldtype: 'jira', ...(x.from && { fromString: x.from }), ...(x.to && { toString: x.to }) })),
   })
   const filter = (f: MockFilter): S['Filter'] => ({
     self: `${api}/filter/${f.id}`,

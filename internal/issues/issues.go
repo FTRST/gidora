@@ -41,6 +41,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+one, s.Auth.Require(s.remove))
 	mux.HandleFunc("PUT "+one+"/assignee", s.Auth.Require(s.assign))
 	mux.HandleFunc("GET "+one+"/editmeta", s.Auth.Require(s.editMeta))
+	mux.HandleFunc("GET "+one+"/changelog", s.Auth.Require(s.history))
 	mux.HandleFunc("GET /rest/api/3/field", s.Auth.Require(s.fields))
 	mux.HandleFunc("GET /rest/api/3/label", s.Auth.Require(s.labels))
 	mux.HandleFunc("GET "+meta, s.Auth.Require(s.createMetaTypes))
@@ -138,15 +139,27 @@ func findNamed(ctx context.Context, db querier, viewer auth.User, idOrKey string
 	return found[0], nil
 }
 
+// Ref is what other packages need to know about an issue.
+type Ref struct {
+	ID     int64
+	LeadID string // the lead of its project
+}
+
+// Find is find for other packages.
+func Find(r *http.Request, db querier, viewer auth.User, lock bool) (Ref, error) {
+	i, err := find(r, db, viewer, lock)
+	return Ref{i.id, i.leadID}, err
+}
+
+// TimeFormat is how the published examples write times, and clients depend on it.
+const TimeFormat = "2006-01-02T15:04:05.000-0700"
+
 // ProjectOf returns the ID of the project of the issue with this ID or key, if
 // viewer can see it.
 func (s *Service) ProjectOf(ctx context.Context, viewer auth.User, idOrKey string) (int64, error) {
 	i, err := findNamed(ctx, s.DB, viewer, idOrKey, false)
 	return i.projectID, err
 }
-
-// The published examples write times like this, and clients depend on it.
-const timeFormat = "2006-01-02T15:04:05.000-0700"
 
 // write returns issues in the API's format, with only the wanted fields.
 func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted fieldFilter) ([]map[string]any, error) {
@@ -168,7 +181,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 	}
 	out := make([]map[string]any, len(found))
 	for n, i := range found {
-		created, updated := i.created.UTC().Format(timeFormat), i.updated.UTC().Format(timeFormat)
+		created, updated := i.created.UTC().Format(TimeFormat), i.updated.UTC().Format(TimeFormat)
 		project := projects.Link(origin, i.projectID, i.projectKey, i.projectName)
 		kind := metadata.TypeAPI(metadata.ByID(metadata.Types, i.typeID), origin)
 		status := metadata.StatusAPI(metadata.ByID(metadata.Statuses, i.statusID), origin)
@@ -386,9 +399,16 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return err
 		}
 		_, err = tx.Exec(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
-				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, updated_at = now() WHERE id = $1`,
+				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, updated_at = clock_timestamp() WHERE id = $1`,
 			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due)
-		return err
+		if err != nil {
+			return err
+		}
+		changes, err := i.changesFrom(r.Context(), tx, before)
+		if err != nil {
+			return err
+		}
+		return Record(r.Context(), tx, i.id, u, changes...)
 	})
 }
 

@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { api, type Schemas } from '../api/client'
+import { useDates } from '../app/dates'
+import type { Doc } from '../richtext/doc'
+import RichText from '../richtext/RichText'
+import { toEditor } from '../richtext/schema'
+import { useSessionStore } from '../stores/session'
+import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import IconButton from '../ui/IconButton.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import CommentForm from './CommentForm.vue'
+import { usePaged } from './paged'
+
+type Comment = Schemas['Comment']
+const props = defineProps<{ issue: string; project: string }>()
+/** A comment was added, edited or deleted, which updates the issue too. */
+const emit = defineEmits<{ changed: [] }>()
+const PATH = '/rest/api/3/issue/{issueIdOrKey}/comment'
+const ONE = `${PATH}/{id}` as const
+const { t } = useI18n()
+const { formatTime } = useDates()
+const session = useSessionStore()
+const root = useTemplateRef<HTMLElement>('root')
+
+const { items, total, failed, load, drop } = usePaged<Comment>(async (startAt) => {
+  const { data } = await api.GET(PATH, { params: { path: { issueIdOrKey: props.issue }, query: { startAt, maxResults: 50 } } })
+  return data && { values: data.comments, total: data.total }
+})
+
+// The server checks this again. Without the lead, only a button is missing.
+const lead = ref('')
+async function loadLead() {
+  try {
+    const { data } = await api.GET('/rest/api/3/project/{projectIdOrKey}', { params: { path: { projectIdOrKey: props.project } } })
+    lead.value = data?.lead?.accountId ?? ''
+  } catch {
+    // As above.
+  }
+}
+const me = () => session.user?.accountId
+const canEdit = (c: Comment) => c.author?.accountId === me() && toEditor(c.body as Doc) !== null
+const canDelete = (c: Comment) => session.administrator || c.author?.accountId === me() || lead.value === me()
+
+onMounted(() => {
+  void load()
+  if (!session.administrator) void loadLead()
+})
+
+/** Moves the focus on when what had it is gone. */
+async function focus(selector: string) {
+  await nextTick()
+  root.value?.querySelector<HTMLElement>(selector)?.focus()
+}
+
+const adding = ref(false)
+async function add(body: Doc) {
+  try {
+    const { data } = await api.POST(PATH, { params: { path: { issueIdOrKey: props.issue } }, body: { body } })
+    if (!data) return false
+  } catch {
+    return false
+  }
+  void load(true) // everything up to the new one, which is the last
+  emit('changed')
+  return true
+}
+function stopAdding() {
+  adding.value = false
+  void focus('[data-add]')
+}
+
+const editing = ref<string>()
+async function edit(comment: Comment, body: Doc) {
+  try {
+    const { data } = await api.PUT(ONE, { params: { path: { issueIdOrKey: props.issue, id: comment.id! } }, body: { body } })
+    if (!data) return false
+    items.value = items.value?.map((c) => (c.id === comment.id ? data : c))
+  } catch {
+    return false
+  }
+  emit('changed')
+  return true
+}
+function stopEditing(comment: Comment) {
+  editing.value = undefined
+  void focus(`[data-comment="${comment.id}"] [data-edit-comment]`)
+}
+
+const removing = ref(false)
+const chosen = ref<Comment>()
+const removeFailed = ref(false)
+const busy = ref(false)
+function startRemoving(comment: Comment) {
+  chosen.value = comment
+  removeFailed.value = false
+  removing.value = true
+}
+async function remove() {
+  const comment = chosen.value
+  if (busy.value || !comment) return
+  busy.value = true
+  removeFailed.value = false
+  try {
+    const { response } = await api.DELETE(ONE, { params: { path: { issueIdOrKey: props.issue, id: comment.id! } } })
+    // 404: it was deleted somewhere else, which is just as good.
+    if (response.ok || response.status === 404) {
+      removing.value = false
+      await nextTick() // the dialog gives the focus back to a button that goes now
+      drop(comment)
+      emit('changed')
+      void focus('[data-add]')
+    } else removeFailed.value = true
+  } catch {
+    removeFailed.value = true
+  }
+  busy.value = false
+}
+</script>
+
+<template>
+  <div ref="root">
+    <ul v-if="items?.length" class="mb-4">
+      <li v-for="comment in items" :key="comment.id" :data-comment="comment.id" class="border-b border-hair py-3 first:pt-0">
+        <div class="-me-3 mb-1 flex min-h-11 items-center">
+          <p :id="`comment-${comment.id}`" class="min-w-0 grow wrap-anywhere">
+            <bdi class="font-bold">{{ comment.author?.displayName }}</bdi>
+            <span class="ms-2 text-sm text-muted">{{ formatTime(comment.created!) }}<template v-if="comment.updated !== comment.created"> · {{ t('comment.edited', { date: formatTime(comment.updated!) }) }}</template></span>
+          </p>
+          <template v-if="editing !== comment.id">
+            <IconButton v-if="canEdit(comment) && !editing" data-edit-comment icon="edit" :label="t('comment.edit')" :aria-describedby="`comment-${comment.id}`" @click="editing = comment.id" />
+            <IconButton v-if="canDelete(comment)" icon="trash" :label="t('comment.delete')" :aria-describedby="`comment-${comment.id}`" @click="startRemoving(comment)" />
+          </template>
+        </div>
+        <CommentForm v-if="editing === comment.id" :doc="comment.body as Doc" :action="t('action.save')" :save="(body) => edit(comment, body)" @close="stopEditing(comment)" />
+        <RichText v-else :doc="comment.body as Doc" />
+      </li>
+    </ul>
+    <EmptyState v-if="failed" class="mb-4" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load()">{{ t('error.retry') }}</AppButton></EmptyState>
+    <LoadingSpinner v-else-if="!items" />
+    <p v-else-if="items.length === 0" class="mb-4 text-muted">{{ t('comment.none') }}</p>
+    <AppButton v-else-if="items.length < total" class="mb-4" @click="load()">{{ t('activity.more') }}</AppButton>
+
+    <CommentForm v-if="adding" :action="t('comment.add')" :save="add" @close="stopAdding" />
+    <div v-else><AppButton data-add @click="adding = true">{{ t('comment.add') }}</AppButton></div>
+
+    <AppDialog v-model:open="removing" :title="t('comment.deleteTitle')">
+      <p>{{ t('comment.deleteText') }}</p>
+      <div role="alert"><p v-if="removeFailed" class="mt-3 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p></div>
+      <template #footer>
+        <AppButton @click="removing = false">{{ t('action.cancel') }}</AppButton>
+        <AppButton variant="danger" @click="remove">{{ t('action.delete') }}</AppButton>
+      </template>
+    </AppDialog>
+  </div>
+</template>
