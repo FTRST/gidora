@@ -512,6 +512,15 @@ describe('the mock server', () => {
     expect(await properties()).toMatchObject({ inBacklog: true, listed: true })
   })
 
+  it('finds issues with and without files', async () => {
+    const find = (jql: string) => call('POST', '/rest/api/3/search/jql', { jql, fields: ['summary'] })
+    expect(keys((await find('attachments IS NOT EMPTY')).body)).toEqual(['DEMO-1'])
+    expect(keys((await find('key IN (DEMO-1, DEMO-2) AND attachments IS EMPTY')).body)).toEqual(['DEMO-2'])
+    for (const q of ['attachments = EMPTY', 'attachments IN (log)', 'ORDER BY attachments']) {
+      expect((await find(q)).status).toBe(400)
+    }
+  })
+
   it('finds issues by their sprint', async () => {
     const find = (jql: string) => call('POST', '/rest/api/3/search/jql', { jql, fields: ['summary'] })
     await call('POST', ...examples.createSprint)

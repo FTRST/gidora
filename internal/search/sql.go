@@ -77,6 +77,13 @@ func (b *builder) expression(e *jql.Expr, negated bool) (string, error) {
 }
 
 func (b *builder) builtin(e *jql.Expr) (string, error) {
+	if e.Field == "attachments" {
+		const present = "EXISTS (SELECT 1 FROM attachments a WHERE a.issue_id = i.id AND a.created_at IS NOT NULL)"
+		if e.Op == jql.Is {
+			return "NOT " + present, nil
+		}
+		return present, nil
+	}
 	col := columns[e.Field]
 	if e.Values[0].Kind == jql.Empty {
 		if e.Op == jql.IsNot || e.Op == jql.NotEqual {

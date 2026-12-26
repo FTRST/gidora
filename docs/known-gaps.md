@@ -19,7 +19,8 @@ nothing limits repeated sign-in attempts.
   all its issues again once every sprint is deleted. [Sprint](designs/b6-sprint-field.md)
   is outside screen settings and Edit all.
 - [Attachments](designs/w4-attachments.md) have no thumbnails and nothing limits
-  their total size.
+  their total size. [Search](designs/w7-search-files.md) checks whether an issue
+  has files. It cannot match file names, types or contents.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
   of these reach them in the app and by [email](email.md), for all projects at once.

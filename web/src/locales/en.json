@@ -677,6 +677,8 @@
   "search.shown": "Showing {shown} of {total}",
   "search.simple": "Simple search",
   "search.try": "Change your search or create an issue.",
+  "search.withFiles": "With files",
+  "search.withoutFiles": "Without files",
   "search.words": "Words",
   "security.add": "Add level",
   "security.admins": "Only server administrators can see issues at this level.",

@@ -677,6 +677,8 @@
   "search.shown": "{shown} von {total} angezeigt",
   "search.simple": "Einfache Suche",
   "search.try": "Ändern Sie Ihre Suche oder erstellen Sie einen Vorgang.",
+  "search.withFiles": "Mit Dateien",
+  "search.withoutFiles": "Ohne Dateien",
   "search.words": "Wörter",
   "security.add": "Stufe hinzufügen",
   "security.admins": "Nur Personen mit Serveradministrationsrechten sehen Vorgänge dieser Stufe.",

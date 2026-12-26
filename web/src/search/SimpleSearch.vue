@@ -65,11 +65,12 @@ async function retry() {
   void catchFocus(() => root.value?.querySelector('select'))
 }
 
-const labels = { project: 'issue.project', type: 'issue.type', status: 'issue.status', assignee: 'issue.assignee' }
+const labels = { project: 'issue.project', type: 'issue.type', status: 'issue.status', assignee: 'issue.assignee', attachments: 'attachment.title' }
 
 function options(key: (typeof fields)[number]) {
   const choices = [{ value: '', label: t('search.any') }]
   if (key === 'project') choices.push(...projects.value)
+  else if (key === 'attachments') choices.push({ value: 'present', label: t('search.withFiles') }, { value: 'empty', label: t('search.withoutFiles') })
   else if (key === 'assignee') choices.push({ value: 'me', label: t('search.me') }, { value: 'empty', label: t('issue.nobody') }, ...people.value)
   else for (const o of key === 'type' ? types.value : statuses.value) choices.push({ value: o.value, label: name(key, o.label) })
   const value = props.values[key]

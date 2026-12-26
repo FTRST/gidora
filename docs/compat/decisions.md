@@ -367,3 +367,6 @@ from them on purpose. Newest last.
 | Initial sprint | Require CREATE_ISSUES and SCHEDULE_ISSUES. A closed sprint gives 400. A missing sprint or one outside the project gives 404. Insert once with the usual rank and creation event. | A failed choice must leave no issue behind or disclose a private sprint. |
 | Sprint on forms | Independent of screens. Offer Backlog, then active and future sprints in backlog order to schedulers when any are open. Clear the choice on project change. | Scheduling has its own permission and each sprint belongs to one project. |
 | Sprint on the issue page | Use the existing moves without a rank anchor. Backlog clears the sprint even for finished work. Refresh choices after a refused destination. | Keep project rank, history and the project's rules for listing finished work. |
+| JQL attachments | Only `attachments IS EMPTY` and `attachments IS NOT EMPTY`, with the usual `NULL` synonym. No alias or sorting. | The documented checks describe presence. The REST field is called `attachment`. |
+| Files in search | Count only files with a creation time, including zero-byte files. | Match what the issue page shows during uploads. |
+| Simple search | Offer Any, With files and Without files. | All three choices map directly to JQL or an omitted clause. |

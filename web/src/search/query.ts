@@ -1,17 +1,20 @@
 import type { Schemas } from '../api/client'
 
-export const fields = ['project', 'type', 'status', 'assignee'] as const
+export const fields = ['project', 'type', 'status', 'assignee', 'attachments'] as const
 export type Controls = Record<(typeof fields)[number] | 'text', string>
 
 export function controls(tree: Schemas['JqlQuery']): Controls | undefined {
-  const values: Controls = { project: '', type: '', status: '', assignee: '', text: '' }
+  const values: Controls = { project: '', type: '', status: '', assignee: '', attachments: '', text: '' }
   function read(node: Schemas['JqlQueryClause']): boolean {
     if ('clauses' in node) return node.operator === 'and' && node.clauses.every(read)
     if (!('operand' in node)) return false
     const key = node.field.name as keyof Controls
     if (!Object.hasOwn(values, key) || values[key]) return false
     const op = node.operand
-    if (key === 'assignee' && (node.operator === 'is' || node.operator === '=') && 'keyword' in op) values.assignee = 'empty'
+    if (key === 'attachments') {
+      if (!('keyword' in op) || (node.operator !== 'is' && node.operator !== 'is not')) return false
+      values.attachments = node.operator === 'is' ? 'empty' : 'present'
+    } else if (key === 'assignee' && (node.operator === 'is' || node.operator === '=') && 'keyword' in op) values.assignee = 'empty'
     else if (key === 'assignee' && node.operator === '=' && 'function' in op && op.function === 'currentUser') values.assignee = 'me'
     else if (node.operator === (key === 'text' ? '~' : '=') && 'value' in op && op.value) {
       values[key] = key === 'assignee' ? '=' + op.value : op.value
@@ -30,7 +33,8 @@ export function query(values: Controls, order?: Schemas['JqlQueryOrderByClause']
   for (const key of fields) {
     const value = values[key]
     if (!value) continue
-    if (key !== 'assignee') parts.push(key + ' = ' + quote(value))
+    if (key === 'attachments') parts.push(value === 'empty' ? 'attachments IS EMPTY' : 'attachments IS NOT EMPTY')
+    else if (key !== 'assignee') parts.push(key + ' = ' + quote(value))
     else if (value === 'me') parts.push('assignee = currentUser()')
     else if (value === 'empty') parts.push('assignee IS EMPTY')
     else parts.push('assignee = ' + quote(value.slice(1)))
