@@ -574,7 +574,7 @@ it('refuses to overwrite what someone else changed meanwhile', async () => {
   for (const status of [204, 409]) {
     expect((await call('PUT', columns, { ...change, seen: { automatic: seen.automatic, columns: seen.columns } })).status).toBe(status)
     expect((await call('PUT', ...examples.saveStatuses)).status).toBe(status)
-    expect((await call('PUT', ...examples.renameWorkflow)).status).toBe(status)
+    expect((await call('PUT', ...examples.renameWorkflow)).status).toBe(status === 204 ? 200 : status)
   }
   expect((await call('PUT', columns, change)).status).toBe(204)
   const { workflowId } = (await call('GET', '/rest/gidora/1/project/DEMO/workflow')).body
