@@ -1,0 +1,258 @@
+// Package fields manages the custom fields shared by all projects.
+package fields
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
+)
+
+const prefix = "com.atlassian.jira.plugin.system.customfieldtypes:"
+
+var types = map[string]string{
+	"textfield": "string", "textarea": "string", "float": "number", "datepicker": "date",
+	"select": "option", "multiselect": "option", "userpicker": "user", "multiuserpicker": "user",
+}
+
+type Field struct {
+	ID                      int64
+	Name, Description, Kind string
+}
+
+func (f Field) Key() string    { return "customfield_" + strconv.FormatInt(f.ID, 10) }
+func (f Field) Multiple() bool { return strings.HasPrefix(f.Kind, "multi") }
+func (f Field) Choices() bool  { return types[f.Kind] == "option" }
+
+func (f Field) Schema() api.JsonTypeBean {
+	kind, custom := types[f.Kind], prefix+f.Kind
+	s := api.JsonTypeBean{Type: &kind, Custom: &custom, CustomId: &f.ID}
+	if f.Multiple() {
+		s.Items = &kind
+		s.Type = new("array")
+	}
+	return s
+}
+
+func (f Field) Details() api.FieldDetails {
+	key, schema := f.Key(), f.Schema()
+	return api.FieldDetails{Id: &key, Key: &key, Name: &f.Name, Schema: &schema, Custom: new(true), Navigable: new(true)}
+}
+
+// List locks only the requested fields when called from an issue save.
+func List(ctx context.Context, db metadata.Querier, lockKeys []string) ([]Field, error) {
+	query := "SELECT id, name, description, kind FROM custom_fields WHERE NOT trashed"
+	var args []any
+	if lockKeys != nil {
+		query += " AND 'customfield_' || id = ANY($1) ORDER BY id FOR SHARE"
+		args = append(args, lockKeys)
+	} else {
+		query += " ORDER BY id"
+	}
+	rows, err := db.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Field])
+}
+
+type service struct {
+	*auth.Service
+	system func(string) []api.FieldDetails
+}
+
+func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []api.FieldDetails) {
+	s := service{accounts, system}
+	const base = "/rest/api/3/field"
+	const one = base + "/{fieldId}"
+	const options = one + "/context/{contextId}/option"
+	admin := func(pattern string, h func(http.ResponseWriter, *http.Request, auth.User) error) {
+		mux.HandleFunc(pattern, s.Require(func(w http.ResponseWriter, r *http.Request, u auth.User) error {
+			if !access.Administer.Allows(u.Administrator, "") {
+				return httpapi.Fail(403, "Only server administrators can manage custom fields.")
+			}
+			return h(w, r, u)
+		}))
+	}
+	admin("POST "+base, s.create)
+	admin("GET "+base+"/search", s.search)
+	admin("PUT "+one, s.change)
+	admin("POST "+one+"/trash", s.change)
+	admin("POST "+one+"/restore", s.change)
+	admin("DELETE "+one, s.change)
+	admin("GET "+one+"/context", s.contexts)
+	admin("GET "+options, s.options)
+	admin("POST "+options, s.mutate)
+	admin("PUT "+options, s.mutate)
+	admin("PUT "+options+"/move", s.mutate)
+	admin("DELETE "+options+"/{optionId}", s.mutate)
+	mux.HandleFunc("GET /rest/api/3/customFieldOption/{id}", s.Require(s.option))
+}
+
+var missing = httpapi.Fail(404, "The field or context was not found.")
+var badName = httpapi.Invalid(map[string]string{"name": "Enter a name of 1 to 255 characters."})
+
+func valid(text string) bool {
+	return text != "" && utf8.RuneCountInString(text) <= 255 && !strings.ContainsRune(text, 0)
+}
+
+func (s service) create(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+	b, err := httpapi.Read[api.CustomFieldDefinitionJsonBean](w, r)
+	if err != nil {
+		return err
+	}
+	f := Field{Name: strings.TrimSpace(b.Name), Kind: strings.TrimPrefix(b.Type, prefix)}
+	if !valid(f.Name) {
+		return badName
+	}
+	if types[f.Kind] == "" || prefix+f.Kind != b.Type {
+		return httpapi.Invalid(map[string]string{"type": "Choose a supported field type."})
+	}
+	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		// Serialize the count and insert, even for the first field.
+		if _, err := tx.Exec(r.Context(), "LOCK TABLE custom_fields IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+			return err
+		}
+		return tx.QueryRow(r.Context(), `INSERT INTO custom_fields(name, description, kind)
+			SELECT $1, coalesce($2::text, ''), $3 WHERE (SELECT count(*) FROM custom_fields) < 200 RETURNING id`, f.Name, b.Description, f.Kind).Scan(&f.ID)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return httpapi.Fail(400, "There can be at most 200 fields.")
+	}
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 201, f.Details())
+	return nil
+}
+
+func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+	key := r.PathValue("fieldId")
+	var b api.UpdateCustomFieldDetails
+	if r.Method == "PUT" {
+		update, err := httpapi.Read[struct {
+			api.UpdateCustomFieldDetails
+			Type *string `json:"type"`
+		}](w, r)
+		if err != nil {
+			return err
+		}
+		b = update.UpdateCustomFieldDetails
+		if update.Type != nil {
+			return httpapi.Invalid(map[string]string{"type": "A field's type cannot change."})
+		}
+		if b.Name != nil {
+			*b.Name = strings.TrimSpace(*b.Name)
+			if !valid(*b.Name) {
+				return badName
+			}
+		}
+	}
+	ctx := r.Context()
+	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		var id int64
+		var trashed bool
+		err := tx.QueryRow(ctx, "SELECT id, trashed FROM custom_fields WHERE 'customfield_' || id = $1 FOR UPDATE", key).Scan(&id, &trashed)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return missing
+		}
+		if err != nil {
+			return err
+		}
+		switch r.Method {
+		case "PUT":
+			if trashed {
+				return missing
+			}
+			_, err = tx.Exec(ctx, "UPDATE custom_fields SET name = coalesce($2, name), description = coalesce($3, description) WHERE id = $1", id, b.Name, b.Description)
+			return err
+		case "DELETE":
+			if !trashed {
+				return httpapi.Fail(400, "Move the field to the trash first.")
+			}
+			_, err = tx.Exec(ctx, "DELETE FROM custom_fields WHERE id = $1", id)
+			return err
+		default:
+			trash := strings.HasSuffix(r.Pattern, "/trash")
+			if trash == trashed {
+				return httpapi.Fail(400, "The field is already in that state.")
+			}
+			_, err = tx.Exec(ctx, "UPDATE custom_fields SET trashed = $2 WHERE id = $1", id, trash)
+			return err
+		}
+	})
+	if err != nil {
+		return err
+	}
+	switch r.Method {
+	case "PUT":
+		w.WriteHeader(204)
+	case "DELETE":
+		now := time.Now().UnixMilli()
+		httpapi.JSON(w, 303, api.TaskProgressBeanObject{Id: key, Self: s.Origin(r) + r.URL.Path, Status: "COMPLETE", Submitted: now, LastUpdate: now, Finished: &now, Progress: 100})
+	default:
+		httpapi.JSON(w, 200, map[string]any{})
+	}
+	return nil
+}
+
+func page[T any](w http.ResponseWriter, r *http.Request, origin string, all []T) error {
+	start, size, err := httpapi.Page(r.URL.Query(), 50, 100)
+	if err != nil {
+		return err
+	}
+	part := httpapi.Slice(all, start, size)
+	total := int64(len(all))
+	self, next, last := httpapi.PageLinks(r, origin, start, size, len(part), total)
+	out := map[string]any{"values": part, "total": total, "startAt": start, "maxResults": size, "isLast": last, "self": self}
+	if next != nil {
+		out["nextPage"] = next
+	}
+	httpapi.JSON(w, 200, out)
+	return nil
+}
+
+func (s service) search(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+	all, err := List(r.Context(), s.DB, nil)
+	if err != nil {
+		return err
+	}
+	q := r.URL.Query()
+	out := []api.Field{}
+	match := func(k, v string) bool {
+		return !q.Has(k) || slices.Contains(strings.Split(strings.Join(q[k], ","), ","), v)
+	}
+	add := func(kind string, f api.Field) {
+		if match("type", kind) && match("id", f.Id) && strings.Contains(strings.ToLower(f.Name), strings.ToLower(q.Get("query"))) {
+			out = append(out, f)
+		}
+	}
+	for _, f := range s.system(s.Origin(r)) {
+		add("system", api.Field{Id: *f.Id, Key: f.Key, Name: *f.Name, Schema: *f.Schema})
+	}
+	for _, f := range all {
+		add("custom", api.Field{Id: f.Key(), Key: new(f.Key()), Name: f.Name, Description: &f.Description, Schema: f.Schema(), ContextsCount: new(int64(1))})
+	}
+	order := strings.TrimSpace(q.Get("orderBy"))
+	if order != "" && order != "name" && order != "+name" && order != "-name" {
+		return httpapi.Fail(400, "Order fields by name.")
+	}
+	slices.SortStableFunc(out, func(a, b api.Field) int {
+		if order == "-name" {
+			a, b = b, a
+		}
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	return page(w, r, s.Origin(r), out)
+}

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -65,7 +66,7 @@ func (s *Service) groups(w http.ResponseWriter, r *http.Request, _ auth.User) er
 }
 
 func (s *Service) members(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if !u.Administrator {
+	if !access.Administer.Allows(u.Administrator, "") {
 		return httpapi.Fail(http.StatusForbidden, "Only an administrator can list the members of a group.")
 	}
 	q := r.URL.Query()

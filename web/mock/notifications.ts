@@ -1,0 +1,81 @@
+import { canWatch, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
+import { ApiError, notFound } from './errors.ts'
+
+type Event = { assignee?: string | null; status?: boolean; changeId?: string; commentId?: string }
+
+export function notify(state: State, issue: MockIssue, event: Event) {
+  const recipients = new Set(event.commentId || event.status ? watcherIds(state, issue) : [])
+  if (event.assignee && canWatch(state, issue.projectId, event.assignee)) recipients.add(event.assignee)
+  recipients.delete(state.me)
+  const created = new Date().toISOString()
+  for (const recipient of recipients) {
+    issue.notifications.push({
+      id: String(state.nextId++), recipient, actor: state.me, created, read: false,
+      kind: recipient === event.assignee ? 'assignment' : event.commentId ? 'comment' : 'status',
+      commentId: event.commentId, changeId: event.changeId,
+    })
+  }
+}
+
+function visible(state: State) {
+  const cutoff = Date.now() - 90 * 86400000
+  return state.issues.flatMap((issue) => {
+    if (!canWatch(state, issue.projectId, state.me)) return []
+    issue.notifications = issue.notifications.filter((n) => Date.parse(n.created) >= cutoff)
+    return issue.notifications.filter((n) => n.recipient === state.me).map((n) => ({ n, issue }))
+  }).sort((a, b) => Date.parse(b.n.created) - Date.parse(a.n.created) || Number(b.n.id) - Number(a.n.id))
+}
+
+function item(state: State, issue: MockIssue, n: MockNotification) {
+  const { accountId, displayName } = state.users.find((user) => user.accountId === n.actor)!
+  const status = n.kind === 'status' && issue.changes.find((c) => c.id === n.changeId)?.items.find((i) => i.field === 'status')
+  return {
+    id: n.id, issueKey: issue.key, summary: issue.summary, kind: n.kind, created: n.created, read: n.read,
+    actor: { accountId, displayName }, commentId: n.commentId,
+    ...(status && { fromStatus: status.from, toStatus: status.to }),
+  }
+}
+
+const invalid = () => new ApiError(400, 'Invalid notification request.')
+const positive = (s: unknown): s is string => typeof s === 'string' && /^[1-9]\d{0,18}$/.test(s) && BigInt(s) <= 9223372036854775807n
+const micros = (n: MockNotification) => Date.parse(n.created) * 1000
+
+export const notificationHandlers = {
+  getNotifications({ state, query }: { state: State; query: URLSearchParams }) {
+    for (const key of query.keys()) {
+      if (!['unread', 'maxResults', 'cursor'].includes(key) || query.getAll(key).length !== 1) throw invalid()
+    }
+    const unread = query.get('unread') ?? 'false'
+    const max = query.get('maxResults') ?? '50'
+    if (!['true', 'false'].includes(unread) || !positive(max)) throw invalid()
+    const size = Math.min(100, Number(max))
+    let rows = visible(state).filter(({ n }) => unread === 'false' || !n.read)
+    if (query.has('cursor')) {
+      const parts = query.get('cursor')!.split('.')
+      const [time, id] = parts
+      if (parts.length !== 2 || !positive(time) || !positive(id) || BigInt(time) > 253402300799999999n) throw invalid()
+      rows = rows.filter(({ n }) => micros(n) < Number(time) || (micros(n) === Number(time) && Number(n.id) < Number(id)))
+    }
+    const values = rows.slice(0, size).map(({ issue, n }) => item(state, issue, n))
+    const last = rows[size - 1]?.n
+    return { values, ...(last && rows.length > size && { nextCursor: `${micros(last)}.${last.id}` }) }
+  },
+  getNotificationCount({ state }: { state: State }) {
+    return { count: Math.min(100, visible(state).filter(({ n }) => !n.read).length) }
+  },
+  setNotificationRead({ state, params, body }: { state: State; params: Record<string, string>; body: unknown }) {
+    if (!body || typeof body !== 'object' || !('read' in body) || typeof body.read !== 'boolean') throw invalid()
+    const found = visible(state).find(({ n }) => n.id === params.id)
+    if (!found) throw notFound('The notification')
+    found.n.read = body.read
+    return undefined
+  },
+  readNotifications({ state, body }: { state: State; body: unknown }) {
+    if (!body || typeof body !== 'object' || !('through' in body) || !positive(body.through)) throw invalid()
+    const rows = visible(state)
+    const index = rows.findIndex(({ n }) => n.id === body.through)
+    if (index < 0) throw notFound('The notification')
+    for (const { n } of rows.slice(index)) n.read = true
+    return undefined
+  },
+}

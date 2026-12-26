@@ -1,7 +1,8 @@
 // Turns the mock's plain records into the shapes the API contract describes.
+import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
-import { watcherIds, categoryOf, groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
+import { watcherIds, categoryOf, groups, issueTypes, priorities, roles, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 
 type S = components['schemas']
@@ -57,8 +58,8 @@ export function views(state: State, origin: string) {
     ...statusCategories.find((c) => c.id === id)!,
   })
   const status = (id: string): S['StatusDetails'] => {
-    const s = statuses.find((x) => x.id === id)!
-    return { self: `${api}/status/${id}`, id, name: s.name, description: '', iconUrl: `${origin}/`, statusCategory: category(s.category) }
+    const s = state.statuses.find((x) => x.id === id)!
+    return { self: `${api}/status/${id}`, id, name: s.name, description: s.description, iconUrl: `${origin}/`, statusCategory: category(s.category) }
   }
   const issueType = (id: string): S['IssueTypeDetails'] => {
     const t = issueTypes.find((x) => x.id === id)!
@@ -80,19 +81,21 @@ export function views(state: State, origin: string) {
     issuetype: issueType(i.typeId),
     status: status(i.statusId),
     priority: priority(i.priorityId),
-    resolution: categoryOf(i.statusId).key === 'done' ? { self: `${api}/resolution/1`, id: '1', name: 'Done', description: 'The work is finished.' } : null,
+    resolution: categoryOf(state, i.statusId).key === 'done' ? { self: `${api}/resolution/1`, id: '1', name: 'Done', description: 'The work is finished.' } : null,
     assignee: person(i.assignee),
     reporter: person(i.reporter),
     labels: i.labels,
     created: i.created,
     updated: i.updated,
     duedate: i.duedate,
+    ...renderCustom(state, i, api, person),
   })
   /** An issue with only the wanted fields. '*all' or nothing wanted gives every field. */
   const issue = (i: MockIssue, wanted: string[] = []) => {
     const all = fields(i)
-    const includeAll = wanted.every((f) => f.startsWith('-')) || wanted.some((f) => f.startsWith('*'))
-    const some = Object.fromEntries(Object.entries(all).filter(([k]) => (includeAll || wanted.includes(k)) && !wanted.includes('-' + k)))
+    const names = wanted.flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean)
+    const every = names.every((v) => v.startsWith('-')) || names.some((v) => v.startsWith('*'))
+    const some = Object.fromEntries(Object.entries(all).filter(([k]) => (every || names.includes(k)) && !names.includes('-' + k)))
     return { id: i.id, key: i.key, self: `${api}/issue/${i.id}`, fields: some }
   }
   const comment = (i: MockIssue, c: MockComment): S['Comment'] => ({
@@ -109,7 +112,11 @@ export function views(state: State, origin: string) {
     id: c.id,
     author: author(c.author),
     created: c.created,
-    items: c.items.map((x) => ({ field: x.field, fieldId: x.field, fieldtype: 'jira', ...(x.from && { fromString: x.from }), ...(x.to && { toString: x.to }) })),
+    items: c.items.map((x) => ({
+      field: x.name ?? x.field, fieldId: x.field, fieldtype: x.field.startsWith('customfield_') ? 'custom' : 'jira',
+      ...(x.fromId && { from: x.fromId }), ...(x.toId && { to: x.toId }),
+      ...(x.from && { fromString: x.from }), ...(x.to && { toString: x.to }),
+    })),
   })
   const filter = (f: MockFilter): S['Filter'] => ({
     self: `${api}/filter/${f.id}`,

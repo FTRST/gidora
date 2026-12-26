@@ -1,4 +1,5 @@
 // Made-up data for the mock server. Everyone and everything here is invented.
+import type { MockField } from './fields.ts'
 
 export interface MockUser {
   accountId: string
@@ -31,9 +32,21 @@ export interface MockChange {
   id: string
   author: string
   created: string
-  items: { field: string; from: string; to: string }[]
+  items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string }[]
+}
+export interface MockNotification {
+  id: string
+  recipient: string
+  actor: string
+  kind: 'assignment' | 'comment' | 'status'
+  created: string
+  read: boolean
+  changeId?: string
+  commentId?: string
 }
 export interface MockIssue {
+  notifications: MockNotification[]
+  custom?: Record<string, unknown[]>
   rank?: number
   id: string
   key: string
@@ -91,7 +104,7 @@ export const statuses = [
   { id: '2', name: 'In Progress', category: 4 },
   { id: '3', name: 'Done', category: 3 },
 ]
-export const categoryOf = (statusId: string) => statusCategories.find((c) => c.id === statuses.find((s) => s.id === statusId)?.category)!
+export const categoryOf = (state: State, statusId: string) => statusCategories.find((c) => c.id === state.statuses.find((s) => s.id === statusId)?.category)!
 export const issueTypes = [
   { id: '1', name: 'Task', description: 'A piece of work.', subtask: false },
   { id: '2', name: 'Bug', description: 'Something that is broken.', subtask: false },
@@ -139,6 +152,15 @@ const rows: Row[] = [
 ]
 
 /** A fresh copy of all the data, so that a restart or a test starts clean. */
+export type Flow = {
+  id: string
+  name: string
+  description: string
+  version: { id: string; versionNumber: number }
+  statuses: { statusReference: string }[]
+  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[] }[]
+}
+export const defaultFlow = '00000000-0000-4000-8000-000000000001'
 export function seed() {
   const users: MockUser[] = [
     { accountId: 'user-ada', displayName: 'Ada Bello', emailAddress: 'ada@example.com', active: true },
@@ -168,6 +190,7 @@ export function seed() {
       description: i % 3 === 2 ? null : doc('What happens now, and what should happen instead.', 'Made-up details for the demo.'),
       assignee,
       reporter: 'user-ada',
+      notifications: [],
       watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
       created,
@@ -181,6 +204,12 @@ export function seed() {
       changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }] }],
     }
   })
+  const recent = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString()
+  const recipient = 'user-ada'
+  issues[0]!.notifications.push({ id: '59001', recipient, actor: 'user-mei', kind: 'assignment', created: recent(60), read: false })
+  issues[2]!.notifications.push({ id: '59002', recipient, actor: 'user-mei', kind: 'comment', commentId: '30002', created: recent(30), read: false })
+  issues[3]!.changes[0]!.author = 'user-noam'
+  issues[3]!.notifications.push({ id: '59003', recipient, actor: 'user-noam', kind: 'status', changeId: '40003', created: recent(120), read: true })
   const filters: MockFilter[] = [
     { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
     { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false },
@@ -192,7 +221,15 @@ export function seed() {
     { id: '1', name: 'Build server', created: '2026-11-02T09:30:00.000Z', lastUsed: '2026-12-01T08:00:00.000Z' },
     { id: '2', name: 'סקריפט לדוחות', created: '2026-11-20T09:30:00.000Z', lastUsed: null },
   ]
-  return { provider: '', oidcLinks: new Set<string>(), autoWatch: new Map<string, boolean>(), admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  const workflows: Flow[] = [{
+    id: defaultFlow, name: 'Default', description: '', version: { id: defaultFlow, versionNumber: 1 },
+    statuses: statuses.map((s) => ({ statusReference: s.id })),
+    transitions: [
+      { id: '0', name: 'Create', type: 'INITIAL', toStatusReference: statuses[0]!.id },
+      ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
+    ],
+  }]
+  return { provider: '', oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
 }
 export type State = ReturnType<typeof seed>
 

@@ -34,8 +34,18 @@ const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponen
 const issue = '/rest/api/3/issue/DEMO-1'
 const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
+const spare = '00000000-0000-4000-8000-000000000002'
+const simple = { statuses: [{ statusReference: '1' }], transitions: [{ type: 'INITIAL', id: '0', name: 'Start', toStatusReference: '1' }] }
+const field = '/rest/api/3/field'
+const extra = field + '/customfield_10001'
+const options = extra + '/context/10001/option'
+const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getNotifications: ['/rest/gidora/1/notifications'],
+  getNotificationCount: ['/rest/gidora/1/notifications/count'],
+  setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
+  readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
   listPeople: ['/rest/gidora/1/people'],
   invitePerson: ['/rest/gidora/1/people', { name: 'Noam Levy', email: 'invite@example.com', administrator: false }],
   changeAccount: ['/rest/gidora/1/people/user-mei', { administrator: true }],
@@ -99,10 +109,35 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getFiltersPaginated: ['/rest/api/3/filter/search'],
   setFavouriteForFilter: ['/rest/api/3/filter/50001/favourite'],
   deleteFavouriteForFilter: ['/rest/api/3/filter/50000/favourite'],
+  createCustomField: [field, definition],
+  updateCustomField: [extra, { name: 'Colour' }],
+  trashCustomField: [extra + '/trash'],
+  restoreCustomField: [extra + '/restore'],
+  deleteCustomField: [extra],
+  getFieldsPaginated: [field + '/search'],
+  getContextsForField: [extra + '/context'],
+  getOptionsForContext: [options],
+  createCustomFieldOption: [options, { options: [{ value: 'Blue' }] }],
+  updateCustomFieldOption: [options, { options: [{ id: '10001', disabled: true }] }],
+  reorderCustomFieldOptions: [options + '/move', { customFieldOptionIds: ['10001'], position: 'First' }],
+  deleteCustomFieldOption: [options + '/10001'],
+  getCustomFieldOption: ['/rest/api/3/customFieldOption/10001'],
   getFields: ['/rest/api/3/field'],
   getIssueAllTypes: ['/rest/api/3/issuetype'],
   searchPriorities: ['/rest/api/3/priority/search'],
   searchResolutions: ['/rest/api/3/resolution/search'],
+  createStatuses: ['/rest/api/3/statuses', { scope: { type: 'GLOBAL' }, statuses: [{ name: 'Review', statusCategory: 'TODO' }] }],
+  updateStatuses: ['/rest/api/3/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO' }] }],
+  deleteStatusesById: ['/rest/api/3/statuses?id=99'],
+  getStatusesById: ['/rest/api/3/statuses?id=1'],
+  search: ['/rest/api/3/statuses/search'],
+  searchWorkflows: ['/rest/api/3/workflows/search'],
+  readWorkflows: ['/rest/api/3/workflows', { workflowNames: ['Default'] }],
+  createWorkflows: ['/rest/api/3/workflows/create', { workflows: [{ name: 'New', ...simple }] }],
+  updateWorkflows: ['/rest/api/3/workflows/update', { workflows: [{ id: spare, version: { versionNumber: 1 }, ...simple }] }],
+  deleteInactiveWorkflow: ['/rest/api/3/workflow/' + spare],
+  getProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow'],
+  setProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow', { workflowId: '00000000-0000-4000-8000-000000000001' }],
   getStatuses: ['/rest/api/3/status'],
   getStatusCategories: ['/rest/api/3/statuscategory'],
   getAllStatuses: ['/rest/api/3/project/DEMO/statuses'],
@@ -114,6 +149,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   findGroups: ['/rest/api/3/groups/picker?query=every'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=everyone'],
+  getAllPermissions: ['/rest/api/3/permissions'],
+  getBulkPermissions: ['/rest/api/3/permissions/check', { globalPermissions: ['USER_PICKER'], projectPermissions: [{ projects: [10000], issues: [20000], permissions: ['EDIT_ISSUES'] }] }],
   getMyPermissions: ['/rest/api/3/mypermissions?permissions=EDIT_ISSUES,BROWSE_PROJECTS'],
   createUser: ['/rest/api/3/user', { emailAddress: 'new@example.com', products: [] }],
   getAllProjectRoles: ['/rest/api/3/role'],
@@ -148,6 +185,21 @@ describe('the contract', () => {
       await call('GET', ...examples.startOidc)
       if (id === 'unlinkPersonOidc') await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
     }
+    if (id === 'deleteStatusesById') {
+      const created = await call('POST', ...examples.createStatuses)
+      examples[id][0] = '/rest/api/3/statuses?id=' + created.body[0].id
+    }
+    if (id === 'deleteInactiveWorkflow' || id === 'updateWorkflows') {
+      const created = await call('POST', ...examples.createWorkflows)
+      const flow = created.body.workflows[0]
+      if (id === 'deleteInactiveWorkflow') examples[id][0] = '/rest/api/3/workflow/' + flow.id
+      else examples[id][1] = { workflows: [{ id: flow.id, version: flow.version, ...simple }] }
+    }
+    if (examples[id][0].startsWith(extra) || id === 'getCustomFieldOption') {
+      await call('POST', field, definition)
+      await call('POST', options, { options: [{ value: 'Red' }] })
+      if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
+    }
     if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
@@ -162,6 +214,15 @@ describe('the contract', () => {
 
 describe('the mock server', () => {
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
+
+  it('checks membership separately from administration and skips missing IDs', async () => {
+    const path = '/rest/api/3/permissions/check'
+    const check = { accountId: 'user-mei', projectPermissions: [{ permissions: ['ASSIGNABLE_USER', 'ADMINISTER_PROJECTS'], projects: [10000, 99999], issues: [20000] }] }
+    expect((await call('POST', path, check)).body.projectPermissions).toEqual([{ permission: 'ASSIGNABLE_USER', projects: [10000], issues: [20000] }])
+    await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei?role=Viewer')
+    expect((await call('POST', path, check)).body.projectPermissions).toEqual([])
+    expect((await call('GET', '/rest/api/3/mypermissions?issueKey=DEMO-1&permissions=UNKNOWN')).status).toBe(400)
+  })
 
   it('keeps what was created, edited and moved', async () => {
     const created = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: 'First' } })
@@ -290,6 +351,43 @@ describe('the mock server', () => {
   })
 })
 
+it('keeps the old workflow until every used status has a replacement', async () => {
+  const path = '/rest/gidora/1/project/DEMO/workflow'
+  const original = (await call('GET', path)).body
+  const created = await call('POST', ...examples.createWorkflows)
+  const workflowId = created.body.workflows[0].id
+  expect((await call('PUT', path, { workflowId })).status).toBe(400)
+  expect((await call('GET', path)).body).toEqual(original)
+  const statusMappings = ['2', '3'].map((oldStatusReference) => ({ oldStatusReference, newStatusReference: '1' }))
+  expect((await call('PUT', path, { workflowId, statusMappings })).status).toBe(204)
+  expect((await call('GET', issue + '/transitions')).body.transitions).toEqual([])
+  expect((await call('GET', board + '/configuration')).body.columnConfig.columns).toHaveLength(1)
+  expect((await call('DELETE', '/rest/api/3/workflow/' + workflowId)).status).toBe(409)
+})
+
+it('keeps custom values through trash and restore', async () => {
+  const id = (await call('POST', field, definition)).body.id
+  await call('POST', options, { options: [{ value: 'Red' }] })
+  expect((await call('PUT', issue, { fields: { [id]: { value: 'Red' } } })).status).toBe(204)
+  await call('POST', extra + '/trash')
+  expect((await call('GET', issue)).body.fields).not.toHaveProperty(id)
+  await call('POST', extra + '/restore')
+  expect((await call('GET', issue + '?fields=' + id)).body.fields[id].value).toBe('Red')
+})
+
+it('keeps the name and choice text from a save and rolls back invalid edits', async () => {
+  const id = (await call('POST', field, definition)).body.id
+  await call('POST', options, { options: [{ value: 'Red' }] })
+  await call('PUT', issue, { fields: { summary: 'Saved', [id]: { value: 'Red' } } })
+  await call('PUT', extra, { name: 'Colour' })
+  await call('PUT', options, { options: [{ id: '10001', value: 'Ruby' }] })
+  const entries = (await call('GET', issue + '/changelog')).body.values
+  expect(entries.at(-1).items[1]).toMatchObject({ field: 'Color', fieldId: id, toString: 'Red' })
+  const bad = await call('PUT', issue, { fields: { summary: 'Lost', [id]: { value: 'Red' } } })
+  expect(bad.body.errors[id]).toBeTruthy()
+  expect((await call('GET', issue)).body.fields.summary).toBe('Saved')
+})
+
 it('keeps a stop after commenting and uses the same watchers in search', async () => {
   await call('DELETE', ...examples.removeWatcher)
   await call('POST', ...examples.addComment)
@@ -298,4 +396,41 @@ it('keeps a stop after commenting and uses the same watchers in search', async (
   expect((await search()).body.issues).toHaveLength(0)
   await call('POST', `${issue}/watchers`, 'user-ada')
   expect((await search()).body.issues).toHaveLength(1)
+})
+
+describe('notifications', () => {
+  const path = '/rest/gidora/1/notifications'
+  it('checks access on delivery and again when reading', async () => {
+    const member = '/rest/gidora/1/project/DEMO/member/user-mei'
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    await call('PUT', issue + '/assignee', { accountId: 'user-mei' })
+    const { id } = (await call('GET', issue + '/transitions')).body.transitions[0]
+    await call('POST', issue + '/transitions', { transition: { id } })
+    await call('DELETE', member)
+    await call('POST', issue + '/comment', { body: doc('Hidden') })
+    await as('mei')
+    expect((await call('GET', path + '/count')).body.count).toBe(0)
+    await as('ada')
+    await call('PUT', member + '?role=Viewer')
+    await as('mei')
+    const { values } = (await call('GET', path)).body
+    expect(values.map((n: { kind: string }) => n.kind)).toEqual(['status', 'assignment'])
+    expect((await call('PUT', path + '/' + values[0].id, { read: true })).status).toBe(204)
+    expect((await call('GET', path + '/count')).body.count).toBe(1)
+  })
+
+  it('keeps later arrivals unread and removes deleted comments', async () => {
+    const page = (await call('GET', path + '?maxResults=1')).body
+    const through = page.values[0].id
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    expect((await call('PUT', path + '/' + through, { read: true })).status).toBe(404)
+    const comment = (await call('POST', issue + '/comment', { body: doc('New') })).body
+    await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+    expect((await call('POST', path + '/read', { through })).status).toBe(204)
+    expect((await call('GET', path + '/count')).body.count).toBe(1)
+    expect((await call('GET', path + '?unread=true')).body.values[0].commentId).toBe(comment.id)
+    expect((await call('GET', path + '?cursor=' + page.nextCursor)).body.values).toHaveLength(2)
+    await call('DELETE', issue + '/comment/' + comment.id)
+    expect((await call('GET', path + '/count')).body.count).toBe(0)
+  })
 })

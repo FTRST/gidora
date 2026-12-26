@@ -10,6 +10,9 @@
     "A1": ["getFields", "getIssueAllTypes", "searchPriorities", "searchResolutions", "getStatuses", "getStatusCategories", "getAllStatuses", "getAllLabels"],
     "A2": ["getUser", "findUsers", "findAssignableUsers", "getAllUsers", "findGroups", "bulkGetGroups", "getUsersFromGroup", "getMyPermissions"],
     "P2": ["createUser", "getAllProjectRoles", "getProjectRoles", "getProjectRole", "addActorUsers", "deleteActor"],
+    "S2": ["createStatuses", "updateStatuses", "deleteStatusesById", "getStatusesById", "search", "searchWorkflows", "readWorkflows", "createWorkflows", "updateWorkflows", "deleteInactiveWorkflow"],
+    "F1": ["createCustomField", "updateCustomField", "trashCustomField", "restoreCustomField", "deleteCustomField", "getFieldsPaginated", "getContextsForField", "getOptionsForContext", "createCustomFieldOption", "updateCustomFieldOption", "reorderCustomFieldOptions", "deleteCustomFieldOption", "getCustomFieldOption"],
+    "P3": ["getAllPermissions", "getBulkPermissions"],
     "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"]
   },
   "software": {
