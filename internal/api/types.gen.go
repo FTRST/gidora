@@ -3478,6 +3478,11 @@ type ProjectPermissions struct {
 	CanEdit *bool `json:"canEdit,omitempty"`
 }
 
+// ProjectRestoration defines model for ProjectRestoration.
+type ProjectRestoration struct {
+	Key *string `json:"key,omitempty"`
+}
+
 // ProjectRole defines model for ProjectRole.
 type ProjectRole struct {
 	Actors           *[]RoleActor `json:"actors,omitempty"`
@@ -3540,6 +3545,15 @@ type Resource struct {
 	Readable           *bool               `json:"readable,omitempty"`
 	Uri                *string             `json:"uri,omitempty"`
 	Url                *string             `json:"url,omitempty"`
+}
+
+// RestoredProject defines model for RestoredProject.
+type RestoredProject struct {
+	Id          string              `json:"id"`
+	Key         string              `json:"key"`
+	LeftBacklog int                 `json:"leftBacklog"`
+	LostKeys    []string            `json:"lostKeys"`
+	Statuses    []StatusReplacement `json:"statuses"`
 }
 
 // RichTextDocument defines model for RichTextDocument.
@@ -4172,6 +4186,13 @@ type StatusMigration struct {
 	NewStatusReference   string         `json:"newStatusReference"`
 	OldStatusReference   string         `json:"oldStatusReference"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// StatusReplacement defines model for StatusReplacement.
+type StatusReplacement struct {
+	From   string `json:"from"`
+	Issues int    `json:"issues"`
+	To     string `json:"to"`
 }
 
 // StatusScope defines model for StatusScope.
@@ -5578,6 +5599,9 @@ type ChangeAccountJSONRequestBody = AccountChange
 
 // SetBoardColumnsJSONRequestBody defines body for SetBoardColumns for application/json ContentType.
 type SetBoardColumnsJSONRequestBody = BoardColumnsChange
+
+// RestoreProjectJSONRequestBody defines body for RestoreProject for application/json ContentType.
+type RestoreProjectJSONRequestBody = ProjectRestoration
 
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody

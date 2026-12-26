@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -265,6 +266,11 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 		}
 		if id == defaultID {
 			return nil, httpapi.Fail(409, "Keep the default workflow.")
+		}
+		if !slices.Contains(slices.Collect(maps.Values(c.projects)), id) {
+			if err := access.InTrash(c.ctx, c.tx, "p.workflow_id::text = $1", id); err != nil {
+				return nil, err
+			}
 		}
 		_, err := c.tx.Exec(c.ctx, "DELETE FROM workflows WHERE id=$1", id)
 		return nil, err

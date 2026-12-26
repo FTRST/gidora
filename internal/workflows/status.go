@@ -52,24 +52,33 @@ func (c *catalog) storeStatus(id, name, description, category string) (string, e
 			return "", err
 		}
 		if old.Category == metadata.ToDo && s.Category != metadata.ToDo {
-			// On a board with sprints they stay in the backlog.
-			rows, err := c.tx.Query(c.ctx, `WITH left_backlog AS (
-				UPDATE issues SET in_backlog=false,updated_at=clock_timestamp() WHERE status_id=$1 AND in_backlog AND `+access.VisibleIssue("issues", "$2")+` RETURNING id,project_id)
-				SELECT id FROM left_backlog WHERE project_id NOT IN (SELECT project_id FROM sprints)`, s.ID, c.user.AccountID)
-			if err != nil {
-				return "", err
-			}
-			ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
-			if err != nil {
-				return "", err
-			}
-			if _, err := issues.RecordAll(c.ctx, c.tx, ids, c.user, returned()); err != nil {
+			if _, err := c.leaveBacklog(s.ID, 0); err != nil {
 				return "", err
 			}
 		}
 	}
 	c.statuses[id] = s
 	return id, nil
+}
+
+// leaveBacklog moves issues that are no longer to do from the backlog to the
+// board: those with a status, or those of a project. It returns how many moved.
+func (c *catalog) leaveBacklog(status int, project int64) (int, error) {
+	// On a board with sprints they stay in the backlog.
+	rows, err := c.tx.Query(c.ctx, `WITH left_backlog AS (
+		UPDATE issues SET in_backlog=false,updated_at=clock_timestamp()
+		WHERE in_backlog AND ($1::integer=0 OR status_id=$1) AND ($3::bigint=0 OR project_id=$3)
+			AND status_id IN (SELECT id FROM statuses WHERE category<>'new') AND `+access.VisibleIssue("issues", "$2")+` RETURNING id,project_id)
+		SELECT id FROM left_backlog WHERE project_id NOT IN (SELECT project_id FROM sprints)`, status, c.user.AccountID, project)
+	if err != nil {
+		return 0, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return 0, err
+	}
+	_, err = issues.RecordAll(c.ctx, c.tx, ids, c.user, returned())
+	return len(ids), err
 }
 
 func returned() issues.Change {
@@ -128,6 +137,9 @@ func (c *catalog) status(r *http.Request) (any, error) {
 			s, ok := c.statuses[id]
 			if !ok {
 				return nil, pgx.ErrNoRows
+			}
+			if err := access.InTrash(c.ctx, c.tx, "EXISTS (SELECT 1 FROM issues i WHERE i.project_id = p.id AND i.status_id = $1)", s.ID); err != nil {
+				return nil, err
 			}
 			if _, err := c.tx.Exec(c.ctx, "DELETE FROM statuses WHERE id=$1", s.ID); err != nil {
 				return nil, err
@@ -212,11 +224,25 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 			return err
 		}
 	}
+	_, err := c.replace(project, *old.Id, keep, replacements)
+	return err
+}
+
+// step is a change that several issues have in common.
+type step struct {
+	from, to string
+	returns  bool // to the board
+}
+
+// replace gives the issues of a workflow, or of one of its projects, another
+// status if theirs is not in keep. The keys of replacements are project/type/status
+// or /status.
+func (c *catalog) replace(project, flow string, keep []string, replacements map[string]string) (map[step][]int64, error) {
 	rows, err := c.tx.Query(c.ctx, `SELECT i.id,i.project_id::text,i.type_id::text,i.status_id::text,i.in_backlog AND NOT EXISTS (SELECT 1 FROM sprints s WHERE s.project_id=i.project_id)
  FROM issues i JOIN projects p ON p.id=i.project_id WHERE p.workflow_id=$1 AND ($2='' OR p.id::text=$2)
- AND `+access.VisibleIssue("i", "$3")+` AND NOT(i.status_id::text=ANY($4::text[])) ORDER BY i.id FOR UPDATE OF i`, *old.Id, project, c.user.AccountID, keep)
+ AND `+access.VisibleIssue("i", "$3")+` AND NOT(i.status_id::text=ANY($4::text[])) ORDER BY i.id FOR UPDATE OF i`, flow, project, c.user.AccountID, keep)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	type affected struct {
 		ID                    int64
@@ -225,13 +251,9 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 	}
 	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[affected])
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// Issues that change in the same way are saved together, because the projects stay locked.
-	type step struct {
-		from, to string
-		returns  bool
-	}
 	steps := map[step][]int64{}
 	missing := []string{}
 	for _, i := range all {
@@ -250,7 +272,7 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 		steps[s] = append(steps[s], i.ID)
 	}
 	if len(missing) > 0 {
-		return bad("Choose replacements for " + strings.Join(missing, ", ") + ".")
+		return nil, bad("Choose replacements for " + strings.Join(missing, ", ") + ".")
 	}
 	for s, ids := range steps {
 		after := c.statuses[s.to]
@@ -260,11 +282,11 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 		}
 		if _, err := c.tx.Exec(c.ctx, `UPDATE issues SET status_id=$1,in_backlog=in_backlog AND $2,updated_at=clock_timestamp()
 			WHERE id=ANY($3) AND `+access.VisibleIssue("issues", "$4"), after.ID, after.Category == metadata.ToDo, ids, c.user.AccountID); err != nil {
-			return err
+			return nil, err
 		}
 		if _, err := issues.RecordAll(c.ctx, c.tx, ids, c.user, changes...); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return nil
+	return steps, nil
 }

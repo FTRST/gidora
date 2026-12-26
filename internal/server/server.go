@@ -26,6 +26,7 @@ import (
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/schemes"
 	"github.com/occupysaas/gidora/internal/search"
+	"github.com/occupysaas/gidora/internal/trash"
 	"github.com/occupysaas/gidora/internal/users"
 	"github.com/occupysaas/gidora/internal/workflows"
 )
@@ -81,6 +82,7 @@ func New(c Config) (http.Handler, error) {
 	projectList.Routes(mux)
 	projectList.RoleRoutes(mux)
 	projectList.RoleAdminRoutes(mux)
+	trash.Routes(mux, accounts, projectList)
 	accounts.PeopleRoutes(mux)
 	accounts.OIDCAdminRoutes(mux)
 	accounts.EmailRoutes(mux)

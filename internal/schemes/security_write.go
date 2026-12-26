@@ -93,6 +93,9 @@ func (s service) deleteSecurity(w http.ResponseWriter, r *http.Request, u auth.U
 		if _, err := lockSecurity(ctx, tx, id); err != nil {
 			return err
 		}
+		if err := access.InTrash(ctx, tx, "p.security_scheme_id = $1", id); err != nil {
+			return err
+		}
 		done, err := tx.Exec(ctx, `DELETE FROM security_schemes WHERE id=$1 AND NOT EXISTS
 			(SELECT 1 FROM projects WHERE security_scheme_id=$1 AND id IN (SELECT visible_projects($2)))`, id, u.AccountID)
 		if err == nil && done.RowsAffected() == 0 {
@@ -284,6 +287,11 @@ func saveLevels(ctx context.Context, tx pgx.Tx, u auth.User, scheme int64, level
 		return httpapi.Fail(409, "Change the default before removing this level.")
 	}
 	if err := remap(ctx, tx, u, 0, scheme, scheme, keep, mapping); err != nil {
+		return err
+	}
+	// Without their level, everyone in the project could see these issues.
+	if err := access.InTrash(ctx, tx, `EXISTS (SELECT 1 FROM issues i JOIN security_levels l ON l.id = i.level_id
+		WHERE i.project_id = p.id AND l.scheme_id = $1 AND NOT (l.id::text = ANY($2)))`, scheme, keep); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, "DELETE FROM security_levels WHERE scheme_id=$1 AND NOT (id::text=ANY($2))", scheme, keep)

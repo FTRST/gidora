@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
 import { showMore } from '../app/focus'
+import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
@@ -16,6 +17,7 @@ import ProjectDialog from './ProjectDialog.vue'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const session = useSessionStore()
 const { can, failed: permissionsFailed, loadPermissions } = usePermissions('permissions', () => 'CREATE_PROJECT')
 const canCreate = computed(() => can('CREATE_PROJECT'))
 const creating = ref(false)
@@ -60,6 +62,7 @@ watch(query, (text) => {
 
 <template>
   <PageHeader :title="t('nav.projects')">
+    <RouterLink v-if="session.administrator" to="/deleted-projects" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('trash.title') }}</RouterLink>
     <AppButton v-if="canCreate" @click="creating = true">{{ t('project.create') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">

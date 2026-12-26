@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
 import { isName } from '../projects/rules'
+import { trashed } from '../projects/trash'
+import TrashNotice from '../projects/TrashNotice.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -27,6 +29,7 @@ const description = ref('')
 const copy = ref('')
 const nameError = ref('')
 const error = ref('')
+const trash = ref('')
 const busy = ref(false)
 const sources = computed(() => [{ value: '', label: t('schemes.blank') }, ...(list.value ?? []).map((s) => ({ value: String(s.id), label: s.name }))])
 const usual = computed(() => String(list.value?.find((s) => s.default)?.id ?? ''))
@@ -48,12 +51,13 @@ function start(scheme?: Scheme) {
   removing.value = scheme
   name.value = description.value = nameError.value = error.value = ''
   copy.value = usual.value
+  trash.value = ''
   open.value = true
 }
 
 async function save() {
   if (busy.value) return
-  nameError.value = error.value = ''
+  nameError.value = error.value = trash.value = ''
   if (!removing.value && !isName(name.value.trim())) {
     nameError.value = 'project.nameWrong'
     return focusError('#scheme')
@@ -61,12 +65,12 @@ async function save() {
   busy.value = true
   try {
     if (removing.value) {
-      const { response } = await api.DELETE(schemePath, { params: { path: { schemeId: removing.value.id } } })
+      const { error: problem, response } = await api.DELETE(schemePath, { params: { path: { schemeId: removing.value.id } } })
       if (response.ok || response.status === 404) {
         open.value = false
         await load()
         void catchFocus(() => document.querySelector('main h1'))
-      } else error.value = response.status === 409 ? 'schemes.inUse' : 'issue.saveFailed'
+      } else if (!(trash.value = trashed(problem))) error.value = response.status === 409 ? 'schemes.inUse' : 'issue.saveFailed'
       return
     }
     const source = copy.value
@@ -123,6 +127,7 @@ async function save() {
         <FormField :label="t('workflow.copy')"><SelectInput v-model="copy" dir="auto" :options="sources" /></FormField>
       </template>
       <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
+      <TrashNotice :projects="trash" />
     </form>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>

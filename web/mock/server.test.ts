@@ -95,6 +95,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getProject: ['/rest/api/3/project/DEMO'],
   updateProject: ['/rest/api/3/project/DEMO', { name: 'Renamed' }],
   deleteProject: ['/rest/api/3/project/DEMO'],
+  restore: ['/rest/api/3/project/DEMO/restore'],
+  restoreProject: ['/rest/gidora/1/project/10000/restore', { key: 'SHOP' }],
   createIssue: ['/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'New' } }],
   getIssue: [issue],
   getIssueWatchers: [`${issue}/watchers`],
@@ -280,6 +282,7 @@ describe('the contract', () => {
     }
     if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
+    if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
@@ -312,6 +315,27 @@ describe('the contract', () => {
 
 describe('the mock server', () => {
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
+
+  it('keeps deleted projects for server administrators', async () => {
+    const list = '/rest/api/3/project/search?status=deleted'
+    const restore = '/rest/gidora/1/project/10000/restore'
+    await call('DELETE', '/rest/api/3/project/DEMO')
+    expect((await call('GET', '/rest/api/3/issue/DEMO-1')).status).toBe(404)
+    expect((await call('GET', '/rest/api/3/project/search')).body.total).toBe(1)
+    expect((await call('GET', list)).body.values).toMatchObject([{ key: 'DEMO', deleted: true, deletedBy: { accountId: 'user-ada' } }])
+    await call('POST', '/rest/api/3/project', { key: 'DEMO', name: 'Other' })
+    expect((await call('POST', restore, {})).body.errors).toHaveProperty('projectKey')
+    expect((await call('POST', restore, { key: 'SHOP' })).body).toMatchObject({ key: 'SHOP', lostKeys: ['DEMO'] })
+    expect((await call('GET', '/rest/api/3/issue/SHOP-1')).status).toBe(200)
+    await call('DELETE', '/rest/api/3/project/SHOP')
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    expect((await call('GET', list)).body.total).toBe(0)
+    expect((await call('POST', restore, {})).status).toBe(403)
+    expect((await call('DELETE', '/rest/api/3/project/10000?enableUndo=false')).status).toBe(404)
+    await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+    expect((await call('DELETE', '/rest/api/3/project/10000?enableUndo=false')).status).toBe(204)
+    expect((await call('GET', list)).body.total).toBe(0)
+  })
 
   it('checks membership separately from administration and skips missing IDs', async () => {
     const path = '/rest/api/3/permissions/check'

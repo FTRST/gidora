@@ -228,5 +228,8 @@ func TestRoleInTrashedProject(t *testing.T) {
 	ada.want(204, "DELETE", "/rest/api/3/project/DEMO", "")
 	got := ada.want(200, "GET", "/rest/gidora/1/role/3", "")
 	equal(t, "live memberships", got.at("members"), float64(0))
+	refused := ada.want(409, "DELETE", "/rest/api/3/role/3?swap=2", "")
+	equal(t, "projects in the trash", refused.at("errors", "trash"), "DEMO")
+	ada.want(204, "DELETE", "/rest/api/3/project/"+s.trashed("DEMO")+"?enableUndo=false", "")
 	ada.want(204, "DELETE", "/rest/api/3/role/3", "")
 }

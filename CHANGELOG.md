@@ -8,6 +8,9 @@
   projects, people, workflows, issues, comments, history,
   [files and watchers](docs/designs/j4-import-files-watchers.md). The check
   counts files above the server limit.
+- Server administrators can restore deleted projects, or delete them for good, on the
+  new Deleted projects page. Roles, schemes, workflows and choices that a deleted
+  project still uses can no longer be deleted.
 
 ## 0.2.0-rc.1
 

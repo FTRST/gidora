@@ -60,6 +60,10 @@ func TestIssueVisibilitySQL(t *testing.T) {
 		}
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch e := n.(type) {
+			case *ast.CallExpr:
+				// It only tells server administrators which deleted projects use something.
+				f, ok := e.Fun.(*ast.SelectorExpr)
+				return !ok || f.Sel.Name != "InTrash"
 			case *ast.BinaryExpr:
 				if e.Op != token.ADD {
 					return true

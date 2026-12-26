@@ -18,6 +18,7 @@ import { catalog, mockSearch, parse } from './jql.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
+import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import type { Views } from './views.ts'
 
 export interface Context<Id extends OperationId> {
@@ -85,8 +86,6 @@ function addUser(state: State, displayName: string, emailAddress: string) {
   return user
 }
 
-const keyTaken = (state: State, key: unknown, except?: string) =>
-  state.projects.some((p) => p.id !== except && (p.key === key || p.formerKeys?.includes(String(key))))
 const projectOf = ({ state, params }: Any) => findProject(state, params.projectIdOrKey)
 function findIssue(state: State, value: string) {
   const key = value.toUpperCase()
@@ -652,7 +651,11 @@ export const handlers: Handlers = {
   searchProjects: ({ state, view, query }) => {
     const key = query.get('action') === 'create' ? 'CREATE_ISSUES' : query.get('action') === 'edit' ? 'ADMINISTER_PROJECTS' : 'BROWSE_PROJECTS'
     const visible = state.projects.filter((p) => can(state, key, p.id) && matches(query.get('query'), p.name, p.key))
-    return page(query, visible.map(view.project))
+    const wanted = query.has('status') ? query.getAll('status') : ['live']
+    const deleted = !can(state, 'ADMINISTER') ? [] : state.trash.filter(({ project: p }) => matches(query.get('query'), p.name, p.key))
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((x) => ({ ...view.project(x.project), deleted: true, deletedDate: x.date, deletedBy: view.user(userOf(state, x.by)) }))
+    return page(query, [...(wanted.includes('live') ? visible.map(view.project) : []), ...(wanted.includes('deleted') ? deleted : [])])
   },
   createProject: ({ state, view, body }) => {
     if (!can(state, 'CREATE_PROJECT')) throw new ApiError(403, 'Only an administrator can create a project.')
@@ -690,13 +693,15 @@ export const handlers: Handlers = {
     return c.view.project(p)
   },
   deleteProject: (c) => {
-    requireAccess(c.state, projectOf(c).id)
-    const { state } = c
-    const { id } = projectOf(c)
-    state.projects = state.projects.filter((p) => p.id !== id)
-    state.issues = state.issues.filter((i) => i.projectId !== id)
-    state.boards = state.boards.filter((b) => b.projectId !== id)
-    state.sprints = state.sprints.filter((s) => s.projectId !== id)
+    const { state, params, query } = c
+    const forever = query.get('enableUndo') === 'false'
+    if (forever && state.trash.some((x) => x.project.id === params.projectIdOrKey)) {
+      purge(state, params.projectIdOrKey)
+      return undefined
+    }
+    requireAccess(state, projectOf(c).id)
+    const gone = trash(state, projectOf(c))
+    if (!forever) state.trash.push(gone)
     return undefined
   },
 
@@ -1033,6 +1038,7 @@ export const handlers: Handlers = {
     return view.user(addUser(state, body.displayName ?? 'User', body.emailAddress))
   },
   ...roleHandlers,
+  ...trashHandlers,
   ...schemeHandlers,
   ...securityHandlers,
   getProjectRoles: (c) => {

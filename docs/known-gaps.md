@@ -45,7 +45,12 @@ nothing limits repeated sign-in attempts.
   descriptions and comments only. Text that contains something it
   can't edit is shown but can't be changed in the web app.
 - Saved filters are private. There are no suggestions while typing JQL.
-- Projects can be deleted through the API only.
+- Projects can be deleted through the API only. Server administrators restore them, or
+  delete them for good, on the Deleted projects page.
+- Up to 0.2.0-rc.1, deleting a role, scheme or security level didn't look at deleted
+  projects. One that used it now has the default role or permission scheme, or shows
+  the issues to all its members. Gidora can't tell, so check the permissions of a
+  project that was deleted that long ago when you restore it.
 - Dates in searches count in UTC.
 
 ## Accessibility

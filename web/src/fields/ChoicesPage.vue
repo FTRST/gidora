@@ -6,6 +6,8 @@ import { api, type Schemas } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
 import { pageTitle } from '../app/title'
 import NotFoundPage from '../pages/NotFoundPage.vue'
+import { trashed } from '../projects/trash'
+import TrashNotice from '../projects/TrashNotice.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -27,6 +29,7 @@ const removing = ref(false)
 const inUse = ref(false)
 const name = ref('')
 const error = ref('')
+const trash = ref('')
 const failedChoice = ref<Choice>()
 const nameError = ref('')
 const dirty = computed(() => !removing.value && name.value !== (chosen.value?.value ?? ''))
@@ -78,7 +81,7 @@ function start(choice?: Choice, remove = false) {
   removing.value = remove
   failedChoice.value = undefined
   name.value = choice?.value ?? ''
-  error.value = nameError.value = ''
+  trash.value = error.value = nameError.value = ''
   inUse.value = false
   open.value = true
 }
@@ -107,7 +110,7 @@ async function change(action: Action, choice?: Choice) {
   if (busy) return
   const mine = latest
   busy = true
-  error.value = nameError.value = ''
+  error.value = trash.value = nameError.value = ''
   failedChoice.value = open.value ? undefined : choice
   try {
     const { response, error: problem } = await save(action, choice)
@@ -124,7 +127,7 @@ async function change(action: Action, choice?: Choice) {
       if (limit) error.value = 'fields.choiceLimit'
       else nameError.value = 'fields.duplicate'
       void focusError('#choice-form')
-    } else error.value = failure(response.status)
+    } else if (!(trash.value = trashed(problem))) error.value = failure(response.status)
   } catch {
     if (mine === latest) error.value = 'issue.saveFailed'
   } finally {
@@ -178,6 +181,7 @@ function submit() {
       <p v-if="removing"><bdi>{{ chosen?.value }}</bdi></p>
       <FormField v-else :label="t('project.name')" :error="nameError && t(nameError)"><TextInput v-model="name" dir="auto" /></FormField>
       <p role="alert" class="text-accent">{{ error ? t(error) : inUse ? t('fields.inUse') : '' }}</p>
+      <TrashNotice :projects="trash" />
     </form>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>

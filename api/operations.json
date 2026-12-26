@@ -20,7 +20,8 @@
     "N4": ["findUsersWithBrowsePermission", "bulkGetUsers"],
     "P6": ["getAllPermissionSchemes", "createPermissionScheme", "getPermissionScheme", "updatePermissionScheme", "deletePermissionScheme", "getPermissionSchemeGrants", "createPermissionGrant", "getPermissionSchemeGrant", "deletePermissionSchemeEntity", "getAssignedPermissionScheme", "assignPermissionScheme"],
     "P7": ["getIssueSecuritySchemes", "createIssueSecurityScheme", "getIssueSecurityScheme", "deleteSecurityScheme", "getSecurityLevelMembers", "getProjectIssueSecurityScheme", "getSecurityLevelsForProject", "getIssueSecurityLevel"],
-    "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"]
+    "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"],
+    "P8": ["restore"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

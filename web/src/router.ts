@@ -44,6 +44,7 @@ export const router = createRouter({
     { path: '/workflows/:id?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
     { path: '/password', meta: { title: 'password.set', public: true }, component: PasswordForm, props: { reset: true } },
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
+    { path: '/deleted-projects', name: 'deletedProjects', meta: { title: 'trash.title' }, component: () => import('./projects/DeletedProjectsPage.vue') },
     { path: '/projects/:key/columns', meta: { title: 'columns.title' }, component: () => import('./boards/ColumnsPage.vue') },
     { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },
     { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
@@ -64,7 +65,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'fields', 'screens', 'choices'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'fields', 'screens', 'choices', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

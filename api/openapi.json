@@ -6470,6 +6470,44 @@
         "x-gidora-item": "C3"
       }
     },
+    "/rest/api/3/project/{projectIdOrKey}/restore": {
+      "post": {
+        "operationId": "restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (restore)",
+        "x-gidora-item": "P8"
+      }
+    },
     "/rest/api/3/project/{projectIdOrKey}/role": {
       "get": {
         "operationId": "getProjectRoles",
@@ -9940,6 +9978,60 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/restore": {
+      "post": {
+        "operationId": "restoreProject",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRestoration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoredProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P8"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/workflow": {
@@ -15942,6 +16034,14 @@
         },
         "type": "object"
       },
+      "ProjectRestoration": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      },
       "ProjectRole": {
         "additionalProperties": false,
         "properties": {
@@ -16121,6 +16221,39 @@
           }
         },
         "type": "object"
+      },
+      "RestoredProject": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "lostKeys",
+          "statuses",
+          "leftBacklog"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "lostKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusReplacement"
+            }
+          },
+          "leftBacklog": {
+            "type": "integer"
+          }
+        }
       },
       "RichTextDocument": {
         "type": "object",
@@ -18263,6 +18396,25 @@
           "oldStatusReference"
         ],
         "type": "object"
+      },
+      "StatusReplacement": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "issues"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "integer"
+          }
+        }
       },
       "StatusScope": {
         "additionalProperties": false,

@@ -6,6 +6,8 @@ import { detailsPath, type RoleDetails } from '../api/roles'
 import { catchFocus, focusError } from '../app/focus'
 import { useRoleName } from '../issues/names'
 import { isName } from '../projects/rules'
+import { trashed } from '../projects/trash'
+import TrashNotice from '../projects/TrashNotice.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
@@ -32,6 +34,7 @@ const swap = ref('')
 const error = ref('')
 const nameError = ref('')
 const flows = ref('')
+const trash = ref('')
 const dirty = computed(() => {
   const role = original.value
   if (!role || removing.value) return !!swap.value
@@ -78,7 +81,7 @@ async function start(id?: number, remove = false) {
   name.value = role.name
   description.value = role.description
   makeDefault.value = role.default
-  error.value = nameError.value = flows.value = swap.value = ''
+  error.value = nameError.value = flows.value = trash.value = swap.value = ''
   open.value = true
 }
 
@@ -94,7 +97,7 @@ function failure(status: number) {
 async function save() {
   let role = original.value
   if (!role || busy.value) return
-  error.value = nameError.value = flows.value = ''
+  error.value = nameError.value = flows.value = trash.value = ''
   const body = { name: name.value.trim(), description: description.value }
   if (removing.value && role.members && !swap.value) error.value = 'roles.choose'
   if (!removing.value) {
@@ -120,7 +123,8 @@ async function save() {
       const { error: problem, response } = await api.DELETE('/rest/api/3/role/{id}', { params: { path, query: { swap: Number(swap.value) || undefined } } })
       if (!response.ok) {
         flows.value = workflowNames(problem)
-        error.value = flows.value ? 'roles.inWorkflow' : failure(response.status)
+        trash.value = trashed(problem)
+        if (!trash.value) error.value = flows.value ? 'roles.inWorkflow' : failure(response.status)
         return
       }
       list.value = list.value?.filter(r => r.id !== path.id)
@@ -188,6 +192,7 @@ async function save() {
           <CheckBox v-model="makeDefault" :disabled="original.default" :label="t('roles.default')" />
         </template>
       </fieldset>
+      <TrashNotice :projects="trash" />
     </form>
     <template #footer="{ close }">
       <p role="alert" class="grow font-bold text-accent wrap-anywhere">{{ error && error !== 'roles.choose' ? t(error) : '' }} <bdi>{{ flows }}</bdi></p>

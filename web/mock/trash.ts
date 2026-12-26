@@ -1,0 +1,71 @@
+import type { Handlers } from './handlers.ts'
+import type { MockBoard, MockIssue, MockProject, MockSprint, State } from './data.ts'
+import { ApiError, notFound } from './errors.ts'
+import { can } from './permissions.ts'
+import { flowOf } from './workflows.ts'
+
+export type Trashed = { project: MockProject; issues: MockIssue[]; boards: MockBoard[]; sprints: MockSprint[]; by: string; date: string }
+
+export const keyTaken = (state: State, key: unknown, except?: string) =>
+  state.projects.some((p) => p.id !== except && (p.key === key || p.formerKeys?.includes(String(key))))
+
+/** Takes a project and what belongs to it away. */
+export function trash(state: State, project: MockProject): Trashed {
+  const mine = (x: { projectId: string }) => x.projectId === project.id
+  const others = (x: { projectId: string }) => !mine(x)
+  const found = {
+    project, issues: state.issues.filter(mine), boards: state.boards.filter(mine), sprints: state.sprints.filter(mine),
+    by: state.me, date: new Date().toISOString(),
+  }
+  state.projects = state.projects.filter((p) => p !== project)
+  state.issues = state.issues.filter(others)
+  state.boards = state.boards.filter(others)
+  state.sprints = state.sprints.filter(others)
+  return found
+}
+
+/** Deletes a project in the trash for good. */
+export function purge(state: State, id: unknown) {
+  if (!can(state, 'ADMINISTER') || !state.trash.some((x) => x.project.id === id)) throw notFound('The project')
+  state.trash = state.trash.filter((x) => x.project.id !== id)
+}
+
+// Unlike the server, the mock lets people delete what a project in the trash
+// uses, apart from the statuses of its issues.
+function restore(state: State, idOrKey: unknown, wanted?: string) {
+  if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only server administrators can restore projects.')
+  const found = state.trash.filter((x) => x.project.id === idOrKey || x.project.key === idOrKey)
+  const [item] = found
+  if (!item) throw notFound('The project')
+  if (found.length > 1) throw new ApiError(409, 'Several projects in the trash had this key. Use the ID.')
+  const { project } = item
+  const key = wanted ?? project.key
+  if (!/^[A-Z][A-Z0-9]{1,9}$/.test(key)) throw new ApiError(400, '', { projectKey: 'Use 2 to 10 capital letters or digits, starting with a letter.' })
+  if (keyTaken(state, key)) throw new ApiError(400, '', { projectKey: 'Another project uses this key.' })
+  const had = [...(project.formerKeys ?? []), project.key].filter((k) => k !== key)
+  const lostKeys = had.filter((k) => keyTaken(state, k)).sort()
+  project.formerKeys = had.filter((k) => !lostKeys.includes(k))
+  project.key = key
+  state.trash = state.trash.filter((x) => x !== item)
+  state.projects.push(project)
+  state.issues.push(...item.issues)
+  state.boards.push(...item.boards)
+  state.sprints.push(...item.sprints)
+  const flow = flowOf(state, project.id)
+  const initial = flow.transitions.find((t) => t.type === 'INITIAL')!.toStatusReference
+  const name = (id: string) => state.statuses.find((s) => s.id === id)?.name ?? id
+  const counts = new Map<string, number>()
+  for (const issue of item.issues) {
+    issue.key = issue.key.replace(/^[^-]+/, key)
+    if (flow.statuses.some((s) => s.statusReference === issue.statusId)) continue
+    counts.set(issue.statusId, (counts.get(issue.statusId) ?? 0) + 1)
+    issue.statusId = initial
+  }
+  const statuses = [...counts].map(([from, issues]) => ({ from: name(from), to: name(initial), issues }))
+  return { project, answer: { id: project.id, key, lostKeys, statuses, leftBacklog: 0 } }
+}
+
+export const trashHandlers = {
+  restore: ({ state, view, params }) => view.project(restore(state, params.projectIdOrKey).project),
+  restoreProject: ({ state, params, body }) => restore(state, params.projectIdOrKey, body.key).answer,
+} satisfies Partial<Handlers>
