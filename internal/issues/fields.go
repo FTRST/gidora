@@ -58,7 +58,7 @@ var setters = map[string]func(i *issue, value json.RawMessage) string{
 			return ""
 		}
 		i.description = value
-		return checkDocument(value)
+		return CheckDocument(value)
 	},
 	"assignee": func(i *issue, value json.RawMessage) string {
 		id, ok := person(value)

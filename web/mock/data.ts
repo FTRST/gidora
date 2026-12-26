@@ -31,9 +31,7 @@ export interface MockChange {
   id: string
   author: string
   created: string
-  field: string
-  from: string
-  to: string
+  items: { field: string; from: string; to: string }[]
 }
 export interface MockIssue {
   id: string
@@ -174,9 +172,9 @@ export function seed() {
       inBacklog,
       comments:
         i % 2 === 0
-          ? [{ id: String(30000 + i), author: 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
+          ? [{ id: String(30000 + i), author: i % 4 === 0 ? 'user-ada' : 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
           : [],
-      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }],
+      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }] }],
     }
   })
   const filters: MockFilter[] = [

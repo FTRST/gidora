@@ -25,3 +25,13 @@ from them on purpose. Newest last.
 | Rich text | Any kind of content is accepted and returned unchanged. The web app will show a placeholder for kinds it doesn't know. | Nothing is lost for other clients. |
 | Rich text | Links may use `http`, `https`, `mailto` or `tel`, or point within the site. | Others could run a script when clicked. |
 | `updateProject` | A former key of a project keeps working for the project and its issues, and no other project can take it. Answers contain the new key. Moving the project to the trash frees its former keys. | As documented for Jira. Old links must not break. |
+| `addComment`, `updateComment` | Anything but `body` is refused with a message for that field, above all `visibility`. | Dropping `visibility` silently would show a comment to too many people. |
+| `addComment`, `updateComment` | A comment with only blank paragraphs is refused. | It says nothing. |
+| `updateComment` | Only its author can edit a comment. Others who can see the issue get 403. `notifyUsers` and `overrideEditableFlag` are ignored. | Nobody should change what someone else said. Gidora sends no notifications. |
+| `deleteComment` | The author, the project lead and administrators can delete. Others who can see the issue get 403. | As for issues. P2 adds roles. |
+| `getComments`, `getComment`, `addComment`, `updateComment` | `expand` is ignored, so there is no `renderedBody`. | Clients can show the rich text document. |
+| `getComments`, `getChangeLogs` | At most 100 on a page. | The documented default is also 100. |
+| Comments | Adding, editing or deleting one updates the issue's `updated` time, but isn't in its history. | The history is for fields. |
+| `getChangeLogs` | Oldest first. `field` and `fieldId` are both the field's ID, such as `issuetype`. | One name for each field. |
+| `getChangeLogs` | A changed description has no old and new text. | It would store every version of a long text. |
+| `getChangeLogs` | Labels in another order aren't a change. Creating an issue isn't an entry. | Their order means nothing. The issue has its own `created` and `reporter`. |
