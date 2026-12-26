@@ -22,7 +22,7 @@ func withMail(s *site) (*mailtest.Server, notifications.Emails) {
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	handler, err := New(Config{App: fstest.MapFS{}, DB: s.db, Mail: sender})
+	handler, err := New(Config{App: fstest.MapFS{}, DB: s.db, Mail: sender, FileLimit: fileLimit})
 	if err != nil {
 		s.t.Fatal(err)
 	}
