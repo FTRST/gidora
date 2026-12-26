@@ -90,6 +90,7 @@ export const statuses = [
   { id: '2', name: 'In Progress', category: 4 },
   { id: '3', name: 'Done', category: 3 },
 ]
+export const categoryOf = (statusId: string) => statusCategories.find((c) => c.id === statuses.find((s) => s.id === statusId)?.category)!
 export const issueTypes = [
   { id: '1', name: 'Task', description: 'A piece of work.', subtask: false },
   { id: '2', name: 'Bug', description: 'Something that is broken.', subtask: false },

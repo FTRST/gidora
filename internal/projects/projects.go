@@ -148,7 +148,10 @@ func (s *Service) statuses(w http.ResponseWriter, r *http.Request, u auth.User) 
 		return err
 	}
 	origin := s.Auth.Origin(r)
-	all := metadata.StatusesAPI(origin)
+	all, err := metadata.StatusesAPI(r.Context(), s.DB, origin)
+	if err != nil {
+		return err
+	}
 	out := make([]api.IssueTypeWithStatus, len(metadata.Types))
 	for i, t := range metadata.TypesAPI(origin) {
 		out[i] = api.IssueTypeWithStatus{Self: t.Self, Id: t.Id, Name: t.Name, Subtask: t.Subtask, Statuses: &all}

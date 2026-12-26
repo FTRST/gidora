@@ -71,7 +71,7 @@ function options(key: (typeof fields)[number]) {
   const choices = [{ value: '', label: t('search.any') }]
   if (key === 'project') choices.push(...projects.value)
   else if (key === 'assignee') choices.push({ value: 'me', label: t('search.me') }, { value: 'empty', label: t('issue.nobody') }, ...people.value)
-  else for (const o of key === 'type' ? types.value : statuses.value) choices.push({ value: o.value, label: name(o.label) })
+  else for (const o of key === 'type' ? types.value : statuses.value) choices.push({ value: o.value, label: name(key, o.label) })
   const value = props.values[key]
   if (!choices.some((o) => o.value === value)) choices.push({ value, label: key === 'assignee' ? value.slice(1) : value })
   return choices

@@ -1,6 +1,6 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
-import { issueTypes, priorities, statuses, statusCategories } from './data.ts'
+import { categoryOf, issueTypes, priorities, statuses } from './data.ts'
 import { ApiError } from './errors.ts'
 
 type Clause = Schemas['JqlQueryClause']
@@ -181,10 +181,10 @@ const fields = {
   status: ((_, i) => named(statuses, i.statusId)) as Values,
   priority: ((_, i) => named(priorities, i.priorityId)) as Values,
   statusCategory: ((_, i) => {
-    const c = statusCategories.find((c) => c.id === statuses.find((s) => s.id === i.statusId)?.category)!
+    const c = categoryOf(i.statusId)
     return [String(c.id), c.key, c.name]
   }) as Values,
-  resolution: ((_, i) => i.statusId === '3' ? ['1', 'Done'] : []) as Values,
+  resolution: ((_, i) => categoryOf(i.statusId).key === 'done' ? ['1', 'Done'] : []) as Values,
   description: ((_, i) => i.description ? [i.description.content.map(plain).join('')] : []) as Values,
   assignee: ((s, i) => i.assignee ? person(s, i.assignee) : ['empty']) as Values,
   reporter: ((s, i) => person(s, i.reporter)) as Values,

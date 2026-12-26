@@ -1,5 +1,7 @@
 package demo
 
+import "github.com/occupysaas/gidora/internal/metadata"
+
 var projects = []project{
 	{
 		key: "BIKE", name: "Bike shop website", description: "The new website of a small bike shop.",
@@ -10,7 +12,7 @@ var projects = []project{
 					{caio, []object{p(text("Should people be able to book for the same day?"))}},
 					{greta, []object{p(text("Not at first. The workshop needs a day to order parts, so I’ll start with "), strong("tomorrow"), text(" as the earliest day."))}},
 				},
-				summary: "Customers can book a repair online", status: "In Progress", priority: "High",
+				summary: "Customers can book a repair online", status: metadata.InProgress, priority: "High",
 				reporter: mei, assignee: greta, due: 9, labels: []string{"booking", "website"},
 				text: []object{
 					p(text("Today people call us to book a repair, and "), strong("half of the calls come while the shop is closed"), text(".")),
@@ -44,7 +46,7 @@ var projects = []project{
 				text: []object{p(text("We close at 14:00 on the last two days of the year. "), strike("The workshop stays open."), text(" The workshop closes too."))},
 			},
 			{
-				kind: "Task", summary: "Take new photos of the workshop", status: "Done", priority: "Low",
+				kind: "Task", summary: "Take new photos of the workshop", status: metadata.Finished, priority: "Low",
 				reporter: mei, assignee: caio, labels: []string{"content"},
 				text: []object{p(text("Without people in them, so that we don't have to ask everyone for permission."))},
 			},
@@ -56,7 +58,7 @@ var projects = []project{
 		lead: greta, members: []string{mei, elodie},
 		issues: []issue{
 			{
-				kind: "Task", summary: "Hochbeete vor dem ersten Frost abdecken", status: "In Progress", priority: "High",
+				kind: "Task", summary: "Hochbeete vor dem ersten Frost abdecken", status: metadata.InProgress, priority: "High",
 				reporter: greta, assignee: greta, due: 5, labels: []string{"beete", "winter"},
 				text: []object{
 					p(text("Das Vlies liegt im Schuppen, "), strong("rechts hinter der Schubkarre"), text(".")),
@@ -84,7 +86,7 @@ var projects = []project{
 				},
 			},
 			{
-				kind: "Task", summary: "Haftpflichtversicherungsbescheinigung für das Sommerfest anfordern", status: "Done",
+				kind: "Task", summary: "Haftpflichtversicherungsbescheinigung für das Sommerfest anfordern", status: metadata.Finished,
 				reporter: greta, assignee: mei, labels: []string{"sommerfest"},
 			},
 			{kind: "Task", summary: "Saatgut für das Frühjahr bestellen", backlog: true, priority: "Low", reporter: mei, assignee: elodie, due: 40},
@@ -99,7 +101,7 @@ var projects = []project{
 					{caio, []object{p(text("J’ai le plan de la rue. Il manque encore l’attestation d’assurance."))}},
 					{elodie, []object{p(text("Merci, je l’ai demandée ce matin."))}},
 				},
-				summary: "Demander l’autorisation de fermer la rue", status: "In Progress", priority: "Highest",
+				summary: "Demander l’autorisation de fermer la rue", status: metadata.InProgress, priority: "Highest",
 				reporter: elodie, assignee: elodie, due: 4, labels: []string{"mairie"},
 				text: []object{
 					p(text("La mairie demande le dossier complet "), strong("au moins deux mois avant la fête"), text(".")),
@@ -116,7 +118,7 @@ var projects = []project{
 				},
 			},
 			{
-				kind: "Bug", summary: "L’affiche annonce la mauvaise date", status: "Done", priority: "Highest",
+				kind: "Bug", summary: "L’affiche annonce la mauvaise date", status: metadata.Finished, priority: "Highest",
 				reporter: noam, assignee: caio, labels: []string{"affiche"},
 				text: []object{p(text("Il est écrit "), strike("samedi 12"), text(" au lieu de "), strong("samedi 19"), text("."))},
 			},
@@ -129,7 +131,7 @@ var projects = []project{
 		lead: caio, members: []string{mei, elodie},
 		issues: []issue{
 			{
-				kind: "Story", summary: "Clientes fazem o pedido pelo celular", status: "In Progress", priority: "High",
+				kind: "Story", summary: "Clientes fazem o pedido pelo celular", status: metadata.InProgress, priority: "High",
 				reporter: caio, assignee: mei, due: 12, labels: []string{"cardápio", "pedidos"},
 				text: []object{
 					p(text("Cada mesa terá um código. Ao apontar a câmera, a pessoa vê o cardápio e faz o pedido "), em("sem instalar nada"), text(".")),
@@ -149,7 +151,7 @@ var projects = []project{
 					p(text("Deveria sair “Pão de queijo” e “Café com açúcar”.")),
 				},
 			},
-			{kind: "Task", summary: "Escolher o fornecedor de café em grão", status: "Done", reporter: caio, assignee: caio, labels: []string{"compras"}},
+			{kind: "Task", summary: "Escolher o fornecedor de café em grão", status: metadata.Finished, reporter: caio, assignee: caio, labels: []string{"compras"}},
 			{
 				kind: "Task", summary: "Definir os preços do cardápio de inverno", reporter: mei, assignee: caio, due: -1, labels: []string{"cardápio"},
 				text: []object{steps("Calcular o custo de cada prato.", "Comparar com o cardápio atual.", "Combinar os preços com a equipe.")},
@@ -162,7 +164,7 @@ var projects = []project{
 		lead: noam, members: []string{mei, greta},
 		issues: []issue{
 			{
-				kind: "Story", summary: "קוראים מאריכים השאלה בעצמם באתר", status: "In Progress", priority: "High",
+				kind: "Story", summary: "קוראים מאריכים השאלה בעצמם באתר", status: metadata.InProgress, priority: "High",
 				reporter: noam, assignee: noam, due: 8, labels: []string{"השאלות", "אתר"},
 				text: []object{
 					p(text("קוראים רבים מתקשרים לספרייה "), strong("רק כדי להאריך השאלה"), text(". כדאי לאפשר להם לעשות זאת בעצמם.")),
@@ -185,7 +187,7 @@ var projects = []project{
 				kind: "Task", summary: "הזמנת 30 כיסאות לערב הקריאה", reporter: noam, assignee: greta, due: 14, labels: []string{"אירועים"},
 				text: []object{p(text("הפרטים נמצאים "), link("בדף האירוע", "https://example.com/reading-night"), text("."))},
 			},
-			{kind: "Task", summary: "סידור המדפים באגף הילדים", status: "Done", reporter: greta, assignee: noam},
+			{kind: "Task", summary: "סידור המדפים באגף הילדים", status: metadata.Finished, reporter: greta, assignee: noam},
 			{kind: "Task", summary: "בחירת שעות פתיחה לחודשי הקיץ", backlog: true, priority: "Low", reporter: noam},
 		},
 	},

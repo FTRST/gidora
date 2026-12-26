@@ -1,10 +1,13 @@
 package store_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/store"
 	"github.com/occupysaas/gidora/internal/store/storetest"
 )
@@ -44,5 +47,68 @@ func TestOpenRefusesNewerDatabase(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "newer Gidora") {
 		t.Errorf("error = %v, want it to mention a newer Gidora", err)
+	}
+}
+
+func TestStatusesMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A database as 0.1.0 left it.
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil || len(files) < 11 {
+		t.Fatalf("migrations = %v, %v", files, err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files[:11] {
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run("INSERT INTO projects (key, name, lead_account_id) VALUES ('DEMO', 'Demo', 'ada')")
+	run(`INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, reporter_account_id, rank, in_backlog)
+		SELECT p.id, n, 1, status, 3, 'One', 'ada', n, backlog
+		FROM projects p, (VALUES (1, 1, false), (2, 1, true), (3, 2, false), (4, 3, false)) v (n, status, backlog)`)
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, tc := range []struct{ sql, want string }{
+		{"SELECT string_agg(concat(status_id, in_backlog), ',' ORDER BY number) FROM issues", "1f,1t,2f,3f"},
+		{"SELECT string_agg(concat_ws(':', id, name, category), ',' ORDER BY position) FROM statuses", "1:To Do:new,2:In Progress:indeterminate,3:Done:done"},
+		{"INSERT INTO statuses (name, category, position) VALUES ('Ready', 'new', 4) RETURNING id::text", "10000"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+	for _, sql := range []string{
+		"INSERT INTO statuses (name, category, position) VALUES ('to do', 'new', 9)",
+		"DELETE FROM statuses WHERE id = 1",
+		"UPDATE issues SET status_id = 99",
+	} {
+		if _, err := db.Exec(ctx, sql); err == nil {
+			t.Errorf("%s was accepted", sql)
+		}
 	}
 }

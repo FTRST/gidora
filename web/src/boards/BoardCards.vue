@@ -14,6 +14,7 @@ const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; 
 const { t } = useI18n()
 const name = useNames()
 const board = useTemplateRef<HTMLElement>('board')
+const lists = useTemplateRef<HTMLElement>('lists')
 const active = ref(props.columns[0]!.id)
 const { cards, append, submit, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus)
 const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
@@ -31,7 +32,7 @@ async function focusCard(card?: Card) {
 }
 
 function focus(move: Move) {
-  const group = groups.value.find((g) => g.cards.some((c) => c.id === move.card.id))
+  const group = home(move.card)
   if (group) {
     active.value = group.id
     void focusCard(move.card)
@@ -42,7 +43,7 @@ function focus(move: Move) {
 }
 
 function transfer(card: Card) {
-  const group = groups.value.find((g) => g.cards.some((c) => c.id === card.id))
+  const group = home(card)
   if (group) submit({ card, column: group, index: group.cards.findIndex((c) => c.id === card.id), transfer: true })
 }
 
@@ -50,10 +51,11 @@ const open = ref(false)
 const selected = shallowRef<Card>()
 const target = ref('')
 const position = ref('top')
-const same = computed(() => target.value === selected.value?.fields?.status?.id)
+const home = (card: Card) => groups.value.find((g) => g.cards.some((c) => c.id === card.id))
+const same = computed(() => !!selected.value && target.value === home(selected.value)?.id)
 const destinations = computed(() => {
-  const options = props.columns.map((c) => ({ value: c.id, label: name(c.name) }))
-  if (selected.value?.fields?.status?.id === '1') options.push({ value: 'backlog', label: t('nav.backlog') })
+  const options = props.columns.map((c) => ({ value: c.id, label: name('status', c.name) }))
+  if (selected.value?.fields?.status?.statusCategory?.key === 'new') options.push({ value: 'backlog', label: t('nav.backlog') })
   return options
 })
 const positions = computed(() => [
@@ -64,7 +66,7 @@ const positions = computed(() => [
 
 function choose(card: Card) {
   selected.value = card
-  target.value = card.fields!.status!.id!
+  target.value = home(card)!.id
   position.value = 'top'
   open.value = true
 }
@@ -86,7 +88,7 @@ async function apply() {
   submit({ card, column, index })
 }
 
-const { press, dragging, drop, before, start, track, finish, cancel, click } = useDrag(cards, groups, submit)
+const { press, dragging, drop, before, start, track, finish, cancel, click } = useDrag(cards, groups, lists, submit)
 </script>
 
 <template>
@@ -97,13 +99,13 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
     <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
-        class="grow aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
-        @click="active = column.id">{{ name(column.name) }} ({{ column.cards.length }})</AppButton>
+        class="min-w-0 grow wrap-anywhere aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
+        @click="active = column.id"><bdi>{{ name('status', column.name) }}</bdi> ({{ column.cards.length }})</AppButton>
     </div>
-    <div class="grid gap-4" :class="{ 'md:grid-cols-3': !backlog }">
+    <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">
       <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': column.id !== active }" class="min-w-0 pb-6">
         <h2 v-if="!backlog" class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
-          {{ name(column.name) }} <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>
+          <bdi class="min-w-0 wrap-anywhere">{{ name('status', column.name) }}</bdi> <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>
         </h2>
         <EmptyState v-else-if="!cards.length && !hasMore" :title="t('backlog.empty')" :text="t('backlog.start')">
           <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
@@ -119,8 +121,8 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
               <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
               <span class="flex flex-wrap gap-2 text-sm">
-                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name(card.fields?.issuetype?.name) }}</span>
-                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name(card.fields?.priority?.name) }}</span>
+                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name('type', card.fields?.issuetype?.name) }}</span>
+                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name('priority', card.fields?.priority?.name) }}</span>
               </span>
               <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
             </RouterLink>

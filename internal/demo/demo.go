@@ -91,6 +91,10 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 	if err != nil {
 		return err
 	}
+	statuses, err := metadata.ReadStatuses(ctx, db)
+	if err != nil {
+		return err
+	}
 	ids, clients := map[string]string{}, map[string]*client{}
 	for _, p := range people {
 		if ids[p.Email], err = auth.AddUser(ctx, db, p, password); err != nil {
@@ -141,9 +145,9 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 			if i.status == "" {
 				continue
 			}
-			status, ok := metadata.Find(metadata.Statuses, "", i.status)
+			status, ok := metadata.First(statuses, i.status)
 			if !ok {
-				return fmt.Errorf("there is no status %q", i.status)
+				return fmt.Errorf("there is no status in the category %q", i.status)
 			}
 			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue/"+created.ID+"/transitions",
 				object{"transition": object{"id": strconv.Itoa(status.ID)}}, nil); err != nil {

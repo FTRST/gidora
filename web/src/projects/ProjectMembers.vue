@@ -16,7 +16,7 @@ const props = defineProps<{ project: string; lead?: string; members: Member[]; m
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 const name = useNames()
-const roles = computed(() => ['Administrator', 'Member', 'Viewer'].map(value => ({ value, label: name(value) })))
+const roles = computed(() => ['Administrator', 'Member', 'Viewer'].map(value => ({ value, label: name('role', value) })))
 const open = ref(false)
 const chosen = ref<Member>()
 const removing = ref(false)
@@ -97,7 +97,7 @@ async function save() {
     <AppButton v-if="manage" @click="start()">{{ t('members.add') }}</AppButton>
     <ul class="mt-3">
       <li v-for="m in members" :key="m.accountId" class="flex flex-wrap items-center gap-2 border-t border-hair py-2">
-        <p class="min-w-0 grow wrap-anywhere"><bdi :id="`member-${m.accountId}`">{{ m.displayName }}</bdi> · {{ name(m.role) }} <span v-if="!m.active">{{ t('people.inactive') }}</span></p>
+        <p class="min-w-0 grow wrap-anywhere"><bdi :id="`member-${m.accountId}`">{{ m.displayName }}</bdi> · {{ name('role', m.role) }} <span v-if="!m.active">{{ t('people.inactive') }}</span></p>
         <template v-if="manage && m.accountId !== lead">
           <AppButton :aria-describedby="`member-${m.accountId}`" @click="start(m)">{{ t('members.change') }}</AppButton>
           <AppButton :aria-describedby="`member-${m.accountId}`" @click="start(m, true)">{{ t('members.remove') }}</AppButton>

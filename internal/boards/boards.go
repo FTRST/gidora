@@ -149,9 +149,13 @@ func (s *Service) configuration(w http.ResponseWriter, r *http.Request, u auth.U
 	origin := s.Auth.Origin(r)
 	out := b.api(origin)
 	out["location"] = map[string]any{"type": api.GetConfiguration200JSONResponseBodyLocationTypeProject, "projectKeyOrId": b.Key}
-	var cols []map[string]any
-	for _, entry := range metadata.Statuses {
-		status := metadata.StatusAPI(entry, origin)
+	all, err := metadata.ReadStatuses(r.Context(), s.DB)
+	if err != nil {
+		return err
+	}
+	cols := []map[string]any{}
+	for _, entry := range all {
+		status := entry.API(origin)
 		cols = append(cols, map[string]any{"name": entry.Name, "statuses": []map[string]*string{{"id": status.Id, "self": status.Self}}})
 	}
 	out["columnConfig"] = map[string]any{"columns": cols, "constraintType": "none"}

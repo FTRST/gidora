@@ -1,7 +1,7 @@
 import { computed, onUnmounted, ref, shallowRef, type Ref } from 'vue'
 import { inColumn, type Card, type Column, type Move } from './moves'
 
-export function useDrag(cards: Ref<Card[]>, groups: Ref<Column[]>, submit: (move: Move) => void) {
+export function useDrag(cards: Ref<Card[]>, groups: Ref<Column[]>, lists: Readonly<Ref<HTMLElement | null>>, submit: (move: Move) => void) {
   const press = shallowRef<{ id: number; card: Card; x: number; y: number }>()
   const dragging = ref(false)
   const drop = shallowRef<Move>()
@@ -37,6 +37,14 @@ export function useDrag(cards: Ref<Card[]>, groups: Ref<Column[]>, submit: (move
     return { card, column, index }
   }
 
+  // Near an edge, bring in the columns that don't fit.
+  function sideways(x: number) {
+    const el = lists.value
+    if (!el || el.scrollWidth <= el.clientWidth) return 0
+    const { left, right } = el.getBoundingClientRect()
+    return x < left + 40 ? -12 : x > right - 40 ? 12 : 0
+  }
+
   function track(event: PointerEvent) {
     if (!press.value || press.value.id !== event.pointerId) return
     const { card, x, y } = press.value
@@ -48,8 +56,10 @@ export function useDrag(cards: Ref<Card[]>, groups: Ref<Column[]>, submit: (move
       const next = destination(card, clientX, clientY)
       if (next?.column.id !== drop.value?.column.id || next?.index !== drop.value?.index) drop.value = next
       const step = clientY < 40 ? -12 : clientY > innerHeight - 40 ? 12 : 0
-      if (step) {
+      const side = sideways(clientX)
+      if (step || side) {
         window.scrollBy({ top: step, behavior: 'instant' })
+        lists.value?.scrollBy({ left: side, behavior: 'instant' })
         if (!reducedMotion.matches) frame = requestAnimationFrame(update)
       }
     }

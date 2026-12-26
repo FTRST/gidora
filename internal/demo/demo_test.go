@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/server"
 	"github.com/occupysaas/gidora/internal/store/storetest"
 )
@@ -48,13 +49,15 @@ func TestLoad(t *testing.T) {
 		var first struct {
 			Fields struct {
 				Summary string
-				Status  struct{ Name string }
+				Status  struct {
+					StatusCategory struct{ Key metadata.Category }
+				}
 			}
 		}
 		if err := lead.send(t.Context(), "GET", "/rest/api/3/issue/"+p.key+"-1", nil, &first); err != nil {
 			t.Fatal(err)
 		}
-		if first.Fields.Summary != p.issues[0].summary || first.Fields.Status.Name != p.issues[0].status {
+		if first.Fields.Summary != p.issues[0].summary || first.Fields.Status.StatusCategory.Key != p.issues[0].status {
 			t.Errorf("%s-1 = %+v", p.key, first.Fields)
 		}
 	}
@@ -150,5 +153,19 @@ func TestResetRepairsAFailedLoad(t *testing.T) {
 	}
 	if err := Load(t.Context(), db, password, true); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestLoadWithOtherStatusNames(t *testing.T) {
+	t.Parallel()
+	db := storetest.New(t)
+	if _, err := db.Exec(t.Context(), "UPDATE statuses SET name = 'Shipped' WHERE name = 'Done'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Load(t.Context(), db, password, false); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, db, "issues i JOIN statuses s ON s.id = i.status_id WHERE s.name = 'Shipped'"); n == 0 {
+		t.Error("no issue is done")
 	}
 }

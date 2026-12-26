@@ -13,13 +13,14 @@ import (
 
 // Service answers the operations that list what every project shares.
 type Service struct {
+	DB   Querier
 	Auth *auth.Service
 }
 
 // Routes adds the operations.
 func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rest/api/3/issuetype", s.Auth.Require(list(s, TypesAPI)))
-	mux.HandleFunc("GET /rest/api/3/status", s.Auth.Require(list(s, StatusesAPI)))
+	mux.HandleFunc("GET /rest/api/3/status", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET /rest/api/3/statuscategory", s.Auth.Require(list(s, categoriesAPI)))
 	mux.HandleFunc("GET /rest/api/3/priority/search", s.Auth.Require(s.priorities))
 	mux.HandleFunc("GET /rest/api/3/resolution/search", s.Auth.Require(s.resolutions))
@@ -32,10 +33,19 @@ func list[T any](s *Service, all func(origin string) []T) func(http.ResponseWrit
 	}
 }
 
+func (s *Service) statuses(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+	all, err := StatusesAPI(r.Context(), s.DB, s.Auth.Origin(r))
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, all)
+	return nil
+}
+
 func categoriesAPI(origin string) []api.StatusCategory {
-	out := make([]api.StatusCategory, len(Statuses)) // each status has its own
-	for i, e := range Statuses {
-		out[i] = categories[e.ID].api(origin)
+	out := make([]api.StatusCategory, len(Categories))
+	for i, c := range Categories {
+		out[i] = c.API(origin)
 	}
 	return out
 }

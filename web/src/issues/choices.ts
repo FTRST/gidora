@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
-import { useNames } from './names'
+import { useNames, type Kind } from './names'
 
 export interface Option {
   value: string
@@ -19,14 +19,14 @@ type Field = { key?: string; allowedValues?: unknown[]; defaultValue?: unknown }
 export function useChoices() {
   const { t } = useI18n()
   const name = useNames()
-  const option = (v?: Named | null): Option => ({ value: v?.id ?? '', label: name(v?.name) })
+  const option = (kind: Kind, v?: Named | null): Option => ({ value: v?.id ?? '', label: name(kind, v?.name) })
   const person = (user: Pick<Schemas['User'], 'accountId' | 'displayName'>): Option => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
   const nobody = (): Option => ({ value: '', label: t('issue.nobody') })
 
   function lists(type?: Field, priority?: Field): Lists | undefined {
     if (!type?.allowedValues || !priority?.allowedValues) return
-    const all = (field: Field) => (field.allowedValues as Named[]).map(option)
-    return { issuetype: all(type), priority: all(priority), usual: (priority.defaultValue as Named | undefined)?.id ?? '' }
+    const all = (kind: Kind, field: Field) => (field.allowedValues as Named[]).map((v) => option(kind, v))
+    return { issuetype: all('type', type), priority: all('priority', priority), usual: (priority.defaultValue as Named | undefined)?.id ?? '' }
   }
 
   async function forIssue(issueIdOrKey: string) {

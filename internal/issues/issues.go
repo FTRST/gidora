@@ -51,18 +51,19 @@ func (s *Service) Routes(mux *http.ServeMux) {
 }
 
 type issue struct {
-	id, projectID, rank          int64
-	inBacklog                    bool
-	number                       int
-	projectKey, projectName      string
-	typeID, statusID, priorityID int
-	summary                      string
-	description                  json.RawMessage // nil when there is none
-	assignee                     *string
-	reporter                     string
-	labels                       []string
-	due                          *time.Time
-	created, updated             time.Time
+	id, projectID, rank     int64
+	inBacklog               bool
+	number                  int
+	projectKey, projectName string
+	typeID, priorityID      int
+	status                  metadata.Status
+	summary                 string
+	description             json.RawMessage // nil when there is none
+	assignee                *string
+	reporter                string
+	labels                  []string
+	due                     *time.Time
+	created, updated        time.Time
 }
 
 func (i issue) key() string { return fmt.Sprintf("%s-%d", i.projectKey, i.number) }
@@ -72,11 +73,6 @@ func selfLink(origin string, id int64) string {
 }
 
 var errNotFound = httpapi.Fail(http.StatusNotFound, "The issue was not found.")
-
-// querier is a database pool or a transaction.
-type querier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-}
 
 // Page holds a batch of visible issues for rendering after the read transaction ends.
 type Page []issue
@@ -96,17 +92,17 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields
 
 // List returns the issues that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $2.
-func List(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) (Page, error) {
-	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, i.project_id, i.number, p.key, p.name, i.type_id, i.status_id, i.priority_id,
-			i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
-		FROM issues i JOIN projects p ON p.id = i.project_id
+func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
+	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
+			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
+		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id
 		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
-		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.statusID, &i.priorityID,
-			&i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
+		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
+			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
 		return i, err
 	})
 }
@@ -145,11 +141,11 @@ var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)
 
 // find returns the issue that r names, by ID or by key in any case. A key with
 // the project's former key works too. With lock, the issue stays unchanged until the transaction ends.
-func find(r *http.Request, db querier, viewer auth.User) (issue, error) {
+func find(r *http.Request, db metadata.Querier, viewer auth.User) (issue, error) {
 	return findNamed(r.Context(), db, viewer, r.PathValue("issueIdOrKey"), false)
 }
 
-func findNamed(ctx context.Context, db querier, viewer auth.User, idOrKey string, lock bool) (issue, error) {
+func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrKey string, lock bool) (issue, error) {
 	rest, args := "AND i.id = $2", []any(nil)
 	if parts := keyPattern.FindStringSubmatch(strings.ToUpper(idOrKey)); parts != nil {
 		number, _ := strconv.Atoi(parts[2])
@@ -159,10 +155,20 @@ func findNamed(ctx context.Context, db querier, viewer auth.User, idOrKey string
 	} else {
 		return issue{}, errNotFound
 	}
-	if lock {
-		rest += " FOR UPDATE OF i"
-	}
 	found, err := List(ctx, db, viewer, rest, args...)
+	if err == nil && lock && len(found) > 0 {
+		// Lock before reading. A query that also joins the status would lose
+		// the issue if the change it waited for gave it another one.
+		id := found[0].id
+		var rows pgx.Rows
+		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 FOR UPDATE", id); err == nil {
+			rows.Close()
+			err = rows.Err()
+		}
+		if err == nil {
+			found, err = List(ctx, db, viewer, "AND i.id = $2", id)
+		}
+	}
 	if err != nil {
 		return issue{}, err
 	}
@@ -178,7 +184,7 @@ type Ref struct {
 }
 
 // Find is find for other packages.
-func Find(r *http.Request, db querier, viewer auth.User) (Ref, error) {
+func Find(r *http.Request, db metadata.Querier, viewer auth.User) (Ref, error) {
 	i, err := find(r, db, viewer)
 	return Ref{i.id, i.projectID}, err
 }
@@ -222,11 +228,11 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 		created, updated := i.created.UTC().Format(TimeFormat), i.updated.UTC().Format(TimeFormat)
 		project := projects.Link(origin, i.projectID, i.projectKey, i.projectName)
 		kind := metadata.TypeAPI(metadata.ByID(metadata.Types, i.typeID), origin)
-		status := metadata.StatusAPI(metadata.ByID(metadata.Statuses, i.statusID), origin)
+		status := i.status.API(origin)
 		priority := metadata.PriorityAPI(metadata.ByID(metadata.Priorities, i.priorityID), origin)
 		fields := api.IssueFields{
 			Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
-			Resolution: metadata.ResolutionAPI(i.statusID, origin), Reporter: person(i.reporter), Labels: &i.labels,
+			Resolution: i.status.Category.Resolution(origin), Reporter: person(i.reporter), Labels: &i.labels,
 			Created: &created, Updated: &updated,
 		}
 		if i.assignee != nil {
@@ -343,7 +349,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 
 	i := issue{
 		projectID: project.ID, projectKey: project.Key,
-		statusID: metadata.StatusToDo, priorityID: metadata.PriorityMedium, reporter: u.AccountID, labels: []string{},
+		priorityID: metadata.PriorityMedium, reporter: u.AccountID, labels: []string{},
 	}
 	maps.Copy(errs, i.apply(in))
 	if i.summary == "" && errs["summary"] == "" {
@@ -366,6 +372,14 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := invalid(wrong); err != nil {
 			return err
 		}
+		all, err := metadata.ReadStatuses(r.Context(), tx)
+		if err != nil {
+			return err
+		}
+		var ok bool
+		if i.status, ok = metadata.First(all, metadata.ToDo); !ok {
+			return httpapi.Fail(http.StatusConflict, "There is no status for new issues.")
+		}
 		// This locks the project, so two new issues can't get one number.
 		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL AND id IN (SELECT visible_projects($2)) RETURNING last_issue_number",
 			i.projectID, u.AccountID).Scan(&i.number)
@@ -379,7 +393,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 				assignee_account_id, reporter_account_id, labels, due_date, rank)
 			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 			WHERE $1 IN (SELECT visible_projects($13)) RETURNING id`,
-			i.projectID, i.number, i.typeID, i.statusID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, int64(i.number)*rankStep, u.AccountID).Scan(&i.id)
+			i.projectID, i.number, i.typeID, i.status.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, int64(i.number)*rankStep, u.AccountID).Scan(&i.id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}
@@ -439,11 +453,15 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		}
 		i := before
 		if in.transition != "" {
-			target, ok := metadata.Find(metadata.Statuses, in.transition, "")
-			if !ok || target.ID == before.statusID {
+			all, err := metadata.ReadStatuses(r.Context(), tx)
+			if err != nil {
+				return err
+			}
+			n := slices.IndexFunc(all, func(s metadata.Status) bool { return strconv.Itoa(s.ID) == in.transition })
+			if n < 0 || all[n].ID == before.status.ID {
 				return httpapi.Invalid(map[string]string{"transition": "Choose an available transition."})
 			}
-			i.statusID = target.ID
+			i.status = all[n]
 			i.inBacklog = false
 		}
 		i.labels = slices.Clone(before.labels)
@@ -459,7 +477,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		err = tx.QueryRow(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
 				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, in_backlog = $11, updated_at = clock_timestamp()
 			WHERE id = $1 AND project_id IN (SELECT visible_projects($12)) RETURNING updated_at`,
-			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.statusID, i.inBacklog, u.AccountID).Scan(&i.updated)
+			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.status.ID, i.inBacklog, u.AccountID).Scan(&i.updated)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
