@@ -11,7 +11,8 @@
     "A2": ["getUser", "findUsers", "findAssignableUsers", "getAllUsers", "findGroups", "bulkGetGroups", "getUsersFromGroup", "getMyPermissions"],
     "P2": ["createUser", "getAllProjectRoles", "getProjectRoles", "getProjectRole", "addActorUsers", "deleteActor"],
     "P3": ["getAllPermissions", "getBulkPermissions"],
-    "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"]
+    "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"],
+    "P4": ["createProjectRole", "getProjectRoleById", "partialUpdateProjectRole", "fullyUpdateProjectRole", "deleteProjectRole"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

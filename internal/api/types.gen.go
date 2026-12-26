@@ -1286,6 +1286,12 @@ type CreateProjectDetailsProjectTemplateKey string
 // CreateProjectDetailsProjectTypeKey defines model for CreateProjectDetails.ProjectTypeKey.
 type CreateProjectDetailsProjectTypeKey string
 
+// CreateUpdateRoleRequestBean defines model for CreateUpdateRoleRequestBean.
+type CreateUpdateRoleRequestBean struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
 // CreatedApiToken defines model for CreatedApiToken.
 type CreatedApiToken struct {
 	Id    string `json:"id"`
@@ -3177,6 +3183,11 @@ type SearchResolutionsParams struct {
 	OnlyDefault *bool     `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
 }
 
+// DeleteProjectRoleParams defines parameters for DeleteProjectRole.
+type DeleteProjectRoleParams struct {
+	Swap *int64 `form:"swap,omitempty" json:"swap,omitempty"`
+}
+
 // SearchAndReconsileIssuesUsingJqlParams defines parameters for SearchAndReconsileIssuesUsingJql.
 type SearchAndReconsileIssuesUsingJqlParams struct {
 	Jql                     *string   `form:"jql,omitempty" json:"jql,omitempty"`
@@ -3343,6 +3354,15 @@ type UpdateProjectJSONRequestBody = UpdateProjectDetails
 
 // AddActorUsersJSONRequestBody defines body for AddActorUsers for application/json ContentType.
 type AddActorUsersJSONRequestBody = ActorsMap
+
+// CreateProjectRoleJSONRequestBody defines body for CreateProjectRole for application/json ContentType.
+type CreateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
+// PartialUpdateProjectRoleJSONRequestBody defines body for PartialUpdateProjectRole for application/json ContentType.
+type PartialUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
+// FullyUpdateProjectRoleJSONRequestBody defines body for FullyUpdateProjectRole for application/json ContentType.
+type FullyUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
 
 // CountIssuesJSONRequestBody defines body for CountIssues for application/json ContentType.
 type CountIssuesJSONRequestBody = JQLCountRequestBean
