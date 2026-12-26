@@ -21,6 +21,7 @@ func TestProjectRoles(t *testing.T) {
 			ada.want(201, "POST", issuePath, newIssueBody("One"))
 			ada.want(201, "POST", issuePath, newIssueBody("Two"))
 			byAda := addComment(ada, "DEMO-1", "Hers")
+			board := ada.want(200, "GET", boardPath, "").at("values", 0, "id")
 			if role == "outside" {
 				ada.want(204, "DELETE", members+s.mei, "")
 			} else {
@@ -39,6 +40,8 @@ func TestProjectRoles(t *testing.T) {
 				{"POST", one + "/comment", commentBody("Mine"), 201, false},
 				{"DELETE", one + "/comment/" + byAda, "", 204, true},
 				{"POST", one + "/transitions", `{"transition":{"id":"3"}}`, 204, false},
+				{"POST", fmt.Sprintf("/rest/agile/1.0/backlog/%v/issue", board), `{"issues":["DEMO-2"]}`, 204, false},
+				{"POST", fmt.Sprintf("%s/%v/issue", boardPath, board), `{"issues":["DEMO-2"]}`, 204, false},
 				{"PUT", "/rest/agile/1.0/issue/rank", `{"issues":["DEMO-1"],"rankAfterIssue":"DEMO-2"}`, 204, false},
 				{"PUT", one, `{"fields":{"summary":"Three"}}`, 204, false},
 				{"PUT", one + "/assignee", `{"accountId":"` + s.mei + `"}`, 204, false},

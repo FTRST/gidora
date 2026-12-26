@@ -13,7 +13,7 @@ async function signIn(page: Page, secret = password) {
 }
 
 test('signing in leads to the page that was asked for', async ({ page }) => {
-  await open(page, '/backlog')
+  await open(page, '/backlog?project=DEMO')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
   await expect(page.getByRole('navigation')).toHaveCount(0)
 
@@ -21,7 +21,7 @@ test('signing in leads to the page that was asked for', async ({ page }) => {
   await expect(page.getByRole('alert').getByText('The email address or password is wrong.')).toBeVisible()
   await signIn(page)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Backlog')
-  await expect(page).toHaveURL('/backlog')
+  await expect(page).toHaveURL('/backlog?project=DEMO')
 })
 
 test('empty fields say what to do', async ({ page }) => {

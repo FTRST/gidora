@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import { catchFocus } from '../app/focus'
 import { pageTitle } from '../app/title'
 import { useMembers } from '../projects/members'
 import { useSessionStore } from '../stores/session'
@@ -25,7 +26,13 @@ type Board = { value: string; label: string; id: number }
 const boards = shallowRef<Board[]>([])
 const columns = shallowRef<Column[]>([])
 const issues = shallowRef<Card[]>([])
-const limited = ref(false)
+const backlog = computed(() => route.meta.title === 'nav.backlog')
+const title = computed(() => t(route.meta.title))
+const boardId = ref(0)
+const next = ref<string>()
+const loadingMore = ref(false)
+const moreFailed = ref(false)
+let signal: AbortSignal
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
 const wanted = computed(() => String(route.query.project ?? ''))
 const retry = ref(0)
@@ -71,17 +78,34 @@ async function load(key: string, signal: AbortSignal) {
     return
   }
   localStorage.setItem(LAST, key)
-  const path = { boardId: board.id }
-  const config = await api.GET('/rest/agile/1.0/board/{boardId}/configuration', { signal, params: { path } })
-  if (signal.aborted) return
-  if (config.response.status === 404) return missing()
-  const groups = config.data?.columnConfig?.columns
-  if (!groups?.length) throw new Error()
+  boardId.value = board.id
+  next.value = undefined
+  loadingMore.value = moreFailed.value = false
+  if (backlog.value) {
+    columns.value = [{ name: 'To Do', id: '1' }]
+  } else {
+    const path = { boardId: board.id }
+    const config = await api.GET('/rest/agile/1.0/board/{boardId}/configuration', { signal, params: { path } })
+    if (signal.aborted) return
+    if (config.response.status === 404) return missing()
+    const groups = config.data?.columnConfig?.columns
+    if (!groups?.length) throw new Error()
+    columns.value = groups.map((group) => ({
+      name: group.name ?? '',
+      id: group.statuses?.[0]?.id ?? '',
+    }))
+  }
+  await readCards(signal)
+}
+
+async function readCards(signal: AbortSignal) {
+  const path = { boardId: boardId.value }
+  const endpoint = backlog.value ? '/rest/software/1.0/board/{boardId}/backlog' : '/rest/software/1.0/board/{boardId}/issue'
   const cards: Card[] = []
-  let nextPageToken: string | undefined
-  for (;;) {
+  let nextPageToken = next.value
+  do {
     const query = { nextPageToken, maxResults: Math.min(100, limit - cards.length) }
-    const { data, response } = await api.GET('/rest/software/1.0/board/{boardId}/issue', {
+    const { data, response } = await api.GET(endpoint, {
       signal, params: { path, query },
       // The contract types fields as empty objects. Send the names as a comma-separated list.
       querySerializer: () => {
@@ -94,19 +118,29 @@ async function load(key: string, signal: AbortSignal) {
     if (response.status === 404) return missing()
     if (!data?.issues) throw new Error()
     cards.push(...data.issues)
-    if (data.isLast || cards.length >= limit) {
-      limited.value = cards.length > limit || !data.isLast
-      break
-    }
-    if (!data.issues.length || !data.nextPageToken || nextPageToken === data.nextPageToken) throw new Error()
-    nextPageToken = data.nextPageToken
-  }
-  issues.value = [...new Map(cards.slice(0, limit).map((card) => [card.id, card])).values()]
-  columns.value = groups.map((group) => ({
-    name: group.name ?? '',
-    id: group.statuses?.[0]?.id ?? '',
-  }))
+    if (!data.isLast && (!data.issues.length || !data.nextPageToken || nextPageToken === data.nextPageToken)) throw new Error()
+    nextPageToken = data.isLast ? undefined : data.nextPageToken
+  } while (!backlog.value && nextPageToken && cards.length < limit)
+  next.value = nextPageToken
+  issues.value = [...new Map(cards.map((card) => [card.id, card])).values()]
   status.value = 'ready'
+}
+
+async function more() {
+  if (loadingMore.value) return
+  const current = signal
+  loadingMore.value = true
+  moreFailed.value = false
+  try {
+    await readCards(current)
+  } catch {
+    if (current.aborted) return
+    moreFailed.value = true
+    // "Show more" is gone. "Try again" comes after the last issue.
+    void catchFocus(() => document.querySelector<HTMLElement>('main li:last-child a'))
+  } finally {
+    if (!current.aborted) loadingMore.value = false
+  }
 }
 
 function missing() {
@@ -114,8 +148,9 @@ function missing() {
   status.value = 'missing'
 }
 
-watch([wanted, retry], async ([key], _, cleanup) => {
+watch([wanted, retry, backlog], async ([key], _, cleanup) => {
   const controller = new AbortController()
+  signal = controller.signal
   cleanup(() => controller.abort())
   try {
     await load(key, controller.signal)
@@ -124,13 +159,13 @@ watch([wanted, retry], async ([key], _, cleanup) => {
   }
 }, { immediate: true })
 
-watch([wanted, status, () => t('nav.board')], ([key, state, title]) => {
-  pageTitle.value = state === 'ready' ? `${title} · ${key}` : ''
+watch([wanted, status, title], ([key, state, title]) => {
+  pageTitle.value = !backlog.value && state === 'ready' ? `${title} · ${key}` : ''
 })
 </script>
 
 <template>
-  <PageHeader :title="t('nav.board')" />
+  <PageHeader :title="title" />
   <FormField v-if="boards.length" class="max-w-md grid-cols-1" :label="t('issue.project')">
     <SelectInput dir="auto" :model-value="wanted" :options="boards" @update:model-value="router.push({ query: { project: $event } })" />
   </FormField>
@@ -143,8 +178,14 @@ watch([wanted, status, () => t('nav.board')], ([key, state, title]) => {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/projects">{{ t('nav.projects') }}</RouterLink>
   </EmptyState>
   <template v-else>
-    <p v-if="!issues.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
-    <p v-if="limited" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
-    <BoardCards :key="wanted" :issues="issues" :columns="columns" :can-move="role === 'Administrator' || role === 'Member'" />
+    <p v-if="!backlog && next" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
+    <BoardCards :key="route.meta.title + wanted" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :has-more="!!next" :can-move="role === 'Administrator' || role === 'Member'" />
+    <template v-if="backlog && next">
+      <EmptyState v-if="moreFailed" :title="t('error.title')" :text="t('error.text')">
+        <AppButton @click="more">{{ t('error.retry') }}</AppButton>
+      </EmptyState>
+      <AppButton v-else @click="more">{{ t('activity.more') }}</AppButton>
+      <LoadingSpinner v-if="loadingMore" />
+    </template>
   </template>
 </template>

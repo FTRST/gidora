@@ -34,6 +34,7 @@ const labels: Record<string, string> = {
   description: 'issue.description',
   issuetype: 'issue.type',
   status: 'issue.status',
+  location: 'backlog.location',
   priority: 'issue.priority',
   assignee: 'issue.assignee',
   labels: 'issue.labels',
@@ -45,6 +46,7 @@ type Item = Schemas['ChangeDetails']
 const label = (item: Item) => (labels[item.fieldId ?? ''] ? t(labels[item.fieldId!]!) : item.field)
 function value(item: Item, text?: string) {
   if (!text) return ''
+  if (item.fieldId === 'location') return t(text === 'Backlog' ? 'nav.backlog' : 'nav.board')
   if (item.fieldId === 'duedate') return formatDate(text)
   return builtIn.has(item.fieldId ?? '') ? name(text) : text
 }

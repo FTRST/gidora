@@ -4,7 +4,8 @@ const lost = () => document.activeElement === document.body
 
 /** Moves the focus on when what had it is gone. */
 export async function catchFocus(target: () => HTMLElement | null | undefined) {
-  await nextTick()
+  // By the next frame, a dialog that was closing has given its focus back.
+  await new Promise(requestAnimationFrame)
   if (lost()) target()?.focus()
 }
 
@@ -22,7 +23,8 @@ export async function showMore(list: () => Element | null | undefined, load: () 
   const before = list()?.children.length ?? 0
   await load()
   await nextTick()
-  const item = list()?.children[before]
+  // Without new items, "Try again" may have replaced the button after the last one.
+  const item = list()?.children[before] ?? (lost() ? list()?.lastElementChild : undefined)
   if (!(item instanceof HTMLElement) || (document.activeElement !== button && !lost())) return
   item.tabIndex = -1
   item.focus()
