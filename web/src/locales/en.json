@@ -360,5 +360,18 @@
   "watch.explanation": "Automatically watch issues you report, are assigned to or comment on. Issues you stopped watching stay off your list.",
   "watch.people": "Watchers",
   "watch.start": "Watch ({count})",
-  "watch.stop": "Stop watching ({count})"
+  "watch.stop": "Stop watching ({count})",
+  "oidc.failedOnly": "We could not sign you in. Try again later or ask an administrator.",
+  "signIn.allow": "Allow signing in with a password",
+  "signIn.allowFirst": "To turn this off, first sign in through your provider. That shows that it works.",
+  "signIn.allowHint": "Turning this off ends every session that began with a password. API tokens keep working. If the provider fails, the command “gidora allow-passwords” turns passwords back on.",
+  "signIn.domains": "Email domains that get an account",
+  "signIn.domainsHint": "One per line, such as example.com. Anyone with a verified address there gets a standard account when they first sign in through your provider. Leave it empty to only let people with an account in.",
+  "signIn.domainsWrong": "Enter up to 100 domains such as example.com, without {'@'} or *.",
+  "signIn.nobody": "Nobody can sign in at the moment. Ask whoever runs this server.",
+  "signIn.noProvider": "No sign-in provider",
+  "signIn.noProviderText": "People sign in with a password. Whoever runs this server can connect a provider that uses OpenID Connect.",
+  "signIn.passwordsOff": "Passwords are turned off. People sign in through your provider.",
+  "signIn.saved": "Settings saved.",
+  "signIn.settings": "Sign-in settings"
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Administrators can let everyone with an address in chosen email domains get an
+  account when they first sign in through the provider, and can turn passwords off.
+  `gidora allow-passwords` turns them back on.
 - A [guide](docs/single-sign-on.md) to single sign-on, checked in CI against zeroauthy.
 - Open the bell to see notifications, follow changes and mark them as read or unread.
 - Server administrators can define project roles, choose their permissions and set a default for new members.

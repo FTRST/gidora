@@ -10,6 +10,7 @@ import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import TextInput from '../ui/TextInput.vue'
 
+defineProps<{ passwords?: boolean }>()
 const { t } = useI18n()
 const path = '/rest/gidora/1/oidc/link'
 const info = ref<{ name: string; linked: boolean; hasPassword: boolean }>()
@@ -71,6 +72,8 @@ async function remove() {
     </h2>
     <p role="status">{{ t(info.linked ? 'oidc.linked' : 'oidc.notLinked') }}</p>
     <p v-if="!info.linked">{{ t('oidc.first') }}</p>
+    <!-- Without passwords, the link is the only way in. -->
+    <template v-else-if="!passwords" />
     <p v-else-if="!info.hasPassword">{{ t('oidc.passwordNeeded') }}</p>
     <AppButton v-else class="max-w-full" @click="!busy && (open = true)">{{ t('oidc.remove') }}</AppButton>
     <AppDialog v-model:open="open" :title="t('oidc.remove')" :dirty="!!current">

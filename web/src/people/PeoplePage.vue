@@ -93,10 +93,15 @@ async function submit() {
       if (data) {
         if (!person) void load()
         if (!open.value) return
+        // There is no link while passwords are turned off.
+        if (!data.token) {
+          open.value = false
+          return
+        }
         link.value = location.origin + '/password#' + data.token
         await nextTick()
         document.querySelector<HTMLInputElement>('[data-password-link]')?.focus()
-      } else error.value = response.status === 400 ? 'people.emailError' : 'issue.saveFailed'
+      } else error.value = response.status === 400 ? 'people.emailError' : person && response.status === 403 ? 'signIn.passwordsOff' : 'issue.saveFailed'
     } else if (action.value === 'oidc.remove') {
       const { response } = await api.DELETE('/rest/gidora/1/people/{accountId}/oidc-link', { params })
       if (response.ok || response.status === 404) {
@@ -132,6 +137,7 @@ async function submit() {
 <template>
   <PageHeader :title="t('people.title')">
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/roles">{{ t('roles.title') }}</RouterLink>
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/sign-in">{{ t('signIn.settings') }}</RouterLink>
     <AppButton @click="start('people.add')">{{ t('people.add') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">
@@ -164,7 +170,7 @@ async function submit() {
         <FormField :label="t('people.level')"><SelectInput v-model="level" :options="['user', 'admin'].map(value => ({ value, label: t(value === 'admin' ? 'people.admin' : 'people.user') }))" /></FormField>
       </template>
       <p v-if="action === 'oidc.remove'" class="mt-3">{{ t('oidc.adminWarning') }}</p>
-      <p role="alert" class="text-accent">{{ error === 'people.last' || error === 'issue.saveFailed' ? t(error) : '' }}</p>
+      <p role="alert" class="text-accent">{{ ['people.last', 'issue.saveFailed', 'signIn.passwordsOff'].includes(error) ? t(error) : '' }}</p>
     </form>
     <template #footer="{ close }">
       <AppButton v-if="link" @click="open = false">{{ t('action.close') }}</AppButton>

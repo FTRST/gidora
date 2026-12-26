@@ -56,6 +56,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   unlinkOidc: ['/rest/gidora/1/oidc/link', { current: 'any' }],
   unlinkPersonOidc: ['/rest/gidora/1/people/user-mei/oidc-link'],
   getOidc: ['/rest/gidora/1/oidc'],
+  getSignInSettings: ['/rest/gidora/1/sign-in-settings'],
+  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: ['example.com'] }],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
   getSession: ['/rest/gidora/1/session'],

@@ -21,6 +21,7 @@ import (
 const (
 	oidcPath     = "/rest/gidora/1/oidc"
 	callbackPath = oidcPath + "/callback"
+	settingsPath = "/rest/gidora/1/sign-in-settings"
 	attemptLife  = 10 * time.Minute
 )
 
@@ -43,7 +44,11 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, c OIDCConfig) er
 	}
 	o := &openID{accounts: s, config: c, redirect: origin + callbackPath}
 	mux.HandleFunc("GET "+oidcPath, httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
-		info := map[string]any{"enabled": enabled}
+		var passwords bool
+		if err := s.DB.QueryRow(r.Context(), "SELECT passwords FROM sign_in_settings").Scan(&passwords); err != nil {
+			return err
+		}
+		info := map[string]any{"enabled": enabled, "passwords": passwords}
 		if enabled {
 			info["name"] = c.Name
 		}
@@ -53,6 +58,8 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, c OIDCConfig) er
 	mux.HandleFunc("GET "+oidcPath+"/start", httpapi.Handle(o.start))
 	mux.HandleFunc("GET "+oidcPath+"/link", s.Require(signedInOnly(o.linkInfo)))
 	mux.HandleFunc("DELETE "+oidcPath+"/link", s.Require(signedInOnly(o.unlink)))
+	mux.HandleFunc("GET "+settingsPath, s.Require(signedInOnly(o.getSettings)))
+	mux.HandleFunc("PUT "+settingsPath, s.Require(signedInOnly(o.changeSettings)))
 	mux.HandleFunc("GET "+callbackPath, httpapi.Handle(o.callback))
 	return nil
 }
@@ -162,7 +169,7 @@ func (o *openID) callback(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return oidcFailure(w, r, "refused", "ID token")
 	}
-	err = o.accounts.startSession(w, r, func(tx pgx.Tx) (string, error) {
+	err = o.accounts.startSession(w, r, person.issuer, func(tx pgx.Tx) (string, error) {
 		return linkedAccount(ctx, tx, person)
 	})
 	switch err {
@@ -202,7 +209,16 @@ func linkedAccount(ctx context.Context, tx pgx.Tx, person *identity) (string, er
 		return "", errNoAccount
 	}
 	// users_email is unique on lower(email). Both ends of the link are unique too.
-	err = tx.QueryRow(ctx, "SELECT account_id, active FROM users WHERE lower(email) = lower($1) FOR UPDATE", person.email).Scan(&id, &active)
+	find := func() error {
+		return tx.QueryRow(ctx, "SELECT account_id, active FROM users WHERE lower(email) = lower($1) FOR UPDATE", person.email).Scan(&id, &active)
+	}
+	err = find()
+	if err == pgx.ErrNoRows {
+		active = true
+		if id, err = newAccount(ctx, tx, person); err == pgx.ErrNoRows {
+			err = find()
+		}
+	}
 	if err == pgx.ErrNoRows {
 		return "", errNoAccount
 	}

@@ -1,8 +1,12 @@
 // Check message catalogs and literal keys in t(...) calls and route titles.
 // Usage: check-locales.mjs [source directory]
 import { globSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+// vue-i18n reads messages with this. One that it refuses would break the whole page.
+const { baseCompile } = createRequire(createRequire(import.meta.url).resolve('vue-i18n'))('@intlify/message-compiler')
 
 const src = process.argv[2] ?? fileURLToPath(new URL('../src', import.meta.url))
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
@@ -37,12 +41,13 @@ for (const file of files) {
     if (!Object.hasOwn(messages, key)) fail('is missing')
     else if (typeof text !== 'string' || !text.trim()) fail('is empty or not text')
     else {
+      baseCompile(text, { onError: (error) => fail(`can’t be compiled: ${error.message}`) })
       if (text !== text.trim()) fail('has leading or trailing whitespace')
       if (language === 'en' || typeof original !== 'string') continue
       if (placeholders(text) !== placeholders(original)) fail('has different placeholders from English')
       if (sentence(text) !== sentence(original)) fail('has different final punctuation from English')
       if (text === original && !sharedWords[language]?.includes(text)) fail('is identical to English')
-      if (['de', 'fr', 'he'].includes(language) && /["']/.test(text)) fail('has a straight quote or apostrophe')
+      if (['de', 'fr', 'he'].includes(language) && /["']/.test(text.replaceAll("{'@'}", ''))) fail('has a straight quote or apostrophe')
       if (language === 'fr') {
         if (/[‘`´ʼ]/u.test(text)) fail('must use ’ for apostrophes')
         if (!frenchSpacing(text)) fail('has incorrect French punctuation spacing')

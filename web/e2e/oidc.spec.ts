@@ -14,6 +14,12 @@ async function provider(page: Page, name = 'Example') {
   })
 }
 
+/** Answers for the server, which would say that nobody is signed in. */
+async function asAdministrator(page: Page) {
+  await page.route('**/rest/gidora/1/session', (route) => route.fulfill({ json: { signedIn: true, administrator: true } }))
+  await page.route('**/rest/gidora/1/notifications/count', (route) => route.fulfill({ json: { count: 0 } }))
+}
+
 test('keyboard sign-in returns to the account and removal checks the password', async ({ page }) => {
   await provider(page)
   await open(page, '/account')
@@ -117,3 +123,64 @@ test('a linked account without a password gets instructions instead of removal',
   await expect(page.getByText(/You need a password/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove sign-in link' })).toHaveCount(0)
 })
+
+test('administrators choose who gets an account and turn passwords off', async ({ page }) => {
+  await provider(page)
+  const settings = { passwords: true, accountDomains: ['example.com'], provider: 'Example', viaProvider: false }
+  const sent: unknown[] = []
+  await asAdministrator(page)
+  await page.route('**/rest/gidora/1/sign-in-settings', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: settings })
+    const body = route.request().postDataJSON()
+    if (body.accountDomains.includes('wrong')) return route.fulfill({ status: 400, json: { errorMessages: [], errors: {} } })
+    sent.push(body)
+    Object.assign(settings, body)
+    return route.fulfill({ status: 204 })
+  })
+  await open(page, '/people/sign-in')
+  const passwords = page.getByRole('checkbox', { name: 'Allow signing in with a password' })
+  await expect(passwords).toBeDisabled()
+  await expect(passwords).toHaveAccessibleDescription(/first sign in through your provider/)
+  settings.viaProvider = true
+  await page.reload()
+  const domains = page.getByLabel('Email domains that get an account')
+  await expect(domains).toHaveValue('example.com')
+  await domains.fill('wrong')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(domains).toBeFocused()
+  await domains.fill('example.com\nexample.org, example.net')
+  await passwords.uncheck()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Settings saved.')).toBeVisible()
+  expect(sent).toEqual([{ passwords: false, accountDomains: ['example.com', 'example.org', 'example.net'] }])
+})
+
+test('the sign-in page has no password form when passwords are off', async ({ page }) => {
+  await provider(page)
+  let reply: object = { enabled: true, name: 'Example', passwords: false }
+  await page.route('**/1/oidc', (route) => route.fulfill({ json: reply }))
+  await open(page, '/sign-in?error=oidc-refused')
+  await expect(page.getByRole('link', { name: 'Sign in with Example' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: 'ask an administrator' })).toBeVisible()
+  await expect(page.getByLabel('Password')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Sign in with Example' }).click()
+  await page.goto('/account')
+  await expect(page.getByText('Linked', { exact: true })).toBeVisible()
+  await expect(page.getByText('Change password')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Remove sign-in link' })).toHaveCount(0)
+  reply = { enabled: false, passwords: false }
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByText('Nobody can sign in at the moment.')).toBeVisible()
+})
+
+for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
+  test(`sign-in settings fit and pass accessibility checks in ${locale}, ${theme}`, async ({ page }) => {
+    await provider(page)
+    await asAdministrator(page)
+    await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: ['example.com'], provider: 'Example', viaProvider: false } }))
+    await open(page, '/people/sign-in', locale, theme)
+    await expect(page.getByRole('checkbox')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  })
+}

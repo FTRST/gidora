@@ -49,7 +49,7 @@ echo
 
 for person in ada bob; do
 	# A password nobody knows, so only zeroauthy can sign them in.
-	head -c 32 /dev/urandom | base64 | ./gidora add-user -email "$person@example.test" -name "$person"
+	head -c 32 /dev/urandom | base64 | ./gidora add-user -admin -email "$person@example.test" -name "$person"
 done
 
 SSL_CERT_FILE=$work/ca.pem \
@@ -65,3 +65,10 @@ echo
 
 cd web
 npx playwright test --config provider/playwright.config.ts
+cd ..
+
+# The last test turned passwords off. This is the way back.
+passwords() { curl -fsS http://127.0.0.1:8080/rest/gidora/1/oidc | tee /dev/stderr | grep -q "\"passwords\":$1"; }
+passwords false
+./gidora allow-passwords
+passwords true

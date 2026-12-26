@@ -424,6 +424,50 @@
           "type": "string"
         }
       }
+    },
+    "SignInSettings": {
+      "type": "object",
+      "required": [
+        "passwords",
+        "accountDomains",
+        "provider",
+        "viaProvider"
+      ],
+      "properties": {
+        "passwords": {
+          "type": "boolean"
+        },
+        "accountDomains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "provider": {
+          "type": "string"
+        },
+        "viaProvider": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SignInChange": {
+      "type": "object",
+      "required": [
+        "passwords",
+        "accountDomains"
+      ],
+      "properties": {
+        "passwords": {
+          "type": "boolean"
+        },
+        "accountDomains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "issueFieldsIn": [
@@ -906,7 +950,8 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "enabled"
+                    "enabled",
+                    "passwords"
                   ],
                   "properties": {
                     "enabled": {
@@ -914,6 +959,9 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "passwords": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -1455,6 +1503,48 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/sign-in-settings": {
+      "get": {
+        "operationId": "getSignInSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L4"
+      },
+      "put": {
+        "operationId": "changeSignInSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L4"
       }
     }
   }

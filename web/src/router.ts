@@ -29,6 +29,7 @@ export const router = createRouter({
   routes: [
     ...navigation,
     { path: '/people/roles', name: 'roles', meta: { title: 'roles.title' }, component: () => import('./people/RolesPage.vue') },
+    { path: '/people/sign-in', name: 'signInSettings', meta: { title: 'signIn.settings' }, component: () => import('./people/SignInSettings.vue') },
     { path: '/people', name: 'people', meta: { title: 'people.title' }, component: () => import('./people/PeoplePage.vue') },
     { path: '/password', meta: { title: 'password.set', public: true }, component: PasswordForm, props: { reset: true } },
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
@@ -51,7 +52,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if ((to.name === 'people' || to.name === 'roles') && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'roles', 'signInSettings'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

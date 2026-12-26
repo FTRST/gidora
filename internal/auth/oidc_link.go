@@ -51,6 +51,9 @@ func (o *openID) unlink(w http.ResponseWriter, r *http.Request, u User) error {
 	ctx, id := r.Context(), u.AccountID
 	keep := hashSecret(cookie.Value)
 	err = pgx.BeginFunc(ctx, o.accounts.DB, func(tx pgx.Tx) error {
+		if err := passwordsAllowed(ctx, tx); err != nil {
+			return err
+		}
 		var hash string
 		err := tx.QueryRow(ctx, "SELECT password_hash FROM users WHERE account_id = $1 AND active FOR UPDATE", id).Scan(&hash)
 		if err == pgx.ErrNoRows {
