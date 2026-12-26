@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -65,6 +66,9 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 					return httpapi.Fail(http.StatusBadRequest, "Choose an anchor in this project.")
 				}
 				project = at.projectID
+			}
+			if _, err := access.Require(ctx, tx, u.AccountID, project, access.Member); err != nil {
+				return err
 			}
 			ids := []int64{}
 			results = nil

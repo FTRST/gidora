@@ -16,6 +16,8 @@ export function createMockServer() {
     const operation = matching.find((o) => o.method === request.method)
     if (!operation) return matching.length > 0 ? failure(405, 'This method is not allowed here.') : failure(404, 'There is nothing at this address.')
 
+    if (!state.signedIn && !['getServerInfo', 'getSession', 'signIn', 'signOut', 'resetPassword'].includes(operation.id)) return failure(401, 'Sign in first.')
+
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)
     const text = await request.text()
     let body: unknown

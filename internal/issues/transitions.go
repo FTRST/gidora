@@ -20,7 +20,7 @@ func (s *Service) MoveRoutes(mux *http.ServeMux) {
 }
 
 func (s *Service) transitions(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	i, err := find(r, s.DB, u, false)
+	i, err := find(r, s.DB, u)
 	if err != nil {
 		return err
 	}

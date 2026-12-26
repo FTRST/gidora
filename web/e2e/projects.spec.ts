@@ -71,8 +71,12 @@ test('members can read the settings but not change them', async ({ page }) => {
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...(await response.json()), administrator: false } })
   })
+  await page.route('**/rest/gidora/1/project/*/member*', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: (await response.json()).map((u: object) => ({ ...u, role: 'Member' })) })
+  })
   await open(page, `/projects/${key}`)
-  await expect(page.getByText('Ada Bello')).toBeVisible()
+  await expect(page.getByText(/Ada Bello · Member/)).toBeVisible()
   await expect(page.getByRole('button', { name: /^Edit:/ })).toHaveCount(0)
   await page.goto('/projects')
   await expect(page.locator('main').getByRole('listitem').first()).toBeVisible()

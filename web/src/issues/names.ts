@@ -2,6 +2,9 @@ import { useI18n } from 'vue-i18n'
 
 // The built-in types, statuses and priorities, by the name the server gives.
 const keys: Record<string, string> = {
+  Administrator: 'name.administrator',
+  Member: 'name.member',
+  Viewer: 'name.viewer',
   Task: 'name.task',
   Bug: 'name.bug',
   Story: 'name.story',

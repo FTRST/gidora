@@ -10,7 +10,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import { useDrag } from './drag'
 import { inColumn, useMoves, type Card, type Column, type Move } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; hasMore: boolean }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; hasMore: boolean; canMove: boolean }>()
 const { t } = useI18n()
 const name = useNames()
 const board = useTemplateRef<HTMLElement>('board')
@@ -112,7 +112,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
         <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"
-            :class="{ 'flex flex-wrap items-center': backlog, 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="start($event, card)">
+            :class="{ 'flex flex-wrap items-center': backlog, 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="canMove && start($event, card)">
             <span v-if="before === card" class="absolute inset-x-0 -top-2 h-1 bg-accent"></span>
             <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 min-w-0 items-center gap-2 p-3 wrap-anywhere"
               :class="{ 'grow basis-96 lg:grid-cols-[7rem_2fr_1fr_1fr]': backlog }">
@@ -124,7 +124,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               </span>
               <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
             </RouterLink>
-            <div class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
+            <div v-if="canMove" class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
               <AppButton data-drag class="touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
                 {{ t('board.move') }}
               </AppButton>

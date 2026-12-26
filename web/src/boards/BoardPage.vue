@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { pageTitle } from '../app/title'
+import { useMembers } from '../projects/members'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -34,6 +35,7 @@ let signal: AbortSignal
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
 const wanted = computed(() => String(route.query.project ?? ''))
 const retry = ref(0)
+const { role } = useMembers(() => status.value === 'ready' ? wanted.value : undefined, true)
 
 async function list(signal: AbortSignal) {
   const all: Board[] = []
@@ -172,7 +174,7 @@ watch([wanted, status, title], ([key, state, title]) => {
   </EmptyState>
   <template v-else>
     <p v-if="!backlog && next" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
-    <BoardCards :key="route.meta.title + wanted" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :has-more="!!next" />
+    <BoardCards :key="route.meta.title + wanted" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :has-more="!!next" :can-move="role === 'Administrator' || role === 'Member'" />
     <template v-if="backlog && next">
       <LoadingSpinner v-if="loadingMore" />
       <EmptyState v-else-if="moreFailed" role="alert" :title="t('error.title')" :text="t('error.text')">

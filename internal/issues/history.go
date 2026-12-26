@@ -136,7 +136,7 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if err != nil {
 		return err
 	}
-	i, err := find(r, s.DB, u, false)
+	i, err := find(r, s.DB, u)
 	if err != nil {
 		return err
 	}

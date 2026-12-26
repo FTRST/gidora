@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
@@ -16,7 +16,7 @@ import CommentForm from './CommentForm.vue'
 import { usePaged } from './paged'
 
 type Comment = Schemas['Comment']
-const props = defineProps<{ issue: string; project: string }>()
+const props = defineProps<{ issue: string; role?: string }>()
 /** A comment was added, edited or deleted, which updates the issue too. */
 const emit = defineEmits<{ changed: [] }>()
 const PATH = '/rest/api/3/issue/{issueIdOrKey}/comment'
@@ -31,24 +31,14 @@ const { items, total, failed, load, drop } = usePaged<Comment>(async (startAt) =
   return data && { values: data.comments, total: data.total }
 })
 
-// The server checks this again. Without the lead, only a button is missing.
-const lead = ref('')
-async function loadLead() {
-  try {
-    const { data } = await api.GET('/rest/api/3/project/{projectIdOrKey}', { params: { path: { projectIdOrKey: props.project } } })
-    lead.value = data?.lead?.accountId ?? ''
-  } catch {
-    // As above.
-  }
-}
+// The server checks this again.
+const manages = computed(() => props.role === 'Administrator')
+const writes = computed(() => manages.value || props.role === 'Member')
 const me = () => session.user?.accountId
-const canEdit = (c: Comment) => c.author?.accountId === me() && toEditor(c.body as Doc) !== null
-const canDelete = (c: Comment) => session.administrator || c.author?.accountId === me() || lead.value === me()
+const canEdit = (c: Comment) => writes.value && c.author?.accountId === me() && toEditor(c.body as Doc) !== null
+const canDelete = (c: Comment) => manages.value || (writes.value && c.author?.accountId === me())
 
-onMounted(() => {
-  void load()
-  if (!session.administrator) void loadLead()
-})
+onMounted(() => load())
 
 /** Moves the focus on when what had it is gone. */
 async function focus(selector: string) {
@@ -145,7 +135,7 @@ async function remove() {
     <AppButton v-else-if="items.length < total" class="mb-4" @click="load()">{{ t('activity.more') }}</AppButton>
 
     <CommentForm v-if="adding" :action="t('comment.add')" :save="add" @close="stopAdding" />
-    <div v-else><AppButton data-add @click="adding = true">{{ t('comment.add') }}</AppButton></div>
+    <div v-else-if="writes"><AppButton data-add @click="adding = true">{{ t('comment.add') }}</AppButton></div>
 
     <AppDialog v-model:open="removing" :title="t('comment.deleteTitle')">
       <p>{{ t('comment.deleteText') }}</p>
