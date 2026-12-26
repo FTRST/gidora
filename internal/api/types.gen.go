@@ -210,6 +210,57 @@ func (e CreateProjectDetailsProjectTypeKey) Valid() bool {
 	}
 }
 
+// Defines values for CustomFieldDefinitionJsonBeanSearcherKey.
+const (
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesCascadingselectsearcher CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:cascadingselectsearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDaterange               CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:daterange"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDatetimerange           CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:datetimerange"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExactnumber             CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:exactnumber"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExacttextsearcher       CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:exacttextsearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesGrouppickersearcher     CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:grouppickersearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesLabelsearcher           CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:labelsearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesMultiselectsearcher     CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:multiselectsearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesNumberrange             CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:numberrange"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesProjectsearcher         CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:projectsearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesTextsearcher            CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:textsearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesUserpickergroupsearcher CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:userpickergroupsearcher"
+	CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesVersionsearcher         CustomFieldDefinitionJsonBeanSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:versionsearcher"
+)
+
+// Valid indicates whether the value is a known member of the CustomFieldDefinitionJsonBeanSearcherKey enum.
+func (e CustomFieldDefinitionJsonBeanSearcherKey) Valid() bool {
+	switch e {
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesCascadingselectsearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDaterange:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDatetimerange:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExactnumber:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExacttextsearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesGrouppickersearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesLabelsearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesMultiselectsearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesNumberrange:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesProjectsearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesTextsearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesUserpickergroupsearcher:
+		return true
+	case CustomFieldDefinitionJsonBeanSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesVersionsearcher:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FieldChangedClauseOperator.
 const (
 	Changed FieldChangedClauseOperator = "changed"
@@ -219,6 +270,27 @@ const (
 func (e FieldChangedClauseOperator) Valid() bool {
 	switch e {
 	case Changed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FieldLastUsedType.
+const (
+	NOINFORMATION FieldLastUsedType = "NO_INFORMATION"
+	NOTTRACKED    FieldLastUsedType = "NOT_TRACKED"
+	TRACKED       FieldLastUsedType = "TRACKED"
+)
+
+// Valid indicates whether the value is a known member of the FieldLastUsedType enum.
+func (e FieldLastUsedType) Valid() bool {
+	switch e {
+	case NOINFORMATION:
+		return true
+	case NOTTRACKED:
+		return true
+	case TRACKED:
 		return true
 	default:
 		return false
@@ -450,6 +522,24 @@ const (
 func (e KeywordOperandKeyword) Valid() bool {
 	switch e {
 	case KeywordOperandKeywordEmpty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrderOfCustomFieldOptionsPosition.
+const (
+	First OrderOfCustomFieldOptionsPosition = "First"
+	Last  OrderOfCustomFieldOptionsPosition = "Last"
+)
+
+// Valid indicates whether the value is a known member of the OrderOfCustomFieldOptionsPosition enum.
+func (e OrderOfCustomFieldOptionsPosition) Valid() bool {
+	switch e {
+	case First:
+		return true
+	case Last:
 		return true
 	default:
 		return false
@@ -714,6 +804,90 @@ func (e SoftwareIssueBeanTransitionsToScopeType) Valid() bool {
 	}
 }
 
+// Defines values for TaskProgressBeanObjectStatus.
+const (
+	CANCELLED       TaskProgressBeanObjectStatus = "CANCELLED"
+	CANCELREQUESTED TaskProgressBeanObjectStatus = "CANCEL_REQUESTED"
+	COMPLETE        TaskProgressBeanObjectStatus = "COMPLETE"
+	DEAD            TaskProgressBeanObjectStatus = "DEAD"
+	ENQUEUED        TaskProgressBeanObjectStatus = "ENQUEUED"
+	FAILED          TaskProgressBeanObjectStatus = "FAILED"
+	RUNNING         TaskProgressBeanObjectStatus = "RUNNING"
+)
+
+// Valid indicates whether the value is a known member of the TaskProgressBeanObjectStatus enum.
+func (e TaskProgressBeanObjectStatus) Valid() bool {
+	switch e {
+	case CANCELLED:
+		return true
+	case CANCELREQUESTED:
+		return true
+	case COMPLETE:
+		return true
+	case DEAD:
+		return true
+	case ENQUEUED:
+		return true
+	case FAILED:
+		return true
+	case RUNNING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateCustomFieldDetailsSearcherKey.
+const (
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesCascadingselectsearcher UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:cascadingselectsearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDaterange               UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:daterange"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDatetimerange           UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:datetimerange"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExactnumber             UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:exactnumber"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExacttextsearcher       UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:exacttextsearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesGrouppickersearcher     UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:grouppickersearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesLabelsearcher           UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:labelsearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesMultiselectsearcher     UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:multiselectsearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesNumberrange             UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:numberrange"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesProjectsearcher         UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:projectsearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesTextsearcher            UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:textsearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesUserpickergroupsearcher UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:userpickergroupsearcher"
+	UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesVersionsearcher         UpdateCustomFieldDetailsSearcherKey = "com.atlassian.jira.plugin.system.customfieldtypes:versionsearcher"
+)
+
+// Valid indicates whether the value is a known member of the UpdateCustomFieldDetailsSearcherKey enum.
+func (e UpdateCustomFieldDetailsSearcherKey) Valid() bool {
+	switch e {
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesCascadingselectsearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDaterange:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesDatetimerange:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExactnumber:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesExacttextsearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesGrouppickersearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesLabelsearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesMultiselectsearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesNumberrange:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesProjectsearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesTextsearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesUserpickergroupsearcher:
+		return true
+	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesVersionsearcher:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateProjectDetailsAssigneeType.
 const (
 	UpdateProjectDetailsAssigneeTypePROJECTLEAD UpdateProjectDetailsAssigneeType = "PROJECT_LEAD"
@@ -864,6 +1038,81 @@ func (e GetConfiguration200JSONResponseBodyLocationType) Valid() bool {
 	case GetConfiguration200JSONResponseBodyLocationTypeProject:
 		return true
 	case GetConfiguration200JSONResponseBodyLocationTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFieldsPaginatedParamsType.
+const (
+	Custom GetFieldsPaginatedParamsType = "custom"
+	System GetFieldsPaginatedParamsType = "system"
+)
+
+// Valid indicates whether the value is a known member of the GetFieldsPaginatedParamsType enum.
+func (e GetFieldsPaginatedParamsType) Valid() bool {
+	switch e {
+	case Custom:
+		return true
+	case System:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFieldsPaginatedParamsOrderBy.
+const (
+	GetFieldsPaginatedParamsOrderByContextsCount      GetFieldsPaginatedParamsOrderBy = "contextsCount"
+	GetFieldsPaginatedParamsOrderByLastUsed           GetFieldsPaginatedParamsOrderBy = "lastUsed"
+	GetFieldsPaginatedParamsOrderByMinusContextsCount GetFieldsPaginatedParamsOrderBy = "-contextsCount"
+	GetFieldsPaginatedParamsOrderByMinusLastUsed      GetFieldsPaginatedParamsOrderBy = "-lastUsed"
+	GetFieldsPaginatedParamsOrderByMinusName          GetFieldsPaginatedParamsOrderBy = "-name"
+	GetFieldsPaginatedParamsOrderByMinusProjectsCount GetFieldsPaginatedParamsOrderBy = "-projectsCount"
+	GetFieldsPaginatedParamsOrderByMinusScreensCount  GetFieldsPaginatedParamsOrderBy = "-screensCount"
+	GetFieldsPaginatedParamsOrderByName               GetFieldsPaginatedParamsOrderBy = "name"
+	GetFieldsPaginatedParamsOrderByPlusContextsCount  GetFieldsPaginatedParamsOrderBy = "+contextsCount"
+	GetFieldsPaginatedParamsOrderByPlusLastUsed       GetFieldsPaginatedParamsOrderBy = "+lastUsed"
+	GetFieldsPaginatedParamsOrderByPlusName           GetFieldsPaginatedParamsOrderBy = "+name"
+	GetFieldsPaginatedParamsOrderByPlusProjectsCount  GetFieldsPaginatedParamsOrderBy = "+projectsCount"
+	GetFieldsPaginatedParamsOrderByPlusScreensCount   GetFieldsPaginatedParamsOrderBy = "+screensCount"
+	GetFieldsPaginatedParamsOrderByProjectsCount      GetFieldsPaginatedParamsOrderBy = "projectsCount"
+	GetFieldsPaginatedParamsOrderByScreensCount       GetFieldsPaginatedParamsOrderBy = "screensCount"
+)
+
+// Valid indicates whether the value is a known member of the GetFieldsPaginatedParamsOrderBy enum.
+func (e GetFieldsPaginatedParamsOrderBy) Valid() bool {
+	switch e {
+	case GetFieldsPaginatedParamsOrderByContextsCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByLastUsed:
+		return true
+	case GetFieldsPaginatedParamsOrderByMinusContextsCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByMinusLastUsed:
+		return true
+	case GetFieldsPaginatedParamsOrderByMinusName:
+		return true
+	case GetFieldsPaginatedParamsOrderByMinusProjectsCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByMinusScreensCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByName:
+		return true
+	case GetFieldsPaginatedParamsOrderByPlusContextsCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByPlusLastUsed:
+		return true
+	case GetFieldsPaginatedParamsOrderByPlusName:
+		return true
+	case GetFieldsPaginatedParamsOrderByPlusProjectsCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByPlusScreensCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByProjectsCount:
+		return true
+	case GetFieldsPaginatedParamsOrderByScreensCount:
 		return true
 	default:
 		return false
@@ -1181,6 +1430,16 @@ type AvatarUrlsBean struct {
 	N48x48 *string `json:"48x48,omitempty"`
 }
 
+// BulkCustomFieldOptionCreateRequest defines model for BulkCustomFieldOptionCreateRequest.
+type BulkCustomFieldOptionCreateRequest struct {
+	Options *[]CustomFieldOptionCreate `json:"options,omitempty"`
+}
+
+// BulkCustomFieldOptionUpdateRequest defines model for BulkCustomFieldOptionUpdateRequest.
+type BulkCustomFieldOptionUpdateRequest struct {
+	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
+}
+
 // BulkPermissionGrants defines model for BulkPermissionGrants.
 type BulkPermissionGrants struct {
 	GlobalPermissions  []string                      `json:"globalPermissions"`
@@ -1302,6 +1561,64 @@ type CreatedIssue struct {
 	Watchers   *NestedResponse `json:"watchers,omitempty"`
 }
 
+// CustomFieldContext defines model for CustomFieldContext.
+type CustomFieldContext struct {
+	Description     string `json:"description"`
+	Id              string `json:"id"`
+	IsAnyIssueType  bool   `json:"isAnyIssueType"`
+	IsGlobalContext bool   `json:"isGlobalContext"`
+	Name            string `json:"name"`
+}
+
+// CustomFieldContextOption defines model for CustomFieldContextOption.
+type CustomFieldContextOption struct {
+	Disabled bool    `json:"disabled"`
+	Id       string  `json:"id"`
+	OptionId *string `json:"optionId,omitempty"`
+	Value    string  `json:"value"`
+}
+
+// CustomFieldCreatedContextOptionsList defines model for CustomFieldCreatedContextOptionsList.
+type CustomFieldCreatedContextOptionsList struct {
+	Options *[]CustomFieldContextOption `json:"options,omitempty"`
+}
+
+// CustomFieldDefinitionJsonBean defines model for CustomFieldDefinitionJsonBean.
+type CustomFieldDefinitionJsonBean struct {
+	Description *string                                   `json:"description,omitempty"`
+	Name        string                                    `json:"name"`
+	SearcherKey *CustomFieldDefinitionJsonBeanSearcherKey `json:"searcherKey,omitempty"`
+	Type        string                                    `json:"type"`
+}
+
+// CustomFieldDefinitionJsonBeanSearcherKey defines model for CustomFieldDefinitionJsonBean.SearcherKey.
+type CustomFieldDefinitionJsonBeanSearcherKey string
+
+// CustomFieldOption defines model for CustomFieldOption.
+type CustomFieldOption struct {
+	Self  *string `json:"self,omitempty"`
+	Value *string `json:"value,omitempty"`
+}
+
+// CustomFieldOptionCreate defines model for CustomFieldOptionCreate.
+type CustomFieldOptionCreate struct {
+	Disabled *bool   `json:"disabled,omitempty"`
+	OptionId *string `json:"optionId,omitempty"`
+	Value    string  `json:"value"`
+}
+
+// CustomFieldOptionUpdate defines model for CustomFieldOptionUpdate.
+type CustomFieldOptionUpdate struct {
+	Disabled *bool   `json:"disabled,omitempty"`
+	Id       string  `json:"id"`
+	Value    *string `json:"value,omitempty"`
+}
+
+// CustomFieldUpdatedContextOptionsList defines model for CustomFieldUpdatedContextOptionsList.
+type CustomFieldUpdatedContextOptionsList struct {
+	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
+}
+
 // EntityProperty defines model for EntityProperty.
 type EntityProperty struct {
 	Key   *string `json:"key,omitempty"`
@@ -1321,6 +1638,26 @@ type ExpandPrioritySchemePage struct {
 	StartAt              *int64         `json:"startAt,omitempty"`
 	Total                *int64         `json:"total,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// Field defines model for Field.
+type Field struct {
+	ContextsCount         *int64         `json:"contextsCount,omitempty"`
+	Description           *string        `json:"description,omitempty"`
+	Id                    string         `json:"id"`
+	IsLocked              *bool          `json:"isLocked,omitempty"`
+	IsUnscreenable        *bool          `json:"isUnscreenable,omitempty"`
+	Key                   *string        `json:"key,omitempty"`
+	LastUsed              *FieldLastUsed `json:"lastUsed,omitempty"`
+	Name                  string         `json:"name"`
+	ProjectsCount         *int64         `json:"projectsCount,omitempty"`
+	Schema                JsonTypeBean   `json:"schema"`
+	ScreensCount          *int64         `json:"screensCount,omitempty"`
+	SearcherKey           *string        `json:"searcherKey,omitempty"`
+	StableId              *string        `json:"stableId,omitempty"`
+	TranslatedDescription *string        `json:"translatedDescription,omitempty"`
+	TranslatedName        *string        `json:"translatedName,omitempty"`
+	TypeDisplayName       *string        `json:"typeDisplayName,omitempty"`
 }
 
 // FieldChangedClause defines model for FieldChangedClause.
@@ -1361,6 +1698,15 @@ type FieldDetails struct {
 	Scope       *Scope        `json:"scope,omitempty"`
 	Searchable  *bool         `json:"searchable,omitempty"`
 }
+
+// FieldLastUsed defines model for FieldLastUsed.
+type FieldLastUsed struct {
+	Type  *FieldLastUsedType `json:"type,omitempty"`
+	Value *time.Time         `json:"value,omitempty"`
+}
+
+// FieldLastUsedType defines model for FieldLastUsed.Type.
+type FieldLastUsedType string
 
 // FieldMetadata defines model for FieldMetadata.
 type FieldMetadata struct {
@@ -1771,6 +2117,17 @@ type KeywordOperand struct {
 // KeywordOperandKeyword defines model for KeywordOperand.Keyword.
 type KeywordOperandKeyword string
 
+// LimitExceededResponseBean defines model for LimitExceededResponseBean.
+type LimitExceededResponseBean struct {
+	CurrentCount    *int32  `json:"current_count,omitempty"`
+	EntityType      *string `json:"entity_type,omitempty"`
+	ErrorCode       *string `json:"error_code,omitempty"`
+	LimitType       *string `json:"limit_type,omitempty"`
+	MaxAllowedLimit *int32  `json:"max_allowed_limit,omitempty"`
+	Message         *string `json:"message,omitempty"`
+	ScopeId         *string `json:"scope_id,omitempty"`
+}
+
 // ListOperand defines model for ListOperand.
 type ListOperand struct {
 	EncodedOperand *string                  `json:"encodedOperand,omitempty"`
@@ -1814,6 +2171,16 @@ type Operations struct {
 	AdditionalProperties map[string]any       `json:"-"`
 }
 
+// OrderOfCustomFieldOptions defines model for OrderOfCustomFieldOptions.
+type OrderOfCustomFieldOptions struct {
+	After                *string                            `json:"after,omitempty"`
+	CustomFieldOptionIds *[]string                          `json:"customFieldOptionIds,omitempty"`
+	Position             *OrderOfCustomFieldOptionsPosition `json:"position,omitempty"`
+}
+
+// OrderOfCustomFieldOptionsPosition defines model for OrderOfCustomFieldOptions.Position.
+type OrderOfCustomFieldOptionsPosition string
+
 // PageBeanChangelog defines model for PageBeanChangelog.
 type PageBeanChangelog struct {
 	IsLast     *bool        `json:"isLast,omitempty"`
@@ -1823,6 +2190,39 @@ type PageBeanChangelog struct {
 	StartAt    *int64       `json:"startAt,omitempty"`
 	Total      *int64       `json:"total,omitempty"`
 	Values     *[]Changelog `json:"values,omitempty"`
+}
+
+// PageBeanCustomFieldContext defines model for PageBeanCustomFieldContext.
+type PageBeanCustomFieldContext struct {
+	IsLast     *bool                 `json:"isLast,omitempty"`
+	MaxResults *int32                `json:"maxResults,omitempty"`
+	NextPage   *string               `json:"nextPage,omitempty"`
+	Self       *string               `json:"self,omitempty"`
+	StartAt    *int64                `json:"startAt,omitempty"`
+	Total      *int64                `json:"total,omitempty"`
+	Values     *[]CustomFieldContext `json:"values,omitempty"`
+}
+
+// PageBeanCustomFieldContextOption defines model for PageBeanCustomFieldContextOption.
+type PageBeanCustomFieldContextOption struct {
+	IsLast     *bool                       `json:"isLast,omitempty"`
+	MaxResults *int32                      `json:"maxResults,omitempty"`
+	NextPage   *string                     `json:"nextPage,omitempty"`
+	Self       *string                     `json:"self,omitempty"`
+	StartAt    *int64                      `json:"startAt,omitempty"`
+	Total      *int64                      `json:"total,omitempty"`
+	Values     *[]CustomFieldContextOption `json:"values,omitempty"`
+}
+
+// PageBeanField defines model for PageBeanField.
+type PageBeanField struct {
+	IsLast     *bool    `json:"isLast,omitempty"`
+	MaxResults *int32   `json:"maxResults,omitempty"`
+	NextPage   *string  `json:"nextPage,omitempty"`
+	Self       *string  `json:"self,omitempty"`
+	StartAt    *int64   `json:"startAt,omitempty"`
+	Total      *int64   `json:"total,omitempty"`
+	Values     *[]Field `json:"values,omitempty"`
 }
 
 // PageBeanFilterDetails defines model for PageBeanFilterDetails.
@@ -2624,11 +3024,41 @@ type StatusDetails struct {
 // StringList defines model for StringList.
 type StringList = map[string]any
 
+// TaskProgressBeanObject defines model for TaskProgressBeanObject.
+type TaskProgressBeanObject struct {
+	Description    *string                      `json:"description,omitempty"`
+	ElapsedRuntime int64                        `json:"elapsedRuntime"`
+	Finished       *int64                       `json:"finished,omitempty"`
+	Id             string                       `json:"id"`
+	LastUpdate     int64                        `json:"lastUpdate"`
+	Message        *string                      `json:"message,omitempty"`
+	Progress       int64                        `json:"progress"`
+	Result         any                          `json:"result,omitempty"`
+	Self           string                       `json:"self"`
+	Started        *int64                       `json:"started,omitempty"`
+	Status         TaskProgressBeanObjectStatus `json:"status"`
+	Submitted      int64                        `json:"submitted"`
+	SubmittedBy    int64                        `json:"submittedBy"`
+}
+
+// TaskProgressBeanObjectStatus defines model for TaskProgressBeanObject.Status.
+type TaskProgressBeanObjectStatus string
+
 // Transitions defines model for Transitions.
 type Transitions struct {
 	Expand      *string            `json:"expand,omitempty"`
 	Transitions *[]IssueTransition `json:"transitions,omitempty"`
 }
+
+// UpdateCustomFieldDetails defines model for UpdateCustomFieldDetails.
+type UpdateCustomFieldDetails struct {
+	Description *string                              `json:"description,omitempty"`
+	Name        *string                              `json:"name,omitempty"`
+	SearcherKey *UpdateCustomFieldDetailsSearcherKey `json:"searcherKey,omitempty"`
+}
+
+// UpdateCustomFieldDetailsSearcherKey defines model for UpdateCustomFieldDetails.SearcherKey.
+type UpdateCustomFieldDetailsSearcherKey string
 
 // UpdateProjectDetails defines model for UpdateProjectDetails.
 type UpdateProjectDetails struct {
@@ -2871,6 +3301,42 @@ type RankIssuesJSONBody struct {
 	RankAfterIssue    *string   `json:"rankAfterIssue,omitempty"`
 	RankBeforeIssue   *string   `json:"rankBeforeIssue,omitempty"`
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
+}
+
+// GetFieldsPaginatedParams defines parameters for GetFieldsPaginated.
+type GetFieldsPaginatedParams struct {
+	StartAt    *int64                           `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32                           `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Type       *[]GetFieldsPaginatedParamsType  `form:"type,omitempty" json:"type,omitempty"`
+	Id         *[]string                        `form:"id,omitempty" json:"id,omitempty"`
+	Query      *string                          `form:"query,omitempty" json:"query,omitempty"`
+	OrderBy    *GetFieldsPaginatedParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Expand     *string                          `form:"expand,omitempty" json:"expand,omitempty"`
+	ProjectIds *[]int64                         `form:"projectIds,omitempty" json:"projectIds,omitempty"`
+}
+
+// GetFieldsPaginatedParamsType defines parameters for GetFieldsPaginated.
+type GetFieldsPaginatedParamsType string
+
+// GetFieldsPaginatedParamsOrderBy defines parameters for GetFieldsPaginated.
+type GetFieldsPaginatedParamsOrderBy string
+
+// GetContextsForFieldParams defines parameters for GetContextsForField.
+type GetContextsForFieldParams struct {
+	IsAnyIssueType  *bool    `form:"isAnyIssueType,omitempty" json:"isAnyIssueType,omitempty"`
+	IsGlobalContext *bool    `form:"isGlobalContext,omitempty" json:"isGlobalContext,omitempty"`
+	ContextId       *[]int64 `form:"contextId,omitempty" json:"contextId,omitempty"`
+	StartAt         *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults      *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetOptionsForContextParams defines parameters for GetOptionsForContext.
+type GetOptionsForContextParams struct {
+	OptionId    *int64  `form:"optionId,omitempty" json:"optionId,omitempty"`
+	Query       *string `form:"query,omitempty" json:"query,omitempty"`
+	OnlyOptions *bool   `form:"onlyOptions,omitempty" json:"onlyOptions,omitempty"`
+	StartAt     *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // CreateFilterParams defines parameters for CreateFilter.
@@ -3301,6 +3767,21 @@ type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
 
 // RankIssuesJSONRequestBody defines body for RankIssues for application/json ContentType.
 type RankIssuesJSONRequestBody RankIssuesJSONBody
+
+// CreateCustomFieldJSONRequestBody defines body for CreateCustomField for application/json ContentType.
+type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean
+
+// UpdateCustomFieldJSONRequestBody defines body for UpdateCustomField for application/json ContentType.
+type UpdateCustomFieldJSONRequestBody = UpdateCustomFieldDetails
+
+// CreateCustomFieldOptionJSONRequestBody defines body for CreateCustomFieldOption for application/json ContentType.
+type CreateCustomFieldOptionJSONRequestBody = BulkCustomFieldOptionCreateRequest
+
+// UpdateCustomFieldOptionJSONRequestBody defines body for UpdateCustomFieldOption for application/json ContentType.
+type UpdateCustomFieldOptionJSONRequestBody = BulkCustomFieldOptionUpdateRequest
+
+// ReorderCustomFieldOptionsJSONRequestBody defines body for ReorderCustomFieldOptions for application/json ContentType.
+type ReorderCustomFieldOptionsJSONRequestBody = OrderOfCustomFieldOptions
 
 // CreateFilterJSONRequestBody defines body for CreateFilter for application/json ContentType.
 type CreateFilterJSONRequestBody = Filter

@@ -161,7 +161,7 @@ func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrK
 		// the issue if the change it waited for gave it another one.
 		id := found[0].id
 		var rows pgx.Rows
-		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 FOR UPDATE", id); err == nil {
+		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 AND project_id IN (SELECT visible_projects($2)) FOR UPDATE", id, viewer.AccountID); err == nil {
 			rows.Close()
 			err = rows.Err()
 		}
@@ -214,6 +214,10 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			ids[*i.assignee] = true
 		}
 	}
+	custom, data, err := s.customPage(r.Context(), viewer.AccountID, found, wanted, ids)
+	if err != nil {
+		return nil, err
+	}
 	people, err := s.Auth.Users(r.Context(), slices.Collect(maps.Keys(ids)))
 	if err != nil {
 		return nil, err
@@ -252,6 +256,12 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 		picked, err := wanted.pick(fields)
 		if err != nil {
 			return nil, err
+		}
+		for _, f := range custom {
+			picked[f.Key()], err = data[i.id].render(f, origin, person)
+			if err != nil {
+				return nil, err
+			}
 		}
 		out[n] = map[string]any{"id": strconv.FormatInt(i.id, 10), "key": i.key(), "self": selfLink(origin, i.id), "fields": picked}
 	}
@@ -352,7 +362,8 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		projectID: project.ID, projectKey: project.Key,
 		priorityID: metadata.PriorityMedium, reporter: u.AccountID, labels: []string{},
 	}
-	maps.Copy(errs, i.apply(in))
+	custom := map[string]json.RawMessage{}
+	maps.Copy(errs, i.apply(in, custom))
 	if i.summary == "" && errs["summary"] == "" {
 		errs["summary"] = "Enter a summary."
 	}
@@ -400,6 +411,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}
 		if err != nil {
+			return err
+		}
+		if _, err = i.saveCustom(r.Context(), tx, u, custom); err != nil {
 			return err
 		}
 		return i.autoWatch(r.Context(), tx, u, issue{})
@@ -476,7 +490,8 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			i.inBacklog = false
 		}
 		i.labels = slices.Clone(before.labels)
-		errs := i.apply(in)
+		custom := map[string]json.RawMessage{}
+		errs := i.apply(in, custom)
 		wrong, err := i.checkPeople(r.Context(), tx, before, u.AccountID, grants, in.assigns())
 		if err != nil {
 			return err
@@ -502,7 +517,11 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
-		return Record(r.Context(), tx, i.id, u, changes...)
+		extra, err := i.saveCustom(r.Context(), tx, u, custom)
+		if err != nil {
+			return err
+		}
+		return Record(r.Context(), tx, i.id, u, append(changes, extra...)...)
 	})
 }
 
@@ -540,7 +559,11 @@ func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) 
 		return err
 	}
 	fields := map[string]api.FieldMetadata{}
-	for _, f := range fieldInfo(s.Auth.Origin(r), u) {
+	all, err := s.formFields(r, u)
+	if err != nil {
+		return err
+	}
+	for _, f := range all {
 		fields[*f.Key] = api.FieldMetadata{
 			Key: f.Key, Name: f.Name, Required: f.Required, HasDefaultValue: f.HasDefaultValue, DefaultValue: f.DefaultValue,
 			Operations: f.Operations, Schema: f.Schema, AllowedValues: f.AllowedValues,
@@ -582,7 +605,11 @@ func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u aut
 	if _, ok := metadata.Find(metadata.Types, r.PathValue("issueTypeId"), ""); !ok {
 		return httpapi.Fail(http.StatusNotFound, "The issue type was not found.")
 	}
-	part, startAt, maxResults, total, err := window(r.URL.Query(), fieldInfo(s.Auth.Origin(r), u))
+	all, err := s.formFields(r, u)
+	if err != nil {
+		return err
+	}
+	part, startAt, maxResults, total, err := window(r.URL.Query(), all)
 	if err != nil {
 		return err
 	}
@@ -610,7 +637,11 @@ func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.U
 	var fields map[string]api.FieldCreateMetadata
 	if strings.Contains(q.Get("expand"), "projects.issuetypes.fields") {
 		fields = map[string]api.FieldCreateMetadata{}
-		for _, f := range fieldInfo(origin, u) {
+		all, err := s.formFields(r, u)
+		if err != nil {
+			return err
+		}
+		for _, f := range all {
 			fields[*f.Key] = f
 		}
 	}

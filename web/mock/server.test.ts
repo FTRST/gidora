@@ -34,6 +34,10 @@ const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponen
 const issue = '/rest/api/3/issue/DEMO-1'
 const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
+const field = '/rest/api/3/field'
+const extra = field + '/customfield_10001'
+const options = extra + '/context/10001/option'
+const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
   listPeople: ['/rest/gidora/1/people'],
@@ -96,6 +100,19 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getFiltersPaginated: ['/rest/api/3/filter/search'],
   setFavouriteForFilter: ['/rest/api/3/filter/50001/favourite'],
   deleteFavouriteForFilter: ['/rest/api/3/filter/50000/favourite'],
+  createCustomField: [field, definition],
+  updateCustomField: [extra, { name: 'Colour' }],
+  trashCustomField: [extra + '/trash'],
+  restoreCustomField: [extra + '/restore'],
+  deleteCustomField: [extra],
+  getFieldsPaginated: [field + '/search'],
+  getContextsForField: [extra + '/context'],
+  getOptionsForContext: [options],
+  createCustomFieldOption: [options, { options: [{ value: 'Blue' }] }],
+  updateCustomFieldOption: [options, { options: [{ id: '10001', disabled: true }] }],
+  reorderCustomFieldOptions: [options + '/move', { customFieldOptionIds: ['10001'], position: 'First' }],
+  deleteCustomFieldOption: [options + '/10001'],
+  getCustomFieldOption: ['/rest/api/3/customFieldOption/10001'],
   getFields: ['/rest/api/3/field'],
   getIssueAllTypes: ['/rest/api/3/issuetype'],
   searchPriorities: ['/rest/api/3/priority/search'],
@@ -142,6 +159,11 @@ describe('the contract', () => {
   })
 
   it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (examples[id][0].startsWith(extra) || id === 'getCustomFieldOption') {
+      await call('POST', field, definition)
+      await call('POST', options, { options: [{ value: 'Red' }] })
+      if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
+    }
     if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
@@ -291,6 +313,29 @@ describe('the mock server', () => {
     expect(reply.status).toBe(status)
     expect(reply.body.errorMessages).toHaveLength(1)
   })
+})
+
+it('keeps custom values through trash and restore', async () => {
+  const id = (await call('POST', field, definition)).body.id
+  await call('POST', options, { options: [{ value: 'Red' }] })
+  expect((await call('PUT', issue, { fields: { [id]: { value: 'Red' } } })).status).toBe(204)
+  await call('POST', extra + '/trash')
+  expect((await call('GET', issue)).body.fields).not.toHaveProperty(id)
+  await call('POST', extra + '/restore')
+  expect((await call('GET', issue + '?fields=' + id)).body.fields[id].value).toBe('Red')
+})
+
+it('keeps the name and choice text from a save and rolls back invalid edits', async () => {
+  const id = (await call('POST', field, definition)).body.id
+  await call('POST', options, { options: [{ value: 'Red' }] })
+  await call('PUT', issue, { fields: { summary: 'Saved', [id]: { value: 'Red' } } })
+  await call('PUT', extra, { name: 'Colour' })
+  await call('PUT', options, { options: [{ id: '10001', value: 'Ruby' }] })
+  const entries = (await call('GET', issue + '/changelog')).body.values
+  expect(entries.at(-1).items[1]).toMatchObject({ field: 'Color', fieldId: id, toString: 'Red' })
+  const bad = await call('PUT', issue, { fields: { summary: 'Lost', [id]: { value: 'Red' } } })
+  expect(bad.body.errors[id]).toBeTruthy()
+  expect((await call('GET', issue)).body.fields.summary).toBe('Saved')
 })
 
 it('keeps a stop after commenting and uses the same watchers in search', async () => {

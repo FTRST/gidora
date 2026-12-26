@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Administrators can add custom fields through the API. Issues can store text,
+  numbers, dates, choices and people, with changes in the issue history.
 - Clients can list and check permissions for projects and issues. The three roles keep their existing access.
 - Watch issues, see who watches them and find yours with `watcher = currentUser()`.
   You can turn off automatic watching on your account page.

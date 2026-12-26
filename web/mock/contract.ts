@@ -5,7 +5,7 @@ import type { operations } from '../src/api/schema'
 export type OperationId = keyof operations
 type Json<T> = T extends { content: { 'application/json': infer B } } ? B : undefined
 type Responses<Id extends OperationId> = operations[Id]['responses']
-type Success = 201 | 200
+type Success = 201 | 200 | 303
 /** What a successful call returns, or undefined when there is no body. */
 export type Reply<Id extends OperationId> = [Success & keyof Responses<Id>] extends [never] ? undefined : Json<Responses<Id>[Success & keyof Responses<Id>]>
 export type RequestBody<Id extends OperationId> = Json<NonNullable<operations[Id]['requestBody']>>
@@ -29,7 +29,7 @@ export const operationList: Operation[] = Object.entries(contract.paths)
       path,
       pattern: new RegExp(`^${literal(path).replace(/\{\w+\}/g, '([^/]+)')}$`),
       names: [...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!),
-      status: [201, 204, 200, 302].find((s) => String(s) in op.responses)!,
+      status: [201, 204, 200, 302, 303].find((s) => String(s) in op.responses)!,
     })),
   )
   // Fixed paths win over ones with parameters: /filter/my before /filter/{id}.
