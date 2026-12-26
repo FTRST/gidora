@@ -2627,6 +2627,97 @@
         "x-gidora-item": "Q4"
       }
     },
+    "/rest/api/3/group": {
+      "post": {
+        "operationId": "createGroup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGroupBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createGroup)",
+        "x-gidora-item": "P5"
+      },
+      "delete": {
+        "operationId": "removeGroup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "groupname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "swapGroup",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "swapGroupId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeGroup)",
+        "x-gidora-item": "P5"
+      }
+    },
     "/rest/api/3/group/bulk": {
       "get": {
         "operationId": "bulkGetGroups",
@@ -2793,6 +2884,123 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUsersFromGroup)",
         "x-gidora-item": "A2"
+      }
+    },
+    "/rest/api/3/group/user": {
+      "post": {
+        "operationId": "addUserToGroup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "groupname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserToGroupBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addUserToGroup)",
+        "x-gidora-item": "P5"
+      },
+      "delete": {
+        "operationId": "removeUserFromGroup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "groupname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeUserFromGroup)",
+        "x-gidora-item": "P5"
       }
     },
     "/rest/api/3/groups/picker": {
@@ -6138,6 +6346,62 @@
         "x-gidora-item": "A2"
       }
     },
+    "/rest/api/3/user/groups": {
+      "get": {
+        "operationId": "getUserGroups",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GroupName"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUserGroups)",
+        "x-gidora-item": "P5"
+      }
+    },
     "/rest/api/3/user/search": {
       "get": {
         "operationId": "findUsers",
@@ -8109,6 +8373,18 @@
         },
         "type": "object"
       },
+      "AddGroupBean": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "ApiToken": {
         "type": "object",
         "required": [
@@ -9847,6 +10123,36 @@
             "type": "string"
           }
         }
+      },
+      "Group": {
+        "additionalProperties": false,
+        "properties": {
+          "expand": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "groupId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "users": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PagedListUserDetailsApplicationUser"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "type": "object"
       },
       "GroupDetails": {
         "additionalProperties": false,
@@ -11637,6 +11943,39 @@
               "$ref": "#/components/schemas/JiraStatus"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PagedListUserDetailsApplicationUser": {
+        "additionalProperties": false,
+        "properties": {
+          "end-index": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UserDetails"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "max-results": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "start-index": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -14522,6 +14861,19 @@
             "uniqueItems": true
           },
           "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateUserToGroupBean": {
+        "additionalProperties": true,
+        "properties": {
+          "accountId": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           }
         },
