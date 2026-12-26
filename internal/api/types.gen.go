@@ -2089,6 +2089,9 @@ type BoardColumns struct {
 	// Counts Visible board issues by status ID. Missing entries mean zero.
 	Counts   map[string]int  `json:"counts"`
 	Statuses []StatusDetails `json:"statuses"`
+
+	// TransitionIssueIds Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project access or no matches.
+	TransitionIssueIds *[]string `json:"transitionIssueIds,omitempty"`
 }
 
 // BoardColumnsChange defines model for BoardColumnsChange.

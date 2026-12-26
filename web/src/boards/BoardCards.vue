@@ -12,7 +12,9 @@ import SelectInput from '../ui/SelectInput.vue'
 import { useDrag } from './drag'
 import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; truncated: boolean; sprints: boolean; hasMore: Record<string, boolean>; canMove: boolean; notice?: string }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; truncated: boolean; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string }>()
+const emit = defineEmits<{ refresh: [] }>()
+const canMove = (card: Card) => props.backlog ? props.schedule : props.transitionAll || props.transitionIds.has(card.id!)
 defineSlots<{ header?(props: { column: Column; count: string }): unknown; after?(props: { column: Column }): unknown }>()
 const { t } = useI18n()
 const name = useNames()
@@ -22,7 +24,18 @@ const lists = useTemplateRef<HTMLElement>('lists')
 const sections = computed(() => props.backlog && props.sprints)
 const active = ref(props.columns[0]!.id)
 const moveDialog = useTemplateRef('moveDialog')
-const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, props.sprints, focus, (key, fields, move) => moveDialog.value!.show(key, fields, move))
+const { cards, append, submit: enqueue, choices, message, error } = useMoves(
+  props.issues, props.boardId, props.backlog, props.sprints, focus,
+  (key, fields, move) => moveDialog.value!.show(key, fields, move),
+  () => emit('refresh'),
+)
+function submit(move: Move) {
+  if (!canMove(move.card) || (move.transfer && !props.schedule)) {
+    error.value = t('board.failed', { key: move.card.key, reason: t('board.denied') })
+    return focus(move)
+  }
+  enqueue({ ...move, keepRank: !props.schedule })
+}
 // Say what just happened to the sprint. A status is only read out when it changes.
 onMounted(() => requestAnimationFrame(() => (message.value ||= props.notice ?? '')))
 // Only the loaded cards can move here. The rest stay in their original column.
@@ -76,15 +89,18 @@ const open = ref(false)
 const selected = shallowRef<Card>()
 const target = ref('')
 const position = ref('top')
+const initial = ref('')
+const allowed = shallowRef(new Set<string>())
+const choosing = ref<string>()
 const home = (card: Card) => groups.value.find((g) => g.cards.some((c) => c.id === card.id))
 const same = computed(() => !!selected.value && target.value === (sections.value ? home(selected.value)?.id : selected.value.fields?.status?.id))
 const destinations = computed(() => {
   if (sections.value) return props.columns.map((c) => ({ value: c.id, label: c.name }))
-  const options = props.columns.flatMap((c) => c.statuses.map((s) => {
+  const options = props.columns.flatMap((c) => c.statuses.filter((s) => allowed.value.has(s.id!)).map((s) => {
     const [status, column] = [name('status', s.name), name('status', c.name)]
     return { value: s.id!, label: status === column ? status : `\u2068${status}\u2069 · \u2068${column}\u2069` }
   }))
-  if (props.sprints || selected.value?.fields?.status?.statusCategory?.key === 'new') options.push({ value: 'backlog', label: t('nav.backlog') })
+  if (props.schedule && (props.sprints || selected.value?.fields?.status?.statusCategory?.key === 'new')) options.push({ value: 'backlog', label: t('nav.backlog') })
   return options
 })
 const positions = computed(() => [
@@ -93,9 +109,20 @@ const positions = computed(() => [
   { value: 'bottom', label: t('board.bottom') },
 ])
 
-function choose(card: Card) {
+async function choose(card: Card) {
+  if (!props.backlog) {
+    if (choosing.value) return
+    choosing.value = card.id
+    const found = await choices(card, props.columns.flatMap((c) => c.statuses), props.schedule)
+    choosing.value = undefined
+    if (!found.length || !canMove(card)) return focusCard(card)
+    if (open.value || asking.value) return
+    allowed.value = new Set(found.map((s) => s.id!))
+  }
   selected.value = card
-  target.value = (sections.value ? home(card)?.id : card.fields?.status?.id) ?? ''
+  const current = sections.value ? home(card)?.id : card.fields?.status?.id
+  initial.value = props.schedule ? current ?? '' : destinations.value[0]!.value
+  target.value = initial.value
   position.value = 'top'
   open.value = true
 }
@@ -125,12 +152,13 @@ const possible = shallowRef<Status[]>([])
 const answer = ref('')
 async function dropped(move: Move) {
   const card = cards.value.find((c) => c.id === move.card.id)
-  if (!card || !move.column.id || move.column.place !== undefined || holds(move.column, card) || move.column.statuses.length === 1) return submit(move)
+  if (!card || !canMove(card) || (!props.schedule && holds(move.column, card))) return
+  if (!move.column.id || move.column.place !== undefined || holds(move.column, card) || move.column.statuses.length === 1) return submit(move)
   if (!move.column.statuses.length) {
     error.value = t('board.failed', { key: card.key, reason: t('board.noStatus') })
     return
   }
-  const found = await choices(card, move.column)
+  const found = await choices(card, move.column.statuses)
   if (found.length === 1) return submit({ ...move, status: found[0] })
   if (!found.length || open.value || asking.value) return
   waiting.value = move
@@ -163,7 +191,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
         @click="active = column.id"><bdi>{{ name('status', column.name) }}</bdi> ({{ column.label }})</AppButton>
     </div>
     <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">
-      <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': !sections && column.id !== active }" class="min-w-0 pb-6">
+      <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': !sections && column.id !== active, 'outline-4 outline-accent': !schedule && drop?.column.id === column.id }" class="min-w-0 pb-6">
         <slot v-if="column.place" name="header" :column="column" :count="column.label" />
         <h2 v-else-if="!backlog || sections" tabindex="-1" class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-4 border-rule py-2">
           <bdi class="min-w-0 wrap-anywhere">{{ sections ? column.name : name('status', column.name) }}</bdi>
@@ -176,8 +204,8 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
         <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"
-            :class="{ 'flex flex-wrap items-center': backlog, 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="canMove && start($event, card)">
-            <span v-if="before === card" class="absolute inset-x-0 -top-2 border-t-4 border-accent"></span>
+            :class="{ 'flex flex-wrap items-center': backlog, 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="canMove(card) && start($event, card)">
+            <span v-if="schedule && before === card" class="absolute inset-x-0 -top-2 border-t-4 border-accent"></span>
             <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 min-w-0 items-center gap-2 p-3 wrap-anywhere"
               :class="{ 'grow basis-96 lg:grid-cols-[7rem_2fr_1fr_1fr]': backlog }">
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
@@ -189,27 +217,28 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               </span>
               <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
             </RouterLink>
-            <div v-if="canMove" class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
+            <div v-if="canMove(card)" class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
               <AppButton data-drag class="touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
                 {{ t('board.move') }}
               </AppButton>
+              <span v-if="choosing === card.id" role="status">{{ t('state.loading') }}</span>
               <AppButton v-if="backlog && !sprints" :aria-label="t('backlog.moveCard', { key: card.key })" @click="transfer(card)">
                 {{ t('backlog.toBoard') }}
               </AppButton>
             </div>
           </li>
         </ol>
-        <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 border-t-4 border-accent"></div>
+        <div v-if="schedule && drop?.column.id === column.id && !before" class="mt-1 -mb-2 border-t-4 border-accent"></div>
         <slot name="after" :column="column" />
       </section>
     </div>
   </div>
   <TransitionDialog ref="moveDialog" />
-  <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="!same || position !== 'top'">
+  <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="target !== initial || position !== 'top'">
     <FormField v-if="!backlog || sections" :label="t(sections ? 'sprint.place' : 'issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
       <SelectInput v-model="target" :dir="sections ? 'auto' : undefined" :options="destinations" @update:model-value="position = 'top'" />
     </FormField>
-    <FormField v-if="target !== 'backlog'" :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
+    <FormField v-if="schedule && target !== 'backlog'" :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton variant="primary" @click="apply">{{ t('board.move') }}</AppButton>

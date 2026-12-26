@@ -29,6 +29,7 @@ type Board = { value: string; label: string; id: number }
 const boards = shallowRef<Board[]>([])
 const columns = shallowRef<Column[]>([])
 const issues = shallowRef<Card[]>([])
+const transitionIds = shallowRef(new Set<string>())
 const backlog = computed(() => route.meta.title === 'nav.backlog')
 const title = computed(() => t(route.meta.title))
 const boardId = ref(0)
@@ -48,6 +49,25 @@ const { can, failed, pending, missing: gone, loadPermissions } = usePermissions(
 watch(gone, (removed) => {
   if (removed) missing()
 })
+
+const readColumns = (key: string, signal: AbortSignal) =>
+  api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-columns', { signal, params: { path: { projectIdOrKey: key } } })
+
+let refresh = 0
+async function refreshMoves() {
+  if (backlog.value) return
+  const current = signal
+  const request = ++refresh
+  void loadPermissions()
+  try {
+    const { data, response } = await readColumns(wanted.value, current)
+    if (current.aborted || refresh !== request) return
+    if (response.status === 404) return missing()
+    if (data) transitionIds.value = new Set(data.transitionIssueIds)
+  } catch {
+    // Keep the cards, the message and queued moves. The server checks each move.
+  }
+}
 
 async function list(signal: AbortSignal) {
   const all: Board[] = []
@@ -107,10 +127,11 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   if (backlog.value) {
     if (planned) lists = [...open, { id: 0, name: t('nav.backlog') }].map(({ id, name }) => ({ id: `sprint-${id}`, name, statuses: [], place: id }))
   } else {
-    const { data, response } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-columns', { signal, params: { path: { projectIdOrKey: key } } })
+    const { data, response } = await readColumns(key, signal)
     if (signal.aborted) return
     if (response.status === 404) return missing()
     if (!data?.columns.length) throw new Error()
+    transitionIds.value = new Set(data.transitionIssueIds)
     lists = data.columns.map(({ name, statuses, min, max }, index) => {
       const held = data.statuses.filter((s) => statuses.includes(s.id!))
       const total = statuses.reduce((sum, id) => sum + (data.counts[id] ?? 0), 0)
@@ -313,7 +334,8 @@ watch([wanted, status, title], ([key, state, title]) => {
       </div>
       <p role="alert" class="font-bold text-accent">{{ failure }}</p>
       <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :truncated="!backlog && !!next['']" :sprints="hasSprints" :notice="notice"
-        :has-more="backlog ? Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]])) : {}" :can-move="can('SCHEDULE_ISSUES') && (backlog || can('TRANSITION_ISSUES'))">
+        :has-more="backlog ? Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]])) : {}"
+        :schedule="can('SCHEDULE_ISSUES')" :transition-all="can('TRANSITION_ISSUES')" :transition-ids="transitionIds" @refresh="refreshMoves">
         <template #header="{ column, count }">
           <template v-for="s in sprints" :key="s.id">
             <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" :steps="steps(s)" @act="act($event, s)" @move="move(s, $event)" />
