@@ -1,6 +1,10 @@
 import { nextTick } from 'vue'
 
-const lost = () => document.activeElement === document.body
+// For a moment, the browser leaves the focus on a button in a dialog that closed.
+const lost = () => {
+  const at = document.activeElement
+  return !at || at === document.body || !at.checkVisibility()
+}
 
 /** Moves the focus on when what had it is gone. */
 export async function catchFocus(target: () => HTMLElement | null | undefined) {
