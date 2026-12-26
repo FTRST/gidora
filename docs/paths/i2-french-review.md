@@ -11,7 +11,9 @@ Issue: [#24](https://github.com/occupysaas/gidora/issues/24)
 
 If this seems to need more, raise it on the issue rather than widening the item.
 
-- A fluent speaker reviews every `fr` message in the running app, in context.
+- One AI model reviews every `fr` message in its interface context and
+  checks the meaning by translating it back into English. A model from
+  another company then checks the work.
 - Check punctuation spacing and accents on capitals.
 - A short word list, so later translations stay consistent.
 
@@ -24,12 +26,12 @@ If this seems to need more, raise it on the issue rather than widening the item.
 
 - the `fr` message catalog
 
-## Decisions needed
+## Decision
 
-- Formal or informal address.
+- Use formal address (vous).
 
 ## How to start
 
 1. Claim the issue (see [Claiming](README.md#claiming)).
-2. Settle the decisions above in `docs/designs/i2-french-review.md`.
+2. Read the design in `docs/designs/i2-french-review.md`.
 3. Work on a branch named `i2-french-review`. The pull request says `Closes #24`.

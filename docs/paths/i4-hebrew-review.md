@@ -11,7 +11,9 @@ Issue: [#26](https://github.com/occupysaas/gidora/issues/26)
 
 If this seems to need more, raise it on the issue rather than widening the item.
 
-- A fluent speaker reviews every `he` message in the running app, in context.
+- One AI model reviews every `he` message in its interface context and
+  checks the meaning by translating it back into English. A model from
+  another company then checks the work.
 - Check right-to-left layout, icons that point a direction, and issue keys inside sentences.
 - A short word list, so later translations stay consistent.
 
@@ -24,12 +26,12 @@ If this seems to need more, raise it on the issue rather than widening the item.
 
 - the `he` message catalog
 
-## Decisions needed
+## Decision
 
-- Formal or informal address.
+- Use formal address (neutral wording).
 
 ## How to start
 
 1. Claim the issue (see [Claiming](README.md#claiming)).
-2. Settle the decisions above in `docs/designs/i4-hebrew-review.md`.
+2. Read the design in `docs/designs/i4-hebrew-review.md`.
 3. Work on a branch named `i4-hebrew-review`. The pull request says `Closes #26`.

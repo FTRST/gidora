@@ -11,7 +11,9 @@ Issue: [#23](https://github.com/occupysaas/gidora/issues/23)
 
 If this seems to need more, raise it on the issue rather than widening the item.
 
-- A fluent speaker reviews every `de` message in the running app, in context.
+- One AI model reviews every `de` message in its interface context and
+  checks the meaning by translating it back into English. A model from
+  another company then checks the work.
 - Check long words at phone width.
 - A short word list, so later translations stay consistent.
 
@@ -24,12 +26,12 @@ If this seems to need more, raise it on the issue rather than widening the item.
 
 - the `de` message catalog
 
-## Decisions needed
+## Decision
 
-- Formal or informal address.
+- Use formal address (Sie).
 
 ## How to start
 
 1. Claim the issue (see [Claiming](README.md#claiming)).
-2. Settle the decisions above in `docs/designs/i1-german-review.md`.
+2. Read the design in `docs/designs/i1-german-review.md`.
 3. Work on a branch named `i1-german-review`. The pull request says `Closes #23`.
