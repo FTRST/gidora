@@ -57,7 +57,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   unlinkPersonOidc: ['/rest/gidora/1/people/user-mei/oidc-link'],
   getOidc: ['/rest/gidora/1/oidc'],
   getSignInSettings: ['/rest/gidora/1/sign-in-settings'],
-  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: ['example.com'] }],
+  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: ['example.com'], groups: [{ providerGroup: 'Team A', groupId: 'group-support' }], administratorGroups: ['Root'] }],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
   getSession: ['/rest/gidora/1/session'],
@@ -287,6 +287,16 @@ describe('the mock server', () => {
     const bad = await call('POST', path, { queries: ['status ='] })
     expect(bad.status).toBe(400)
     expect(bad.body.errorMessages[0]).toContain('line 1, column 9')
+  })
+
+  it('refuses changes by hand to a group that the provider manages', async () => {
+    const path = '/rest/api/3/group/user?groupId=group-support'
+    expect((await call('PUT', ...examples.changeSignInSettings)).status).toBe(204)
+    expect((await call('GET', '/rest/gidora/1/group')).body.map((g: { managed: boolean }) => g.managed)).toEqual([true, false, false])
+    expect((await call('POST', path, { accountId: 'user-ada' })).status).toBe(400)
+    expect((await call('DELETE', path + '&accountId=user-mei')).status).toBe(400)
+    await call('PUT', '/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: [], groups: [] })
+    expect((await call('POST', path, { accountId: 'user-ada' })).status).toBe(201)
   })
 
   it('keeps private filters separate across sign-ins', async () => {

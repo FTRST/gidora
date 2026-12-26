@@ -20,6 +20,8 @@ services:
       GIDORA_OIDC_CLIENT_ID: ${GIDORA_OIDC_CLIENT_ID:-}
       GIDORA_OIDC_CLIENT_SECRET: ${GIDORA_OIDC_CLIENT_SECRET:-}
       GIDORA_OIDC_NAME: ${GIDORA_OIDC_NAME:-}
+      GIDORA_OIDC_GROUPS_CLAIM: ${GIDORA_OIDC_GROUPS_CLAIM:-}
+      GIDORA_OIDC_SCOPES: ${GIDORA_OIDC_SCOPES:-}
     # Only this computer can reach it.
     ports: ["127.0.0.1:${GIDORA_PORT:-8080}:8080"]
     volumes: ["database-password:/run/database-password:ro"]

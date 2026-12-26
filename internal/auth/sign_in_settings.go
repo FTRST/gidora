@@ -55,8 +55,11 @@ func (o *openID) getSettings(w http.ResponseWriter, r *http.Request, u User) err
 		return adminOnly
 	}
 	out := api.SignInSettings{Provider: o.config.Name}
-	err := o.accounts.DB.QueryRow(r.Context(), "SELECT passwords, account_domains FROM sign_in_settings").Scan(&out.Passwords, &out.AccountDomains)
+	err := o.accounts.DB.QueryRow(r.Context(), "SELECT passwords, account_domains, administrator_groups FROM sign_in_settings").Scan(&out.Passwords, &out.AccountDomains, &out.AdministratorGroups)
 	if err != nil {
+		return err
+	}
+	if out.Groups, err = readGroupMappings(r.Context(), o.accounts.DB); err != nil {
 		return err
 	}
 	if out.ViaProvider, err = o.viaProvider(r.Context(), r); err != nil {
@@ -87,6 +90,9 @@ func (o *openID) changeSettings(w http.ResponseWriter, r *http.Request, u User) 
 	if len(domains) > maxDomains {
 		return httpapi.Invalid(map[string]string{"accountDomains": "Enter at most 100 domains."})
 	}
+	if err := checkGroups(body); err != nil {
+		return err
+	}
 	ctx := r.Context()
 	via, err := o.viaProvider(ctx, r)
 	if err != nil {
@@ -110,8 +116,10 @@ func (o *openID) changeSettings(w http.ResponseWriter, r *http.Request, u User) 
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, "UPDATE sign_in_settings SET passwords = $1, account_domains = $2", body.Passwords, domains)
-		return err
+		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET passwords = $1, account_domains = $2", body.Passwords, domains); err != nil {
+			return err
+		}
+		return mapGroups(ctx, tx, body)
 	})
 	if err != nil {
 		return err

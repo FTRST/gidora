@@ -386,7 +386,11 @@ export const handlers: Handlers = {
     const accountDomains = [...new Set(body.accountDomains.map((d) => d.trim().toLowerCase()))]
     if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
     if (state.signInSettings.passwords && !body.passwords && !state.viaProvider) throw new ApiError(409, 'Sign in through the provider first, to be sure that it works.')
-    state.signInSettings = { passwords: body.passwords, accountDomains }
+    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups } = body
+    const named = (name: string) => !!name.trim() && [...name].length <= 255
+    if (groups.length > 500 || !groups.every((m) => named(m.providerGroup) && state.groups.some((g) => g.groupId === m.groupId && !g.builtIn))) throw new ApiError(400, '', { groups: "Choose groups that exist and aren't built in." })
+    if (administratorGroups.length > 100 || !administratorGroups.every(named)) throw new ApiError(400, '', { administratorGroups: 'Enter groups with 1 to 255 characters.' })
+    state.signInSettings = { passwords: body.passwords, accountDomains, groups, administratorGroups }
     return undefined
   },
   startOidc: ({ state, query }) => {

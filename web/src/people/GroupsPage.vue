@@ -11,12 +11,15 @@ import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import TextInput from '../ui/TextInput.vue'
+import ManagedBy from './ManagedBy.vue'
+import { providerName } from './provider'
 
 type Group = Schemas['ManagedGroup']
 type Action = 'groups.add' | 'groups.rename' | 'groups.delete'
 const { t } = useI18n()
 const router = useRouter()
 const list = ref<Group[]>()
+const provider = ref('')
 const failed = ref(false)
 const open = ref(false)
 const action = ref<Action>('groups.add')
@@ -29,7 +32,8 @@ const busy = ref(false)
 async function load() {
   failed.value = false
   try {
-    const { data } = await api.GET('/rest/gidora/1/group')
+    const [{ data }, name] = await Promise.all([api.GET('/rest/gidora/1/group'), providerName()])
+    provider.value = name
     list.value = data
     failed.value = !data
   } catch {
@@ -100,6 +104,7 @@ async function save() {
           <RouterLink :id="`group-${g.groupId}`" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/people/groups/${g.groupId}`"><bdi>{{ g.name }}</bdi></RouterLink>
           <p>{{ t('groups.count', { members: g.members, projects: g.projects }) }}</p>
           <p v-if="g.builtIn" class="text-muted">{{ t('groups.builtIn') }}</p>
+          <ManagedBy v-if="g.managed" class="text-muted" :provider="provider" />
         </div>
         <template v-if="!g.builtIn">
           <AppButton :aria-describedby="`group-${g.groupId}`" @click="start('groups.rename', g)">{{ t('groups.rename') }}</AppButton>

@@ -225,3 +225,7 @@ from them on purpose. Newest last.
 | Accounts from the provider | Off at first. Require a verified address in a listed domain, matched exactly. Create a standard account without a password or role. | An open provider must never let everyone in. |
 | Turning passwords off | Require a session that came through the current provider, or answer 409. End password sessions and open links. Refuse password sign-in, changes, links and removing your own link with 403. Keep API tokens. | Prove the provider works, and leave no way around it. |
 | Invitations without passwords | Create the account and answer with an empty token. | The person can sign in through the provider right away. |
+| Groups from the provider | Read them from one claim in the ID token at each sign-in. Accept a list of texts or one text. If the claim is missing or anything else, change nothing. | A provider that was set up wrongly must not empty every group. |
+| Managed groups | Refuse to add or remove people with 400 while the provider fills the group. Allow renaming, deleting and roles. | The next sign-in would undo a change by hand. |
+| Administrators from the provider | Give or take the rights at each sign-in once groups are chosen. Keep the last active administrator with a password that works or a link to the current provider. | Nobody may be locked out of the server. |
+| Sessions with provider groups | End sessions from the provider after 12 hours while any group is mapped. Keep password sessions and API tokens. | The provider doesn't announce changes, so this bounds the delay. |

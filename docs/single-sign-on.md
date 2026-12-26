@@ -45,6 +45,40 @@ docker compose run --rm gidora allow-passwords       # with Docker Compose
 People's old passwords work again. If no administrator has one, add one with
 `gidora add-user -admin`.
 
+## Take groups from the provider
+
+On the same page, an administrator can say which group at the provider fills which
+group in Gidora. One can fill several, and several can fill one. Names must match
+exactly, including capital letters. Each time someone signs in through the provider,
+they join and leave these groups. Nobody can change by hand who is in them.
+Members who were there before stay until they next sign in.
+
+The provider must send the groups in the ID token, as a list of texts or one text.
+Gidora reads the claim `groups`. Two more settings help if yours differs:
+
+```bash
+GIDORA_OIDC_GROUPS_CLAIM=teams    # the claim's name
+GIDORA_OIDC_SCOPES="groups"       # more scopes to ask for, separated by spaces
+```
+
+If the claim is missing, or is something else, groups stay as they are and the log
+says `OpenID groups were not updated`. Check that your provider sends an **empty list**
+for someone without groups. If it leaves the claim out, they keep the groups they had.
+
+You can also list groups whose members are **server administrators**. From then on
+each sign-in through the provider gives or takes these rights, even if someone got
+them by hand. The last active administrator who can sign in keeps them.
+
+> [!IMPORTANT]
+> Gidora notices a change at the provider only when the person signs in again. While
+> you use groups, sessions from the provider therefore end after 12 hours. Sessions that
+> began with a password last longer, and API tokens keep working with the groups the person
+> had. If someone must lose access now, deactivate the account in People. That ends
+> their sessions and API tokens at once.
+
+If you connect another provider, check the entries first: its groups may have the
+same names and other members.
+
 ## Set up zeroauthy
 
 CI checks this with [zeroauthy](https://github.com/occupysaas/zeroauthy) 1.0.0.

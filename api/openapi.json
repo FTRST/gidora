@@ -11668,7 +11668,8 @@
           "groupId",
           "members",
           "name",
-          "projects"
+          "projects",
+          "managed"
         ],
         "properties": {
           "groupId": {
@@ -11685,6 +11686,9 @@
           },
           "projects": {
             "type": "integer"
+          },
+          "managed": {
+            "type": "boolean"
           }
         }
       },
@@ -13302,6 +13306,21 @@
         },
         "type": "object"
       },
+      "ProviderGroup": {
+        "type": "object",
+        "required": [
+          "providerGroup",
+          "groupId"
+        ],
+        "properties": {
+          "providerGroup": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          }
+        }
+      },
       "Resolution": {
         "additionalProperties": false,
         "properties": {
@@ -13774,6 +13793,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderGroup"
+            }
+          },
+          "administratorGroups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -13798,7 +13829,9 @@
           "passwords",
           "accountDomains",
           "provider",
-          "viaProvider"
+          "viaProvider",
+          "groups",
+          "administratorGroups"
         ],
         "properties": {
           "passwords": {
@@ -13815,6 +13848,18 @@
           },
           "viaProvider": {
             "type": "boolean"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderGroup"
+            }
+          },
+          "administratorGroups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
