@@ -1,17 +1,57 @@
-# Roadmap to 0.1.0
+# Roadmap
 
-0.1.0 is an early preview, made so people can try the interface and give
-feedback. This page splits the work into items that several people can build at
-once. Each item has a one-page brief here and an issue labeled `path`.
+This page splits the work into items that several people can build at once. Each
+item has a one-page brief here and an issue labeled `path`.
 
-**Status:** everything planned for 0.1.0 is built. Attachments (W4), sprints (B4)
-and the areas under [After 0.1.0](#after-010) are next.
+**Status:** [0.1.0](https://github.com/occupysaas/gidora/releases/tag/v0.1.0) is
+out, as an early preview for feedback on the interface. The items under
+[Next](#next) are open, and so are attachments (W4) and sprints (B4).
 
-0.1.0 includes sign-in, projects, issues, comments, a board with drag and drop,
-a backlog, basic JQL search, saved filters and demo data. A workflow editor,
-detailed permissions, sprint reports, automation and Jira import come later.
+## Next
 
-## Tracks
+Five areas, one track each. Only the "Needs" column decides the order: an item can
+be claimed when everything it needs has merged, even if someone else is working
+in the same track. GitHub shows the same on each issue as "Blocked by".
+
+| Track | Can start now | Area |
+|---|---|---|
+| S: [Statuses and workflows](https://github.com/occupysaas/gidora/issues/33) | S1 | statuses, transitions, the workflow editor |
+| P: [Projects and people](https://github.com/occupysaas/gidora/issues/34) | P3 | named permissions, roles, groups, schemes |
+| F: [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35) | F1 | fields that administrators add, and forms |
+| N: [Notifications](https://github.com/occupysaas/gidora/issues/36) | N1 | watching, mentions, messages in the app and by email |
+| L: [Single sign-on](https://github.com/occupysaas/gidora/issues/42) | L1 | signing in through an identity provider |
+
+| Item | Size | Needs | Issue |
+|---|---|---|---|
+| [S1 Statuses in the database](s1-statuses-in-database.md) | Medium | nothing | [#68](https://github.com/occupysaas/gidora/issues/68) |
+| [S2 Workflows and transitions in the server](s2-workflows.md) | Large | S1 | [#69](https://github.com/occupysaas/gidora/issues/69) |
+| [S3 Workflow editor](s3-workflow-editor.md) | Large | S2 | [#70](https://github.com/occupysaas/gidora/issues/70) |
+| [S4 Board columns](s4-board-columns.md) | Medium | S2 | [#71](https://github.com/occupysaas/gidora/issues/71) |
+| [S5 Rules for status changes](s5-transition-rules.md) | Medium | S2, P4 | [#74](https://github.com/occupysaas/gidora/issues/74) |
+| [P3 Named permissions in the server](p3-named-permissions.md) | Medium | nothing | [#72](https://github.com/occupysaas/gidora/issues/72) |
+| [P4 Roles that administrators define](p4-custom-roles.md) | Medium | P3 | [#73](https://github.com/occupysaas/gidora/issues/73) |
+| [P5 Groups that administrators manage](p5-groups.md) | Medium | P3 | [#75](https://github.com/occupysaas/gidora/issues/75) |
+| [P6 Permission schemes](p6-permission-schemes.md) | Large | P4, P5 | [#76](https://github.com/occupysaas/gidora/issues/76) |
+| [P7 Security levels for issues](p7-issue-security.md) | Large | P6 | [#77](https://github.com/occupysaas/gidora/issues/77) |
+| [F1 Custom fields in the server](f1-custom-fields.md) | Large | nothing | [#78](https://github.com/occupysaas/gidora/issues/78) |
+| [F2 Page to manage custom fields](f2-manage-fields.md) | Medium | F1 | [#79](https://github.com/occupysaas/gidora/issues/79) |
+| [F3 Custom fields on issues](f3-fields-on-issues.md) | Medium | F1 | [#80](https://github.com/occupysaas/gidora/issues/80) |
+| [F4 Search by custom fields](f4-search-custom-fields.md) | Medium | F1 | [#81](https://github.com/occupysaas/gidora/issues/81) |
+| [F5 Screens](f5-screens.md) | Large | F3 | [#82](https://github.com/occupysaas/gidora/issues/82) |
+| [F6 Fields during a status change](f6-fields-on-transitions.md) | Medium | F5, S2 | [#83](https://github.com/occupysaas/gidora/issues/83) |
+| [N1 Watching issues](n1-watching.md) | Medium | nothing | [#84](https://github.com/occupysaas/gidora/issues/84) |
+| [N2 Notifications in the server](n2-notification-events.md) | Large | N1 | [#85](https://github.com/occupysaas/gidora/issues/85) |
+| [N3 Notifications in the app](n3-notification-list.md) | Medium | N2 | [#86](https://github.com/occupysaas/gidora/issues/86) |
+| [N4 Mentions](n4-mentions.md) | Medium | N2 | [#87](https://github.com/occupysaas/gidora/issues/87) |
+| [N5 Email](n5-email.md) | Large | N2 | [#88](https://github.com/occupysaas/gidora/issues/88) |
+| [N6 Settings for notifications](n6-notification-settings.md) | Small | N3, N5 | [#89](https://github.com/occupysaas/gidora/issues/89) |
+| [L1 Sign in with OpenID Connect in the server](l1-openid-sign-in.md) | Medium | nothing | [#90](https://github.com/occupysaas/gidora/issues/90) |
+| [L2 Sign-in button and linked accounts](l2-openid-pages.md) | Small | L1 | [#91](https://github.com/occupysaas/gidora/issues/91) |
+| [L3 Check with zeroauthy, and a setup guide](l3-openid-provider-check.md) | Medium | L2 | [#92](https://github.com/occupysaas/gidora/issues/92) |
+| [L4 New accounts and required single sign-on](l4-openid-accounts.md) | Medium | L2 | [#93](https://github.com/occupysaas/gidora/issues/93) |
+| [L5 Groups from the identity provider](l5-openid-groups.md) | Medium | L4, P5 | [#94](https://github.com/occupysaas/gidora/issues/94) |
+
+## Tracks for 0.1.0
 
 Items under "In order" are done one at a time, left to right. Independent items
 can be claimed whenever the items they need have merged.
@@ -27,7 +67,7 @@ can be claimed whenever the items they need have merged.
 | I: Languages and accessibility | none | I1, I2, I3, I4, I5 | message catalogs, accessibility |
 | E: Release | E1 → E2 → E3 | none | packaging, release tooling, first-run docs |
 
-## Items
+## Items for 0.1.0
 
 | Item | Size | Needs | Notes | Issue |
 |---|---|---|---|---|
@@ -65,30 +105,25 @@ can be claimed whenever the items they need have merged.
 The live status is always the issue list:
 `gh issue list -R occupysaas/gidora --label path --limit 100`.
 
-## After 0.1.0
+## Later
 
 These areas have no briefs yet and can't be claimed. Add a 👍 to an issue to vote
 for it. Votes and 0.1.0 feedback help set the order. The security review is
 needed for 1.0.0 whatever the votes say.
 
-- [Workflow editor](https://github.com/occupysaas/gidora/issues/33)
-- [Detailed permissions](https://github.com/occupysaas/gidora/issues/34)
-- [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35)
-- [Notifications](https://github.com/occupysaas/gidora/issues/36)
 - [Reports and dashboards](https://github.com/occupysaas/gidora/issues/37)
 - [Automation](https://github.com/occupysaas/gidora/issues/38)
 - [Jira import](https://github.com/occupysaas/gidora/issues/39)
 - [Webhooks and app support](https://github.com/occupysaas/gidora/issues/40)
 - [Remaining REST API operations](https://github.com/occupysaas/gidora/issues/41)
-- [Single sign-on](https://github.com/occupysaas/gidora/issues/42)
 - [Security review for 1.0.0](https://github.com/occupysaas/gidora/issues/43)
 
 ## Claiming
 
 - **Claim:** comment `claiming` on the issue. The maintainer confirms by adding
   `claimed` and assigning you.
-- **First comment wins.** A `claiming` comment holds the item, and its track,
-  until the maintainer confirms or declines it.
+- **First comment wins.** A `claiming` comment holds the item, and its track if
+  the item is in order, until the maintainer confirms or declines it.
 - **Release:** comment `released` if you stop. The maintainer then removes
   `claimed`. When a claim goes quiet, the maintainer asks before releasing it.
 - **The latest word counts.** `released`, or `declined` from the maintainer,
@@ -102,7 +137,7 @@ An item is free when all of these hold:
 - its issue is open, with no `claimed` label and no waiting `claiming` comment
 - every item it needs has merged
 - no other in-order item in its track is claimed or waiting (independent items
-  ignore this rule and don't count toward it)
+  and those under [Next](#next) ignore this rule and don't count toward it)
 - it isn't `maintainer-only`, unless you are the maintainer
 
 ## Database migrations
