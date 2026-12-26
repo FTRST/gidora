@@ -2090,7 +2090,7 @@ type BoardColumns struct {
 	Counts   map[string]int  `json:"counts"`
 	Statuses []StatusDetails `json:"statuses"`
 
-	// TransitionIssueIds Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project access or no matches.
+	// TransitionIssueIds Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project-wide transition permission or no matches.
 	TransitionIssueIds *[]string `json:"transitionIssueIds,omitempty"`
 }
 
