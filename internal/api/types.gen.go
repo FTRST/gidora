@@ -2068,6 +2068,11 @@ type AvatarUrlsBean struct {
 	N48x48 *string `json:"48x48,omitempty"`
 }
 
+// BacklogSettings defines model for BacklogSettings.
+type BacklogSettings struct {
+	WithoutFinished bool `json:"withoutFinished"`
+}
+
 // BoardColumn defines model for BoardColumn.
 type BoardColumn struct {
 	Name     string   `json:"name"`
@@ -2150,6 +2155,21 @@ type Changelog struct {
 	HistoryMetadata *HistoryMetadata `json:"historyMetadata,omitempty"`
 	Id              *string          `json:"id,omitempty"`
 	Items           *[]ChangeDetails `json:"items,omitempty"`
+}
+
+// ClosedSprint defines model for ClosedSprint.
+type ClosedSprint struct {
+	Counts SprintCounts `json:"counts"`
+	Sprint Sprint       `json:"sprint"`
+}
+
+// ClosedSprints defines model for ClosedSprints.
+type ClosedSprints struct {
+	IsLast     bool           `json:"isLast"`
+	MaxResults int32          `json:"maxResults"`
+	StartAt    int64          `json:"startAt"`
+	Total      int64          `json:"total"`
+	Values     []ClosedSprint `json:"values"`
 }
 
 // Comment defines model for Comment.
@@ -4808,6 +4828,11 @@ type MoveIssuesToSprintAndRankJSONBody struct {
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
 }
 
+// SwapSprintJSONBody defines body for SwapSprint for application/json ContentType.
+type SwapSprintJSONBody struct {
+	SprintToSwapWith *int64 `json:"sprintToSwapWith,omitempty"`
+}
+
 // GetAttachmentContentParams defines parameters for GetAttachmentContent.
 type GetAttachmentContentParams struct {
 	Redirect *bool `form:"redirect,omitempty" json:"redirect,omitempty"`
@@ -5425,6 +5450,12 @@ type GetProjectAccessParams struct {
 	AccountId string `form:"accountId" json:"accountId"`
 }
 
+// GetClosedSprintsParams defines parameters for GetClosedSprints.
+type GetClosedSprintsParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // GetProjectMembersParams defines parameters for GetProjectMembers.
 type GetProjectMembersParams struct {
 	Mine *bool `form:"mine,omitempty" json:"mine,omitempty"`
@@ -5509,6 +5540,9 @@ type UpdateSprintJSONRequestBody UpdateSprintJSONBody
 
 // MoveIssuesToSprintAndRankJSONRequestBody defines body for MoveIssuesToSprintAndRank for application/json ContentType.
 type MoveIssuesToSprintAndRankJSONRequestBody MoveIssuesToSprintAndRankJSONBody
+
+// SwapSprintJSONRequestBody defines body for SwapSprint for application/json ContentType.
+type SwapSprintJSONRequestBody SwapSprintJSONBody
 
 // CreateCustomFieldJSONRequestBody defines body for CreateCustomField for application/json ContentType.
 type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean
@@ -5662,6 +5696,9 @@ type InvitePersonJSONRequestBody = Invitation
 
 // ChangeAccountJSONRequestBody defines body for ChangeAccount for application/json ContentType.
 type ChangeAccountJSONRequestBody = AccountChange
+
+// SetBacklogSettingsJSONRequestBody defines body for SetBacklogSettings for application/json ContentType.
+type SetBacklogSettingsJSONRequestBody = BacklogSettings
 
 // SetBoardColumnsJSONRequestBody defines body for SetBoardColumns for application/json ContentType.
 type SetBoardColumnsJSONRequestBody = BoardColumnsChange

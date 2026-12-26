@@ -10,6 +10,9 @@
   counts files above the server limit.
 - Rename workflows. When two people change a project's workflow, its board columns or a
   shared status at the same time, the second one is told instead of overwriting the first.
+- [Look back at closed sprints](docs/designs/b5-manage-sprints.md) with their issues,
+  put planned ones in order, and leave finished issues out of the backlog. Deleting a
+  closed sprint now needs the permission to administer the project, also in the API.
 
 ## 0.2.0-rc.1
 

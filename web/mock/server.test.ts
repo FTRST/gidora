@@ -248,6 +248,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   moveIssuesToSprintAndRank: [`${sprint}/issue`, { issues: ['DEMO-1'] }],
   getSprintCounts: [`${ownSprint}/counts`],
   completeSprint: [`${ownSprint}/complete`, { finished: 0, unfinished: 0 }],
+  swapSprint: [`${sprint}/swap`, { sprintToSwapWith: 60001 }],
+  getClosedSprints: ['/rest/gidora/1/project/DEMO/closed-sprints'],
+  getBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings'],
+  setBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: true }],
 }
 
 describe('the contract', () => {
@@ -284,6 +288,12 @@ describe('the contract', () => {
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
+    if (id === 'swapSprint') await call('POST', ...examples.createSprint)
+    if (id === 'getClosedSprints') {
+      await call('POST', ...examples.createSprint)
+      await call('POST', sprint, { state: 'active', ...dates })
+      await call('POST', sprint, { state: 'closed' })
+    }
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
@@ -433,6 +443,35 @@ describe('the mock server', () => {
     await call('DELETE', sprint)
     expect((await call('GET', board)).body.type).toBe('kanban')
     expect([...await at('board/1/issue'), ...await at('board/1/backlog')].sort()).toEqual(all)
+  })
+
+  it('swaps future sprints and keeps the numbers of closed ones', async () => {
+    for (const name of ['A', 'B', 'C']) await call('POST', '/rest/agile/1.0/sprint', { name, originBoardId: 1 })
+    const order = async () => (await call('GET', `${board}/sprint`)).body.values.map((s: { name: string }) => s.name).join()
+    expect((await call('POST', `${sprint}/swap`, { sprintToSwapWith: 60002 })).status).toBe(204)
+    expect(await order()).toBe('C,B,A')
+    expect((await call('POST', `${sprint}/swap`, { sprintToSwapWith: 1 })).status).toBe(404)
+
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1', 'DEMO-2'] })
+    await call('POST', sprint, { state: 'active', ...dates })
+    expect((await call('POST', `${sprint}/swap`, { sprintToSwapWith: 60001 })).status).toBe(400)
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '3' } })
+    await call('POST', sprint, { state: 'closed' })
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '1' } })
+    const { body } = await call('GET', ...examples.getClosedSprints)
+    expect(body.values).toMatchObject([{ sprint: { name: 'A' }, counts: { finished: 1, unfinished: 1 } }])
+  })
+
+  it('leaves finished issues out of the backlog when the project says so', async () => {
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '3' } })
+    await call('PUT', ...examples.setBacklogSettings)
+    const properties = async () => (await call('GET', issue)).body.properties
+    expect(await properties()).toMatchObject({ inBacklog: false, listed: true })
+    await call('POST', ...examples.createSprint)
+    expect(await properties()).toMatchObject({ inBacklog: false, listed: false })
+    expect(keys((await call('GET', `${boardIssues}/backlog?maxResults=100`)).body)).not.toContain('DEMO-1')
+    await call('PUT', '/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: false })
+    expect(await properties()).toMatchObject({ inBacklog: true, listed: true })
   })
 
   it('finds issues by their sprint', async () => {
