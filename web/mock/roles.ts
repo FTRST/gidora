@@ -2,7 +2,7 @@ import type { State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Context, Handlers } from './handlers.ts'
 import type { OperationId } from './contract.ts'
-import { named } from './workflows.ts'
+import { workflowsNaming } from './rules.ts'
 
 type Role = State['roles'][number]
 type Request = Pick<Context<OperationId>, 'state' | 'view' | 'params'>
@@ -64,7 +64,7 @@ export const roleHandlers = {
     const swap = Number(c.query.get('swap'))
     const members = memberships(c.state, r.id)
     if (c.query.has('swap') && (!Number.isSafeInteger(swap) || swap <= 0 || swap === r.id || c.query.getAll('swap').length > 1)) throw new ApiError(400, 'Choose a replacement.')
-    const flows = c.state.workflows.filter(f => f.transitions.some(t => named(t.conditions).includes(String(r.id)))).map(f => f.name).sort()
+    const flows = workflowsNaming(c.state, 'roleIds', String(r.id))
     if (flows.length && !r.admin && !r.default) throw new ApiError(409, `First remove the role from the moves of these workflows: ${flows.join(', ')}.`)
     if (r.admin || r.default || (!swap && (members.length || [...c.state.projectGroups.values()].includes(r.id)))) throw new ApiError(409, 'The role is in use.')
     if (swap && !c.state.roles.some(other => other.id === swap)) throw notFound('The role')

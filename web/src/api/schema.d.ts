@@ -1732,6 +1732,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/issue/{issueIdOrKey}/unavailable-moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getUnavailableMoves"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/jira-import": {
         parameters: {
             query?: never;
@@ -3337,6 +3353,15 @@ export interface components {
             managed: boolean;
             schemes: number;
         };
+        MoveChoice: {
+            /** @enum {string} */
+            type: "projectRole" | "group" | "permission" | "user" | "assignee" | "reporter" | "other";
+            id?: string;
+            name?: string;
+        };
+        MoveNeed: {
+            anyOf: components["schemas"]["MoveChoice"][];
+        };
         MultipartFile: {
             bytes?: string[];
             contentType?: string;
@@ -4649,6 +4674,15 @@ export interface components {
         Transitions: {
             readonly expand?: string;
             readonly transitions?: components["schemas"]["IssueTransition"][];
+        };
+        UnavailableMove: {
+            id: string;
+            name: string;
+            to: components["schemas"]["StatusDetails"];
+            needs: components["schemas"]["MoveNeed"][];
+        };
+        UnavailableMoves: {
+            moves: components["schemas"]["UnavailableMove"][];
         };
         UpdateCustomFieldDetails: {
             description?: string;
@@ -12232,6 +12266,42 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getUnavailableMoves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnavailableMoves"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

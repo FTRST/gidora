@@ -193,13 +193,7 @@ func deleteRole(ctx context.Context, tx pgx.Tx, viewer string, id int64, query s
 	if current || id == access.LeadRole {
 		return httpapi.Fail(409, "Keep the lead and default roles.")
 	}
-	// Someone who saves a workflow locks the roles first, so this sees every use.
-	rows, err := tx.Query(ctx, `SELECT DISTINCT w.name FROM workflows w, jsonb_array_elements(w.transitions) AS t
-		WHERE $1 = ANY(string_to_array(t #>> '{conditions,conditions,0,parameters,roleIds}', ',')) ORDER BY 1`, strconv.FormatInt(id, 10))
-	if err != nil {
-		return err
-	}
-	flows, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	flows, err := access.WorkflowsNaming(ctx, tx, "roleIds", strconv.FormatInt(id, 10))
 	if err != nil {
 		return err
 	}

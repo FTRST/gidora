@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, toRaw, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api, type Schemas } from '../api/client'
+import { api } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
 import { pageTitle } from '../app/title'
 import { useUnsaved } from '../app/unsaved'
-import { useNames, useRoleName } from '../issues/names'
+import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import { statusList } from './catalog'
@@ -13,18 +13,15 @@ import { definition, destinations, graph, migrations, missingNames, nextMove, re
 import MoveDialog from './MoveDialog.vue'
 import RenameDialog from './RenameDialog.vue'
 import Replacements from './Replacements.vue'
+import { useRuleText, type Named } from './rules'
 import StatusDialog from './StatusDialog.vue'
 
-const props = defineProps<{ flow: Flow; choices: Status[]; screens: { id: string; name: string }[]; roles: Schemas['ProjectRole'][]; count: number }>()
+const props = defineProps<{ flow: Flow; choices: Status[]; screens: { id: string; name: string }[]; named: Named; count: number }>()
 defineEmits<{ reload: [] }>()
 const { t } = useI18n()
 const display = useNames()
-const roleName = useRoleName()
-const people = computed(() => [
-  ...props.roles.map(r => ({ id: String(r.id), name: roleName(r) })),
-  { id: 'allow-assignee', name: t('workflow.assignee') },
-  { id: 'allow-reporter', name: t('workflow.reporter') },
-])
+const named = ref({ ...props.named, people: { ...props.named.people } })
+const rules = useRuleText(() => named.value)
 const category = { TODO: 'name.toDo', IN_PROGRESS: 'name.inProgress', DONE: 'name.done' }
 const base = ref(props.flow)
 const draft = ref(structuredClone(toRaw(props.flow)))
@@ -209,9 +206,7 @@ async function save() {
                 </template>
                 <template v-else>{{ t(move.type === 'INITIAL' ? 'workflow.start' : 'workflow.any') }}</template>
                 <span v-if="move.screenId" class="block text-muted">{{ t('workflow.screen') }} · <bdi>{{ screens.find(s => s.id === move.screenId)?.name }}</bdi></span>
-                <span v-if="move.who.length" class="block text-muted">{{ t('workflow.only') }}
-                  <template v-for="p in people.filter(x => move.who.includes(x.id))" :key="p.id"> · <bdi>{{ p.name }}</bdi></template>
-                </span>
+                <span v-if="move.conditions" class="block text-muted">{{ t('workflow.only') }} · {{ rules.tree(move.conditions) }}</span>
               </span>
               <AppButton :aria-describedby="'move-' + move.id + ' status-' + s.id" @click="moveDialog?.show(move)">{{ t('workflow.editMove') }}</AppButton>
               <AppButton v-if="move.type !== 'INITIAL'" :aria-describedby="'move-' + move.id + ' status-' + s.id" @click="removeMove(move)">{{ t('workflow.removeMove') }}</AppButton>
@@ -231,6 +226,6 @@ async function save() {
     <AppButton v-else variant="primary" :aria-disabled="!dirty || busy" @click="save">{{ t('action.save') }}</AppButton>
     <RenameDialog ref="renameDialog" v-model:busy="busy" :flow="base" :conflict="conflict" @renamed="renamed" @conflict="stop('workflow.conflict')" @reload="$emit('reload')" />
     <StatusDialog ref="statusDialog" :choices="choices" :statuses="draft.statuses" @apply="applyStatus" />
-    <MoveDialog ref="moveDialog" :statuses="draft.statuses" :people="people" :screens="screens" @apply="applyMove" />
+    <MoveDialog ref="moveDialog" :statuses="draft.statuses" :named="named" :screens="screens" @apply="applyMove" @person="(id, name) => named.people[id] = { name, active: true }" />
   </article>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { focusError } from '../app/focus'
 import { useNames } from '../issues/names'
@@ -10,9 +10,11 @@ import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import type { Move, Status } from './graph'
+import RuleEditor from './RuleEditor.vue'
+import { read, write, type Named } from './rules'
 
-const props = defineProps<{ statuses: Status[]; screens: { id: string; name: string }[]; people: { id: string; name: string }[] }>()
-const emit = defineEmits<{ apply: [move: Move] }>()
+const props = defineProps<{ statuses: Status[]; screens: { id: string; name: string }[]; named: Named }>()
+const emit = defineEmits<{ apply: [move: Move]; person: [id: string, name: string] }>()
 const { t } = useI18n()
 const display = useNames()
 const open = ref(false)
@@ -21,9 +23,11 @@ const screenId = ref('')
 const name = ref('')
 const any = ref(false)
 const sources = ref<Record<string, boolean>>({})
-const allowed = ref<Record<string, boolean>>({})
-const who = computed(() => Object.keys(allowed.value).filter(id => allowed.value[id]).sort())
-const hint = useId()
+const rules = ref(read())
+const kind = ref('')
+const editor = useTemplateRef('editor')
+const opened = ref(0)
+const changed = computed(() => JSON.stringify(rules.value) !== JSON.stringify(read(original.value?.conditions)))
 const attempted = ref(false)
 const target = computed(() => props.statuses.find(s => s.id === original.value?.toStatusReference))
 const options = computed(() => props.statuses.filter(s => s.id !== target.value?.id))
@@ -31,7 +35,7 @@ const selected = computed(() => options.value.filter(s => sources.value[s.id]))
 const invalid = computed(() => !name.value.trim() || [...name.value.trim()].length > 255)
 const initial = computed(() => original.value?.type === 'INITIAL')
 const dirty = computed(() => screenId.value !== (original.value?.screenId ?? '') || name.value !== original.value?.name || any.value !== (original.value?.type === 'GLOBAL') ||
-  who.value.join() !== original.value?.who.join() || options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
+  changed.value || !!kind.value || options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
 
 function show(move: Move) {
   original.value = move
@@ -39,7 +43,9 @@ function show(move: Move) {
   name.value = move.name
   any.value = move.type === 'GLOBAL'
   sources.value = Object.fromEntries(move.links.map(l => [l.fromStatusReference, true]))
-  allowed.value = Object.fromEntries(move.who.map(id => [id, true]))
+  rules.value = read(move.conditions)
+  kind.value = ''
+  opened.value++
   attempted.value = false
   open.value = true
 }
@@ -47,13 +53,14 @@ defineExpose({ show })
 
 function apply() {
   attempted.value = true
-  if (invalid.value) return focusError('dialog[open]')
+  if (editor.value?.unfinished() || invalid.value) return focusError('dialog[open]')
   if (!initial.value && !any.value && !selected.value.length) return
   emit('apply', {
     ...original.value!, name: name.value.trim(),
     type: initial.value ? 'INITIAL' : any.value ? 'GLOBAL' : 'DIRECTED',
     links: any.value || initial.value ? [] : selected.value.map(s => ({ fromStatusReference: s.id })),
-    who: who.value, screenId: screenId.value || undefined,
+    // Rules that nobody touched stay as they came.
+    conditions: changed.value ? write(rules.value) : original.value!.conditions, screenId: screenId.value || undefined,
   })
   open.value = false
 }
@@ -71,11 +78,7 @@ function apply() {
         <p v-if="attempted && !selected.length" role="alert" class="text-accent">{{ t('workflow.needSource') }}</p>
       </template>
     </fieldset>
-    <fieldset v-if="!initial" class="mt-4 min-w-0" :aria-describedby="hint">
-      <legend class="font-bold">{{ t('workflow.who') }}</legend>
-      <p :id="hint" class="text-sm text-muted">{{ t('workflow.whoHint') }}</p>
-      <CheckBox v-for="p in people" :key="p.id" :model-value="!!allowed[p.id]" @update:model-value="allowed[p.id] = $event" :label="'\u2068' + p.name + '\u2069'" />
-    </fieldset>
+    <RuleEditor v-if="!initial" ref="editor" :key="opened" v-model="rules" v-model:kind="kind" :named="named" @person="(id, name) => emit('person', id, name)" />
     <FormField v-if="!initial" :label="t('workflow.screen')">
       <SelectInput v-model="screenId" dir="auto" :options="[{ value: '', label: t('workflow.noScreen') }, ...screens.map(s => ({ value: s.id, label: s.name }))]" />
     </FormField>

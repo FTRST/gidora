@@ -23,6 +23,7 @@ import { useIssueMetadata } from './useIssueMetadata'
 import IssueAttachments from './IssueAttachments.vue'
 import IssueActivity from './IssueActivity.vue'
 import TransitionDialog from './TransitionDialog.vue'
+import UnavailableMoves from './UnavailableMoves.vue'
 import IssueDialog from './IssueDialog.vue'
 import Watchers from './Watchers.vue'
 import SecurityTag from './SecurityTag.vue'
@@ -211,7 +212,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       :aria-label="part === 'rest' ? t('issue.details') : undefined">
       <InlineEdit v-if="part === 'first'" :label="t('issue.status')" :hint="noMoves ? t('issue.noMoves') : choiceHint('status')" :save="can('TRANSITION_ISSUES') ? storeStatus : undefined" @start="startStatus" @saved="askForFields">
         <StatusTag v-if="fields.status" :status="fields.status" />
-        <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /></template>
+        <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /><UnavailableMoves :issue="id" /></template>
       </InlineEdit>
       <InlineEdit v-if="part === 'rest' && (fields.security || metadata?.order.includes('security'))" :label="t('issue.security')"
         :hint="t(draft.security ? 'security.restricted' : 'security.everyone')" :save="canEdit && metadata?.order.includes('security') ? saveSecurity : undefined"

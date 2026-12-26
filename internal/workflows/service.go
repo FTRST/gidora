@@ -32,7 +32,7 @@ type catalog struct {
 	projects map[string]string
 	statuses map[string]metadata.Status
 	order    []string
-	roles    []string // set by save
+	named    map[string][]string // IDs that conditions can name, by parameter. Set by save.
 	screens  []string
 	flows    []api.JiraWorkflow
 }

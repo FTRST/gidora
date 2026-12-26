@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Combine rules for who can make a move](docs/designs/s7-more-move-rules.md): people,
+  groups and permissions besides roles, and any or all of them. The issue page says
+  what a missing move needs. Remove a group from these rules before deleting it.
 - [Choose the columns of search results](docs/designs/f9-search-columns.md) and their order.
   Links keep them, and so can saved filters.
 - [Choose the permission scheme for new projects](docs/designs/p9-scheme-choices.md)

@@ -18,7 +18,7 @@ import { catalog, mockSearch, parse } from './jql.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
-import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
+import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import type { Views } from './views.ts'
 
@@ -906,6 +906,9 @@ export const handlers: Handlers = {
         }) })),
     }
   },
+  getUnavailableMoves: (c) => ({
+    moves: unavailable(c.state, issueOf(c)).map((m) => ({ id: m.id, name: m.name, to: c.view.status(m.toStatusReference), needs: m.needs })),
+  }),
   doTransition: (c) => {
     const issue = issueOf(c)
     const { transition, ...rest } = c.body ?? {}
