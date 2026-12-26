@@ -218,6 +218,9 @@ func (p *importProject) changes(b *pgx.Batch, i *pageIssue) error {
 				field = item.Field
 			}
 			switch field {
+			case "Attachment", "attachment":
+				// History reads hide this marker until local file IDs are known.
+				items = append(items, issues.Change{Field: "attachment", FieldID: "jira_attachment", From: item.From, To: item.To, FromText: item.FromString, ToText: item.ToString})
 			case "description":
 				items = append(items, issues.Change{Field: field})
 			case "summary", "labels", "duedate", "issuetype", "priority", "status", "resolution", "security", "assignee", "reporter":

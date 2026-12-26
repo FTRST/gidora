@@ -36,6 +36,10 @@ func TestImportResume(t *testing.T) {
  (SELECT jsonb_agg(ARRAY[p.key,u.email,m.role_id::text] ORDER BY p.key,u.email)
  FROM project_members m JOIN projects p ON p.id=m.project_id JOIN users u USING(account_id) WHERE p.id IN (SELECT visible_projects('admin'))),
  (SELECT jsonb_agg(jsonb_build_array(i.number,i.rank,i.summary,i.description,i.labels,i.created_at,i.updated_at,s.name,i.level_id IS NOT NULL,o.data,
+ (SELECT jsonb_agg(jsonb_build_array(a.filename,a.mime_type,a.size,a.created_at,u.email,
+ (SELECT jsonb_agg(data ORDER BY number) FROM attachment_pieces WHERE attachment_id=a.id)) ORDER BY a.id)
+ FROM attachments a JOIN users u ON u.account_id=a.author_account_id WHERE a.issue_id=i.id),
+ (SELECT jsonb_agg(ARRAY[u.email,w.watching::text] ORDER BY u.email) FROM issue_watchers w JOIN users u USING(account_id) WHERE w.issue_id=i.id),
  (SELECT jsonb_agg(body ORDER BY id) FROM comments WHERE issue_id=i.id),
  (SELECT jsonb_agg(items ORDER BY id) FROM issue_changes WHERE issue_id=i.id)) ORDER BY i.number)
  FROM issues i JOIN statuses s ON s.id=i.status_id JOIN jira_originals o ON o.issue_id=i.id WHERE i.project_id IN (SELECT visible_projects('admin'))),
@@ -69,7 +73,7 @@ func TestImportResume(t *testing.T) {
 			}
 			requests = int(site.Requests.Load())
 			want = snapshot()
-			if !strings.Contains(want, "unchanged") || !strings.Contains(want, "Shipped") {
+			if !strings.Contains(want, "unchanged") || !strings.Contains(want, "Shipped") || !strings.Contains(want, "notes.txt") || !strings.Contains(want, "watchers") {
 				t.Fatal("missing data")
 			}
 		} else {
