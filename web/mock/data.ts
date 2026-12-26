@@ -46,6 +46,7 @@ export interface MockIssue {
   summary: string
   description: Doc | null
   assignee: string | null
+  watches: Map<string, boolean>
   reporter: string
   labels: string[]
   created: string
@@ -169,6 +170,7 @@ export function seed() {
       description: i % 3 === 2 ? null : doc('What happens now, and what should happen instead.', 'Made-up details for the demo.'),
       assignee,
       reporter: 'user-ada',
+      watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
       created,
       updated: created,
@@ -192,6 +194,23 @@ export function seed() {
     { id: '1', name: 'Build server', created: '2026-11-02T09:30:00.000Z', lastUsed: '2026-12-01T08:00:00.000Z' },
     { id: '2', name: 'סקריפט לדוחות', created: '2026-11-20T09:30:00.000Z', lastUsed: null },
   ]
-  return { fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  return { autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
 }
 export type State = ReturnType<typeof seed>
+
+export function roleOf(state: State, project: string, id: string) {
+  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
+}
+
+export function visibleUsers(state: State) {
+  return state.users.filter((u) => state.admins.has(state.me) || u.accountId === state.me ||
+    state.projects.some((p) => roleOf(state, p.id, state.me) && roleOf(state, p.id, u.accountId)))
+}
+
+export function canWatch(state: State, project: string, id: string) {
+  return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || !!roleOf(state, project, id))
+}
+
+export function watcherIds(state: State, issue: MockIssue) {
+  return [...issue.watches.keys()].filter((id) => issue.watches.get(id) && canWatch(state, issue.projectId, id)).sort()
+}

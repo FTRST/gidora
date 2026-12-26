@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -78,7 +79,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []ap
 	const options = one + "/context/{contextId}/option"
 	admin := func(pattern string, h func(http.ResponseWriter, *http.Request, auth.User) error) {
 		mux.HandleFunc(pattern, s.Require(func(w http.ResponseWriter, r *http.Request, u auth.User) error {
-			if !u.Administrator {
+			if !access.Administer.Allows(u.Administrator, "") {
 				return httpapi.Fail(403, "Only server administrators can manage custom fields.")
 			}
 			return h(w, r, u)

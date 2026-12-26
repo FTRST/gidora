@@ -17,6 +17,7 @@ var readOnlyFields = []struct{ key, name, kind string }{
 	{"resolution", "Resolution", "resolution"},
 	{"created", "Created", "datetime"},
 	{"updated", "Updated", "datetime"},
+	{"watches", "Watchers", "watches"},
 }
 
 // fields lists every field that an issue has.

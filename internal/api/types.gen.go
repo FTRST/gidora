@@ -1440,6 +1440,33 @@ type BulkCustomFieldOptionUpdateRequest struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
 }
 
+// BulkPermissionGrants defines model for BulkPermissionGrants.
+type BulkPermissionGrants struct {
+	GlobalPermissions  []string                      `json:"globalPermissions"`
+	ProjectPermissions []BulkProjectPermissionGrants `json:"projectPermissions"`
+}
+
+// BulkPermissionsRequestBean defines model for BulkPermissionsRequestBean.
+type BulkPermissionsRequestBean struct {
+	AccountId          *string                   `json:"accountId,omitempty"`
+	GlobalPermissions  *[]string                 `json:"globalPermissions,omitempty"`
+	ProjectPermissions *[]BulkProjectPermissions `json:"projectPermissions,omitempty"`
+}
+
+// BulkProjectPermissionGrants defines model for BulkProjectPermissionGrants.
+type BulkProjectPermissionGrants struct {
+	Issues     []int64 `json:"issues"`
+	Permission string  `json:"permission"`
+	Projects   []int64 `json:"projects"`
+}
+
+// BulkProjectPermissions defines model for BulkProjectPermissions.
+type BulkProjectPermissions struct {
+	Issues      *[]int64 `json:"issues,omitempty"`
+	Permissions []string `json:"permissions"`
+	Projects    *[]int64 `json:"projects,omitempty"`
+}
+
 // ChangeDetails defines model for ChangeDetails.
 type ChangeDetails struct {
 	Field      *string `json:"field,omitempty"`
@@ -1921,6 +1948,7 @@ type IssueFields struct {
 	Status               *StatusDetails    `json:"status,omitempty"`
 	Summary              *string           `json:"summary,omitempty"`
 	Updated              *string           `json:"updated,omitempty"`
+	Watches              *Watchers         `json:"watches,omitempty"`
 	AdditionalProperties map[string]any    `json:"-"`
 }
 
@@ -3203,6 +3231,14 @@ type WarningCollection struct {
 	Warnings *[]string `json:"warnings,omitempty"`
 }
 
+// Watchers defines model for Watchers.
+type Watchers struct {
+	IsWatching *bool          `json:"isWatching,omitempty"`
+	Self       *string        `json:"self,omitempty"`
+	WatchCount *int32         `json:"watchCount,omitempty"`
+	Watchers   *[]UserDetails `json:"watchers,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
@@ -3491,6 +3527,15 @@ type DoTransitionParams struct {
 	PreferFieldAssociatedErrors *bool `form:"preferFieldAssociatedErrors,omitempty" json:"preferFieldAssociatedErrors,omitempty"`
 }
 
+// RemoveWatcherParams defines parameters for RemoveWatcher.
+type RemoveWatcherParams struct {
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+}
+
+// AddWatcherJSONBody defines body for AddWatcher for application/json ContentType.
+type AddWatcherJSONBody = string
+
 // ParseJqlQueriesParams defines parameters for ParseJqlQueries.
 type ParseJqlQueriesParams struct {
 	Validation ParseJqlQueriesParamsValidation `form:"validation" json:"validation"`
@@ -3654,6 +3699,24 @@ type GetAllUsersParams struct {
 	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// SetAutoWatchJSONBody defines body for SetAutoWatch for application/json ContentType.
+type SetAutoWatchJSONBody = bool
+
+// FinishOidcParams defines parameters for FinishOidc.
+type FinishOidcParams struct {
+	State            *string `form:"state,omitempty" json:"state,omitempty"`
+	Code             *string `form:"code,omitempty" json:"code,omitempty"`
+	Iss              *string `form:"iss,omitempty" json:"iss,omitempty"`
+	Error            *string `form:"error,omitempty" json:"error,omitempty"`
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
+	ErrorUri         *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
+}
+
+// StartOidcParams defines parameters for StartOidc.
+type StartOidcParams struct {
+	Return *string `form:"return,omitempty" json:"return,omitempty"`
+}
+
 // ListPeopleParams defines parameters for ListPeople.
 type ListPeopleParams struct {
 	Query      *string `form:"query,omitempty" json:"query,omitempty"`
@@ -3744,8 +3807,14 @@ type UpdateCommentJSONRequestBody = Comment
 // DoTransitionJSONRequestBody defines body for DoTransition for application/json ContentType.
 type DoTransitionJSONRequestBody = IssueUpdateDetails
 
+// AddWatcherJSONRequestBody defines body for AddWatcher for application/json ContentType.
+type AddWatcherJSONRequestBody = AddWatcherJSONBody
+
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
+
+// GetBulkPermissionsJSONRequestBody defines body for GetBulkPermissions for application/json ContentType.
+type GetBulkPermissionsJSONRequestBody = BulkPermissionsRequestBean
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProjectDetails
@@ -3764,6 +3833,9 @@ type SearchAndReconsileIssuesUsingJqlPostJSONRequestBody = SearchAndReconcileReq
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
+type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset
@@ -4602,6 +4674,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "updated")
 	}
 
+	if raw, found := object["watches"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Watches)
+		if err != nil {
+			return fmt.Errorf("error reading 'watches': %w", err)
+		}
+		delete(object, "watches")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]any)
 		for fieldName, fieldBuf := range object {
@@ -4709,6 +4789,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Watches != nil {
+		object["watches"], err = runtime.JSONMarshal(a.Watches)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'watches': %w", err)
 		}
 	}
 

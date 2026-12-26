@@ -6,6 +6,7 @@ import { api, type Schemas } from '../api/client'
 import { pageTitle } from '../app/title'
 import { useChoices } from '../issues/choices'
 import { useMembers } from './members'
+import { usePermissions } from './permissions'
 import ProjectMembers from './ProjectMembers.vue'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -27,11 +28,17 @@ const { person } = useChoices()
 type Status = 'loading' | 'ready' | 'missing' | 'failed'
 const status = ref<Status>('loading')
 const project = ref<Schemas['Project']>({})
-const { members, role, failed, missing, loadMembers } = useMembers(() => status.value === 'ready' ? project.value.id : undefined)
-watch(missing, (gone) => {
-  if (gone) status.value = 'missing'
+const projectId = () => status.value === 'ready' ? project.value.id : undefined
+const { members, failed, missing, loadMembers } = useMembers(projectId)
+const { can, failed: permissionsFailed, missing: gone, loadPermissions } = usePermissions('projectId', projectId)
+watch([missing, gone], ([missing, gone]) => {
+  if (missing || gone) status.value = 'missing'
 })
-const manage = computed(() => role.value === 'Administrator')
+function reload() {
+  void loadMembers()
+  void loadPermissions()
+}
+const manage = computed(() => can('ADMINISTER_PROJECTS'))
 const wanted = computed(() => String(route.params.key))
 let latest = 0
 async function load() {
@@ -114,7 +121,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <bdi class="font-bold">{{ project.key }}</bdi>
       <template #editor><TextInput v-model="draft.key" dir="ltr" autocomplete="off" autocapitalize="characters" class="uppercase" /></template>
     </InlineEdit>
-    <InlineEdit :label="t('project.lead')" :hint="t('project.leadHint')" :save="members && ifAllowed(saveLead)" @start="draft.lead = project.lead?.accountId ?? ''" @saved="loadMembers">
+    <InlineEdit :label="t('project.lead')" :hint="t('project.leadHint')" :save="members && ifAllowed(saveLead)" @start="draft.lead = project.lead?.accountId ?? ''" @saved="reload">
       <bdi>{{ project.lead?.displayName }}</bdi>
       <template #editor><SelectInput dir="auto" v-model="draft.lead" :options="leads" /></template>
     </InlineEdit>
@@ -124,8 +131,8 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <p v-else class="text-muted">{{ t('issue.none') }}</p>
       <template #editor><TextArea v-model="draft.description" /></template>
     </InlineEdit>
-    <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadMembers">{{ t('error.retry') }}</AppButton></EmptyState>
+    <EmptyState v-if="failed || permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="reload">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!members" />
-    <ProjectMembers v-else :project="project.id ?? ''" :lead="project.lead?.accountId" :members="members" :manage="manage" @changed="loadMembers" />
+    <ProjectMembers v-else :project="project.id ?? ''" :lead="project.lead?.accountId" :members="members" :manage="manage" @changed="reload" />
   </article>
 </template>

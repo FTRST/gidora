@@ -61,7 +61,7 @@ type issue struct {
 	description             json.RawMessage // nil when there is none
 	assignee                *string
 	reporter                string
-	labels                  []string
+	labels, watchers        []string
 	due                     *time.Time
 	created, updated        time.Time
 }
@@ -94,7 +94,7 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields
 // and its own arguments start at $2.
 func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
-			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
+			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id)
 		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id
 		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
 	if err != nil {
@@ -102,7 +102,7 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
 		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
-			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
+			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers)
 		return i, err
 	})
 }
@@ -190,8 +190,8 @@ func Find(r *http.Request, db metadata.Querier, viewer auth.User) (Ref, error) {
 }
 
 // FindToChange locks the issue, and refuses viewers who can't change it.
-func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User) (Ref, error) {
-	i, err := writable(r, tx, viewer)
+func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User, need access.Permission) (Ref, error) {
+	i, _, err := writable(r, tx, viewer, need)
 	return Ref{i.id, i.projectID}, err
 }
 
@@ -239,6 +239,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			Resolution: i.status.Category.Resolution(origin), Reporter: person(i.reporter), Labels: &i.labels,
 			Created: &created, Updated: &updated,
 		}
+		fields.Set("watches", i.watchSummary(origin, viewer))
 		if i.assignee != nil {
 			fields.Assignee = person(*i.assignee)
 		}
@@ -373,10 +374,11 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		if _, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
+		grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.CreateIssues)
+		if err != nil {
 			return err
 		}
-		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u)
+		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u.AccountID, grants, in.assigns())
 		if err != nil {
 			return err
 		}
@@ -411,8 +413,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err != nil {
 			return err
 		}
-		_, err = i.saveCustom(r.Context(), tx, u, custom)
-		return err
+		if _, err = i.saveCustom(r.Context(), tx, u, custom); err != nil {
+			return err
+		}
+		return i.autoWatch(r.Context(), tx, u, issue{})
 	})
 	if err != nil {
 		return err
@@ -462,7 +466,13 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 // different fields at once from undoing each other.
 func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		before, err := writable(r, tx, u)
+		need := access.EditIssues
+		if in.transition != "" {
+			need = access.TransitionIssues
+		} else if len(in.Fields)+len(in.Update) == 1 && in.assigns() {
+			need = access.AssignIssues
+		}
+		before, grants, err := writable(r, tx, u, need)
 		if err != nil {
 			return err
 		}
@@ -482,7 +492,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		i.labels = slices.Clone(before.labels)
 		custom := map[string]json.RawMessage{}
 		errs := i.apply(in, custom)
-		wrong, err := i.checkPeople(r.Context(), tx, before, u)
+		wrong, err := i.checkPeople(r.Context(), tx, before, u.AccountID, grants, in.assigns())
 		if err != nil {
 			return err
 		}
@@ -500,6 +510,9 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
+		if err := i.autoWatch(r.Context(), tx, u, before); err != nil {
+			return err
+		}
 		changes, err := i.changesFrom(r.Context(), tx, before)
 		if err != nil {
 			return err
@@ -512,20 +525,22 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	})
 }
 
-func writable(r *http.Request, tx pgx.Tx, u auth.User) (issue, error) {
+func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission) (issue, access.Grants, error) {
 	i, err := find(r, tx, u)
 	if err != nil {
-		return issue{}, err
+		return issue{}, access.Grants{}, err
 	}
-	if _, err = access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
-		return issue{}, err
+	grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need)
+	if err != nil {
+		return issue{}, access.Grants{}, err
 	}
-	return findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
+	i, err = findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
+	return i, grants, err
 }
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		i, err := writable(r, tx, u)
+		i, _, err := writable(r, tx, u, access.DeleteIssues)
 		if err != nil {
 			return err
 		}

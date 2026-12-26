@@ -2,7 +2,7 @@
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
-import { categoryOf, groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
+import { watcherIds, categoryOf, groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
 import { notFound } from './errors.ts'
 
 type S = components['schemas']
@@ -69,7 +69,12 @@ export function views(state: State, origin: string) {
     const p = priorities.find((x) => x.id === id)!
     return { self: `${api}/priority/${id}`, ...p, description: '', iconUrl: `${origin}/`, isDefault: id === '3' }
   }
+  const watches = (i: MockIssue): S['Watchers'] => {
+    const ids = watcherIds(state, i)
+    return { self: `${api}/issue/${i.id}/watchers`, watchCount: ids.length, isWatching: ids.includes(state.me) }
+  }
   const fields = (i: MockIssue): S['IssueFields'] => ({
+    watches: watches(i),
     summary: i.summary,
     description: i.description,
     project: project(state.projects.find((p) => p.id === i.projectId)!),
@@ -146,6 +151,6 @@ export function views(state: State, origin: string) {
   }
   const group = (g: (typeof groups)[number]) => ({ groupId: g.groupId, name: g.name })
 
-  return { api, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
+  return { api, watches, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
 }
 export type Views = ReturnType<typeof views>

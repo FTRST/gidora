@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -60,7 +61,7 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 	}
 	person := found[0]
 	out := person.API(s.Auth.Origin(r), u)
-	if expands(q, "groups") && (u.Administrator || u.AccountID == person.AccountID) {
+	if expands(q, "groups") && (access.Administer.Allows(u.Administrator, "") || u.AccountID == person.AccountID) {
 		out.Groups = groupsOf(person)
 	}
 	httpapi.JSON(w, http.StatusOK, out)
@@ -99,6 +100,9 @@ const matching = ` AND u.active AND ($5::text = '' OR u.account_id = $5)
 
 func (s *Service) find(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
+	if !access.UserPicker.Allows(u.Administrator, "") {
+		return access.Forbidden
+	}
 	if q.Has("property") {
 		return httpapi.Fail(http.StatusBadRequest, "property is not supported.")
 	}
@@ -131,8 +135,8 @@ func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "Send project, issueKey or issueId.")
 	}
-	return s.reply(w, r, u, matching+" AND $7 IN (SELECT visible_projects($1)) AND u.account_id IN (SELECT assignable_users($7))",
-		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
+	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7, $8, $1))",
+		q.Get("query"), q.Get("accountId"), u.Administrator, projectID, access.AssignableUser.Roles())
 }
 
 func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error {

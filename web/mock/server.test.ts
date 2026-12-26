@@ -46,6 +46,9 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   passwordLink: ['/rest/gidora/1/people/user-mei/link'],
   changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
   resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
+  getOidc: ['/rest/gidora/1/oidc'],
+  startOidc: ['/rest/gidora/1/oidc/start'],
+  finishOidc: ['/rest/gidora/1/oidc/callback'],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
   signOut: ['/rest/gidora/1/session'],
@@ -64,6 +67,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteProject: ['/rest/api/3/project/DEMO'],
   createIssue: ['/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'New' } }],
   getIssue: [issue],
+  getIssueWatchers: [`${issue}/watchers`],
+  addWatcher: [`${issue}/watchers`, 'user-mei'],
+  removeWatcher: [`${issue}/watchers?accountId=user-ada`],
+  getAutoWatch: ['/rest/gidora/1/auto-watch'],
+  setAutoWatch: ['/rest/gidora/1/auto-watch', false],
   editIssue: [issue, { fields: { summary: 'Changed' } }],
   deleteIssue: [issue],
   assignIssue: [`${issue}/assignee`, { accountId: 'user-mei' }],
@@ -120,6 +128,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   findGroups: ['/rest/api/3/groups/picker?query=every'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=everyone'],
+  getAllPermissions: ['/rest/api/3/permissions'],
+  getBulkPermissions: ['/rest/api/3/permissions/check', { globalPermissions: ['USER_PICKER'], projectPermissions: [{ projects: [10000], issues: [20000], permissions: ['EDIT_ISSUES'] }] }],
   getMyPermissions: ['/rest/api/3/mypermissions?permissions=EDIT_ISSUES,BROWSE_PROJECTS'],
   createUser: ['/rest/api/3/user', { emailAddress: 'new@example.com', products: [] }],
   getAllProjectRoles: ['/rest/api/3/role'],
@@ -157,7 +167,7 @@ describe('the contract', () => {
     if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
-    if (status === 204) return expect(reply.body).toBeUndefined()
+    if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
 
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
@@ -168,6 +178,15 @@ describe('the contract', () => {
 
 describe('the mock server', () => {
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
+
+  it('checks membership separately from administration and skips missing IDs', async () => {
+    const path = '/rest/api/3/permissions/check'
+    const check = { accountId: 'user-mei', projectPermissions: [{ permissions: ['ASSIGNABLE_USER', 'ADMINISTER_PROJECTS'], projects: [10000, 99999], issues: [20000] }] }
+    expect((await call('POST', path, check)).body.projectPermissions).toEqual([{ permission: 'ASSIGNABLE_USER', projects: [10000], issues: [20000] }])
+    await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei?role=Viewer')
+    expect((await call('POST', path, check)).body.projectPermissions).toEqual([])
+    expect((await call('GET', '/rest/api/3/mypermissions?issueKey=DEMO-1&permissions=UNKNOWN')).status).toBe(400)
+  })
 
   it('keeps what was created, edited and moved', async () => {
     const created = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: 'First' } })
@@ -317,4 +336,14 @@ it('keeps the name and choice text from a save and rolls back invalid edits', as
   const bad = await call('PUT', issue, { fields: { summary: 'Lost', [id]: { value: 'Red' } } })
   expect(bad.body.errors[id]).toBeTruthy()
   expect((await call('GET', issue)).body.fields.summary).toBe('Saved')
+})
+
+it('keeps a stop after commenting and uses the same watchers in search', async () => {
+  await call('DELETE', ...examples.removeWatcher)
+  await call('POST', ...examples.addComment)
+  expect((await call('GET', ...examples.getIssueWatchers)).body.isWatching).toBe(false)
+  const search = () => call('POST', '/rest/api/3/search/jql', { jql: 'key = DEMO-1 AND watcher = currentUser()' })
+  expect((await search()).body.issues).toHaveLength(0)
+  await call('POST', `${issue}/watchers`, 'user-ada')
+  expect((await search()).body.issues).toHaveLength(1)
 })
