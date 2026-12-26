@@ -21,6 +21,11 @@ export function notify(state: State, issue: MockIssue, event: Event) {
   recipients.delete(state.me)
   const created = new Date().toISOString()
   for (const recipient of recipients) {
+    const kind = [
+      recipient === event.assignee && 'assignment', event.mentioned?.includes(recipient) && 'mention',
+      event.status ? 'status' : event.commentId && !event.edited && 'comment',
+    ].find((k): k is MockNotification['kind'] => !!k && state.notify.get(recipient)?.[k] !== 'none')
+    if (!kind) continue
     const told = event.edited && issue.notifications.find((n) => n.commentId === event.commentId && n.recipient === recipient)
     if (told) {
       if (told.kind !== 'mention') Object.assign(told, { kind: 'mention', created, read: false })
@@ -28,7 +33,7 @@ export function notify(state: State, issue: MockIssue, event: Event) {
     }
     issue.notifications.push({
       id: String(state.nextId++), recipient, actor: state.me, created, read: false,
-      kind: recipient === event.assignee ? 'assignment' : event.mentioned?.includes(recipient) ? 'mention' : event.commentId ? 'comment' : 'status',
+      kind,
       commentId: event.commentId, changeId: event.changeId,
     })
   }
@@ -57,7 +62,15 @@ const invalid = () => new ApiError(400, 'Invalid notification request.')
 const positive = (s: unknown): s is string => typeof s === 'string' && /^[1-9]\d{0,18}$/.test(s) && BigInt(s) <= 9223372036854775807n
 const micros = (n: MockNotification) => Date.parse(n.created) * 1000
 
+const events = ['assignment', 'mention', 'status', 'comment']
+
 export const notificationHandlers = {
+  getNotificationSettings: ({ state }: { state: State }) => ({ assignment: 'all' as const, mention: 'all' as const, status: 'all' as const, comment: 'all' as const, ...state.notify.get(state.me) }),
+  setNotificationSettings({ state, body }: { state: State; body: Record<string, 'all' | 'app' | 'none'> }) {
+    if (Object.entries(body).some(([kind, choice]) => !events.includes(kind) || !['all', 'app', 'none'].includes(choice))) throw new ApiError(400, 'Send all, app or none for each event.')
+    state.notify.set(state.me, { ...state.notify.get(state.me), ...body })
+    return undefined
+  },
   getNotifications({ state, query }: { state: State; query: URLSearchParams }) {
     for (const key of query.keys()) {
       if (!['unread', 'maxResults', 'cursor'].includes(key) || query.getAll(key).length !== 1) throw invalid()

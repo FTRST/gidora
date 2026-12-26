@@ -131,7 +131,7 @@ func TestSaveConditions(t *testing.T) {
 
 	for n, none := range []string{`{}`, `null`, `{"operation":"ALL"}`, `{"operation":"ANY","conditions":[],"conditionGroups":[]}`} {
 		plain := ada.want(200, "POST", create, shipping(fmt.Sprint("Plain ", n), none))
-		if _, found := plain.at("workflows", 0, "transitions", 1).(map[string]any)["conditions"]; found {
+		if plain.at("workflows", 0, "transitions", 1).(map[string]any)["conditions"] != nil {
 			t.Errorf("%s was saved as a condition", none)
 		}
 	}

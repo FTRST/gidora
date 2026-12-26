@@ -12,6 +12,7 @@ const names = {
   EDIT_ISSUES: 'Edit issues',
   TRANSITION_ISSUES: 'Change issue status',
   SCHEDULE_ISSUES: 'Order issues and move them to or from the backlog',
+  MANAGE_SPRINTS_PERMISSION: 'Manage sprints',
   ASSIGN_ISSUES: 'Assign issues',
   ASSIGNABLE_USER: 'Be assigned issues',
   MODIFY_REPORTER: 'Change the reporter',
@@ -20,6 +21,9 @@ const names = {
   EDIT_OWN_COMMENTS: 'Edit own comments',
   DELETE_ALL_COMMENTS: 'Delete any comment',
   DELETE_OWN_COMMENTS: 'Delete own comments',
+  CREATE_ATTACHMENTS: 'Add files',
+  DELETE_ALL_ATTACHMENTS: 'Delete any file',
+  DELETE_OWN_ATTACHMENTS: 'Delete own files',
   MANAGE_WATCHERS: 'Manage other people’s watches',
   ADMINISTER_PROJECTS: 'Manage projects',
 }

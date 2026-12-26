@@ -166,8 +166,10 @@ async function submit() {
     <AppButton v-else-if="hasMore" @click="showMore(() => list, () => load(true))">{{ t('activity.more') }}</AppButton>
   </div>
   <AppDialog v-model:open="open" :title="link ? t('people.link') : action && t(action)" :dirty="dirty">
-    <FormField v-if="link" :label="t('people.link')" :hint="t('people.linkHint')"><TextInput data-password-link :model-value="link" readonly dir="ltr" @focus="($event.target as HTMLInputElement).select()" /></FormField>
-    <SendEmail v-if="link && session.email" class="mt-3" :address :token="link.split('#')[1]!" />
+    <template v-if="link">
+      <FormField :label="t('people.link')" :hint="t('people.linkHint')"><TextInput data-password-link :model-value="link" readonly dir="ltr" @focus="($event.target as HTMLInputElement).select()" /></FormField>
+      <SendEmail v-if="session.email" class="mt-3" :address :token="link.split('#')[1]!" />
+    </template>
     <form v-else id="person" novalidate @submit.prevent="submit">
       <p v-if="chosen" class="wrap-anywhere"><bdi>{{ chosen.user.displayName }}</bdi> · <bdi>{{ chosen.user.emailAddress }}</bdi></p>
       <template v-else>

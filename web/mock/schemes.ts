@@ -6,7 +6,7 @@ import { can, findProject, projectPermissionKeys, requireAccess } from './permis
 type Views = { api: string }
 type Sent = { permission?: string; holder?: { type: string; parameter?: string; value?: string } }
 const bad = (message: string) => new ApiError(400, '', { permissions: message })
-const onIssue = (key: string) => !['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS', 'CREATE_ISSUES', 'SCHEDULE_ISSUES', 'ASSIGNABLE_USER'].includes(key)
+const onIssue = (key: string) => !['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS', 'CREATE_ISSUES', 'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGNABLE_USER'].includes(key)
 
 function admin(state: State) {
   if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only server administrators can manage permission schemes.')

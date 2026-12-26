@@ -54,7 +54,11 @@ func (s *Service) Routes(mux *http.ServeMux) {
 
 type issue struct {
 	id, projectID, rank     int64
-	inBacklog               bool
+	inBacklog               bool // only for a board without sprints
+	hasSprints              bool // whether the board has any
+	sprint                  *int64
+	sprintName              string
+	finishedEarlier         bool // in a sprint that is closed now
 	number                  int
 	projectKey, projectName string
 	typeID, priorityID      int
@@ -97,7 +101,8 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, reques
 // List returns the issues that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $2.
 func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
-	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
+	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, EXISTS (SELECT 1 FROM sprints s WHERE s.project_id = i.project_id), i.sprint_id,
+			coalesce((SELECT s.name FROM sprints s WHERE s.id = i.sprint_id), ''), `+finishedEarlier+`, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
 			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id)
 		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id
 		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
@@ -105,14 +110,14 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
-		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
+		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.hasSprints, &i.sprint, &i.sprintName, &i.finishedEarlier, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
 			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers)
 		return i, err
 	})
 }
 
 // ProjectPage resumes after the last rank and ID, even if that issue was deleted.
-func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64, size int32, backlog bool) ([]map[string]any, string, error) {
+func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64, size int32, place Place) ([]map[string]any, string, error) {
 	var rank, id int64
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
@@ -127,7 +132,11 @@ func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64
 			return nil, "", httpapi.Fail(http.StatusBadRequest, "Use the nextPageToken from the previous page.")
 		}
 	}
-	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND i.in_backlog = $3 AND (i.rank, i.id) > ($4, $5) ORDER BY i.rank, i.id LIMIT $6", projectID, backlog, rank, id, size+1)
+	filter, arg, err := place.filter(r.Context(), s.DB, viewer, projectID)
+	if err != nil {
+		return nil, "", err
+	}
+	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4)"+filter+" ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1, arg)
 	if err != nil {
 		return nil, "", err
 	}
@@ -225,6 +234,21 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			ids[*i.assignee] = true
 		}
 	}
+	files := map[int64][]Attachment{}
+	if wanted.has("attachment") {
+		on := make([]int64, len(found))
+		for n, i := range found {
+			on[n] = i.id
+		}
+		all, err := Attachments(r.Context(), s.DB, viewer, "AND a.issue_id = ANY($2) ORDER BY a.id", on)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range all {
+			files[a.IssueID] = append(files[a.IssueID], a)
+			ids[a.Author] = true
+		}
+	}
 	custom, data, err := s.customPage(r.Context(), viewer.AccountID, found, wanted, ids)
 	if err != nil {
 		return nil, err
@@ -232,6 +256,12 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 	people, err := s.Auth.Users(r.Context(), slices.Collect(maps.Keys(ids)))
 	if err != nil {
 		return nil, err
+	}
+	sprints := map[int64][]Sprint{}
+	if wanted.has("sprint") || wanted.has("closedSprints") {
+		if sprints, err = sprintsOf(r.Context(), s.DB, viewer, found); err != nil {
+			return nil, err
+		}
 	}
 	origin := s.Auth.Origin(r)
 	person := func(id string) *api.User {
@@ -248,9 +278,21 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 		fields := api.IssueFields{
 			Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
 			Resolution: i.status.Category.Resolution(origin), Reporter: person(i.reporter), Labels: &i.labels,
-			Created: &created, Updated: &updated,
+			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{},
+		}
+		for _, sprint := range sprints[i.id] {
+			if out := sprint.API(origin); sprint.State == api.Closed {
+				*fields.ClosedSprints = append(*fields.ClosedSprints, out)
+			} else {
+				fields.Sprint = &out
+			}
 		}
 		fields.Set("watches", i.watchSummary(origin, viewer))
+		attached := []map[string]any{}
+		for _, a := range files[i.id] {
+			attached = append(attached, a.API(origin, person(a.Author)))
+		}
+		fields.Set("attachment", attached)
 		if i.assignee != nil {
 			fields.Assignee = person(*i.assignee)
 		}
@@ -314,16 +356,18 @@ func (f fieldFilter) pick(fields api.IssueFields) (map[string]json.RawMessage, e
 	}
 	// The generated code leaves these out when they are empty. The contract
 	// has them as null, so clients can tell "nobody" from "not asked for".
-	for _, name := range []string{"assignee", "description", "duedate", "resolution"} {
+	for _, name := range []string{"assignee", "description", "duedate", "resolution", "sprint"} {
 		if out[name] == nil {
 			out[name] = json.RawMessage("null")
 		}
 	}
 	maps.DeleteFunc(out, func(name string, _ json.RawMessage) bool {
-		return f.leave[name] || !f.all && !f.include[name]
+		return !f.has(name)
 	})
 	return out, nil
 }
+
+func (f fieldFilter) has(name string) bool { return !f.leave[name] && (f.all || f.include[name]) }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	i, err := find(r, s.DB, u)
@@ -338,7 +382,11 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, i i
 	if err != nil {
 		return err
 	}
-	out[0]["properties"] = map[string]bool{"inBacklog": i.inBacklog}
+	screen, err := fields.Screen(r.Context(), s.DB, u.AccountID, i.projectID, i.typeID)
+	if err != nil {
+		return err
+	}
+	out[0]["properties"] = map[string]any{"inBacklog": i.location() == "Backlog", "screen": screen}
 	httpapi.JSON(w, http.StatusOK, out[0])
 	return nil
 }
@@ -388,6 +436,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
 		grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.CreateIssues)
 		if err != nil {
+			return err
+		}
+		if err := i.checkScreen(r.Context(), tx, u, in, custom, issue{}); err != nil {
 			return err
 		}
 		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u.AccountID, grants, in.assigns())
@@ -473,7 +524,7 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if !isNull(accountID) {
 		value = json.RawMessage(`{"accountId":` + string(accountID) + `}`)
 	}
-	if err := s.change(r, u, input{Fields: map[string]json.RawMessage{"assignee": value}}); err != nil {
+	if err := s.change(r, u, input{assignment: true, Fields: map[string]json.RawMessage{"assignee": value}}); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -517,6 +568,11 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		maps.Copy(errs, wrong)
 		if err := invalid(errs); err != nil {
 			return err
+		}
+		if !in.assignment && in.transition == "" {
+			if err := i.checkScreen(r.Context(), tx, u, in, custom, before); err != nil {
+				return err
+			}
 		}
 		err = tx.QueryRow(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
 				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, in_backlog = $11, updated_at = clock_timestamp()
@@ -584,21 +640,23 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 }
 
 func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if _, err := find(r, s.DB, u); err != nil {
+	i, err := find(r, s.DB, u)
+	if err != nil {
 		return err
 	}
-	fields := map[string]api.FieldMetadata{}
 	all, err := s.formFields(r, u)
 	if err != nil {
 		return err
 	}
-	for _, f := range all {
-		fields[*f.Key] = api.FieldMetadata{
-			Key: f.Key, Name: f.Name, Required: f.Required, HasDefaultValue: f.HasDefaultValue, DefaultValue: f.DefaultValue,
-			Operations: f.Operations, Schema: f.Schema, AllowedValues: f.AllowedValues,
-		}
+	form, err := s.onForm(r.Context(), u, all, i.projectID, i.typeID, false)
+	if err != nil {
+		return err
 	}
-	httpapi.JSON(w, http.StatusOK, api.IssueUpdateMetadata{Fields: &fields})
+	data, err := orderedFields(form, true)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, map[string]json.RawMessage{"fields": data})
 	return nil
 }
 
@@ -628,13 +686,19 @@ func (s *Service) createMetaTypes(w http.ResponseWriter, r *http.Request, u auth
 }
 
 func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if _, err := s.Projects.Find(r.Context(), u, r.PathValue("projectIdOrKey")); err != nil {
+	p, err := s.Projects.Find(r.Context(), u, r.PathValue("projectIdOrKey"))
+	if err != nil {
 		return err
 	}
-	if _, ok := metadata.Find(metadata.Types, r.PathValue("issueTypeId"), ""); !ok {
+	kind, ok := metadata.Find(metadata.Types, r.PathValue("issueTypeId"), "")
+	if !ok {
 		return httpapi.Fail(http.StatusNotFound, "The issue type was not found.")
 	}
 	all, err := s.formFields(r, u)
+	if err != nil {
+		return err
+	}
+	all, err = s.onForm(r.Context(), u, all, p.ID, kind.ID, true)
 	if err != nil {
 		return err
 	}
@@ -660,26 +724,34 @@ func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.U
 	}
 	type issueType struct {
 		api.IssueTypeDetails
-		Fields map[string]api.FieldCreateMetadata `json:"fields,omitempty"`
+		Fields json.RawMessage `json:"fields,omitempty"`
 	}
 	origin := s.Auth.Origin(r)
-	var fields map[string]api.FieldCreateMetadata
+	var all []api.FieldCreateMetadata
 	if strings.Contains(q.Get("expand"), "projects.issuetypes.fields") {
-		fields = map[string]api.FieldCreateMetadata{}
-		all, err := s.formFields(r, u)
+		all, err = s.formFields(r, u)
 		if err != nil {
 			return err
 		}
-		for _, f := range all {
-			fields[*f.Key] = f
-		}
-	}
-	var types []issueType
-	for _, t := range metadata.TypesAPI(origin) {
-		types = append(types, issueType{t, fields})
 	}
 	out := make([]map[string]any, len(found))
 	for n, p := range found {
+		var types []issueType
+		for _, t := range metadata.TypesAPI(origin) {
+			entry := issueType{IssueTypeDetails: t}
+			if all != nil {
+				kind, _ := metadata.Find(metadata.Types, *t.Id, "")
+				form, err := s.onForm(r.Context(), u, all, p.ID, kind.ID, true)
+				if err != nil {
+					return err
+				}
+				entry.Fields, err = orderedFields(form, false)
+				if err != nil {
+					return err
+				}
+			}
+			types = append(types, entry)
+		}
 		link := projects.Link(origin, p.ID, p.Key, p.Name)
 		out[n] = map[string]any{"self": link.Self, "id": link.Id, "key": p.Key, "name": p.Name, "issuetypes": types}
 	}

@@ -13,9 +13,10 @@ beforeEach(() => {
   handle = createMockServer()
 })
 async function call(method: string, path: string, body?: unknown) {
-  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: JSON.stringify(body) }) }))
+  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }) }))
   const text = await response.text()
-  return { status: response.status, body: text ? JSON.parse(text) : undefined }
+  const isJson = response.headers.get('Content-Type') === 'application/json'
+  return { status: response.status, body: text ? (isJson ? JSON.parse(text) : text) : undefined }
 }
 
 // Turns OpenAPI's `nullable` into plain JSON Schema.
@@ -38,18 +39,28 @@ const spare = '00000000-0000-4000-8000-000000000002'
 const simple = { statuses: [{ statusReference: '1' }], transitions: [{ type: 'INITIAL', id: '0', name: 'Start', toStatusReference: '1' }] }
 const field = '/rest/api/3/field'
 const scheme = '/rest/api/3/permissionscheme/1'
+const file = '/rest/api/3/attachment/58002'
+const form = new FormData()
+form.append('file', new File(['Hello'], 'hello.txt', { type: 'text/plain' }))
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
+const sprint = '/rest/agile/1.0/sprint/60000'
+const ownSprint = '/rest/gidora/1/sprint/60000'
+const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getScreens: ['/rest/gidora/1/screens'],
+  changeScreens: ['/rest/gidora/1/screens', { version: 1, action: 'create', name: 'Short', fields: [] }],
   getNotifications: ['/rest/gidora/1/notifications'],
+  getNotificationSettings: ['/rest/gidora/1/notification-settings'],
+  setNotificationSettings: ['/rest/gidora/1/notification-settings', { status: 'app' }],
   getNotificationCount: ['/rest/gidora/1/notifications/count'],
   setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
   readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
   getEmailSettings: ['/rest/gidora/1/email'],
   testEmail: ['/rest/gidora/1/email/test'],
-  emailPasswordLink: ['/rest/gidora/1/email/password-link'],
+  emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
   getEmailNotifications: ['/rest/gidora/1/email-notifications'],
   setEmailNotifications: ['/rest/gidora/1/email-notifications', false],
   stopEmails: ['/rest/gidora/1/email-stop/user-mei'],
@@ -171,6 +182,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getUserGroups: ['/rest/api/3/user/groups?accountId=user-ada'],
   getManagedGroups: ['/rest/gidora/1/group'],
   getProjectGroups: ['/rest/gidora/1/project/DEMO/group'],
+  addAttachment: [issue + '/attachments', form],
+  getAttachment: [file],
+  removeAttachment: [file],
+  getAttachmentContent: ['/rest/api/3/attachment/content/58002'],
+  getAttachmentMeta: ['/rest/api/3/attachment/meta'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
   getAllPermissions: ['/rest/api/3/permissions'],
@@ -211,6 +227,16 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   rankIssues: ['/rest/agile/1.0/issue/rank', { issues: ['DEMO-3'], rankBeforeIssue: 'DEMO-1' }],
   moveIssuesToBacklogForBoard: ['/rest/agile/1.0/backlog/1/issue', { issues: ['DEMO-2'] }],
   moveIssuesToBoard: [`${board}/issue`, { issues: ['DEMO-6'] }],
+  getAllSprints: [`${board}/sprint?state=active,future`],
+  createSprint: ['/rest/agile/1.0/sprint', { name: 'Week 1', originBoardId: 1 }],
+  getSprint: [sprint],
+  partiallyUpdateSprint: [sprint, { goal: 'Faster search' }],
+  updateSprint: [sprint, { name: 'Week 2' }],
+  deleteSprint: [sprint],
+  getIssuesForSprintJSIS: ['/rest/software/1.0/sprint/60000/issue'],
+  moveIssuesToSprintAndRank: [`${sprint}/issue`, { issues: ['DEMO-1'] }],
+  getSprintCounts: [`${ownSprint}/counts`],
+  completeSprint: [`${ownSprint}/complete`, { finished: 0, unfinished: 0 }],
 }
 
 describe('the contract', () => {
@@ -244,11 +270,17 @@ describe('the contract', () => {
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
     }
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
-    if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
+    if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
+    if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
+    if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
+    if (id === 'getAttachmentContent') return expect(reply.body).toContain('fine until')
 
+    const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
+      .paths[path]![method.toLowerCase()]!.responses[String(status)]!
+    if (!content) return expect(reply.body).toBeUndefined()
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)
@@ -279,7 +311,7 @@ describe('the mock server', () => {
       { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
       { permission: 'EDIT_ISSUES', holder: { type: 'assignee' } },
     ] })
-    expect(saved.body.permissions).toHaveLength(16)
+    expect(saved.body.permissions).toHaveLength(20)
     expect((await call('PUT', scheme, { name: 'Default', version: 1 })).status).toBe(409)
 
     await signIn('mei@example.com')
@@ -329,6 +361,46 @@ describe('the mock server', () => {
     await call('POST', '/rest/agile/1.0/board/1/issue', { issues: ['DEMO-6'], rankBeforeIssue: 'DEMO-1' })
     expect(keys((await call('GET', `${boardIssues}/issue`)).body)[0]).toBe('DEMO-6')
     expect(keys((await call('GET', `${boardIssues}/backlog`)).body)).not.toContain('DEMO-6')
+  })
+
+  it('keeps every issue on one page while sprints start, end and are deleted', async () => {
+    const at = async (path: string) => keys((await call('GET', `/rest/software/1.0/${path}?maxResults=100`)).body)
+    const cards = await at('board/1/issue')
+    const all = [...cards, ...await at('board/1/backlog')].sort()
+    await call('POST', ...examples.createSprint)
+    expect(await at('board/1/issue')).toEqual([])
+    expect((await at('board/1/backlog')).sort()).toEqual(all)
+    expect((await call('GET', board)).body.type).toBe('scrum')
+
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1', 'DEMO-2'] })
+    expect((await call('POST', sprint, { state: 'active' })).body.errors.endDate).toBeTruthy()
+    await call('POST', sprint, { state: 'active', ...dates })
+    expect((await at('board/1/issue')).sort()).toEqual(['DEMO-1', 'DEMO-2'])
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '3' } })
+    await call('POST', '/rest/api/3/issue/DEMO-2/transitions', { transition: { id: '2' } })
+    expect((await call('POST', `${ownSprint}/complete`, { finished: 0, unfinished: 2 })).status).toBe(409)
+    expect((await call('POST', `${ownSprint}/complete`, { finished: 1, unfinished: 1, moveTo: null })).status).toBe(204)
+    expect((await at('board/1/backlog')).sort()).toEqual(all.filter((key) => key !== 'DEMO-1'))
+    expect((await at('sprint/60000/issue')).sort()).toEqual(['DEMO-1', 'DEMO-2'])
+    expect((await call('POST', `${sprint}/issue`, { issues: ['DEMO-3'] })).status).toBe(400)
+
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '1' } })
+    expect((await at('board/1/backlog')).sort()).toEqual(all)
+    await call('DELETE', sprint)
+    expect((await call('GET', board)).body.type).toBe('kanban')
+    expect([...await at('board/1/issue'), ...await at('board/1/backlog')].sort()).toEqual(all)
+  })
+
+  it('finds issues by their sprint', async () => {
+    const find = (jql: string) => call('POST', '/rest/api/3/search/jql', { jql, fields: ['summary'] })
+    await call('POST', ...examples.createSprint)
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1'] })
+    for (const jql of ['sprint = "week 1"', 'sprint = 60000', 'sprint in futureSprints()', 'sprint in (openSprints(), 60000)', 'sprint is not empty']) {
+      expect(keys((await find(jql)).body), jql).toEqual(['DEMO-1'])
+    }
+    expect(keys((await find('sprint in openSprints()')).body)).toEqual([])
+    expect((await find('sprint = Missing')).status).toBe(400)
+    expect((await find('sprint = openSprints()')).status).toBe(400)
   })
 
   it('returns the query tree and reports a bad query with its position', async () => {
@@ -580,4 +652,19 @@ describe('notifications', () => {
     await call('DELETE', issue + '/comment/' + comment.id)
     expect((await call('GET', path + '/count')).body.count).toBe(0)
   })
+})
+
+it('uses the screen for both metadata and writes', async () => {
+  const path = '/rest/gidora/1/screens'
+  const fields = [{ key: 'labels', create: true, edit: true, page: false, required: true }]
+  const update = { action: 'update', version: 1, id: '1', fields }
+  expect((await call('POST', path, update)).status).toBe(204)
+  expect((await call('POST', path, update)).status).toBe(409)
+  const meta = await call('GET', issue + '/editmeta')
+  expect(Object.keys(meta.body.fields)).toEqual(['project', 'issuetype', 'summary', 'labels'])
+  expect(meta.body.fields.labels.required).toBe(true)
+  expect((await call('PUT', issue, { fields: { labels: [] } })).status).toBe(400)
+  expect((await call('PUT', issue, { fields: { duedate: null } })).status).toBe(400)
+  expect((await call('PUT', issue, { fields: { labels: ['saved'] } })).status).toBe(204)
+  expect((await call('GET', issue)).body.fields.labels).toEqual(['saved'])
 })

@@ -114,7 +114,7 @@ func lockWorkflow(ctx context.Context, tx pgx.Tx, u auth.User, project int64) er
 // change a status must ask it, under the locks of writable.
 func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, initial bool) ([]move, error) {
 	// Read the current status and the moves in one snapshot, even on GET.
-	rows, err := db.Query(ctx, `SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', t->'conditions' IS NOT NULL,
+	rows, err := db.Query(ctx, `SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', NULLIF(t->'conditions', 'null') IS NOT NULL,
         s.id, s.name, s.description, s.category::text
     FROM projects p JOIN workflows w ON w.id = p.workflow_id
     LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3
@@ -130,7 +130,7 @@ func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, i
         WHERE g.project_id = p.id AND g.account_id = $2 AND g.permission = $6)
         OR EXISTS (SELECT 1 FROM issue_permissions g
           WHERE g.issue_id = i.id AND g.account_id = $2 AND g.permission = $6))
-      AND (t->'conditions' IS NULL
+      AND (NULLIF(t->'conditions', 'null') IS NULL
         OR i.assignee_account_id = $2 AND 'allow-assignee' = ANY(string_to_array(who->>'accountIds', ','))
         OR i.reporter_account_id = $2 AND 'allow-reporter' = ANY(string_to_array(who->>'accountIds', ','))
         OR EXISTS (SELECT 1 FROM project_roles r WHERE r.project_id = p.id AND r.account_id = $2

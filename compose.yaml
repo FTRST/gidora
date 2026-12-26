@@ -9,6 +9,8 @@ services:
     image: ghcr.io/occupysaas/gidora:${GIDORA_VERSION:-dev}
     build: .
     restart: unless-stopped
+    # Finishes requests, and an email that is being sent.
+    stop_grace_period: 50s
     depends_on:
       db:
         condition: service_healthy
@@ -22,6 +24,8 @@ services:
       GIDORA_OIDC_NAME: ${GIDORA_OIDC_NAME:-}
       GIDORA_OIDC_GROUPS_CLAIM: ${GIDORA_OIDC_GROUPS_CLAIM:-}
       GIDORA_OIDC_SCOPES: ${GIDORA_OIDC_SCOPES:-}
+      # The largest file on an issue, in MiB.
+      GIDORA_ATTACHMENT_MB: ${GIDORA_ATTACHMENT_MB:-}
       # Email. It also needs GIDORA_URL.
       GIDORA_SMTP_ADDR: ${GIDORA_SMTP_ADDR:-}
       GIDORA_SMTP_FROM: ${GIDORA_SMTP_FROM:-}

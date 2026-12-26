@@ -91,6 +91,7 @@ test('failed metadata leaves the issue usable and readers see old values without
   await page.route('**/issue/' + key, async r => {
     const issue = await (await r.fetch()).json()
     issue.fields.customfield_90 = { id: '7', value: 'Old choice' }
+    issue.properties.screen.push({ key: 'customfield_90', page: true, edit: true })
     await r.fulfill({ json: issue })
   })
   let calls = 0
@@ -111,6 +112,7 @@ test('former people and disabled choices can be removed but not added back', asy
     const issue = await (await r.fetch()).json()
     issue.fields.customfield_90 = { id: '7', value: 'Discontinued' }
     issue.fields.customfield_91 = [{ accountId: 'former', displayName: 'Mei Tanaka' }]
+    issue.properties.screen.push({ key: 'customfield_90', page: true, edit: true }, { key: 'customfield_91', page: true, edit: true })
     await r.fulfill({ json: issue })
   })
   await page.route('**/editmeta', r => r.fulfill({ json: { fields: {
@@ -141,6 +143,11 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       key: 'customfield_' + i, name: 'עברית' + 'Datenschutz'.repeat(16) + i,
       schema: { custom: prefix + (i === 0 ? 'textarea' : 'textfield') },
     }))
+    await page.route('**/issue/' + key, async r => {
+      const issue = await (await r.fetch()).json()
+      issue.properties.screen.push(...fields.map(f => ({ key: f.key, page: true, edit: true })))
+      await r.fulfill({ json: issue })
+    })
     let calls = 0
     await page.route('**/editmeta', async r => {
       calls++

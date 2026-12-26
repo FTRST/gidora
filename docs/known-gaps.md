@@ -15,22 +15,26 @@ nothing limits repeated sign-in attempts.
   accounts. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
-- No [attachments](https://github.com/occupysaas/gidora/issues/9) or
-  [sprints](https://github.com/occupysaas/gidora/issues/13).
+- [Sprints](designs/b4-sprints.md) have no reports, estimates or order of their own.
+  Closed ones appear on their issues and in searches. Listing, renaming or deleting
+  them needs the API. A board shows all its issues again once every sprint is deleted.
+- [Attachments](designs/w4-attachments.md) have no thumbnails, can't be added while
+  creating an issue, and nothing limits their total size.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes, new comments and mentions. People can turn [emails](email.md) about them on or off, but can't choose events yet.
-- Each person and [group](designs/p5-groups.md) has one role per project.
+  changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
+  of these reach them in the app and by [email](email.md), for all projects at once.
 - [Permission schemes](designs/p6-permission-schemes.md) can't hide single issues, and
   new projects always start with the same one. On the board, people who may move only
   the issues that they report or are assigned have to open the issue to move it.
+- Each person and [group](designs/p5-groups.md) has one role per project.
 - Searches cannot use `membersOf()`.
 - Administrators can manage other people's watches only through the API.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
   It saves shared status edits separately after the graph.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
-- [Custom fields](https://github.com/occupysaas/gidora/issues/35) apply to every
-  project. Search results show the first five custom fields used in JQL.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) share one
+  definition across projects. Search results show the first five custom fields used in JQL.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
@@ -51,7 +55,7 @@ checker, but **nobody has tried a screen reader yet**. The
 
 - On a phone or at high zoom, Tab goes through an issue's comments before some
   of its details.
-- Required fields aren't marked until you leave one empty.
+- Issue forms mark required fields. Some other forms only flag missing values on save.
 - On narrow screens, search results can only be sorted with JQL.
 
 ## Languages
@@ -62,6 +66,11 @@ Messages about mistakes in JQL, and some other messages from the server, are onl
 in English.
 
 ## API
+
+- [Screens](designs/f5-screens.md) only control forms and display. Hidden values
+  remain readable through the API. Gidora has its own settings, without Jira’s
+  screens, tabs, screen schemes, issue type screen schemes or field configuration
+  operations.
 
 - Each project uses one global workflow for all issue types. Changes apply
   immediately. There are no server drafts or transition screens. The only rule

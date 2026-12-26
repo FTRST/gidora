@@ -141,7 +141,7 @@ async function save() {
   <EmptyState v-else-if="status === 'failed'" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
   <LoadingSpinner v-else-if="status === 'loading' || !scheme" />
   <div v-else class="max-w-3xl">
-    <p v-if="scheme.description" class="mb-3 whitespace-pre-line wrap-anywhere" dir="auto">{{ scheme.description }}</p>
+    <p v-if="scheme.description" class="mb-3 whitespace-pre-line wrap-anywhere"><bdi>{{ scheme.description }}</bdi></p>
     <p v-if="scheme.default">{{ t('schemes.default') }}</p>
     <p>{{ t('schemes.projects', { count: scheme.projects }) }}</p>
     <p class="mb-3 max-w-prose">{{ t('schemes.always') }}</p>

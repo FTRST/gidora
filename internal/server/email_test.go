@@ -127,6 +127,26 @@ func TestEmailRetries(t *testing.T) {
 	equal(t, "second try", deliver(s, emails, smtp), 1)
 	equal(t, "done", due(), 0)
 
+	// One person's mailbox doesn't hold up the others.
+	assign()
+	ada.want(201, "POST", issuePath, newIssueBody("Also broken"))
+	ada.want(204, "PUT", issuePath+"/DEMO-2/assignee", `{"accountId":"`+s.mei+`"}`)
+	smtp.Answer("RCPT", "450 mailbox busy")
+	now()
+	waiting := due()
+	equal(t, "due", waiting, 2)
+	if err := emails.SendDue(t.Context()); err != nil {
+		t.Errorf("one mailbox stopped the rest: %v", err)
+	}
+	equal(t, "all wait", due(), waiting)
+	var tried int
+	if err := s.db.QueryRow(t.Context(), "SELECT count(*) FROM notifications WHERE email_at > now()").Scan(&tried); err != nil {
+		t.Fatal(err)
+	}
+	equal(t, "all tried", tried, waiting)
+	smtp.Answer("RCPT", "ok")
+	equal(t, "later", deliver(s, emails, smtp), waiting)
+
 	for _, answer := range []string{"554 spam", ""} {
 		assign()
 		smtp.Answer(".", answer)

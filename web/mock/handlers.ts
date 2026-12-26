@@ -1,11 +1,12 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
+import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
-import type { Doc, MockFilter, MockIssue, State } from './data.ts'
+import type { Doc, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mentioned, notificationHandlers, notify } from './notifications.ts'
@@ -14,6 +15,7 @@ import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
+import { boardType, activeSprint, hasSprints, isIn, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
 
@@ -23,9 +25,10 @@ export interface Context<Id extends OperationId> {
   params: Record<string, string>
   query: URLSearchParams
   body: RequestBody<Id>
+  files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
-type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' ? Response : never) }
+type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'getAttachmentContent' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -112,6 +115,13 @@ function commentOf(c: Any) {
   if (!found) throw notFound('The comment')
   return found
 }
+function fileOf({ state, params }: Any) {
+  for (const issue of state.issues) {
+    const file = issue.files.find((f) => f.id === params.id)
+    if (file && can(state, 'BROWSE_PROJECTS', issue.projectId)) return { issue, file }
+  }
+  throw notFound('The attachment')
+}
 function filterOf({ state, params }: Any) {
   const f = state.filters.find((x) => x.owner === state.me && x.id === params.id)
   if (!f) throw notFound('The filter')
@@ -149,15 +159,19 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     summary: (i) => i.summary,
     issuetype: (i) => nameOf(issueTypes, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
-    location: (i) => i.inBacklog ? 'Backlog' : 'Board',
+    location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
+    sprint: (i) => state.sprints.find((s) => s.id === i.sprintId)?.name ?? '',
     priority: (i) => nameOf(priorities, i.priorityId),
     reporter: (i) => state.users.find((u) => u.accountId === i.reporter)?.displayName ?? '',
     assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
     labels: (i) => i.labels.join(' '),
     duedate: (i) => i.duedate ?? '',
   }
-  const items = Object.entries(read).map(([field, text]) => ({ field, from: text(before), to: text(issue) })).filter((x) =>
-    x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee))
+  const items = Object.entries(read).map(([field, text]) => ({
+    field, from: text(before), to: text(issue),
+    ...(field === 'sprint' && { fromId: String(before.sprintId ?? ''), toId: String(issue.sprintId ?? '') }),
+  })).filter((x) =>
+    x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
   items.push(...customChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
@@ -173,7 +187,19 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   const issue = { ...before }
   input = { ...input }
   for (const [key, ops] of Object.entries(update ?? {})) {
-    if (!key.startsWith('customfield_')) continue
+    if (!key.startsWith('customfield_')) {
+      if (key in input || !Array.isArray(ops)) throw new ApiError(400, '', { [key]: 'Use one update.' })
+      for (const op of ops) {
+        if (!isObject(op)) throw new ApiError(400, '', { [key]: 'Invalid update.' })
+        if ('set' in op) input[key] = op.set
+        else if (key === 'labels' && ('add' in op || 'remove' in op)) {
+          const labels = (input.labels ?? issue.labels) as string[]
+          if (!Array.isArray(labels)) throw new ApiError(400, '', { labels: 'Use a list.' })
+          input.labels = 'add' in op ? [...new Set([...labels, op.add])] : labels.filter(l => l !== op.remove)
+        } else throw new ApiError(400, '', { [key]: 'Invalid update.' })
+      }
+      continue
+    }
     if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
     input[key] = ops[0].set
   }
@@ -195,23 +221,19 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (d !== null && !(isObject(d) && d.type === 'doc' && Array.isArray(d.content))) throw new ApiError(400, '', { description: 'Use the rich text document format.' })
     issue.description = d as Doc | null
   }
+  if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
-  if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', issue.priorityId)
+  if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
   if ('assignee' in input) {
     requireAccess(state, issue.projectId, 'ASSIGN_ISSUES', creating ? undefined : before)
     assign(state, issue, isObject(input.assignee) ? String(input.assignee.accountId ?? input.assignee.id) : null)
   }
-  if ('reporter' in input) {
-    const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
-    if (id !== issue.reporter && !can(state, 'MODIFY_REPORTER', issue.projectId)) throw new ApiError(400, '', { reporter: 'Only an administrator can choose the reporter.' })
-    if (typeof id !== 'string' || !state.users.some(u => u.accountId === id)) throw new ApiError(400, '', { reporter: 'Choose someone who has an account.' })
-    issue.reporter = id
-  }
   if ('labels' in input) {
-    if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
+    if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || !l || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
     issue.labels = input.labels as string[]
   }
   if ('duedate' in input) issue.duedate = (input.duedate as string | null) || null
+  checkScreen(state, issue, before, input, creating)
   issue.updated = now()
   record(state, issue, before)
   if (!creating) announce(state, issue, before)
@@ -240,9 +262,9 @@ function place(state: State, moving: MockIssue[], anchor: MockIssue, before: boo
   state.issues = rest
 }
 
-function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
+function rankIssues(c: Context<MoveOperation>, to?: Place) {
   const { state, body, query } = c
-  const board = backlog === undefined ? undefined : boardOf(c)
+  const board = to === undefined ? undefined : typeof to === 'object' ? to : boardOf(c)
   const { issues, rankBeforeIssue: before, rankAfterIssue: after } = body ?? {}
   const target = before ?? after
   const ranked = target !== undefined
@@ -258,11 +280,17 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
     throw new ApiError(400, 'Choose distinct issues in the same project.')
   }
   if (!moved.length) throw notFound('The issue')
-  if (backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
+  const sprints = hasSprints(state, project!)
+  const sprint = typeof to === 'object' ? to : to === 'board' ? activeSprint(state, project!) : undefined
+  if (sprints && to === 'board' && !sprint) throw new ApiError(400, 'The board shows the active sprint, and there is none. Start a sprint first.')
+  if (sprint?.state === 'closed') throw new ApiError(400, 'A closed sprint can’t take issues.')
+  const backlog = to === 'backlog'
+  if (!sprints && backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 'SCHEDULE_ISSUES')
   if (anchor) place(state, moved, anchor, !!before)
   for (const issue of moved) {
-    if (backlog === undefined || issue.inBacklog === backlog) continue
+    if (sprints && to) setSprint(state, issue, sprint, record)
+    if (sprints || !to || issue.inBacklog === backlog) continue
     const old = { ...issue }
     issue.inBacklog = backlog
     issue.updated = now()
@@ -273,8 +301,8 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
   return Response.json({ entries }, { status: 207 })
 }
 
-function boardIssues(c: Any, backlog: boolean) {
-  const board = boardOf(c)
+function boardIssues(c: Any, place: Place) {
+  const board = typeof place === 'object' ? place : boardOf(c)
   if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
   if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
   const token = c.query.get('nextPageToken')
@@ -284,7 +312,7 @@ function boardIssues(c: Any, backlog: boolean) {
     || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
   const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const found = c.state.issues.filter((i) => i.projectId === board.projectId && i.inBacklog === backlog && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && isIn(c.state, i, place) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
   const last = issues.at(-1)
   return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
@@ -303,7 +331,10 @@ function editableFields(view: Views) {
   ]
 }
 const readOnlyFields = [
+  { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
+  { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
+  { key: 'closedSprints', name: 'Closed sprints', schema: schema('sprints', 'closedSprints') },
   { key: 'project', name: 'Project', schema: schema('project', 'project') },
   { key: 'status', name: 'Status', schema: schema('status', 'status') },
   { key: 'resolution', name: 'Resolution', schema: schema('resolution', 'resolution') },
@@ -311,6 +342,15 @@ const readOnlyFields = [
   { key: 'created', name: 'Created', schema: schema('datetime', 'created') },
   { key: 'updated', name: 'Updated', schema: schema('datetime', 'updated') },
 ]
+
+function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit') {
+  const all = [...editableFields(view), ...customMeta(state, view.api),
+    { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
+    { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') }]
+  const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
+  const rest = screen(state, project, type).filter(f => f[mode] && (f.key !== 'reporter' || state.admins.has(state.me)))
+  return [...fixed, ...rest].map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+}
 
 function saveFilter(state: State, filter: MockFilter, body: components['schemas']['Filter']) {
   if (!body || typeof body.name !== 'string' || (body.jql != null && typeof body.jql !== 'string') ||
@@ -375,6 +415,8 @@ const emailing = (state: State) => {
 }
 
 export const handlers: Handlers = {
+  getScreens: ({ state }) => { admin(state); return catalogue(state) },
+  changeScreens: ({ state, body }) => { admin(state); changeScreens(state, body); return undefined },
   getEmailSettings: ({ state }) => {
     admin(state)
     return state.emails
@@ -614,6 +656,7 @@ export const handlers: Handlers = {
     state.projects = state.projects.filter((p) => p.id !== id)
     state.issues = state.issues.filter((i) => i.projectId !== id)
     state.boards = state.boards.filter((b) => b.projectId !== id)
+    state.sprints = state.sprints.filter((s) => s.projectId !== id)
     return undefined
   },
 
@@ -628,7 +671,7 @@ export const handlers: Handlers = {
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
-      inBacklog: false, notifications: [], comments: [], changes: [], watches: new Map(),
+      inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(),
     }
     applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
@@ -657,19 +700,15 @@ export const handlers: Handlers = {
   removeWatcher: (c) => changeWatcher(c, c.query.getAll('accountId').length === 1 && c.query.get('accountId'), false),
   getIssue: (c) => {
     const issue = issueOf(c)
-    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog } }
+    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } }
   },
   editIssue: (c) => {
     const issue = issueOf(c)
     const input = { ...c.body.fields }
-    for (const field of ['assignee', 'reporter']) {
-      for (const operation of c.body.update?.[field] ?? []) {
-        if ('set' in operation) input[field] = operation.set
-      }
-    }
-    requireAccess(c.state, issue.projectId, Object.keys(input).length === 1 && 'assignee' in input ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES', issue)
+    const keys = Object.keys({ ...input, ...c.body.update })
+    requireAccess(c.state, issue.projectId, keys.length === 1 && keys[0] === 'assignee' ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES', issue)
     applyFields(c.state, issue, input, c.body.update)
-    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: issue.inBacklog } })
+    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } })
     return undefined
   },
   deleteIssue: (c) => {
@@ -688,8 +727,8 @@ export const handlers: Handlers = {
     return undefined
   },
   getEditIssueMeta: (c) => {
-    issueOf(c)
-    return { fields: Object.fromEntries([...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => [f.key, f])) }
+    const i = issueOf(c)
+    return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit').map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
     projectOf(c)
@@ -697,12 +736,44 @@ export const handlers: Handlers = {
     return { issueTypes: values, startAt, maxResults, total }
   },
   getCreateIssueMetaIssueTypeId: (c) => {
-    projectOf(c)
+    const project = projectOf(c)
     if (!issueTypes.some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
-    const { values, startAt, maxResults, total } = page(c.query, [...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => ({ ...f, fieldId: f.key })))
+    const { values, startAt, maxResults, total } = page(c.query, form(c.state, c.view, project.id, c.params.issueTypeId!, 'create').map((f) => ({ ...f, fieldId: f.key })))
     return { fields: values, startAt, maxResults, total }
   },
 
+  getAttachmentMeta: () => ({ enabled: true, uploadLimit: 25 << 20 }),
+  addAttachment: (c) => {
+    const issue = issueOf(c)
+    requireAccess(c.state, issue.projectId, 'CREATE_ATTACHMENTS', issue)
+    const files = c.files
+    if (!files?.length) throw new ApiError(400, 'Send at least one file in a form field named file.')
+    const added = files.map((f) => ({ id: newId(c.state), author: c.state.me, created: now(), ...f }))
+    issue.files.push(...added)
+    issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: added.map((f) => ({ field: 'attachment', from: '', to: f.name, toId: f.id })) })
+    issue.updated = now()
+    return added.map(c.view.file)
+  },
+  getAttachment: (c) => {
+    const { file } = fileOf(c)
+    return { ...c.view.file(file), id: Number(file.id), author: c.view.user(c.state.users.find((u) => u.accountId === file.author)!) }
+  },
+  getAttachmentContent: (c) => {
+    const { file } = fileOf(c)
+    const image = file.type === 'image/png'
+    return new Response(file.data as Uint8Array<ArrayBuffer>, { headers: {
+      'Content-Type': image ? file.type : 'application/octet-stream',
+      'Content-Disposition': `${image ? 'inline' : 'attachment'}; filename*=utf-8''${encodeURIComponent(file.name)}`,
+    } })
+  },
+  removeAttachment: (c) => {
+    const { issue, file } = fileOf(c)
+    if (!can(c.state, 'DELETE_ALL_ATTACHMENTS', issue.projectId, c.state.me, issue)) requireAccess(c.state, issue.projectId, file.author === c.state.me ? 'DELETE_OWN_ATTACHMENTS' : 'DELETE_ALL_ATTACHMENTS', issue)
+    issue.files = issue.files.filter((f) => f !== file)
+    issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: [{ field: 'attachment', from: file.name, to: '', fromId: file.id }] })
+    issue.updated = now()
+    return undefined
+  },
   getComments: (c) => {
     const issue = issueOf(c)
     const { values, startAt, maxResults, total } = page(c.query, (c.query.get('orderBy') === '-created' ? issue.comments.toReversed() : issue.comments).map((x) => c.view.comment(issue, x)))
@@ -971,7 +1042,7 @@ export const handlers: Handlers = {
     if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
     const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (!wanted || project === b.projectId)
       && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), b.name)
-      && (!query.has('type') || query.get('type') === b.type) && !query.has('filterId'))
+      && (!query.has('type') || query.get('type') === boardType(state, b)) && !query.has('filterId'))
     found.sort((a, b) => (order === '-name' ? -1 : 1) * a.name.localeCompare(b.name) || a.id - b.id)
     return page(query, found.map(view.board))
   },
@@ -1016,16 +1087,22 @@ export const handlers: Handlers = {
     }
   },
   getIssuesForBoardJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, false)
+    const { issues, ...rest } = boardIssues(c, 'board')
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   getIssuesForBacklogJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, true)
+    const { issues, ...rest } = boardIssues(c, 'backlog')
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
-  rankIssues,
-  moveIssuesToBacklogForBoard: (c) => rankIssues(c, true),
-  moveIssuesToBoard: (c) => rankIssues(c, false),
+  getIssuesForSprintJSIS: (c) => {
+    const { issues, ...rest } = boardIssues(c, sprintOf(c))
+    return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
+  },
+  rankIssues: (c) => rankIssues(c),
+  moveIssuesToBacklogForBoard: (c) => rankIssues(c, 'backlog'),
+  moveIssuesToBoard: (c) => rankIssues(c, 'board'),
+  moveIssuesToSprintAndRank: (c) => rankIssues(c, sprintOf(c)),
+  ...sprintHandlers(record),
 }
 
 function boardColumns(state: State, project: string) {

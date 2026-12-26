@@ -12,12 +12,14 @@ import (
 
 // readOnlyFields are the fields of an issue that nobody sets directly.
 var readOnlyFields = []struct{ key, name, kind string }{
-	{"project", "Project", "project"},
 	{"status", "Status", "status"},
 	{"resolution", "Resolution", "resolution"},
 	{"created", "Created", "datetime"},
 	{"updated", "Updated", "datetime"},
 	{"watches", "Watchers", "watches"},
+	{"sprint", "Sprint", "sprint"},
+	{"closedSprints", "Closed sprints", "sprints"},
+	{"attachment", "Attachments", "array"},
 }
 
 // fields lists every field that an issue has.
@@ -45,7 +47,11 @@ func SystemFields(origin string) []api.FieldDetails {
 		add(f.Key, f.Name, f.Schema)
 	}
 	for _, f := range readOnlyFields {
-		add(&f.key, &f.name, &api.JsonTypeBean{Type: &f.kind, System: &f.key})
+		schema := api.JsonTypeBean{Type: &f.kind, System: &f.key}
+		if f.kind == "array" {
+			schema.Items = &f.key
+		}
+		add(&f.key, &f.name, &schema)
 	}
 	return out
 }

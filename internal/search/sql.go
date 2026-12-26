@@ -15,6 +15,8 @@ var columns = map[jql.Field]string{
 	"priority":       "(-i.priority_id)",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
 	"watcher": "watcher_ids(i.id, i.project_id)",
+	"sprint": `nullif(ARRAY(SELECT i.sprint_id WHERE i.sprint_id IS NOT NULL
+		UNION SELECT m.sprint_id FROM sprint_issues m WHERE m.issue_id = i.id ORDER BY 1), '{}')`,
 	"created": "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
 }
@@ -82,12 +84,23 @@ func (b *builder) builtin(e *jql.Expr) (string, error) {
 		}
 		return match, nil
 	}
-	values, err := b.params(e)
+	var values string
+	var err error
+	if e.Field == "sprint" {
+		var ids []int64
+		ids, err = b.sprints(e)
+		values = b.bind(ids) + "::bigint[]"
+	} else {
+		values, err = b.params(e)
+	}
 	if err != nil {
 		return "", err
 	}
-	if e.Field == "labels" || e.Field == "watcher" {
-		match := col + " && ARRAY[" + values + "]::text[]"
+	if e.Field == "labels" || e.Field == "watcher" || e.Field == "sprint" {
+		if e.Field != "sprint" {
+			values = "ARRAY[" + values + "]::text[]"
+		}
+		match := col + " && " + values
 		if e.Op == jql.NotEqual || e.Op == jql.NotIn {
 			match = "NOT (" + match + ")"
 		}

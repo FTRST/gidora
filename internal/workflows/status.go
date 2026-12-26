@@ -51,7 +51,10 @@ func (c *catalog) storeStatus(id, name, description, category string) (string, e
 			return "", err
 		}
 		if old.Category == metadata.ToDo && s.Category != metadata.ToDo {
-			rows, err := c.tx.Query(c.ctx, `UPDATE issues SET in_backlog=false,updated_at=clock_timestamp() WHERE status_id=$1 AND in_backlog AND project_id IN (SELECT visible_projects($2)) RETURNING id`, s.ID, c.user.AccountID)
+			// On a board with sprints they stay in the backlog.
+			rows, err := c.tx.Query(c.ctx, `WITH left_backlog AS (
+				UPDATE issues SET in_backlog=false,updated_at=clock_timestamp() WHERE status_id=$1 AND in_backlog AND project_id IN (SELECT visible_projects($2)) RETURNING id,project_id)
+				SELECT id FROM left_backlog WHERE project_id NOT IN (SELECT project_id FROM sprints)`, s.ID, c.user.AccountID)
 			if err != nil {
 				return "", err
 			}
@@ -208,7 +211,7 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 			return err
 		}
 	}
-	rows, err := c.tx.Query(c.ctx, `SELECT i.id,i.project_id::text,i.type_id::text,i.status_id::text,i.in_backlog
+	rows, err := c.tx.Query(c.ctx, `SELECT i.id,i.project_id::text,i.type_id::text,i.status_id::text,i.in_backlog AND NOT EXISTS (SELECT 1 FROM sprints s WHERE s.project_id=i.project_id)
  FROM issues i JOIN projects p ON p.id=i.project_id WHERE p.workflow_id=$1 AND ($2='' OR p.id::text=$2)
  AND p.id IN (SELECT visible_projects($3)) AND NOT(i.status_id::text=ANY($4::text[])) ORDER BY i.id FOR UPDATE OF i`, *old.Id, project, c.user.AccountID, keep)
 	if err != nil {
@@ -254,8 +257,8 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 		if s.returns {
 			changes = append(changes, returned())
 		}
-		if _, err := c.tx.Exec(c.ctx, `UPDATE issues SET status_id=$1,in_backlog=in_backlog AND NOT $2,updated_at=clock_timestamp()
-			WHERE id=ANY($3) AND project_id IN (SELECT visible_projects($4))`, after.ID, s.returns, ids, c.user.AccountID); err != nil {
+		if _, err := c.tx.Exec(c.ctx, `UPDATE issues SET status_id=$1,in_backlog=in_backlog AND $2,updated_at=clock_timestamp()
+			WHERE id=ANY($3) AND project_id IN (SELECT visible_projects($4))`, after.ID, after.Category == metadata.ToDo, ids, c.user.AccountID); err != nil {
 			return err
 		}
 		if _, err := issues.RecordAll(c.ctx, c.tx, ids, c.user, changes...); err != nil {

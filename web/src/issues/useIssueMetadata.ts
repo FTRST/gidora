@@ -1,9 +1,9 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { useChoices, type Lists, type Option } from './choices'
 import { peopleField } from './customFields'
-import type { Fields } from './useIssue'
+import type { Fields, PageField } from './useIssue'
 
-export function useIssueMetadata(key: () => string, fields: Ref<Fields>, canEdit: Ref<boolean>) {
+export function useIssueMetadata(key: () => string, fields: Ref<Fields>, canEdit: Ref<boolean>, screen: Ref<PageField[]>) {
   const { forIssue, people } = useChoices()
   const showEmpty = ref(false)
   const metadata = ref<Lists>()
@@ -26,7 +26,7 @@ export function useIssueMetadata(key: () => string, fields: Ref<Fields>, canEdit
       lookupFailed.value = !result
     })
   }
-  watch(key, () => {
+  watch([key, () => fields.value.issuetype?.id, () => JSON.stringify(screen.value)], () => {
     metadata.value = undefined
     peopleFailed.value = false
     members.value = []
@@ -41,19 +41,32 @@ export function useIssueMetadata(key: () => string, fields: Ref<Fields>, canEdit
   const custom = computed(() => metadata.value?.custom ?? [])
   async function loadPeople() {
     const issue = key()
+    const request = pending
     peopleFailed.value = false
     if (!canEdit.value || !custom.value.some(peopleField)) return
     const list = await people(fields.value.project?.id ?? '')
-    if (issue !== key() || !canEdit.value) return
+    if (issue !== key() || request !== pending || !canEdit.value) return
     if (list) members.value = list.filter(o => o.value)
     else peopleFailed.value = true
   }
   watch([custom, canEdit], loadPeople)
 
-  const empty = computed(() => canEdit.value && custom.value.some(f => fields.value[f.key] == null))
-  const visible = computed(() => custom.value.filter(f => fields.value[f.key] != null || (canEdit.value && showEmpty.value)))
-  const documents = computed(() => visible.value.filter(f => f.kind === 'textarea'))
-  const details = computed(() => visible.value.filter(f => f.kind !== 'textarea'))
+  const page = computed(() => screen.value.filter(f => f.page).map(f => {
+    const definition = custom.value.find(c => c.key === f.key)
+    const field = definition ?? (f.kind ? { key: f.key, kind: f.kind, name: f.name!, options: [] } : undefined)
+    return { ...f, field, edit: f.edit && !!metadata.value?.order.includes(f.key) }
+  }))
+  const empty = computed(() => canEdit.value && page.value.some(f => f.field && !f.required && f.edit && fields.value[f.key] == null))
+  const shown = computed(() => page.value.filter(f => !f.field || fields.value[f.key] != null || f.required || (f.edit && canEdit.value && showEmpty.value)))
+  /** The fields in the order of the screen, for each part of the page. */
+  const visible = computed(() => {
+    const parts = { first: [] as typeof shown.value, text: [] as typeof shown.value, rest: [] as typeof shown.value }
+    for (const f of shown.value) {
+      const part = ['assignee', 'priority'].includes(f.key) ? 'first' : f.key === 'description' || f.field?.kind === 'textarea' ? 'text' : 'rest'
+      parts[part].push(f)
+    }
+    return parts
+  })
 
-  return { showEmpty, editMetadata, loadMetadata, metadata, metaFailed, members, empty, documents, details }
+  return { showEmpty, editMetadata, loadMetadata, metadata, metaFailed, members, empty, visible }
 }

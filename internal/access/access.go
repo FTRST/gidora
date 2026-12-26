@@ -17,24 +17,28 @@ const LeadRole int64 = 1
 type Permission string
 
 const (
-	BrowseProjects     Permission = "BROWSE_PROJECTS"
-	CreateIssues       Permission = "CREATE_ISSUES"
-	EditIssues         Permission = "EDIT_ISSUES"
-	TransitionIssues   Permission = "TRANSITION_ISSUES"
-	ScheduleIssues     Permission = "SCHEDULE_ISSUES"
-	AssignIssues       Permission = "ASSIGN_ISSUES"
-	AssignableUser     Permission = "ASSIGNABLE_USER"
-	ModifyReporter     Permission = "MODIFY_REPORTER"
-	DeleteIssues       Permission = "DELETE_ISSUES"
-	AddComments        Permission = "ADD_COMMENTS"
-	EditOwnComments    Permission = "EDIT_OWN_COMMENTS"
-	DeleteAllComments  Permission = "DELETE_ALL_COMMENTS"
-	DeleteOwnComments  Permission = "DELETE_OWN_COMMENTS"
-	ManageWatchers     Permission = "MANAGE_WATCHERS"
-	AdministerProjects Permission = "ADMINISTER_PROJECTS"
-	Administer         Permission = "ADMINISTER"
-	CreateProject      Permission = "CREATE_PROJECT"
-	UserPicker         Permission = "USER_PICKER"
+	BrowseProjects       Permission = "BROWSE_PROJECTS"
+	CreateIssues         Permission = "CREATE_ISSUES"
+	EditIssues           Permission = "EDIT_ISSUES"
+	TransitionIssues     Permission = "TRANSITION_ISSUES"
+	ScheduleIssues       Permission = "SCHEDULE_ISSUES"
+	ManageSprints        Permission = "MANAGE_SPRINTS_PERMISSION"
+	AssignIssues         Permission = "ASSIGN_ISSUES"
+	AssignableUser       Permission = "ASSIGNABLE_USER"
+	ModifyReporter       Permission = "MODIFY_REPORTER"
+	DeleteIssues         Permission = "DELETE_ISSUES"
+	AddComments          Permission = "ADD_COMMENTS"
+	EditOwnComments      Permission = "EDIT_OWN_COMMENTS"
+	DeleteAllComments    Permission = "DELETE_ALL_COMMENTS"
+	DeleteOwnComments    Permission = "DELETE_OWN_COMMENTS"
+	CreateAttachments    Permission = "CREATE_ATTACHMENTS"
+	DeleteAllAttachments Permission = "DELETE_ALL_ATTACHMENTS"
+	DeleteOwnAttachments Permission = "DELETE_OWN_ATTACHMENTS"
+	ManageWatchers       Permission = "MANAGE_WATCHERS"
+	AdministerProjects   Permission = "ADMINISTER_PROJECTS"
+	Administer           Permission = "ADMINISTER"
+	CreateProject        Permission = "CREATE_PROJECT"
+	UserPicker           Permission = "USER_PICKER"
 )
 
 type rule struct {
@@ -46,24 +50,28 @@ type rule struct {
 }
 
 var rules = map[Permission]rule{
-	BrowseProjects:     {name: "Browse projects", serverAdmin: true},
-	CreateIssues:       {name: "Create issues", serverAdmin: true},
-	EditIssues:         {name: "Edit issues", serverAdmin: true, onIssue: true},
-	TransitionIssues:   {name: "Change issue status", serverAdmin: true, onIssue: true},
-	ScheduleIssues:     {name: "Order issues and move them to or from the backlog", serverAdmin: true},
-	AssignIssues:       {name: "Assign issues", serverAdmin: true, onIssue: true},
-	AssignableUser:     {name: "Be assigned issues"},
-	ModifyReporter:     {name: "Change the reporter", serverAdmin: true},
-	DeleteIssues:       {name: "Delete issues", serverAdmin: true, onIssue: true},
-	AddComments:        {name: "Add comments", serverAdmin: true, onIssue: true},
-	EditOwnComments:    {name: "Edit own comments", serverAdmin: true, onIssue: true},
-	DeleteAllComments:  {name: "Delete any comment", serverAdmin: true, onIssue: true},
-	DeleteOwnComments:  {name: "Delete own comments", serverAdmin: true, onIssue: true},
-	ManageWatchers:     {name: "Manage other people’s watches", serverAdmin: true, onIssue: true},
-	AdministerProjects: {name: "Manage projects", serverAdmin: true},
-	Administer:         {name: "Manage the server", serverAdmin: true, global: true},
-	CreateProject:      {name: "Create projects", serverAdmin: true, global: true},
-	UserPicker:         {name: "Search visible people", global: true, everyone: true},
+	BrowseProjects:       {name: "Browse projects", serverAdmin: true},
+	CreateIssues:         {name: "Create issues", serverAdmin: true},
+	EditIssues:           {name: "Edit issues", serverAdmin: true, onIssue: true},
+	TransitionIssues:     {name: "Change issue status", serverAdmin: true, onIssue: true},
+	ScheduleIssues:       {name: "Order issues and move them to or from the backlog", serverAdmin: true},
+	ManageSprints:        {name: "Manage sprints", serverAdmin: true},
+	AssignIssues:         {name: "Assign issues", serverAdmin: true, onIssue: true},
+	AssignableUser:       {name: "Be assigned issues"},
+	ModifyReporter:       {name: "Change the reporter", serverAdmin: true},
+	DeleteIssues:         {name: "Delete issues", serverAdmin: true, onIssue: true},
+	AddComments:          {name: "Add comments", serverAdmin: true, onIssue: true},
+	EditOwnComments:      {name: "Edit own comments", serverAdmin: true, onIssue: true},
+	DeleteAllComments:    {name: "Delete any comment", serverAdmin: true, onIssue: true},
+	DeleteOwnComments:    {name: "Delete own comments", serverAdmin: true, onIssue: true},
+	CreateAttachments:    {name: "Add files", serverAdmin: true, onIssue: true},
+	DeleteAllAttachments: {name: "Delete any file", serverAdmin: true, onIssue: true},
+	DeleteOwnAttachments: {name: "Delete own files", serverAdmin: true, onIssue: true},
+	ManageWatchers:       {name: "Manage other people’s watches", serverAdmin: true, onIssue: true},
+	AdministerProjects:   {name: "Manage projects", serverAdmin: true},
+	Administer:           {name: "Manage the server", serverAdmin: true, global: true},
+	CreateProject:        {name: "Create projects", serverAdmin: true, global: true},
+	UserPicker:           {name: "Search visible people", global: true, everyone: true},
 }
 
 func All() []Permission {

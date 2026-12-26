@@ -5,15 +5,18 @@ import { useUnsaved } from '../app/unsaved'
 import { useNames } from '../issues/names'
 import { transition } from '../issues/useIssue'
 
-export type Card = Schemas['SoftwareIssueBean']
+/** `place` is the ID of the sprint that has the card, or 0 for the backlog. */
+export type Card = Schemas['SoftwareIssueBean'] & { place?: number }
 export type Status = Schemas['StatusDetails']
-export type Column = { id: string; name: string; statuses: Status[] }
+/** With a place, the column is a sprint or the backlog and takes any status. */
+export type Column = { id: string; name: string; statuses: Status[]; place?: number }
 /** The backlog's only list. It has issues of every To Do status. */
 export const everything: Column = { id: '', name: '', statuses: [] }
 /** Without a status, the card keeps the one it has, or takes the column's first. */
 export type Move = { card: Card; column: Column; index: number; status?: Status; transfer?: boolean }
 
-export const holds = (column: Column, card: Card) => column.statuses.some((s) => s.id === card.fields?.status?.id)
+export const holds = (column: Column, card: Card) => column.place !== undefined ? column.place === card.place
+  : column.statuses.some((s) => s.id === card.fields?.status?.id)
 
 export function inColumn(cards: Card[], column: Column) {
   return column.id ? cards.filter((card) => holds(column, card)) : cards
@@ -21,6 +24,7 @@ export function inColumn(cards: Card[], column: Column) {
 
 /** The status that a move leads to, if that is another one. */
 function change(card: Card, { column, status }: Move) {
+  if (column.place !== undefined) return
   const to = status ?? (holds(column, card) ? undefined : column.statuses[0])
   return to?.id === card.fields?.status?.id ? undefined : to
 }
@@ -33,6 +37,7 @@ export function place(cards: Card[], move: Move) {
   const card = cards[from]!
   const to = change(card, move)
   const saved = cards.slice()
+  if (column.place !== undefined) saved[from] = { ...card, place: column.place }
   if (to) saved[from] = { ...card, fields: { ...card.fields, status: to } }
   if (inColumn(cards, column).indexOf(card) === index) return { to, saved, ordered: saved }
   const ordered = saved.slice()
@@ -53,7 +58,7 @@ export async function offered(issueIdOrKey: string) {
   return { code: response.status, moves: data?.transitions ?? [] }
 }
 
-export function useMoves(initial: Card[], boardId: number, backlog: boolean, focus: (move: Move) => void) {
+export function useMoves(initial: Card[], boardId: number, backlog: boolean, sprints: boolean, focus: (move: Move) => void) {
   const { t } = useI18n()
   const name = useNames()
   const saved = shallowRef(initial)
@@ -109,12 +114,22 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, foc
       const { to, saved: transitioned, ordered, rank } = place(saved.value, move)
       const id = move.card.id!
       const key = move.card.key
+      const destination = move.column.place
+      const relocates = destination !== undefined && destination !== saved.value.find((c) => c.id === id)?.place
       let failed = false
       let partial = false
       let code = 0
       let notOffered = false
       try {
-        if (move.transfer) {
+        if (relocates) {
+          // One request, so that the issue can't get there without its position.
+          const body = { issues: [id], ...rank }
+          const { response } = destination
+            ? await api.POST('/rest/agile/1.0/sprint/{sprintId}/issue', { params: { path: { sprintId: destination } }, body })
+            : await api.POST('/rest/agile/1.0/backlog/{boardId}/issue', { params: { path: { boardId } }, body })
+          code = response.status
+          if (code !== 204) throw new Error()
+        } else if (move.transfer) {
           const endpoint = backlog ? '/rest/agile/1.0/board/{boardId}/issue' : '/rest/agile/1.0/backlog/{boardId}/issue'
           const { response } = await api.POST(endpoint, { params: { path: { boardId } }, body: { issues: [id] } })
           code = response.status
@@ -133,7 +148,7 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, foc
           partial = true
           code = 0
         }
-        if (rank) {
+        if (rank && !relocates) {
           const { response } = await api.PUT('/rest/agile/1.0/issue/rank', { body: { issues: [id], ...rank } })
           code = response.status
           if (code !== 204) throw new Error()
@@ -142,12 +157,14 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, foc
         saved.value = ordered.concat(saved.value.slice(count))
         const position = inColumn(ordered, move.column).findIndex((c) => c.id === id) + 1
         if (move.transfer) message.value = t(backlog ? 'backlog.sentToBoard' : 'backlog.sentToBacklog', { key })
+        else if (sprints && backlog) message.value = t('sprint.moved', { key, place: move.column.name, position })
         else if (backlog) message.value = t('backlog.reordered', { key, position })
         else message.value = t('board.moved', { key, status: name('status', to?.name ?? move.column.name), position })
       } catch {
         failed = true
         if (partial) saved.value = transitioned
-        const why = notOffered ? t('board.notOffered') : code === 400 && move.transfer && !backlog ? t('backlog.onlyToDo') : reason(code)
+        const why = notOffered ? t('board.notOffered') : code === 400 && move.transfer && !backlog && !sprints ? t('backlog.onlyToDo')
+          : code === 404 && destination ? t('board.stale') : reason(code)
         if (partial) error.value = t('board.partial', { key, reason: why })
         else refuse(move.card, why)
       }

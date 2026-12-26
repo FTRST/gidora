@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/attachments"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/boards"
 	"github.com/occupysaas/gidora/internal/comments"
@@ -42,6 +43,8 @@ type Config struct {
 	OIDC    auth.OIDCConfig
 	// Mail is nil if email isn't set up.
 	Mail *mail.Sender
+	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.
+	FileLimit int64
 }
 
 // New returns the handler for the whole site.
@@ -92,12 +95,15 @@ func New(c Config) (http.Handler, error) {
 	mux.HandleFunc("POST /rest/api/3/permissions/check", accounts.Require(perms.bulk))
 	search.Routes(mux, issueList)
 	fields.Routes(mux, accounts, issues.SystemFields)
+	fields.ScreenRoutes(mux, accounts)
 	filters.Routes(mux, accounts)
 	notifications.Routes(mux, accounts)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
+	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
 	boardList.Routes(mux)
 	boardList.BacklogRoutes(mux)
+	boardList.SprintRoutes(mux)
 	(&metadata.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {

@@ -35,11 +35,13 @@ const labels: Record<string, string> = {
   issuetype: 'issue.type',
   status: 'issue.status',
   location: 'backlog.location',
+  sprint: 'sprint.title',
   priority: 'issue.priority',
   assignee: 'issue.assignee',
   labels: 'issue.labels',
   duedate: 'issue.dueDate',
   reporter: 'issue.reporter',
+  attachment: 'attachment.title',
 }
 const kinds: Record<string, Kind> = { issuetype: 'type', status: 'status', priority: 'priority' }
 type Item = Schemas['ChangeDetails']
@@ -68,12 +70,12 @@ const sides = (item: Item) => [
     <li v-for="entry in items" :key="entry.id" class="border-b border-hair py-3">
       <p class="wrap-anywhere"><bdi class="font-bold">{{ entry.author?.displayName }}</bdi><span class="ms-2 text-sm text-muted">{{ formatTime(entry.created!) }}</span></p>
       <dl class="grid gap-1">
-        <div v-for="item in entry.items" :key="item.fieldId" class="flex flex-wrap gap-x-3">
+        <div v-for="(item, n) in entry.items" :key="n" class="flex flex-wrap gap-x-3">
           <dt class="min-w-0 wrap-anywhere text-muted"><bdi>{{ label(item) }}</bdi></dt>
           <dd v-if="item.fieldId === 'description'">{{ t('history.descriptionChanged') }}</dd>
           <dd v-else class="flex min-w-0 flex-wrap items-center gap-x-2 wrap-anywhere">
-            <template v-for="(side, n) in sides(item)" :key="n">
-              <AppIcon v-if="n === 1" name="arrow" class="text-muted" />
+            <template v-for="(side, end) in sides(item)" :key="end">
+              <AppIcon v-if="end === 1" name="arrow" class="text-muted" />
               <span class="min-w-0">
                 <span class="sr-only">{{ side.title }}: </span>
                 <bdi v-if="side.text">{{ side.text }}</bdi>

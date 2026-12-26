@@ -15,11 +15,12 @@ export const leadRole = '1'
  * its key here and the messages roles.KEY and roles.KEY.hint. */
 export const permissionGroups = [
   { title: 'issue.project', keys: ['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS'] },
-  { title: 'roles.issues', keys: ['CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'MANAGE_WATCHERS'] },
+  { title: 'roles.issues', keys: ['CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'MANAGE_WATCHERS'] },
   { title: 'activity.comments', keys: ['ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'DELETE_ALL_COMMENTS'] },
+  { title: 'attachment.title', keys: ['CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS', 'DELETE_ALL_ATTACHMENTS'] },
 ]
 /** Not about an existing issue, so its reporter and assignee can't have them. */
-const general = ['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS', 'CREATE_ISSUES', 'SCHEDULE_ISSUES', 'ASSIGNABLE_USER']
+const general = ['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS', 'CREATE_ISSUES', 'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGNABLE_USER']
 export const holderKinds = ['projectRole', 'group', 'user', 'projectLead', 'reporter', 'assignee'] as const
 export const canHold = (kind: string, key: string) => !['reporter', 'assignee'].includes(kind) || !general.includes(key)
 

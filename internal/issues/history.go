@@ -56,8 +56,10 @@ func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.Use
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
+// location is the page that lists the issue. With sprints that follows from the
+// sprint and the status, so only changes of those are recorded.
 func (i issue) location() string {
-	if i.inBacklog {
+	if i.inBacklog && !i.hasSprints || i.hasSprints && i.sprint == nil && !i.finishedEarlier {
 		return "Backlog"
 	}
 	return "Board"
@@ -88,7 +90,9 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	}
 	choice("issuetype", metadata.Types, before.typeID, i.typeID)
 	add("status", strconv.Itoa(before.status.ID), before.status.Name, strconv.Itoa(i.status.ID), i.status.Name)
-	text("location", before.location(), i.location())
+	if !i.hasSprints {
+		text("location", before.location(), i.location())
+	}
 	choice("priority", metadata.Priorities, before.priorityID, i.priorityID)
 	if from, to := deref(before.assignee), deref(i.assignee); from != to {
 		names, err := namesOf(ctx, tx, from, to)
