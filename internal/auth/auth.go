@@ -39,7 +39,8 @@ type User struct {
 	Active        bool
 }
 
-// API returns u in the API's format. The email address is only for u.
+// API returns u in the API's format. The email address is only for u and for
+// administrators.
 func (u User) API(origin string, viewer User) api.User {
 	accountType, zone := api.UserAccountType("atlassian"), "UTC"
 	self := origin + "/rest/api/3/user?accountId=" + url.QueryEscape(u.AccountID)
@@ -47,7 +48,7 @@ func (u User) API(origin string, viewer User) api.User {
 		Self: &self, AccountId: &u.AccountID, AccountType: &accountType,
 		DisplayName: &u.DisplayName, Active: &u.Active, TimeZone: &zone,
 	}
-	if u.AccountID == viewer.AccountID {
+	if u.AccountID == viewer.AccountID || viewer.Administrator {
 		out.EmailAddress = &u.Email
 	}
 	return out

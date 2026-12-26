@@ -1,0 +1,140 @@
+// Package users finds people, and says who is in which group.
+package users
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/projects"
+)
+
+// Service answers the operations for people and groups.
+type Service struct {
+	DB       *pgxpool.Pool
+	Auth     *auth.Service
+	Projects *projects.Service
+	Issues   *issues.Service
+}
+
+// Routes adds the operations.
+func (s *Service) Routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /rest/api/3/user", s.Auth.Require(s.get))
+	mux.HandleFunc("GET /rest/api/3/user/search", s.Auth.Require(s.find))
+	mux.HandleFunc("GET /rest/api/3/user/assignable/search", s.Auth.Require(s.findAssignable))
+	mux.HandleFunc("GET /rest/api/3/users/search", s.Auth.Require(s.all))
+	mux.HandleFunc("GET /rest/api/3/group/bulk", s.Auth.Require(s.groups))
+	mux.HandleFunc("GET /rest/api/3/group/member", s.Auth.Require(s.members))
+	mux.HandleFunc("GET /rest/api/3/groups/picker", s.Auth.Require(s.findGroups))
+}
+
+// from starts every query for people. $1 is the viewer.
+const from = " FROM users u WHERE u.account_id IN (SELECT visible_users($1))"
+
+// list returns the people that viewer can see. rest continues the WHERE clause,
+// and its own arguments start at $2.
+func (s *Service) list(ctx context.Context, viewer auth.User, rest string, args ...any) ([]auth.User, error) {
+	rows, err := s.DB.Query(ctx, "SELECT "+auth.Columns+from+rest, append([]any{viewer.AccountID}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, auth.ScanUser)
+}
+
+func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q := r.URL.Query()
+	if q.Get("accountId") == "" {
+		return httpapi.Fail(http.StatusBadRequest, "accountId is missing.")
+	}
+	found, err := s.list(r.Context(), u, " AND u.account_id = $2", q.Get("accountId"))
+	if err != nil {
+		return err
+	}
+	if len(found) == 0 {
+		return httpapi.Fail(http.StatusNotFound, "The person was not found.")
+	}
+	person := found[0]
+	out := person.API(s.Auth.Origin(r), u)
+	if expands(q, "groups") && (u.Administrator || u.AccountID == person.AccountID) {
+		out.Groups = groupsOf(person)
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+// The answers are plain lists, which can't say that a page was cut short, so
+// the limit is high.
+const mostPeople = 1000
+
+// reply answers with one page of the people that list returns.
+func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, rest string, args ...any) error {
+	startAt, maxResults, err := httpapi.Page(r.URL.Query(), 50, mostPeople)
+	if err != nil {
+		return err
+	}
+	// First, so that their numbers don't depend on rest.
+	args = append([]any{maxResults, startAt}, args...)
+	found, err := s.list(r.Context(), u, rest+" ORDER BY lower(u.display_name), u.account_id LIMIT $2 OFFSET $3", args...)
+	if err != nil {
+		return err
+	}
+	out := make([]api.User, len(found))
+	for i, person := range found {
+		out[i] = person.API(s.Auth.Origin(r), u)
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+// matching finds active people by the query and accountId parameters, which are
+// $4 and $5. Only administrators, $6, find people by email address: anyone else
+// could use the search to find out addresses.
+const matching = ` AND u.active AND ($5::text = '' OR u.account_id = $5)
+	AND (strpos(lower(u.display_name), lower($4)) > 0 OR $6 AND strpos(lower(u.email), lower($4)) > 0)`
+
+func (s *Service) find(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q := r.URL.Query()
+	if q.Has("property") {
+		return httpapi.Fail(http.StatusBadRequest, "property is not supported.")
+	}
+	if !q.Has("query") && q.Get("accountId") == "" {
+		return httpapi.Fail(http.StatusBadRequest, "Send query or accountId.")
+	}
+	return s.reply(w, r, u, matching, q.Get("query"), q.Get("accountId"), u.Administrator)
+}
+
+func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q := r.URL.Query()
+	issue := q.Get("issueKey")
+	if issue == "" {
+		issue = q.Get("issueId")
+	}
+	var projectID int64
+	switch {
+	case issue != "":
+		id, err := s.Issues.ProjectOf(r.Context(), u, issue)
+		if err != nil {
+			return err
+		}
+		projectID = id
+	case q.Get("project") != "":
+		project, err := s.Projects.Find(r.Context(), u, q.Get("project"))
+		if err != nil {
+			return err
+		}
+		projectID = project.ID
+	default:
+		return httpapi.Fail(http.StatusBadRequest, "Send project, issueKey or issueId.")
+	}
+	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7))",
+		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
+}
+
+func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	return s.reply(w, r, u, "")
+}

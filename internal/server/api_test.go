@@ -281,7 +281,7 @@ func TestProjects(t *testing.T) {
 		equal(t, "id", got.at("id"), id)
 		equal(t, "name", got.at("name"), "Demo")
 		equal(t, "lead", got.at("lead", "accountId"), s.mei)
-		equal(t, "lead's email", got.at("lead", "emailAddress"), nil)
+		equal(t, "lead's email for an administrator", got.at("lead", "emailAddress"), "mei@example.com")
 	}
 	ada.want(404, "GET", project+"/demo", "") // keys are case sensitive
 
