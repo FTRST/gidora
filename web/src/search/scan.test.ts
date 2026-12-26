@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { scan } from './scan'
 
-// The | stands for the caret.
+// The last | stands for the caret.
 const at = (query: string) => {
-  const caret = query.indexOf('|')
+  const caret = query.lastIndexOf('|')
   return scan(query.slice(0, caret) + query.slice(caret + 1), caret)
 }
 
