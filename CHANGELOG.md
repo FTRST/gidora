@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A [guide](docs/single-sign-on.md) to single sign-on, checked in CI against zeroauthy.
 - Open the bell to see notifications, follow changes and mark them as read or unread.
 - Server administrators can define project roles, choose their permissions and set a default for new members.
 - Sign in with your OpenID Connect provider and manage the link in your account.

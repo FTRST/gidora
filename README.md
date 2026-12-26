@@ -92,18 +92,9 @@ Then open <http://127.0.0.1:8080>. For live reload, also run `npm run dev` in
 
 ## Sign in with an OpenID Connect provider
 
-Set `GIDORA_URL` to the public origin of Gidora, without a path or trailing
-slash. Register `{GIDORA_URL}/rest/gidora/1/oidc/callback` as the exact redirect
-URI for the authorization code flow with PKCE.
-
-Set `GIDORA_OIDC_ISSUER` to the issuer URL and `GIDORA_OIDC_CLIENT_ID` to the
-registered client ID. Set `GIDORA_OIDC_CLIENT_SECRET` for a confidential client.
-Leave it empty for a public client. `GIDORA_OIDC_NAME` sets the name on the
-button and defaults to “single sign-on”. Restart Gidora.
-
-Use a provider you trust to verify email addresses. The first sign-in links
-an existing active account by verified address. Removing a link allows that
-match again. Signing out ends the session in Gidora only.
+People with an account can sign in through your identity provider instead of with
+a password. [Single sign-on](docs/single-sign-on.md) says how to set it up, with
+[zeroauthy](https://github.com/occupysaas/zeroauthy) as the example.
 
 ## Taking part
 
