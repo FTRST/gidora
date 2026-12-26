@@ -95,6 +95,7 @@ var codes = map[string]string{
 	"Unsupported custom field values":                                    "unsupported",
 	"Restricted comments":                                                "restricted",
 	"Comments":                                                           "comments",
+	"Comments for a role or group with the same name":                    "limitedComments",
 	"Unsupported history items":                                          "unsupportedHistory",
 	"History items with author and date":                                 "history",
 	"Statuses by name and category":                                      "statuses",

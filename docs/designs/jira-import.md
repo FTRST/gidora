@@ -48,8 +48,9 @@ administrators can see it. Then the active people who are matched and are member
 of the project in Jira become members with the default role, and the lead
 administers it. The import sends no notifications and no email.
 
-**Restricted stays restricted.** Gidora can't restrict a single comment, so the
-import leaves out every comment that is restricted in Jira, and counts them.
+**Restricted stays restricted.** A comment that is restricted in Jira comes over
+only if Gidora has a [role or group with the same name](p11-private-comments.md).
+The import leaves out the others, and counts them.
 Issues with a security level get a level that only the project's administrators
 see. Being wrong in the other direction would show secrets.
 

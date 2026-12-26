@@ -11,11 +11,13 @@ import { toEditor } from '../richtext/schema'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
+import AppIcon from '../ui/AppIcon.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import IconButton from '../ui/IconButton.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import CommentForm from './CommentForm.vue'
 import { usePaged } from './paged'
+import { useReaders } from './readers'
 
 type Comment = Schemas['Comment']
 const props = defineProps<{ issue: string; can: (key: string) => boolean }>()
@@ -25,6 +27,7 @@ const PATH = '/rest/api/3/issue/{issueIdOrKey}/comment'
 const ONE = `${PATH}/{id}` as const
 const { t } = useI18n()
 const { formatTime } = useDates()
+const { note } = useReaders()
 const session = useSessionStore()
 const root = useTemplateRef<HTMLElement>('root')
 
@@ -68,11 +71,14 @@ async function focus(selector: string) {
 // A move can add a comment too.
 defineExpose({ reload: () => load(true) })
 
+/** Whether the server refused the role or group. */
+const refused = (error: unknown) => ((error as { errors?: Record<string, string> } | undefined)?.errors?.visibility ? 'readers' : false)
+
 const adding = ref(false)
-async function add(body: Doc) {
+async function add(body: Doc, visibility?: Schemas['Visibility']) {
   try {
-    const { data } = await api.POST(PATH, { params: { path: { issueIdOrKey: props.issue } }, body: { body } })
-    if (!data) return false
+    const { data, error } = await api.POST(PATH, { params: { path: { issueIdOrKey: props.issue } }, body: { body, ...(visibility && { visibility }) } })
+    if (!data) return refused(error)
   } catch {
     return false
   }
@@ -86,10 +92,12 @@ function stopAdding() {
 }
 
 const editing = ref<string>()
-async function edit(comment: Comment, body: Doc) {
+async function edit(comment: Comment, body: Doc, visibility?: Schemas['Visibility']) {
+  // The server keeps what isn't sent, and null opens the comment to everyone.
+  const change = visibility === comment.visibility ? {} : { visibility: (visibility ?? null) as Schemas['Visibility'] }
   try {
-    const { data } = await api.PUT(ONE, { params: { path: { issueIdOrKey: props.issue, id: comment.id! } }, body: { body } })
-    if (!data) return false
+    const { data, error } = await api.PUT(ONE, { params: { path: { issueIdOrKey: props.issue, id: comment.id! } }, body: { body, ...change } })
+    if (!data) return refused(error)
     items.value = items.value?.map((c) => (c.id === comment.id ? data : c))
   } catch {
     return false
@@ -141,13 +149,14 @@ async function remove() {
           <p :id="`comment-${comment.id}`" class="min-w-0 grow wrap-anywhere">
             <bdi class="font-bold">{{ comment.author?.displayName }}</bdi>
             <span class="ms-2 text-sm text-muted">{{ formatTime(comment.created!) }}<template v-if="comment.updated !== comment.created"> · {{ t('comment.edited', { date: formatTime(comment.updated!) }) }}</template></span>
+            <span v-if="comment.visibility" data-limited class="flex items-start gap-1 text-sm font-bold"><AppIcon name="lock" /><span class="min-w-0">{{ note(comment.visibility) }}</span></span>
           </p>
           <template v-if="editing !== comment.id">
             <IconButton v-if="canEdit(comment) && !editing" data-edit-comment icon="edit" :label="t('comment.edit')" :aria-describedby="`comment-${comment.id}`" @click="editing = comment.id" />
             <IconButton v-if="canDelete(comment)" icon="trash" :label="t('comment.delete')" :aria-describedby="`comment-${comment.id}`" @click="startRemoving(comment)" />
           </template>
         </div>
-        <CommentForm v-if="editing === comment.id" :issue="issue" :doc="comment.body as Doc" :action="t('action.save')" :save="(body) => edit(comment, body)" @close="stopEditing(comment)" />
+        <CommentForm v-if="editing === comment.id" :issue="issue" :doc="comment.body as Doc" :readers="comment.visibility" :action="t('action.save')" :save="(body, readers) => edit(comment, body, readers)" @close="stopEditing(comment)" />
         <RichText v-else :doc="comment.body as Doc" />
       </li>
     </ul>

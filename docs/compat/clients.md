@@ -16,7 +16,7 @@ What works with real, unmodified API clients. CI runs
 | `issue view`, `create`, `edit`, `assign`, `move`, `delete`, `comment add` | Work |
 | Formatted text in `create`, `edit` and `comment add` | Differs: paragraphs and line breaks are kept, other markup such as `*bold*` shows as typed |
 | `issue assign` and people filters by email address | Differs: only your own address, unless you are an administrator. Names always work |
-| `issue comment add --internal` | Refused, because everyone who can see an issue can read its comments |
+| `issue comment add --internal` | Refused. Gidora can limit a comment to a role or group, but has no internal comments |
 | `issue move` with `--comment` | Works for people who can comment |
 | `issue move` with `--resolution` | Works if the move ends in a finished status and its screen has Resolution. Otherwise refused, so that nothing is lost |
 | `issue view --comments` | Missing: always shows no comments |

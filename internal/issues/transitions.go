@@ -150,10 +150,11 @@ func (s *Service) transition(w http.ResponseWriter, r *http.Request, u auth.User
 		}
 	}
 	if operations, sent := in.Update["comment"]; sent {
-		var message string
-		if in.comment, message = commentToAdd(operations); message != "" {
+		comment, message := commentToAdd(operations)
+		if message != "" {
 			return httpapi.Invalid(map[string]string{"comment": message})
 		}
+		in.comment = &comment
 		delete(in.Update, "comment")
 	}
 	if err := s.change(r, u, in); err != nil {

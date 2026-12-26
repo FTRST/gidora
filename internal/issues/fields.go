@@ -22,8 +22,8 @@ import (
 type input struct {
 	assignment bool
 	screen     string
-	transition string          // only set by the transition operation, like the next two
-	comment    json.RawMessage // the text to add
+	transition string      // only set by the transition operation, like the next two
+	comment    *NewComment // to add
 	canComment bool
 	Fields     map[string]json.RawMessage              `json:"fields"`
 	Update     map[string][]map[string]json.RawMessage `json:"update"`

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/store"
@@ -16,6 +17,18 @@ type comparison struct {
 	db       *pgxpool.Pool
 	admin    string
 	statuses []metadata.Status
+	limits   limits
+}
+
+func readLimits(ctx context.Context, db metadata.Querier) (limits, error) {
+	rows, err := db.Query(ctx, "SELECT 'role/' || lower(name), id::text FROM roles UNION ALL SELECT 'group/' || lower(name), id::text FROM groups")
+	if err != nil {
+		return nil, err
+	}
+	all := limits{}
+	var name, id string
+	_, err = pgx.ForEachRow(rows, []any{&name, &id}, func() error { all[name] = id; return nil })
+	return all, err
 }
 
 func compare(ctx context.Context, db *pgxpool.Pool) (comparison, error) {
@@ -34,6 +47,10 @@ func compare(ctx context.Context, db *pgxpool.Pool) (comparison, error) {
 	d.statuses, err = metadata.ReadStatuses(ctx, db)
 	if err != nil {
 		return d, errors.New("cannot read Gidora statuses")
+	}
+	d.limits, err = readLimits(ctx, db)
+	if err != nil {
+		return d, errors.New("cannot read Gidora roles and groups")
 	}
 	return d, nil
 }

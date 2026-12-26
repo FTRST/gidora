@@ -222,3 +222,71 @@ func TestResolutionsMigration(t *testing.T) {
 		}
 	}
 }
+
+// Comments that exist stay open, and deleting a role or group closes a comment.
+func TestPrivateCommentsMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if strings.HasSuffix(name, "_private_comments.sql") {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run("INSERT INTO projects (key, name, lead_account_id) VALUES ('DEMO', 'Demo', 'ada')")
+	run(`INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, reporter_account_id, rank)
+		SELECT id, 1, 1, 1, 3, 'One', 'ada', 1 FROM projects`)
+	run("INSERT INTO comments (issue_id, author_account_id, body, created_at) SELECT id, 'ada', '{}', now() FROM issues")
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, tc := range []struct{ sql, want string }{
+		{"SELECT concat(visibility, role_id, group_id) FROM comments", ""},
+		{"INSERT INTO roles (name, description) VALUES ('Quiet', '') RETURNING name", "Quiet"},
+		{"INSERT INTO groups (name) VALUES ('Team') RETURNING name", "Team"},
+		{`INSERT INTO comments (issue_id, author_account_id, body, created_at, visibility, role_id)
+			SELECT i.id, 'ada', '{}', now(), 'role', r.id FROM issues i, roles r WHERE r.name = 'Quiet' RETURNING visibility`, "role"},
+		{`INSERT INTO comments (issue_id, author_account_id, body, created_at, visibility, group_id)
+			SELECT i.id, 'ada', '{}', now(), 'group', g.id FROM issues i, groups g WHERE g.name = 'Team' RETURNING visibility`, "group"},
+		{"DELETE FROM roles WHERE name = 'Quiet' RETURNING name", "Quiet"},
+		{"DELETE FROM groups WHERE name = 'Team' RETURNING name", "Team"},
+		{"SELECT string_agg(concat(visibility, role_id, group_id), ',' ORDER BY id) FROM comments", ",role,group"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+	// A role without its type would be open to everyone.
+	if _, err := db.Exec(ctx, "UPDATE comments SET visibility = NULL, role_id = 1"); err == nil {
+		t.Error("stored a role on an open comment")
+	}
+}

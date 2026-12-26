@@ -38,6 +38,8 @@ export interface MockComment {
   body: Doc
   created: string
   updated: string
+  /** Without a value when its role or group was deleted. */
+  limit?: { type: 'role' | 'group'; value?: string }
 }
 export interface MockChange {
   id: string
@@ -309,6 +311,17 @@ export function projectGroups(state: State, project: string) {
 export function rolesOf(state: State, project: string, id: string) {
   const direct = roleOf(state, project, id)
   return [...(direct ? [direct] : []), ...projectGroups(state, project).filter((x) => inGroup(state, x.group, id)).map((x) => x.role)]
+}
+
+/** Whether someone who sees the issue can see the comment too. */
+export function seesComment(state: State, issue: MockIssue, comment: MockComment, id = state.me) {
+  const { limit } = comment
+  if (!limit || comment.author === id || state.admins.has(id)) return true
+  return limit.type === 'role' ? rolesOf(state, issue.projectId, id).some((r) => String(r.id) === limit.value) : groupsOf(state, id).some((g) => g.groupId === limit.value)
+}
+/** What is left of comments for a role or group that goes away. */
+export function closeComments(state: State, type: 'role' | 'group', value: string) {
+  for (const c of state.issues.flatMap((i) => i.comments)) if (c.limit?.type === type && c.limit.value === value) c.limit = { type }
 }
 
 export function visibleUsers(state: State) {

@@ -158,9 +158,15 @@ func (p *importProject) comments(b *pgx.Batch, i *pageIssue) error {
 				edited = &updated
 			}
 		}
-		b.Queue(`INSERT INTO comments(issue_id,author_account_id,body,created_at,edited_at)
- SELECT i.id,$2,$3,$4,$5 FROM issues i WHERE i.id=$1 AND `+access.VisibleIssue("i", "$6"),
-			i.local, p.author(i.Key, "comment author", c.Author.AccountID), p.documentText(c.Body, true), created, edited, p.admin)
+		var kind, id *string
+		if c.Visibility != nil {
+			kind, id = &c.Visibility.Type, new(p.limits.of(c))
+		}
+		// If the role or group was just deleted, only the author can read it.
+		b.Queue(`INSERT INTO comments(issue_id,author_account_id,body,created_at,edited_at,visibility,role_id,group_id)
+ SELECT i.id,$2,$3,$4,$5,$7,(SELECT id FROM roles WHERE $7='role' AND id::text=$8),(SELECT id FROM groups WHERE $7='group' AND id::text=$8)
+ FROM issues i WHERE i.id=$1 AND `+access.VisibleIssue("i", "$6"),
+			i.local, p.author(i.Key, "comment author", c.Author.AccountID), p.documentText(c.Body, true), created, edited, p.admin, kind, id)
 	}
 	return nil
 }

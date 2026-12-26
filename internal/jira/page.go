@@ -54,7 +54,7 @@ func (p *importProject) readPages(ctx context.Context, c *Client, out io.Writer)
 			row := &pageIssue{Issue: i, number: n}
 			page[i.Key] = row
 			if err := c.Comments(ctx, i, func(comment Comment) {
-				if comment.restricted() {
+				if p.leaves(comment) {
 					p.add(behind, "Restricted comments", 1, i.Key)
 					return
 				}

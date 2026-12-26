@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Limit a comment to a role or group](docs/designs/p11-private-comments.md) when adding
+  or editing it or moving an issue. Others don't see it, hear of it or find it counted.
+  The Jira import keeps such comments if a role or group has the same name.
 - [Estimates](docs/designs/b7-estimates.md): choose a number field for a project, and the
   board and the backlog add it up for each column and sprint. Change an estimate right on
   the backlog. The API has the published operations for a board's estimates.

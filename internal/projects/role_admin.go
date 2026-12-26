@@ -215,7 +215,9 @@ func deleteRole(ctx context.Context, tx pgx.Tx, viewer string, id int64, query s
 			}
 		}
 	}
-	// What the schemes grant to the role goes with it.
+	// What the schemes grant to the role goes with it. Comments limited to it are
+	// left to their authors, also with a replacement, whose members could read more
+	// than was meant for them. Nobody is told that there are any.
 	_, err = tx.Exec(ctx, "DELETE FROM roles WHERE id = $1", id)
 	return err
 }

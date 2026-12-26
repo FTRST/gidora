@@ -117,7 +117,8 @@ func (e Emails) message(ctx context.Context, id int64) (mail.Message, error) {
 		LEFT JOIN LATERAL jsonb_array_elements(c.items) status(item) ON status.item->>'field' = 'status'
 		WHERE n.id = $1 AND n.read_at IS NULL AND n.created_at > now() - `+emailLife+`
 			AND NOT EXISTS (SELECT 1 FROM notification_settings s WHERE s.account_id = n.recipient AND s.kind = n.kind)
-			AND u.active AND u.email_notifications AND `+access.VisibleIssue("i", "n.recipient"), id).
+			AND u.active AND u.email_notifications AND `+access.VisibleIssue("i", "n.recipient")+`
+			AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND `+access.VisibleComment("c", "i", "n.recipient")+`))`, id).
 		Scan(&m.To, &m.Language, &stop, &kind, &actor, &created, &issue, &key, &summary, &from, &to)
 	if err != nil {
 		return m, err
