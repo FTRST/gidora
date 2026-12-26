@@ -208,7 +208,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getPermissionSchemeGrants: [scheme + '/permission'],
   createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
   getPermissionSchemeGrant: [scheme + '/permission/1'],
-  deletePermissionSchemeEntity: [scheme + '/permission/15'],
+  deletePermissionSchemeEntity: [scheme + '/permission/20'],
   getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
   assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
   getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
