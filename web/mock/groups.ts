@@ -1,0 +1,76 @@
+import type { Handlers } from './handlers.ts'
+import { groupsOf, inGroup, type State } from './data.ts'
+import { ApiError, notFound } from './errors.ts'
+import { can } from './permissions.ts'
+
+function check(state: State) {
+  if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only an administrator can manage groups.')
+}
+function find(state: State, id?: string | null, name?: string | null) {
+  if (!id && !name) throw new ApiError(400, 'Send groupId or groupname.')
+  const g = state.groups.find((x) => (!id || x.groupId === id) && (!name || x.name === name))
+  if (!g) throw notFound('The group')
+  return g
+}
+function editable(state: State, query: URLSearchParams) {
+  check(state)
+  const g = find(state, query.get('groupId'), query.get('groupname'))
+  if (g.builtIn) throw new ApiError(400, 'This group is built in and cannot be changed.')
+  return g
+}
+function named(state: State, value: unknown, self?: object) {
+  const name = typeof value === 'string' ? value.trim() : ''
+  if (!name || [...name].length > 255) throw new ApiError(400, '', { name: 'Use a name of 1 to 255 characters.' })
+  if (state.groups.some((g) => g !== self && g.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, '', { name: 'Another group has this name.' })
+  return name
+}
+const sorted = (state: State) => [...state.groups].sort((a, b) => a.name.localeCompare(b.name))
+
+export const groupHandlers = {
+  findGroups: ({ state, query }) => {
+    const found = sorted(state).filter((g) => g.name.toLowerCase().includes((query.get('query') ?? '').toLowerCase()))
+    return { total: found.length, groups: found.slice(0, 20).map((g) => ({ groupId: g.groupId, name: g.name })) }
+  },
+  createGroup: ({ state, view, body }) => {
+    check(state)
+    const g = { groupId: `group-${state.nextId++}`, name: named(state, body.name), builtIn: false, members: new Set<string>() }
+    state.groups.push(g)
+    return { ...view.group(g), self: `${view.api}/group?groupId=${g.groupId}` }
+  },
+  renameGroup: ({ state, params, body }) => {
+    const g = editable(state, new URLSearchParams({ groupId: params.groupId! }))
+    g.name = named(state, body.name, g)
+    return undefined
+  },
+  removeGroup: ({ state, query }) => {
+    const g = editable(state, query)
+    state.groups.splice(state.groups.indexOf(g), 1)
+    for (const key of state.projectGroups.keys()) if (key.endsWith(`/${g.groupId}`)) state.projectGroups.delete(key)
+    return undefined
+  },
+  addUserToGroup: ({ state, view, query, body }) => {
+    const g = editable(state, query)
+    if (!state.users.some((u) => u.accountId === body.accountId)) throw notFound('The person')
+    g.members.add(body.accountId!)
+    return view.group(g)
+  },
+  removeUserFromGroup: ({ state, query }) => {
+    if (!editable(state, query).members.delete(query.get('accountId') ?? '')) throw notFound('The person')
+    return undefined
+  },
+  getUserGroups: ({ state, view, query }) => {
+    const id = query.get('accountId')
+    if (id !== state.me) check(state)
+    if (!state.users.some((u) => u.accountId === id)) throw notFound('The person')
+    return groupsOf(state, id!).map(view.group)
+  },
+  getManagedGroups: ({ state }) => {
+    check(state)
+    return sorted(state).map((g) => ({
+      groupId: g.groupId, name: g.name, builtIn: g.builtIn,
+      members: state.users.filter((u) => inGroup(state, g, u.accountId)).length,
+      projects: [...state.projectGroups.keys()].filter((key) => key.endsWith(`/${g.groupId}`)).length,
+    }))
+  },
+} satisfies Partial<Handlers>
+export { find as findGroup }

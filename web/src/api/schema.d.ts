@@ -1188,6 +1188,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getManagedGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/group/{groupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["renameGroup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/notifications": {
         parameters: {
             query?: never;
@@ -1405,6 +1437,22 @@ export interface paths {
         };
         get: operations["getBoardColumns"];
         put: operations["setBoardColumns"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectGroups"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2048,6 +2096,9 @@ export interface components {
             readonly self?: string;
             readonly users?: components["schemas"]["PagedListUserDetailsApplicationUser"];
         };
+        GroupChange: {
+            name: string;
+        };
         GroupDetails: {
             groupId?: string | null;
             name?: string;
@@ -2341,6 +2392,13 @@ export interface components {
         };
         ListWrapperCallbackApplicationRole: Record<string, never>;
         ListWrapperCallbackGroupName: Record<string, never>;
+        ManagedGroup: {
+            groupId: string;
+            name: string;
+            builtIn: boolean;
+            members: number;
+            projects: number;
+        };
         NestedResponse: {
             errorCollection?: components["schemas"]["ErrorCollection"];
             /** Format: int32 */
@@ -2732,6 +2790,11 @@ export interface components {
             readonly self?: string;
             readonly simplified?: boolean;
         };
+        ProjectGroup: {
+            groupId: string;
+            name: string;
+            role: string;
+        };
         ProjectId: {
             id: string;
         } | null;
@@ -2774,6 +2837,7 @@ export interface components {
             role: string;
             self?: string;
             timeZone?: string;
+            groups: components["schemas"]["ProjectGroup"][];
         };
         ProjectPermissions: {
             readonly canEdit?: boolean;
@@ -8799,6 +8863,92 @@ export interface operations {
             };
         };
     };
+    getManagedGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedGroup"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    renameGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getNotifications: {
         parameters: {
             query?: {
@@ -9509,6 +9659,42 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectGroup"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

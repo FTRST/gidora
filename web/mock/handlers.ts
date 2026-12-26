@@ -6,9 +6,10 @@ import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
-import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
+import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { notificationHandlers, notify } from './notifications.ts'
+import { findGroup, groupHandlers } from './groups.ts'
 import { roleHandlers } from './roles.ts'
 import { mockSearch, parse } from './jql.ts'
 import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
@@ -494,9 +495,11 @@ export const handlers: Handlers = {
     return c.state.users.flatMap((u) => {
       if (c.query.get('mine') === 'true' && u.accountId !== c.state.me) return []
       const role = roleOf(c.state, id, u.accountId)
-      return role ? [{ ...c.view.user(u), accountId: u.accountId, displayName: u.displayName, active: u.active, role: role.name }] : []
+      const groups = projectGroups(c.state, id).filter((x) => inGroup(c.state, x.group, u.accountId)).map((x) => ({ groupId: x.group.groupId, name: x.group.name, role: x.role.name }))
+      return role || groups.length ? [{ ...c.view.user(u), accountId: u.accountId, displayName: u.displayName, active: u.active, role: role?.name ?? '', groups }] : []
     })
   },
+  getProjectGroups: (c) => projectGroups(c.state, projectOf(c).id).map((x) => ({ groupId: x.group.groupId, name: x.group.name, role: x.role.name })),
   addProjectMember: (c) => {
     const { id } = projectOf(c)
     requireAccess(c.state, id)
@@ -833,15 +836,12 @@ export const handlers: Handlers = {
     return page(query, found).values.map(view.user)
   },
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
-  findGroups: ({ query }) => {
-    const found = groups.filter((g) => matches(query.get('query'), g.name))
-    return { header: `${found.length} of ${groups.length}`, total: found.length, groups: found.map((g) => ({ ...g, html: g.name, labels: [] })) }
-  },
-  bulkGetGroups: ({ view, query }) => page(query, groups.map(view.group)),
+  ...groupHandlers,
+  bulkGetGroups: ({ state, view, query }) => page(query, [...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map(view.group)),
   getUsersFromGroup: ({ state, view, query }) => {
-    const group = groups.find((g) => g.groupId === query.get('groupId') || g.name === query.get('groupname'))
-    if (!group) throw notFound('The group')
-    const members = group.name === 'everyone' ? state.users : state.users.filter((u) => u.accountId === state.me)
+    admin(state)
+    const group = findGroup(state, query.get('groupId'), query.get('groupname'))
+    const members = state.users.filter((u) => inGroup(state, group, u.accountId) || query.get('includeInactiveUsers') === 'true' && group.members.has(u.accountId))
     return page(query, members.filter((u) => u.active || query.get('includeInactiveUsers') === 'true').map(view.userDetails))
   },
   getAllPermissions,
@@ -871,17 +871,26 @@ export const handlers: Handlers = {
     const { id } = projectOf(c)
     const roleId = Number(c.params.id)
     c.view.role(id, roleId)
-    if (c.body.group || c.body.groupId || !c.body.user?.length) throw new ApiError(400, 'Choose people only.')
-    for (const accountId of c.body.user) {
+    const { user = [], group = [], groupId = [] } = c.body
+    if (!user.length && !group.length && !groupId.length) throw new ApiError(400, 'Choose a person or a group.')
+    const chosen = [...groupId.map((x) => findGroup(c.state, x)), ...group.map((x) => findGroup(c.state, null, x))]
+    for (const accountId of user) {
       userOf(c.state, accountId)
       if (projectOf(c).leadAccountId === accountId && roleId !== 1) throw new ApiError(400, 'The lead must be an administrator.')
     }
-    for (const accountId of c.body.user) setRole(c.state, id, accountId, roleId)
+    for (const accountId of user) setRole(c.state, id, accountId, roleId)
+    for (const g of chosen) c.state.projectGroups.set(`${id}/${g.groupId}`, roleId)
     return c.view.role(id, roleId)
   },
   deleteActor: (c) => {
     requireAccess(c.state, projectOf(c).id)
-    if (c.query.has('group') || c.query.has('groupId') || c.query.get('user') === projectOf(c).leadAccountId) throw new ApiError(400, 'Choose a person other than the lead.')
+    if (c.query.has('group') || c.query.has('groupId')) {
+      const key = `${projectOf(c).id}/${findGroup(c.state, c.query.get('groupId'), c.query.get('group')).groupId}`
+      if (c.state.projectGroups.get(key) !== Number(c.params.id)) throw notFound('The group')
+      c.state.projectGroups.delete(key)
+      return undefined
+    }
+    if (c.query.get('user') === projectOf(c).leadAccountId) throw new ApiError(400, 'Choose a person other than the lead.')
     if (!c.state.roleMembers.delete(`${projectOf(c).id}/${c.params.id}/${c.query.get('user')}`)) throw notFound('The role member')
     return undefined
   },

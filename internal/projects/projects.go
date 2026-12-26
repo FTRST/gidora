@@ -40,6 +40,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+project, s.Auth.Require(s.remove))
 	mux.HandleFunc("GET "+project+"/statuses", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET "+member, s.Auth.Require(s.members))
+	mux.HandleFunc("GET /rest/gidora/1/project/{projectIdOrKey}/group", s.Auth.Require(s.groups))
 	mux.HandleFunc("PUT "+member+"/{accountId}", s.Auth.Require(s.changeMembers))
 	mux.HandleFunc("DELETE "+member+"/{accountId}", s.Auth.Require(s.changeMembers))
 }
@@ -220,7 +221,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 
 	where := ` AND ($8 = '' OR EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)
-		OR EXISTS (SELECT 1 FROM project_members m JOIN role_permissions g USING (role_id)
+		OR EXISTS (SELECT 1 FROM project_roles m JOIN role_permissions g USING (role_id)
 			WHERE m.project_id = p.id AND m.account_id = $1 AND g.permission = $8))
 		AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
 		AND (NOT $4 OR p.id = ANY($5)) AND (NOT $6 OR p.key = ANY($7))`

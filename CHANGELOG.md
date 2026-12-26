@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Server administrators can manage groups in People. A group can have a role in a
+  project, and everyone in it gets that role.
 - Project administrators can choose the board’s columns and put several statuses in
   one. The board says when issues have a status without a column.
 - Server administrators can edit workflows in Account and switch a project’s

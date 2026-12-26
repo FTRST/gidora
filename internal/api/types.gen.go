@@ -2255,6 +2255,11 @@ type Group struct {
 	Users   *PagedListUserDetailsApplicationUser `json:"users,omitempty"`
 }
 
+// GroupChange defines model for GroupChange.
+type GroupChange struct {
+	Name string `json:"name"`
+}
+
 // GroupDetails defines model for GroupDetails.
 type GroupDetails struct {
 	GroupId *string `json:"groupId"`
@@ -2599,6 +2604,15 @@ type ListWrapperCallbackApplicationRole = map[string]any
 
 // ListWrapperCallbackGroupName defines model for ListWrapperCallbackGroupName.
 type ListWrapperCallbackGroupName = map[string]any
+
+// ManagedGroup defines model for ManagedGroup.
+type ManagedGroup struct {
+	BuiltIn  bool   `json:"builtIn"`
+	GroupId  string `json:"groupId"`
+	Members  int    `json:"members"`
+	Name     string `json:"name"`
+	Projects int    `json:"projects"`
+}
 
 // NestedResponse defines model for NestedResponse.
 type NestedResponse struct {
@@ -2977,6 +2991,13 @@ type ProjectDetails struct {
 // ProjectDetailsProjectTypeKey defines model for ProjectDetails.ProjectTypeKey.
 type ProjectDetailsProjectTypeKey string
 
+// ProjectGroup defines model for ProjectGroup.
+type ProjectGroup struct {
+	GroupId string `json:"groupId"`
+	Name    string `json:"name"`
+	Role    string `json:"role"`
+}
+
 // ProjectId defines model for ProjectId.
 type ProjectId struct {
 	Id string `json:"id"`
@@ -3012,14 +3033,15 @@ type ProjectLandingPageInfo struct {
 
 // ProjectMember defines model for ProjectMember.
 type ProjectMember struct {
-	AccountId    string  `json:"accountId"`
-	AccountType  *string `json:"accountType,omitempty"`
-	Active       bool    `json:"active"`
-	DisplayName  string  `json:"displayName"`
-	EmailAddress *string `json:"emailAddress,omitempty"`
-	Role         string  `json:"role"`
-	Self         *string `json:"self,omitempty"`
-	TimeZone     *string `json:"timeZone,omitempty"`
+	AccountId    string         `json:"accountId"`
+	AccountType  *string        `json:"accountType,omitempty"`
+	Active       bool           `json:"active"`
+	DisplayName  string         `json:"displayName"`
+	EmailAddress *string        `json:"emailAddress,omitempty"`
+	Groups       []ProjectGroup `json:"groups"`
+	Role         string         `json:"role"`
+	Self         *string        `json:"self,omitempty"`
+	TimeZone     *string        `json:"timeZone,omitempty"`
 }
 
 // ProjectPermissions defines model for ProjectPermissions.
@@ -4746,6 +4768,9 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
+
+// RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
+type RenameGroupJSONRequestBody = GroupChange
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody ReadNotificationsJSONBody

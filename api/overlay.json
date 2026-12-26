@@ -194,7 +194,8 @@
         "accountId",
         "active",
         "displayName",
-        "role"
+        "role",
+        "groups"
       ],
       "properties": {
         "accountId": {
@@ -220,6 +221,12 @@
         },
         "timeZone": {
           "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ProjectGroup"
+          }
         }
       }
     },
@@ -523,6 +530,63 @@
           "items": {
             "$ref": "#/components/schemas/BoardColumn"
           }
+        }
+      }
+    },
+    "ProjectGroup": {
+      "type": "object",
+      "required": [
+        "groupId",
+        "name",
+        "role"
+      ],
+      "properties": {
+        "groupId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "ManagedGroup": {
+      "type": "object",
+      "required": [
+        "builtIn",
+        "groupId",
+        "members",
+        "name",
+        "projects"
+      ],
+      "properties": {
+        "groupId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "builtIn": {
+          "type": "boolean"
+        },
+        "members": {
+          "type": "integer"
+        },
+        "projects": {
+          "type": "integer"
+        }
+      }
+    },
+    "GroupChange": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
         }
       }
     }
@@ -1668,6 +1732,96 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S4"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/group": {
+      "get": {
+        "operationId": "getProjectGroups",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectGroup"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P5"
+      }
+    },
+    "/rest/gidora/1/group": {
+      "get": {
+        "operationId": "getManagedGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedGroup"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P5"
+      }
+    },
+    "/rest/gidora/1/group/{groupId}": {
+      "put": {
+        "operationId": "renameGroup",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P5"
       }
     }
   }

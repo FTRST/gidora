@@ -100,7 +100,7 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 func (s permissions) grants(r *http.Request, u auth.User, project int64) ([]string, error) {
 	// Without a context, a single project granting a permission is enough.
 	rows, err := s.DB.Query(r.Context(), `SELECT DISTINCT coalesce(g.permission, '') FROM visible_projects($1) AS p(id)
-		LEFT JOIN project_members m ON m.project_id = p.id AND m.account_id = $1
+		LEFT JOIN project_roles m ON m.project_id = p.id AND m.account_id = $1
 		LEFT JOIN role_permissions g USING (role_id)
 		WHERE $2::bigint = 0 OR p.id = $2`, u.AccountID, project)
 	if err != nil {
@@ -195,7 +195,7 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	// Resolve all requested IDs together. A hidden ID is absent just like a missing one.
 	rows, err := s.DB.Query(r.Context(), `SELECT x.id, x.issue, ARRAY(
-			SELECT permission FROM project_members m JOIN role_permissions USING (role_id)
+			SELECT permission FROM project_roles m JOIN role_permissions USING (role_id)
 			WHERE m.project_id = x.project_id AND m.account_id = $2)
 		FROM (
 			SELECT id, false AS issue, id AS project_id FROM projects WHERE id = ANY($3)

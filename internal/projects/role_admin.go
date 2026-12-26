@@ -126,7 +126,9 @@ func (s *Service) roleAdmin(w http.ResponseWriter, r *http.Request, u auth.User)
 		var v role
 		err := tx.QueryRow(ctx, `SELECT `+roleColumns+`, version,
 			ARRAY(SELECT permission FROM role_permissions WHERE role_id = $1 ORDER BY permission),
-			(SELECT count(*) FROM project_members WHERE role_id = $1 AND project_id IN (SELECT visible_projects($2)))
+			(SELECT count(*) FROM (SELECT project_id FROM project_members WHERE role_id = $1
+				UNION ALL SELECT project_id FROM project_groups WHERE role_id = $1) used
+				WHERE project_id IN (SELECT visible_projects($2)))
 			FROM roles WHERE id = $1`, id, u.AccountID).Scan(&v.ID, &v.Name, &v.Description, &v.Default, &out.Version, &out.Permissions, &out.Members)
 		if err != nil {
 			return err
@@ -212,7 +214,8 @@ func deleteRole(ctx context.Context, tx pgx.Tx, viewer string, id int64, query s
 	}
 	// Take affected projects before roles, like Require.
 	if _, err := tx.Exec(ctx, `SELECT id FROM projects WHERE id IN (SELECT visible_projects($1))
-		AND id IN (SELECT project_id FROM project_members WHERE role_id = $2)
+		AND id IN (SELECT project_id FROM project_members WHERE role_id = $2
+			UNION SELECT project_id FROM project_groups WHERE role_id = $2)
 		ORDER BY id FOR UPDATE`, viewer, id); err != nil {
 		return err
 	}
@@ -224,8 +227,10 @@ func deleteRole(ctx context.Context, tx pgx.Tx, viewer string, id int64, query s
 		return missingRole
 	}
 	var current, used bool
-	if err := tx.QueryRow(ctx, `SELECT default_role() = $1, EXISTS(SELECT 1 FROM project_members
-		WHERE role_id = $1 AND project_id IN (SELECT visible_projects($2)))`, id, viewer).Scan(&current, &used); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT default_role() = $1, EXISTS(SELECT 1 FROM (
+			SELECT project_id FROM project_members WHERE role_id = $1
+			UNION ALL SELECT project_id FROM project_groups WHERE role_id = $1) used
+		WHERE project_id IN (SELECT visible_projects($2)))`, id, viewer).Scan(&current, &used); err != nil {
 		return err
 	}
 	if current || id == access.LeadRole {
@@ -235,8 +240,10 @@ func deleteRole(ctx context.Context, tx pgx.Tx, viewer string, id int64, query s
 		return httpapi.Fail(409, "Choose a replacement role.")
 	}
 	if swap != 0 {
-		if _, err := tx.Exec(ctx, `UPDATE project_members SET role_id = $3 WHERE role_id = $1 AND project_id IN (SELECT visible_projects($2))`, id, viewer, swap); err != nil {
-			return err
+		for _, table := range []string{"project_members", "project_groups"} {
+			if _, err := tx.Exec(ctx, `UPDATE `+table+` SET role_id = $3 WHERE role_id = $1 AND project_id IN (SELECT visible_projects($2))`, id, viewer, swap); err != nil {
+				return err
+			}
 		}
 	}
 	_, err = tx.Exec(ctx, "DELETE FROM roles WHERE id = $1", id)

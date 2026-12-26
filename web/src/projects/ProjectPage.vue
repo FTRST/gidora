@@ -7,6 +7,7 @@ import { pageTitle } from '../app/title'
 import { useChoices } from '../issues/choices'
 import { useMembers } from './members'
 import { usePermissions } from './permissions'
+import ProjectGroups from './ProjectGroups.vue'
 import ProjectMembers from './ProjectMembers.vue'
 import ProjectWorkflow from '../workflows/ProjectWorkflow.vue'
 import AppButton from '../ui/AppButton.vue'
@@ -30,7 +31,7 @@ type Status = 'loading' | 'ready' | 'missing' | 'failed'
 const status = ref<Status>('loading')
 const project = ref<Schemas['Project']>({})
 const projectId = () => status.value === 'ready' ? project.value.id : undefined
-const { roles, members, failed, missing, loadMembers } = useMembers(projectId)
+const { roles, groups, members, failed, missing, loadMembers } = useMembers(projectId)
 const { can, failed: permissionsFailed, missing: gone, loadPermissions } = usePermissions('projectId', projectId)
 watch([missing, gone], ([missing, gone]) => {
   if (missing || gone) status.value = 'missing'
@@ -135,6 +136,9 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" @missing="status = 'missing'" />
     <EmptyState v-if="failed || permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="reload">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!members" />
-    <ProjectMembers v-else :all="roles" :project="project.id ?? ''" :lead="project.lead?.accountId" :members="members" :manage="manage" @changed="reload" />
+    <template v-else>
+      <ProjectMembers :all="roles" :project="project.id ?? ''" :lead="project.lead?.accountId" :members="members" :manage="manage" @changed="reload" />
+      <ProjectGroups :all="roles" :project="project.id ?? ''" :groups="groups" :manage="manage" @changed="reload" />
+    </template>
   </article>
 </template>

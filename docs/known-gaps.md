@@ -19,7 +19,8 @@ nothing limits repeated sign-in attempts.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes and new comments. Preferences, mentions and email come later.
 - [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
-  Each member has one role per project. Groups cannot hold roles yet.
+  Each person and [group](designs/p5-groups.md) has one role per project.
+- Searches cannot use `membersOf()`.
 - [Notifications](designs/n2-notification-events.md) are available through the API.
   The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
   mentions and email come later.
