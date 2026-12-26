@@ -2773,6 +2773,14 @@ type WarningCollection struct {
 	Warnings *[]string `json:"warnings,omitempty"`
 }
 
+// Watchers defines model for Watchers.
+type Watchers struct {
+	IsWatching *bool          `json:"isWatching,omitempty"`
+	Self       *string        `json:"self,omitempty"`
+	WatchCount *int32         `json:"watchCount,omitempty"`
+	Watchers   *[]UserDetails `json:"watchers,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
@@ -3025,6 +3033,15 @@ type DoTransitionParams struct {
 	PreferFieldAssociatedErrors *bool `form:"preferFieldAssociatedErrors,omitempty" json:"preferFieldAssociatedErrors,omitempty"`
 }
 
+// RemoveWatcherParams defines parameters for RemoveWatcher.
+type RemoveWatcherParams struct {
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+}
+
+// AddWatcherJSONBody defines body for AddWatcher for application/json ContentType.
+type AddWatcherJSONBody = string
+
 // ParseJqlQueriesParams defines parameters for ParseJqlQueries.
 type ParseJqlQueriesParams struct {
 	Validation ParseJqlQueriesParamsValidation `form:"validation" json:"validation"`
@@ -3262,6 +3279,9 @@ type UpdateCommentJSONRequestBody = Comment
 
 // DoTransitionJSONRequestBody defines body for DoTransition for application/json ContentType.
 type DoTransitionJSONRequestBody = IssueUpdateDetails
+
+// AddWatcherJSONRequestBody defines body for AddWatcher for application/json ContentType.
+type AddWatcherJSONRequestBody = AddWatcherJSONBody
 
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
