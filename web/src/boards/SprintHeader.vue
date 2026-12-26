@@ -18,7 +18,7 @@ const { formatDay } = useDates()
       <span class="rounded bg-tag px-2">{{ t(sprint.state === 'active' ? 'sprint.active' : 'sprint.future') }}</span>
       <span v-if="count" class="ms-auto rounded bg-tag px-2">{{ count }}</span>
     </div>
-    <p v-if="sprint.goal" dir="auto" class="max-w-prose whitespace-pre-line wrap-anywhere">{{ sprint.goal }}</p>
+    <p v-if="sprint.goal" class="max-w-prose whitespace-pre-line wrap-anywhere"><bdi>{{ sprint.goal }}</bdi></p>
     <p v-if="sprint.startDate || sprint.endDate" class="flex flex-wrap gap-x-3 text-muted">
       <span v-if="sprint.startDate">{{ t('sprint.from', { date: formatDay(sprint.startDate) }) }}</span>
       <span v-if="sprint.endDate">{{ t('sprint.until', { date: formatDay(sprint.endDate) }) }}</span>
