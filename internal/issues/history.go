@@ -57,10 +57,13 @@ func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.Use
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// location is the page that lists the issue. With sprints that follows from the
-// sprint and the status, so only changes of those are recorded.
+// location is the page that lists the issue, or empty if none does. With sprints
+// that follows from the sprint and the status, so only changes of those are recorded.
 func (i issue) location() string {
-	if i.inBacklog && !i.hasSprints || i.hasSprints && i.sprint == nil && !i.finishedEarlier {
+	switch {
+	case i.hasSprints && i.sprint == nil && i.leftOut:
+		return ""
+	case i.hasSprints && i.sprint == nil, !i.hasSprints && i.inBacklog:
 		return "Backlog"
 	}
 	return "Board"

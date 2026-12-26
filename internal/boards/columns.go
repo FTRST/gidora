@@ -48,9 +48,13 @@ func arrange(chosen []column, statuses []metadata.Status) (columns []column) {
 	return columns
 }
 
-func (s *Service) chosen(ctx context.Context, project int64, viewer string) ([]column, error) {
+type querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func readChosen(ctx context.Context, db querier, project int64, viewer string) ([]column, error) {
 	var out []column
-	err := s.DB.QueryRow(ctx, "SELECT board_columns FROM projects WHERE id = $1 AND id IN (SELECT visible_projects($2))", project, viewer).Scan(&out)
+	err := db.QueryRow(ctx, "SELECT board_columns FROM projects WHERE id = $1 AND id IN (SELECT visible_projects($2))", project, viewer).Scan(&out)
 	return out, err
 }
 
@@ -70,7 +74,7 @@ func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User
 	if err != nil {
 		return err
 	}
-	chosen, err := s.chosen(r.Context(), id, u.AccountID)
+	chosen, err := readChosen(r.Context(), s.DB, id, u.AccountID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return missingProject
 	}
@@ -110,6 +114,15 @@ func (s *Service) setColumns(w http.ResponseWriter, r *http.Request, u auth.User
 		if err != nil {
 			return err
 		}
+		if body.Seen != nil {
+			current, err := readChosen(ctx, tx, id, u.AccountID)
+			if err != nil {
+				return err
+			}
+			if !unchanged(*body.Seen, current, statuses) {
+				return httpapi.Fail(http.StatusConflict, "Someone else changed the columns or the workflow meanwhile.")
+			}
+		}
 		chosen, err := check(body.Columns, statuses)
 		if err != nil {
 			return err
@@ -122,6 +135,13 @@ func (s *Service) setColumns(w http.ResponseWriter, r *http.Request, u auth.User
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// unchanged says whether the columns are still as the person saw them.
+func unchanged(seen api.BoardColumnsSeen, chosen []column, statuses []metadata.Status) bool {
+	return seen.Automatic == (chosen == nil) && slices.EqualFunc(seen.Columns, arrange(chosen, statuses), func(a api.BoardColumn, b column) bool {
+		return a.Name == b.Name && slices.Equal(a.Statuses, b.Statuses)
+	})
 }
 
 // check returns what to store, which is NULL for no columns.
