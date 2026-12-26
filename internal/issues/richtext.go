@@ -27,10 +27,10 @@ type node struct {
 
 const badDocument = `Use a document: an object with type "doc", version 1 and content.`
 
-// checkDocument returns what is wrong with a rich text document, if anything.
+// CheckDocument returns what is wrong with a rich text document, if anything.
 // Kinds of content that Gidora doesn't know are fine: they are stored
 // unchanged, and the web app shows a placeholder.
-func checkDocument(raw json.RawMessage) string {
+func CheckDocument(raw json.RawMessage) string {
 	var doc node
 	if err := json.Unmarshal(raw, &doc); err != nil || doc.Type != "doc" || string(doc.Version) != "1" || doc.Content == nil {
 		return badDocument

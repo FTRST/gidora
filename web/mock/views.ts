@@ -16,7 +16,7 @@ export function views(state: State, origin: string) {
     accountId: u.accountId,
     accountType: 'atlassian',
     displayName: u.displayName,
-    emailAddress: u.emailAddress,
+    emailAddress: state.admins.has(state.me) || state.me === u.accountId ? u.emailAddress : undefined,
     active: u.active,
     timeZone: 'UTC',
     avatarUrls,
@@ -26,7 +26,7 @@ export function views(state: State, origin: string) {
     accountId: u.accountId,
     accountType: 'atlassian',
     displayName: u.displayName,
-    emailAddress: u.emailAddress,
+    emailAddress: state.admins.has(state.me) || state.me === u.accountId ? u.emailAddress : undefined,
     active: u.active,
     timeZone: 'UTC',
     avatarUrls,
@@ -103,7 +103,7 @@ export function views(state: State, origin: string) {
     id: c.id,
     author: author(c.author),
     created: c.created,
-    items: [{ field: c.field, fieldId: c.field, fieldtype: 'jira', fromString: c.from, toString: c.to }],
+    items: c.items.map((x) => ({ field: x.field, fieldId: x.field, fieldtype: 'jira', ...(x.from && { fromString: x.from }), ...(x.to && { toString: x.to }) })),
   })
   const filter = (f: MockFilter): S['Filter'] => ({
     self: `${api}/filter/${f.id}`,
@@ -126,7 +126,7 @@ export function views(state: State, origin: string) {
       self: `${origin}/rest/agile/1.0/board/${b.id}`,
       name: b.name,
       type: b.type,
-      location: { projectId: Number(p.id), projectKey: p.key, projectName: p.name, displayName: `${p.name} (${p.key})`, name: p.name },
+      location: { projectTypeKey: 'software', projectId: Number(p.id), projectKey: p.key, projectName: p.name, displayName: `${p.name} (${p.key})`, name: p.name },
     }
   }
   const role = (projectId: string, id: number): S['ProjectRole'] => {

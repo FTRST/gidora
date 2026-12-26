@@ -4,8 +4,8 @@
 # rule knows runs everything, so a new kind of file can't go untested.
 set -euo pipefail
 
-go=false web=false browser=false image=false
-all() { go=true web=true browser=true image=true; }
+go=false web=false browser=false clients=false image=false
+all() { go=true web=true browser=true clients=true image=true; }
 
 while IFS= read -r file; do
 	case $file in
@@ -16,11 +16,12 @@ while IFS= read -r file; do
 	web/*.test.ts | web/scripts/* | web/types-canary/*) web=true ;;
 	web/package.json | web/package-lock.json | web/licenses.ts | web/vite.config.ts) web=true browser=true image=true ;;
 	web/*) web=true browser=true ;;
+	compat/*) clients=true ;;
 	*_test.go) go=true ;;
-	go.mod | go.sum) go=true browser=true image=true ;;
-	*.go) go=true browser=true ;;
+	go.mod | go.sum) go=true browser=true clients=true image=true ;;
+	*.go) go=true browser=true clients=true ;;
 	*) all ;;
 	esac
 done < <(git diff --name-only --no-renames "$1...$2")
 
-printf 'go=%s\nweb=%s\nbrowser=%s\nimage=%s\n' "$go" "$web" "$browser" "$image"
+printf 'go=%s\nweb=%s\nbrowser=%s\nclients=%s\nimage=%s\n' "$go" "$web" "$browser" "$clients" "$image"

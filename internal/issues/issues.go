@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -41,22 +42,26 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+one, s.Auth.Require(s.remove))
 	mux.HandleFunc("PUT "+one+"/assignee", s.Auth.Require(s.assign))
 	mux.HandleFunc("GET "+one+"/editmeta", s.Auth.Require(s.editMeta))
+	mux.HandleFunc("GET "+one+"/changelog", s.Auth.Require(s.history))
+	mux.HandleFunc("GET /rest/api/3/field", s.Auth.Require(s.fields))
+	mux.HandleFunc("GET /rest/api/3/label", s.Auth.Require(s.labels))
+	mux.HandleFunc("GET /rest/api/2/issue/createmeta", s.Auth.Require(s.createMetaAll))
 	mux.HandleFunc("GET "+meta, s.Auth.Require(s.createMetaTypes))
 	mux.HandleFunc("GET "+meta+"/{issueTypeId}", s.Auth.Require(s.createMetaFields))
 }
 
 type issue struct {
-	id, projectID                   int64
-	number                          int
-	projectKey, projectName, leadID string
-	typeID, statusID, priorityID    int
-	summary                         string
-	description                     json.RawMessage // nil when there is none
-	assignee                        *string
-	reporter                        string
-	labels                          []string
-	due                             *time.Time
-	created, updated                time.Time
+	id, projectID, rank          int64
+	number                       int
+	projectKey, projectName      string
+	typeID, statusID, priorityID int
+	summary                      string
+	description                  json.RawMessage // nil when there is none
+	assignee                     *string
+	reporter                     string
+	labels                       []string
+	due                          *time.Time
+	created, updated             time.Time
 }
 
 func (i issue) key() string { return fmt.Sprintf("%s-%d", i.projectKey, i.number) }
@@ -72,10 +77,26 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// list returns the issues that viewer can see. rest continues the WHERE clause,
+// Page holds a batch of visible issues for rendering after the read transaction ends.
+type Page []issue
+
+func (p Page) ID(index int) int64 { return p[index].id }
+
+func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields []string) ([]map[string]any, error) {
+	if len(fields) == 0 {
+		out := make([]map[string]any, len(page))
+		for n, i := range page {
+			out[n] = map[string]any{"id": strconv.FormatInt(i.id, 10)}
+		}
+		return out, nil
+	}
+	return s.write(r, viewer, page, readFieldFilter(url.Values{"fields": fields}))
+}
+
+// List returns the issues that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $2.
-func list(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) ([]issue, error) {
-	rows, err := db.Query(ctx, `SELECT i.id, i.project_id, i.number, p.key, p.name, p.lead_account_id, i.type_id, i.status_id, i.priority_id,
+func List(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) (Page, error) {
+	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.project_id, i.number, p.key, p.name, i.type_id, i.status_id, i.priority_id,
 			i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
 		FROM issues i JOIN projects p ON p.id = i.project_id
 		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
@@ -83,18 +104,51 @@ func list(ctx context.Context, db querier, viewer auth.User, rest string, args .
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
-		err = row.Scan(&i.id, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.leadID, &i.typeID, &i.statusID, &i.priorityID,
+		err = row.Scan(&i.id, &i.rank, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.statusID, &i.priorityID,
 			&i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
 		return i, err
 	})
+}
+
+// ProjectPage resumes after the last rank and ID, even if that issue was deleted.
+func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64, size int32) ([]map[string]any, string, error) {
+	var rank, id int64
+	q, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		return nil, "", httpapi.Fail(http.StatusBadRequest, "Invalid board query.")
+	}
+	if q.Has("nextPageToken") {
+		token := q.Get("nextPageToken")
+		left, right, _ := strings.Cut(token, ".")
+		rank, _ = strconv.ParseInt(left, 10, 64)
+		id, _ = strconv.ParseInt(right, 10, 64)
+		if len(q["nextPageToken"]) != 1 || rank <= 0 || id <= 0 || fmt.Sprintf("%d.%d", rank, id) != token {
+			return nil, "", httpapi.Fail(http.StatusBadRequest, "Use the nextPageToken from the previous page.")
+		}
+	}
+	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4) ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1)
+	if err != nil {
+		return nil, "", err
+	}
+	next := ""
+	if len(found) > int(size) {
+		found = found[:size]
+		last := found[size-1]
+		next = fmt.Sprintf("%d.%d", last.rank, last.id)
+	}
+	out, err := s.write(r, viewer, found, readFieldFilter(r.URL.Query()))
+	return out, next, err
 }
 
 var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)
 
 // find returns the issue that r names, by ID or by key in any case. A key with
 // the project's former key works too. With lock, the issue stays unchanged until the transaction ends.
-func find(r *http.Request, db querier, viewer auth.User, lock bool) (issue, error) {
-	idOrKey := r.PathValue("issueIdOrKey")
+func find(r *http.Request, db querier, viewer auth.User) (issue, error) {
+	return findNamed(r.Context(), db, viewer, r.PathValue("issueIdOrKey"), false)
+}
+
+func findNamed(ctx context.Context, db querier, viewer auth.User, idOrKey string, lock bool) (issue, error) {
 	rest, args := "AND i.id = $2", []any(nil)
 	if parts := keyPattern.FindStringSubmatch(strings.ToUpper(idOrKey)); parts != nil {
 		number, _ := strconv.Atoi(parts[2])
@@ -107,7 +161,7 @@ func find(r *http.Request, db querier, viewer auth.User, lock bool) (issue, erro
 	if lock {
 		rest += " FOR UPDATE OF i"
 	}
-	found, err := list(r.Context(), db, viewer, rest, args...)
+	found, err := List(ctx, db, viewer, rest, args...)
 	if err != nil {
 		return issue{}, err
 	}
@@ -117,8 +171,32 @@ func find(r *http.Request, db querier, viewer auth.User, lock bool) (issue, erro
 	return found[0], nil
 }
 
-// The published examples write times like this, and clients depend on it.
-const timeFormat = "2006-01-02T15:04:05.000-0700"
+// Ref is what other packages need to know about an issue.
+type Ref struct {
+	ID, ProjectID int64
+}
+
+// Find is find for other packages.
+func Find(r *http.Request, db querier, viewer auth.User) (Ref, error) {
+	i, err := find(r, db, viewer)
+	return Ref{i.id, i.projectID}, err
+}
+
+// FindToChange locks the issue, and refuses viewers who can't change it.
+func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User) (Ref, error) {
+	i, err := writable(r, tx, viewer)
+	return Ref{i.id, i.projectID}, err
+}
+
+// TimeFormat is how the published examples write times, and clients depend on it.
+const TimeFormat = "2006-01-02T15:04:05.000-0700"
+
+// ProjectOf returns the ID of the project of the issue with this ID or key, if
+// viewer can see it.
+func (s *Service) ProjectOf(ctx context.Context, viewer auth.User, idOrKey string) (int64, error) {
+	i, err := findNamed(ctx, s.DB, viewer, idOrKey, false)
+	return i.projectID, err
+}
 
 // write returns issues in the API's format, with only the wanted fields.
 func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted fieldFilter) ([]map[string]any, error) {
@@ -140,7 +218,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 	}
 	out := make([]map[string]any, len(found))
 	for n, i := range found {
-		created, updated := i.created.UTC().Format(timeFormat), i.updated.UTC().Format(timeFormat)
+		created, updated := i.created.UTC().Format(TimeFormat), i.updated.UTC().Format(TimeFormat)
 		project := projects.Link(origin, i.projectID, i.projectKey, i.projectName)
 		kind := metadata.TypeAPI(metadata.ByID(metadata.Types, i.typeID), origin)
 		status := metadata.StatusAPI(metadata.ByID(metadata.Statuses, i.statusID), origin)
@@ -218,7 +296,7 @@ func (f fieldFilter) pick(fields api.IssueFields) (map[string]json.RawMessage, e
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	i, err := find(r, s.DB, u, false)
+	i, err := find(r, s.DB, u)
 	if err != nil {
 		return err
 	}
@@ -252,6 +330,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	project, err := s.Projects.Find(r.Context(), u, idOrKey)
 	var known *httpapi.Error
 	if errors.As(err, &known) {
+		if idOrKey != "" {
+			return err
+		}
 		errs["project"] = "Choose a project."
 	} else if err != nil {
 		return err
@@ -273,6 +354,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if _, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
+			return err
+		}
 		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u)
 		if err != nil {
 			return err
@@ -281,18 +365,23 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		// This locks the project, so two new issues can't get one number.
-		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL RETURNING last_issue_number",
-			i.projectID).Scan(&i.number)
+		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL AND id IN (SELECT visible_projects($2)) RETURNING last_issue_number",
+			i.projectID, u.AccountID).Scan(&i.number)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}
 		if err != nil {
 			return err
 		}
-		return tx.QueryRow(r.Context(), `INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, description,
-				assignee_account_id, reporter_account_id, labels, due_date)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-			i.projectID, i.number, i.typeID, i.statusID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due).Scan(&i.id)
+		err = tx.QueryRow(r.Context(), `INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, description,
+				assignee_account_id, reporter_account_id, labels, due_date, rank)
+			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+			WHERE $1 IN (SELECT visible_projects($13)) RETURNING id`,
+			i.projectID, i.number, i.typeID, i.statusID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, int64(i.number)*rankStep, u.AccountID).Scan(&i.id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
+		}
+		return err
 	})
 	if err != nil {
 		return err
@@ -342,11 +431,18 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 // different fields at once from undoing each other.
 func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		before, err := find(r, tx, u, true)
+		before, err := writable(r, tx, u)
 		if err != nil {
 			return err
 		}
 		i := before
+		if in.transition != "" {
+			target, ok := metadata.Find(metadata.Statuses, in.transition, "")
+			if !ok || target.ID == before.statusID {
+				return httpapi.Invalid(map[string]string{"transition": "Choose an available transition."})
+			}
+			i.statusID = target.ID
+		}
 		i.labels = slices.Clone(before.labels)
 		errs := i.apply(in)
 		wrong, err := i.checkPeople(r.Context(), tx, before, u)
@@ -357,22 +453,45 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err := invalid(errs); err != nil {
 			return err
 		}
-		_, err = tx.Exec(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
-				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, updated_at = now() WHERE id = $1`,
-			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due)
-		return err
+		err = tx.QueryRow(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
+				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, updated_at = clock_timestamp()
+			WHERE id = $1 AND project_id IN (SELECT visible_projects($11)) RETURNING updated_at`,
+			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.statusID, u.AccountID).Scan(&i.updated)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		if err != nil {
+			return err
+		}
+		changes, err := i.changesFrom(r.Context(), tx, before)
+		if err != nil {
+			return err
+		}
+		return Record(r.Context(), tx, i.id, u, changes...)
 	})
 }
 
-func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	i, err := find(r, s.DB, u, false)
+func writable(r *http.Request, tx pgx.Tx, u auth.User) (issue, error) {
+	i, err := find(r, tx, u)
 	if err != nil {
+		return issue{}, err
+	}
+	if _, err = access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
+		return issue{}, err
+	}
+	return findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
+}
+
+func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		i, err := writable(r, tx, u)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(r.Context(), "DELETE FROM issues WHERE id = $1 AND project_id IN (SELECT visible_projects($2))", i.id, u.AccountID)
 		return err
-	}
-	if !u.Administrator && u.AccountID != i.leadID {
-		return httpapi.Fail(http.StatusForbidden, "Only the project lead or an administrator can delete an issue.")
-	}
-	if _, err := s.DB.Exec(r.Context(), "DELETE FROM issues WHERE id = $1", i.id); err != nil {
+	})
+	if err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -380,7 +499,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 }
 
 func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if _, err := find(r, s.DB, u, false); err != nil {
+	if _, err := find(r, s.DB, u); err != nil {
 		return err
 	}
 	fields := map[string]api.FieldMetadata{}
@@ -397,9 +516,10 @@ func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) 
 // window returns the part of all that the page parameters ask for.
 func window[T any](q url.Values, all []T) (part []T, startAt int64, maxResults int32, total int64, err error) {
 	startAt, maxResults, err = httpapi.Page(q, 50, 200)
-	total = int64(len(all))
-	from := min(startAt, total)
-	return all[from:min(from+int64(maxResults), total)], startAt, maxResults, total, err
+	if err != nil {
+		return nil, 0, 0, 0, err
+	}
+	return httpapi.Slice(all, startAt, maxResults), startAt, maxResults, int64(len(all)), nil
 }
 
 func (s *Service) createMetaTypes(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -430,5 +550,42 @@ func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u aut
 		return err
 	}
 	httpapi.JSON(w, http.StatusOK, api.PageOfCreateMetaIssueTypeWithField{Fields: &part, StartAt: &startAt, MaxResults: &maxResults, Total: &total})
+	return nil
+}
+
+// createMetaAll is a version 2 operation: projects, types and fields in one
+// answer, for older clients.
+func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q := r.URL.Query()
+	var keys []string
+	if q.Get("projectKeys") != "" {
+		keys = strings.Split(q.Get("projectKeys"), ",")
+	}
+	found, err := s.Projects.Visible(r.Context(), u, keys)
+	if err != nil {
+		return err
+	}
+	type issueType struct {
+		api.IssueTypeDetails
+		Fields map[string]api.FieldCreateMetadata `json:"fields,omitempty"`
+	}
+	origin := s.Auth.Origin(r)
+	var fields map[string]api.FieldCreateMetadata
+	if strings.Contains(q.Get("expand"), "projects.issuetypes.fields") {
+		fields = map[string]api.FieldCreateMetadata{}
+		for _, f := range fieldInfo(origin, u) {
+			fields[*f.Key] = f
+		}
+	}
+	var types []issueType
+	for _, t := range metadata.TypesAPI(origin) {
+		types = append(types, issueType{t, fields})
+	}
+	out := make([]map[string]any, len(found))
+	for n, p := range found {
+		link := projects.Link(origin, p.ID, p.Key, p.Name)
+		out[n] = map[string]any{"self": link.Self, "id": link.Id, "key": p.Key, "name": p.Name, "issuetypes": types}
+	}
+	httpapi.JSON(w, http.StatusOK, map[string]any{"projects": out})
 	return nil
 }

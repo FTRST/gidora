@@ -27,7 +27,7 @@ const (
 	tokenPrefix = "gidora_"
 
 	minPassword = 12
-	maxPassword = 1000
+	maxPassword = 128
 )
 
 // User is a person with an account.
@@ -39,7 +39,8 @@ type User struct {
 	Active        bool
 }
 
-// API returns u in the API's format. The email address is only for u.
+// API returns u in the API's format. The email address is only for u and for
+// administrators.
 func (u User) API(origin string, viewer User) api.User {
 	accountType, zone := api.UserAccountType("atlassian"), "UTC"
 	self := origin + "/rest/api/3/user?accountId=" + url.QueryEscape(u.AccountID)
@@ -47,7 +48,7 @@ func (u User) API(origin string, viewer User) api.User {
 		Self: &self, AccountId: &u.AccountID, AccountType: &accountType,
 		DisplayName: &u.DisplayName, Active: &u.Active, TimeZone: &zone,
 	}
-	if u.AccountID == viewer.AccountID {
+	if u.AccountID == viewer.AccountID || viewer.Administrator {
 		out.EmailAddress = &u.Email
 	}
 	return out
@@ -156,7 +157,7 @@ func AddUser(ctx context.Context, db *pgxpool.Pool, u User, password string) (st
 		return "", errors.New("the name is empty")
 	}
 	if n := utf8.RuneCountInString(password); n < minPassword || n > maxPassword {
-		return "", errors.New("the password must have at least 12 and at most 1000 characters")
+		return "", errors.New("the password must have at least 12 and at most 128 characters")
 	}
 	var id string
 	err := db.QueryRow(ctx, `INSERT INTO users (email, display_name, password_hash, administrator)

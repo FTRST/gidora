@@ -19,8 +19,9 @@ import (
 
 // input is the body of a create or edit request.
 type input struct {
-	Fields map[string]json.RawMessage              `json:"fields"`
-	Update map[string][]map[string]json.RawMessage `json:"update"`
+	transition string                                  // only set by the transition operation
+	Fields     map[string]json.RawMessage              `json:"fields"`
+	Update     map[string][]map[string]json.RawMessage `json:"update"`
 }
 
 // setters change one field of an issue. The message they return is shown
@@ -58,7 +59,7 @@ var setters = map[string]func(i *issue, value json.RawMessage) string{
 			return ""
 		}
 		i.description = value
-		return checkDocument(value)
+		return CheckDocument(value)
 	},
 	"assignee": func(i *issue, value json.RawMessage) string {
 		id, ok := person(value)
@@ -200,18 +201,17 @@ func (i *issue) apply(in input) map[string]string {
 }
 
 // checkPeople checks the people that changed from before: they need an account
-// that works, and the assignee must be able to see the project.
+// that works, and the assignee must be a member of the project.
 func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer auth.User) (map[string]string, error) {
 	errs := map[string]string{}
 	if i.assignee != nil && (before.assignee == nil || *before.assignee != *i.assignee) {
 		var can bool
-		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active)
-			AND $2 IN (SELECT visible_projects($1))`, *i.assignee, i.projectID).Scan(&can)
+		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2)) AND $2 IN (SELECT visible_projects($3))", *i.assignee, i.projectID, viewer.AccountID).Scan(&can)
 		if err != nil {
 			return nil, err
 		}
 		if !can {
-			errs["assignee"] = "Choose someone who is a member of the project."
+			errs["assignee"] = "Choose an active project member with permission to edit issues."
 		}
 	}
 	if i.reporter != before.reporter {

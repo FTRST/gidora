@@ -1,0 +1,150 @@
+<script setup lang="ts">
+import { computed, ref, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api/client'
+import { pageTitle } from '../app/title'
+import { useMembers } from '../projects/members'
+import { useSessionStore } from '../stores/session'
+import AppButton from '../ui/AppButton.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import FormField from '../ui/FormField.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import PageHeader from '../ui/PageHeader.vue'
+import SelectInput from '../ui/SelectInput.vue'
+import BoardCards from './BoardCards.vue'
+import type { Card, Column } from './moves'
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const session = useSessionStore()
+const LAST = 'gidora.project'
+const limit = 1000
+type Board = { value: string; label: string; id: number }
+const boards = shallowRef<Board[]>([])
+const columns = shallowRef<Column[]>([])
+const issues = shallowRef<Card[]>([])
+const limited = ref(false)
+const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
+const wanted = computed(() => String(route.query.project ?? ''))
+const retry = ref(0)
+const { role } = useMembers(() => status.value === 'ready' ? wanted.value : undefined, true)
+
+async function list(signal: AbortSignal) {
+  const all: Board[] = []
+  for (;;) {
+    const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { startAt: all.length, maxResults: 100 } } })
+    if (!data?.values) throw new Error()
+    for (const b of data.values) {
+      const key = b.location?.projectKey
+      if (!key || !b.id) throw new Error()
+      all.push({ value: key, label: `${b.name} (${key})`, id: b.id })
+    }
+    if (data.isLast || !data.values.length) return all
+  }
+}
+
+async function load(key: string, signal: AbortSignal) {
+  status.value = 'loading'
+  if (!boards.value.length) {
+    const all = await list(signal)
+    if (signal.aborted) return
+    boards.value = all
+  }
+  const project = key || localStorage.getItem(LAST)
+  let board = boards.value.find((b) => b.value === project)
+  if (!board && project) {
+    // A bookmark or the last choice can still have a former project key.
+    const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { projectKeyOrId: project } } })
+    if (signal.aborted) return
+    if (!data?.values) throw new Error()
+    board = boards.value.find((b) => b.id === data.values?.[0]?.id)
+  }
+  if (!key) board ??= boards.value[0]
+  if (!board) {
+    status.value = key ? 'missing' : 'empty'
+    return
+  }
+  if (key !== board.value) {
+    await router.replace({ query: { project: board.value } })
+    return
+  }
+  localStorage.setItem(LAST, key)
+  const path = { boardId: board.id }
+  const config = await api.GET('/rest/agile/1.0/board/{boardId}/configuration', { signal, params: { path } })
+  if (signal.aborted) return
+  if (config.response.status === 404) return missing()
+  const groups = config.data?.columnConfig?.columns
+  if (!groups?.length) throw new Error()
+  const cards: Card[] = []
+  let nextPageToken: string | undefined
+  for (;;) {
+    const query = { nextPageToken, maxResults: Math.min(100, limit - cards.length) }
+    const { data, response } = await api.GET('/rest/software/1.0/board/{boardId}/issue', {
+      signal, params: { path, query },
+      // The contract types fields as empty objects. Send the names as a comma-separated list.
+      querySerializer: () => {
+        const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee' })
+        if (query.nextPageToken) params.set('nextPageToken', query.nextPageToken)
+        return params.toString()
+      },
+    })
+    if (signal.aborted) return
+    if (response.status === 404) return missing()
+    if (!data?.issues) throw new Error()
+    cards.push(...data.issues)
+    if (data.isLast || cards.length >= limit) {
+      limited.value = cards.length > limit || !data.isLast
+      break
+    }
+    if (!data.issues.length || !data.nextPageToken || nextPageToken === data.nextPageToken) throw new Error()
+    nextPageToken = data.nextPageToken
+  }
+  issues.value = [...new Map(cards.slice(0, limit).map((card) => [card.id, card])).values()]
+  columns.value = groups.map((group) => ({
+    name: group.name ?? '',
+    id: group.statuses?.[0]?.id ?? '',
+  }))
+  status.value = 'ready'
+}
+
+function missing() {
+  boards.value = boards.value.filter((b) => b.value !== wanted.value)
+  status.value = 'missing'
+}
+
+watch([wanted, retry], async ([key], _, cleanup) => {
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  try {
+    await load(key, controller.signal)
+  } catch {
+    if (!controller.signal.aborted) status.value = 'failed'
+  }
+}, { immediate: true })
+
+watch([wanted, status, () => t('nav.board')], ([key, state, title]) => {
+  pageTitle.value = state === 'ready' ? `${title} · ${key}` : ''
+})
+</script>
+
+<template>
+  <PageHeader :title="t('nav.board')" />
+  <FormField v-if="boards.length" class="max-w-md grid-cols-1" :label="t('issue.project')">
+    <SelectInput dir="auto" :model-value="wanted" :options="boards" @update:model-value="router.push({ query: { project: $event } })" />
+  </FormField>
+  <LoadingSpinner v-if="status === 'loading'" />
+  <EmptyState v-else-if="status === 'failed'" :title="t('error.title')" :text="t('error.text')">
+    <AppButton @click="retry++">{{ t('error.retry') }}</AppButton>
+  </EmptyState>
+  <EmptyState v-else-if="status === 'missing'" :title="t('project.notFound')" :text="t('project.notFoundText')" />
+  <EmptyState v-else-if="status === 'empty'" :title="t('project.none')" :text="t(session.administrator ? 'project.noneAdmin' : 'project.noneMember')">
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/projects">{{ t('nav.projects') }}</RouterLink>
+  </EmptyState>
+  <template v-else>
+    <p v-if="!issues.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
+    <p v-if="limited" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
+    <BoardCards :key="wanted" :issues="issues" :columns="columns" :can-move="role === 'Administrator' || role === 'Member'" />
+  </template>
+</template>

@@ -31,11 +31,10 @@ export interface MockChange {
   id: string
   author: string
   created: string
-  field: string
-  from: string
-  to: string
+  items: { field: string; from: string; to: string }[]
 }
 export interface MockIssue {
+  rank?: number
   id: string
   key: string
   projectId: string
@@ -108,9 +107,9 @@ export const resolutions = [
   { id: '2', name: 'Won’t do', description: 'The work will not happen.' },
 ]
 export const roles = [
-  { id: 1, name: 'Administrators', description: 'Can change the project.' },
-  { id: 2, name: 'Members', description: 'Can create and edit issues.' },
-  { id: 3, name: 'Viewers', description: 'Can read issues.' },
+  { id: 1, name: 'Administrator', description: 'Can change the project.' },
+  { id: 2, name: 'Member', description: 'Can create and edit issues.' },
+  { id: 3, name: 'Viewer', description: 'Can read issues.' },
 ]
 export const groups = [
   { groupId: 'group-everyone', name: 'everyone' },
@@ -174,22 +173,22 @@ export function seed() {
       inBacklog,
       comments:
         i % 2 === 0
-          ? [{ id: String(30000 + i), author: 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
+          ? [{ id: String(30000 + i), author: i % 4 === 0 ? 'user-ada' : 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
           : [],
-      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }],
+      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }] }],
     }
   })
   const filters: MockFilter[] = [
     { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
     { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false },
   ]
-  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: `${p.name} board`, type: 'kanban', projectId: p.id }))
+  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: p.name, type: 'kanban', projectId: p.id }))
   /** Project ID, role ID and account ID, joined with a slash. */
-  const roleMembers = new Set(projects.flatMap((p) => [`${p.id}/1/${p.leadAccountId}`, ...users.filter((u) => u.active).map((u) => `${p.id}/2/${u.accountId}`)]))
+  const roleMembers = new Set(projects.flatMap((p) => [`${p.id}/1/${p.leadAccountId}`, ...users.filter((u) => u.active && u.accountId !== p.leadAccountId).map((u) => `${p.id}/2/${u.accountId}`)]))
   const tokens: MockToken[] = [
     { id: '1', name: 'Build server', created: '2026-11-02T09:30:00.000Z', lastUsed: '2026-12-01T08:00:00.000Z' },
     { id: '2', name: 'סקריפט לדוחות', created: '2026-11-20T09:30:00.000Z', lastUsed: null },
   ]
-  return { me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  return { admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
 }
 export type State = ReturnType<typeof seed>

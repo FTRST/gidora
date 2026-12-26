@@ -35,6 +35,54 @@ for (const [name, de, code, message] of [
   })
 }
 
+test('localized punctuation, reordered placeholders and shared terms pass', () => {
+  const r = locales({
+    'locales/en.json': JSON.stringify({ a: 'Use {first} and {second}?', b: 'Code' }),
+    'locales/de.json': JSON.stringify({ a: '„{second}“ und „{first}“ verwenden?', b: 'Code' }),
+    'locales/fr.json': JSON.stringify({ a: 'C’est ici\u00a0: «\u00a0{first}\u00a0»\u202f; voir https://example.com\u202f! Et {second}\u202f?', b: 'Code' }),
+    'locales/he.json': JSON.stringify({ a: 'להשתמש ב־{first} וב־{second}?', b: 'קוד' }),
+    'locales/pt-BR.json': JSON.stringify({ a: 'Use {first} e {second}.', b: 'Código' }),
+  })
+  assert.equal(r.status, 0, r.stderr)
+})
+
+for (const [language, original, translation, message] of [
+  ['de', 'Hi {name}', 'Hallo {user}', /placeholders/],
+  ['fr', 'Hi {name}', 'Bonjour {name} {name}', /placeholders/],
+  ['he', 'Hello', 'שלום {name}', /placeholders/],
+  ['pt-BR', 'Hello', '', /empty/],
+  ['de', 'Hello', ' Hallo', /whitespace/],
+  ['he', 'Hello', 'שלום\u00a0', /whitespace/],
+  ['fr', 'Hello!', 'Bonjour !', /spacing/],
+  ['fr', 'Hello?', 'Bonjour\u00a0?', /spacing/],
+  ['fr', 'Hello; bye', 'Bonjour; au revoir', /spacing/],
+  ['fr', 'Edit: name', 'Modifier\u202f: nom', /spacing/],
+  ['fr', '“Name”', '« Nom\u00a0»', /spacing/],
+  ['fr', '“Name”', '«\u00a0Nom »', /spacing/],
+  ['fr', 'The team', 'L‘équipe', /apostrophe/],
+  ['fr', 'The team', "L'équipe", /apostrophe/],
+  ['fr', '“Name”', '"Nom"', /quote/],
+  ['de', '“Name”', '"Name"', /quote/],
+  ['he', '“Name”', '"שם"', /quote/],
+  ['he', 'Token', 'API', /Hebrew letters/],
+  ['de', 'Hello.', 'Hallo', /punctuation/],
+  ['pt-BR', 'Hello', 'Olá!', /punctuation/],
+  ['fr', 'Loading…', 'Chargement', /punctuation/],
+  ['fr', 'Name', 'Name', /identical/],
+  ['pt-BR', 'Save', 'Save', /identical/],
+  ['he', 'Save', 'Save', /identical/],
+  ['de', 'Save', 'Save', /identical/],
+]) {
+  test(`${language} rejects ${JSON.stringify(translation)} for ${original}`, () => {
+    const r = locales({
+      'locales/en.json': JSON.stringify({ a: original }),
+      [`locales/${language}.json`]: JSON.stringify({ a: translation }),
+    })
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, message)
+  })
+}
+
 for (const [name, entry, status] of [
   ['MIT', { license: 'MIT' }, 0],
   ['a choice that includes MIT', { license: '(MIT OR GPL-3.0-only)' }, 0],

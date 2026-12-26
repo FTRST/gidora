@@ -1,0 +1,188 @@
+package issues
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
+)
+
+// Change is one field that a save changed. From and To are IDs, for fields
+// that have them. The texts are what people saw at that time.
+type Change struct {
+	Field    string `json:"field"`
+	From     string `json:"from,omitempty"`
+	FromText string `json:"fromString,omitempty"`
+	To       string `json:"to,omitempty"`
+	ToText   string `json:"toString,omitempty"`
+}
+
+// Record adds an entry to the issue's history, or nothing if there are no
+// changes. Call it in the transaction that makes the changes, with the issue
+// locked, so that entries are in the order of their times.
+func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) error {
+	if len(changes) == 0 {
+		return nil
+	}
+	items, err := json.Marshal(changes)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, "INSERT INTO issue_changes (issue_id, author_account_id, created_at, items) VALUES ($1, $2, clock_timestamp(), $3)",
+		issueID, author.AccountID, items)
+	return err
+}
+
+// changesFrom lists the fields that differ from before.
+func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Change, error) {
+	var changes []Change
+	add := func(field, from, fromText, to, toText string) {
+		if from != to || fromText != toText {
+			changes = append(changes, Change{field, from, fromText, to, toText})
+		}
+	}
+	choice := func(field string, list []metadata.Entry, from, to int) {
+		add(field, strconv.Itoa(from), metadata.ByID(list, from).Name, strconv.Itoa(to), metadata.ByID(list, to).Name)
+	}
+	text := func(field, from, to string) { add(field, "", from, "", to) }
+	day := func(due *time.Time) string {
+		if due == nil {
+			return ""
+		}
+		return due.Format(time.DateOnly)
+	}
+
+	text("summary", before.summary, i.summary)
+	if !sameJSON(before.description, i.description) {
+		changes = append(changes, Change{Field: "description"})
+	}
+	choice("issuetype", metadata.Types, before.typeID, i.typeID)
+	choice("status", metadata.Statuses, before.statusID, i.statusID)
+	choice("priority", metadata.Priorities, before.priorityID, i.priorityID)
+	if from, to := deref(before.assignee), deref(i.assignee); from != to {
+		names, err := namesOf(ctx, tx, from, to)
+		if err != nil {
+			return nil, err
+		}
+		add("assignee", from, names[from], to, names[to])
+	}
+	// Their order means nothing.
+	if !slices.Equal(slices.Sorted(slices.Values(before.labels)), slices.Sorted(slices.Values(i.labels))) {
+		text("labels", strings.Join(before.labels, " "), strings.Join(i.labels, " "))
+	}
+	text("duedate", day(before.due), day(i.due))
+	if from, to := before.reporter, i.reporter; from != to {
+		names, err := namesOf(ctx, tx, from, to)
+		if err != nil {
+			return nil, err
+		}
+		add("reporter", from, names[from], to, names[to])
+	}
+	return changes, nil
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+// sameJSON compares values, because the database writes JSON in its own way.
+func sameJSON(a, b json.RawMessage) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	var x, y any
+	return json.Unmarshal(a, &x) == nil && json.Unmarshal(b, &y) == nil && reflect.DeepEqual(x, y)
+}
+
+// namesOf returns people's names by account ID. It uses the transaction,
+// because waiting for a second connection while holding one can lock up the pool.
+func namesOf(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]string, error) {
+	rows, err := tx.Query(ctx, "SELECT account_id, display_name FROM users WHERE account_id = ANY($1)", ids)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	var id, name string
+	_, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error {
+		names[id] = name
+		return nil
+	})
+	return names, err
+}
+
+// history answers with the changes to an issue, oldest first.
+func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	startAt, maxResults, err := httpapi.Page(r.URL.Query(), 100, 100)
+	if err != nil {
+		return err
+	}
+	i, err := find(r, s.DB, u)
+	if err != nil {
+		return err
+	}
+	const from = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
+		WHERE i.project_id IN (SELECT visible_projects($1)) AND c.issue_id = $2`
+	var total int64
+	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from, u.AccountID, i.id).Scan(&total); err != nil {
+		return err
+	}
+	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, c.items"+from+" ORDER BY c.id LIMIT $3 OFFSET $4",
+		u.AccountID, i.id, maxResults, startAt)
+	if err != nil {
+		return err
+	}
+	type entry struct {
+		ID      int64
+		Author  string
+		Created time.Time
+		Items   []Change
+	}
+	entries, err := pgx.CollectRows(rows, pgx.RowToStructByPos[entry])
+	if err != nil {
+		return err
+	}
+	ids := make([]string, len(entries))
+	for n, e := range entries {
+		ids[n] = e.Author
+	}
+	people, err := s.Auth.Users(r.Context(), ids)
+	if err != nil {
+		return err
+	}
+	origin := s.Auth.Origin(r)
+	type item struct {
+		Change
+		FieldID   string `json:"fieldId"`
+		FieldType string `json:"fieldtype"`
+	}
+	values := make([]map[string]any, len(entries))
+	for n, e := range entries {
+		items := make([]item, len(e.Items))
+		for m, c := range e.Items {
+			items[m] = item{c, c.Field, "jira"}
+		}
+		values[n] = map[string]any{
+			"id": strconv.FormatInt(e.ID, 10), "author": people[e.Author].API(origin, u),
+			"created": e.Created.UTC().Format(TimeFormat), "items": items,
+		}
+	}
+	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
+	page := map[string]any{"self": self, "startAt": startAt, "maxResults": maxResults, "total": total, "isLast": last, "values": values}
+	if next != nil {
+		page["nextPage"] = next
+	}
+	httpapi.JSON(w, http.StatusOK, page)
+	return nil
+}

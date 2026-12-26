@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
 import { pageTitle } from '../app/title'
-import { useChoices, type Option } from '../issues/choices'
-import { useSessionStore } from '../stores/session'
+import { useChoices } from '../issues/choices'
+import { useMembers } from './members'
+import ProjectMembers from './ProjectMembers.vue'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import InlineEdit from '../ui/InlineEdit.vue'
@@ -21,12 +22,16 @@ const PATH = '/rest/api/3/project/{projectIdOrKey}'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const session = useSessionStore()
-const { person, people } = useChoices()
+const { person } = useChoices()
 
 type Status = 'loading' | 'ready' | 'missing' | 'failed'
 const status = ref<Status>('loading')
 const project = ref<Schemas['Project']>({})
+const { members, role, failed, missing, loadMembers } = useMembers(() => status.value === 'ready' ? project.value.id : undefined)
+watch(missing, (gone) => {
+  if (gone) status.value = 'missing'
+})
+const manage = computed(() => role.value === 'Administrator')
 const wanted = computed(() => String(route.params.key))
 let latest = 0
 async function load() {
@@ -86,18 +91,9 @@ async function saveKey() {
   return isKey(key) ? store({ key }) : t('project.keyWrong')
 }
 
-const leads = ref<Option[]>([])
-const leadsFailed = ref(false)
-async function startLead() {
-  const { lead, id } = project.value
-  draft.value.lead = lead?.accountId ?? ''
-  leads.value = lead ? [person(lead)] : []
-  const all = await people(id ?? '', lead)
-  leadsFailed.value = !all
-  if (all) leads.value = all.filter((option) => option.value)
-}
+const leads = computed(() => members.value?.filter(m => m.active || m.accountId === project.value.lead?.accountId).map(person) ?? [])
 /** Only administrators get something to save with, so only they see pencils. */
-const ifAllowed = <T,>(save: T) => (session.administrator ? save : undefined)
+const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
 </script>
 
 <template>
@@ -113,13 +109,14 @@ const ifAllowed = <T,>(save: T) => (session.administrator ? save : undefined)
       <template #heading><PageHeader plain :title="project.name ?? ''" /></template>
       <template #editor><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></template>
     </InlineEdit>
+    <RouterLink class="inline-flex min-h-11 items-center justify-self-start font-bold text-accent underline" :to="{ path: '/board', query: { project: project.key } }">{{ t('nav.board') }}</RouterLink>
     <InlineEdit :label="t('project.key')" :hint="t('project.keyChangeHint')" :save="ifAllowed(saveKey)" @start="draft.key = project.key ?? ''" @saved="followKey">
       <bdi class="font-bold">{{ project.key }}</bdi>
       <template #editor><TextInput v-model="draft.key" dir="ltr" autocomplete="off" autocapitalize="characters" class="uppercase" /></template>
     </InlineEdit>
-    <InlineEdit :label="t('project.lead')" :hint="leadsFailed ? t('issue.loadChoicesFailed') : t('project.leadHint')" :save="ifAllowed(saveLead)" @start="startLead">
+    <InlineEdit :label="t('project.lead')" :hint="t('project.leadHint')" :save="members && ifAllowed(saveLead)" @start="draft.lead = project.lead?.accountId ?? ''" @saved="loadMembers">
       <bdi>{{ project.lead?.displayName }}</bdi>
-      <template #editor><SelectInput v-model="draft.lead" :options="leads" /></template>
+      <template #editor><SelectInput dir="auto" v-model="draft.lead" :options="leads" /></template>
     </InlineEdit>
     <InlineEdit :label="t('issue.description')" :save="ifAllowed(saveDescription)" @start="draft.description = project.description ?? ''">
       <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}</h2></template>
@@ -127,5 +124,8 @@ const ifAllowed = <T,>(save: T) => (session.administrator ? save : undefined)
       <p v-else class="text-muted">{{ t('issue.none') }}</p>
       <template #editor><TextArea v-model="draft.description" /></template>
     </InlineEdit>
+    <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadMembers">{{ t('error.retry') }}</AppButton></EmptyState>
+    <LoadingSpinner v-else-if="!members" />
+    <ProjectMembers v-else :project="project.id ?? ''" :lead="project.lead?.accountId" :members="members" :manage="manage" @changed="loadMembers" />
   </article>
 </template>
