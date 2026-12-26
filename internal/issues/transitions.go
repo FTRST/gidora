@@ -66,25 +66,35 @@ func (s *Service) transitions(w http.ResponseWriter, r *http.Request, u auth.Use
 		hasScreen := entry.screen != ""
 		t := api.IssueTransition{Id: &entry.id, Name: &entry.name, To: &status, IsAvailable: &yes, IsGlobal: &entry.global, HasScreen: &hasScreen, IsInitial: &no, IsConditional: &entry.conditional}
 		if q.Has("expand") {
-			if expanded[entry.screen] == nil {
+			// Only moves that finish the issue have a resolution.
+			key := entry.screen
+			if key != "" && entry.target.Category == metadata.Finished {
+				key += " finished"
+			}
+			if expanded[key] == nil {
 				if meta == nil {
 					meta, err = s.formFields(r, u)
 					if err != nil {
 						return err
 					}
+					resolutions, err := metadata.ReadResolutions(r.Context(), s.DB)
+					if err != nil {
+						return err
+					}
+					meta = append(meta, moveFields(s.Auth.Origin(r), resolutions)...)
 				}
 				screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.typeID, entry.screen)
 				if err != nil {
 					return err
 				}
 				form := formMetadata(meta, screen, false, &entry)
-				expanded[entry.screen], err = orderedFields(form, true)
+				expanded[key], err = orderedFields(form, true)
 				if err != nil {
 					return err
 				}
 			}
 			// Preserve screen order when encoding the fields object.
-			t.AdditionalProperties = map[string]any{"fields": expanded[entry.screen]}
+			t.AdditionalProperties = map[string]any{"fields": expanded[key]}
 		}
 		out = append(out, t)
 	}
@@ -139,6 +149,13 @@ func (s *Service) transition(w http.ResponseWriter, r *http.Request, u auth.User
 			return invalid
 		}
 	}
+	if operations, sent := in.Update["comment"]; sent {
+		var message string
+		if in.comment, message = commentToAdd(operations); message != "" {
+			return httpapi.Invalid(map[string]string{"comment": message})
+		}
+		delete(in.Update, "comment")
+	}
 	if err := s.change(r, u, in); err != nil {
 		return err
 	}
@@ -149,6 +166,7 @@ func (s *Service) transition(w http.ResponseWriter, r *http.Request, u auth.User
 type move struct {
 	id, name, screen    string
 	canAssign           bool
+	canComment          bool
 	global, conditional bool
 	target              metadata.Status
 	needs               []rules.Need // what u lacks to make it
@@ -220,6 +238,7 @@ func moves(ctx context.Context, db metadata.Querier, u auth.User, i issue, initi
 			}
 		}
 		m.canAssign = access.AssignIssues.Allows(p.Administrator, p.Granted)
+		m.canComment = access.AddComments.Allows(p.Administrator, p.Granted)
 		m.needs, m.allowed = group.Check(p)
 		all = append(all, m)
 	}

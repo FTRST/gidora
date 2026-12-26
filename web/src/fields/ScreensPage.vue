@@ -26,7 +26,12 @@ const names = ref<Record<string, string>>({})
 const projectList = ref<Option[]>([])
 const types = ref<Option[]>([])
 const builtins = ['description', 'assignee', 'priority', 'labels', 'duedate', 'reporter']
-const label = (key: string) => names.value[key] ?? t(key === 'duedate' ? 'issue.dueDate' : 'issue.' + key)
+/** Fields that only moves ask for. */
+const forMoves: Record<string, { label: string; hint: string }> = {
+  comment: { label: 'comment.text', hint: 'screens.comment' },
+  resolution: { label: 'results.resolution', hint: 'screens.resolution' },
+}
+const label = (key: string) => names.value[key] ?? t(forMoves[key]?.label ?? (key === 'duedate' ? 'issue.dueDate' : 'issue.' + key))
 async function load() {
   failed.value = false
   try {
@@ -78,7 +83,7 @@ function start(mode: typeof action.value, source?: Screen) {
   id.value = mode === 'create' ? '' : source?.id ?? ''
   name.value = mode === 'create' ? '' : source?.name ?? ''
   rows.value = source?.fields.map(f => ({ ...f })) ?? []
-  for (const key of [...builtins, ...Object.keys(names.value)]) {
+  for (const key of [...builtins, ...Object.keys(forMoves), ...Object.keys(names.value)]) {
     if (!rows.value.some(f => f.key === key)) rows.value.push({ key, create: false, edit: false, page: false, required: false })
   }
   project.value = projectList.value[0]?.value ?? ''
@@ -174,11 +179,15 @@ async function save() {
             <li v-for="(f, index) in rows" :key="f.key" class="border-t py-3">
               <h2 :id="'row-' + f.key" class="wrap-anywhere"><bdi>{{ label(f.key) }}</bdi> <bdi v-if="names[f.key]" class="text-sm text-muted">{{ f.key }}</bdi></h2>
               <div class="grid grid-cols-1 gap-x-3 sm:grid-cols-2" role="group" :aria-labelledby="'row-' + f.key">
-                <CheckBox v-model="f.create" :label="t('screens.onCreate')" />
-                <CheckBox v-model="f.edit" :label="t('screens.onEdit')" />
-                <CheckBox v-model="f.page" :label="t('screens.page')" />
+                <CheckBox v-if="forMoves[f.key]" v-model="f.edit" :label="t('screens.inMoves')" />
+                <template v-else>
+                  <CheckBox v-model="f.create" :label="t('screens.onCreate')" />
+                  <CheckBox v-model="f.edit" :label="t('screens.onEdit')" />
+                  <CheckBox v-model="f.page" :label="t('screens.page')" />
+                </template>
                 <CheckBox v-model="f.required" :label="t('screens.required')" />
               </div>
+              <p v-if="forMoves[f.key]" class="mb-2 text-sm text-muted">{{ t(forMoves[f.key]!.hint) }}</p>
               <div class="flex flex-wrap gap-2">
                 <AppButton :aria-describedby="'row-' + f.key" :disabled="index === 0" @click="move(index, -1)">{{ t('fields.up') }}</AppButton>
                 <AppButton :aria-describedby="'row-' + f.key" :disabled="index === rows.length - 1" @click="move(index, 1)">{{ t('fields.down') }}</AppButton>

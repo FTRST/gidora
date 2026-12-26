@@ -62,7 +62,7 @@ versions can use it, for example for links between issues.
 | Issue types | The same name, or else Task with a label such as `jira-type-epic` |
 | Statuses and workflow | Statuses by name and category, and one workflow for each project where every move is allowed. Rules don't come over |
 | Priorities | The same name, or else Medium |
-| Resolution | Follows from the status |
+| Resolution | Finished issues keep theirs by name, or get the default. Missing names are added |
 | Description, comments | As they are. Unsafe links are removed |
 | History | With its authors and dates, for fields that Gidora has |
 | Custom fields | The kinds that Gidora has (J3) |

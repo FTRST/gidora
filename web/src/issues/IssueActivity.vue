@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../ui/AppButton.vue'
@@ -11,6 +11,8 @@ import type { Fields } from './useIssue'
 defineProps<{ issue: string; fields: Fields; can: (key: string) => boolean }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
+const comments = useTemplateRef('comments')
+defineExpose({ reload: () => comments.value?.reload() })
 const route = useRoute()
 const router = useRouter()
 
@@ -29,7 +31,7 @@ const chosen = 'aria-pressed:border-selected-rule aria-pressed:bg-selected aria-
       </div>
     </div>
     <!-- Only hidden, so that a comment that is being written stays. -->
-    <IssueComments v-show="!history" :issue="issue" :can="can" @changed="emit('changed')" />
+    <IssueComments ref="comments" v-show="!history" :issue="issue" :can="can" @changed="emit('changed')" />
     <IssueHistory v-if="history" :issue="issue" :fields="fields" />
   </section>
 </template>

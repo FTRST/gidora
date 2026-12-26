@@ -1,17 +1,19 @@
 import type { components } from '../src/api/schema'
-import { issueTypes, type MockIssue, type State } from './data.ts'
+import { categoryOf, issueTypes, type Doc, type MockIssue, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
 
 type S = components['schemas']
 const builtins = ['description', 'assignee', 'priority', 'labels', 'duedate', 'reporter']
+/** Only moves use these. */
+const forMoves = ['comment', 'resolution']
 export const visibleField = (key: string) => ({ key, create: true, edit: true, page: true, required: false })
 export function initialScreens(): S['ScreenCatalogue'] {
   return { version: 1, assignments: [], screens: [{ id: '1', name: 'Default', fields: builtins.map(visibleField) }] }
 }
 
 function active(state: State, key: string) {
-  return builtins.includes(key) || state.fields.some(f => f.id === key && !f.trashed)
+  return builtins.includes(key) || forMoves.includes(key) || state.fields.some(f => f.id === key && !f.trashed)
 }
 
 export function catalogue(state: State) {
@@ -73,7 +75,7 @@ export function changeScreens(state: State, body: S['ScreenChange']) {
 export function screen(state: State, project: string, type: string, screenId?: string) {
   const assigned = (scope: string) => state.screens.assignments.find(a => a.projectId === project && a.issueTypeId === scope)?.id
   const id = screenId ?? assigned(type) ?? assigned('') ?? '1'
-  return state.screens.screens.find(s => s.id === id)!.fields.filter(f => active(state, f.key)).map(f => {
+  return state.screens.screens.find(s => s.id === id)!.fields.filter(f => active(state, f.key) && (screenId || !forMoves.includes(f.key))).map(f => {
     const custom = state.fields.find(c => c.id === f.key)
     return custom ? { ...f, kind: custom.kind, name: custom.name } : f
   })
@@ -85,7 +87,7 @@ function content(n: unknown): boolean {
   return node.type === 'mention' || (typeof node.text === 'string' && !!node.text.trim()) || (Array.isArray(node.content) && node.content.some(content))
 }
 
-export function checkScreen(state: State, issue: MockIssue, before: MockIssue, input: Record<string, unknown>, creating: boolean, screenId?: string) {
+export function checkScreen(state: State, issue: MockIssue, before: MockIssue, input: Record<string, unknown>, creating: boolean, screenId?: string, comment?: Doc) {
   const fields = screen(state, issue.projectId, creating ? issue.typeId : before.typeId, screenId).filter(f => creating ? f.create : f.edit)
   const allowed = new Set(fields.map(f => f.key))
   if (!screenId) allowed.add('summary').add('issuetype').add('security')
@@ -94,8 +96,9 @@ export function checkScreen(state: State, issue: MockIssue, before: MockIssue, i
   for (const key of Object.keys(input)) if (!allowed.has(key)) errors[key] = 'This field is not on the form.'
   for (const { key, required } of fields) {
     if (!required || (!creating && !screenId && !(key in input))) continue
+    if (key === 'resolution' && categoryOf(state, issue.statusId).key !== 'done') continue
     if (key === 'reporter' && !state.admins.has(state.me)) continue
-    const v = !screenId || key in input ? input[key] : key === 'priority' ? issue.priorityId
+    const v = key === 'comment' ? comment : key === 'resolution' && !(key in input) ? before.resolutionId : !screenId || key in input ? input[key] : key === 'priority' ? issue.priorityId
       : key.startsWith('customfield_') ? issue.custom?.[key]?.[0] : issue[key as keyof MockIssue]
     if (v == null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)
       || (key === 'assignee' && !issue.assignee) || (typeof v === 'object' && 'type' in v && v.type === 'doc' && !content(v))) {

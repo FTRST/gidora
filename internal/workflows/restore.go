@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/metadata"
 )
 
@@ -48,5 +49,10 @@ func Repair(ctx context.Context, tx pgx.Tx, u auth.User, project int64) ([]api.S
 		}
 	}
 	left, err := c.leaveBacklog(0, project)
+	if err != nil {
+		return nil, 0, err
+	}
+	// A status can have changed its category meanwhile.
+	err = issues.SettleResolutions(ctx, tx, u, "i.project_id = $3", project)
 	return out, left, err
 }

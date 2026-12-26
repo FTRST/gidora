@@ -30,7 +30,8 @@ test('a query is put together with the keyboard only', async ({ page }) => {
   await box(page).press('ArrowDown')
   await box(page).press('Tab')
   await expect(box(page)).toHaveValue('project = ')
-  await box(page).pressSequentially(project.toLowerCase())
+  // Without the last letter, since the list closes when its only match is already there.
+  await box(page).pressSequentially(project.toLowerCase().slice(0, -1))
   await expect(option(page, `Demo shop (${project})`)).toBeVisible()
   await box(page).press('ArrowUp')
   await box(page).press('Enter')

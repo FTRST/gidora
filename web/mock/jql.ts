@@ -293,7 +293,8 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
   const found = state.issues.filter((i) => seesIssue(state, i) && (!tree.where || matches(i, tree.where)))
   return found.sort((a, b) => {
     for (const { field, direction } of tree.orderBy?.fields ?? [{ field: { name: 'created' }, direction: 'desc' }]) {
-      const sortValue = (i: MockIssue) => field.name === 'watcher' ? watcherIds(state, i).join(',') : field.name === 'sprint' ? firstSprint(state, i) : read(field.name, i)[0]
+      const sortValue = (i: MockIssue) => field.name === 'watcher' ? watcherIds(state, i).join(',') : field.name === 'sprint' ? firstSprint(state, i)
+        : field.name === 'resolution' ? place(state, i) : read(field.name, i)[0]
       const x = sortValue(a), y = sortValue(b)
       if (x === y) continue
       const f = custom.get(field.name)
@@ -307,6 +308,11 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
     }
     return Number(b.id) - Number(a.id)
   })
+}
+
+/** The place of the issue's resolution in the list. */
+function place(state: State, i: MockIssue) {
+  return i.resolutionId && String(state.resolutions.findIndex((r) => r.id === i.resolutionId) + 1)
 }
 
 /** The place of the first of the issue's sprints. */
@@ -333,7 +339,7 @@ const fields = {
     const c = categoryOf(s, i.statusId)
     return [String(c.id), c.key, c.name]
   }) as Values,
-  resolution: ((s, i) => categoryOf(s, i.statusId).key === 'done' ? ['1', 'Done'] : []) as Values,
+  resolution: ((s, i) => i.resolutionId ? named(s.resolutions, i.resolutionId) : []) as Values,
   description: ((_, i) => i.description ? [i.description.content.map(plain).join('')] : []) as Values,
   assignee: ((_, i) => [i.assignee ?? 'empty']) as Values,
   reporter: ((_, i) => [i.reporter]) as Values,

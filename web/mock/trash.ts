@@ -3,6 +3,7 @@ import type { MockBoard, MockIssue, MockProject, MockSprint, State } from './dat
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
 import { flowOf } from './workflows.ts'
+import { settle } from './resolutions.ts'
 
 export type Trashed = { project: MockProject; issues: MockIssue[]; boards: MockBoard[]; sprints: MockSprint[]; by: string; date: string }
 
@@ -57,9 +58,11 @@ function restore(state: State, idOrKey: unknown, wanted?: string) {
   const counts = new Map<string, number>()
   for (const issue of item.issues) {
     issue.key = issue.key.replace(/^[^-]+/, key)
-    if (flow.statuses.some((s) => s.statusReference === issue.statusId)) continue
-    counts.set(issue.statusId, (counts.get(issue.statusId) ?? 0) + 1)
-    issue.statusId = initial
+    if (!flow.statuses.some((s) => s.statusReference === issue.statusId)) {
+      counts.set(issue.statusId, (counts.get(issue.statusId) ?? 0) + 1)
+      issue.statusId = initial
+    }
+    settle(state, issue)
   }
   const statuses = [...counts].map(([from, issues]) => ({ from: name(from), to: name(initial), issues }))
   return { project, answer: { id: project.id, key, lostKeys, statuses, leftBacklog: 0 } }

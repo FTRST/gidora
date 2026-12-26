@@ -24,6 +24,7 @@ type importProject struct {
 	accounts    map[string]string
 	mapped      map[string]metadata.Status
 	level       int64
+	resolutions []metadata.Resolution
 }
 
 var (

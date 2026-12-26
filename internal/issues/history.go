@@ -95,6 +95,9 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	}
 	choice("issuetype", metadata.Types, before.typeID, i.typeID)
 	add("status", strconv.Itoa(before.status.ID), before.status.Name, strconv.Itoa(i.status.ID), i.status.Name)
+	if i.resolution.ID != before.resolution.ID {
+		changes = append(changes, ResolutionChange(before.resolution, i.resolution))
+	}
 	if !i.hasSprints {
 		text("location", before.location(), i.location())
 	}

@@ -21,30 +21,34 @@ type Event struct {
 	Assignee            string
 	Status              bool
 	ChangeID, CommentID int64
-	// Mentioned has the accounts that the text didn't mention before. Edited
-	// says that the comment isn't new, so only they hear about it.
-	Mentioned []string
-	Edited    bool
+	// The accounts that the description and the comment didn't mention before.
+	// Edited says that the comment isn't new, so only they hear about it.
+	Mentioned, InComment []string
+	Edited               bool
 }
 
 const cutoff = "statement_timestamp() - interval '90 days'"
 
 // Send runs after automatic watching, with the issue still locked.
 func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) error {
-	if e.Assignee == "" && !e.Status && (e.CommentID == 0 || e.Edited) && len(e.Mentioned) == 0 {
+	if e.Assignee == "" && !e.Status && (e.CommentID == 0 || e.Edited) && len(e.Mentioned)+len(e.InComment) == 0 {
 		return nil
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
 		-- Each person hears about the first of these events that they didn't turn off.
-		SELECT DISTINCT ON (u.account_id) u.account_id, i.id, candidates.kind, $1, NULLIF($5::bigint, 0), NULLIF($6::bigint, 0)
+		SELECT DISTINCT ON (u.account_id) u.account_id, i.id, candidates.kind, $1,
+			CASE WHEN candidates.kind <> 'comment' THEN NULLIF($5::bigint, 0) END, CASE WHEN candidates.about_comment THEN NULLIF($6::bigint, 0) END
 		FROM issues i
 		CROSS JOIN LATERAL (
-			SELECT 1 AS rank, 'assignment' AS kind, $3::text AS account_id WHERE $3 <> ''
+			SELECT 1 AS rank, 'assignment' AS kind, $3::text AS account_id, false AS about_comment WHERE $3 <> ''
 			UNION ALL
-			SELECT 2, 'mention', unnest($7::text[])
+			SELECT 2, 'mention', unnest($9::text[]), true
 			UNION ALL
-			SELECT 3, CASE WHEN $4 THEN 'status' ELSE 'comment' END, w.account_id FROM issue_watchers w
-			WHERE w.issue_id = i.id AND w.watching AND ($4 OR $6::bigint <> 0 AND NOT $8)
+			SELECT 3, 'mention', unnest($7::text[]), false
+			UNION ALL
+			SELECT 4, 'status', w.account_id, false FROM issue_watchers w WHERE w.issue_id = i.id AND w.watching AND $4
+			UNION ALL
+			SELECT 5, 'comment', w.account_id, true FROM issue_watchers w WHERE w.issue_id = i.id AND w.watching AND $6::bigint <> 0 AND NOT $8
 		) candidates
 		JOIN users u USING (account_id)
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
@@ -57,7 +61,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL,
 				email_at = excluded.email_at, email_attempts = 0
 			WHERE notifications.kind <> 'mention'`,
-		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited)
+		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited, e.InComment)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}

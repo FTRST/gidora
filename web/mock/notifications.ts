@@ -2,7 +2,7 @@ import { securityOf, seesIssue, watcherIds, type MockIssue, type MockNotificatio
 import { ApiError, notFound } from './errors.ts'
 import { nodes, type Doc, type Node } from '../src/richtext/doc.ts'
 
-type Event = { assignee?: string | null; status?: boolean; changeId?: string; commentId?: string; mentioned?: string[]; edited?: boolean }
+type Event = { assignee?: string | null; status?: boolean; changeId?: string; commentId?: string; mentioned?: string[]; inComment?: string[]; edited?: boolean }
 
 const mentions = (doc: Doc | null | undefined) => {
   const read = (parts: Node[]): string[] => parts.flatMap((n) => [...(n.type === 'mention' && typeof n.attrs?.id === 'string' ? [n.attrs.id] : []), ...read(n.content ?? [])])
@@ -17,15 +17,19 @@ export function mentioned(doc: Doc | null | undefined, before?: Doc | null) {
 export function notify(state: State, issue: MockIssue, event: Event) {
   const recipients = new Set((event.commentId && !event.edited) || event.status ? watcherIds(state, issue) : [])
   if (event.assignee && seesIssue(state, issue, event.assignee)) recipients.add(event.assignee)
-  for (const id of event.mentioned ?? []) if (seesIssue(state, issue, id)) recipients.add(id)
+  for (const id of [...event.mentioned ?? [], ...event.inComment ?? []]) if (seesIssue(state, issue, id)) recipients.add(id)
   recipients.delete(state.me)
   const created = new Date().toISOString()
   for (const recipient of recipients) {
+    const inComment = !!event.inComment?.includes(recipient)
+    const watching = watcherIds(state, issue).includes(recipient)
+    // Each person hears about the first of these that they didn't turn off.
     const kind = [
-      recipient === event.assignee && 'assignment', event.mentioned?.includes(recipient) && 'mention',
-      event.status ? 'status' : event.commentId && !event.edited && 'comment',
+      recipient === event.assignee && 'assignment', (inComment || event.mentioned?.includes(recipient)) && 'mention',
+      watching && event.status && 'status', watching && event.commentId && !event.edited && 'comment',
     ].find((k): k is MockNotification['kind'] => !!k && state.notify.get(recipient)?.[k] !== 'none')
     if (!kind) continue
+    const commentId = kind === 'comment' || (kind === 'mention' && inComment) ? event.commentId : undefined
     const told = event.edited && issue.notifications.find((n) => n.commentId === event.commentId && n.recipient === recipient)
     if (told) {
       if (told.kind !== 'mention') Object.assign(told, { kind: 'mention', created, read: false })
@@ -34,7 +38,7 @@ export function notify(state: State, issue: MockIssue, event: Event) {
     issue.notifications.push({
       id: String(state.nextId++), recipient, actor: state.me, created, read: false,
       kind,
-      commentId: event.commentId, changeId: event.changeId,
+      commentId, changeId: event.changeId,
     })
   }
 }

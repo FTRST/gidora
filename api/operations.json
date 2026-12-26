@@ -23,6 +23,7 @@
     "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"],
     "P8": ["restore"],
     "F9": ["getColumns", "setColumns", "resetColumns"],
+    "S8": ["createResolution", "getResolution", "updateResolution", "deleteResolution", "setDefaultResolution", "moveResolutions"],
     "F10": ["getAutoComplete", "getFieldAutoCompleteForQueryString"]
   },
   "software": {

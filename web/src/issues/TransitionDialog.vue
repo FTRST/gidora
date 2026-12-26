@@ -49,11 +49,11 @@ async function metadata() {
   }
 }
 
-async function save(fields: Partial<Fields>): Promise<Errors | undefined> {
+async function save({ comment, ...fields }: Partial<Fields>): Promise<Errors | undefined> {
   const { key, move } = issue.value!
   try {
     const { response, error } = await api.POST('/rest/api/3/issue/{issueIdOrKey}/transitions', {
-      params: { path: { issueIdOrKey: key } }, body: { transition: { id: move }, fields },
+      params: { path: { issueIdOrKey: key } }, body: { transition: { id: move }, fields, ...(comment ? { update: { comment: [{ add: { body: comment } }] } } : {}) },
     })
     missing.value = response.status === 404
     if (!response.ok) return (error as { errors?: Errors } | undefined)?.errors ?? {}

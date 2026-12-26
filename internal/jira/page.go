@@ -132,6 +132,9 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 	if err := p.saveFields(ctx, tx, rows, &content); err != nil {
 		return err
 	}
+	if err := p.saveResolutions(ctx, tx, rows); err != nil {
+		return err
+	}
 	for _, i := range rows {
 		if err := p.comments(&content, i); err != nil {
 			return err
@@ -145,6 +148,37 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
  WHERE id=$2 AND id IN (SELECT visible_projects($3)) RETURNING id)
  UPDATE jira_imports SET last_number=greatest(last_number,$1) WHERE project_id IN (SELECT id FROM advanced)`, last, p.id, p.admin)
 	return tx.SendBatch(ctx, &content).Close()
+}
+
+// saveResolutions gives finished issues their resolution by name, and adds the
+// names that Gidora doesn't have yet.
+func (p *importProject) saveResolutions(ctx context.Context, tx pgx.Tx, rows []*pageIssue) (err error) {
+	if p.resolutions, err = metadata.LockResolutions(ctx, tx, true); err != nil {
+		return err
+	}
+	var on []int64
+	var chosen []int
+	for _, i := range rows {
+		if category(i.Fields.Status) != metadata.Finished {
+			continue
+		}
+		r := metadata.DefaultResolution(p.resolutions)
+		if name := shorten(strings.TrimSpace(i.Fields.Resolution.Name), 60); name != "" {
+			var known bool
+			if r, known = metadata.FindResolution(p.resolutions, "", name); !known {
+				// The database can find names the same that Go tells apart.
+				r = metadata.Resolution{Entry: metadata.Entry{Name: name}}
+				if err := tx.QueryRow(ctx, `INSERT INTO resolutions (name, position) SELECT $1, max(position) + 1 FROM resolutions
+ ON CONFLICT (lower(name)) DO UPDATE SET name = resolutions.name RETURNING id`, name).Scan(&r.ID); err != nil {
+					return err
+				}
+				p.resolutions = append(p.resolutions, r)
+			}
+		}
+		on, chosen = append(on, i.local), append(chosen, r.ID)
+	}
+	_, err = tx.Exec(ctx, "INSERT INTO issue_resolutions (issue_id, resolution_id) SELECT * FROM unnest($1::bigint[], $2::integer[])", on, chosen)
+	return err
 }
 
 func (p *importProject) author(key, kind, id string) string {

@@ -25,6 +25,7 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/projects"
+	"github.com/occupysaas/gidora/internal/resolutions"
 	"github.com/occupysaas/gidora/internal/schemes"
 	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/trash"
@@ -115,6 +116,7 @@ func New(c Config) (http.Handler, error) {
 	boardList.SprintRoutes(mux)
 	boardList.EstimateRoutes(mux)
 	(&metadata.Service{DB: c.DB, Auth: accounts}).Routes(mux)
+	resolutions.Routes(mux, accounts)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r), c.Version))

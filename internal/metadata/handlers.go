@@ -93,8 +93,16 @@ func (s *Service) resolutions(w http.ResponseWriter, r *http.Request, _ auth.Use
 	if err != nil {
 		return err
 	}
-	defaultID := Resolutions[0].ID // what a finished issue gets
-	found, err := search(r, Resolutions, defaultID)
+	all, err := ReadResolutions(r.Context(), s.DB)
+	if err != nil {
+		return err
+	}
+	entries := make([]Entry, len(all))
+	for n, e := range all {
+		entries[n] = e.Entry
+	}
+	defaultID := DefaultResolution(all).ID
+	found, err := search(r, entries, defaultID)
 	if err != nil {
 		return err
 	}

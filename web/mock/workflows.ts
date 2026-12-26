@@ -184,9 +184,10 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     for (const x of list) {
       if (!x.id) throw new ApiError(400, 'Supply an ID.')
       status(s, x, x.id)
-      for (const i of s.issues.filter((i) => i.statusId === x.id && i.inBacklog && categoryOf(s, x.id).key !== 'new')) {
+      const { key } = categoryOf(s, x.id)
+      for (const i of s.issues.filter((i) => i.statusId === x.id && ((i.inBacklog && key !== 'new') || (key === 'done') !== !!i.resolutionId))) {
         const before = { ...i }
-        i.inBacklog = false
+        if (key !== 'new') i.inBacklog = false
         i.updated = new Date().toISOString()
         record(s, i, before)
       }

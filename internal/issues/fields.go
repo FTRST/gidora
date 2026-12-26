@@ -22,7 +22,9 @@ import (
 type input struct {
 	assignment bool
 	screen     string
-	transition string                                  // only set by the transition operation
+	transition string          // only set by the transition operation, like the next two
+	comment    json.RawMessage // the text to add
+	canComment bool
 	Fields     map[string]json.RawMessage              `json:"fields"`
 	Update     map[string][]map[string]json.RawMessage `json:"update"`
 }
@@ -56,6 +58,18 @@ var setters = map[string]func(i *issue, value json.RawMessage) string{
 			return ""
 		}
 		return choose(&i.priorityID, metadata.Priorities, value, "Choose a priority.")
+	},
+	"resolution": func(i *issue, value json.RawMessage) string {
+		i.chosen = nil
+		if isNull(value) {
+			return ""
+		}
+		ref, ok := readReference(value)
+		if !ok {
+			return badResolution
+		}
+		i.chosen = &ref
+		return ""
 	},
 	"description": func(i *issue, value json.RawMessage) string {
 		if isNull(value) {
@@ -120,14 +134,11 @@ func isNull(value json.RawMessage) bool { return bytes.Equal(value, []byte("null
 
 // choose reads {"id": "1"} or {"name": "Task"}.
 func choose(target *int, list []metadata.Entry, value json.RawMessage, message string) string {
-	var ref struct {
-		ID   json.RawMessage `json:"id"`
-		Name string          `json:"name"`
-	}
-	if json.Unmarshal(value, &ref) != nil {
+	ref, ok := readReference(value)
+	if !ok {
 		return message
 	}
-	found, ok := metadata.Find(list, strings.Trim(string(ref.ID), `"`), ref.Name)
+	found, ok := metadata.Find(list, ref.id, ref.name)
 	if !ok {
 		return message
 	}
@@ -173,7 +184,7 @@ func (i *issue) apply(in input, custom map[string]json.RawMessage) map[string]st
 			return
 		}
 		setter, known := setters[name]
-		if !known {
+		if !known || name == "resolution" && in.transition == "" {
 			errs[name] = "This field doesn't exist or can't be set."
 		} else if message := setter(i, value); message != "" {
 			errs[name] = message

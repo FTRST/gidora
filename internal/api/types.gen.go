@@ -2442,6 +2442,13 @@ type CreateProjectDetailsProjectTemplateKey string
 // CreateProjectDetailsProjectTypeKey defines model for CreateProjectDetails.ProjectTypeKey.
 type CreateProjectDetailsProjectTypeKey string
 
+// CreateResolutionDetails defines model for CreateResolutionDetails.
+type CreateResolutionDetails struct {
+	Description          *string        `json:"description,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // CreateUpdateRoleRequestBean defines model for CreateUpdateRoleRequestBean.
 type CreateUpdateRoleRequestBean struct {
 	Description *string `json:"description,omitempty"`
@@ -3922,12 +3929,25 @@ type ProviderGroup struct {
 	ProviderGroup string `json:"providerGroup"`
 }
 
+// ReorderIssueResolutionsRequest defines model for ReorderIssueResolutionsRequest.
+type ReorderIssueResolutionsRequest struct {
+	After    *string   `json:"after,omitempty"`
+	Ids      *[]string `json:"ids,omitempty"`
+	Position *string   `json:"position,omitempty"`
+}
+
 // Resolution defines model for Resolution.
 type Resolution struct {
 	Description *string `json:"description,omitempty"`
 	Id          *string `json:"id,omitempty"`
 	Name        *string `json:"name,omitempty"`
 	Self        *string `json:"self,omitempty"`
+}
+
+// ResolutionId defines model for ResolutionId.
+type ResolutionId struct {
+	Id                   *string        `json:"id,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
 }
 
 // ResolutionJsonBean defines model for ResolutionJsonBean.
@@ -4163,6 +4183,11 @@ type Session struct {
 	Language *string `json:"language,omitempty"`
 	SignedIn bool    `json:"signedIn"`
 	User     *User   `json:"user,omitempty"`
+}
+
+// SetDefaultResolutionRequest defines model for SetDefaultResolutionRequest.
+type SetDefaultResolutionRequest struct {
+	Id *string `json:"id,omitempty"`
 }
 
 // SharePermission defines model for SharePermission.
@@ -4748,6 +4773,13 @@ type UpdateProjectDetails struct {
 
 // UpdateProjectDetailsAssigneeType defines model for UpdateProjectDetails.AssigneeType.
 type UpdateProjectDetailsAssigneeType string
+
+// UpdateResolutionDetails defines model for UpdateResolutionDetails.
+type UpdateResolutionDetails struct {
+	Description          *string        `json:"description,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
 
 // UpdateUserToGroupBean defines model for UpdateUserToGroupBean.
 type UpdateUserToGroupBean struct {
@@ -5664,6 +5696,11 @@ type SearchResolutionsParams struct {
 	OnlyDefault *bool     `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
 }
 
+// DeleteResolutionParams defines parameters for DeleteResolution.
+type DeleteResolutionParams struct {
+	ReplaceWith string `form:"replaceWith" json:"replaceWith"`
+}
+
 // DeleteProjectRoleParams defines parameters for DeleteProjectRole.
 type DeleteProjectRoleParams struct {
 	Swap *int64 `form:"swap,omitempty" json:"swap,omitempty"`
@@ -6026,6 +6063,18 @@ type AddActorUsersJSONRequestBody = ActorsMap
 
 // AssignPermissionSchemeJSONRequestBody defines body for AssignPermissionScheme for application/json ContentType.
 type AssignPermissionSchemeJSONRequestBody = IdBean
+
+// CreateResolutionJSONRequestBody defines body for CreateResolution for application/json ContentType.
+type CreateResolutionJSONRequestBody = CreateResolutionDetails
+
+// SetDefaultResolutionJSONRequestBody defines body for SetDefaultResolution for application/json ContentType.
+type SetDefaultResolutionJSONRequestBody = SetDefaultResolutionRequest
+
+// MoveResolutionsJSONRequestBody defines body for MoveResolutions for application/json ContentType.
+type MoveResolutionsJSONRequestBody = ReorderIssueResolutionsRequest
+
+// UpdateResolutionJSONRequestBody defines body for UpdateResolution for application/json ContentType.
+type UpdateResolutionJSONRequestBody = UpdateResolutionDetails
 
 // CreateProjectRoleJSONRequestBody defines body for CreateProjectRole for application/json ContentType.
 type CreateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
@@ -6708,6 +6757,87 @@ func (a CreateIssueSecuritySchemeDetails) MarshalJSON() ([]byte, error) {
 		object["levels"], err = runtime.JSONMarshal(a.Levels)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'levels': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for CreateResolutionDetails. Returns the specified
+// element and whether it was found
+func (a CreateResolutionDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for CreateResolutionDetails
+func (a *CreateResolutionDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for CreateResolutionDetails to handle AdditionalProperties
+func (a *CreateResolutionDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for CreateResolutionDetails to handle AdditionalProperties
+func (a CreateResolutionDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
 		}
 	}
 
@@ -8907,6 +9037,72 @@ func (a Priority) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'statusColor': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for ResolutionId. Returns the specified
+// element and whether it was found
+func (a ResolutionId) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for ResolutionId
+func (a *ResolutionId) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for ResolutionId to handle AdditionalProperties
+func (a *ResolutionId) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for ResolutionId to handle AdditionalProperties
+func (a ResolutionId) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -11429,6 +11625,87 @@ func (a TransitionUpdateDTO) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'validators': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdateResolutionDetails. Returns the specified
+// element and whether it was found
+func (a UpdateResolutionDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdateResolutionDetails
+func (a *UpdateResolutionDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdateResolutionDetails to handle AdditionalProperties
+func (a *UpdateResolutionDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdateResolutionDetails to handle AdditionalProperties
+func (a UpdateResolutionDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {

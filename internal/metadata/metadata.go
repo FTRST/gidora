@@ -26,8 +26,7 @@ var (
 		{2, "Bug", "Something that is broken."},
 		{3, "Story", "Something a user wants to do."},
 	}
-	Priorities  = []Entry{{1, "Highest", ""}, {2, "High", ""}, {PriorityMedium, "Medium", ""}, {4, "Low", ""}, {5, "Lowest", ""}}
-	Resolutions = []Entry{{1, "Done", "The work is finished."}}
+	Priorities = []Entry{{1, "Highest", ""}, {2, "High", ""}, {PriorityMedium, "Medium", ""}, {4, "Low", ""}, {5, "Lowest", ""}}
 )
 
 var priorityColors = map[int]string{1: "#b42318", 2: "#c4320a", PriorityMedium: "#b54708", 4: "#175cd3", 5: "#475467"}
@@ -76,8 +75,4 @@ func PriorityAPI(e Entry, origin string) api.Priority {
 		Self: ptr(fmt.Sprintf("%s/rest/api/3/priority/%d", origin, e.ID)), Id: ptr(strconv.Itoa(e.ID)),
 		Name: &e.Name, Description: &e.Description, StatusColor: ptr(priorityColors[e.ID]), IsDefault: ptr(e.ID == PriorityMedium),
 	}
-}
-
-func resolutionLink(origin string, e Entry) string {
-	return fmt.Sprintf("%s/rest/api/3/resolution/%d", origin, e.ID)
 }

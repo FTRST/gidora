@@ -136,6 +136,8 @@ const startListed = (field: Listed) => startChoosing(field, option(field === 'is
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
 const moveDialog = useTemplateRef('moveDialog')
+// In a v-for, so this is a list.
+const activity = useTemplateRef<{ reload: () => void }[]>('activity')
 let screened: string[] = []
 const noMoves = ref(false)
 function startStatus() {
@@ -166,6 +168,7 @@ async function askForFields() {
   if (screened.includes(move) && await moveDialog.value?.show(id.value, fields.value, move)) {
     const project = fields.value.project?.key
     await refreshAfterMove()
+    activity.value?.[0]?.reload()
     await leaveIfHidden(project)
   }
 }
@@ -214,6 +217,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <StatusTag v-if="fields.status" :status="fields.status" />
         <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /><UnavailableMoves :issue="id" /></template>
       </InlineEdit>
+      <InlineEdit v-if="part === 'first' && fields.resolution" :label="t('results.resolution')"><bdi>{{ name('resolution', fields.resolution.name) }}</bdi></InlineEdit>
       <InlineEdit v-if="part === 'rest' && (fields.security || metadata?.order.includes('security'))" :label="t('issue.security')"
         :hint="t(draft.security ? 'security.restricted' : 'security.everyone')" :save="canEdit && metadata?.order.includes('security') ? saveSecurity : undefined"
         @start="draft.security = fields.security?.id ?? ''">
@@ -260,7 +264,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       </template>
       <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
-      <IssueActivity v-if="part === 'text'" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
+      <IssueActivity v-if="part === 'text'" ref="activity" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
       <template v-if="part === 'rest'">
         <SprintField :issue="id" :in-backlog="inBacklog" :fields="fields" :allowed="can('SCHEDULE_ISSUES')" :refresh="refreshAfterMove" />
         <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
