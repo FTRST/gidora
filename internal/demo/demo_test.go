@@ -152,3 +152,17 @@ func TestResetRepairsAFailedLoad(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestLoadWithOtherStatusNames(t *testing.T) {
+	t.Parallel()
+	db := storetest.New(t)
+	if _, err := db.Exec(t.Context(), "UPDATE statuses SET name = 'Shipped' WHERE name = 'Done'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Load(t.Context(), db, password, false); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, db, "issues i JOIN statuses s ON s.id = i.status_id WHERE s.name = 'Shipped'"); n == 0 {
+		t.Error("no issue is done")
+	}
+}
