@@ -30,6 +30,7 @@
     "B2": ["rankIssues"],
     "B3": ["getIssuesForBacklogJSIS", "moveIssuesToBacklogForBoard", "moveIssuesToBoard"],
     "B4": ["getAllSprints", "createSprint", "getSprint", "partiallyUpdateSprint", "updateSprint", "deleteSprint", "getIssuesForSprintJSIS", "moveIssuesToSprintAndRank"],
-    "B5": ["swapSprint"]
+    "B5": ["swapSprint"],
+    "B7": ["getIssueEstimationForBoard", "estimateIssueForBoard"]
   }
 }

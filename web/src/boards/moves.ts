@@ -60,7 +60,7 @@ export async function offered(issueIdOrKey: string) {
 
 export function useMoves(
   initial: Card[], boardId: number, backlog: boolean, sprints: boolean, focus: (move: Move) => void,
-  ask: (key: string, fields: Fields, move: string) => Promise<boolean>, refresh: () => void,
+  ask: (key: string, fields: Fields, move: string) => Promise<boolean>, refresh: () => void, changed: () => void,
 ) {
   const { t } = useI18n()
   const name = useNames()
@@ -201,6 +201,7 @@ export function useMoves(
         else if (sprints && backlog) message.value = t('sprint.moved', { key, place: move.column.name, position })
         else if (backlog) message.value = t('backlog.reordered', { key, position })
         else message.value = t('board.moved', { key, status: name('status', to?.name ?? move.column.name), position })
+        if (to || relocates || move.transfer) changed()
       } catch {
         paused.value = false
         failed = true

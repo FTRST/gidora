@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Estimates](docs/designs/b7-estimates.md): choose a number field for a project, and the
+  board and the backlog add it up for each column and sprint. Change an estimate right on
+  the backlog. The API has the published operations for a board's estimates.
 - [Suggestions while typing JQL](docs/designs/f10-jql-suggestions.md): fields, operators,
   functions and values, by keyboard or pointer. They only show what you can see.
 - [Combine rules for who can make a move](docs/designs/s7-more-move-rules.md): people,

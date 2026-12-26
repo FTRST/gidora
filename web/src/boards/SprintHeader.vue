@@ -6,7 +6,7 @@ import { sprintActions, type Sprint, type SprintAction } from './sprints'
 
 // `count` is text, because a list that isn't complete shows a plus.
 // `steps` are the ways in which it can swap places: -1 is up and 1 is down.
-defineProps<{ sprint: Sprint; count?: string; actions: SprintAction[]; steps?: (-1 | 1)[] }>()
+defineProps<{ sprint: Sprint; count?: string; estimate?: string; actions: SprintAction[]; steps?: (-1 | 1)[] }>()
 const emit = defineEmits<{ act: [action: SprintAction]; move: [step: -1 | 1] }>()
 const { t } = useI18n()
 const { formatDay } = useDates()
@@ -19,6 +19,7 @@ const { formatDay } = useDates()
       <span class="rounded bg-tag px-2">{{ t({ closed: 'sprint.closed', active: 'sprint.active', future: 'sprint.future' }[sprint.state]) }}</span>
       <span v-if="count" class="ms-auto rounded bg-tag px-2">{{ count }}</span>
     </div>
+    <p v-if="estimate" class="text-muted wrap-anywhere">{{ estimate }}</p>
     <p v-if="sprint.goal" class="max-w-prose whitespace-pre-line wrap-anywhere"><bdi>{{ sprint.goal }}</bdi></p>
     <p v-if="sprint.startDate || sprint.endDate || sprint.completeDate" class="flex flex-wrap gap-x-3 text-muted">
       <span v-if="sprint.startDate">{{ t('sprint.from', { date: formatDay(sprint.startDate) }) }}</span>

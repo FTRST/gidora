@@ -261,6 +261,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   completeSprint: [`${ownSprint}/complete`, { finished: 0, unfinished: 0 }],
   swapSprint: [`${sprint}/swap`, { sprintToSwapWith: 60001 }],
   getClosedSprints: ['/rest/gidora/1/project/DEMO/closed-sprints'],
+  getEstimation: ['/rest/gidora/1/project/DEMO/estimation'],
+  setEstimation: ['/rest/gidora/1/project/DEMO/estimation', { fieldId: null }],
+  getBacklogEstimates: ['/rest/gidora/1/project/DEMO/backlog-estimates'],
+  getIssueEstimationForBoard: ['/rest/agile/1.0/issue/DEMO-1/estimation?boardId=1'],
+  estimateIssueForBoard: ['/rest/agile/1.0/issue/DEMO-1/estimation?boardId=1', { value: '2.5' }],
   getBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings'],
   setBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: true }],
 }
@@ -299,6 +304,10 @@ describe('the contract', () => {
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
+    if (id === 'getIssueEstimationForBoard' || id === 'estimateIssueForBoard') {
+      await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
+      await call('PUT', '/rest/gidora/1/project/DEMO/estimation', { fieldId: 'customfield_10001' })
+    }
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'swapSprint') await call('POST', ...examples.createSprint)
     if (id === 'getClosedSprints') {
@@ -318,6 +327,7 @@ describe('the contract', () => {
     if (!content) return expect(reply.body).toBeUndefined()
     const type = 'application/json'
     if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
+      if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       // The specification doesn't say what sprints look like. The overlay does.
       expect(path).toContain('sprint')
       for (const item of reply.body.values ?? [reply.body]) {
@@ -933,4 +943,22 @@ it('checks the selected screen before changing status and fields together', asyn
   expect((await call('POST', path, { transition, fields: { duedate: null } })).status).toBe(400)
   expect((await call('POST', path, { transition, update: { duedate: [{ set: '2027-01-01' }] } })).status).toBe(204)
   expect((await call('GET', issue)).body.fields.duedate).toBe('2027-01-01')
+})
+
+it('adds up estimates without rounding errors and counts the missing ones', async () => {
+  const setting = '/rest/gidora/1/project/DEMO/estimation'
+  await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
+  await call('PUT', setting, { fieldId: 'customfield_10001' })
+  const sums = async () => (await call('GET', '/rest/gidora/1/project/DEMO/board-columns')).body.estimates?.sums
+  const [column, before] = Object.entries<{ sum: string; missing: number }>(await sums()).find(([, s]) => s.missing > 1)!
+  expect(before.sum).toBe('0')
+  const { columns } = (await call('GET', '/rest/gidora/1/project/DEMO/board-columns')).body
+  const cards = (await call('GET', `${boardIssues}/issue?maxResults=100`)).body.issues as { key: string; fields: { status: { id: string } } }[]
+  const [one, two] = cards.filter((c) => columns[Number(column)].statuses.includes(c.fields.status.id))
+  for (const [card, value] of [[one, '0.1'], [two, '0.2']] as const) {
+    expect((await call('PUT', `/rest/agile/1.0/issue/${card!.key}/estimation?boardId=1`, { value })).body.value).toBe(value)
+  }
+  expect((await sums())[column]).toEqual({ sum: '0.3', missing: before.missing - 2 })
+  await call('POST', extra + '/trash')
+  expect(await sums()).toBeUndefined()
 })
