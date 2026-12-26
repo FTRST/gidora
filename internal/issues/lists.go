@@ -1,0 +1,67 @@
+package issues
+
+import (
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+)
+
+// readOnlyFields are the fields of an issue that nobody sets directly.
+var readOnlyFields = []struct{ key, name, kind string }{
+	{"project", "Project", "project"},
+	{"status", "Status", "status"},
+	{"resolution", "Resolution", "resolution"},
+	{"created", "Created", "datetime"},
+	{"updated", "Updated", "datetime"},
+}
+
+// fields lists every field that an issue has.
+func (s *Service) fields(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+	var out []api.FieldDetails
+	add := func(key, name *string, schema *api.JsonTypeBean) {
+		navigable := true
+		out = append(out, api.FieldDetails{Id: key, Key: key, Name: name, Custom: new(bool), Navigable: &navigable, Schema: schema})
+	}
+	// Administrators can set every field that can be set.
+	for _, f := range fieldInfo(s.Auth.Origin(r), auth.User{Administrator: true}) {
+		add(f.Key, f.Name, f.Schema)
+	}
+	for _, f := range readOnlyFields {
+		add(&f.key, &f.name, &api.JsonTypeBean{Type: &f.kind, System: &f.key})
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+// labels lists the labels of the issues that u can see, and no others: a label
+// can say a lot about a project.
+func (s *Service) labels(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q := r.URL.Query()
+	startAt, maxResults, err := httpapi.Page(q, 1000, 1000)
+	if err != nil {
+		return err
+	}
+	const from = ` FROM (SELECT DISTINCT unnest(i.labels) AS label FROM issues i
+		WHERE i.project_id IN (SELECT visible_projects($1))) l WHERE strpos(lower(label), lower($2)) > 0`
+	var total int64
+	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from, u.AccountID, q.Get("query")).Scan(&total); err != nil {
+		return err
+	}
+	rows, err := s.DB.Query(r.Context(), "SELECT label"+from+" ORDER BY lower(label), label LIMIT $3 OFFSET $4",
+		u.AccountID, q.Get("query"), maxResults, startAt)
+	if err != nil {
+		return err
+	}
+	values, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	self, next, last := httpapi.PageLinks(r, s.Auth.Origin(r), startAt, maxResults, len(values), total)
+	httpapi.JSON(w, http.StatusOK, api.PageBeanString{
+		Self: self, NextPage: next, IsLast: last, StartAt: &startAt, MaxResults: &maxResults, Total: &total, Values: &values,
+	})
+	return nil
+}
