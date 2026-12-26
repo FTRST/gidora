@@ -24,7 +24,7 @@ function memberships(state: State, id: number) {
   })
 }
 function details(c: Request, r: Role) {
-  return { ...info(c, r), version: r.version, permissions: [...r.permissions].sort(), members: memberships(c.state, r.id).length }
+  return { ...info(c, r), version: r.version, permissions: [...r.permissions].sort(), members: memberships(c.state, r.id).length + [...c.state.projectGroups.values()].filter(id => id === r.id).length }
 }
 function change(c: Request, body: { name?: string; description?: string }, r?: Role, full = false) {
   check(c.state)
@@ -66,12 +66,13 @@ export const roleHandlers = {
     const swap = Number(c.query.get('swap'))
     const members = memberships(c.state, r.id)
     if (c.query.has('swap') && (!Number.isSafeInteger(swap) || swap <= 0 || swap === r.id || c.query.getAll('swap').length > 1)) throw new ApiError(400, 'Choose a replacement.')
-    if (r.admin || r.default || (!swap && members.length)) throw new ApiError(409, 'The role is in use.')
+    if (r.admin || r.default || (!swap && (members.length || [...c.state.projectGroups.values()].includes(r.id)))) throw new ApiError(409, 'The role is in use.')
     if (swap && !c.state.roles.some(other => other.id === swap)) throw notFound('The role')
     for (const item of members) {
       c.state.roleMembers.delete(item)
       c.state.roleMembers.add(item.replace(`/${r.id}/`, `/${swap}/`))
     }
+    for (const [key, id] of c.state.projectGroups) if (id === r.id) c.state.projectGroups.set(key, swap)
     c.state.roles.splice(c.state.roles.indexOf(r), 1)
     return undefined
   },

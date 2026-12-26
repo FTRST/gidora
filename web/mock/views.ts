@@ -2,7 +2,7 @@
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
-import { watcherIds, categoryOf, groups, issueTypes, priorities, statusCategories } from './data.ts'
+import { watcherIds, categoryOf, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 
 type S = components['schemas']
@@ -146,10 +146,15 @@ export function views(state: State, origin: string) {
     return {
       self: `${api}/project/${projectId}/role/${id}`,
       id, name: r.name, description: r.description, admin: r.admin, default: r.default,
-      actors: members.map((u, n) => ({ id: n + 1, displayName: u.displayName, type: 'atlassian-user-role-actor' as const, actorUser: { accountId: u.accountId } })),
+      actors: [
+        ...members.map((u) => ({ displayName: u.displayName, type: 'atlassian-user-role-actor' as const, actorUser: { accountId: u.accountId } })),
+        ...projectGroups(state, projectId).filter((x) => x.role === r).map(({ group: { groupId, name } }) => ({
+          displayName: name, name, type: 'atlassian-group-role-actor' as const, actorGroup: { groupId, name, displayName: name },
+        })),
+      ],
     }
   }
-  const group = (g: (typeof groups)[number]) => ({ groupId: g.groupId, name: g.name })
+  const group = (g: State['groups'][number]) => ({ groupId: g.groupId, name: g.name })
 
   return { api, watches, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
 }

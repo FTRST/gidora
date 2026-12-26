@@ -150,9 +150,17 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   findUsers: ['/rest/api/3/user/search?query=ada'],
   findAssignableUsers: ['/rest/api/3/user/assignable/search?project=DEMO'],
   getAllUsers: ['/rest/api/3/users/search'],
-  findGroups: ['/rest/api/3/groups/picker?query=every'],
+  findGroups: ['/rest/api/3/groups/picker?query=users'],
+  createGroup: ['/rest/api/3/group', { name: 'Designers' }],
+  renameGroup: ['/rest/gidora/1/group/group-support', { name: 'Support' }],
+  removeGroup: ['/rest/api/3/group?groupId=group-support'],
+  addUserToGroup: ['/rest/api/3/group/user?groupId=group-support', { accountId: 'user-ada' }],
+  removeUserFromGroup: ['/rest/api/3/group/user?groupId=group-support&accountId=user-mei'],
+  getUserGroups: ['/rest/api/3/user/groups?accountId=user-ada'],
+  getManagedGroups: ['/rest/gidora/1/group'],
+  getProjectGroups: ['/rest/gidora/1/project/DEMO/group'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
-  getUsersFromGroup: ['/rest/api/3/group/member?groupname=everyone'],
+  getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
   getAllPermissions: ['/rest/api/3/permissions'],
   getBulkPermissions: ['/rest/api/3/permissions/check', { globalPermissions: ['USER_PICKER'], projectPermissions: [{ projects: [10000], issues: [20000], permissions: ['EDIT_ISSUES'] }] }],
   getMyPermissions: ['/rest/api/3/mypermissions?permissions=EDIT_ISSUES,BROWSE_PROJECTS'],
@@ -216,6 +224,9 @@ describe('the contract', () => {
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
 
+    const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
+      .paths[path]![method.toLowerCase()]!.responses[String(status)]!
+    if (!content) return expect(reply.body).toBeUndefined()
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)

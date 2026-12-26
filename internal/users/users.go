@@ -32,6 +32,13 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rest/api/3/group/bulk", s.Auth.Require(s.groups))
 	mux.HandleFunc("GET /rest/api/3/group/member", s.Auth.Require(s.members))
 	mux.HandleFunc("GET /rest/api/3/groups/picker", s.Auth.Require(s.findGroups))
+	mux.HandleFunc("GET /rest/api/3/user/groups", s.Auth.Require(s.userGroups))
+	mux.HandleFunc("POST /rest/api/3/group", s.Auth.Require(s.createGroup))
+	mux.HandleFunc("DELETE /rest/api/3/group", s.Auth.Require(s.deleteGroup))
+	mux.HandleFunc("POST /rest/api/3/group/user", s.Auth.Require(s.addToGroup))
+	mux.HandleFunc("DELETE /rest/api/3/group/user", s.Auth.Require(s.removeFromGroup))
+	mux.HandleFunc("GET /rest/gidora/1/group", s.Auth.Require(s.allGroups))
+	mux.HandleFunc("PUT /rest/gidora/1/group/{groupId}", s.Auth.Require(s.renameGroup))
 }
 
 // from starts every query for people. $1 is the viewer.
@@ -47,6 +54,8 @@ func (s *Service) list(ctx context.Context, viewer auth.User, rest string, args 
 	return pgx.CollectRows(rows, auth.ScanUser)
 }
 
+var missingPerson = httpapi.Fail(http.StatusNotFound, "The person was not found.")
+
 func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
 	if q.Get("accountId") == "" {
@@ -57,12 +66,17 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 		return err
 	}
 	if len(found) == 0 {
-		return httpapi.Fail(http.StatusNotFound, "The person was not found.")
+		return missingPerson
 	}
 	person := found[0]
 	out := person.API(s.Auth.Origin(r), u)
 	if expands(q, "groups") && (access.Administer.Allows(u.Administrator, nil) || u.AccountID == person.AccountID) {
-		out.Groups = groupsOf(person)
+		items, err := s.groupsOf(r.Context(), person)
+		if err != nil {
+			return err
+		}
+		size := int32(len(items))
+		out.Groups = &api.SimpleListWrapperGroupName{Size: &size, Items: &items}
 	}
 	httpapi.JSON(w, http.StatusOK, out)
 	return nil

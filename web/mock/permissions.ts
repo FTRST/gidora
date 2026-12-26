@@ -1,6 +1,6 @@
 import type { Handlers } from './handlers.ts'
 import type { State } from './data.ts'
-import { roleOf } from './data.ts'
+import { rolesOf } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 
 const names = {
@@ -34,7 +34,7 @@ function permission(key: string) {
 export function can(state: State, key: Permission, project = '', id = state.me) {
   const admin = state.admins.has(id)
   if (global(key)) return admin || key === 'USER_PICKER'
-  return (admin && key !== 'ASSIGNABLE_USER') || !!roleOf(state, project, id)?.permissions.includes(key)
+  return (admin && key !== 'ASSIGNABLE_USER') || rolesOf(state, project, id).some((r) => r.permissions.includes(key))
 }
 
 export function requireAccess(state: State, project: string, key: Permission = 'ADMINISTER_PROJECTS') {

@@ -62,10 +62,15 @@ from them on purpose. Newest last.
 | `findUsers` | `property` is refused, and `username` doesn't count as a search. | People have no properties or usernames. |
 | `findUsers`, `findAssignableUsers`, `getAllUsers` | A page has at most 1000 people. | The answer has no room to say that a page was cut short. |
 | `findAssignableUsers` | Lists the active members of the project, the same people that `createIssue`, `editIssue` and `assignIssue` accept. An administrator who isn't a member can't be assigned. An issue goes before `project` if both are sent. The other parameters are ignored. | Members couldn't see such an administrator. |
-| Groups | There are two, `gidora-users` for all active people and `gidora-administrators`, with fixed IDs. They are built in and can't be changed. Everyone can see that they exist. | Enough until P2. |
-| `getUsersFromGroup` | Only administrators can use it; others get 403. `includeInactiveUsers` changes nothing. | Who is in a group is private. Inactive people are in no group. |
+| Groups | `gidora-users` for all active people and `gidora-administrators` are built in, with fixed IDs, and can't be changed. Server administrators manage the others. Names are unique ignoring case and have at most 255 characters. Everyone signed in can see the names. | Project administrators choose groups by name. |
+| `getUsersFromGroup` | Only administrators can use it; others get 403. `includeInactiveUsers` adds inactive people to groups that aren't built in. | Who is in a group is private. Inactive people have no access through a group. |
 | `bulkGetGroups` | Groups that match either `groupId` or `groupName` are listed. `accessType` and `applicationKey` are ignored. | There is only one product. |
 | `findGroups` | `accountId` and `userName` are ignored. `header`, `html`, `labels`, `managedBy` and `usageType` are left out. At most 20 groups are listed. | Results must not reveal someone's groups. Clients can mark matches themselves. |
+| `addUserToGroup`, `removeUserFromGroup` | Adding someone again succeeds. Removing someone who isn't in the group gives 404. | Repeating a request is harmless. |
+| `removeGroup` | A group to swap with must exist, but nothing moves to it, including roles. | There are no comments or work logs limited to a group. |
+| `getUserGroups` | Works for yourself and for administrators; others get 403. | Same as `getUser` with groups. |
+| Renaming a group | Server administrators can PUT a name at `/rest/gidora/1/group/{groupId}`. | There is no documented operation. |
+| Roles through groups | Someone with several roles in a project has the permissions of all of them. | Custom roles have no order that could decide. |
 | Project roles | Administrator (1), Member (2) and Viewer (3) are fixed. Everyone signed in can list them. Project details and actors are visible to everyone who can see the project. | Membership is private to the project. |
 | Project settings and deletion | Project administrators and server administrators may change or delete a project and manage its members. Only server administrators can create projects. | Project administrators manage one project. |
 | Project lead | The lead must be an Administrator. Choosing a new active lead promotes them and leaves the former lead’s role alone. | A change of lead must not take away access. |
@@ -73,7 +78,7 @@ from them on purpose. Newest last.
 | Project and issue writes | A hidden project gives 404, including when creating an issue. A visible project with insufficient rights gives 403, including on deletion. | Distinguish lack of permission from a missing object without disclosing private projects. |
 | `searchProjects` | Action create lists projects where issues can be created. Edit lists projects whose settings can be changed. | Filter before paging. |
 | `findAssignableUsers` and assignment | Only active Members and Administrators of the project. Existing assignments survive loss of access. | Preserve history without offering an ineligible assignee. |
-| `addActorUsers`, `deleteActor` | Adding replaces the previous role. Removing the current role removes membership. Groups are refused. Actor lists include inactive people unless excluded. | One role per person and project. |
+| `addActorUsers`, `deleteActor` | Adding replaces the previous role of the person or group. Removing the current role removes membership. Actor lists have the people and groups that were given the role, not the people in the groups. They include inactive people unless excluded. | One role per person or group and project. |
 | Project members | PUT accepts a role by name. Omitting it keeps the existing role or adds a Member. A known account ID can be added without directory access. | Keep older clients working and avoid publishing the directory. |
 | `createUser` | Send products (ignored), emailAddress and optionally displayName (default User). Passwords are refused. A server administrator issues a link separately. | There is one product and the person chooses their own password. |
 | People | Server administrators can search names and email addresses including inactive accounts, in name and ID order, up to 100 per page. Invitations, account changes and links require a browser session. | API tokens must not be able to take over accounts. |
