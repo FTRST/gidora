@@ -233,9 +233,9 @@ func empty(body json.RawMessage) bool {
 
 // change runs do in a transaction with the issue locked, and marks the issue
 // as updated.
-func (s *Service) change(r *http.Request, u auth.User, do func(tx pgx.Tx, issue issues.Ref) error) error {
+func (s *Service) change(r *http.Request, u auth.User, need access.Permission, do func(tx pgx.Tx, issue issues.Ref) error) error {
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		issue, err := issues.FindToChange(r, tx, u)
+		issue, err := issues.FindToChange(r, tx, u, need)
 		if err != nil {
 			return err
 		}
@@ -253,7 +253,7 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 		return err
 	}
 	c := comment{author: u.AccountID}
-	err = s.change(r, u, func(tx pgx.Tx, issue issues.Ref) error {
+	err = s.change(r, u, access.AddComments, func(tx pgx.Tx, issue issues.Ref) error {
 		c.issueID = issue.ID
 		return tx.QueryRow(r.Context(), `INSERT INTO comments (issue_id, author_account_id, body, created_at)
 			VALUES ($1, $2, $3, clock_timestamp()) RETURNING id, body, created_at`, issue.ID, u.AccountID, body).Scan(&c.id, &c.body, &c.created)
@@ -270,7 +270,7 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		return err
 	}
 	var c comment
-	err = s.change(r, u, func(tx pgx.Tx, issue issues.Ref) (err error) {
+	err = s.change(r, u, access.EditOwnComments, func(tx pgx.Tx, issue issues.Ref) (err error) {
 		if c, err = find(r, tx, u, issue.ID); err != nil {
 			return err
 		}
@@ -287,13 +287,13 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 }
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	err := s.change(r, u, func(tx pgx.Tx, issue issues.Ref) error {
+	err := s.change(r, u, access.DeleteOwnComments, func(tx pgx.Tx, issue issues.Ref) error {
 		c, err := find(r, tx, u, issue.ID)
 		if err != nil {
 			return err
 		}
 		if u.AccountID != c.author {
-			if _, err := access.Require(r.Context(), tx, u.AccountID, issue.ProjectID, access.Administrator); err != nil {
+			if _, err := access.Require(r.Context(), tx, u.AccountID, issue.ProjectID, access.DeleteAllComments); err != nil {
 				return err
 			}
 		}

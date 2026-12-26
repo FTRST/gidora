@@ -8,6 +8,7 @@ import type { Doc, MockFilter, MockIssue, State } from './data.ts'
 import { categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mockSearch, parse } from './jql.ts'
+import { can, getAllPermissions, getBulkPermissions, mine, requireAccess, roleOf } from './permissions.ts'
 import type { Views } from './views.ts'
 
 export interface Context<Id extends OperationId> {
@@ -40,17 +41,6 @@ function tokenPage(all: MockIssue[], token: string | null | undefined, max: numb
 const matches = (text: string | null, ...values: string[]) => values.some((v) => v.toLowerCase().includes((text ?? '').toLowerCase()))
 const list = (query: URLSearchParams, name: string) => query.getAll(name).flatMap((v) => v.split(',')).filter(Boolean)
 
-function roleOf(state: State, project: string, id: string) {
-  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
-}
-function access(state: State, project: string) {
-  return state.admins.has(state.me) ? 1 : roleOf(state, project, state.me)?.id
-}
-function requireAccess(state: State, project: string, level = 1) {
-  const role = access(state, project)
-  if (!role) throw notFound('The project')
-  if (role > level) throw new ApiError(403, 'Your project role does not allow this change.')
-}
 function setRole(state: State, project: string, id: string, role: number) {
   userOf(state, id)
   if (findProject(state, project).leadAccountId === id && role !== 1) throw new ApiError(400, 'The lead must be an administrator.')
@@ -58,7 +48,7 @@ function setRole(state: State, project: string, id: string, role: number) {
   state.roleMembers.add(`${project}/${role}/${id}`)
 }
 function admin(state: State) {
-  if (!state.admins.has(state.me)) throw new ApiError(403, 'Only administrators can manage accounts.')
+  if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only administrators can manage accounts.')
 }
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
 function link(state: State, id: string) {
@@ -84,7 +74,7 @@ function addUser(state: State, displayName: string, emailAddress: string) {
 
 function findProject(state: State, idOrKey: unknown) {
   const p = state.projects.find((x) => x.id === String(idOrKey) || x.key === String(idOrKey) || x.formerKeys?.includes(String(idOrKey)))
-  if (!p || !access(state, p.id)) throw notFound('The project')
+  if (!p || !can(state, 'BROWSE_PROJECTS', p.id)) throw notFound('The project')
   return p
 }
 const keyTaken = (state: State, key: unknown, except?: string) =>
@@ -95,7 +85,7 @@ function findIssue(state: State, value: string) {
   const match = /^([A-Z][A-Z0-9]*)-(\d{1,9})$/.exec(key)
   const project = match && state.projects.find((p) => p.key === match[1] || p.formerKeys?.includes(match[1]!))
   const found = state.issues.find((i) => (match ? i.key === `${project?.key}-${Number(match[2])}` : i.id === key))
-  return found && access(state, found.projectId) ? found : undefined
+  return found && can(state, 'BROWSE_PROJECTS', found.projectId) ? found : undefined
 }
 function issueOf({ state, params }: Any) {
   const i = findIssue(state, String(params.issueIdOrKey))
@@ -114,7 +104,7 @@ function filterOf({ state, params }: Any) {
 }
 function boardOf({ state, params }: Any) {
   const b = state.boards.find((x) => String(x.id) === params.boardId)
-  if (!b || !access(state, b.projectId)) throw notFound('The board')
+  if (!b || !can(state, 'BROWSE_PROJECTS', b.projectId)) throw notFound('The board')
   return b
 }
 function userOf(state: State, accountId: string | null | undefined) {
@@ -124,7 +114,7 @@ function userOf(state: State, accountId: string | null | undefined) {
 }
 
 function search(state: State, jql: string | null | undefined) {
-  return mockSearch(state, jql ?? '').filter((i) => access(state, i.projectId))
+  return mockSearch(state, jql ?? '').filter((i) => can(state, 'BROWSE_PROJECTS', i.projectId))
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
@@ -144,6 +134,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     status: (i) => nameOf(statuses, i.statusId),
     location: (i) => i.inBacklog ? 'Backlog' : 'Board',
     priority: (i) => nameOf(priorities, i.priorityId),
+    reporter: (i) => state.users.find((u) => u.accountId === i.reporter)?.displayName ?? '',
     assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
     labels: (i) => i.labels.join(' '),
     duedate: (i) => i.duedate ?? '',
@@ -167,7 +158,16 @@ function applyFields(state: State, issue: MockIssue, input: Record<string, unkno
   }
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
   if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', issue.priorityId)
-  if ('assignee' in input) assign(state, issue, isObject(input.assignee) ? String(input.assignee.accountId ?? input.assignee.id) : null)
+  if ('assignee' in input) {
+    requireAccess(state, issue.projectId, 'ASSIGN_ISSUES')
+    assign(state, issue, isObject(input.assignee) ? String(input.assignee.accountId ?? input.assignee.id) : null)
+  }
+  if ('reporter' in input) {
+    const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
+    if (id !== issue.reporter && !can(state, 'MODIFY_REPORTER', issue.projectId)) throw new ApiError(400, '', { reporter: 'Only an administrator can choose the reporter.' })
+    if (typeof id !== 'string' || !state.users.some(u => u.accountId === id)) throw new ApiError(400, '', { reporter: 'Choose someone who has an account.' })
+    issue.reporter = id
+  }
   if ('labels' in input) {
     if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
     issue.labels = input.labels as string[]
@@ -178,7 +178,7 @@ function applyFields(state: State, issue: MockIssue, input: Record<string, unkno
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
   const next = accountId ? state.users.find((u) => u.accountId === accountId && u.active) : undefined
-  if (accountId && (!next || (roleOf(state, issue.projectId, accountId)?.id ?? 3) > 2)) throw new ApiError(400, '', { assignee: 'Choose someone who can be assigned.' })
+  if (accountId && (!next || !can(state, 'ASSIGNABLE_USER', issue.projectId, accountId))) throw new ApiError(400, '', { assignee: 'Choose someone who can be assigned.' })
   issue.assignee = next?.accountId ?? null
   issue.updated = now()
 }
@@ -218,7 +218,7 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
   }
   if (!moved.length) throw notFound('The issue')
   if (backlog && moved.some((i) => categoryOf(i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
-  requireAccess(state, project!, 2)
+  requireAccess(state, project!, 'SCHEDULE_ISSUES')
   if (anchor) place(state, moved, anchor, !!before)
   for (const issue of moved) {
     if (backlog === undefined || issue.inBacklog === backlog) continue
@@ -430,12 +430,12 @@ export const handlers: Handlers = {
   getCurrentUser: ({ state, view }) => view.user(userOf(state, state.me)),
 
   searchProjects: ({ state, view, query }) => {
-    const level = query.get('action') === 'create' ? 2 : query.get('action') === 'edit' ? 1 : 3
-    const visible = state.projects.filter((p) => (access(state, p.id) ?? 4) <= level && matches(query.get('query'), p.name, p.key))
+    const key = query.get('action') === 'create' ? 'CREATE_ISSUES' : query.get('action') === 'edit' ? 'ADMINISTER_PROJECTS' : 'BROWSE_PROJECTS'
+    const visible = state.projects.filter((p) => can(state, key, p.id) && matches(query.get('query'), p.name, p.key))
     return page(query, visible.map(view.project))
   },
   createProject: ({ state, view, body }) => {
-    admin(state)
+    if (!can(state, 'CREATE_PROJECT')) throw new ApiError(403, 'Only an administrator can create a project.')
     const errors: Record<string, string> = {}
     if (!body.name?.trim()) errors.projectName = 'Enter a name.'
     if (!/^[A-Z][A-Z0-9]{1,9}$/.test(body.key ?? '')) errors.projectKey = 'Use 2 to 10 capital letters or digits, starting with a letter.'
@@ -483,7 +483,7 @@ export const handlers: Handlers = {
     const input = body.fields ?? {}
     if (!isObject(input.project)) throw new ApiError(400, '', { project: 'Choose a project.' })
     const project = findProject(state, input.project.id ?? input.project.key)
-    requireAccess(state, project.id, 2)
+    requireAccess(state, project.id, 'CREATE_ISSUES')
     if (!input.issuetype) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
     const last = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map((i) => Number(i.key.split('-')[1])))
     const time = now()
@@ -503,18 +503,27 @@ export const handlers: Handlers = {
     return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog } }
   },
   editIssue: (c) => {
-    requireAccess(c.state, issueOf(c).projectId, 2)
-    applyFields(c.state, issueOf(c), c.body.fields)
+    const issue = issueOf(c)
+    const input = { ...c.body.fields }
+    for (const field of ['assignee', 'reporter']) {
+      for (const operation of c.body.update?.[field] ?? []) {
+        if ('set' in operation) input[field] = operation.set
+      }
+    }
+    requireAccess(c.state, issue.projectId, Object.keys(input).length === 1 && 'assignee' in input ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES')
+    const next = { ...issue }
+    applyFields(c.state, next, input)
+    Object.assign(issue, next)
     return undefined
   },
   deleteIssue: (c) => {
-    requireAccess(c.state, issueOf(c).projectId, 2)
+    requireAccess(c.state, issueOf(c).projectId, 'DELETE_ISSUES')
     const issue = issueOf(c)
     c.state.issues = c.state.issues.filter((i) => i !== issue)
     return undefined
   },
   assignIssue: (c) => {
-    requireAccess(c.state, issueOf(c).projectId, 2)
+    requireAccess(c.state, issueOf(c).projectId, 'ASSIGN_ISSUES')
     const issue = issueOf(c)
     const before = { ...issue }
     assign(c.state, issue, c.body.accountId ?? null)
@@ -544,7 +553,7 @@ export const handlers: Handlers = {
   },
   addComment: (c) => {
     const issue = issueOf(c)
-    requireAccess(c.state, issue.projectId, 2)
+    requireAccess(c.state, issue.projectId, 'ADD_COMMENTS')
     const time = now()
     const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
     issue.comments.push(comment)
@@ -554,7 +563,7 @@ export const handlers: Handlers = {
   getComment: (c) => c.view.comment(issueOf(c), commentOf(c)),
   updateComment: (c) => {
     const comment = commentOf(c)
-    requireAccess(c.state, issueOf(c).projectId, 2)
+    requireAccess(c.state, issueOf(c).projectId, 'EDIT_OWN_COMMENTS')
     if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
     comment.body = commentBody(c.body)
     comment.updated = issueOf(c).updated = now()
@@ -563,7 +572,7 @@ export const handlers: Handlers = {
   deleteComment: (c) => {
     const issue = issueOf(c)
     const comment = commentOf(c)
-    requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 2 : 1)
+    requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS')
     issue.comments = issue.comments.filter((x) => x !== comment)
     issue.updated = now()
     return undefined
@@ -593,7 +602,7 @@ export const handlers: Handlers = {
     }
     const next = statuses.find((s) => s.id === c.body.transition?.id && s.id !== issue.statusId)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
-    requireAccess(c.state, issue.projectId, 2)
+    requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES')
     const before = { ...issue }
     issue.statusId = next.id
     issue.inBacklog = false
@@ -691,7 +700,7 @@ export const handlers: Handlers = {
   findAssignableUsers: ({ state, view, query }) => {
     const issueIdOrKey = query.get('issueKey') || query.get('issueId')
     const project = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }).projectId : findProject(state, query.get('project')).id
-    const found = people(state, query).filter((u) => (roleOf(state, project, u.accountId)?.id ?? 3) < 3)
+    const found = people(state, query).filter((u) => can(state, 'ASSIGNABLE_USER', project, u.accountId))
     return page(query, found).values.map(view.user)
   },
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
@@ -706,11 +715,17 @@ export const handlers: Handlers = {
     const members = group.name === 'everyone' ? state.users : state.users.filter((u) => u.accountId === state.me)
     return page(query, members.filter((u) => u.active || query.get('includeInactiveUsers') === 'true').map(view.userDetails))
   },
-  getMyPermissions: ({ query }) => ({
-    permissions: Object.fromEntries(
-      list(query, 'permissions').map((key, i) => [key, { id: String(i + 1), key, name: key, type: 'PROJECT' as const, description: '', havePermission: true }]),
-    ),
-  }),
+  getAllPermissions,
+  getBulkPermissions,
+  getMyPermissions: ({ state, query }) => {
+    const context = [...query].filter(([key]) => key !== 'permissions')
+    if (!context.length) return mine(state, query)
+    const [key, value] = context[0]!
+    if (context.length !== 1 || !value) throw new ApiError(400, 'Choose one project or issue.')
+    if (key === 'projectId' || key === 'projectKey') return mine(state, query, findProject(state, value.toUpperCase()).id)
+    if (key === 'issueId' || key === 'issueKey') return mine(state, query, issueOf({ state, query, params: { issueIdOrKey: value } }).projectId)
+    throw new ApiError(400, 'Choose a project or issue.')
+  },
 
   createUser: ({ state, view, body }) => {
     if (body.password !== undefined || !body.products) throw new ApiError(400, 'Send products and omit password.')
@@ -753,7 +768,7 @@ export const handlers: Handlers = {
     const negate = query.get('negateLocationFiltering') === 'true' && !!(location || other || types.length)
     const order = query.get('orderBy')?.trim() || 'name'
     if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
-    const found = state.boards.filter((b) => access(state, b.projectId) && (!wanted || project === b.projectId)
+    const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (!wanted || project === b.projectId)
       && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), b.name)
       && (!query.has('type') || query.get('type') === b.type) && !query.has('filterId'))
     found.sort((a, b) => (order === '-name' ? -1 : 1) * a.name.localeCompare(b.name) || a.id - b.id)

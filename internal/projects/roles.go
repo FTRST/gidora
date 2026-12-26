@@ -161,12 +161,12 @@ func (s *Service) changeMembers(w http.ResponseWriter, r *http.Request, u auth.U
 	}
 	ctx := r.Context()
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		lead, err := access.Require(ctx, tx, u.AccountID, p.ID, access.Administrator)
+		grants, err := access.Require(ctx, tx, u.AccountID, p.ID, access.AdministerProjects)
 		if err != nil {
 			return err
 		}
 		for _, id := range ids {
-			if id == lead && (r.Method == "DELETE" || role != "" && role != access.Administrator) {
+			if id == grants.Lead && (r.Method == "DELETE" || role != "" && role != access.Administrator) {
 				return httpapi.Fail(400, "The lead must remain an administrator. Choose another lead first.")
 			}
 			if err := changeMember(ctx, tx, p.ID, u.AccountID, id, role, r.Method == "DELETE"); err != nil {

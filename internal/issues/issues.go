@@ -190,8 +190,8 @@ func Find(r *http.Request, db metadata.Querier, viewer auth.User) (Ref, error) {
 }
 
 // FindToChange locks the issue, and refuses viewers who can't change it.
-func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User) (Ref, error) {
-	i, err := writable(r, tx, viewer)
+func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User, need access.Permission) (Ref, error) {
+	i, _, err := writable(r, tx, viewer, need)
 	return Ref{i.id, i.projectID}, err
 }
 
@@ -362,10 +362,11 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		if _, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
+		grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.CreateIssues)
+		if err != nil {
 			return err
 		}
-		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u)
+		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u.AccountID, grants, in.assigns())
 		if err != nil {
 			return err
 		}
@@ -447,7 +448,13 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 // different fields at once from undoing each other.
 func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		before, err := writable(r, tx, u)
+		need := access.EditIssues
+		if in.transition != "" {
+			need = access.TransitionIssues
+		} else if len(in.Fields)+len(in.Update) == 1 && in.assigns() {
+			need = access.AssignIssues
+		}
+		before, grants, err := writable(r, tx, u, need)
 		if err != nil {
 			return err
 		}
@@ -466,7 +473,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		}
 		i.labels = slices.Clone(before.labels)
 		errs := i.apply(in)
-		wrong, err := i.checkPeople(r.Context(), tx, before, u)
+		wrong, err := i.checkPeople(r.Context(), tx, before, u.AccountID, grants, in.assigns())
 		if err != nil {
 			return err
 		}
@@ -492,20 +499,22 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	})
 }
 
-func writable(r *http.Request, tx pgx.Tx, u auth.User) (issue, error) {
+func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission) (issue, access.Grants, error) {
 	i, err := find(r, tx, u)
 	if err != nil {
-		return issue{}, err
+		return issue{}, access.Grants{}, err
 	}
-	if _, err = access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
-		return issue{}, err
+	grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need)
+	if err != nil {
+		return issue{}, access.Grants{}, err
 	}
-	return findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
+	i, err = findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
+	return i, grants, err
 }
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		i, err := writable(r, tx, u)
+		i, _, err := writable(r, tx, u, access.DeleteIssues)
 		if err != nil {
 			return err
 		}

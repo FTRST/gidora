@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
@@ -17,7 +17,7 @@ import CommentForm from './CommentForm.vue'
 import { usePaged } from './paged'
 
 type Comment = Schemas['Comment']
-const props = defineProps<{ issue: string; role?: string }>()
+const props = defineProps<{ issue: string; can: (key: string) => boolean }>()
 /** A comment was added, edited or deleted, which updates the issue too. */
 const emit = defineEmits<{ changed: [] }>()
 const PATH = '/rest/api/3/issue/{issueIdOrKey}/comment'
@@ -33,11 +33,9 @@ const { items, total, failed, load, drop } = usePaged<Comment>(async (startAt) =
 })
 
 // The server checks this again.
-const manages = computed(() => props.role === 'Administrator')
-const writes = computed(() => manages.value || props.role === 'Member')
 const me = () => session.user?.accountId
-const canEdit = (c: Comment) => writes.value && c.author?.accountId === me() && toEditor(c.body as Doc) !== null
-const canDelete = (c: Comment) => manages.value || (writes.value && c.author?.accountId === me())
+const canEdit = (c: Comment) => props.can('EDIT_OWN_COMMENTS') && c.author?.accountId === me() && toEditor(c.body as Doc) !== null
+const canDelete = (c: Comment) => props.can('DELETE_ALL_COMMENTS') || (props.can('DELETE_OWN_COMMENTS') && c.author?.accountId === me())
 
 onMounted(() => load())
 
@@ -136,7 +134,7 @@ async function remove() {
     <AppButton v-else-if="items.length < total" class="mb-4" @click="showMore(() => root?.querySelector('ul'), load)">{{ t('activity.more') }}</AppButton>
 
     <CommentForm v-if="adding" :action="t('comment.add')" :save="add" @close="stopAdding" />
-    <div v-else-if="writes"><AppButton data-add @click="adding = true">{{ t('comment.add') }}</AppButton></div>
+    <div v-else-if="can('ADD_COMMENTS')"><AppButton data-add @click="adding = true">{{ t('comment.add') }}</AppButton></div>
 
     <AppDialog v-model:open="removing" :title="t('comment.deleteTitle')">
       <p>{{ t('comment.deleteText') }}</p>

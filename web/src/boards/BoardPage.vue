@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { catchFocus } from '../app/focus'
 import { pageTitle } from '../app/title'
-import { useMembers } from '../projects/members'
+import { usePermissions } from '../projects/permissions'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -36,7 +36,10 @@ let signal: AbortSignal
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
 const wanted = computed(() => String(route.query.project ?? ''))
 const retry = ref(0)
-const { role } = useMembers(() => status.value === 'ready' ? wanted.value : undefined, true)
+const { can, failed, pending, missing: gone, loadPermissions } = usePermissions('projectKey', () => status.value === 'ready' ? wanted.value : undefined)
+watch(gone, (removed) => {
+  if (removed) missing()
+})
 
 async function list(signal: AbortSignal) {
   const all: Board[] = []
@@ -172,7 +175,7 @@ watch([wanted, status, title], ([key, state, title]) => {
   <FormField v-if="boards.length" class="max-w-md grid-cols-1" :label="t('issue.project')">
     <SelectInput dir="auto" :model-value="wanted" :options="boards" @update:model-value="router.push({ query: { project: $event } })" />
   </FormField>
-  <LoadingSpinner v-if="status === 'loading'" />
+  <LoadingSpinner v-if="status === 'loading' || pending" />
   <EmptyState v-else-if="status === 'failed'" :title="t('error.title')" :text="t('error.text')">
     <AppButton @click="retry++">{{ t('error.retry') }}</AppButton>
   </EmptyState>
@@ -182,7 +185,8 @@ watch([wanted, status, title], ([key, state, title]) => {
   </EmptyState>
   <template v-else>
     <p v-if="!backlog && next" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
-    <BoardCards :key="route.meta.title + wanted" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :has-more="!!next" :can-move="role === 'Administrator' || role === 'Member'" />
+    <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
+    <BoardCards :key="route.meta.title + wanted" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :has-more="!!next" :can-move="can('SCHEDULE_ISSUES') && (backlog || can('TRANSITION_ISSUES'))" />
     <template v-if="backlog && next">
       <EmptyState v-if="moreFailed" :title="t('error.title')" :text="t('error.text')">
         <AppButton @click="more">{{ t('error.retry') }}</AppButton>

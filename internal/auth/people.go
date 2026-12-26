@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
@@ -29,7 +30,7 @@ var adminOnly = httpapi.Fail(403, "Only server administrators can manage account
 var missingPerson = httpapi.Fail(404, "The person was not found.")
 
 func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) error {
-	if !u.Administrator {
+	if !access.Administer.Allows(u.Administrator, "") {
 		return adminOnly
 	}
 	q := r.URL.Query()
@@ -59,7 +60,7 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 
 // Serialize account administration and check the caller again after waiting.
 func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) error) error {
-	if !u.Administrator {
+	if !access.Administer.Allows(u.Administrator, "") {
 		return adminOnly
 	}
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
@@ -70,7 +71,7 @@ func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) er
 		if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1", u.AccountID).Scan(&allowed); err != nil {
 			return err
 		}
-		if !allowed {
+		if !access.Administer.Allows(allowed, "") {
 			return adminOnly
 		}
 		return change(tx)
@@ -78,7 +79,7 @@ func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) er
 }
 
 func (s *Service) createPerson(w http.ResponseWriter, r *http.Request, u User) error {
-	if !u.Administrator {
+	if !access.Administer.Allows(u.Administrator, "") {
 		return adminOnly
 	}
 	invite := r.URL.Path != "/rest/api/3/user"
@@ -155,7 +156,7 @@ func (s *Service) passwordLink(w http.ResponseWriter, r *http.Request, u User) e
 }
 
 func (s *Service) changeAccount(w http.ResponseWriter, r *http.Request, u User) error {
-	if !u.Administrator {
+	if !access.Administer.Allows(u.Administrator, "") {
 		return adminOnly
 	}
 	body, err := httpapi.Read[api.AccountChange](w, r)

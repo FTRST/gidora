@@ -117,3 +117,13 @@ from them on purpose. Newest last.
 | Version 2 edits and comments | An empty `parent` and the mark of a public comment (`sd.public.comment` with `internal` false) are ignored. An internal comment is refused. | jira-cli always sends them. An internal comment would be shown to too many people. |
 | Version 2 `issue/createmeta` | Only `projectKeys` and `expand` have an effect. | Every project has the same types. |
 | JQL fields | `createdDate` and `updatedDate` mean `created` and `updated`. | Documented names, and jira-cli uses them. |
+| Named permissions | The [P3 table](../designs/p3-named-permissions.md) lists the grants. SCHEDULE_ISSUES covers order and backlog. Due dates use EDIT_ISSUES. | Preserve the existing roles and workflow. |
+| Comments | Omit EDIT_ALL_COMMENTS. Own-comment grants require both authorship and a current grant. | Nobody can edit someone else's words, even a server administrator. |
+| Assignment | ASSIGNABLE_USER requires active membership as Member or Administrator, including for server administrators. | Match the assignment list even when a person can work without joining. |
+| Reporter | MODIFY_REPORTER belongs only to server administrators. Changing the reporter without it still gives a reporter field error for an editor. | Keep mixed edits atomic and existing client errors intact. |
+| Global permissions | ADMINISTER and CREATE_PROJECT belong to server administrators. USER_PICKER lets every signed-in person search visible people. | Directory privacy still applies. |
+| `getAllPermissions` | Return the key, English name and scope of each supported permission to anyone signed in. | Keys identify permissions. There are no separate numeric IDs. |
+| `getMyPermissions` | Accept one project or issue by ID or key. Without context a project grant means at least one visible project grants it. Hidden contexts give 404. | Issues inherit project permissions. |
+| `getMyPermissions` | Omit permissions for all keys or send comma-separated or repeated lists. Reject empty or unknown keys, multiple contexts, UUIDs and comment contexts with 400. | Avoid guessing what a client meant. |
+| `getBulkPermissions` | Check the caller, or another active account for server administrators only. Omit hidden, missing and denied IDs. Merge grants in request order without duplicates. | Never disclose private projects or other people's access to ordinary users. |
+| `getBulkPermissions` | Require 1 to 10,000 checks, counting each global key and each project key paired with a positive project or issue ID. Reject unknown or misplaced keys and groups without IDs. | Bound the work and avoid accidental checks across every project. |

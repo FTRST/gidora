@@ -69,6 +69,10 @@ func New(c Config) (http.Handler, error) {
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
 	issueList.MoveRoutes(mux)
+	perms := permissions{issueList}
+	mux.HandleFunc("GET /rest/api/3/permissions", accounts.Require(allPermissions))
+	mux.HandleFunc("GET /rest/api/3/mypermissions", accounts.Require(perms.mine))
+	mux.HandleFunc("POST /rest/api/3/permissions/check", accounts.Require(perms.bulk))
 	search.Routes(mux, issueList)
 	filters.Routes(mux, accounts)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)

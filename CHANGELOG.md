@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Clients can list and check permissions for projects and issues. The three roles keep their existing access.
 - Statuses are in the database, ready for a workflow editor. Upgrading keeps every
   issue's status. There are still three.
 - The board can have more than three columns.
