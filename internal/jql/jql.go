@@ -1,7 +1,11 @@
 // Package jql parses and prints the subset of JQL supported by Gidora.
 package jql
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/occupysaas/gidora/internal/fields"
+)
 
 // Position counts lines and Unicode characters from one.
 type Position struct {
@@ -22,6 +26,7 @@ func (pos Position) errorf(format string, args ...any) error {
 }
 
 type Query struct {
+	Custom  map[Field]fields.Field
 	Where   *Expr // nil matches all visible issues
 	OrderBy []Sort
 }

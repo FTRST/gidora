@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
 )
@@ -136,7 +137,11 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 		bad["name"] = "Enter a name of up to 255 characters."
 	}
 	if in.Jql != nil {
-		if _, err := jql.Parse(*in.Jql); err != nil {
+		all, err := fields.List(ctx, tx, nil)
+		if err != nil {
+			return err
+		}
+		if _, err := jql.NewCatalog(all).Parse(*in.Jql); err != nil {
 			bad["jql"] = err.Error()
 		}
 	}

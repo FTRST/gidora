@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Search custom fields by name or ID in JQL, sort by single values and see
+  up to five custom fields in the results.
 - Server administrators can manage custom fields and choices from their account
   page and see how many issues use a field before removing it.
 - Type `@` in a description or comment to mention someone who can see the issue.

@@ -1,6 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
-import { canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities, statuses } from './data.ts'
+import { canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
+import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
 
 type Clause = Schemas['JqlQueryClause']
@@ -20,15 +21,44 @@ function personId(state: State, value: string) {
     users.find((u) => (state.me === u.accountId || state.admins.has(state.me)) && same(u.emailAddress))?.accountId
 }
 
+const reference = (f: MockField) => 'cf[' + f.context + ']'
+export const catalog = (state: State) => new Map(activeFields(state).map(f => [reference(f), f]))
+const choice = (f: MockField, value: string) => f.options.find(o => o.id === value) ??
+  f.options.find(o => o.value.toLowerCase() === value.toLowerCase())
+const person = (name: string, f?: MockField) => people.includes(name) || f?.kind.endsWith('userpicker')
+
+// A query can have more significant digits than a stored issue number.
+function decimal(value: string) {
+  const [mantissa, exponent] = value.toLowerCase().split('e')
+  const [whole, fraction = ''] = mantissa!.split('.')
+  return { digits: BigInt(whole! + fraction), scale: fraction.length - Number(exponent ?? 0) }
+}
+
+function compareNumbers(a: string, b: string) {
+  const x = decimal(a), y = decimal(b)
+  const scale = Math.max(x.scale, y.scale)
+  const difference = x.digits * 10n ** BigInt(scale - x.scale) - y.digits * 10n ** BigInt(scale - y.scale)
+  return difference === 0n ? 0 : difference > 0n ? 1 : -1
+}
+
+const units: Record<string, number> = { w: 604800000, d: 86400000, h: 3600000, m: 60000 }
+function day(value: string, now: number) {
+  const unit = units[value.slice(-1)]
+  if (!unit) return value.replaceAll('/', '-').slice(0, 10)
+  const delta = Number(value.slice(0, -1)) * unit
+  if (Math.abs(delta) > 9223372036854) return undefined
+  return new Date(now + delta).toISOString().slice(0, 10)
+}
+
 // The mock needs the same tree for the parse response and for matching issues.
-export function parse(jql: string, state?: State): Schemas['JqlQuery'] {
+export function parse(jql: string, state: State, validate = true, custom = catalog(state)): Schemas['JqlQuery'] {
   if ([...jql].length > 10000) throw new ApiError(400, 'line 1, column 10001: Query too long.')
   const tokens = Array.from(jql.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s!~=><&|(),"'\\]+|&&|\|\||!=|!~|>=|<=|\S/gu))
   let at = 0
-  function invalid(): never {
+  function invalid(message = 'Invalid query.'): never {
     const before = jql.slice(0, tokens[at]?.index)
     const lines = before.split('\n')
-    throw new ApiError(400, `line ${lines.length}, column ${[...lines.at(-1)!].length + 1}: Invalid query.`)
+    throw new ApiError(400, `line ${lines.length}, column ${[...lines.at(-1)!].length + 1}: ${message}`)
   }
   const peek = () => tokens[at]?.[0].toLowerCase()
   function accept(s: string) {
@@ -45,30 +75,44 @@ export function parse(jql: string, state?: State): Schemas['JqlQuery'] {
   function field() {
     const raw = literal().toLowerCase()
     const key = ['issuekey', 'issue', 'id'].includes(raw) ? 'key' : raw === 'due' ? 'duedate' : raw === 'statuscategory' ? 'statusCategory' : raw
-    if (!Object.hasOwn(fields, key)) invalid()
-    return { name: key === 'issuetype' ? 'type' : key }
+    if (Object.hasOwn(fields, key)) return { name: key === 'issuetype' ? 'type' : key }
+    if (key === 'createddate' || key === 'updateddate') return { name: key.slice(0, -4) }
+    if (custom.has(key)) return { name: key }
+    const matches = /^(cf\[\d+\]|customfield_\d+)$/.test(key) ? [] :
+      [...custom.values()].filter(f => f.name.toLowerCase() === key)
+    if (matches.length === 1) return { name: reference(matches[0]!) }
+    at--
+    if (matches.length) invalid('Ambiguous field, choose from ' + matches.map(reference).join(', '))
+    return invalid('Unknown field ' + raw)
   }
   function operand(field: string): Operand {
-    if (accept('currentuser')) {
-      if (!people.includes(field) || !accept('(') || !accept(')')) invalid()
+    const f = custom.get(field)
+    if (peek() === 'currentuser' && tokens[at + 1]?.[0] === '(') {
+      at += 2
+      if (!person(field, f) || !accept(')')) invalid()
       return { function: 'currentUser', arguments: [] }
     }
     if (/^(and|or|not|order|by|asc|desc|in|is|was|changed|empty|null)$/i.test(peek() ?? '')) invalid()
     const raw = peek() ?? ''
     if (!/^["']/.test(raw) && /[;[\]{}?*%#$^]/.test(raw)) invalid()
     const value = literal()
-    if (['created', 'updated', 'duedate'].includes(field) && !/^[+-]?\d+[wdhm]$/.test(value)) {
+    if (value.includes('\0')) invalid()
+    if (f?.kind === 'float' && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
+    if ((f?.kind === 'datepicker' || ['created', 'updated', 'duedate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
+      if (value.includes('/') && value.includes('-')) invalid()
       const date = value.replaceAll('/', '-')
       if (!/^\d{4}-\d\d-\d\d( [01]\d:[0-5]\d| 2[0-3]:[0-5]\d)?$/.test(date)) invalid()
       const day = date.slice(0, 10)
       if (!Number.isFinite(Date.parse(day)) || !new Date(day).toISOString().startsWith(day)) invalid()
     }
-    if (state) {
+    if (validate) {
+      if (f?.kind === 'datepicker' && (!day(value, Date.now()) || value.startsWith('0000-') || value.startsWith('0000/'))) invalid()
+      if (f?.kind.endsWith('select') && !choice(f, value)) invalid()
       const equal = (v: string) => v.toLowerCase() === value.toLowerCase()
       if (field === 'project' && !state.projects.some((p) => canWatch(state, p.id, state.me) && [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(equal))) invalid()
       if (field === 'key' && !state.issues.some((i) => canWatch(state, i.projectId, state.me) && (equal(i.key) || equal(i.id)))) invalid()
-      if (people.includes(field) && !personId(state, value)) invalid()
-      const choices = field === 'type' ? issueTypes : field === 'status' ? state?.statuses ?? statuses : field === 'priority' ? priorities : undefined
+      if (person(field, f) && !personId(state, value)) invalid()
+      const choices = field === 'type' ? issueTypes : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
     }
     return { value }
@@ -82,8 +126,9 @@ export function parse(jql: string, state?: State): Schemas['JqlQuery'] {
       return child
     }
     const f = field()
-    const nullable = ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description'].includes(f.name)
-    const words = ['text', 'summary', 'description'].includes(f.name)
+    const kind = custom.get(f.name)?.kind
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description'].includes(f.name)
+    const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
       const operator = accept('not') ? 'is not' : 'is'
@@ -105,7 +150,7 @@ export function parse(jql: string, state?: State): Schemas['JqlQuery'] {
     const op = peek()
     if (negative || !op || !['=', '!=', '~', '!~', '>', '<', '>=', '<='].includes(op)) invalid()
     if (words !== op.includes('~')) invalid()
-    if (/[<>]/.test(op) && !['key', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
+    if (/[<>]/.test(op) && kind !== 'float' && kind !== 'datepicker' && !['key', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
     at++
     const value = nullable && (op === '=' || op === '!=') && (accept('empty') || accept('null'))
       ? { keyword: 'empty' as const } : operand(f.name)
@@ -127,7 +172,8 @@ export function parse(jql: string, state?: State): Schemas['JqlQuery'] {
     tree.orderBy = { fields: [] }
     do {
       const f = field()
-      if (f.name === 'text') invalid()
+      const kind = custom.get(f.name)?.kind
+      if (f.name === 'text' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
       const desc = accept('desc')
       if (!desc) accept('asc')
       tree.orderBy.fields.push({ field: f, direction: desc ? 'desc' : 'asc' })
@@ -138,39 +184,55 @@ export function parse(jql: string, state?: State): Schemas['JqlQuery'] {
 }
 
 export function mockSearch(state: State, jql: string): MockIssue[] {
-  const tree = parse(jql, state)
+  const custom = catalog(state)
+  const tree = parse(jql, state, true, custom)
+  const now = Date.now()
   const ids = new Map<string, string>()
-  const read = (field: string, i: MockIssue) => fields[field as keyof typeof fields](state, i).map((v) => v.toLowerCase())
-  function matches(i: MockIssue, node: Clause): boolean {
+  function read(field: string, i: MockIssue) {
+    const f = custom.get(field)
+    if (!f) return fields[field as keyof typeof fields](state, i).map(v => v.toLowerCase())
+    const list = i.custom?.[f.id] ?? []
+    if (f.kind === 'textarea') return list.map(v => plain(v as Record<string, unknown>).replace(/^ +| +$/g, '')).filter(Boolean)
+    return list.map(String)
+  }
+  function matches(i: MockIssue, node: Clause, negated = false): boolean {
     const op = node.operator
     if ('clauses' in node) {
-      if (op === 'not') return !matches(i, node.clauses[0]!)
-      return op === 'or' ? node.clauses.some((c) => matches(i, c)) : node.clauses.every((c) => matches(i, c))
+      if (op === 'not') return matches(i, node.clauses[0]!, !negated)
+      const check = (c: Clause) => matches(i, c, negated)
+      return (op === 'or') !== negated ? node.clauses.some(check) : node.clauses.every(check)
     }
     if (!('operand' in node)) return false
+    const f = custom.get(node.field.name)
     const actual = read(node.field.name, i)
+    const empty = !actual.length || (!f && actual[0] === 'empty')
+    if ('keyword' in node.operand) return (empty === (op === 'is' || op === '=')) !== negated
+    if (f && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.map((v) => {
       if ('function' in v) return state.me
       if (!('value' in v)) return 'empty'
-      if (!people.includes(node.field.name)) return v.value.toLowerCase()
+      if (f?.kind.endsWith('select')) return choice(f, v.value)!.id
+      if (f?.kind === 'datepicker') return day(v.value, now)!
+      if (!person(node.field.name, f)) return v.value.toLowerCase()
       if (!ids.has(v.value)) ids.set(v.value, personId(state, v.value)!)
       return ids.get(v.value)!
     })
     if (op === '~' || op === '~=') {
       const split = (text: string) => text.split(/[\s,.!?():;/"]+/).filter(Boolean)
-      const words = split(actual.join(' '))
+      const words = split(actual.join(' ').toLowerCase())
       const search = split(wanted[0]!)
-      return !!search.length && search.every((word) => words.includes(word)) === (op === '~')
+      return !!search.length && search.every(word => words.includes(word)) === ((op === '~') !== negated)
     }
-    if ('keyword' in node.operand) return (!actual.length || actual[0] === 'empty') === (op === 'is' || op === '=')
-    const hit = actual.some((a) => wanted.includes(a))
-    if (op === '!=' || op === 'not in') return !hit && actual.length > 0 && actual[0] !== 'empty'
+    const numeric = f?.kind === 'float'
     if (op === '>' || op === '>=' || op === '<' || op === '<=') {
-      const cmp = (actual[0] ?? '').localeCompare(wanted[0]!, undefined, { numeric: true })
-      return cmp === 0 ? op.endsWith('=') : op.startsWith('>') === (cmp > 0)
+      const cmp = numeric ? compareNumbers(actual[0]!, wanted[0]!) :
+        (actual[0] ?? '').localeCompare(wanted[0]!, undefined, { numeric: true })
+      return (cmp === 0 ? op.endsWith('=') : op.startsWith('>') === (cmp > 0)) !== negated
     }
-    return hit
+    const hit = numeric ? wanted.some(v => compareNumbers(v, actual[0]!) === 0) : actual.some(a => wanted.includes(a))
+    if (op === '!=' || op === 'not in') return (!hit && !empty) !== negated
+    return hit !== negated
   }
   const found = state.issues.filter((i) => canWatch(state, i.projectId, state.me) && (!tree.where || matches(i, tree.where)))
   return found.sort((a, b) => {
@@ -178,9 +240,14 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const sortValue = (i: MockIssue) => field.name === 'watcher' ? watcherIds(state, i).join(',') : read(field.name, i)[0]
       const x = sortValue(a), y = sortValue(b)
       if (x === y) continue
-      if (!x || !y || x === 'empty' || y === 'empty') return !x || x === 'empty' ? 1 : -1
+      const f = custom.get(field.name)
+      if (x == null || y == null) return x == null ? 1 : -1
+      if (!f && (!x || !y || x === 'empty' || y === 'empty')) return !x || x === 'empty' ? 1 : -1
       const sign = (field.name === 'priority') === (direction === 'desc') ? 1 : -1
-      return sign * x.localeCompare(y, undefined, { numeric: true })
+      if (f?.kind === 'float') return sign * (Number(x) - Number(y))
+      if (f?.kind === 'select') return sign * (f.options.findIndex(o => o.id === x) - f.options.findIndex(o => o.id === y))
+      const cmp = x.localeCompare(y, undefined, { numeric: !f })
+      if (cmp) return sign * cmp
     }
     return Number(b.id) - Number(a.id)
   })
