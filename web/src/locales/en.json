@@ -201,7 +201,7 @@
   "oidc.noAccount": "No matching account was found. Ask an administrator to check your email address and sign-in link.",
   "oidc.notLinked": "Not linked",
   "oidc.passwordNeeded": "You need a password to sign in without this link. Ask an administrator for a password link first.",
-  "oidc.provider": "Signed in with {name}",
+  "oidc.provider": "Sign-in with {name}",
   "oidc.refused": "Sign-in was refused. Try again or use your password.",
   "oidc.remove": "Remove sign-in link",
   "oidc.signIn": "Sign in with {name}",

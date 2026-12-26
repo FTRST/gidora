@@ -201,7 +201,7 @@
   "oidc.noAccount": "Kein passendes Konto gefunden. Bitten Sie die Administration, Ihre E-Mail-Adresse und die Verknüpfung zu prüfen.",
   "oidc.notLinked": "Nicht verknüpft",
   "oidc.passwordNeeded": "Ohne diese Verknüpfung brauchen Sie zur Anmeldung ein Passwort. Bitten Sie die Administration zuerst um einen Passwortlink.",
-  "oidc.provider": "Angemeldet mit {name}",
+  "oidc.provider": "Anmeldung mit {name}",
   "oidc.refused": "Die Anmeldung wurde abgelehnt. Versuchen Sie es erneut oder verwenden Sie Ihr Passwort.",
   "oidc.remove": "Verknüpfung entfernen",
   "oidc.signIn": "Anmelden mit {name}",
