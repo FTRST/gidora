@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 
+	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/metadata"
 )
 
@@ -28,6 +29,7 @@ type Status struct {
 type Issue struct {
 	ID, Key string
 	Raw     json.RawMessage `json:"-"`
+	custom  map[string][]string
 	Fields  struct {
 		Summary, Created, Updated, DueDate string
 		Labels                             []string
@@ -74,7 +76,19 @@ type History struct {
 	// The bulk example uses milliseconds, the Changelog schema a date string.
 	Created json.RawMessage
 	Author  Person
-	Items   []struct{ Field, FieldID, From, FromString, To, ToString string }
+	Items   []historyItem
+}
+
+type historyItem struct {
+	Field, FieldID, From, FromString, To, ToString string
+	custom                                         *issues.Change
+}
+
+func (item historyItem) key() string {
+	if item.FieldID != "" {
+		return item.FieldID
+	}
+	return item.Field
 }
 
 var projectKey = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)

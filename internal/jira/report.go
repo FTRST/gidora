@@ -28,7 +28,8 @@ type report struct {
 	fileLimit int64
 	estimate  int
 	people    people
-	kinds     map[string]string
+	defs      definitions
+	sprints   map[int64]*remoteSprint
 	statuses  map[string]Status
 	findings  map[string]*finding
 	notes     []string
@@ -71,7 +72,7 @@ func (r *report) document(key string, raw json.RawMessage) {
 	}
 }
 
-func (r *report) issue(i Issue) error {
+func (r *report) issue(i *Issue) error {
 	f, key := i.Fields, i.Key
 	r.add(comes, "Issues keeping their original keys", 1, key)
 	r.statuses[f.Status.ID] = f.Status
@@ -144,37 +145,28 @@ func (r *report) issue(i Issue) error {
 	if json.Unmarshal(i.Raw, &raw) != nil {
 		return invalid
 	}
+	i.custom = map[string][]string{}
 	for id, v := range raw.Fields {
-		if !strings.HasPrefix(id, "customfield_") || string(v) == "null" || string(v) == "[]" {
+		if !strings.HasPrefix(id, "customfield_") || string(v) == "null" || string(v) == "[]" || string(v) == `""` {
 			continue
 		}
-		if r.importing {
-			r.add(behind, "Custom field values (J3)", 1, key)
+		if id == r.defs.sprint {
+			if !r.importing {
+				r.noteSprints(v, key)
+			}
 			continue
 		}
-		kind := r.kinds[id]
-		switch kind {
-		case "":
+		def, ok := r.defs.fields[id]
+		if !ok {
 			r.add(behind, "Unsupported custom field values", 1, key)
 			continue
-		case "textarea":
-			r.document(key, v)
-		case "userpicker":
-			var p Person
-			if json.Unmarshal(v, &p) != nil {
-				return invalid
-			}
-			r.people.add(p)
-		case "multiuserpicker":
-			var users []Person
-			if json.Unmarshal(v, &users) != nil {
-				return invalid
-			}
-			for _, p := range users {
-				r.people.add(p)
+		}
+		if values := r.fieldValues(key, def, v); len(values) > 0 {
+			i.custom[id] = values
+			if !r.importing {
+				r.add(comes, "Custom field values", 1, key)
 			}
 		}
-		r.add(comes, "Custom field values (J3)", 1, key)
 	}
 	return nil
 }
@@ -195,19 +187,25 @@ func (r *report) comment(key string, c Comment) {
 func (r *report) history(key string, h History) {
 	r.people.add(h.Author)
 	for _, item := range h.Items {
-		field := item.FieldID
-		if field == "" {
-			field = item.Field
-		}
-		if field == "assignee" || field == "reporter" || r.kinds[field] == "userpicker" {
+		field := item.key()
+		kind := r.defs.fields[field].Kind
+		if field == "assignee" || field == "reporter" || kind == "userpicker" {
 			r.people.add(Person{AccountID: item.From, DisplayName: item.FromString})
 			r.people.add(Person{AccountID: item.To, DisplayName: item.ToString})
+		}
+		if kind == "multiuserpicker" {
+			for _, id := range strings.Split(item.From+","+item.To, ",") {
+				r.people.add(Person{AccountID: strings.TrimSpace(id)})
+			}
 		}
 		switch field {
 		case "Attachment", "attachment", "summary", "description", "issuetype", "priority", "status", "resolution", "labels", "duedate", "security", "assignee", "reporter":
 		default:
-			if r.kinds[field] == "" {
+			if kind == "" {
 				r.add(behind, "Unsupported history items", 1, key)
+				continue
+			}
+			if r.importing {
 				continue
 			}
 		}
@@ -232,6 +230,7 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 		fmt.Fprintf(&b, "\n%s (Jira estimate: %d issues)\n", key, r.estimate)
 	}
 	fmt.Fprintln(&b, "Only visible records are counted. Even with browse permission, Jira can hide issues with security levels and restricted comments.")
+	fmt.Fprintln(&b, "Field names and choices are shared across all projects, including those from restricted issues.")
 	for _, note := range r.notes {
 		fmt.Fprintln(&b, strings.Map(func(c rune) rune {
 			if !unicode.IsPrint(c) {
