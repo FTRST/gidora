@@ -8777,6 +8777,66 @@
         }
       }
     },
+    "/rest/gidora/1/screens": {
+      "get": {
+        "operationId": "getScreens",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenCatalogue"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F5"
+      },
+      "post": {
+        "operationId": "changeScreens",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F5",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenChange"
+              }
+            }
+          }
+        }
+      }
+    },
     "/rest/gidora/1/session": {
       "get": {
         "operationId": "getSession",
@@ -11551,6 +11611,55 @@
           }
         }
       },
+      "IssueScreen": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "fields"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueScreenField"
+            }
+          }
+        }
+      },
+      "IssueScreenField": {
+        "type": "object",
+        "required": [
+          "key",
+          "create",
+          "edit",
+          "page",
+          "required"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "create": {
+            "type": "boolean"
+          },
+          "edit": {
+            "type": "boolean"
+          },
+          "page": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
       "IssueTransition": {
         "additionalProperties": true,
         "properties": {
@@ -14195,6 +14304,90 @@
           }
         },
         "type": "object"
+      },
+      "ScreenAssignment": {
+        "type": "object",
+        "required": [
+          "projectId",
+          "issueTypeId",
+          "id"
+        ],
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "issueTypeId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "ScreenCatalogue": {
+        "type": "object",
+        "required": [
+          "version",
+          "screens",
+          "assignments"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "screens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueScreen"
+            }
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreenAssignment"
+            }
+          }
+        }
+      },
+      "ScreenChange": {
+        "type": "object",
+        "description": "Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit).",
+        "required": [
+          "version",
+          "action"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "update",
+              "delete",
+              "assign"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueScreenField"
+            }
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "issueTypeId": {
+            "type": "string"
+          }
+        }
       },
       "SearchAndReconcileRequestBean": {
         "additionalProperties": false,

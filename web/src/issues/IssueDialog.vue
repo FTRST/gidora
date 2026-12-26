@@ -29,10 +29,10 @@ const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const router = useRouter()
 const session = useSessionStore()
-const { option, person, nobody, forProject, people, projects } = useChoices()
+const { option, person, nobody, forProject, people, projects, reporters } = useChoices()
 const LAST = 'gidora.project'
 
-const empty = { project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', priority: '', labels: '', duedate: '' }
+const empty = { project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', duedate: '' }
 type Draft = typeof empty
 type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
@@ -42,6 +42,10 @@ const canAssign = ref(false)
 const keys = ref<Record<string, string>>({})
 const errors = ref<Errors>({})
 const custom = ref<InstanceType<typeof CustomFields>>()
+const order = ref<string[]>([])
+const required = ref<string[]>([])
+const reporterOptions = ref<Option[]>([])
+const label = (key: string) => t(key === 'duedate' ? 'issue.dueDate' : 'issue.' + key) + (required.value.includes(key) ? ' *' : '')
 const definitions = ref<Custom[]>([])
 const eligible = ref<Option[]>([])
 const loadingFields = ref(false)
@@ -65,6 +69,8 @@ watch(open, (isOpen) => {
   latest++
   if (!isOpen) return
   definitions.value = []
+  order.value = required.value = []
+  reporterOptions.value = []
   eligible.value = []
   loadingFields.value = false
   errors.value = {}
@@ -74,9 +80,9 @@ watch(open, (isOpen) => {
   draft.value = f
     ? {
         project: f.project?.id ?? '', issuetype: f.issuetype?.id ?? '', summary: f.summary ?? '', description: f.description ?? null,
-        assignee: f.assignee?.accountId ?? '', priority: f.priority?.id ?? '', labels: (f.labels ?? []).join(' '), duedate: f.duedate ?? '',
+        reporter: f.reporter?.accountId ?? '', assignee: f.assignee?.accountId ?? '', priority: f.priority?.id ?? '', labels: (f.labels ?? []).join(' '), duedate: f.duedate ?? '',
       }
-    : { ...empty }
+    : { ...empty, reporter: session.user?.accountId ?? '' }
   before.value = { ...draft.value }
   locked.value = toEditor(draft.value.description) === null
   const loading = { value: '', label: t('state.loading') }
@@ -112,51 +118,54 @@ async function loadChoices(project: string) {
   const f = props.issue?.fields
   loadingFields.value = true
   const types = (options: Option[]) => {
-    if (mine !== latest) return
+    if (mine !== latest) return ''
     lists.value.issuetype = options
     if (!options.some(o => o.value === draft.value.issuetype)) suggest('issuetype', options[0]?.value ?? '')
+    return draft.value.issuetype
   }
   loadFailed.value = false
   canAssign.value = false
   const permission = props.issue ? props.issue.canAssign : api.GET('/rest/api/3/mypermissions', {
     params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES' } },
   }).then(({ data }) => data?.permissions?.ASSIGN_ISSUES?.havePermission).catch(() => undefined)
-  void Promise.all([people(project), permission]).then(([list, allowed]) => {
-    if (mine !== latest) return
-    if (!list || allowed === undefined) {
-      loadFailed.value = true
-      return
-    }
-    canAssign.value = allowed
-    eligible.value = list.filter(o => o.value)
-    if (f?.assignee && !list.some(o => o.value === f.assignee?.accountId)) list.push(person(f.assignee))
-    lists.value.assignee = list
-  })
-  const named = await (props.issue ? props.issue.metadata() : forProject(project, types))
+  const [list, allowed, named] = await Promise.all([people(project), permission, props.issue ? props.issue.metadata() : forProject(project, types)])
+  if (mine !== latest) return
+  const users = named?.order.includes('reporter') ? await reporters(f?.reporter ?? session.user) : []
   if (mine !== latest) return
   loadingFields.value = false
-  if (!named) {
-    if (!f && !draft.value.priority) lists.value.priority = [{ value: '', label: '–' }]
+  if (!named || !list || allowed === undefined || !users) {
     loadFailed.value = true
     return
   }
+  reporterOptions.value = users
+  canAssign.value = allowed
+  eligible.value = list.filter(o => o.value)
+  if (f?.assignee && !list.some(o => o.value === f.assignee?.accountId)) list.push(person(f.assignee))
+  if (!list.some(o => o.value === draft.value.assignee)) suggest('assignee', '')
+  lists.value.assignee = list
+  order.value = named.order
+  required.value = named.required
+  errors.value = {}
   definitions.value = named.custom
   lists.value.issuetype = named.issuetype
   lists.value.priority = named.priority
   const has = (field: 'issuetype' | 'priority') => lists.value[field].some((o) => o.value === draft.value[field])
   if (!has('issuetype')) suggest('issuetype', named.issuetype[0]?.value ?? '')
-  if (!has('priority')) suggest('priority', named.usual || (named.priority[0]?.value ?? ''))
+  if (named.priority.length && !has('priority')) suggest('priority', named.usual || (named.priority[0]?.value ?? ''))
 }
 watch(() => draft.value.project, (project) => {
   if (!open.value || props.issue) return
   latest++
-  eligible.value = []
-  lists.value.assignee = [nobody()]
-  suggest('assignee', '')
+  order.value = []
   if (project) void loadChoices(project)
   else loadingFields.value = false
 }, { flush: 'sync' })
 
+function changeType(value: string) {
+  draft.value.issuetype = value
+  if (!props.issue && draft.value.project) void loadChoices(draft.value.project)
+}
+const shown = (field: Field) => ['project', 'issuetype', 'summary'].includes(field) || order.value.includes(field)
 const words = (text: string) => text.split(/\s+/).filter(Boolean)
 function check(): typeof errors.value {
   const d = draft.value
@@ -166,15 +175,15 @@ function check(): typeof errors.value {
     ...(!d.issuetype && d.project && { issuetype: t('issue.typeMissing') }),
     ...(!summary && { summary: t('issue.summaryMissing') }),
     ...([...summary].length > 255 && { summary: t('issue.summaryTooLong') }),
-    ...(textLength(d.description) > 32767 && { description: t('issue.descriptionTooLong') }),
-    ...(words(d.labels).some((label) => [...label].length > 255) && { labels: t('issue.labelTooLong') }),
+    ...(shown('description') && textLength(d.description) > 32767 && { description: t('issue.descriptionTooLong') }),
+    ...(shown('labels') && words(d.labels).some((label) => [...label].length > 255) && { labels: t('issue.labelTooLong') }),
   }
 }
 function toFields(changed: Field[], extra: Fields): Partial<Fields> {
   const d = draft.value
   const all: Record<Field, unknown> = {
     project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
-    assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
+    reporter: { accountId: d.reporter }, assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
   }
   return { ...Object.fromEntries(changed.map((f) => [f, all[f]])), ...extra }
 }
@@ -186,21 +195,26 @@ async function showErrors(found: Errors) {
 }
 /** Shows what the server refused, in the person's own language. */
 function refused(found: Errors) {
-  const known = [...fields, ...definitions.value.map(f => f.key)].filter((f) => found[f])
+  const known = [...fields.filter(shown), ...definitions.value.map(f => f.key)].filter((f) => found[f])
   if (known.length === 0) problem.value = t('issue.saveFailed')
   return showErrors(Object.fromEntries(known.map((f) => [f, t('issue.refused')])))
 }
 
 async function submit() {
-  if (busy.value) return
+  if (busy.value || loadingFields.value || loadFailed.value) return
   problem.value = ''
   const wrong = check()
+  for (const f of fields) {
+    if (!shown(f) || !required.value.includes(f) || (props.issue && !differs(f)) || wrong[f]) continue
+    const v = draft.value[f]
+    if (!v || (typeof v === 'string' && !v.trim())) wrong[f] = t('screens.missing')
+  }
   const extra = custom.value?.collect(wrong) ?? {}
   if (Object.keys(wrong).length > 0) return showErrors(wrong)
   errors.value = {}
   busy.value = true
   if (props.issue) {
-    const changed = fields.filter(differs)
+    const changed = fields.filter(f => shown(f) && differs(f))
     const failed = changed.length > 0 || Object.keys(extra).length ? await props.issue.save(toFields(changed, extra)) : undefined
     if (failed) await refused(failed)
     else open.value = false
@@ -216,7 +230,7 @@ async function submit() {
 }
 async function create(extra: Fields) {
   // Left out when empty, except what every issue has.
-  const given = fields.filter((f) => draft.value[f] && (f !== 'assignee' || canAssign.value))
+  const given = fields.filter((f) => shown(f) && (f !== 'reporter' || differs(f) || required.value.includes(f)) && draft.value[f] && (f !== 'assignee' || canAssign.value))
   try {
     const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given, extra) as Fields } })
     if (data?.key) {
@@ -240,23 +254,24 @@ async function create(extra: Fields) {
           <AppButton @click="load">{{ t('error.retry') }}</AppButton>
         </div>
       </div>
+      <p v-if="issue" class="mb-4 wrap-anywhere">{{ t('issue.project') }} * <bdi>{{ issue.fields.project?.name }}</bdi></p>
       <FormRow>
-        <FormField v-if="!issue" :label="t('issue.project')" :error="errors.project"><SelectInput v-model="draft.project" :options="lists.project" /></FormField>
-        <FormField :label="t('issue.type')" :error="errors.issuetype"><SelectInput v-model="draft.issuetype" :options="lists.issuetype" /></FormField>
+        <FormField v-if="!issue" :label="t('issue.project') + ' *'" :error="errors.project"><SelectInput v-model="draft.project" :options="lists.project" /></FormField>
+        <FormField :label="t('issue.type') + ' *'" :error="errors.issuetype"><SelectInput :model-value="draft.issuetype" @update:model-value="changeType" :options="lists.issuetype" /></FormField>
       </FormRow>
-      <FormField :label="t('issue.summary')" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
-      <p v-if="locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
-      <FormField v-else :label="t('issue.description')" :error="errors.description"><RichTextEditor v-model="draft.description" :place="issue ? { issueKey: issue.key } : { projectKey: draft.project }" /></FormField>
-      <FormRow>
-        <FormField v-if="canAssign" :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
-        <FormField :label="t('issue.priority')" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
-      </FormRow>
-      <FormRow>
-        <FormField :label="t('issue.labels')" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
-        <FormField :label="t('issue.dueDate')" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
-      </FormRow>
+      <FormField :label="t('issue.summary') + ' *'" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
       <LoadingSpinner v-if="loadingFields" />
-      <CustomFields ref="custom" :fields="definitions" :initial="issue?.fields" :members="eligible" :errors="errors" />
+      <CustomFields ref="custom" :order="loadingFields || loadFailed ? [] : order" :required="required" :fields="definitions"
+        :initial="issue?.fields" :members="eligible" :errors="errors" v-slot="{ field }">
+        <p v-if="field === 'description' && locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
+        <FormField v-else-if="field === 'description'" :label="label(field)" :error="errors.description"><RichTextEditor v-model="draft.description" :place="issue ? { issueKey: issue.key } : { projectKey: draft.project }" /></FormField>
+        <FormField v-else-if="field === 'assignee' && canAssign" :label="label(field)" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
+        <p v-else-if="field === 'assignee' && required.includes(field) && !issue" class="mb-4 text-accent" role="alert">{{ t('screens.assignment') }}</p>
+        <FormField v-else-if="field === 'reporter'" :label="label(field)" :error="errors.reporter"><SelectInput v-model="draft.reporter" :options="reporterOptions" /></FormField>
+        <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
+        <FormField v-else-if="field === 'labels'" :label="label(field)" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
+        <FormField v-else-if="field === 'duedate'" :label="label(field)" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
+      </CustomFields>
     </form>
     <template #footer="{ close }">
       <p role="alert" class="grow font-bold text-accent">{{ problem }}</p>

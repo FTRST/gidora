@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Server administrators can choose the order, visibility and requirements of
+  issue fields by project and issue type in Account under Screens.
+
 - Attach files to issues. They are stored in the database, and each can have up to
   25 MiB unless `GIDORA_ATTACHMENT_MB` says otherwise. Roles get three new
   permissions, which follow those for comments.

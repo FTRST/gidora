@@ -29,8 +29,8 @@ nothing limits repeated sign-in attempts.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
   It saves shared status edits separately after the graph.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
-- [Custom fields](https://github.com/occupysaas/gidora/issues/35) apply to every
-  project. Search results show the first five custom fields used in JQL.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) share one
+  definition across projects. Search results show the first five custom fields used in JQL.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
@@ -51,7 +51,7 @@ checker, but **nobody has tried a screen reader yet**. The
 
 - On a phone or at high zoom, Tab goes through an issue's comments before some
   of its details.
-- Required fields aren't marked until you leave one empty.
+- Issue forms mark required fields. Some other forms only flag missing values on save.
 - On narrow screens, search results can only be sorted with JQL.
 
 ## Languages
@@ -62,6 +62,11 @@ Messages about mistakes in JQL, and some other messages from the server, are onl
 in English.
 
 ## API
+
+- [Screens](designs/f5-screens.md) only control forms and display. Hidden values
+  remain readable through the API. Gidora has its own settings, without Jira’s
+  screens, tabs, screen schemes, issue type screen schemes or field configuration
+  operations.
 
 - Each project uses one global workflow for all issue types. Changes apply
   immediately. There are no server drafts or transition screens. The only rule

@@ -666,6 +666,139 @@
         }
       }
     },
+    "IssueScreenField": {
+      "type": "object",
+      "required": [
+        "key",
+        "create",
+        "edit",
+        "page",
+        "required"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "create": {
+          "type": "boolean"
+        },
+        "edit": {
+          "type": "boolean"
+        },
+        "page": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "IssueScreen": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "fields"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueScreenField"
+          }
+        }
+      }
+    },
+    "ScreenAssignment": {
+      "type": "object",
+      "required": [
+        "projectId",
+        "issueTypeId",
+        "id"
+      ],
+      "properties": {
+        "projectId": {
+          "type": "string"
+        },
+        "issueTypeId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "ScreenCatalogue": {
+      "type": "object",
+      "required": [
+        "version",
+        "screens",
+        "assignments"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueScreen"
+          }
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ScreenAssignment"
+          }
+        }
+      }
+    },
+    "ScreenChange": {
+      "type": "object",
+      "description": "Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit).",
+      "required": [
+        "version",
+        "action"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "create",
+            "update",
+            "delete",
+            "assign"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueScreenField"
+          }
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "issueTypeId": {
+          "type": "string"
+        }
+      }
+    },
     "NotificationSettings": {
       "type": "object",
       "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
@@ -2118,6 +2251,49 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/screens": {
+      "get": {
+        "operationId": "getScreens",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenCatalogue"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F5"
+      },
+      "post": {
+        "operationId": "changeScreens",
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F5",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenChange"
+              }
+            }
+          }
+        }
       }
     },
     "/rest/gidora/1/notification-settings": {

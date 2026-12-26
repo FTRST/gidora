@@ -35,6 +35,7 @@ export const router = createRouter({
     { path: '/people/email', name: 'emailSettings', meta: { title: 'email.title' }, component: () => import('./people/EmailSettings.vue') },
     { path: '/email/stop/:token', meta: { title: 'email.stop', public: true }, component: () => import('./notifications/StopEmails.vue') },
     { path: '/people', name: 'people', meta: { title: 'people.title' }, component: () => import('./people/PeoplePage.vue') },
+    { path: '/screens', name: 'screens', meta: { title: 'screens.title' }, component: () => import('./fields/ScreensPage.vue') },
     { path: '/fields', name: 'fields', meta: { title: 'fields.title' }, component: () => import('./fields/FieldsPage.vue') },
     { path: '/fields/:id', name: 'choices', meta: { title: 'fields.choices' }, component: () => import('./fields/ChoicesPage.vue') },
     { path: '/workflows/:id?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
@@ -60,7 +61,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'roles', 'groups', 'group', 'signInSettings', 'emailSettings', 'fields', 'choices'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'roles', 'groups', 'group', 'signInSettings', 'emailSettings', 'fields', 'screens', 'choices'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

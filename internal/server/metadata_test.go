@@ -77,11 +77,12 @@ func TestFields(t *testing.T) {
 	issue := mei.want(200, "GET", issuePath+"/DEMO-1", "").at("fields").(map[string]any)
 	list := mei.want(200, "GET", restPath+"/field", "")
 	listed := strings.Split(list.texts(list.body, "id"), ", ")
+	summary := slices.Index(listed, "summary")
 	slices.Sort(listed)
 	equal(t, "fields", strings.Join(listed, ", "), strings.Join(slices.Sorted(maps.Keys(issue)), ", "))
-	equal(t, "name", list.at(0, "name"), "Summary")
-	equal(t, "schema", list.at(0, "schema", "type"), "string")
-	equal(t, "custom", list.at(0, "custom"), false)
+	equal(t, "name", list.at(summary, "name"), "Summary")
+	equal(t, "schema", list.at(summary, "schema", "type"), "string")
+	equal(t, "custom", list.at(summary, "custom"), false)
 	s.anonymous().want(401, "GET", restPath+"/field", "")
 }
 
