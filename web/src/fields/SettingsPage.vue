@@ -55,7 +55,7 @@ async function load() {
     if (!everyType) throw new Error()
     const options = hasChoices(found) ? await Promise.all(settings.map(async (s) => [s.id!, await choicesIn(found.id, s.id!)] as const)) : []
     if (mine !== latest) return
-    projects.value = everyProject.map((p) => ({ id: p.id ?? '', name: `${isolate(p.name)} (${p.key})` }))
+    projects.value = everyProject.map((p) => ({ id: p.id ?? '', name: isolate(`${isolate(p.name)} (${p.key})`) }))
     types.value = everyType.map((x) => ({ id: x.id ?? '', name: translate('type', x.name) }))
     choices.value = Object.fromEntries(options)
     list.value = settings
