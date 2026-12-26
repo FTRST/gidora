@@ -418,6 +418,18 @@ func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 			}
 			list = known
 		}
+		for _, v := range list {
+			if v.Document == nil {
+				continue
+			}
+			var before json.RawMessage
+			if len(c.old[f.ID]) > 0 {
+				before = c.old[f.ID][0].Document
+			}
+			if err := CheckPictures(ctx, tx, u, i.id, f.Key(), v.Document, before); err != nil {
+				return c, err
+			}
+		}
 		if msg != "" {
 			errs[f.Key()] = msg
 		}

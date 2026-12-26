@@ -24,6 +24,8 @@ import { jira } from './jira.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
+import { checkPictures } from './pictures.ts'
+import { pictureTypes } from '../src/richtext/pictures.ts'
 import { readers, type Views } from './views.ts'
 
 export interface Context<Id extends OperationId> {
@@ -35,7 +37,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'getAttachmentContent' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -249,6 +251,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   if ('description' in input) {
     const d = input.description
     if (d !== null && !(isObject(d) && d.type === 'doc' && Array.isArray(d.content))) throw new ApiError(400, '', { description: 'Use the rich text document format.' })
+    checkPictures(issue, 'description', d as Doc | null, before.description)
     issue.description = d as Doc | null
   }
   if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
@@ -285,6 +288,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (categoryOf(state, issue.statusId).key !== 'done') throw new ApiError(400, '', { resolution: 'This move does not finish the issue.' })
     issue.resolutionId = choose(input.resolution, state.resolutions, 'resolution', '')
   }
+  if (comment) checkPictures(issue, 'comment', comment.body)
   act(state, issue, move?.actions ?? (creating ? flowOf(state, issue.projectId).transitions.find((t) => t.type === 'INITIAL')?.actions : undefined), creating)
   issue.updated = now()
   const added = comment && addComment(state, issue, comment)
@@ -857,11 +861,17 @@ export const handlers: Handlers = {
   },
   getAttachmentContent: (c) => {
     const { file } = fileOf(c)
-    const image = file.type === 'image/png'
+    const image = pictureTypes.includes(file.type)
     return new Response(file.data as Uint8Array<ArrayBuffer>, { headers: {
       'Content-Type': image ? file.type : 'application/octet-stream',
       'Content-Disposition': `${image ? 'inline' : 'attachment'}; filename*=utf-8''${encodeURIComponent(file.name)}`,
     } })
+  },
+  // As large as the picture itself, because the mock has nothing to shrink it with.
+  getAttachmentThumbnail: (c) => {
+    const { file } = fileOf(c)
+    if (!pictureTypes.includes(file.type)) throw new ApiError(404, 'This file has no thumbnail.')
+    return new Response(file.data as Uint8Array<ArrayBuffer>, { headers: { 'Content-Type': file.type, 'Cache-Control': 'private, no-cache' } })
   },
   removeAttachment: (c) => {
     const { issue, file } = fileOf(c)
@@ -880,7 +890,9 @@ export const handlers: Handlers = {
   addComment: (c) => {
     const issue = issueOf(c)
     requireAccess(c.state, issue.projectId, 'ADD_COMMENTS', issue)
-    const comment = addComment(c.state, issue, newComment(c.state, issue, c.body))
+    const input = newComment(c.state, issue, c.body)
+    checkPictures(issue, 'body', input.body)
+    const comment = addComment(c.state, issue, input)
     notify(c.state, issue, { commentId: comment.id, inComment: mentioned(comment.body) })
     if (!comment.limit) issue.updated = comment.created
     return c.view.comment(issue, comment)
@@ -892,6 +904,7 @@ export const handlers: Handlers = {
     requireAccess(c.state, issue.projectId, 'EDIT_OWN_COMMENTS', issue)
     if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
     const { body, limit } = newComment(c.state, issue, c.body, comment)
+    checkPictures(issue, 'body', body, comment.body)
     const people = mentioned(body, comment.body)
     const open = !comment.limit || limit === null
     comment.body = body

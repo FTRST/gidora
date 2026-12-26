@@ -70,6 +70,7 @@ var codes = map[string]string{
 	"Direct role members subject to account matching":                    "members",
 	"Sprints on Scrum boards":                                            "sprints",
 	"Unsafe links removed":                                               "links",
+	"Pictures in texts shown by description only":                        "pictures",
 	"Documents needing repair":                                           "repair",
 	"Documents converted to plain text":                                  "plain",
 	"Issues keeping their original keys":                                 "keys",

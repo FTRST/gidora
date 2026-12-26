@@ -24,8 +24,14 @@ const { sizeText, tooLarge } = useFileSizes()
 const address = (file: Attachment) => `/rest/api/3/attachment/content/${file.id}`
 const images = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 const isImage = (file: Attachment) => images.includes(file.mimeType ?? '')
-// Without thumbnails, a large picture would be loaded whole.
-const hasPreview = (file: Attachment) => isImage(file) && (file.size ?? 0) <= 5 << 20
+// Some pictures are too large or broken to have one.
+const withoutPreview = ref(new Set<string>())
+const thumbnail = (file: Attachment) => {
+  if (withoutPreview.value.has(file.id!)) return undefined
+  if (file.thumbnail) return `/rest/api/3/attachment/thumbnail/${file.id}?fallbackToDefault=false`
+  // The server can't make one of a WebP picture. A small file can stand for itself.
+  return isImage(file) && (file.size ?? 0) <= 5 << 20 ? address(file) : undefined
+}
 
 const limit = ref(0)
 onMounted(async () => {
@@ -105,8 +111,8 @@ async function remove() {
     <h2 tabindex="-1" class="flex min-h-11 items-center text-lg">{{ t('attachment.title') }}</h2>
     <ul v-if="files.length" class="mb-3">
       <li v-for="file in files" :key="file.id" class="flex items-center gap-3 border-b border-hair py-2">
-        <a v-if="hasPreview(file)" :href="address(file)" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" class="shrink-0">
-          <img :src="address(file)" alt="" loading="lazy" class="size-12 rounded border border-hair object-cover" />
+        <a v-if="thumbnail(file)" :href="address(file)" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" class="shrink-0">
+          <img :src="thumbnail(file)" alt="" loading="lazy" class="size-12 rounded border border-hair object-cover" @error="withoutPreview.add(file.id!)" />
         </a>
         <div class="min-w-0 grow wrap-anywhere">
           <!-- Only images open in the browser. The server sends the rest as downloads. -->
@@ -125,6 +131,7 @@ async function remove() {
 
     <AppDialog v-model:open="removing" :title="t('attachment.deleteTitle')">
       <p class="wrap-anywhere">{{ t('attachment.deleteText', { name: isolate(chosen?.filename) }) }}</p>
+      <p v-if="chosen?.thumbnail" class="mt-3">{{ t('attachment.deletePicture') }}</p>
       <div role="alert"><p v-if="removeFailed" class="mt-3 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p></div>
       <template #footer>
         <AppButton @click="removing = false">{{ t('action.cancel') }}</AppButton>

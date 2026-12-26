@@ -295,7 +295,7 @@ func (r Rule) check(p Person) ([]Need, bool) {
 		return other, false
 	}
 	var need Need
-	met := false
+	met, named := false, false
 	for _, parameter := range []string{Roles, Groups, Permissions, Accounts} {
 		list := r.Parameters[parameter]
 		if list == "" {
@@ -321,14 +321,18 @@ func (r Rule) check(p Person) ([]Need, bool) {
 				c = Choice{Type: "reporter"}
 				met = met || p.Reporter
 			default:
-				// Never say who it is.
-				c = Choice{Type: "user"}
+				named = true
 				met = met || id == p.AccountID
+				continue
 			}
 			if !slices.Contains(need, c) {
 				need = append(need, c)
 			}
 		}
+	}
+	if named {
+		// Never say who it is. Last, because the order of IDs is random.
+		need = append(need, Choice{Type: "user"})
 	}
 	for name := range r.Parameters {
 		// It might take away what the others give.

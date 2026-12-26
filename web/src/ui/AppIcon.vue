@@ -22,6 +22,7 @@ const paths = {
   outdent: 'M4 5h16M12 12h8M4 19h16M7 9l-3 3 3 3',
   quote: 'M5 5v14M10 8h10M10 12h10M10 16h6',
   at: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M16 8v5a2.500 2.500 0 0 0 5 0v-1a9 9 0 1 0-4 7.500',
+  picture: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15 9h.01',
   check: 'M4 13l5 5L20 6',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   up: 'M12 20V4M6 10l6-6 6 6',

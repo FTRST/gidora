@@ -3,6 +3,7 @@
 // attributes on what they belong to. So saving an edit never loses them.
 import { Schema, type Attrs, type MarkSpec, type Node as EditorNode, type NodeSpec } from 'prosemirror-model'
 import { isSafeLink, nodes, type Doc, type Mark, type Node } from './doc'
+import { pictureText } from './pictures'
 
 const extra = { extra: { default: null } }
 const block = (spec: NodeSpec): NodeSpec => ({ group: 'block', ...spec, attrs: { ...extra, ...spec.attrs } })
@@ -52,6 +53,21 @@ export const schema = new Schema({
     }),
     rule: block({ parseDOM: [{ tag: 'hr' }], toDOM: () => ['hr'] }),
     unknownBlock: { group: 'block', atom: true, attrs: json, parseDOM: [fromPage('unknown-block')], toDOM: (node) => ['div', { 'data-unknown-block': JSON.stringify(node.attrs.json) }] },
+    // `json` is the whole node as it was, and `alt` the description now.
+    picture: {
+      group: 'block',
+      atom: true,
+      attrs: { ...json, alt: { default: '' } },
+      leafText: (node) => node.attrs.alt,
+      parseDOM: [{
+        tag: '[data-picture]',
+        getAttrs: (dom) => {
+          const found = fromPage('picture').getAttrs(dom)
+          return found && isPicture(found.json as Node) ? { ...found, alt: pictureText((found.json as Node).content![0]) } : false
+        },
+      }],
+      toDOM: (node) => ['div', { 'data-picture': JSON.stringify(pictureOut(node)) }],
+    },
     text: { group: 'inline' },
     mention: {
       ...inline,
@@ -86,6 +102,20 @@ export const headingTag = (level: unknown) => `h${Math.min(6, Math.max(1, Number
 const own: Record<string, string[]> = { heading: ['level'], orderedList: ['order'], codeBlock: ['language'], link: ['href'], mention: ['id', 'text'] }
 const plainMarks = new Set(['strong', 'em', 'strike', 'code'])
 
+/** With a caption or several files, it goes through the editor as unknown content. */
+const isPicture = (node: Node) => node.type === 'mediaSingle' && Array.isArray(node.content) && node.content.length === 1 && node.content[0]?.type === 'media'
+
+/** The document's node for a picture in the editor. */
+export function pictureOut({ attrs }: EditorNode): Node {
+  const node = attrs.json as Node
+  const media = node.content![0]!
+  if (attrs.alt === pictureText(media)) return node
+  const { alt: _, ...rest } = media.attrs ?? {}
+  return { ...node, content: [{ ...media, attrs: { ...rest, ...(attrs.alt && { alt: attrs.alt }) } }] }
+}
+
+export const pictureNode = (node: Node) => schema.nodeFromJSON(nodeIn(node, false))
+
 /** Separates the attributes that the editor uses from the rest. */
 function split(type: string, attrs: Attrs = {}) {
   const known: Record<string, unknown> = {}
@@ -103,7 +133,8 @@ function markIn(m: Mark) {
 function nodeIn(node: Node, inText: boolean): object {
   const { type, text, attrs, marks, content, ...others } = node
   if (type === 'text' && !attrs && Object.keys(others).length === 0) return { type, text, marks: marks?.map(markIn) }
-  if (!schema.nodes[type] || type === 'text' || type === 'doc' || type.startsWith('unknown')) return { type: inText ? 'unknownInline' : 'unknownBlock', attrs: { json: node } }
+  if (!inText && isPicture(node)) return { type: 'picture', attrs: { json: node, alt: pictureText(content![0]) } }
+  if (!schema.nodes[type] || type === 'text' || type === 'picture' || type === 'doc' || type.startsWith('unknown')) return { type: inText ? 'unknownInline' : 'unknownBlock', attrs: { json: node } }
   const { known, rest } = split(type, attrs)
   const kept = { ...others, ...(rest && { attrs: rest }), ...(marks && { marks }) }
   const holdsText = schema.nodes[type].inlineContent
@@ -124,6 +155,7 @@ export function toEditor(doc: Doc | null | undefined): EditorNode | null {
 }
 
 function nodeOut(node: EditorNode): Node {
+  if (node.type.name === 'picture') return pictureOut(node)
   const { json: unknown, extra: kept, ...known } = node.attrs
   if (unknown) return unknown as Node
   const attrs = { ...Object.fromEntries(Object.entries(known).filter(([, value]) => value !== null)), ...kept?.attrs }

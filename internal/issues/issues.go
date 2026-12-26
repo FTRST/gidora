@@ -456,6 +456,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := i.checkScreen(r.Context(), tx, u, in, custom, issue{}); err != nil {
 			return err
 		}
+		// It has no files yet, so this refuses every picture.
+		if err := CheckPictures(r.Context(), tx, u, 0, "description", i.description, nil); err != nil {
+			return err
+		}
 		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u.AccountID, grants, in.assigns())
 		if err != nil {
 			return err
@@ -635,6 +639,9 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err := i.checkSecurity(r.Context(), tx, u.AccountID, grants, before, in); err != nil {
 			return err
 		}
+		if err := CheckPictures(r.Context(), tx, u, i.id, "description", i.description, before.description); err != nil {
+			return err
+		}
 		changed, err := i.readCustom(r.Context(), tx, u, custom, customKeys(actions))
 		if err != nil {
 			return err
@@ -649,6 +656,9 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		}
 		var commentID int64
 		if in.comment != nil {
+			if err := CheckPictures(r.Context(), tx, u, i.id, "comment", in.comment.Body, nil); err != nil {
+				return err
+			}
 			if commentID, err = AddComment(r.Context(), tx, u, i.id, in.comment.Body, limits); err != nil {
 				return err
 			}

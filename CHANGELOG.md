@@ -5,6 +5,9 @@
 - [Actions after a move](docs/designs/s9-actions-after-moves.md): a move, or creating an
   issue, can also assign someone and set, extend or clear fields. Server administrators
   choose this in the workflow. Remove a field or choice from these actions before deleting it.
+- [Pictures in descriptions and comments](docs/designs/w5-pictures.md): paste, drop or
+  choose them while writing, and describe them for people who can't see them. The files
+  of an issue have previews. An API client can only refer to files of the same issue.
 - [Fields with a date and a time](docs/designs/f7-date-time-fields.md), in forms, on issues,
   in the history and in searches. Everyone sees and enters them in the time zone of their
   browser. An import from Jira brings them over.
