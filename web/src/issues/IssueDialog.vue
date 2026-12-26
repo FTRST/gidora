@@ -13,12 +13,15 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
-import { useChoices, type Option } from './choices'
+import CustomFields from './CustomFields.vue'
+import type { Custom } from './customFields'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import { useChoices, type Lists, type Option } from './choices'
 import type { Errors, Fields } from './useIssue'
 
 // Creates an issue, or edits all fields of one. With `issue` it edits.
 const props = defineProps<{
-  issue?: { key: string; canAssign: boolean; fields: Fields; save: (changed: Partial<Fields>) => Promise<Errors | undefined> }
+  issue?: { metadata: () => Promise<Lists | undefined>; key: string; canAssign: boolean; fields: Fields; save: (changed: Partial<Fields>) => Promise<Errors | undefined> }
   /** Key of the project to suggest for a new issue. */
   project?: string
 }>()
@@ -26,7 +29,7 @@ const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const router = useRouter()
 const session = useSessionStore()
-const { option, person, nobody, forIssue, forProject, people, projects } = useChoices()
+const { option, person, nobody, forProject, people, projects } = useChoices()
 const LAST = 'gidora.project'
 
 const empty = { project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', priority: '', labels: '', duedate: '' }
@@ -37,7 +40,11 @@ const before = ref<Draft>({ ...empty })
 const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [] })
 const canAssign = ref(false)
 const keys = ref<Record<string, string>>({})
-const errors = ref<Partial<Record<Field, string>>>({})
+const errors = ref<Errors>({})
+const custom = ref<InstanceType<typeof CustomFields>>()
+const definitions = ref<Custom[]>([])
+const eligible = ref<Option[]>([])
+const loadingFields = ref(false)
 const problem = ref('')
 const loadFailed = ref(false)
 const noProjects = ref(false)
@@ -47,7 +54,7 @@ const locked = ref(false)
 const differs = (field: Field) => JSON.stringify(draft.value[field]) !== JSON.stringify(before.value[field])
 const fields = Object.keys(empty) as Field[]
 // The project alone is quickly chosen again.
-const dirty = computed(() => open.value && fields.some((f) => f !== 'project' && differs(f)))
+const dirty = computed(() => open.value && (custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))))
 /** Fills in a value that the person hasn't chosen themselves. */
 function suggest(field: 'project' | 'issuetype' | 'priority' | 'assignee', value: string) {
   draft.value[field] = before.value[field] = value
@@ -57,6 +64,9 @@ let latest = 0
 watch(open, (isOpen) => {
   latest++
   if (!isOpen) return
+  definitions.value = []
+  eligible.value = []
+  loadingFields.value = false
   errors.value = {}
   problem.value = ''
   noProjects.value = busy.value = false
@@ -100,32 +110,52 @@ async function load() {
 async function loadChoices(project: string) {
   const mine = ++latest
   const f = props.issue?.fields
+  loadingFields.value = true
+  const types = (options: Option[]) => {
+    if (mine !== latest) return
+    lists.value.issuetype = options
+    if (!options.some(o => o.value === draft.value.issuetype)) suggest('issuetype', options[0]?.value ?? '')
+  }
+  loadFailed.value = false
   canAssign.value = false
-  const [named, members, allowed] = await Promise.all([
-    f ? forIssue(props.issue!.key) : forProject(project),
-    people(project, f?.assignee),
-    props.issue ? props.issue.canAssign : api.GET('/rest/api/3/mypermissions', {
-      params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES' } },
-    }).then(({ data }) => data?.permissions?.ASSIGN_ISSUES?.havePermission).catch(() => undefined),
-  ])
+  const permission = props.issue ? props.issue.canAssign : api.GET('/rest/api/3/mypermissions', {
+    params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES' } },
+  }).then(({ data }) => data?.permissions?.ASSIGN_ISSUES?.havePermission).catch(() => undefined)
+  void Promise.all([people(project), permission]).then(([list, allowed]) => {
+    if (mine !== latest) return
+    if (!list || allowed === undefined) {
+      loadFailed.value = true
+      return
+    }
+    canAssign.value = allowed
+    eligible.value = list.filter(o => o.value)
+    if (f?.assignee && !list.some(o => o.value === f.assignee?.accountId)) list.push(person(f.assignee))
+    lists.value.assignee = list
+  })
+  const named = await (props.issue ? props.issue.metadata() : forProject(project, types))
   if (mine !== latest) return
-  if (!named || !members || allowed === undefined) {
+  loadingFields.value = false
+  if (!named) {
+    if (!f && !draft.value.priority) lists.value.priority = [{ value: '', label: '–' }]
     loadFailed.value = true
     return
   }
-  loadFailed.value = false
+  definitions.value = named.custom
   lists.value.issuetype = named.issuetype
   lists.value.priority = named.priority
-  canAssign.value = allowed
-  lists.value.assignee = members
-  const has = (field: 'issuetype' | 'priority' | 'assignee') => lists.value[field].some((o) => o.value === draft.value[field])
+  const has = (field: 'issuetype' | 'priority') => lists.value[field].some((o) => o.value === draft.value[field])
   if (!has('issuetype')) suggest('issuetype', named.issuetype[0]?.value ?? '')
   if (!has('priority')) suggest('priority', named.usual || (named.priority[0]?.value ?? ''))
-  if ((!f && !allowed) || !has('assignee')) suggest('assignee', '')
 }
 watch(() => draft.value.project, (project) => {
-  if (open.value && project && !props.issue) void loadChoices(project)
-})
+  if (!open.value || props.issue) return
+  latest++
+  eligible.value = []
+  lists.value.assignee = [nobody()]
+  suggest('assignee', '')
+  if (project) void loadChoices(project)
+  else loadingFields.value = false
+}, { flush: 'sync' })
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean)
 function check(): typeof errors.value {
@@ -140,23 +170,23 @@ function check(): typeof errors.value {
     ...(words(d.labels).some((label) => [...label].length > 255) && { labels: t('issue.labelTooLong') }),
   }
 }
-function toFields(changed: Field[]): Partial<Fields> {
+function toFields(changed: Field[], extra: Fields): Partial<Fields> {
   const d = draft.value
   const all: Record<Field, unknown> = {
     project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
     assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
   }
-  return Object.fromEntries(changed.map((f) => [f, all[f]]))
+  return { ...Object.fromEntries(changed.map((f) => [f, all[f]])), ...extra }
 }
 
-async function showErrors(found: Partial<Record<Field, string>>) {
+async function showErrors(found: Errors) {
   errors.value = found
   await nextTick()
   document.querySelector<HTMLElement>('#issue-form [aria-invalid=true]')?.focus()
 }
 /** Shows what the server refused, in the person's own language. */
 function refused(found: Errors) {
-  const known = fields.filter((f) => found[f])
+  const known = [...fields, ...definitions.value.map(f => f.key)].filter((f) => found[f])
   if (known.length === 0) problem.value = t('issue.saveFailed')
   return showErrors(Object.fromEntries(known.map((f) => [f, t('issue.refused')])))
 }
@@ -165,16 +195,17 @@ async function submit() {
   if (busy.value) return
   problem.value = ''
   const wrong = check()
+  const extra = custom.value?.collect(wrong) ?? {}
   if (Object.keys(wrong).length > 0) return showErrors(wrong)
   errors.value = {}
   busy.value = true
   if (props.issue) {
     const changed = fields.filter(differs)
-    const failed = changed.length > 0 ? await props.issue.save(toFields(changed)) : undefined
+    const failed = changed.length > 0 || Object.keys(extra).length ? await props.issue.save(toFields(changed, extra)) : undefined
     if (failed) await refused(failed)
     else open.value = false
   } else {
-    const key = await create()
+    const key = await create(extra)
     if (key) {
       open.value = false
       await nextTick()
@@ -183,11 +214,11 @@ async function submit() {
   }
   busy.value = false
 }
-async function create() {
+async function create(extra: Fields) {
   // Left out when empty, except what every issue has.
   const given = fields.filter((f) => draft.value[f] && (f !== 'assignee' || canAssign.value))
   try {
-    const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given) as Fields } })
+    const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given, extra) as Fields } })
     if (data?.key) {
       localStorage.setItem(LAST, keys.value[draft.value.project] ?? '')
       return data.key
@@ -224,6 +255,8 @@ async function create() {
         <FormField :label="t('issue.labels')" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
         <FormField :label="t('issue.dueDate')" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
       </FormRow>
+      <LoadingSpinner v-if="loadingFields" />
+      <CustomFields ref="custom" :fields="definitions" :initial="issue?.fields" :members="eligible" :errors="errors" />
     </form>
     <template #footer="{ close }">
       <p role="alert" class="grow font-bold text-accent">{{ problem }}</p>

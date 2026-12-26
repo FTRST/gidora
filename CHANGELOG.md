@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- View and edit custom fields on issues and fill them in when creating an issue.
 - Server administrators can manage groups in People. A group can have a role in a
   project, and everyone in it gets that role.
 - Project administrators can choose the board’s columns and put several statuses in

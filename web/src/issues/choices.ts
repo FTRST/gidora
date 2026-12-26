@@ -1,5 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
+import { customFields, type Custom } from './customFields'
 import { useNames, type Kind } from './names'
 
 export interface Option {
@@ -7,13 +8,14 @@ export interface Option {
   label: string
 }
 export interface Lists {
+  custom: Custom[]
   issuetype: Option[]
   priority: Option[]
   /** The priority a new issue starts with. */
   usual: string
 }
 type Named = Schemas['Priority']
-type Field = { key?: string; allowedValues?: unknown[]; defaultValue?: unknown }
+type Field = { allowedValues?: unknown[] }
 
 /** Fetches what can be chosen for an issue. Each returns undefined on failure. */
 export function useChoices() {
@@ -23,29 +25,37 @@ export function useChoices() {
   const person = (user: Pick<Schemas['User'], 'accountId' | 'displayName'>): Option => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
   const nobody = (): Option => ({ value: '', label: t('issue.nobody') })
 
-  function lists(type?: Field, priority?: Field): Lists | undefined {
-    if (!type?.allowedValues || !priority?.allowedValues) return
-    const all = (kind: Kind, field: Field) => (field.allowedValues as Named[]).map((v) => option(kind, v))
-    return { issuetype: all('type', type), priority: all('priority', priority), usual: (priority.defaultValue as Named | undefined)?.id ?? '' }
+  function lists(fields: Schemas['FieldMetadata'][], type: Field | undefined = fields.find(f => f.key === 'issuetype')): Lists {
+    const priority = fields.find(f => f.key === 'priority')
+    const all = (kind: Kind, field?: Field) => ((field?.allowedValues ?? []) as Named[]).map((v) => option(kind, v))
+    return { custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority), usual: (priority?.defaultValue as Named | undefined)?.id ?? '' }
   }
 
   async function forIssue(issueIdOrKey: string) {
     try {
       const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/editmeta', { params: { path: { issueIdOrKey } } })
-      return lists(data?.fields?.issuetype, data?.fields?.priority)
+      if (data?.fields) return lists(Object.values(data.fields))
     } catch {
       return
     }
   }
 
   /** For a new issue in this project. */
-  async function forProject(projectIdOrKey: string) {
+  async function forProject(projectIdOrKey: string, showTypes: (types: Option[]) => void) {
     try {
       const { data } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', { params: { path: { projectIdOrKey } } })
       const types = data?.issueTypes?.filter((type) => !type.subtask)
       if (!types?.[0]?.id) return
-      const { data: meta } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes/{issueTypeId}', { params: { path: { projectIdOrKey, issueTypeId: types[0].id } } })
-      return lists({ allowedValues: types }, meta?.fields?.find((f) => f.key === 'priority'))
+      showTypes(types.map(v => option('type', v)))
+      const fields: Schemas['FieldMetadata'][] = []
+      for (;;) {
+        const { data: meta } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes/{issueTypeId}', {
+          params: { path: { projectIdOrKey, issueTypeId: types[0].id }, query: { startAt: fields.length, maxResults: 100 } },
+        })
+        if (!meta?.fields) return
+        fields.push(...meta.fields)
+        if (!meta.fields.length || fields.length >= (meta.total ?? 0)) return lists(fields, { allowedValues: types })
+      }
     } catch {
       return
     }

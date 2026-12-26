@@ -21,16 +21,13 @@ nothing limits repeated sign-in attempts.
 - [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
   Each person and [group](designs/p5-groups.md) has one role per project.
 - Searches cannot use `membersOf()`.
-- [Notifications](designs/n2-notification-events.md) are available through the API.
-  The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
-  mentions and email come later.
 - Administrators can manage other people's watches only through the API.
 - There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
   It saves shared status edits separately after the graph.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
-  and filled in through the API only. They apply everywhere and JQL cannot
+  through the API only. They apply everywhere and JQL cannot
   search them yet.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
