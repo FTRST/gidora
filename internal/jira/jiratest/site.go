@@ -94,7 +94,16 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		send(object{"actors": []object{{"displayName": "Noam Levy", "actorUser": object{"accountId": "noam"}}, {"actorGroup": object{"name": "team"}}}})
 	case "field":
 		const prefix = "com.atlassian.jira.plugin.system.customfieldtypes:"
-		send([]object{{"id": "customfield_1", "name": "Size", "custom": true, "schema": object{"custom": prefix + "float"}}, {"id": "customfield_2", "name": "Shade", "custom": true, "schema": object{"custom": prefix + "radiobuttons"}}})
+		var defs []object
+		for n, f := range [][2]string{
+			{"Size", "float"}, {"Shade", "radiobuttons"}, {"Styles", "multicheckboxes"},
+			{"When", "datetime"}, {"Earlier", "textfield"}, {"Review", "textarea"},
+			{"Owner", "userpicker"}, {"Helpers", "multiuserpicker"}, {"Day", "datepicker"},
+			{"Unused", "select"},
+		} {
+			defs = append(defs, object{"id": "customfield_" + strconv.Itoa(n+1), "name": f[0], "schema": object{"custom": prefix + f[1]}})
+		}
+		send(append(defs, object{"id": "customfield_42", "name": "Iteration", "schema": object{"custom": "com.pyxis.greenhopper.jira:gh-sprint"}}))
 	case "search/approximate-count":
 		send(object{"count": 2})
 	case "search/jql":
@@ -142,14 +151,22 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if s.Extended && strings.HasSuffix(id, "3") {
-			logs = append(logs, object{"created": date, "author": ada, "items": []object{{"fieldId": "status", "from": "70", "fromString": "To Do", "to": "71", "toString": "Shipped"}, {"fieldId": "description", "toString": "hidden"}}}, object{"created": date, "items": []object{{"fieldId": "components"}}})
+			items := []object{
+				{"fieldId": "status", "from": "70", "fromString": "To Do", "to": "71", "toString": "Shipped"},
+				{"fieldId": "description", "toString": "hidden"},
+				{"fieldId": "customfield_2", "fromString": "blue", "toString": "Red"},
+				{"fieldId": "customfield_5", "fromString": "Past"},
+			}
+			logs = append(logs, object{"created": date, "author": ada, "items": items}, object{"created": date, "items": []object{{"fieldId": "components"}}})
 		}
 		result["issueChangeLogs"] = []object{{"issueId": id, "changeHistories": logs}}
 		send(result)
 	case "/rest/agile/1.0/board":
-		page(object{"id": 1, "type": "scrum"}, object{"id": 2, "type": "kanban"})
+		page(object{"id": 1, "type": "scrum"}, object{"id": 2, "type": "kanban"}, object{"id": 3, "type": "scrum"})
 	case "/rest/agile/1.0/board/1/sprint":
-		page(object{"id": 5, "state": "closed"}, object{"id": 6, "state": "active"})
+		page(object{"id": 5, "name": "Past", "state": "closed", "endDate": date}, object{"id": 6, "name": "Earlier", "state": "active", "startDate": date})
+	case "/rest/agile/1.0/board/3/sprint":
+		page(object{"id": 6, "name": "Earlier", "state": "active", "startDate": date}, object{"id": 7, "name": "Current", "state": "active", "startDate": "2026-12-26T12:00:00Z"}, object{"id": 8, "name": "Next", "state": "future"})
 	default:
 		w.WriteHeader(404)
 	}
@@ -176,7 +193,10 @@ func (s *Site) issue(key string, n int) object {
 		f["issuetype"] = object{"name": "Epic"}
 		f["priority"] = object{"name": "Urgent"}
 		f["security"] = object{"id": "7"}
-		f["customfield_1"] = 12
+		f["customfield_1"] = json.Number("12345.6789012345")
+		f["customfield_3"] = []object{{"value": "Bold"}, {"value": "Plain"}, {"value": "BOLD"}}
+		f["customfield_4"] = date
+		f["customfield_42"] = []object{{"id": 5}, {"id": 6}, {"id": 7}}
 		f["customfield_2"] = object{"value": "Blue"}
 		f["comment"] = comments(0)
 		f["attachment"] = []object{{"id": "31", "filename": "notes.txt", "size": 5, "author": ada, "created": date}}
@@ -188,6 +208,11 @@ func (s *Site) issue(key string, n int) object {
 		f["votes"] = object{"votes": 2}
 	} else {
 		f["issuetype"] = object{"name": "Sub-task", "subtask": true}
+		f["customfield_42"] = []object{{"id": 5}, {"id": 5}}
+		if key == "DEMO" {
+			f["customfield_42"] = []object{{"id": 5}, {"id": 8}, {"id": 6}}
+		}
+		f["customfield_2"] = object{"value": "Red"}
 		f["parent"] = object{"key": key + "-1"}
 		f["status"] = done
 		f["resolution"] = object{"name": "Fixed"}
@@ -202,6 +227,10 @@ func (s *Site) issue(key string, n int) object {
 		} else {
 			f["description"] = object{"type": "doc", "version": 1, "content": []object{{"type": "text", "text": strings.Repeat("א", 33000)}}}
 			f["comment"] = object{"total": 1, "comments": []object{{"jsdPublic": false, "body": "private text"}}}
+			f["customfield_6"] = f["description"]
+			f["customfield_7"] = ada
+			f["customfield_8"] = []object{noam, ada}
+			f["customfield_9"] = "2026-12-25"
 			delete(f, "reporter")
 		}
 	}

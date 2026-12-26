@@ -136,20 +136,7 @@ func (s service) create(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		return httpapi.Invalid(map[string]string{"type": "Choose a supported field type."})
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		if err := changeRevision(r.Context(), tx); err != nil {
-			return err
-		}
-		// Serialize the count and insert, even for the first field.
-		if _, err := tx.Exec(r.Context(), "LOCK TABLE custom_fields IN SHARE ROW EXCLUSIVE MODE"); err != nil {
-			return err
-		}
-		err := tx.QueryRow(r.Context(), `INSERT INTO custom_fields(name, description, kind)
-			SELECT $1, coalesce($2::text, ''), $3 WHERE (SELECT count(*) FROM custom_fields) < 200 RETURNING id`, f.Name, b.Description, f.Kind).Scan(&f.ID)
-		if err != nil {
-			return err
-		}
-		_, err = tx.Exec(r.Context(), "UPDATE screens SET fields = fields || $1::jsonb WHERE id = 1", api.IssueScreenField{Key: f.Key(), Create: true, Edit: true, Page: true})
-		return err
+		return Create(r.Context(), tx, &f, b.Description)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return httpapi.Fail(400, "There can be at most 200 fields.")
@@ -159,6 +146,24 @@ func (s service) create(w http.ResponseWriter, r *http.Request, _ auth.User) err
 	}
 	httpapi.JSON(w, 201, f.Details())
 	return nil
+}
+
+// Create inserts a validated field and appends it to the Default screen.
+func Create(ctx context.Context, tx pgx.Tx, f *Field, description *string) error {
+	if err := changeRevision(ctx, tx); err != nil {
+		return err
+	}
+	// Serialize the count and insert, even for the first field.
+	if _, err := tx.Exec(ctx, "LOCK TABLE custom_fields IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		return err
+	}
+	err := tx.QueryRow(ctx, `INSERT INTO custom_fields(name, description, kind)
+			SELECT $1, coalesce($2::text, ''), $3 WHERE (SELECT count(*) FROM custom_fields) < 200 RETURNING id`, f.Name, description, f.Kind).Scan(&f.ID)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, "UPDATE screens SET fields = fields || $1::jsonb WHERE id = 1", api.IssueScreenField{Key: f.Key(), Create: true, Edit: true, Page: true})
+	return err
 }
 
 func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) error {

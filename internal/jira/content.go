@@ -213,10 +213,11 @@ func (p *importProject) changes(b *pgx.Batch, i *pageIssue) error {
 	for _, h := range i.history {
 		var items []issues.Change
 		for _, item := range h.Items {
-			field := item.FieldID
-			if field == "" {
-				field = item.Field
+			if item.custom != nil {
+				items = append(items, *item.custom)
+				continue
 			}
+			field := item.key()
 			switch field {
 			case "description":
 				items = append(items, issues.Change{Field: field})

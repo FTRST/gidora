@@ -95,9 +95,13 @@ func (c *Client) Import(ctx context.Context, keys []string, path, admin string, 
 		return err
 	}
 	known.add(me)
+	defs, err := c.definitions(ctx)
+	if err != nil {
+		return err
+	}
 	var jobs []*importProject
 	for _, key := range keys {
-		r := &report{importing: true, people: people{}, statuses: map[string]Status{}, findings: map[string]*finding{}}
+		r := &report{importing: true, defs: defs, people: people{}, statuses: map[string]Status{}, findings: map[string]*finding{}}
 		if err := c.details(ctx, key, r); err != nil {
 			return fmt.Errorf("read project %s: %w", key, err)
 		}
@@ -139,6 +143,9 @@ func (c *Client) Import(ctx context.Context, keys []string, path, admin string, 
 		}
 		if err := job.readPages(ctx, c, out); err != nil {
 			return fmt.Errorf("import %s: %w. Repeat the command to resume", key, err)
+		}
+		if err := c.boards(ctx, key, job.report); err != nil {
+			return fmt.Errorf("read boards for %s: %w", key, err)
 		}
 		if err := job.write(ctx, job.finish); err != nil {
 			return fmt.Errorf("finish %s: %w", key, err)

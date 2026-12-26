@@ -82,6 +82,9 @@ func TestJiraImport(t *testing.T) {
 		want any
 		path []any
 	}{
+		{12345.6789012345, []any{"customfield_10001"}}, {"Blue", []any{"customfield_10002", "value"}},
+		{"Plain", []any{"customfield_10003", 1, "value"}}, {"Current", []any{"sprint", "name"}},
+		{"Past", []any{"closedSprints", 0, "name"}},
 		{"Fix the cart", []any{"summary"}}, {"Task", []any{"issuetype", "name"}}, {"Medium", []any{"priority", "name"}},
 		{"To Do (SHOP)", []any{"status", "name"}}, {"new", []any{"status", "statusCategory", "key"}},
 		{"Restricted in Jira", []any{"security", "name"}}, {noamID, []any{"assignee", "accountId"}}, {s.ada, []any{"reporter", "accountId"}},
@@ -97,6 +100,21 @@ func TestJiraImport(t *testing.T) {
 	if strings.Contains(fmt.Sprint(got.body), "javascript:") {
 		t.Fatal("kept unsafe link")
 	}
+	query := searchBody(`"Shade" = "Blue"`)
+	equal(t, "field search", ada.want(200, "POST", countPath, query).at("count"), float64(1))
+	for _, viewer := range []*client{mei, noam} {
+		equal(t, "hidden value", viewer.want(200, "POST", countPath, query).at("count"), float64(0))
+	}
+	board := fmt.Sprint(ada.want(200, "GET", boardPath+"?projectKeyOrId=SHOP", "").at("values", 0, "id"))
+	path := boardPath + "/" + board + "/sprint"
+	mei.want(404, "GET", path, "")
+	list := noam.want(200, "GET", path, "")
+	equal(t, "sprints", list.at("total"), float64(3))
+	equal(t, "end fallback", list.at("values", 0, "completeDate"), "2026-12-25T12:00:00.000Z")
+	equal(t, "demoted", list.at("values", 2, "name"), "Earlier")
+	cards := "/rest/software/1.0/board/" + board + "/issue"
+	equal(t, "active", ada.want(200, "GET", cards, "").at("issues", 0, "key"), "SHOP-1")
+	equal(t, "hidden card", len(noam.want(200, "GET", cards, "").at("issues").([]any)), 0)
 	comments := ada.want(200, "GET", first+"/comment", "")
 	equal(t, "comments", comments.at("total"), float64(1))
 	equal(t, "body", comments.at("comments", 0, "body", "content", 0, "content", 0, "text"), "Ready")
@@ -106,6 +124,12 @@ func TestJiraImport(t *testing.T) {
 	equal(t, "history", history.at("total"), float64(101))
 	equal(t, "author", history.at("values", 0, "author", "accountId"), noamID)
 	got = noam.want(200, "GET", last, "")
+	if !strings.Contains(fmt.Sprint(got.at("fields", "customfield_10005")), "original") {
+		t.Fatal("missing custom document repair")
+	}
+	equal(t, "person", got.at("fields", "customfield_10006", "accountId"), s.ada)
+	equal(t, "people", got.at("fields", "customfield_10007", 0, "accountId"), noamID)
+	equal(t, "day", got.at("fields", "customfield_10008"), "2026-12-25")
 	equal(t, "late status", got.at("fields", "status", "name"), "Shipped")
 	moves := noam.want(200, "GET", last+"/transitions", "")
 	equal(t, "global move", moves.at("transitions", 0, "isGlobal"), true)
@@ -115,12 +139,14 @@ func TestJiraImport(t *testing.T) {
 		t.Fatal("missing repair note")
 	}
 	history = noam.want(200, "GET", last+"/changelog", "")
+	equal(t, "choice change", history.at("values", 0, "items", 2, "to"), got.at("fields", "customfield_10002", "id"))
+	equal(t, "history only", history.at("values", 0, "items", 3, "field"), "Earlier")
 	equal(t, "entries", history.at("total"), float64(1))
 	equal(t, "mapped", history.at("values", 0, "items", 0, "to"), got.at("fields", "status", "id"))
 	if strings.Contains(fmt.Sprint(history.body), "hidden") {
 		t.Fatal("description in history")
 	}
-	for _, want := range []string{"Restricted comments", "Documents converted to plain text", "History entries without supported fields", "Issues imported 2", "Accounts created 1"} {
+	for _, want := range []string{"Restricted comments", "Documents converted to plain text", "History entries without supported fields", "Issues imported 2", "Accounts created 1", "Other active sprints moved to future"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("report missing %s", want)
 		}

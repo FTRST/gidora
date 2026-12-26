@@ -159,8 +159,8 @@ func (row values) render(f fields.Field, origin string, person func(string) *api
 	return json.Marshal(list)
 }
 
-// Keep the decimal digits throughout. Only use ParseFloat to check range.
-func decimal(raw string) (string, bool) {
+// Decimal normalizes a JSON number without rounding. Only use ParseFloat to check range.
+func Decimal(raw string) (string, bool) {
 	if raw == "" || !strings.ContainsRune("-0123456789", rune(raw[0])) {
 		return "", false
 	}
@@ -241,7 +241,7 @@ func parseValues(f fields.Field, raw json.RawMessage, options []fields.Option, b
 			}
 			v.Document = part
 		case "float":
-			n, ok := decimal(string(part))
+			n, ok := Decimal(string(part))
 			if !ok {
 				return nil, "Enter a finite number with at most 15 significant digits."
 			}

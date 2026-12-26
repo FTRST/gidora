@@ -86,8 +86,11 @@ in English.
 - One client has been tested, [jira-cli](compat/clients.md).
 - No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
-  once. It skips restricted comments, group memberships, custom fields,
-  sprints, files and watchers. Review Default permissions before importing.
+  once. It skips restricted comments, group memberships, files and watchers.
+  [Custom fields and sprints](designs/j3-import-fields-sprints.md) exclude
+  unsupported types and sprints outside visible Scrum boards. Only one sprint
+  stays active. Review Default permissions and global field names and choices
+  before importing, including choices from restricted issues.
   Database copies contain original issue data. Tests use a made-up Jira.
 
 ## Running it
