@@ -129,7 +129,9 @@ For S2, which lets people change statuses:
 - What happens to backlog issues when their status changes category.
 - Always keeping a status in the To Do category, because new issues need one.
 - Limits on names. A name that is only a number is confusing, because a search
-  takes it as an ID first.
+  takes it as an ID first. The search page sends names, so it has this problem too.
+- The create dialog shows a general message when no status is left for new issues.
+- The backlog could show the status of each card, now that it can hold several.
 - An index on `issues.status_id`, if deleting a status is slow.
 
 For S4: which statuses share a column.

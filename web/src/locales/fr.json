@@ -12,7 +12,7 @@
   "activity.title": "Activité",
   "backlog.empty": "Le backlog est vide",
   "backlog.inBacklog": "Dans le backlog",
-  "backlog.keepsStatus": "L’état restera « À faire ».",
+  "backlog.keepsStatus": "L’état restera inchangé.",
   "backlog.location": "Emplacement",
   "backlog.moveCard": "Déplacer vers le tableau · {key}",
   "backlog.onBoard": "Sur le tableau",

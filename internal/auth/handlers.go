@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
@@ -65,24 +64,40 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 		return httpapi.Fail(http.StatusUnauthorized, "The email address or password is wrong.")
 	}
 
-	secret := newSecret()
-	expires := time.Now().Add(sessionLife)
-	batch := &pgx.Batch{}
-	batch.Queue("DELETE FROM sessions WHERE expires_at < now()")
-	// Lock the account and recheck the hash in case a reset raced sign-in.
-	batch.Queue(`INSERT INTO sessions (token_hash, account_id, expires_at)
-		SELECT $1, account_id, $3 FROM users WHERE account_id = $2 AND active AND password_hash = $4 FOR SHARE`,
-		hashSecret(secret), user.AccountID, expires, hash).Exec(func(tag pgconn.CommandTag) error {
-		if tag.RowsAffected() == 0 {
-			return errSignIn
+	err = s.startSession(w, r, func(tx pgx.Tx) (string, error) {
+		// Recheck the hash under lock in case a reset raced sign-in.
+		var id string
+		err := tx.QueryRow(r.Context(), "SELECT account_id FROM users WHERE account_id = $1 AND active AND password_hash = $2 FOR SHARE", user.AccountID, hash).Scan(&id)
+		if err == pgx.ErrNoRows {
+			return "", errSignIn
 		}
-		return nil
+		return id, err
 	})
-	if err := s.DB.SendBatch(r.Context(), batch).Close(); err != nil {
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, s.session(r, user))
+	return nil
+}
+
+// identify locks an active account until its session is saved.
+func (s *Service) startSession(w http.ResponseWriter, r *http.Request, identify func(pgx.Tx) (string, error)) error {
+	ctx := r.Context()
+	secret := newSecret()
+	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		id, err := identify(tx)
+		if err != nil {
+			return err
+		}
+		batch := &pgx.Batch{}
+		batch.Queue("DELETE FROM sessions WHERE expires_at < now()")
+		batch.Queue("INSERT INTO sessions (token_hash, account_id, expires_at) VALUES ($1, $2, $3)", hashSecret(secret), id, time.Now().Add(sessionLife))
+		return tx.SendBatch(ctx, batch).Close()
+	})
+	if err != nil {
 		return err
 	}
 	s.setCookie(w, r, secret, int(sessionLife.Seconds()))
-	httpapi.JSON(w, http.StatusOK, s.session(r, user))
 	return nil
 }
 

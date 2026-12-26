@@ -11,5 +11,5 @@ const colors: Record<string, string> = {
 </script>
 
 <template>
-  <span class="inline-block rounded border px-2 font-bold" :class="colors[status.statusCategory?.key ?? ''] ?? 'border-transparent bg-tag text-ink'">{{ name('status', status.name) }}</span>
+  <span class="inline-block rounded border px-2 font-bold" :class="colors[status.statusCategory?.key ?? ''] ?? 'border-transparent bg-tag text-ink'"><bdi>{{ name('status', status.name) }}</bdi></span>
 </template>

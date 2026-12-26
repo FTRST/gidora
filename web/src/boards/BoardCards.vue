@@ -100,9 +100,9 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
         class="min-w-0 grow wrap-anywhere aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
-        @click="active = column.id">{{ name('status', column.name) }} ({{ column.cards.length }})</AppButton>
+        @click="active = column.id"><bdi>{{ name('status', column.name) }}</bdi> ({{ column.cards.length }})</AppButton>
     </div>
-    <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(14rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">
+    <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">
       <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': column.id !== active }" class="min-w-0 pb-6">
         <h2 v-if="!backlog" class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
           <bdi class="min-w-0 wrap-anywhere">{{ name('status', column.name) }}</bdi> <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>

@@ -42,6 +42,9 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   passwordLink: ['/rest/gidora/1/people/user-mei/link'],
   changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
   resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
+  getOidc: ['/rest/gidora/1/oidc'],
+  startOidc: ['/rest/gidora/1/oidc/start'],
+  finishOidc: ['/rest/gidora/1/oidc/callback'],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
   signOut: ['/rest/gidora/1/session'],
@@ -140,7 +143,7 @@ describe('the contract', () => {
     if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
-    if (status === 204) return expect(reply.body).toBeUndefined()
+    if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
 
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
