@@ -7,6 +7,7 @@ const paths = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'M5 5l14 14M19 5L5 19',
   account: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4 3-6 8-6s8 2 8 6',
+  edit: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',
   check: 'M4 13l5 5L20 6',
 }
 export type IconName = keyof typeof paths

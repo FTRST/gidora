@@ -23,13 +23,16 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   lines for labels, controls and messages, so a button stays level with its
   input whatever the labels, hints and errors do. Never align a row by hand
   **(checked)**.
-- Use `TextInput` and `SelectInput`, not raw elements **(checked)**. If you need
+- Use `TextInput`, `TextArea` and `SelectInput`, not raw elements **(checked)**. If you need
   another control, add it to `web/src/ui/` with `controlClass` from `field.ts`,
   so it has the same height.
 - Every control has a visible label. Hints and errors go through `FormField`,
   which connects them for screen readers. An error says how to fix the problem.
 - A form in a page or dialog has one primary button. It comes last in a dialog's
   footer, after Cancel.
+
+- To change one value where it's shown, use `InlineEdit`. Nothing is saved until
+  Save. Escape gives up a short value, but not a long text.
 
 ## Dialogs
 
@@ -42,7 +45,8 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 
 ## Pages
 
-- Start each page with `PageHeader`. Its slot holds the page's actions.
+- Start each page with `PageHeader`. Its slot holds the page's actions. Use
+  `plain` for a title that people wrote. Set `pageTitle` for the browser tab.
 - Each area replaces its `PlannedPage` in `web/src/router.ts`.
 - Keep what the person is looking at in the address, so links and reloads work.
 
@@ -55,7 +59,10 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 
 ## Languages and small screens
 
-- All text comes from `web/src/locales/`, in every language.
+- All text comes from `web/src/locales/`, in every language. Text that people
+  wrote goes in `<bdi>` or gets `dir="auto"`, because it may run the other way.
+- Names of built-in types, statuses and priorities go through `useNames`. Dates
+  go through `useDates`.
 - Use start and end, not left and right: `ms-2`, not `ml-2` **(checked)**.
 - Look at new pages in German, for length, in Hebrew, for direction, and at
   phone width. Nothing may scroll sideways except a board.

@@ -1,0 +1,191 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { api, type Schemas } from '../api/client'
+import { useDates } from '../app/dates'
+import { pageTitle } from '../app/title'
+import RichText from '../richtext/RichText'
+import { parse, toText } from '../richtext/text'
+import AppButton from '../ui/AppButton.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import InlineEdit from '../ui/InlineEdit.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import PageHeader from '../ui/PageHeader.vue'
+import SelectInput from '../ui/SelectInput.vue'
+import TextArea from '../ui/TextArea.vue'
+import TextInput from '../ui/TextInput.vue'
+import StatusTag from './StatusTag.vue'
+import { useNames } from './names'
+import { useIssue, type Fields } from './useIssue'
+
+const { t } = useI18n()
+const { formatDate, formatTime } = useDates()
+const name = useNames()
+const route = useRoute()
+const { status, id, fields, load, save } = useIssue(() => String(route.params.key))
+const descriptionText = computed(() => toText(fields.value.description))
+
+watch([status, id, () => fields.value.summary], () => {
+  pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''
+})
+// The heading had focus while the page was loading. Its replacement takes it.
+watch(status, async () => {
+  const hadFocus = document.activeElement?.tagName === 'H1'
+  await nextTick()
+  if (hadFocus) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
+})
+
+// What is being typed or chosen, by field. An editor fills its own when it opens.
+const draft = ref<Record<string, string>>({})
+const choices = ref<Record<string, Option[]>>({})
+const choicesFailed = ref<Record<string, boolean>>({})
+
+async function store(changed: Partial<Fields>) {
+  return (await save(changed)) ? undefined : t('issue.saveFailed')
+}
+
+function saveSummary() {
+  const summary = draft.value.summary!.trim()
+  if (!summary) return Promise.resolve(t('issue.summaryMissing'))
+  if ([...summary].length > 255) return Promise.resolve(t('issue.summaryTooLong'))
+  return store({ summary })
+}
+function saveDescription() {
+  const text = draft.value.description!
+  if ([...text].length > 32767) return Promise.resolve(t('issue.descriptionTooLong'))
+  return store({ description: text.trim() ? parse(text) : null })
+}
+const saveLabels = () => store({ labels: draft.value.labels!.split(/\s+/).filter(Boolean) })
+const saveDueDate = () => store({ duedate: draft.value.duedate || null })
+
+type Option = { value: string; label: string }
+/** Opens a list with the current choice, then fetches the others. */
+async function startChoosing(field: string, current: Option, fetchAll: () => Promise<Option[] | undefined>) {
+  draft.value[field] = current.value
+  choices.value[field] = [current]
+  choicesFailed.value[field] = false
+  const all = await fetchAll().catch(() => undefined)
+  if (all) choices.value[field] = all
+  else choicesFailed.value[field] = true
+}
+const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loadChoicesFailed') : undefined)
+
+type Listed = 'issuetype' | 'priority'
+function startListed(field: Listed) {
+  const option = (v?: Schemas['Priority']) => ({ value: v?.id ?? '', label: name(v?.name) })
+  return startChoosing(field, option(fields.value[field]), async () => {
+    const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/editmeta', { params: { path: { issueIdOrKey: id.value } } })
+    return (data?.fields?.[field]?.allowedValues as Schemas['Priority'][] | undefined)?.map(option)
+  })
+}
+const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
+
+function startAssignee() {
+  const current = fields.value.assignee
+  const nobody = { value: '', label: t('issue.nobody') }
+  const option = (user: Schemas['User']) => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
+  return startChoosing('assignee', current ? option(current) : nobody, async () => {
+    const { data } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey: fields.value.project?.id ?? '' } } })
+    // Whoever has the issue stays in the list, even after leaving the project.
+    const others = data?.filter((user) => user.active && user.accountId !== current?.accountId).map(option)
+    return others && [nobody, ...(current ? [option(current)] : []), ...others]
+  })
+}
+const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId: draft.value.assignee } : null })
+</script>
+
+<template>
+  <template v-if="status !== 'ready'">
+    <PageHeader :title="status === 'missing' ? t('issue.notFound') : String(route.params.key)" />
+    <LoadingSpinner v-if="status === 'loading'" />
+    <p v-else-if="status === 'missing'" class="max-w-prose">{{ t('issue.notFoundText') }}</p>
+    <EmptyState v-else :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
+  </template>
+
+  <article v-else :key="id" class="issue-layout">
+    <div class="issue-main min-w-0">
+      <p class="font-bold text-muted"><bdi>{{ id }}</bdi></p>
+      <InlineEdit :label="t('issue.summary')" :save="saveSummary" @start="draft.summary = fields.summary ?? ''">
+        <template #heading><PageHeader plain :title="fields.summary ?? ''" /></template>
+        <template #editor><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></template>
+      </InlineEdit>
+    </div>
+
+    <div class="issue-first grid content-start gap-3">
+      <InlineEdit :label="t('issue.status')"><StatusTag v-if="fields.status" :status="fields.status" /></InlineEdit>
+      <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="saveAssignee" @start="startAssignee()">
+        <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
+        <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
+        <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
+      </InlineEdit>
+      <InlineEdit :label="t('issue.priority')" :hint="choiceHint('priority')" :save="() => saveListed('priority')" @start="startListed('priority')">
+        {{ name(fields.priority?.name) }}
+        <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
+      </InlineEdit>
+    </div>
+
+    <section class="issue-text min-w-0">
+      <InlineEdit :label="t('issue.description')" :hint="t('issue.descriptionHint')" :save="descriptionText === null ? undefined : saveDescription" @start="draft.description = descriptionText ?? ''">
+        <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}</h2></template>
+        <RichText v-if="fields.description" :doc="fields.description" />
+        <p v-else class="text-muted">{{ t('issue.none') }}</p>
+        <p v-if="descriptionText === null" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
+        <template #editor><TextArea v-model="draft.description" /></template>
+      </InlineEdit>
+    </section>
+
+    <section class="issue-rest grid content-start gap-3" :aria-label="t('issue.details')">
+      <InlineEdit :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="() => saveListed('issuetype')" @start="startListed('issuetype')">
+        {{ name(fields.issuetype?.name) }}
+        <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
+      </InlineEdit>
+      <InlineEdit :label="t('issue.labels')" :hint="t('issue.labelsHint')" :save="saveLabels" @start="draft.labels = (fields.labels ?? []).join(' ')">
+        <span v-if="fields.labels?.length" class="flex flex-wrap gap-1"><bdi v-for="label in fields.labels" :key="label" class="rounded bg-tag px-2">{{ label }}</bdi></span>
+        <span v-else class="text-muted">{{ t('issue.none') }}</span>
+        <template #editor><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></template>
+      </InlineEdit>
+      <InlineEdit :label="t('issue.dueDate')" :save="saveDueDate" @start="draft.duedate = fields.duedate ?? ''">
+        <template v-if="fields.duedate">{{ formatDate(fields.duedate) }}</template>
+        <span v-else class="text-muted">{{ t('issue.none') }}</span>
+        <template #editor><TextInput v-model="draft.duedate" type="date" /></template>
+      </InlineEdit>
+      <InlineEdit :label="t('issue.reporter')"><bdi>{{ fields.reporter?.displayName }}</bdi></InlineEdit>
+      <InlineEdit :label="t('issue.project')"><bdi>{{ fields.project?.name }}</bdi></InlineEdit>
+      <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
+      <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
+    </section>
+  </article>
+</template>
+
+<style>
+/* On a phone: summary, main details, description, the rest. On a wide window
+   the details are a column at the end. */
+.issue-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2.5rem;
+}
+@media (width >= 64rem) {
+  .issue-layout {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-rows: auto auto 1fr;
+  }
+  .issue-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .issue-first {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .issue-text {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+  .issue-rest {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+</style>
