@@ -177,6 +177,7 @@ echo "Kept $(cat "$work"/before/*/paths | wc -l) answers"
 echo "Upgrade to this version"
 export GIDORA_VERSION=upgrade
 docker compose build --quiet gidora
+"${compose[@]}" exec -T db pg_dump -U gidora -Fc gidora >"$work/gidora.dump"
 "${compose[@]}" stop gidora
 compose=(docker compose)
 SECONDS=0
@@ -185,13 +186,20 @@ healthy
 echo "It answered after $SECONDS seconds"
 
 snapshot "$work/after"
-compare "$work/before" "$work/after" >"$work/changes"
+compare "$work/before" "$work/after" >"$work/all-changes"
+# 0.1.0 offered viewers moves that it then refused. noam is a viewer of RAD.
+grep -vE '^noam /rest/api/3/issue/RAD-[0-9]+/transitions \.transitions: .* became \[\]$' "$work/all-changes" >"$work/changes" || true
 if [ -s "$work/changes" ]; then
 	echo "$(wc -l <"$work/changes") answers differ, of which some are:"
 	head -100 "$work/changes"
 	exit 1
 fi
 echo "Everyone gets the same answers, with the sessions from before"
+
+echo "The copy from before the upgrade can be restored"
+sql -c 'CREATE DATABASE copy'
+"${compose[@]}" exec -T db pg_restore -U gidora --exit-on-error -d copy <"$work/gidora.dump"
+[ "$(sql -d copy -c 'SELECT count(*) FROM issues')" = "$(sql -c 'SELECT count(*) FROM issues')" ]
 
 echo "Tokens, links and new changes work"
 curl -sS --fail -u "mei@example.com:$token" "$site/rest/api/3/myself" | jq -e '.displayName == "Mei Tanaka"' >/dev/null

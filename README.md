@@ -8,9 +8,10 @@ Gidora is not affiliated with, endorsed by, or derived from Atlassian.
 
 ## Status
 
-0.1.0 is an early preview, made for
+Gidora is an early preview, made for
 [feedback on the interface](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
-It has projects, issues, comments, a board, a backlog and search. **Don't use it
+It has projects, issues, boards, sprints, workflows, custom fields, permissions,
+notifications and search. **Don't use it
 for sensitive data or expose it to the internet.** The
 [known gaps](docs/known-gaps.md) say what is missing, and the
 [roadmap](docs/paths/README.md) who can build it.
@@ -67,6 +68,22 @@ taken, put another one in front, as in `GIDORA_PORT=9000 docker compose up -d`.
   other than the demo's.
 - `docker compose down` stops everything and keeps the data.
   `docker compose down -v` deletes the data too.
+
+## Upgrade
+
+Make a copy of the database first. Gidora changes it when the new version starts,
+and an older version then refuses to use it. With Docker Compose, in the folder
+that has `compose.yaml`:
+
+```bash
+docker compose exec -T db pg_dump -U gidora -Fc gidora > gidora.dump
+docker compose stop gidora
+```
+
+Then get the new version: `compose.yaml` from its release, with the version in
+`.env`, or `git pull` in a copy of the repository. Start it with the command that
+you started with, such as `docker compose up -d`. Accounts, sessions and API tokens
+keep working. CI checks this against the last release.
 
 ## Run it from source
 
