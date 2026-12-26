@@ -33,6 +33,7 @@ type Service struct {
 func (s *Service) Routes(mux *http.ServeMux) {
 	const project, member = "/rest/api/3/project/{projectIdOrKey}", "/rest/gidora/1/project/{projectIdOrKey}/member"
 	mux.HandleFunc("GET /rest/api/3/project/search", s.Auth.Require(s.search))
+	mux.HandleFunc("GET /rest/api/2/project", s.Auth.Require(s.all))
 	mux.HandleFunc("POST /rest/api/3/project", s.Auth.Require(s.create))
 	mux.HandleFunc("GET "+project, s.Auth.Require(s.get))
 	mux.HandleFunc("PUT "+project, s.Auth.Require(s.update))
@@ -118,6 +119,26 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 		return err
 	}
 	httpapi.JSON(w, http.StatusOK, p.api(s.Auth.Origin(r), u))
+	return nil
+}
+
+// Visible returns every project that u can see, by key. With keys, only those.
+func (s *Service) Visible(ctx context.Context, u auth.User, keys []string) ([]Project, error) {
+	return s.list(ctx, ` AND (cardinality($2::text[]) = 0 OR p.id IN (SELECT project_with_key(k) FROM unnest($2::text[]) k))
+		ORDER BY p.key`, u.AccountID, append([]string{}, keys...))
+}
+
+// all is a version 2 operation: a list without pages, for older clients.
+func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	found, err := s.Visible(r.Context(), u, nil)
+	if err != nil {
+		return err
+	}
+	out := make([]api.Project, len(found))
+	for i, p := range found {
+		out[i] = p.api(s.Auth.Origin(r), u)
+	}
+	httpapi.JSON(w, http.StatusOK, out)
 	return nil
 }
 

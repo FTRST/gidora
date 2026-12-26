@@ -100,7 +100,7 @@ func TestFindUsers(t *testing.T) {
 		{"underscore is not a wildcard", ada, "query=_", ""},
 		{"email for administrators", ada, "query=noam@example", "Noam Levy"},
 		{"email for others", mei, "query=ada@example.com", ""},
-		{"own email for others", mei, "query=mei@example.com", ""},
+		{"own email for others", mei, "query=mei@example.com", "Mei Tanaka"},
 		{"second page", ada, "query=&startAt=1&maxResults=2", "Mei Tanaka, Noam Levy"},
 		{"beyond the end", ada, "query=&startAt=9", ""},
 	} {

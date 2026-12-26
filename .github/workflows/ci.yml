@@ -22,6 +22,7 @@ jobs:
       go: ${{ steps.pick.outputs.go }}
       web: ${{ steps.pick.outputs.web }}
       browser: ${{ steps.pick.outputs.browser }}
+      clients: ${{ steps.pick.outputs.clients }}
     env:
       BASE: ${{ github.event.pull_request.base.sha }}
       HEAD: ${{ github.event.pull_request.head.sha }}
@@ -40,7 +41,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             ./scripts/ci-changes.sh "$BASE" "$HEAD"
           else
-            printf 'go=true\nweb=true\nbrowser=true\n'
+            printf 'go=true\nweb=true\nbrowser=true\nclients=true\n'
           fi | tee -a "$GITHUB_OUTPUT"
 
   go:
@@ -145,8 +146,37 @@ jobs:
           path: web/playwright-report
           retention-days: 7
 
+  clients:
+    needs: changes
+    if: needs.changes.outputs.clients == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres: *postgres
+    env:
+      GIDORA_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
+      GIDORA_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go build -o gidora ./cmd/gidora
+      - name: Run jira-cli against Gidora
+        run: |
+          COMPAT_PASSWORD="$(openssl rand -hex 16)"
+          export COMPAT_EMAIL=ada@example.com COMPAT_PASSWORD
+          ./gidora add-user -email "$COMPAT_EMAIL" -name 'Ada Bello' -admin <<<"$COMPAT_PASSWORD"
+          ./gidora &
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "$GIDORA_URL/healthz"
+          ./compat/jira-cli.sh
+
   gate:
-    needs: [changes, go, web, browser]
+    needs: [changes, go, web, browser, clients]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
