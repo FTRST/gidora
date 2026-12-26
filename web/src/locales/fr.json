@@ -397,7 +397,7 @@
   "jira.shortName": "Nom de projet raccourci",
   "jira.shortTexts": "Textes courts raccourcis",
   "jira.site": "Site Jira",
-  "jira.siteHint": "Utilisez HTTPS et un seul nom de site sous atlassian.net, sans chemin ni port.",
+  "jira.siteHint": "Saisissez une adresse comme https://example.atlassian.net, sans rien ajouter après.",
   "jira.size": "Fichier de taille incorrecte ignoré",
   "jira.skipped": "Fichiers ignorés",
   "jira.sprintDates": "Dates de sprint non valides ignorées",

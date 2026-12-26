@@ -397,7 +397,7 @@
   "jira.shortName": "שם הפרויקט קוצר",
   "jira.shortTexts": "טקסטים קצרים שקוצרו",
   "jira.site": "אתר Jira",
-  "jira.siteHint": "השתמשו ב־HTTPS ובשם אתר יחיד תחת atlassian.net, ללא נתיב או יציאה.",
+  "jira.siteHint": "הזינו כתובת כמו ⁦https://example.atlassian.net⁩, בלי תוספת אחריה.",
   "jira.size": "דילוג על קובץ בגודל שגוי",
   "jira.skipped": "קבצים שדולגו",
   "jira.sprintDates": "תאריכי ספרינט לא תקינים שהושמטו",
