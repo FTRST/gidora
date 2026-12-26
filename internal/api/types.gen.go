@@ -2765,6 +2765,58 @@ type JQLCountResultsBean struct {
 	Count *int64 `json:"count,omitempty"`
 }
 
+// JiraAction defines model for JiraAction.
+type JiraAction struct {
+	// Action list, check, match, start, stop, resume or discard
+	Action    string            `json:"action"`
+	Addresses map[string]string `json:"addresses,omitempty"`
+	Email     string            `json:"email,omitempty"`
+	Id        string            `json:"id,omitempty"`
+	Keys      []string          `json:"keys,omitempty"`
+	Site      string            `json:"site,omitempty"`
+	Token     string            `json:"token,omitempty"`
+}
+
+// JiraFinding defines model for JiraFinding.
+type JiraFinding struct {
+	Args  []string `json:"args"`
+	Code  string   `json:"code"`
+	Count int      `json:"count"`
+	Group string   `json:"group"`
+}
+
+// JiraPerson defines model for JiraPerson.
+type JiraPerson struct {
+	Email string `json:"email"`
+	Id    string `json:"id"`
+	Match string `json:"match"`
+	Name  string `json:"name"`
+}
+
+// JiraProject defines model for JiraProject.
+type JiraProject struct {
+	Accounts int           `json:"accounts"`
+	Done     bool          `json:"done"`
+	Estimate int           `json:"estimate"`
+	Files    int           `json:"files"`
+	Findings []JiraFinding `json:"findings"`
+	Issues   int           `json:"issues"`
+	Key      string        `json:"key"`
+	Name     string        `json:"name"`
+	Reason   string        `json:"reason"`
+}
+
+// JiraRun defines model for JiraRun.
+type JiraRun struct {
+	Email    string        `json:"email"`
+	Id       string        `json:"id"`
+	People   []JiraPerson  `json:"people"`
+	Problem  string        `json:"problem"`
+	Projects []JiraProject `json:"projects"`
+	Site     string        `json:"site"`
+	Step     string        `json:"step"`
+}
+
 // JiraStatus defines model for JiraStatus.
 type JiraStatus struct {
 	Description    *string                   `json:"description,omitempty"`
@@ -5548,6 +5600,9 @@ type EmailPasswordLinkJSONRequestBody = PasswordLink
 
 // RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
 type RenameGroupJSONRequestBody = GroupChange
+
+// ChangeJiraRunJSONRequestBody defines body for ChangeJiraRun for application/json ContentType.
+type ChangeJiraRunJSONRequestBody = JiraAction
 
 // SetLanguageJSONRequestBody defines body for SetLanguage for application/json ContentType.
 type SetLanguageJSONRequestBody = SetLanguageJSONBody

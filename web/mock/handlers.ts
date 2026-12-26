@@ -17,6 +17,7 @@ import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
+import { jira } from './jira.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
 
@@ -455,6 +456,8 @@ const emailing = (state: State) => {
 }
 
 export const handlers: Handlers = {
+  getJiraRun: ({ state }) => { admin(state); return jira(state) },
+  changeJiraRun: ({ state, body }) => { admin(state); return jira(state, body) },
   getScreens: ({ state }) => { admin(state); return catalogue(state) },
   changeScreens: ({ state, body }) => { admin(state); changeScreens(state, body); return undefined },
   getEmailSettings: ({ state }) => {

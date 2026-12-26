@@ -92,6 +92,10 @@ in English.
   watches Jira hides. Pictures inside text stay as they were. The check uses
   file sizes and watch counts only. Review Default permissions before importing.
   Database copies contain original issue data. Tests use a made-up Jira.
+  The [import page](designs/j5-import-page.md) accepts only sites directly under
+  atlassian.net. Enter the token again after a restart. Clearing the report
+  leaves imported records in place. Resume unfinished projects with the command
+  if you cleared the report.
 
 ## Running it
 

@@ -11,7 +11,7 @@ Issue: [#130](https://github.com/occupysaas/gidora/issues/130), part of [#39](ht
 If this seems to need more, raise it on the issue rather than widening the item.
 
 - Server administrators can check a Jira site, choose projects, match people, start the import and follow its progress in the web app.
-- The import goes on when the page is closed, and after the server restarts.
+- The import continues when the page closes. After a server restart it pauses until an administrator enters the Jira token again to resume.
 
 ## Out of scope
 

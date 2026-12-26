@@ -200,6 +200,6 @@ func (p *importProject) finish(ctx context.Context, tx pgx.Tx) error {
 	if err != nil {
 		return err
 	}
-	p.notes = append(p.notes, fmt.Sprintf("Issues imported %d. Members %d. Accounts created %d. Activate new accounts in People.", total, tag.RowsAffected(), made))
+	p.notes = append(p.notes, note{"summary", []string{fmt.Sprint(total), fmt.Sprint(tag.RowsAffected()), fmt.Sprint(made)}})
 	return nil
 }

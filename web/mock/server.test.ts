@@ -75,6 +75,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   unlinkOidc: ['/rest/gidora/1/oidc/link', { current: 'any' }],
   unlinkPersonOidc: ['/rest/gidora/1/people/user-mei/oidc-link'],
   getOidc: ['/rest/gidora/1/oidc'],
+  getJiraRun: ['/rest/gidora/1/jira-import'],
+  changeJiraRun: ['/rest/gidora/1/jira-import', { action: 'list', site: 'https://example.atlassian.net', email: 'ada@example.com', token: crypto.randomUUID() }],
   getSignInSettings: ['/rest/gidora/1/sign-in-settings'],
   changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: ['example.com'], groups: [{ providerGroup: 'Team A', groupId: 'group-support' }], administratorGroups: ['Root'] }],
   startOidc: ['/rest/gidora/1/oidc/start'],

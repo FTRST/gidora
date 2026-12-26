@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/demo"
+	"github.com/occupysaas/gidora/internal/jira"
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/server"
@@ -163,8 +164,10 @@ func run(ctx context.Context, ready func(address string)) error {
 		return err
 	}
 	defer db.Close()
+	imports := &jira.Runner{}
 	handler, err := server.New(server.Config{
-		App: web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
+		Jira: imports,
+		App:  web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
 		OIDC: auth.OIDCConfig{
 			Issuer:       os.Getenv("GIDORA_OIDC_ISSUER"),
 			ClientID:     os.Getenv("GIDORA_OIDC_CLIENT_ID"),
@@ -198,13 +201,19 @@ func run(ctx context.Context, ready func(address string)) error {
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
+	var serveErr error
 	select {
-	case err := <-failed:
-		return fmt.Errorf("serve: %w", err)
+	case serveErr = <-failed:
 	case <-ctx.Done():
 	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	if err := imports.Shutdown(shutdown); err != nil {
+		return fmt.Errorf("stop Jira import: %w", err)
+	}
+	if serveErr != nil {
+		return fmt.Errorf("serve: %w", serveErr)
+	}
 	if err := srv.Shutdown(shutdown); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("shut down: %w", err)
 	}

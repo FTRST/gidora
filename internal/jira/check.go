@@ -79,6 +79,12 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 		if err = r.print(ctx, key, d, out); err != nil {
 			return err
 		}
+		if c.reported != nil {
+			c.reported(r)
+		}
+	}
+	if c.reported != nil {
+		c.checked = all
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -170,7 +176,7 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 		return invalid
 	}
 	r.estimate = *estimate.Count
-	previous := 0
+	previous, count := 0, 0
 	return c.Issues(ctx, key, func(batch []Issue) error {
 		for _, i := range batch {
 			suffix, ok := strings.CutPrefix(i.Key, key+"-")
@@ -187,7 +193,14 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 				return err
 			}
 		}
-		return c.Histories(ctx, batch, r.history)
+		if err := c.Histories(ctx, batch, r.history); err != nil {
+			return err
+		}
+		count += len(batch)
+		if c.progress != nil {
+			return c.progress(key, count, r.estimate)
+		}
+		return nil
 	})
 }
 
