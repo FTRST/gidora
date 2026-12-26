@@ -15,6 +15,8 @@ test('a verified address links the account, and the link works again', async ({ 
   await expect(page).toHaveURL('/account')
   await expect(page.getByText('Linked', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
+  // Leaving earlier can cancel the request.
+  await expect(page).toHaveURL(/\/sign-in/)
 
   // Signing out of Gidora leaves zeroauthy signed in, so it doesn't ask again.
   await page.goto('/account')

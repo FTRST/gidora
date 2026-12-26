@@ -136,10 +136,12 @@ func (p Place) target(ctx context.Context, tx pgx.Tx, viewer auth.User, project 
 	case len(found) == 0:
 		return nil, false, ErrNoSprint
 	case found[0].State == api.Closed:
-		return nil, false, httpapi.Fail(400, "A closed sprint can't take issues.")
+		return nil, false, errClosedSprint
 	}
 	return &found[0], true, nil
 }
+
+var errClosedSprint = httpapi.Fail(400, "A closed sprint can't take issues.")
 
 // ErrNoSprint is also the answer for a sprint that the viewer can't see.
 var ErrNoSprint = httpapi.Fail(404, "The sprint was not found.")

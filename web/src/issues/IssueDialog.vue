@@ -19,6 +19,7 @@ import CustomFields from './CustomFields.vue'
 import type { Custom } from './customFields'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import { useChoices, type Lists, type Option } from './choices'
+import { useSprints } from './useSprints'
 import type { Errors, Fields } from './useIssue'
 
 // Creates an issue, or edits all fields of one. With `issue` it edits.
@@ -61,6 +62,9 @@ const noProjects = ref(false)
 const busy = ref(false)
 const locked = ref(false)
 const canAttach = ref(false)
+const sprint = ref('')
+const scheduleProject = ref('')
+const { options: sprintOptions, loading: loadingSprints, failed: sprintFailed, load: loadSprints } = useSprints(() => scheduleProject.value)
 const files = ref<File[]>([])
 const created = ref<{ id: string; key: string }>()
 const progress = ref('')
@@ -73,7 +77,7 @@ const fields = Object.keys(empty) as Field[]
 const dirty = computed(() => {
   if (!open.value) return false
   if (created.value) return busy.value
-  return files.value.length > 0 || custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))
+  return !!sprint.value || files.value.length > 0 || custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))
 })
 /** Fills in a value that the person hasn't chosen themselves. */
 function suggest(field: 'project' | 'issuetype' | 'priority' | 'assignee' | 'security', value: string) {
@@ -88,6 +92,7 @@ watch(open, (isOpen) => {
   created.value = undefined
   progress.value = ''
   files.value = []
+  scheduleProject.value = sprint.value = ''
   canAttach.value = false
   if (!isOpen) return
   definitions.value = []
@@ -148,10 +153,11 @@ async function loadChoices(project: string) {
   loadFailed.value = false
   canAssign.value = false
   canAttach.value = false
-  const permission = props.issue ? { assign: props.issue.canAssign, attach: false } : api.GET('/rest/api/3/mypermissions', {
-    params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES,CREATE_ATTACHMENTS' } },
+  const permission = props.issue ? { assign: props.issue.canAssign, attach: false, schedule: false } : api.GET('/rest/api/3/mypermissions', {
+    params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES,CREATE_ATTACHMENTS,SCHEDULE_ISSUES' } },
   }).then(({ data }) => ({
     assign: data?.permissions?.ASSIGN_ISSUES?.havePermission,
+    schedule: !!data?.permissions?.SCHEDULE_ISSUES?.havePermission,
     attach: !!data?.permissions?.CREATE_ATTACHMENTS?.havePermission,
   })).catch(() => undefined)
   const [list, allowed, named] = await Promise.all([people(project, null, props.issue?.key), permission, props.issue ? props.issue.metadata() : forProject(project, types)])
@@ -166,6 +172,8 @@ async function loadChoices(project: string) {
   reporterOptions.value = users
   canAssign.value = allowed.assign
   canAttach.value = allowed.attach
+  scheduleProject.value = allowed.schedule ? project : ''
+  if (!allowed.schedule) sprint.value = ''
   eligible.value = list.filter(o => o.value)
   if (f?.assignee && !list.some(o => o.value === f.assignee?.accountId)) list.push(person(f.assignee))
   if (!list.some(o => o.value === draft.value.assignee)) suggest('assignee', '')
@@ -191,6 +199,8 @@ watch(() => draft.value.project, (project) => {
   latest++
   order.value = []
   canAttach.value = false
+  scheduleProject.value = sprint.value = ''
+  delete errors.value.sprint
   suggest('security', '')
   if (project) void loadChoices(project)
   else loadingFields.value = false
@@ -312,7 +322,8 @@ async function create(extra: Fields, mine: number) {
     return draft.value[f] && (f !== 'assignee' || canAssign.value)
   })
   try {
-    const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given, extra) as Fields } })
+    const input = { ...toFields(given, extra), ...(sprint.value && { sprint: Number(sprint.value) }) }
+    const { data, error, response } = await api.POST('/rest/api/3/issue', { body: { fields: input } })
     if (mine !== latest) return
     if (data?.key) {
       try {
@@ -322,8 +333,18 @@ async function create(extra: Fields, mine: number) {
       }
       return { id: data.id ?? data.key, key: data.key }
     }
+    const found = (error as { errors?: Errors } | undefined)?.errors ?? {}
+    if (sprint.value && (response.status === 404 || found.sprint)) {
+      await loadSprints()
+      if (mine !== latest) return
+      sprint.value = ''
+      busy.value = false
+      if (sprintOptions.value.length > 1) await showErrors({ sprint: t('sprint.unavailable') })
+      else problem.value = t('sprint.unavailable')
+      return
+    }
     busy.value = false
-    await refused((error as { errors?: Errors } | undefined)?.errors ?? {})
+    await refused(found)
   } catch {
     if (mine !== latest) return
     busy.value = false
@@ -372,6 +393,14 @@ async function create(extra: Fields, mine: number) {
         <FormField v-else-if="field === 'labels'" :label="label(field)" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
         <FormField v-else-if="field === 'duedate'" :label="label(field)" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
       </CustomFields>
+      <LoadingSpinner v-if="loadingSprints" />
+      <div v-else-if="sprintFailed" role="alert">
+        <p>{{ t('issue.choicesFailed') }}</p>
+        <AppButton @click="loadSprints">{{ t('error.retry') }}</AppButton>
+      </div>
+      <FormField v-else-if="sprintOptions.length > 1" :label="t('sprint.title')" :error="errors.sprint">
+        <SelectInput v-model="sprint" :options="sprintOptions" @update:model-value="delete errors.sprint" />
+      </FormField>
       <DraftFiles v-if="!issue" v-model="files" :allowed="canAttach" :loading="loadingFields" />
     </form>
     <template #footer="{ close }">

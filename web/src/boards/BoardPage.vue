@@ -16,7 +16,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import BoardCards from './BoardCards.vue'
 import SprintDialog from './SprintDialog.vue'
 import SprintHeader from './SprintHeader.vue'
-import { sprintActions, type Sprint, type SprintAction } from './sprints'
+import { openSprints, sprintActions, type Sprint, type SprintAction } from './sprints'
 import { everything, type Card, type Column } from './moves'
 
 const { t } = useI18n()
@@ -60,21 +60,6 @@ async function list(signal: AbortSignal) {
       all.push({ value: key, label: `${b.name} (${key})`, id: b.id })
     }
     if (data.isLast || !data.values.length) return all
-  }
-}
-
-/** The active and future sprints. */
-async function openSprints(boardId: number, signal: AbortSignal) {
-  const all: Sprint[] = []
-  for (;;) {
-    const startAt = all.length
-    const { data } = await api.GET('/rest/agile/1.0/board/{boardId}/sprint', {
-      signal, params: { path: { boardId } }, querySerializer: () => `state=active,future&maxResults=100&startAt=${startAt}`,
-    })
-    const page = data as { values: Sprint[]; isLast: boolean } | undefined
-    if (!page?.values) throw new Error()
-    all.push(...page.values)
-    if (page.isLast || !page.values.length) return all
   }
 }
 

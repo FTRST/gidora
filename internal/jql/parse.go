@@ -84,7 +84,7 @@ func (c Catalog) Parse(input string) (*Query, error) {
 			if err != nil {
 				return nil, err
 			}
-			if f := c.custom[field]; f.Multiple() || f.Kind == "textarea" {
+			if f := c.custom[field]; field == "attachments" || f.Multiple() || f.Kind == "textarea" {
 				return nil, pos.errorf("cannot sort by %s, choose a single value other than long text", field)
 			}
 			if field == "text" {
@@ -236,7 +236,7 @@ func (p *parser) comparison() (*Expr, error) {
 
 var builtins = map[string]Field{
 	"project": "project", "key": "key", "issuekey": "key", "issue": "key", "id": "key",
-	"summary": "summary", "description": "description", "text": "text",
+	"attachments": "attachments", "summary": "summary", "description": "description", "text": "text",
 	"type": "type", "issuetype": "type", "status": "status", "statuscategory": "statusCategory",
 	"priority": "priority", "resolution": "resolution", "assignee": "assignee", "reporter": "reporter", "watcher": "watcher",
 	"level": "level", "labels": "labels", "sprint": "sprint", "created": "created", "createddate": "created",
@@ -282,6 +282,8 @@ func (p *parser) operators(field Field) []Operator {
 		field = "assignee"
 	}
 	switch field {
+	case "attachments":
+		return []Operator{Is, IsNot}
 	case "summary", "text":
 		return []Operator{Match, NotMatch}
 	case "description":

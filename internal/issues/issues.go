@@ -418,6 +418,13 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	delete(in.Fields, "project")
+	var sprintID int64
+	if raw, sent := in.Fields["sprint"]; sent {
+		if json.Unmarshal(raw, &sprintID) != nil || sprintID <= 0 {
+			errs["sprint"] = "Choose a sprint by ID."
+		}
+		delete(in.Fields, "sprint")
+	}
 
 	i := issue{
 		projectID: project.ID, projectKey: project.Key,
@@ -438,6 +445,19 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.CreateIssues)
 		if err != nil {
 			return err
+		}
+		if sprintID != 0 {
+			if !grants.Can(access.ScheduleIssues) {
+				return access.Forbidden
+			}
+			sprint, _, err := (Place{Sprint: sprintID}).target(r.Context(), tx, u, i.projectID)
+			if errors.Is(err, errClosedSprint) {
+				return httpapi.Invalid(map[string]string{"sprint": errClosedSprint.Message})
+			}
+			if err != nil {
+				return err
+			}
+			i.sprint = &sprint.ID
 		}
 		if err := i.checkScreen(r.Context(), tx, u, in, custom, issue{}); err != nil {
 			return err
@@ -473,10 +493,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		err = tx.QueryRow(r.Context(), `INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, description,
-				assignee_account_id, reporter_account_id, labels, due_date, rank,level_id)
-			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,nullif($14::text,'')::bigint
+				assignee_account_id, reporter_account_id, labels, due_date, rank, level_id, sprint_id)
+			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nullif($14::text,'')::bigint, $15
 			WHERE $1 IN (SELECT visible_projects($13)) RETURNING id`,
-			i.projectID, i.number, i.typeID, i.status.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, InitialRank(i.number), u.AccountID, i.level).Scan(&i.id)
+			i.projectID, i.number, i.typeID, i.status.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, InitialRank(i.number), u.AccountID, i.level, i.sprint).Scan(&i.id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}

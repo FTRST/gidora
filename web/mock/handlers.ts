@@ -709,7 +709,7 @@ export const handlers: Handlers = {
   },
 
   createIssue: ({ state, view, body }) => {
-    const input = body.fields ?? {}
+    const { sprint, ...input } = body.fields ?? {}
     if (!isObject(input.project)) throw new ApiError(400, '', { project: 'Choose a project.' })
     const project = findProject(state, input.project.id ?? input.project.key)
     requireAccess(state, project.id, 'CREATE_ISSUES')
@@ -720,6 +720,14 @@ export const handlers: Handlers = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
       inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(),
+    }
+    if (sprint !== undefined) {
+      if (typeof sprint !== 'number' || !Number.isInteger(sprint) || sprint <= 0) throw new ApiError(400, '', { sprint: 'Choose a sprint by ID.' })
+      requireAccess(state, project.id, 'SCHEDULE_ISSUES')
+      const target = state.sprints.find(s => s.id === sprint && s.projectId === project.id)
+      if (!target) throw notFound('The sprint')
+      if (target.state === 'closed') throw new ApiError(400, '', { sprint: 'A closed sprint can’t take issues.' })
+      issue.sprintId = sprint
     }
     applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
