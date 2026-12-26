@@ -1,0 +1,199 @@
+// Package demo fills a database with made-up people, projects and issues, so
+// that people can try Gidora before they add anything of their own.
+package demo
+
+import (
+	"bytes"
+	"context"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/server"
+)
+
+// Reasons to leave a database alone.
+var (
+	ErrNotEmpty = errors.New("the demo needs an empty database, and this one already has accounts")
+	ErrLoaded   = errors.New("this database already has the demo. To start it over, run gidora demo -reset. That deletes everything in it")
+	ErrNotDemo  = errors.New("this database wasn't filled by gidora demo, so it can't be reset")
+	ErrOthers   = errors.New("this database has accounts that the demo didn't add, so it can't be reset")
+)
+
+// Load adds the demo to an empty database. With reset, it first deletes
+// everything from a database that has only the demo's accounts. Everyone in
+// the demo gets the same password.
+func Load(ctx context.Context, db *pgxpool.Pool, password string, reset bool) error {
+	if err := prepare(ctx, db, reset); err != nil {
+		return err
+	}
+	if err := fill(ctx, db, password); err != nil {
+		return fmt.Errorf("the demo is incomplete, run gidora demo -reset to start it over: %w", err)
+	}
+	return nil
+}
+
+// prepare checks that the demo may be loaded, and leaves no accounts. The table
+// demo_accounts marks the database as a demo. It isn't in the migrations, so
+// a real installation doesn't have it. It is filled before the accounts are, so
+// a demo that failed halfway can be reset.
+func prepare(ctx context.Context, db *pgxpool.Pool, reset bool) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		// The lock keeps out new accounts between the check and TRUNCATE.
+		if _, err := tx.Exec(ctx, `LOCK TABLE users IN ACCESS EXCLUSIVE MODE;
+			CREATE TABLE IF NOT EXISTS demo_accounts (email text PRIMARY KEY)`); err != nil {
+			return err
+		}
+		var loaded, used, others bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM demo_accounts), EXISTS (SELECT 1 FROM users),
+			EXISTS (SELECT 1 FROM users WHERE email NOT IN (SELECT email FROM demo_accounts))`).Scan(&loaded, &used, &others); err != nil {
+			return err
+		}
+		switch {
+		case !reset && loaded:
+			return ErrLoaded
+		case !reset && used:
+			return ErrNotEmpty
+		case reset && !loaded:
+			return ErrNotDemo
+		case reset && others:
+			return ErrOthers
+		}
+		if reset {
+			// All content belongs to somebody, so this empties every table that
+			// has any, including tables that later migrations add.
+			if _, err := tx.Exec(ctx, "TRUNCATE users, demo_accounts RESTART IDENTITY CASCADE"); err != nil {
+				return err
+			}
+		}
+		for _, p := range people {
+			if _, err := tx.Exec(ctx, "INSERT INTO demo_accounts (email) VALUES ($1)", p.Email); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// fill creates the content through the API, so that it follows the same rules
+// as everything else and doesn't depend on the tables.
+func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
+	site, err := server.New(server.Config{App: embed.FS{}, DB: db})
+	if err != nil {
+		return err
+	}
+	ids, clients := map[string]string{}, map[string]*client{}
+	for _, p := range people {
+		if ids[p.Email], err = auth.AddUser(ctx, db, p, password); err != nil {
+			return err
+		}
+		c := &client{site: site}
+		if err := c.send(ctx, "POST", "/rest/gidora/1/session", object{"email": p.Email, "password": password}, nil); err != nil {
+			return err
+		}
+		clients[p.Email] = c
+	}
+	for _, p := range projects {
+		admin := clients[ada]
+		if err := admin.send(ctx, "POST", "/rest/api/3/project", object{
+			"key": p.key, "name": p.name, "description": p.description, "leadAccountId": ids[p.lead],
+		}, nil); err != nil {
+			return err
+		}
+		for _, member := range p.members {
+			if err := admin.send(ctx, "PUT", "/rest/gidora/1/project/"+p.key+"/member/"+ids[member], nil, nil); err != nil {
+				return err
+			}
+		}
+		for _, i := range p.issues {
+			var created struct{ ID string }
+			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue", object{"fields": i.fields(p.key, ids)}, &created); err != nil {
+				return fmt.Errorf("%q: %w", i.summary, err)
+			}
+			if i.status == "" {
+				continue
+			}
+			// The API can't change a status yet. Use its transitions once it can.
+			status, ok := metadata.Find(metadata.Statuses, "", i.status)
+			if !ok {
+				return fmt.Errorf("there is no status %q", i.status)
+			}
+			if _, err := db.Exec(ctx, "UPDATE issues SET status_id = $1 WHERE id = $2::text::bigint", status.ID, created.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (i issue) fields(project string, ids map[string]string) object {
+	fields := object{
+		"project": object{"key": project}, "issuetype": object{"name": i.kind},
+		"summary": i.summary, "labels": append([]string{}, i.labels...),
+	}
+	if i.priority != "" {
+		fields["priority"] = object{"name": i.priority}
+	}
+	if i.assignee != "" {
+		fields["assignee"] = object{"accountId": ids[i.assignee]}
+	}
+	if i.due != 0 {
+		fields["duedate"] = time.Now().AddDate(0, 0, i.due).Format(time.DateOnly)
+	}
+	if i.text != nil {
+		fields["description"] = object{"type": "doc", "version": 1, "content": i.text}
+	}
+	return fields
+}
+
+// client calls the server inside this process as one person.
+type client struct {
+	site    http.Handler
+	cookies []*http.Cookie
+}
+
+// send fails unless the request succeeds. It keeps the cookies it gets, and
+// reads the body into answer unless that is nil.
+func (c *client) send(ctx context.Context, method, path string, body, answer any) error {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	r, err := http.NewRequestWithContext(ctx, method, "http://localhost"+path, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	for _, cookie := range c.cookies {
+		r.AddCookie(cookie)
+	}
+	w := &recorder{header: http.Header{}, status: http.StatusOK}
+	c.site.ServeHTTP(w, r)
+	if w.status >= 300 {
+		return fmt.Errorf("%s %s: %d %s", method, path, w.status, strings.TrimSpace(w.body.String()))
+	}
+	c.cookies = append(c.cookies, (&http.Response{Header: w.header}).Cookies()...)
+	if answer == nil {
+		return nil
+	}
+	return json.Unmarshal(w.body.Bytes(), answer)
+}
+
+// recorder keeps an answer. The one in net/http/httptest would add a flag for
+// tests to the program.
+type recorder struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+}
+
+func (w *recorder) Header() http.Header            { return w.header }
+func (w *recorder) WriteHeader(status int)         { w.status = status }
+func (w *recorder) Write(data []byte) (int, error) { return w.body.Write(data) }

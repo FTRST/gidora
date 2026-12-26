@@ -91,3 +91,36 @@ func TestAddUser(t *testing.T) {
 		})
 	}
 }
+
+func TestDemo(t *testing.T) {
+	t.Setenv("GIDORA_DATABASE_URL", storetest.URL(t))
+	if err := loadDemo(t.Context(), []string{"reset"}, nil, io.Discard); err == nil {
+		t.Error("an unknown argument was accepted")
+	}
+	var first, second, third strings.Builder
+	if err := loadDemo(t.Context(), nil, nil, &first); err != nil {
+		t.Fatal(err)
+	}
+	if err := loadDemo(t.Context(), []string{"-reset"}, nil, &second); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(first.String(), "ada@example.com (administrator)") || first.String() == second.String() {
+		t.Errorf("the demo printed %q, then %q, want accounts and a new password", first.String(), second.String())
+	}
+
+	file := filepath.Join(t.TempDir(), "password")
+	if err := os.WriteFile(file, []byte("my own password\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	in, err := os.Open(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = in.Close() }()
+	if err := loadDemo(t.Context(), []string{"-reset", "-ask-password"}, in, &third); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(third.String(), "password") {
+		t.Errorf("it printed %q, want nothing about a password that was given", third.String())
+	}
+}
