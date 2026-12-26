@@ -184,7 +184,7 @@ func TestNoPreview(t *testing.T) {
 	binary.BigEndian.PutUint16(largePhoto[at+5:], 65500)
 	binary.BigEndian.PutUint16(largePhoto[at+7:], 65500)
 	for name, file := range map[string][]byte{
-		"large PNG": resized(60000, 60000), "largest PNG": resized(1<<31-1, 1<<31-1), "large JPEG": largePhoto,
+		"large PNG": resized(60000, 60000), "large JPEG": largePhoto,
 	} {
 		// Refused by its size alone, before anything is decoded.
 		if _, _, err := decode(&patient{ctx: t.Context(), src: bytes.NewReader(file)}); err != errNoPreview {
@@ -199,7 +199,7 @@ func TestNoPreview(t *testing.T) {
 		"half PNG":   picture[:len(picture)/2],
 		"half JPEG":  photo[:len(photo)/2],
 		"only start": append([]byte{0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff}, make([]byte, 40)...),
-		"no width":   resized(0, 5), "damaged": damaged,
+		"no width":   resized(0, 5), "largest": resized(1<<31-1, 1<<31-1), "damaged": damaged,
 	} {
 		if _, _, _, err := makePreview(t.Context(), bytes.NewReader(file)); !errors.Is(err, errNoPreview) {
 			t.Errorf("%s: %v", name, err)
