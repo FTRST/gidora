@@ -1,0 +1,16 @@
+# French
+
+| English | French | Note |
+| --- | --- | --- |
+| Issue | Ticket | Tâche is one type of ticket. |
+| Key | Clé | Distinguish clé du projet from clé du ticket. |
+| Lead | Responsable du projet | Keep the role clear in project settings. |
+| Assignee | Responsable | On a ticket. Use Personne if unassigned. |
+| Reporter | Signalé par | Introduces a name without specifying gender. |
+| Label | Étiquette | Libellé would suggest a field caption. |
+| Board | Tableau | The Kanban view. Keep Backlog for the queue. |
+| API token | Jeton d’API | Use the same term when warning about deletion. |
+
+Use vous in instructions and infinitives for actions. Keep accents on capitals.
+Use ’ for apostrophes. Put a narrow no-break space (U+202F) before ; ! ?
+and a no-break space (U+00A0) before a colon and inside « guillemets ».
