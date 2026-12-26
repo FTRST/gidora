@@ -32,7 +32,7 @@ type report struct {
 	sprints   map[int64]*remoteSprint
 	statuses  map[string]Status
 	findings  map[string]*finding
-	notes     []string
+	notes     []any // Fixed English strings or a note with arguments.
 }
 
 type finding struct {
@@ -237,7 +237,7 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 				return ' '
 			}
 			return c
-		}, note))
+		}, english(note)))
 	}
 	labels := slices.Sorted(maps.Keys(r.findings))
 	for _, section := range []string{comes, changes, behind} {

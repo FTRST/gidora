@@ -1700,6 +1700,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/jira-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getJiraRun"];
+        put?: never;
+        post: operations["changeJiraRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/language": {
         parameters: {
             query?: never;
@@ -3081,6 +3097,50 @@ export interface components {
         JQLCountResultsBean: {
             /** Format: int64 */
             count?: number;
+        };
+        JiraAction: {
+            /** @description list, check, match, start, stop, resume or discard */
+            action: string;
+            id?: string;
+            site?: string;
+            email?: string;
+            token?: string;
+            keys?: string[];
+            addresses?: {
+                [key: string]: string;
+            };
+        };
+        JiraFinding: {
+            group: string;
+            code: string;
+            count: number;
+            args: string[];
+        };
+        JiraPerson: {
+            id: string;
+            name: string;
+            email: string;
+            match: string;
+        };
+        JiraProject: {
+            key: string;
+            name: string;
+            reason: string;
+            estimate: number;
+            issues: number;
+            files: number;
+            accounts: number;
+            done: boolean;
+            findings: components["schemas"]["JiraFinding"][];
+        };
+        JiraRun: {
+            id: string;
+            step: string;
+            site: string;
+            email: string;
+            problem: string;
+            projects: components["schemas"]["JiraProject"][];
+            people: components["schemas"]["JiraPerson"][];
         };
         JiraStatus: {
             description?: string;
@@ -11921,6 +11981,99 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getJiraRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraRun"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeJiraRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JiraAction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraRun"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

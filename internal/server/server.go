@@ -20,6 +20,7 @@ import (
 	"github.com/occupysaas/gidora/internal/filters"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/jira"
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
@@ -45,6 +46,7 @@ type Config struct {
 	Mail *mail.Sender
 	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.
 	FileLimit int64
+	Jira      *jira.Runner
 }
 
 // New returns the handler for the whole site.
@@ -84,6 +86,10 @@ func New(c Config) (http.Handler, error) {
 	accounts.PeopleRoutes(mux)
 	accounts.OIDCAdminRoutes(mux)
 	accounts.EmailRoutes(mux)
+	if c.Jira == nil {
+		c.Jira = &jira.Runner{}
+	}
+	c.Jira.Routes(mux, accounts, c.FileLimit)
 	schemes.Routes(mux, accounts, projectList)
 	schemes.SecurityRoutes(mux, accounts, projectList)
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}

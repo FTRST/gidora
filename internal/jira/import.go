@@ -80,6 +80,11 @@ func (c *Client) Import(ctx context.Context, keys []string, path, admin string, 
 	}
 	conn := pooled.Hijack()
 	defer conn.Close(context.Background())
+	return c.importProjects(ctx, keys, known, viewer, conn, out)
+}
+
+func (c *Client) importProjects(ctx context.Context, keys []string, known people, viewer string, conn *pgx.Conn, out io.Writer) error {
+	var err error
 	site := strings.ToLower(c.site)
 	var locked bool
 	if err = conn.QueryRow(ctx, "SELECT pg_try_advisory_lock(712404,hashtext($1))", site).Scan(&locked); err != nil || !locked {
@@ -163,6 +168,9 @@ func (c *Client) Import(ctx context.Context, keys []string, path, admin string, 
 		}
 		if err := job.print(ctx, key, comparison{}, out); err != nil {
 			return err
+		}
+		if c.reported != nil {
+			c.reported(job.report)
 		}
 	}
 	return nil
