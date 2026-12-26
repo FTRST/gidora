@@ -127,12 +127,20 @@ func (s service) create(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		return httpapi.Invalid(map[string]string{"type": "Choose a supported field type."})
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := changeRevision(r.Context(), tx); err != nil {
+			return err
+		}
 		// Serialize the count and insert, even for the first field.
 		if _, err := tx.Exec(r.Context(), "LOCK TABLE custom_fields IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return err
 		}
-		return tx.QueryRow(r.Context(), `INSERT INTO custom_fields(name, description, kind)
+		err := tx.QueryRow(r.Context(), `INSERT INTO custom_fields(name, description, kind)
 			SELECT $1, coalesce($2::text, ''), $3 WHERE (SELECT count(*) FROM custom_fields) < 200 RETURNING id`, f.Name, b.Description, f.Kind).Scan(&f.ID)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(r.Context(), "UPDATE screens SET fields = fields || $1::jsonb WHERE id = 1", api.IssueScreenField{Key: f.Key(), Create: true, Edit: true, Page: true})
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return httpapi.Fail(400, "There can be at most 200 fields.")
@@ -168,6 +176,11 @@ func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) err
 	}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if r.Method != "PUT" {
+			if err := changeRevision(ctx, tx); err != nil {
+				return err
+			}
+		}
 		var id int64
 		var trashed bool
 		err := tx.QueryRow(ctx, "SELECT id, trashed FROM custom_fields WHERE 'customfield_' || id = $1 FOR UPDATE", key).Scan(&id, &trashed)
@@ -187,6 +200,10 @@ func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		case "DELETE":
 			if !trashed {
 				return httpapi.Fail(400, "Move the field to the trash first.")
+			}
+			if _, err = tx.Exec(ctx, `UPDATE screens SET fields = coalesce((SELECT jsonb_agg(item ORDER BY pos)
+				FROM jsonb_array_elements(fields) WITH ORDINALITY AS f(item, pos) WHERE item->>'key' <> $1), '[]')`, key); err != nil {
+				return err
 			}
 			_, err = tx.Exec(ctx, "DELETE FROM custom_fields WHERE id = $1", id)
 			return err

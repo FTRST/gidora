@@ -1,0 +1,194 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { api, type Schemas } from '../api/client'
+import { catchFocus, focusError } from '../app/focus'
+import { useChoices, type Option } from '../issues/choices'
+import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
+import CheckBox from '../ui/CheckBox.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import FormField from '../ui/FormField.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import PageHeader from '../ui/PageHeader.vue'
+import SelectInput from '../ui/SelectInput.vue'
+import TextInput from '../ui/TextInput.vue'
+import { failure, fields, valid } from './fields'
+
+type Screen = Schemas['IssueScreen']
+type Row = Schemas['IssueScreenField']
+const path = '/rest/gidora/1/screens'
+const { t } = useI18n()
+const { projects, option } = useChoices()
+const data = ref<Schemas['ScreenCatalogue']>()
+const failed = ref(false)
+const names = ref<Record<string, string>>({})
+const projectList = ref<Option[]>([])
+const types = ref<Option[]>([])
+const builtins = ['description', 'assignee', 'priority', 'labels', 'duedate', 'reporter']
+const label = (key: string) => names.value[key] ?? t(key === 'duedate' ? 'issue.dueDate' : 'issue.' + key)
+async function load() {
+  failed.value = false
+  try {
+    const [result, custom, list] = await Promise.all([api.GET(path), fields(false), projects()])
+    if (!result.data || !list) throw result.response
+    if (list[0]) {
+      const { data: meta } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', {
+        params: { path: { projectIdOrKey: list[0].value } },
+      })
+      if (!meta?.issueTypes) throw new Error()
+      types.value = meta.issueTypes.map(v => option('type', v))
+    }
+    names.value = Object.fromEntries(custom.map(f => [f.id, f.name]))
+    projectList.value = list
+    data.value = result.data
+  } catch {
+    data.value = undefined
+    failed.value = true
+  }
+}
+void load()
+
+const open = ref(false)
+const action = ref<'create' | 'update' | 'delete' | 'assign'>('create')
+const id = ref('')
+const name = ref('')
+const rows = ref<Row[]>([])
+const project = ref('')
+const scope = ref('')
+const error = ref('')
+const nameError = ref('')
+const busy = ref(false)
+const snapshot = () => JSON.stringify([id.value, name.value, rows.value])
+const initial = ref('')
+const dirty = computed(() => snapshot() !== initial.value)
+const title = computed(() => 'screens.' + action.value)
+const used = (s: Screen) => data.value?.assignments.some(a => a.id === s.id)
+const choices = computed(() => [{ value: '', label: t('screens.inherit') },
+  ...(data.value?.screens ?? []).map(s => ({ value: s.id, label: s.name }))])
+
+function assigned() {
+  id.value = data.value?.assignments.find(a => a.projectId === project.value && a.issueTypeId === scope.value)?.id ?? ''
+  initial.value = snapshot()
+}
+function start(mode: typeof action.value, source?: Screen) {
+  action.value = mode
+  error.value = nameError.value = ''
+  id.value = mode === 'create' ? '' : source?.id ?? ''
+  name.value = mode === 'create' ? '' : source?.name ?? ''
+  rows.value = source?.fields.map(f => ({ ...f })) ?? []
+  for (const key of [...builtins, ...Object.keys(names.value)]) {
+    if (!rows.value.some(f => f.key === key)) rows.value.push({ key, create: false, edit: false, page: false, required: false })
+  }
+  project.value = projectList.value[0]?.value ?? ''
+  scope.value = ''
+  if (mode === 'assign') assigned()
+  else initial.value = snapshot()
+  open.value = true
+}
+
+async function move(index: number, by: number) {
+  const to = index + by
+  rows.value.splice(to, 0, ...rows.value.splice(index, 1))
+  await nextTick()
+  const row = document.querySelectorAll('#screen-form li')[to]
+  const buttons = row?.querySelectorAll('button')
+  const target = buttons?.[by === 1 ? 1 : 0]
+  if (target && !target.disabled) target.focus()
+  else row?.querySelector<HTMLButtonElement>('button:enabled')?.focus()
+}
+
+async function save() {
+  if (busy.value || !data.value) return
+  error.value = nameError.value = ''
+  const body: Schemas['ScreenChange'] = { version: data.value.version, action: action.value, id: id.value }
+  if (action.value === 'assign') {
+    body.projectId = project.value
+    body.issueTypeId = scope.value
+  } else if (action.value !== 'delete') {
+    if (!valid(name.value) || data.value.screens.some(s => s.id !== id.value && s.name.toLowerCase() === name.value.trim().toLowerCase())) {
+      nameError.value = t('screens.invalid')
+      return focusError('#screen-form')
+    }
+    body.name = name.value
+    body.fields = rows.value
+  }
+  busy.value = true
+  try {
+    const { response, error: refused } = await api.POST(path, { body })
+    if (!response.ok) {
+      if ((refused as { errors?: Record<string, string> } | undefined)?.errors?.name) {
+        nameError.value = t('screens.invalid')
+        return focusError('#screen-form')
+      }
+      error.value = t(failure(response.status))
+      return
+    }
+    open.value = false
+    await load()
+    void catchFocus(() => document.querySelector('main h1'))
+  } catch {
+    error.value = t('issue.saveFailed')
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <PageHeader :title="t('screens.title')">
+    <AppButton v-if="data" variant="primary" @click="start('create')">{{ t('screens.create') }}</AppButton>
+    <AppButton v-if="projectList.length && data" @click="start('assign')">{{ t('screens.assign') }}</AppButton>
+  </PageHeader>
+  <EmptyState v-if="failed" :title="t('error.title')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
+  <LoadingSpinner v-else-if="!data" />
+  <template v-else>
+    <p class="mb-4 max-w-prose">{{ t('screens.warning') }}</p>
+    <p v-if="!projectList.length" class="mb-4">{{ t('issue.noProjectsAdmin') }}</p>
+    <ul>
+      <li v-for="s in data.screens" :key="s.id" class="flex flex-wrap items-center gap-2 border-t py-3">
+        <p :id="'screen-' + s.id" class="min-w-0 grow wrap-anywhere"><bdi>{{ s.name }}</bdi>
+          <span v-if="s.id === '1'" class="ms-2 text-muted">{{ t('screens.default') }}</span>
+          <span v-else-if="used(s)" class="ms-2 text-muted">{{ t('screens.used') }}</span>
+        </p>
+        <AppButton :aria-describedby="'screen-' + s.id" @click="start('update', s)">{{ t('screens.update') }}</AppButton>
+        <AppButton :aria-describedby="'screen-' + s.id" @click="start('create', s)">{{ t('tokens.copy') }}</AppButton>
+        <AppButton v-if="s.id !== '1' && !used(s)" :aria-describedby="'screen-' + s.id" @click="start('delete', s)">{{ t('action.delete') }}</AppButton>
+      </li>
+    </ul>
+    <AppDialog v-model:open="open" wide :title="t(title)" :dirty="dirty">
+      <form v-if="open" id="screen-form" @submit.prevent="save">
+        <p v-if="action === 'delete'" class="wrap-anywhere"><bdi>{{ name }}</bdi></p>
+        <template v-else-if="action === 'assign'">
+          <FormField :label="t('issue.project')"><SelectInput :disabled="dirty" :model-value="project" :options="projectList" @update:model-value="project = $event; assigned()" /></FormField>
+          <FormField :label="t('issue.type')"><SelectInput :disabled="dirty" :model-value="scope" :options="[{ value: '', label: t('screens.all') }, ...types]" @update:model-value="scope = $event; assigned()" /></FormField>
+          <FormField :label="t('screens.screen')" :hint="t('screens.fallback')"><SelectInput v-model="id" :options="choices" /></FormField>
+        </template>
+        <template v-else>
+          <FormField :label="t('project.name')" :error="nameError"><TextInput v-model="name" dir="auto" /></FormField>
+          <p class="mb-4">{{ t('screens.fixed') }}</p>
+          <ol>
+            <li v-for="(f, index) in rows" :key="f.key" class="border-t py-3">
+              <h2 :id="'row-' + f.key" class="wrap-anywhere"><bdi>{{ label(f.key) }}</bdi> <bdi v-if="names[f.key]" class="text-sm text-muted">{{ f.key }}</bdi></h2>
+              <div class="grid grid-cols-1 gap-x-3 sm:grid-cols-2" role="group" :aria-labelledby="'row-' + f.key">
+                <CheckBox v-model="f.create" :label="t('screens.onCreate')" />
+                <CheckBox v-model="f.edit" :label="t('screens.onEdit')" />
+                <CheckBox v-model="f.page" :label="t('screens.page')" />
+                <CheckBox v-model="f.required" :label="t('screens.required')" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <AppButton :aria-describedby="'row-' + f.key" :disabled="index === 0" @click="move(index, -1)">{{ t('fields.up') }}</AppButton>
+                <AppButton :aria-describedby="'row-' + f.key" :disabled="index === rows.length - 1" @click="move(index, 1)">{{ t('fields.down') }}</AppButton>
+              </div>
+            </li>
+          </ol>
+        </template>
+      </form>
+      <template #footer="{ close }">
+        <p role="alert" class="grow text-accent">{{ error }}</p>
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton form="screen-form" type="submit" :variant="action === 'delete' ? 'danger' : 'primary'">{{ t(action === 'delete' ? 'action.delete' : 'action.save') }}</AppButton>
+      </template>
+    </AppDialog>
+  </template>
+</template>

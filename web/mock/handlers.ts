@@ -1,6 +1,7 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
+import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
@@ -177,7 +178,19 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   const issue = { ...before }
   input = { ...input }
   for (const [key, ops] of Object.entries(update ?? {})) {
-    if (!key.startsWith('customfield_')) continue
+    if (!key.startsWith('customfield_')) {
+      if (key in input || !Array.isArray(ops)) throw new ApiError(400, '', { [key]: 'Use one update.' })
+      for (const op of ops) {
+        if (!isObject(op)) throw new ApiError(400, '', { [key]: 'Invalid update.' })
+        if ('set' in op) input[key] = op.set
+        else if (key === 'labels' && ('add' in op || 'remove' in op)) {
+          const labels = (input.labels ?? issue.labels) as string[]
+          if (!Array.isArray(labels)) throw new ApiError(400, '', { labels: 'Use a list.' })
+          input.labels = 'add' in op ? [...new Set([...labels, op.add])] : labels.filter(l => l !== op.remove)
+        } else throw new ApiError(400, '', { [key]: 'Invalid update.' })
+      }
+      continue
+    }
     if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
     input[key] = ops[0].set
   }
@@ -199,23 +212,19 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (d !== null && !(isObject(d) && d.type === 'doc' && Array.isArray(d.content))) throw new ApiError(400, '', { description: 'Use the rich text document format.' })
     issue.description = d as Doc | null
   }
+  if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
-  if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', issue.priorityId)
+  if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
   if ('assignee' in input) {
     requireAccess(state, issue.projectId, 'ASSIGN_ISSUES')
     assign(state, issue, isObject(input.assignee) ? String(input.assignee.accountId ?? input.assignee.id) : null)
   }
-  if ('reporter' in input) {
-    const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
-    if (id !== issue.reporter && !can(state, 'MODIFY_REPORTER', issue.projectId)) throw new ApiError(400, '', { reporter: 'Only an administrator can choose the reporter.' })
-    if (typeof id !== 'string' || !state.users.some(u => u.accountId === id)) throw new ApiError(400, '', { reporter: 'Choose someone who has an account.' })
-    issue.reporter = id
-  }
   if ('labels' in input) {
-    if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
+    if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || !l || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
     issue.labels = input.labels as string[]
   }
   if ('duedate' in input) issue.duedate = (input.duedate as string | null) || null
+  checkScreen(state, issue, before, input, creating)
   issue.updated = now()
   record(state, issue, before)
   if (!creating) announce(state, issue, before)
@@ -316,6 +325,15 @@ const readOnlyFields = [
   { key: 'updated', name: 'Updated', schema: schema('datetime', 'updated') },
 ]
 
+function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit') {
+  const all = [...editableFields(view), ...customMeta(state, view.api),
+    { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
+    { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') }]
+  const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
+  const rest = screen(state, project, type).filter(f => f[mode] && (f.key !== 'reporter' || state.admins.has(state.me)))
+  return [...fixed, ...rest].map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+}
+
 function saveFilter(state: State, filter: MockFilter, body: components['schemas']['Filter']) {
   if (!body || typeof body.name !== 'string' || (body.jql != null && typeof body.jql !== 'string') ||
       (body.description != null && typeof body.description !== 'string') || (body.favourite != null && typeof body.favourite !== 'boolean')) {
@@ -379,6 +397,8 @@ const emailing = (state: State) => {
 }
 
 export const handlers: Handlers = {
+  getScreens: ({ state }) => { admin(state); return catalogue(state) },
+  changeScreens: ({ state, body }) => { admin(state); changeScreens(state, body); return undefined },
   getEmailSettings: ({ state }) => {
     admin(state)
     return state.emails
@@ -661,19 +681,15 @@ export const handlers: Handlers = {
   removeWatcher: (c) => changeWatcher(c, c.query.getAll('accountId').length === 1 && c.query.get('accountId'), false),
   getIssue: (c) => {
     const issue = issueOf(c)
-    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog } }
+    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog, screen: screen(c.state, issue.projectId, issue.typeId) } }
   },
   editIssue: (c) => {
     const issue = issueOf(c)
     const input = { ...c.body.fields }
-    for (const field of ['assignee', 'reporter']) {
-      for (const operation of c.body.update?.[field] ?? []) {
-        if ('set' in operation) input[field] = operation.set
-      }
-    }
-    requireAccess(c.state, issue.projectId, Object.keys(input).length === 1 && 'assignee' in input ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES')
+    const keys = Object.keys({ ...input, ...c.body.update })
+    requireAccess(c.state, issue.projectId, keys.length === 1 && keys[0] === 'assignee' ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES')
     applyFields(c.state, issue, input, c.body.update)
-    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: issue.inBacklog } })
+    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: issue.inBacklog, screen: screen(c.state, issue.projectId, issue.typeId) } })
     return undefined
   },
   deleteIssue: (c) => {
@@ -692,8 +708,8 @@ export const handlers: Handlers = {
     return undefined
   },
   getEditIssueMeta: (c) => {
-    issueOf(c)
-    return { fields: Object.fromEntries([...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => [f.key, f])) }
+    const i = issueOf(c)
+    return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit').map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
     projectOf(c)
@@ -701,9 +717,9 @@ export const handlers: Handlers = {
     return { issueTypes: values, startAt, maxResults, total }
   },
   getCreateIssueMetaIssueTypeId: (c) => {
-    projectOf(c)
+    const project = projectOf(c)
     if (!issueTypes.some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
-    const { values, startAt, maxResults, total } = page(c.query, [...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => ({ ...f, fieldId: f.key })))
+    const { values, startAt, maxResults, total } = page(c.query, form(c.state, c.view, project.id, c.params.issueTypeId!, 'create').map((f) => ({ ...f, fieldId: f.key })))
     return { fields: values, startAt, maxResults, total }
   },
 

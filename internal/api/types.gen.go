@@ -888,6 +888,30 @@ func (e ScopeType) Valid() bool {
 	}
 }
 
+// Defines values for ScreenChangeAction.
+const (
+	ScreenChangeActionAssign ScreenChangeAction = "assign"
+	ScreenChangeActionCreate ScreenChangeAction = "create"
+	ScreenChangeActionDelete ScreenChangeAction = "delete"
+	ScreenChangeActionUpdate ScreenChangeAction = "update"
+)
+
+// Valid indicates whether the value is a known member of the ScreenChangeAction enum.
+func (e ScreenChangeAction) Valid() bool {
+	switch e {
+	case ScreenChangeActionAssign:
+		return true
+	case ScreenChangeActionCreate:
+		return true
+	case ScreenChangeActionDelete:
+		return true
+	case ScreenChangeActionUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SharePermissionType.
 const (
 	SharePermissionTypeAuthenticated  SharePermissionType = "authenticated"
@@ -1688,22 +1712,22 @@ func (e SearchProjectsParamsOrderBy) Valid() bool {
 
 // Defines values for SearchProjectsParamsAction.
 const (
-	Browse SearchProjectsParamsAction = "browse"
-	Create SearchProjectsParamsAction = "create"
-	Edit   SearchProjectsParamsAction = "edit"
-	View   SearchProjectsParamsAction = "view"
+	SearchProjectsParamsActionBrowse SearchProjectsParamsAction = "browse"
+	SearchProjectsParamsActionCreate SearchProjectsParamsAction = "create"
+	SearchProjectsParamsActionEdit   SearchProjectsParamsAction = "edit"
+	SearchProjectsParamsActionView   SearchProjectsParamsAction = "view"
 )
 
 // Valid indicates whether the value is a known member of the SearchProjectsParamsAction enum.
 func (e SearchProjectsParamsAction) Valid() bool {
 	switch e {
-	case Browse:
+	case SearchProjectsParamsActionBrowse:
 		return true
-	case Create:
+	case SearchProjectsParamsActionCreate:
 		return true
-	case Edit:
+	case SearchProjectsParamsActionEdit:
 		return true
-	case View:
+	case SearchProjectsParamsActionView:
 		return true
 	default:
 		return false
@@ -2430,6 +2454,22 @@ type IssueFields struct {
 	Updated              *string           `json:"updated,omitempty"`
 	Watches              *Watchers         `json:"watches,omitempty"`
 	AdditionalProperties map[string]any    `json:"-"`
+}
+
+// IssueScreen defines model for IssueScreen.
+type IssueScreen struct {
+	Fields []IssueScreenField `json:"fields"`
+	Id     string             `json:"id"`
+	Name   string             `json:"name"`
+}
+
+// IssueScreenField defines model for IssueScreenField.
+type IssueScreenField struct {
+	Create   bool   `json:"create"`
+	Edit     bool   `json:"edit"`
+	Key      string `json:"key"`
+	Page     bool   `json:"page"`
+	Required bool   `json:"required"`
 }
 
 // IssueTransition defines model for IssueTransition.
@@ -3216,6 +3256,34 @@ type Scope struct {
 
 // ScopeType defines model for Scope.Type.
 type ScopeType string
+
+// ScreenAssignment defines model for ScreenAssignment.
+type ScreenAssignment struct {
+	Id          string `json:"id"`
+	IssueTypeId string `json:"issueTypeId"`
+	ProjectId   string `json:"projectId"`
+}
+
+// ScreenCatalogue defines model for ScreenCatalogue.
+type ScreenCatalogue struct {
+	Assignments []ScreenAssignment `json:"assignments"`
+	Screens     []IssueScreen      `json:"screens"`
+	Version     int                `json:"version"`
+}
+
+// ScreenChange Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit).
+type ScreenChange struct {
+	Action      ScreenChangeAction  `json:"action"`
+	Fields      *[]IssueScreenField `json:"fields,omitempty"`
+	Id          *string             `json:"id,omitempty"`
+	IssueTypeId *string             `json:"issueTypeId,omitempty"`
+	Name        *string             `json:"name,omitempty"`
+	ProjectId   *string             `json:"projectId,omitempty"`
+	Version     int                 `json:"version"`
+}
+
+// ScreenChangeAction defines model for ScreenChange.Action.
+type ScreenChangeAction string
 
 // SearchAndReconcileRequestBean defines model for SearchAndReconcileRequestBean.
 type SearchAndReconcileRequestBean struct {
@@ -4934,6 +5002,9 @@ type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody
 
 // SetRolePermissionsJSONRequestBody defines body for SetRolePermissions for application/json ContentType.
 type SetRolePermissionsJSONRequestBody SetRolePermissionsJSONBody
+
+// ChangeScreensJSONRequestBody defines body for ChangeScreens for application/json ContentType.
+type ChangeScreensJSONRequestBody = ScreenChange
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails

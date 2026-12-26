@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Server administrators can choose the order, visibility and requirements of
+  issue fields by project and issue type in Account under Screens.
+
 - Groups from the identity provider can fill groups in Gidora and decide who is a
   server administrator, updated at each sign-in. Sessions from the provider then end
   after 12 hours.

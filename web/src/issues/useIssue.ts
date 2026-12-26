@@ -9,6 +9,7 @@ export async function transition(issueIdOrKey: string, id: string) {
   return response.status
 }
 
+export type PageField = Schemas['IssueScreenField'] & { name?: string; kind?: string }
 export type Fields = Schemas['IssueFields']
 /** What the server refused, by field. Empty when it failed as a whole. */
 export type Errors = Record<string, string>
@@ -31,6 +32,7 @@ function readIssue(body: string): Schemas['IssueBean'] {
 export function useIssue(key: () => string) {
   const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
   const id = ref('')
+  const screen = ref<PageField[]>([])
   const inBacklog = ref(false)
   const fields = ref<Fields>({})
   let latest = 0
@@ -46,6 +48,7 @@ export function useIssue(key: () => string) {
       if (data?.fields) {
         id.value = data.key ?? key()
         fields.value = data.fields
+        screen.value = (data.properties?.screen as PageField[] | undefined) ?? []
         inBacklog.value = data.properties?.inBacklog === true
         result = 'ready'
       } else if (response.status === 404) result = 'missing'
@@ -91,5 +94,5 @@ export function useIssue(key: () => string) {
     return true
   }
 
-  return { status, id, fields, inBacklog, load, refresh, save, saveStatus }
+  return { status, id, fields, screen, inBacklog, load, refresh, save, saveStatus }
 }

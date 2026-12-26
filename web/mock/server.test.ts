@@ -42,6 +42,8 @@ const options = extra + '/context/10001/option'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getScreens: ['/rest/gidora/1/screens'],
+  changeScreens: ['/rest/gidora/1/screens', { version: 1, action: 'create', name: 'Short', fields: [] }],
   getNotifications: ['/rest/gidora/1/notifications'],
   getNotificationCount: ['/rest/gidora/1/notifications/count'],
   setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
@@ -533,4 +535,19 @@ describe('notifications', () => {
     await call('DELETE', issue + '/comment/' + comment.id)
     expect((await call('GET', path + '/count')).body.count).toBe(0)
   })
+})
+
+it('uses the screen for both metadata and writes', async () => {
+  const path = '/rest/gidora/1/screens'
+  const fields = [{ key: 'labels', create: true, edit: true, page: false, required: true }]
+  const update = { action: 'update', version: 1, id: '1', fields }
+  expect((await call('POST', path, update)).status).toBe(204)
+  expect((await call('POST', path, update)).status).toBe(409)
+  const meta = await call('GET', issue + '/editmeta')
+  expect(Object.keys(meta.body.fields)).toEqual(['project', 'issuetype', 'summary', 'labels'])
+  expect(meta.body.fields.labels.required).toBe(true)
+  expect((await call('PUT', issue, { fields: { labels: [] } })).status).toBe(400)
+  expect((await call('PUT', issue, { fields: { duedate: null } })).status).toBe(400)
+  expect((await call('PUT', issue, { fields: { labels: ['saved'] } })).status).toBe(204)
+  expect((await call('GET', issue)).body.fields.labels).toEqual(['saved'])
 })

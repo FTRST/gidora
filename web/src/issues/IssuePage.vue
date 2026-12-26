@@ -31,10 +31,10 @@ import { useIssue, type Fields } from './useIssue'
 const { t } = useI18n()
 const { formatDate, formatTime } = useDates()
 const name = useNames()
-const { option, person, nobody, people } = useChoices()
+const { option, person, nobody, people, reporters } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, inBacklog, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
+const { status, id, fields, screen, inBacklog, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
 const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () => status.value === 'ready' ? id.value : undefined)
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
@@ -43,9 +43,10 @@ const canEdit = computed(() => can('EDIT_ISSUES'))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
+const parts = ['first', 'text', 'rest'] as const
 
-const { showEmpty, editMetadata, loadMetadata, metadata, metaFailed, members, empty, documents, details } =
-  useIssueMetadata(() => status.value === 'ready' ? id.value : '', fields, canEdit)
+const { showEmpty, editMetadata, loadMetadata, metadata, metaFailed, members, empty, visible } =
+  useIssueMetadata(() => status.value === 'ready' ? id.value : '', fields, canEdit, screen)
 
 function reveal() {
   showEmpty.value = true
@@ -73,7 +74,8 @@ const choices = ref<Record<string, Option[]>>({})
 const choicesFailed = ref<Record<string, boolean>>({})
 
 async function store(changed: Partial<Fields>) {
-  return (await save(changed)) && t('issue.saveFailed')
+  const errors = await save(changed)
+  if (errors) return t(Object.keys(changed).some(k => errors[k]) ? 'issue.refused' : 'issue.saveFailed')
 }
 
 function saveSummary() {
@@ -125,6 +127,11 @@ function startAssignee() {
   const current = fields.value.assignee
   return startChoosing('assignee', current ? person(current) : nobody(), () => people(fields.value.project?.id ?? '', current))
 }
+function startReporter() {
+  const current = fields.value.reporter
+  return startChoosing('reporter', current ? person(current) : nobody(), () => reporters(current))
+}
+const saveReporter = () => store({ reporter: { accountId: draft.value.reporter } })
 const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId: draft.value.assignee } : null })
 </script>
 
@@ -153,60 +160,60 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       </InlineEdit>
     </div>
 
-    <div class="issue-first grid content-start gap-3">
-      <InlineEdit :label="t('issue.status')" :hint="noMoves ? t('issue.noMoves') : choiceHint('status')" :save="can('TRANSITION_ISSUES') ? storeStatus : undefined" @start="startStatus">
+    <component :is="part === 'first' ? 'div' : 'section'" v-for="part in parts" :key="part" :class="['issue-' + part, part === 'text' ? 'min-w-0' : 'grid content-start gap-3']"
+      :aria-label="part === 'rest' ? t('issue.details') : undefined">
+      <InlineEdit v-if="part === 'first'" :label="t('issue.status')" :hint="noMoves ? t('issue.noMoves') : choiceHint('status')" :save="can('TRANSITION_ISSUES') ? storeStatus : undefined" @start="startStatus">
         <StatusTag v-if="fields.status" :status="fields.status" />
         <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /></template>
       </InlineEdit>
-      <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="can('ASSIGN_ISSUES') ? saveAssignee : undefined" @start="startAssignee()">
-        <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
-        <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
-        <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
-      </InlineEdit>
-      <InlineEdit :label="t('issue.priority')" :hint="choiceHint('priority')" :save="canEdit ? (() => saveListed('priority')) : undefined" @start="startListed('priority')">
-        {{ name('priority', fields.priority?.name) }}
-        <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
-      </InlineEdit>
-      <Watchers v-if="fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
-    </div>
-
-    <section class="issue-text min-w-0">
-      <InlineEdit :label="t('issue.description')" :save="canEdit && editable ? saveDescription : undefined" @start="description = fields.description ?? null">
-        <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}</h2></template>
-        <RichText v-if="fields.description" :doc="fields.description" />
-        <p v-else class="text-muted">{{ t('issue.none') }}</p>
-        <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
-        <template #editor><RichTextEditor v-model="description" :place="{ issueKey: id }" /></template>
-      </InlineEdit>
-      <CustomField v-for="f in documents" :key="f.key" class="mt-6" :field="f" :value="fields[f.key]" :members="members" :save="canEdit ? save : undefined" />
-      <IssueActivity class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
-    </section>
-
-    <section class="issue-rest grid content-start gap-3" :aria-label="t('issue.details')">
-      <InlineEdit :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
+      <InlineEdit v-if="part === 'rest'" :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
         {{ name('type', fields.issuetype?.name) }}
         <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
       </InlineEdit>
-      <InlineEdit :label="t('issue.labels')" :hint="t('issue.labelsHint')" :save="canEdit ? saveLabels : undefined" @start="draft.labels = (fields.labels ?? []).join(' ')">
-        <span v-if="fields.labels?.length" class="flex flex-wrap gap-1"><bdi v-for="label in fields.labels" :key="label" class="rounded bg-tag px-2">{{ label }}</bdi></span>
-        <span v-else class="text-muted">{{ t('issue.none') }}</span>
-        <template #editor><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></template>
-      </InlineEdit>
-      <InlineEdit :label="t('issue.dueDate')" :save="canEdit ? saveDueDate : undefined" @start="draft.duedate = fields.duedate ?? ''">
-        <template v-if="fields.duedate">{{ formatDate(fields.duedate) }}</template>
-        <span v-else class="text-muted">{{ t('issue.none') }}</span>
-        <template #editor><TextInput v-model="draft.duedate" type="date" /></template>
-      </InlineEdit>
-      <InlineEdit :label="t('issue.reporter')"><bdi>{{ fields.reporter?.displayName }}</bdi></InlineEdit>
-      <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
-      <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
-      <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
-      <EmptyState v-if="metaFailed" :title="t('issue.choicesFailed')"><AppButton @click="loadMetadata">{{ t('error.retry') }}</AppButton></EmptyState>
-      <LoadingSpinner v-else-if="!metadata" />
-      <h2 v-if="details.length || (empty && !showEmpty)" class="mt-2 text-lg">{{ t('custom.more') }}</h2>
-      <AppButton v-if="empty && !showEmpty" data-show-empty @click="reveal">{{ t('custom.show') }}</AppButton>
-      <CustomField v-for="f in details" :key="f.key" :field="f" :value="fields[f.key]" :members="members" :save="canEdit ? save : undefined" />
-    </section>
+      <template v-for="f in visible[part]" :key="f.key">
+        <InlineEdit v-if="f.key === 'description'" :label="t('issue.description') + (f.required ? ' *' : '')" :save="f.edit && canEdit && editable ? saveDescription : undefined" @start="description = fields.description ?? null">
+          <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}{{ f.required ? ' *' : '' }}</h2></template>
+          <RichText v-if="fields.description" :doc="fields.description" />
+          <p v-else class="text-muted">{{ t('issue.none') }}</p>
+          <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
+          <template #editor><RichTextEditor v-model="description" :place="{ issueKey: id }" /></template>
+        </InlineEdit>
+        <InlineEdit v-else-if="f.key === 'assignee'" :label="t('issue.assignee') + (f.required ? ' *' : '')" :hint="choiceHint('assignee')" :save="f.edit && can('ASSIGN_ISSUES') ? saveAssignee : undefined" @start="startAssignee()">
+          <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
+          <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
+          <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
+        </InlineEdit>
+        <InlineEdit v-else-if="f.key === 'priority'" :label="t('issue.priority') + (f.required ? ' *' : '')" :hint="choiceHint('priority')" :save="f.edit && canEdit ? (() => saveListed('priority')) : undefined" @start="startListed('priority')">
+          {{ name('priority', fields.priority?.name) }}
+          <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
+        </InlineEdit>
+        <InlineEdit v-else-if="f.key === 'labels'" :label="t('issue.labels') + (f.required ? ' *' : '')" :hint="t('issue.labelsHint')" :save="f.edit && canEdit ? saveLabels : undefined" @start="draft.labels = (fields.labels ?? []).join(' ')">
+          <span v-if="fields.labels?.length" class="flex flex-wrap gap-1"><bdi v-for="label in fields.labels" :key="label" class="rounded bg-tag px-2">{{ label }}</bdi></span>
+          <span v-else class="text-muted">{{ t('issue.none') }}</span>
+          <template #editor><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></template>
+        </InlineEdit>
+        <InlineEdit v-else-if="f.key === 'duedate'" :label="t('issue.dueDate') + (f.required ? ' *' : '')" :save="f.edit && canEdit ? saveDueDate : undefined" @start="draft.duedate = fields.duedate ?? ''">
+          <template v-if="fields.duedate">{{ formatDate(fields.duedate) }}</template>
+          <span v-else class="text-muted">{{ t('issue.none') }}</span>
+          <template #editor><TextInput v-model="draft.duedate" type="date" /></template>
+        </InlineEdit>
+        <InlineEdit v-else-if="f.key === 'reporter'" :label="t('issue.reporter') + (f.required ? ' *' : '')" :hint="choiceHint('reporter')" :save="f.edit && canEdit ? saveReporter : undefined" @start="startReporter">
+          <bdi>{{ fields.reporter?.displayName }}</bdi>
+          <template #editor><SelectInput v-model="draft.reporter" :options="choices.reporter ?? []" /></template>
+        </InlineEdit>
+        <CustomField v-else-if="f.field" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :save="f.edit && canEdit ? save : undefined" />
+      </template>
+      <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
+      <IssueActivity v-if="part === 'text'" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
+      <template v-if="part === 'rest'">
+        <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
+        <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
+        <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
+        <EmptyState v-if="metaFailed" :title="t('issue.choicesFailed')"><AppButton @click="loadMetadata">{{ t('error.retry') }}</AppButton></EmptyState>
+        <LoadingSpinner v-else-if="!metadata" />
+        <AppButton v-if="empty && !showEmpty" data-show-empty @click="reveal">{{ t('custom.show') }}</AppButton>
+      </template>
+    </component>
     <IssueDialog v-if="canEdit" v-model:open="editingAll" :issue="{ metadata: editMetadata, key: id, fields, save, canAssign: can('ASSIGN_ISSUES') }" />
   </article>
 </template>

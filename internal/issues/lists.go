@@ -12,7 +12,6 @@ import (
 
 // readOnlyFields are the fields of an issue that nobody sets directly.
 var readOnlyFields = []struct{ key, name, kind string }{
-	{"project", "Project", "project"},
 	{"status", "Status", "status"},
 	{"resolution", "Resolution", "resolution"},
 	{"created", "Created", "datetime"},

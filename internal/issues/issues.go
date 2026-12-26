@@ -332,7 +332,11 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, i i
 	if err != nil {
 		return err
 	}
-	out[0]["properties"] = map[string]bool{"inBacklog": i.inBacklog}
+	screen, err := fields.Screen(r.Context(), s.DB, u.AccountID, i.projectID, i.typeID)
+	if err != nil {
+		return err
+	}
+	out[0]["properties"] = map[string]any{"inBacklog": i.inBacklog, "screen": screen}
 	httpapi.JSON(w, http.StatusOK, out[0])
 	return nil
 }
@@ -382,6 +386,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
 		grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.CreateIssues)
 		if err != nil {
+			return err
+		}
+		if err := i.checkScreen(r.Context(), tx, u, in, custom, issue{}); err != nil {
 			return err
 		}
 		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u.AccountID, grants, in.assigns())
@@ -467,7 +474,7 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if !isNull(accountID) {
 		value = json.RawMessage(`{"accountId":` + string(accountID) + `}`)
 	}
-	if err := s.change(r, u, input{Fields: map[string]json.RawMessage{"assignee": value}}); err != nil {
+	if err := s.change(r, u, input{assignment: true, Fields: map[string]json.RawMessage{"assignee": value}}); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -511,6 +518,11 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		maps.Copy(errs, wrong)
 		if err := invalid(errs); err != nil {
 			return err
+		}
+		if !in.assignment && in.transition == "" {
+			if err := i.checkScreen(r.Context(), tx, u, in, custom, before); err != nil {
+				return err
+			}
 		}
 		err = tx.QueryRow(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
 				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, in_backlog = $11, updated_at = clock_timestamp()
@@ -578,21 +590,23 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 }
 
 func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if _, err := find(r, s.DB, u); err != nil {
+	i, err := find(r, s.DB, u)
+	if err != nil {
 		return err
 	}
-	fields := map[string]api.FieldMetadata{}
 	all, err := s.formFields(r, u)
 	if err != nil {
 		return err
 	}
-	for _, f := range all {
-		fields[*f.Key] = api.FieldMetadata{
-			Key: f.Key, Name: f.Name, Required: f.Required, HasDefaultValue: f.HasDefaultValue, DefaultValue: f.DefaultValue,
-			Operations: f.Operations, Schema: f.Schema, AllowedValues: f.AllowedValues,
-		}
+	form, err := s.onForm(r.Context(), u, all, i.projectID, i.typeID, false)
+	if err != nil {
+		return err
 	}
-	httpapi.JSON(w, http.StatusOK, api.IssueUpdateMetadata{Fields: &fields})
+	data, err := orderedFields(form, true)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, map[string]json.RawMessage{"fields": data})
 	return nil
 }
 
@@ -622,13 +636,19 @@ func (s *Service) createMetaTypes(w http.ResponseWriter, r *http.Request, u auth
 }
 
 func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if _, err := s.Projects.Find(r.Context(), u, r.PathValue("projectIdOrKey")); err != nil {
+	p, err := s.Projects.Find(r.Context(), u, r.PathValue("projectIdOrKey"))
+	if err != nil {
 		return err
 	}
-	if _, ok := metadata.Find(metadata.Types, r.PathValue("issueTypeId"), ""); !ok {
+	kind, ok := metadata.Find(metadata.Types, r.PathValue("issueTypeId"), "")
+	if !ok {
 		return httpapi.Fail(http.StatusNotFound, "The issue type was not found.")
 	}
 	all, err := s.formFields(r, u)
+	if err != nil {
+		return err
+	}
+	all, err = s.onForm(r.Context(), u, all, p.ID, kind.ID, true)
 	if err != nil {
 		return err
 	}
@@ -654,26 +674,34 @@ func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.U
 	}
 	type issueType struct {
 		api.IssueTypeDetails
-		Fields map[string]api.FieldCreateMetadata `json:"fields,omitempty"`
+		Fields json.RawMessage `json:"fields,omitempty"`
 	}
 	origin := s.Auth.Origin(r)
-	var fields map[string]api.FieldCreateMetadata
+	var all []api.FieldCreateMetadata
 	if strings.Contains(q.Get("expand"), "projects.issuetypes.fields") {
-		fields = map[string]api.FieldCreateMetadata{}
-		all, err := s.formFields(r, u)
+		all, err = s.formFields(r, u)
 		if err != nil {
 			return err
 		}
-		for _, f := range all {
-			fields[*f.Key] = f
-		}
-	}
-	var types []issueType
-	for _, t := range metadata.TypesAPI(origin) {
-		types = append(types, issueType{t, fields})
 	}
 	out := make([]map[string]any, len(found))
 	for n, p := range found {
+		var types []issueType
+		for _, t := range metadata.TypesAPI(origin) {
+			entry := issueType{IssueTypeDetails: t}
+			if all != nil {
+				kind, _ := metadata.Find(metadata.Types, *t.Id, "")
+				form, err := s.onForm(r.Context(), u, all, p.ID, kind.ID, true)
+				if err != nil {
+					return err
+				}
+				entry.Fields, err = orderedFields(form, false)
+				if err != nil {
+					return err
+				}
+			}
+			types = append(types, entry)
+		}
 		link := projects.Link(origin, p.ID, p.Key, p.Name)
 		out[n] = map[string]any{"self": link.Self, "id": link.Id, "key": p.Key, "name": p.Name, "issuetypes": types}
 	}

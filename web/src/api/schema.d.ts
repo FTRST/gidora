@@ -1684,6 +1684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getScreens"];
+        put?: never;
+        post: operations["changeScreens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/session": {
         parameters: {
             query?: never;
@@ -2374,6 +2390,18 @@ export interface components {
             duedate?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        IssueScreen: {
+            id: string;
+            name: string;
+            fields: components["schemas"]["IssueScreenField"][];
+        };
+        IssueScreenField: {
+            key: string;
+            create: boolean;
+            edit: boolean;
+            page: boolean;
+            required: boolean;
         };
         IssueTransition: {
             readonly expand?: string;
@@ -3106,6 +3134,27 @@ export interface components {
             readonly type?: "PROJECT" | "TEMPLATE";
         } & {
             [key: string]: unknown;
+        };
+        ScreenAssignment: {
+            projectId: string;
+            issueTypeId: string;
+            id: string;
+        };
+        ScreenCatalogue: {
+            version: number;
+            screens: components["schemas"]["IssueScreen"][];
+            assignments: components["schemas"]["ScreenAssignment"][];
+        };
+        /** @description Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit). */
+        ScreenChange: {
+            version: number;
+            /** @enum {string} */
+            action: "create" | "update" | "delete" | "assign";
+            id?: string;
+            name?: string;
+            fields?: components["schemas"]["IssueScreenField"][];
+            projectId?: string;
+            issueTypeId?: string;
         };
         SearchAndReconcileRequestBean: {
             expand?: string;
@@ -10667,6 +10716,97 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorCollection"];
                 };
+            };
+        };
+    };
+    getScreens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenCatalogue"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeScreens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
