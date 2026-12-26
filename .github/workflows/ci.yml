@@ -27,6 +27,7 @@ jobs:
       clients: ${{ steps.pick.outputs.clients }}
       provider: ${{ steps.pick.outputs.provider }}
       image: ${{ steps.pick.outputs.image }}
+      upgrade: ${{ steps.pick.outputs.upgrade }}
     env:
       BASE: ${{ github.event.pull_request.base.sha }}
       HEAD: ${{ github.event.pull_request.head.sha }}
@@ -42,7 +43,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             ./scripts/ci-changes.sh "$BASE" "$HEAD"
           else
-            printf 'go=true\nweb=true\nbrowser=true\nclients=true\nprovider=true\nimage=true\n'
+            printf 'go=true\nweb=true\nbrowser=true\nclients=true\nprovider=true\nimage=true\nupgrade=true\n'
           fi | tee -a "$GITHUB_OUTPUT"
 
   go:
@@ -221,8 +222,22 @@ jobs:
       - name: Build the image and try compose.yaml with the demo
         run: ./scripts/smoke-compose.sh
 
+  upgrade:
+    needs: changes
+    if: needs.changes.outputs.upgrade == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Upgrade the last release and compare its answers
+        run: ./scripts/smoke-upgrade.sh
+
   gate:
-    needs: [changes, go, web, browser, clients, provider, image]
+    needs: [changes, go, web, browser, clients, provider, image, upgrade]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
