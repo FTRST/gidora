@@ -191,6 +191,13 @@ from them on purpose. Newest last.
 | Notification count | Count unread events up to 100. | Bound the work for the header. |
 | Notification reads | PUT accepts a read boolean. POST accepts a positive string ID in through and marks visible events up to and including that event. Both return 204 on repeats. | Leave later arrivals unread and allow retries. |
 | Notification retention | Hide all events after 90 days. Each delivery removes up to 100 expired rows from projects visible to the actor. | Limit cleanup work without a scheduled job. |
+| Workflow editor access | Only server administrators see Workflows in Account or can open the editor. Other signed-in users see the missing page. | Match access to global definitions. |
+| Assigned workflow name | Return workflowName alongside workflowId for visible projects. List usage by reading visible project assignments in batches. | Members need the name without access to definitions. Hidden projects stay hidden. |
+| Workflow creation | Copy a complete graph or create one initial transition to a chosen status. Omit rename. | The update operation has no name field. |
+| Editing moves | Use an ordered list. Show destinations at the source and edit each named move at the target. Preserve IDs as strings. Added statuses get a global move. | Support keyboards, small screens, parallel moves and large IDs. |
+| Removing statuses | Keep at least one status. Move a removed start to the first remaining status. Drop moves to removed statuses and directed moves with no sources. Check reachability before saving. | Keep one initial transition and avoid dangling links. |
+| Replacement prompts | Require a choice for every lost status on graph edits and project switches. Use the same destination across affected projects and issue types. | Avoid guessing which issues need a replacement. |
+| Workflow drafts | Save the local draft and new statuses together. Keep the draft on version conflict until the administrator reloads. Save shared edits separately afterwards and keep failed edits for retry. | Avoid changing shared statuses when the graph is stale. |
 | Notification updates | Check the count on sign-in and tab return, then every minute while visible. Double the delay after failures up to eight minutes. | Bound traffic without a persistent connection. |
 | Notification bell | Show 99+ at the cap, hide zero and include the count in the link name without a live announcement. | Keep the header small and avoid interruptions. |
 | Notification list | Link to /notifications with optional ?unread=true. Offer new events without inserting them. Check the first event when the count is positive. | Keep the filter and reading position. Two changes can leave the count unchanged. |

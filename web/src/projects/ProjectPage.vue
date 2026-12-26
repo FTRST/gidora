@@ -8,6 +8,7 @@ import { useChoices } from '../issues/choices'
 import { useMembers } from './members'
 import { usePermissions } from './permissions'
 import ProjectMembers from './ProjectMembers.vue'
+import ProjectWorkflow from '../workflows/ProjectWorkflow.vue'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import InlineEdit from '../ui/InlineEdit.vue'
@@ -131,6 +132,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <p v-else class="text-muted">{{ t('issue.none') }}</p>
       <template #editor><TextArea v-model="draft.description" /></template>
     </InlineEdit>
+    <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" @missing="status = 'missing'" />
     <EmptyState v-if="failed || permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="reload">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!members" />
     <ProjectMembers v-else :all="roles" :project="project.id ?? ''" :lead="project.lead?.accountId" :members="members" :manage="manage" @changed="reload" />

@@ -25,8 +25,9 @@ nothing limits repeated sign-in attempts.
   mentions and email come later.
 - Administrators can manage other people's watches only through the API.
 - There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
-- Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
-  comes later. Each status has its own board column.
+- The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
+  It saves shared status edits separately after the graph. Each status has its
+  own board column.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
   and filled in through the API only. They apply everywhere and JQL cannot
   search them yet.
@@ -62,7 +63,7 @@ in English.
 ## API
 
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no drafts, conditions, rules or transition screens.
+  immediately. There are no server drafts, conditions, rules or transition screens.
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

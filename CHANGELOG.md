@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Server administrators can edit workflows in Account and switch a project’s
+  workflow in its settings. Members can see which workflow their project uses.
 - Administrators can let everyone with an address in chosen email domains get an
   account when they first sign in through the provider, and can turn passwords off.
   `gidora allow-passwords` turns them back on.

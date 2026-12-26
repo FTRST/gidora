@@ -52,8 +52,16 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				key := r.PathValue("projectIdOrKey")
 				var project string
 				if key != "" {
-					if err := tx.QueryRow(c.ctx, `SELECT id::text FROM projects WHERE (id::text=$1 OR id=project_with_key($1)) AND id IN (SELECT visible_projects($2))`, strings.ToUpper(key), u.AccountID).Scan(&project); err != nil {
+					var id, name string
+					err := tx.QueryRow(c.ctx, `SELECT p.id::text,w.id::text,w.name
+ FROM projects p JOIN workflows w ON w.id=p.workflow_id
+ WHERE (p.id::text=$1 OR p.id=project_with_key($1)) AND p.id IN (SELECT visible_projects($2))`, strings.ToUpper(key), u.AccountID).Scan(&project, &id, &name)
+					if err != nil {
 						return err
+					}
+					if !write {
+						out = map[string]string{"workflowId": id, "workflowName": name}
+						return nil
 					}
 				}
 				if !access.Administer.Allows(u.Administrator, nil) && (write || key == "" && !strings.Contains(pattern, "/statuses")) {
@@ -78,7 +86,7 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				var err error
 				switch {
 				case project != "":
-					out, err = c.assignment(r, project)
+					out, err = c.assign(project)
 				case strings.Contains(pattern, "/statuses"):
 					out, err = c.status(r)
 				default:
@@ -217,13 +225,10 @@ func (c *catalog) details(flows []api.JiraWorkflow) []api.JiraWorkflowStatus {
 	return out
 }
 
-func (c *catalog) assignment(r *http.Request, p string) (any, error) {
+func (c *catalog) assign(p string) (any, error) {
 	old := c.projects[p]
 	if old == "" {
 		return nil, pgx.ErrNoRows
-	}
-	if r.Method != "PUT" {
-		return map[string]string{"workflowId": old}, nil
 	}
 	in, err := decode[struct {
 		WorkflowID string                `json:"workflowId"`

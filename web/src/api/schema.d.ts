@@ -9226,6 +9226,7 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         workflowId: string;
+                        workflowName: string;
                     };
                 };
             };
