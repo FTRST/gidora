@@ -25,6 +25,7 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/projects"
+	"github.com/occupysaas/gidora/internal/rules"
 )
 
 // Service answers the issue operations.
@@ -476,6 +477,13 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return httpapi.Fail(409, "Missing initial transition.")
 		}
 		i.status = moves[0].target
+		changed, err := i.readCustom(r.Context(), tx, u, custom, customKeys(moves[0].actions))
+		if err != nil {
+			return err
+		}
+		if err := i.act(r.Context(), tx, u, moves[0].actions, &changed); err != nil {
+			return err
+		}
 		// This locks the project, so two new issues can't get one number.
 		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL AND id IN (SELECT visible_projects($2)) RETURNING last_issue_number",
 			i.projectID, u.AccountID).Scan(&i.number)
@@ -502,7 +510,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := i.saveResolution(r.Context(), tx); err != nil {
 			return err
 		}
-		if _, err = i.saveCustom(r.Context(), tx, u, custom); err != nil {
+		if _, err = i.saveCustom(r.Context(), tx, u, changed); err != nil {
 			return err
 		}
 		if err := i.autoWatch(r.Context(), tx, u, issue{}); err != nil {
@@ -576,6 +584,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		}
 		i := before
 		var limits Limits
+		var actions []rules.Action
 		if in.transition != "" {
 			all, err := available(r.Context(), tx, u, before, false)
 			if err != nil {
@@ -585,7 +594,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			if n < 0 {
 				return httpapi.Invalid(map[string]string{"transition": "Choose an available transition."})
 			}
-			in.screen = all[n].screen
+			in.screen, actions = all[n].screen, all[n].actions
 			if in.screen == "" && len(in.Fields)+len(in.Update) > 0 {
 				return httpapi.Invalid(map[string]string{"transition": "This move does not accept field changes."})
 			}
@@ -626,8 +635,15 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err := i.checkSecurity(r.Context(), tx, u.AccountID, grants, before, in); err != nil {
 			return err
 		}
+		changed, err := i.readCustom(r.Context(), tx, u, custom, customKeys(actions))
+		if err != nil {
+			return err
+		}
+		if err := i.act(r.Context(), tx, u, actions, &changed); err != nil {
+			return err
+		}
 		// Reassignment can end our access. Save custom values and the comment while we still have it.
-		extra, err := i.saveCustom(r.Context(), tx, u, custom)
+		extra, err := i.saveCustom(r.Context(), tx, u, changed)
 		if err != nil {
 			return err
 		}

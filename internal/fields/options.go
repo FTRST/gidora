@@ -135,6 +135,9 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		}
 		switch {
 		case r.Method == "DELETE":
+			if err := notInMoves(ctx, tx, "choice", r.PathValue("fieldId"), r.PathValue("optionId")); err != nil {
+				return err
+			}
 			if err := access.InTrash(ctx, tx, `EXISTS (SELECT 1 FROM custom_values v JOIN issues i ON i.id = v.issue_id
 				WHERE i.project_id = p.id AND v.field_id = $1 AND v.option_id::text = $2)`, id, r.PathValue("optionId")); err != nil {
 				return err

@@ -1,5 +1,6 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
+import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
 import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
@@ -284,6 +285,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (categoryOf(state, issue.statusId).key !== 'done') throw new ApiError(400, '', { resolution: 'This move does not finish the issue.' })
     issue.resolutionId = choose(input.resolution, state.resolutions, 'resolution', '')
   }
+  act(state, issue, move?.actions ?? (creating ? flowOf(state, issue.projectId).transitions.find((t) => t.type === 'INITIAL')?.actions : undefined), creating)
   issue.updated = now()
   const added = comment && addComment(state, issue, comment)
   record(state, issue, before)

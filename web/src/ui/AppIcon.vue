@@ -24,6 +24,8 @@ const paths = {
   at: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M16 8v5a2.500 2.500 0 0 0 5 0v-1a9 9 0 1 0-4 7.500',
   check: 'M4 13l5 5L20 6',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  up: 'M12 20V4M6 10l6-6 6 6',
+  down: 'M12 4v16M6 14l6 6 6-6',
   arrow: 'M4 12h16M14 6l6 6-6 6',
 }
 export type IconName = keyof typeof paths

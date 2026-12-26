@@ -8,20 +8,22 @@ import { useUnsaved } from '../app/unsaved'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import { useActionText, type ActionNames } from './actions'
 import { statusList } from './catalog'
-import { definition, destinations, graph, migrations, missingNames, nextMove, reachable, type Flow, type Move, type Status } from './graph'
+import { definition, destinations, graph, migrations, missingNames, nextMove, reachable, wrongAction, type Flow, type Move, type Status } from './graph'
 import MoveDialog from './MoveDialog.vue'
 import RenameDialog from './RenameDialog.vue'
 import Replacements from './Replacements.vue'
 import { useRuleText, type Named } from './rules'
 import StatusDialog from './StatusDialog.vue'
 
-const props = defineProps<{ flow: Flow; choices: Status[]; screens: { id: string; name: string }[]; named: Named; count: number }>()
+const props = defineProps<{ flow: Flow; choices: Status[]; screens: { id: string; name: string }[]; named: Named & ActionNames; count: number }>()
 defineEmits<{ reload: [] }>()
 const { t } = useI18n()
 const display = useNames()
-const named = ref({ ...props.named, people: { ...props.named.people } })
+const named = ref({ ...props.named, people: { ...props.named.people }, fields: props.named.fields.map(f => ({ ...f })) })
 const rules = useRuleText(() => named.value)
+const does = useActionText(() => named.value)
 const category = { TODO: 'name.toDo', IN_PROGRESS: 'name.inProgress', DONE: 'name.done' }
 const base = ref(props.flow)
 const draft = ref(structuredClone(toRaw(props.flow)))
@@ -140,8 +142,9 @@ async function save() {
     } })
     if (response.status === 409) return stop('workflow.conflict')
     if (!data?.workflows?.[0] || !data.statuses) {
-      names.value = missingNames(reason) ?? ''
-      error.value = t(names.value ? 'workflow.missing' : 'issue.saveFailed')
+      const missing = missingNames(reason)
+      names.value = missing ?? wrongAction(reason) ?? ''
+      error.value = t(missing ? 'workflow.missing' : names.value ? 'actions.refused' : 'issue.saveFailed')
       return
     }
     // The graph now has real IDs for new statuses and a new version. Keep
@@ -199,7 +202,7 @@ async function save() {
           <p v-if="!incoming.length">{{ t('issue.none') }}</p>
           <ul v-else>
             <li v-for="move in incoming" :key="move.id" class="flex flex-wrap items-center gap-2 py-1">
-              <span :id="'move-' + move.id" class="min-w-0 grow"><bdi>{{ move.name }}</bdi> ·
+              <div class="min-w-0 grow basis-40"><bdi :id="'move-' + move.id">{{ move.name }}</bdi> ·
                 <template v-if="move.type === 'DIRECTED'">
                   {{ t('workflow.sources') }}
                   <template v-for="source in draft.statuses.filter(x => move.links.some(l => l.fromStatusReference === x.id))" :key="source.id"> · <bdi>{{ display('status', source.name) }}</bdi></template>
@@ -207,7 +210,11 @@ async function save() {
                 <template v-else>{{ t(move.type === 'INITIAL' ? 'workflow.start' : 'workflow.any') }}</template>
                 <span v-if="move.screenId" class="block text-muted">{{ t('workflow.screen') }} · <bdi>{{ screens.find(s => s.id === move.screenId)?.name }}</bdi></span>
                 <span v-if="move.conditions" class="block text-muted">{{ t('workflow.only') }} · {{ rules.tree(move.conditions) }}</span>
-              </span>
+                <template v-if="move.actions">
+                  <span class="block text-muted">{{ t('actions.title') }}</span>
+                  <ol class="list-inside list-decimal text-muted"><li v-for="(action, n) in move.actions" :key="n">{{ does.action(action) }}</li></ol>
+                </template>
+              </div>
               <AppButton :aria-describedby="'move-' + move.id + ' status-' + s.id" @click="moveDialog?.show(move)">{{ t('workflow.editMove') }}</AppButton>
               <AppButton v-if="move.type !== 'INITIAL'" :aria-describedby="'move-' + move.id + ' status-' + s.id" @click="removeMove(move)">{{ t('workflow.removeMove') }}</AppButton>
             </li>
@@ -226,6 +233,7 @@ async function save() {
     <AppButton v-else variant="primary" :aria-disabled="!dirty || busy" @click="save">{{ t('action.save') }}</AppButton>
     <RenameDialog ref="renameDialog" v-model:busy="busy" :flow="base" :conflict="conflict" @renamed="renamed" @conflict="stop('workflow.conflict')" @reload="$emit('reload')" />
     <StatusDialog ref="statusDialog" :choices="choices" :statuses="draft.statuses" @apply="applyStatus" />
-    <MoveDialog ref="moveDialog" :statuses="draft.statuses" :named="named" :screens="screens" @apply="applyMove" @person="(id, name) => named.people[id] = { name, active: true }" />
+    <MoveDialog ref="moveDialog" :statuses="draft.statuses" :named="named" :screens="screens" @apply="applyMove" @person="(id, name) => named.people[id] = { name, active: true }"
+      @options="(field, options) => { named.fields.find(f => f.key === field)!.options = options }" />
   </article>
 </template>

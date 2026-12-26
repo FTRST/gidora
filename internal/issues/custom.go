@@ -359,105 +359,126 @@ func historyText(list []value) (string, string) {
 	return strings.Join(ids, ", "), strings.Join(text, ", ")
 }
 
-func (i issue) saveCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map[string]json.RawMessage) ([]Change, error) {
-	if len(input) == 0 {
-		return nil, nil
+// customChange is what a save does to custom fields. next has only the fields that
+// get a value or lose it.
+type customChange struct {
+	fields    []fields.Field
+	options   map[int64][]fields.Option
+	old, next values
+}
+
+// readCustom locks and checks the fields in input. It also reads those in also, for
+// actions, except any that are gone or in the trash.
+func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map[string]json.RawMessage, also []string) (customChange, error) {
+	c := customChange{next: values{}}
+	keys := slices.AppendSeq(slices.Clone(also), maps.Keys(input))
+	if len(keys) == 0 {
+		return c, nil
 	}
-	keys := slices.Collect(maps.Keys(input))
 	errs := map[string]string{}
-	for _, key := range keys {
+	for key := range input {
 		if strings.ContainsRune(key, 0) {
-			return nil, httpapi.Invalid(map[string]string{key: "Choose an existing field."})
+			return c, httpapi.Invalid(map[string]string{key: "Choose an existing field."})
 		}
 		errs[key] = "Choose an existing field."
 	}
-	all, err := fields.List(ctx, tx, keys)
-	if err != nil {
-		return nil, err
+	var err error
+	if c.fields, err = fields.List(ctx, tx, keys); err != nil {
+		return c, err
 	}
 	var ids, choices []int64
-	for _, f := range all {
+	for _, f := range c.fields {
 		delete(errs, f.Key())
 		ids = append(ids, f.ID)
 		if f.Choices() {
 			choices = append(choices, f.ID)
 		}
 	}
-	options, err := fields.Options(ctx, tx, choices)
-	if err != nil {
-		return nil, err
+	if c.options, err = fields.Options(ctx, tx, choices); err != nil {
+		return c, err
 	}
 	data, err := readValues(ctx, tx, u.AccountID, []int64{i.id}, ids)
 	if err != nil {
-		return nil, err
+		return c, err
 	}
-	old := data[i.id]
-	next := values{}
-	var accounts []string
-	for _, f := range all {
-		list, msg := parseValues(f, input[f.Key()], options[f.ID], old[f.ID])
-		if msg != "" {
-			errs[f.Key()] = msg
+	c.old = data[i.id]
+	for _, f := range c.fields {
+		raw, given := input[f.Key()]
+		if !given {
 			continue
 		}
-		next[f.ID] = list
-		for _, v := range list {
-			if v.Account != nil {
-				accounts = append(accounts, *v.Account)
+		list, msg := parseValues(f, raw, c.options[f.ID], c.old[f.ID])
+		if msg == "" {
+			var known []value
+			if known, err = i.namePeople(ctx, tx, u, list, c.old[f.ID]); err != nil {
+				return c, err
 			}
-		}
-	}
-	if len(accounts) > 0 {
-		rows, err := tx.Query(ctx, `SELECT account_id, display_name FROM users WHERE account_id = ANY($1)
-			AND account_id IN (SELECT assignable_users($2, $3))`, accounts, i.projectID, u.AccountID)
-		if err != nil {
-			return nil, err
-		}
-		names := map[string]string{}
-		var id, name string
-		_, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error {
-			names[id] = name
-			return nil
-		})
-		if err != nil {
-			return nil, err
-		}
-		for _, f := range all {
-			previous := map[string]string{}
-			for _, v := range old[f.ID] {
-				if v.Account != nil {
-					previous[*v.Account] = v.Label
-				}
+			if len(known) < len(list) {
+				msg = "Choose an active project member who can edit issues."
 			}
-			for n, v := range next[f.ID] {
-				if v.Account == nil {
-					continue
-				}
-				label, ok := names[*v.Account]
-				if !ok {
-					label, ok = previous[*v.Account]
-				}
-				if !ok {
-					errs[f.Key()] = "Choose an active project member who can edit issues."
-				}
-				next[f.ID][n].Label = label
-			}
+			list = known
 		}
+		if msg != "" {
+			errs[f.Key()] = msg
+		}
+		c.next[f.ID] = list
 	}
 	if len(errs) > 0 {
-		return nil, httpapi.Invalid(errs)
+		return c, httpapi.Invalid(errs)
 	}
+	return c, nil
+}
+
+// namePeople adds the names of people to a list of values. It leaves out those that
+// can't be chosen, unless the field already had them.
+func (i issue) namePeople(ctx context.Context, tx pgx.Tx, u auth.User, list, old []value) ([]value, error) {
+	names := map[string]string{}
+	for _, v := range old {
+		if v.Account != nil {
+			names[*v.Account] = v.Label
+		}
+	}
+	var accounts []string
+	for _, v := range list {
+		if v.Account != nil {
+			accounts = append(accounts, *v.Account)
+		}
+	}
+	if len(accounts) == 0 {
+		return list, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT account_id, display_name FROM users WHERE account_id = ANY($1)
+		AND account_id IN (SELECT assignable_users($2, $3))`, accounts, i.projectID, u.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	var id, name string
+	if _, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error { names[id] = name; return nil }); err != nil {
+		return nil, err
+	}
+	var out []value
+	for _, v := range list {
+		if label, ok := names[*v.Account]; ok {
+			v.Label = label
+			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+func (i issue) saveCustom(ctx context.Context, tx pgx.Tx, u auth.User, c customChange) ([]Change, error) {
 	var changes []Change
-	for _, f := range all {
-		before, after := old[f.ID], next[f.ID]
-		if slices.EqualFunc(before, after, sameValue) {
+	for _, f := range c.fields {
+		before := c.old[f.ID]
+		after, changing := c.next[f.ID]
+		if !changing || slices.EqualFunc(before, after, sameValue) {
 			continue
 		}
 		change := Change{Field: f.Name, FieldID: f.Key()}
 		change.From, change.FromText = historyText(before)
 		change.To, change.ToText = historyText(after)
 		changes = append(changes, change)
-		_, err = tx.Exec(ctx, `DELETE FROM custom_values v USING issues i WHERE i.id = v.issue_id AND i.id = $1
+		_, err := tx.Exec(ctx, `DELETE FROM custom_values v USING issues i WHERE i.id = v.issue_id AND i.id = $1
 			AND v.field_id = $2 AND `+access.VisibleIssue("i", "$3"), i.id, f.ID, u.AccountID)
 		if err != nil {
 			return nil, err

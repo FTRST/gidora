@@ -172,6 +172,7 @@ type move struct {
 	target              metadata.Status
 	needs               []rules.Need // what u lacks to make it
 	allowed             bool
+	actions             []rules.Action
 }
 
 func lockWorkflow(ctx context.Context, tx pgx.Tx, u auth.User, project int64) error {
@@ -201,7 +202,7 @@ func moves(ctx context.Context, db metadata.Querier, u auth.User, i issue, initi
         FROM projects p JOIN users u ON u.account_id = $2
         LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3 AND `+access.VisibleIssue("i", "$2")+`
         WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)))
-    SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', NULLIF(t->'conditions', 'null'),
+    SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', NULLIF(t->'conditions', 'null'), NULLIF(t->'actions', 'null'),
         coalesce(t #>> '{transitionScreen,parameters,screenId}', ''),
         h.active, h.administrator, h.assignee, h.reporter, h.roles, h.groups, h.granted,
         s.id, s.name, s.description, s.category::text
@@ -219,9 +220,9 @@ func moves(ctx context.Context, db metadata.Querier, u auth.User, i issue, initi
 	var all []move
 	for rows.Next() {
 		var m move
-		var conditions []byte
+		var conditions, actions []byte
 		p := rules.Person{AccountID: u.AccountID}
-		if err := rows.Scan(&m.id, &m.name, &m.global, &conditions, &m.screen,
+		if err := rows.Scan(&m.id, &m.name, &m.global, &conditions, &actions, &m.screen,
 			&p.Active, &p.Administrator, &p.Assignee, &p.Reporter, &p.Roles, &p.Groups, &p.Granted,
 			&m.target.ID, &m.target.Name, &m.target.Description, &m.target.Category); err != nil {
 			rows.Close()
@@ -234,6 +235,12 @@ func moves(ctx context.Context, db metadata.Querier, u auth.User, i issue, initi
 		if m.conditional = conditions != nil; m.conditional {
 			group = &rules.Group{}
 			if err := json.Unmarshal(conditions, group); err != nil {
+				rows.Close()
+				return nil, err
+			}
+		}
+		if actions != nil {
+			if err := json.Unmarshal(actions, &m.actions); err != nil {
 				rows.Close()
 				return nil, err
 			}

@@ -1,5 +1,5 @@
 // Package rules reads and checks the conditions of a workflow's moves, which say
-// who can make them.
+// who can make them, and their actions, which say what else they do.
 package rules
 
 import (
@@ -62,21 +62,8 @@ func Parse(data json.RawMessage) (*Group, error) {
 	if err := json.Unmarshal(data, &in); err != nil {
 		return nil, err
 	}
-	switch x := in.(type) {
-	case nil:
+	if blank(in) {
 		return nil, nil
-	case string:
-		if x == "" {
-			return nil, nil
-		}
-	case []any:
-		if len(x) == 0 {
-			return nil, nil
-		}
-	case map[string]any:
-		if len(x) == 0 {
-			return nil, nil
-		}
 	}
 	names := 0
 	g, err := parseGroup(in, 1, &names)
@@ -84,6 +71,17 @@ func Parse(data json.RawMessage) (*Group, error) {
 		return nil, err
 	}
 	return &g, nil
+}
+
+// blank covers what clients send for a setting that they don't use.
+func blank(v any) bool {
+	switch x := v.(type) {
+	case []any:
+		return len(x) == 0
+	case map[string]any:
+		return len(x) == 0
+	}
+	return v == nil || v == ""
 }
 
 func parseGroup(v any, depth int, names *int) (Group, error) {

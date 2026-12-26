@@ -80,6 +80,44 @@ func list(ctx context.Context, db metadata.Querier, lockKeys []string, trashed b
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Field])
 }
 
+// Named locks the fields with these keys, also those in the trash, and returns
+// them with their choices.
+func Named(ctx context.Context, tx pgx.Tx, keys []string) ([]Field, map[int64][]Option, error) {
+	rows, err := tx.Query(ctx, "SELECT id, name, description, kind FROM custom_fields WHERE 'customfield_' || id = ANY($1) ORDER BY id FOR SHARE", keys)
+	if err != nil {
+		return nil, nil, err
+	}
+	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Field])
+	if err != nil {
+		return nil, nil, err
+	}
+	var ids []int64
+	for _, f := range all {
+		if f.Choices() {
+			ids = append(ids, f.ID)
+		}
+	}
+	options, err := Options(ctx, tx, ids)
+	return all, options, err
+}
+
+// notInMoves refuses to go on if an action of a move names the field, or the choice
+// if there is one. Lock the field first. Someone who saves a workflow does that too,
+// so this sees every use.
+func notInMoves(ctx context.Context, tx pgx.Tx, what, key, option string) error {
+	rows, err := tx.Query(ctx, `SELECT w.name FROM workflows w WHERE EXISTS (
+		SELECT FROM jsonb_path_query(w.transitions, '$[*].actions[*].parameters') AS p
+		WHERE p->>'field' = $1 AND ($2 = '' OR $2 = ANY(string_to_array(p->>'value', ',')))) ORDER BY 1`, key, option)
+	if err != nil {
+		return err
+	}
+	flows, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(flows) == 0 {
+		return err
+	}
+	return httpapi.Fail(409, "First remove the "+what+" from the moves of these workflows: "+strings.Join(flows, ", ")+".")
+}
+
 type service struct {
 	*auth.Service
 	system func(string) []api.FieldDetails
@@ -214,6 +252,9 @@ func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		case "DELETE":
 			if !trashed {
 				return httpapi.Fail(400, "Move the field to the trash first.")
+			}
+			if err := notInMoves(ctx, tx, "field", key, ""); err != nil {
+				return err
 			}
 			if _, err = tx.Exec(ctx, `UPDATE screens SET fields = coalesce((SELECT jsonb_agg(item ORDER BY pos)
 				FROM jsonb_array_elements(fields) WITH ORDINALITY AS f(item, pos) WHERE item->>'key' <> $1), '[]')`, key); err != nil {

@@ -14,6 +14,7 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/rules"
 )
 
@@ -33,13 +34,15 @@ func clean(node any, inMove bool) error {
 		}
 	case map[string]any:
 		for key, v := range x {
-			// graph reads these two.
-			if inMove && (key == "transitionScreen" || key == "conditions") {
+			// graph reads these.
+			if inMove && (key == "transitionScreen" || key == "conditions" || key == "actions") {
 				continue
 			}
 			// Decoding would take it for the real one.
-			if key != "conditions" && strings.EqualFold(key, "conditions") {
-				return bad("Unsupported field " + key + ".")
+			for _, name := range []string{"conditions", "actions"} {
+				if key != name && strings.EqualFold(key, name) {
+					return bad("Unsupported field " + key + ".")
+				}
 			}
 			switch key {
 			case "scope":
@@ -80,6 +83,7 @@ type moveInput struct {
 	moveDefinition
 	Screen     json.RawMessage `json:"transitionScreen"`
 	Conditions json.RawMessage `json:"conditions"`
+	Actions    json.RawMessage `json:"actions"`
 }
 
 func (c *catalog) save(r *http.Request) (any, error) {
@@ -292,6 +296,20 @@ func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) st
 			}
 			m.Conditions = conditions(*group)
 		}
+		actions, err := rules.ParseActions(name, t.Actions)
+		if err != nil {
+			return nil, err
+		}
+		if len(actions) > 0 {
+			if err := c.checkActions(name, actions); err != nil {
+				return nil, err
+			}
+			list := []*api.WorkflowRuleConfiguration{}
+			for _, a := range actions {
+				list = append(list, &api.WorkflowRuleConfiguration{Id: a.ID, RuleKey: a.Key, Parameters: &a.Parameters})
+			}
+			m.Actions = &list
+		}
 		moves = append(moves, m)
 	}
 	if initial != 1 {
@@ -329,6 +347,51 @@ func (c *catalog) checkNames(g *rules.Group) error {
 			if !slices.Contains(c.named[parameter], id) {
 				return bad(fmt.Sprintf("Conditions of a move: %q in %s doesn't exist.", id, parameter))
 			}
+		}
+	}
+	return nil
+}
+
+// checkActions refuses an action that could never work. One that has only become
+// stale, such as for a field in the trash, stays, so that it can't keep people
+// from saving something else.
+func (c *catalog) checkActions(move string, actions []rules.Action) error {
+	keys := []string{}
+	for _, a := range actions {
+		if a.Key == rules.UpdateField {
+			keys = append(keys, a.Parameters["field"])
+		}
+	}
+	// The locks keep the fields and their choices from being deleted meanwhile.
+	custom, options, err := fields.Named(c.ctx, c.tx, keys)
+	if err != nil {
+		return err
+	}
+	people := []string{}
+	for _, a := range actions {
+		if a.Key == rules.ChangeAssignee {
+			if id := a.Parameters["accountId"]; id != "" {
+				people = append(people, id)
+			}
+			continue
+		}
+		named, message := issues.CheckAction(a, custom, options)
+		if message != "" {
+			return rules.BadAction(move, "%s: %s", a.Parameters["field"], message)
+		}
+		people = append(people, named...)
+	}
+	rows, err := c.tx.Query(c.ctx, "SELECT account_id FROM users WHERE account_id = ANY($1)", people)
+	if err != nil {
+		return err
+	}
+	known, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, id := range people {
+		if !slices.Contains(known, id) {
+			return rules.BadAction(move, "the person %q doesn't exist.", id)
 		}
 	}
 	return nil
