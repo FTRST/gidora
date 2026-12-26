@@ -3,8 +3,11 @@ package jql
 import (
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/occupysaas/gidora/internal/fields"
 )
 
 const (
@@ -12,7 +15,24 @@ const (
 	maxValues = 1000
 )
 
+type Catalog struct {
+	byName map[string][]string
+	custom map[Field]fields.Field
+}
+
+func NewCatalog(all []fields.Field) Catalog {
+	c := Catalog{map[string][]string{}, map[Field]fields.Field{}}
+	for _, f := range all {
+		id := "cf[" + strconv.FormatInt(f.ID, 10) + "]"
+		name := strings.ToLower(f.Name)
+		c.byName[name] = append(c.byName[name], id)
+		c.custom[Field(id)] = f
+	}
+	return c
+}
+
 type parser struct {
+	Catalog
 	tokens []token
 }
 
@@ -36,12 +56,16 @@ func (p *parser) accept(s string) bool {
 
 // Parse returns a positioned *Error for an invalid query.
 func Parse(input string) (*Query, error) {
+	return Catalog{}.Parse(input)
+}
+
+func (c Catalog) Parse(input string) (*Query, error) {
 	tokens, err := lex(input)
 	if err != nil {
 		return nil, err
 	}
-	p := parser{tokens}
-	q := &Query{}
+	p := parser{c, tokens}
+	q := &Query{Custom: c.custom}
 	if p.peek().kind != end && !p.peek().is("ORDER") {
 		q.Where, err = p.expr(0, 1)
 		if err != nil {
@@ -57,6 +81,9 @@ func Parse(input string) (*Query, error) {
 			field, err := p.field()
 			if err != nil {
 				return nil, err
+			}
+			if f := c.custom[field]; f.Multiple() || f.Kind == "textarea" {
+				return nil, pos.errorf("cannot sort by %s, choose a single value other than long text", field)
 			}
 			if field == "text" {
 				return nil, pos.errorf("expected a single field to sort by, such as summary")
@@ -184,7 +211,7 @@ func (p *parser) comparison() (*Expr, error) {
 	return e, nil
 }
 
-var fields = map[string]Field{
+var builtins = map[string]Field{
 	"project": "project", "key": "key", "issuekey": "key", "issue": "key", "id": "key",
 	"summary": "summary", "description": "description", "text": "text",
 	"type": "type", "issuetype": "type", "status": "status", "statuscategory": "statusCategory",
@@ -199,20 +226,38 @@ func (p *parser) field() (Field, error) {
 		return "", t.pos.errorf("expected a field name")
 	}
 	name := strings.ToLower(t.text)
-	if strings.HasPrefix(name, "cf[") {
-		return "", t.pos.errorf("custom fields are not supported yet")
-	}
 	if t.kind == word && p.peek().is("(") {
 		return "", t.pos.errorf("function %s() is not supported as a field", t.text)
 	}
-	field, ok := fields[name]
-	if !ok {
-		return "", t.pos.errorf("unknown field %q", t.text)
+	if field, ok := builtins[name]; ok {
+		return field, nil
 	}
-	return field, nil
+	if _, ok := p.custom[Field(name)]; ok {
+		return Field(name), nil
+	}
+	if !reservedField.MatchString(name) {
+		ids := p.byName[name]
+		if len(ids) == 1 {
+			return Field(ids[0]), nil
+		}
+		if len(ids) > 1 {
+			return "", t.pos.errorf("ambiguous field %q, choose from %s", t.text, strings.Join(ids, ", "))
+		}
+	}
+	return "", t.pos.errorf("unknown field %q", t.text)
 }
 
-func operators(field Field) []Operator {
+var reservedField = regexp.MustCompile(`^(cf\[[0-9]+\]|customfield_[0-9]+)$`)
+
+func (p *parser) operators(field Field) []Operator {
+	switch p.custom[field].Kind {
+	case "textfield", "textarea":
+		field = "description"
+	case "float", "datepicker":
+		field = "duedate"
+	case "select", "multiselect", "userpicker", "multiuserpicker":
+		field = "assignee"
+	}
 	switch field {
 	case "summary", "text":
 		return []Operator{Match, NotMatch}
@@ -247,7 +292,7 @@ func (p *parser) operator(field Field) (Operator, error) {
 			op = IsNot
 		}
 	}
-	allowed := operators(field)
+	allowed := p.operators(field)
 	if t.kind == quoted || !slices.Contains(allowed, op) {
 		var names []string
 		for _, name := range allowed {
@@ -259,6 +304,7 @@ func (p *parser) operator(field Field) (Operator, error) {
 }
 
 var (
+	decimal  = regexp.MustCompile(`^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]{1,3})?$`)
 	number   = regexp.MustCompile(`^[+-]?[0-9]+(\.[0-9]+)?$`)
 	relative = regexp.MustCompile(`^[+-]?[0-9]+[wdhm]$`)
 )
@@ -276,6 +322,7 @@ func (t token) literal() bool {
 
 func (p *parser) value(field Field, op Operator) (Value, error) {
 	t := p.take()
+	kind := p.custom[field].Kind
 	v := Value{Pos: t.pos, Text: t.text}
 	switch {
 	case t.kind == word && p.accept("("):
@@ -285,21 +332,27 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 		if !p.accept(")") {
 			return v, p.peek().pos.errorf("expected ) because currentUser takes no arguments")
 		}
-		if field != "assignee" && field != "reporter" && field != "watcher" || op == Is || op == IsNot {
-			return v, t.pos.errorf("use currentUser() with =, !=, IN or NOT IN on watcher, assignee or reporter")
+		person := field == "assignee" || field == "reporter" || field == "watcher" || kind == "userpicker" || kind == "multiuserpicker"
+		if !person || op == Is || op == IsNot {
+			return v, t.pos.errorf("use currentUser() with =, !=, IN or NOT IN on watcher, assignee or reporter, or a custom people field")
 		}
 		v.Kind, v.Text = CurrentUser, "currentUser()"
 	case t.is("EMPTY") || t.is("NULL"):
 		equality := op == Equal || op == NotEqual
-		if op != Is && op != IsNot && !(equality && slices.Contains(operators(field), Is)) {
+		if op != Is && op != IsNot && !(equality && slices.Contains(p.operators(field), Is)) {
 			return v, t.pos.errorf("expected a nonempty value for %s %s", field, op)
 		}
 		v.Kind, v.Text = Empty, "EMPTY"
 	case op == Is || op == IsNot:
 		return v, t.pos.errorf("expected EMPTY or NULL after %s", op)
-	case !t.literal():
+	case !t.literal() || strings.ContainsRune(t.text, 0):
 		return v, t.pos.errorf("expected a value for %s", field)
-	case field == "created" || field == "updated" || field == "duedate":
+	case kind == "float":
+		if !decimal.MatchString(t.text) {
+			return v, t.pos.errorf("expected a decimal number")
+		}
+		v.Kind = Number
+	case kind == "datepicker" || field == "created" || field == "updated" || field == "duedate":
 		if relative.MatchString(t.text) {
 			v.Kind = RelativeDate
 			break

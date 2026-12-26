@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, toRaw, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api } from '../api/client'
+import { api, type Schemas } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
 import { useUnsaved } from '../app/unsaved'
-import { useNames } from '../issues/names'
+import { useNames, useRoleName } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import { statusList } from './catalog'
@@ -13,10 +13,16 @@ import MoveDialog from './MoveDialog.vue'
 import Replacements from './Replacements.vue'
 import StatusDialog from './StatusDialog.vue'
 
-const props = defineProps<{ flow: Flow; choices: Status[]; count: number }>()
+const props = defineProps<{ flow: Flow; choices: Status[]; roles: Schemas['ProjectRole'][]; count: number }>()
 defineEmits<{ reload: [] }>()
 const { t } = useI18n()
 const display = useNames()
+const roleName = useRoleName()
+const people = computed(() => [
+  ...props.roles.map(r => ({ id: String(r.id), name: roleName(r) })),
+  { id: 'allow-assignee', name: t('workflow.assignee') },
+  { id: 'allow-reporter', name: t('workflow.reporter') },
+])
 const category = { TODO: 'name.toDo', IN_PROGRESS: 'name.inProgress', DONE: 'name.done' }
 const base = ref(props.flow)
 const draft = ref(structuredClone(toRaw(props.flow)))
@@ -193,6 +199,9 @@ async function save() {
                   <template v-for="source in draft.statuses.filter(x => move.links.some(l => l.fromStatusReference === x.id))" :key="source.id"> · <bdi>{{ display('status', source.name) }}</bdi></template>
                 </template>
                 <template v-else>{{ t(move.type === 'INITIAL' ? 'workflow.start' : 'workflow.any') }}</template>
+                <span v-if="move.who.length" class="block text-muted">{{ t('workflow.only') }}
+                  <template v-for="p in people.filter(x => move.who.includes(x.id))" :key="p.id"> · <bdi>{{ p.name }}</bdi></template>
+                </span>
               </span>
               <AppButton :aria-describedby="'move-' + move.id + ' status-' + s.id" @click="moveDialog?.show(move)">{{ t('workflow.editMove') }}</AppButton>
               <AppButton v-if="move.type !== 'INITIAL'" :aria-describedby="'move-' + move.id + ' status-' + s.id" @click="removeMove(move)">{{ t('workflow.removeMove') }}</AppButton>
@@ -211,6 +220,6 @@ async function save() {
     <AppButton v-if="conflict" ref="reloadButton" @click="$emit('reload')">{{ t('workflow.reload') }}</AppButton>
     <AppButton v-else variant="primary" :aria-disabled="!dirty || busy" @click="save">{{ t('action.save') }}</AppButton>
     <StatusDialog ref="statusDialog" :choices="choices" :statuses="draft.statuses" @apply="applyStatus" />
-    <MoveDialog ref="moveDialog" :statuses="draft.statuses" @apply="applyMove" />
+    <MoveDialog ref="moveDialog" :statuses="draft.statuses" :people="people" @apply="applyMove" />
   </article>
 </template>

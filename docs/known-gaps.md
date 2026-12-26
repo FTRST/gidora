@@ -18,17 +18,17 @@ nothing limits repeated sign-in attempts.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes, new comments and mentions. Preferences and email come later.
+  changes, new comments and mentions. People can turn [emails](email.md) about them on or off, but can't choose events yet.
 - [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
   Each person and [group](designs/p5-groups.md) has one role per project.
 - Searches cannot use `membersOf()`.
 - Administrators can manage other people's watches only through the API.
-- There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
+- An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
   It saves shared status edits separately after the graph.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) apply to every
-  project, and JQL cannot search them yet.
+  project. Search results show the first five custom fields used in JQL.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
@@ -62,7 +62,8 @@ in English.
 ## API
 
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no server drafts, conditions, rules or transition screens.
+  immediately. There are no server drafts or transition screens. The only rule
+  is [who can make a move](designs/s5-transition-rules.md).
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

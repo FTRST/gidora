@@ -22,6 +22,12 @@ services:
       GIDORA_OIDC_NAME: ${GIDORA_OIDC_NAME:-}
       GIDORA_OIDC_GROUPS_CLAIM: ${GIDORA_OIDC_GROUPS_CLAIM:-}
       GIDORA_OIDC_SCOPES: ${GIDORA_OIDC_SCOPES:-}
+      # Email. It also needs GIDORA_URL.
+      GIDORA_SMTP_ADDR: ${GIDORA_SMTP_ADDR:-}
+      GIDORA_SMTP_FROM: ${GIDORA_SMTP_FROM:-}
+      GIDORA_SMTP_USERNAME: ${GIDORA_SMTP_USERNAME:-}
+      GIDORA_SMTP_PASSWORD: ${GIDORA_SMTP_PASSWORD:-}
+      GIDORA_SMTP_TLS: ${GIDORA_SMTP_TLS:-}
     # Only this computer can reach it.
     ports: ["127.0.0.1:${GIDORA_PORT:-8080}:8080"]
     volumes: ["database-password:/run/database-password:ro"]

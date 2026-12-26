@@ -22,6 +22,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/demo"
+	"github.com/occupysaas/gidora/internal/mail"
+	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/server"
 	"github.com/occupysaas/gidora/internal/store"
 	"github.com/occupysaas/gidora/web"
@@ -51,6 +53,11 @@ Settings, from the environment:
   GIDORA_OIDC_NAME           button label, single sign-on by default
   GIDORA_OIDC_GROUPS_CLAIM   claim in the ID token with someone's groups, groups by default
   GIDORA_OIDC_SCOPES         more scopes to ask for, separated by spaces
+  GIDORA_SMTP_ADDR           mail server, such as smtp.example.com:587, for sending email
+  GIDORA_SMTP_FROM           sender, such as Gidora <gidora@example.com>
+  GIDORA_SMTP_USERNAME       leave empty if the server needs no sign-in
+  GIDORA_SMTP_PASSWORD       paired with GIDORA_SMTP_USERNAME
+  GIDORA_SMTP_TLS            off for a server on a private network without TLS
 `
 
 func main() {
@@ -108,6 +115,16 @@ func run(ctx context.Context, ready func(address string)) error {
 	if err != nil {
 		return err
 	}
+	sender, err := mail.New(mail.Config{
+		Addr:     os.Getenv("GIDORA_SMTP_ADDR"),
+		From:     os.Getenv("GIDORA_SMTP_FROM"),
+		Username: os.Getenv("GIDORA_SMTP_USERNAME"),
+		Password: os.Getenv("GIDORA_SMTP_PASSWORD"),
+		TLS:      os.Getenv("GIDORA_SMTP_TLS"),
+	}, site)
+	if err != nil {
+		return err
+	}
 	addr := os.Getenv("GIDORA_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
@@ -123,7 +140,7 @@ func run(ctx context.Context, ready func(address string)) error {
 	}
 	defer db.Close()
 	handler, err := server.New(server.Config{
-		App: web.Dist(), DB: db, URL: site, Version: version,
+		App: web.Dist(), DB: db, URL: site, Version: version, Mail: sender,
 		OIDC: auth.OIDCConfig{
 			Issuer:       os.Getenv("GIDORA_OIDC_ISSUER"),
 			ClientID:     os.Getenv("GIDORA_OIDC_CLIENT_ID"),
@@ -135,6 +152,16 @@ func run(ctx context.Context, ready func(address string)) error {
 	})
 	if err != nil {
 		return err
+	}
+	if sender != nil {
+		sending, stop := context.WithCancel(ctx)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			notifications.Emails{DB: db, Mail: sender, Site: site}.Run(sending)
+		}()
+		// Before the database closes, so that the last message is finished.
+		defer func() { stop(); <-done }()
 	}
 	srv := &http.Server{
 		Handler:           handler,

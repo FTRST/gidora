@@ -96,6 +96,11 @@ People with an account can sign in through your identity provider instead of wit
 a password. [Single sign-on](docs/single-sign-on.md) says how to set it up, with
 [zeroauthy](https://github.com/occupysaas/zeroauthy) as the example.
 
+## Send email
+
+Gidora can send notifications and password links through your mail server.
+[Email](docs/email.md) says how.
+
 ## Taking part
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLEAN_ROOM.md](CLEAN_ROOM.md)

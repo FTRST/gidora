@@ -114,6 +114,14 @@
         },
         "user": {
           "$ref": "#/components/schemas/User"
+        },
+        "language": {
+          "type": "string",
+          "description": "The language of emails to this person. Empty until it is set."
+        },
+        "email": {
+          "type": "boolean",
+          "description": "Whether this server can send email."
         }
       }
     },
@@ -632,6 +640,22 @@
           "type": "string"
         },
         "groupId": {
+          "type": "string"
+        }
+      }
+    },
+    "EmailSettings": {
+      "type": "object",
+      "description": "Both are empty if email isn't set up.",
+      "required": [
+        "server",
+        "from"
+      ],
+      "properties": {
+        "server": {
+          "type": "string"
+        },
+        "from": {
           "type": "string"
         }
       }
@@ -1908,6 +1932,148 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P5"
+      }
+    },
+    "/rest/gidora/1/email-notifications": {
+      "get": {
+        "operationId": "getEmailNotifications",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      },
+      "put": {
+        "operationId": "setEmailNotifications",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email-stop/{token}": {
+      "post": {
+        "operationId": "stopEmails",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email": {
+      "get": {
+        "operationId": "getEmailSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email/test": {
+      "post": {
+        "operationId": "testEmail",
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "409": {},
+          "502": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/language": {
+      "put": {
+        "operationId": "setLanguage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email/password-link": {
+      "post": {
+        "operationId": "emailPasswordLink",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {},
+          "502": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
       }
     }
   }

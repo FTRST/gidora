@@ -7108,6 +7108,168 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/gidora/1/email": {
+      "get": {
+        "operationId": "getEmailSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email-notifications": {
+      "get": {
+        "operationId": "getEmailNotifications",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      },
+      "put": {
+        "operationId": "setEmailNotifications",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email-stop/{token}": {
+      "post": {
+        "operationId": "stopEmails",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email/password-link": {
+      "post": {
+        "operationId": "emailPasswordLink",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "502": {
+            "description": "Bad Gateway"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/email/test": {
+      "post": {
+        "operationId": "testEmail",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "502": {
+            "description": "Bad Gateway"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
+      }
+    },
     "/rest/gidora/1/field/{fieldId}/usage": {
       "get": {
         "operationId": "getFieldUsage",
@@ -7225,6 +7387,34 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P5"
+      }
+    },
+    "/rest/gidora/1/language": {
+      "put": {
+        "operationId": "setLanguage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N5"
       }
     },
     "/rest/gidora/1/notifications": {
@@ -9769,6 +9959,22 @@
           }
         },
         "type": "object"
+      },
+      "EmailSettings": {
+        "type": "object",
+        "description": "Both are empty if email isn't set up.",
+        "required": [
+          "server",
+          "from"
+        ],
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          }
+        }
       },
       "EntityProperty": {
         "additionalProperties": false,
@@ -13720,6 +13926,14 @@
           },
           "user": {
             "$ref": "#/components/schemas/User"
+          },
+          "language": {
+            "type": "string",
+            "description": "The language of emails to this person. Empty until it is set."
+          },
+          "email": {
+            "type": "boolean",
+            "description": "Whether this server can send email."
           }
         }
       },

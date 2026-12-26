@@ -158,6 +158,11 @@ const rows: Row[] = [
   ['LANG', '3', '1', '3', 'user-mei', true, ['pt-BR'], 'Permitir que a pessoa escolha o idioma antes de entrar'],
 ]
 
+export type Condition = {
+  operation: 'ANY' | 'ALL'
+  conditions: { id: null; ruleKey: string; parameters: Record<string, string> }[]
+  conditionGroups: never[]
+}
 /** A fresh copy of all the data, so that a restart or a test starts clean. */
 export type Flow = {
   id: string
@@ -165,7 +170,7 @@ export type Flow = {
   description: string
   version: { id: string; versionNumber: number }
   statuses: { statusReference: string }[]
-  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[] }[]
+  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[]; conditions?: Condition }[]
 }
 export const defaultFlow = '00000000-0000-4000-8000-000000000001'
 export function seed() {
@@ -236,7 +241,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
+  return { groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
 }
 export type State = ReturnType<typeof seed>
 

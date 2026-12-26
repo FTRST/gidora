@@ -19,6 +19,7 @@ import (
 	"github.com/occupysaas/gidora/internal/filters"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/projects"
@@ -38,6 +39,8 @@ type Config struct {
 	// Version is Gidora's own, such as 0.1.0-rc.1, or dev.
 	Version string
 	OIDC    auth.OIDCConfig
+	// Mail is nil if email isn't set up.
+	Mail *mail.Sender
 }
 
 // New returns the handler for the whole site.
@@ -64,7 +67,7 @@ func New(c Config) (http.Handler, error) {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		httpapi.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	accounts := &auth.Service{DB: c.DB, Origin: origin}
+	accounts := &auth.Service{DB: c.DB, Origin: origin, Mail: c.Mail}
 	accounts.Routes(mux)
 	workflows.Routes(mux, accounts)
 	if err := accounts.OIDCRoutes(mux, c.URL, c.OIDC); err != nil {
@@ -76,6 +79,7 @@ func New(c Config) (http.Handler, error) {
 	projectList.RoleAdminRoutes(mux)
 	accounts.PeopleRoutes(mux)
 	accounts.OIDCAdminRoutes(mux)
+	accounts.EmailRoutes(mux)
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
 	issueList.MoveRoutes(mux)

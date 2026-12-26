@@ -104,12 +104,15 @@ type Listed = 'issuetype' | 'priority'
 const startListed = (field: Listed) => startChoosing(field, option(field === 'issuetype' ? 'type' : field, fields.value[field]), async () => (await editMetadata())?.[field])
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
+const noMoves = ref(false)
 function startStatus() {
+  noMoves.value = false
   // The others are moves, whose IDs could be the same as this status's.
   const current = { ...option('status', fields.value.status), value: '' }
   return startChoosing('status', current, async () => {
     try {
       const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey: id.value } } })
+      noMoves.value = data?.transitions?.length === 0
       if (data?.transitions) return [current, ...data.transitions.map((s) => option('status', s))]
     } catch {
       return
@@ -151,7 +154,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     </div>
 
     <div class="issue-first grid content-start gap-3">
-      <InlineEdit :label="t('issue.status')" :hint="choiceHint('status')" :save="can('TRANSITION_ISSUES') ? storeStatus : undefined" @start="startStatus">
+      <InlineEdit :label="t('issue.status')" :hint="noMoves ? t('issue.noMoves') : choiceHint('status')" :save="can('TRANSITION_ISSUES') ? storeStatus : undefined" @start="startStatus">
         <StatusTag v-if="fields.status" :status="fields.status" />
         <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /></template>
       </InlineEdit>

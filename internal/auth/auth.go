@@ -8,7 +8,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"net/http"
-	"net/mail"
+	netmail "net/mail"
 	"net/url"
 	"strings"
 	"time"
@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/mail"
 )
 
 const (
@@ -59,6 +60,8 @@ type Service struct {
 	DB *pgxpool.Pool
 	// Origin is the site's address as the client sees it, without a final slash.
 	Origin func(*http.Request) string
+	// Mail is nil if email isn't set up.
+	Mail *mail.Sender
 }
 
 var errSignIn = httpapi.Fail(http.StatusUnauthorized, "Sign in, or send an email address and API token that work.")
@@ -149,7 +152,7 @@ var ErrEmailTaken = errors.New("another account uses this email address")
 
 // AddUser creates an account and returns its ID.
 func AddUser(ctx context.Context, db *pgxpool.Pool, u User, password string) (string, error) {
-	if a, err := mail.ParseAddress(u.Email); err != nil || a.Address != u.Email {
+	if a, err := netmail.ParseAddress(u.Email); err != nil || a.Address != u.Email {
 		return "", errors.New("the email address is not valid")
 	}
 	u.DisplayName = strings.TrimSpace(u.DisplayName)

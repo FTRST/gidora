@@ -20,6 +20,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
@@ -80,15 +81,17 @@ type Page []issue
 
 func (p Page) ID(index int) int64 { return p[index].id }
 
-func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields []string) ([]map[string]any, error) {
-	if len(fields) == 0 {
+func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, requested []string, all []fields.Field) ([]map[string]any, error) {
+	if len(requested) == 0 {
 		out := make([]map[string]any, len(page))
 		for n, i := range page {
 			out[n] = map[string]any{"id": strconv.FormatInt(i.id, 10)}
 		}
 		return out, nil
 	}
-	return s.write(r, viewer, page, readFieldFilter(url.Values{"fields": fields}))
+	wanted := readFieldFilter(url.Values{"fields": requested})
+	wanted.custom = all
+	return s.write(r, viewer, page, wanted)
 }
 
 // List returns the issues that viewer can see. rest continues the WHERE clause,
@@ -273,6 +276,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 // fieldFilter is the fields parameter: names, *all or *navigable, and names
 // after a minus to leave out.
 type fieldFilter struct {
+	custom         []fields.Field
 	all            bool
 	include, leave map[string]bool
 }

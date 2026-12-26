@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { focusError } from '../app/focus'
 import { useNames } from '../issues/names'
@@ -10,7 +10,7 @@ import FormField from '../ui/FormField.vue'
 import TextInput from '../ui/TextInput.vue'
 import type { Move, Status } from './graph'
 
-const props = defineProps<{ statuses: Status[] }>()
+const props = defineProps<{ statuses: Status[]; people: { id: string; name: string }[] }>()
 const emit = defineEmits<{ apply: [move: Move] }>()
 const { t } = useI18n()
 const display = useNames()
@@ -19,6 +19,9 @@ const original = ref<Move>()
 const name = ref('')
 const any = ref(false)
 const sources = ref<Record<string, boolean>>({})
+const allowed = ref<Record<string, boolean>>({})
+const who = computed(() => Object.keys(allowed.value).filter(id => allowed.value[id]).sort())
+const hint = useId()
 const attempted = ref(false)
 const target = computed(() => props.statuses.find(s => s.id === original.value?.toStatusReference))
 const options = computed(() => props.statuses.filter(s => s.id !== target.value?.id))
@@ -26,13 +29,14 @@ const selected = computed(() => options.value.filter(s => sources.value[s.id]))
 const invalid = computed(() => !name.value.trim() || [...name.value.trim()].length > 255)
 const initial = computed(() => original.value?.type === 'INITIAL')
 const dirty = computed(() => name.value !== original.value?.name || any.value !== (original.value?.type === 'GLOBAL') ||
-  options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
+  who.value.join() !== original.value?.who.join() || options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
 
 function show(move: Move) {
   original.value = move
   name.value = move.name
   any.value = move.type === 'GLOBAL'
   sources.value = Object.fromEntries(move.links.map(l => [l.fromStatusReference, true]))
+  allowed.value = Object.fromEntries(move.who.map(id => [id, true]))
   attempted.value = false
   open.value = true
 }
@@ -46,6 +50,7 @@ function apply() {
     ...original.value!, name: name.value.trim(),
     type: initial.value ? 'INITIAL' : any.value ? 'GLOBAL' : 'DIRECTED',
     links: any.value || initial.value ? [] : selected.value.map(s => ({ fromStatusReference: s.id })),
+    who: who.value,
   })
   open.value = false
 }
@@ -62,6 +67,11 @@ function apply() {
         <CheckBox v-for="s in options" :key="s.id" :model-value="!!sources[s.id]" @update:model-value="sources[s.id] = $event" :label="'\u2068' + display('status', s.name) + '\u2069'" />
         <p v-if="attempted && !selected.length" role="alert" class="text-accent">{{ t('workflow.needSource') }}</p>
       </template>
+    </fieldset>
+    <fieldset v-if="!initial" class="mt-4 min-w-0" :aria-describedby="hint">
+      <legend class="font-bold">{{ t('workflow.who') }}</legend>
+      <p :id="hint" class="text-sm text-muted">{{ t('workflow.whoHint') }}</p>
+      <CheckBox v-for="p in people" :key="p.id" :model-value="!!allowed[p.id]" @update:model-value="allowed[p.id] = $event" :label="'\u2068' + p.name + '\u2069'" />
     </fieldset>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>

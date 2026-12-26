@@ -46,6 +46,13 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getNotificationCount: ['/rest/gidora/1/notifications/count'],
   setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
   readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
+  getEmailSettings: ['/rest/gidora/1/email'],
+  testEmail: ['/rest/gidora/1/email/test'],
+  emailPasswordLink: ['/rest/gidora/1/email/password-link'],
+  getEmailNotifications: ['/rest/gidora/1/email-notifications'],
+  setEmailNotifications: ['/rest/gidora/1/email-notifications', false],
+  stopEmails: ['/rest/gidora/1/email-stop/user-mei'],
+  setLanguage: ['/rest/gidora/1/language', 'fr'],
   listPeople: ['/rest/gidora/1/people'],
   invitePerson: ['/rest/gidora/1/people', { name: 'Noam Levy', email: 'invite@example.com', administrator: false }],
   changeAccount: ['/rest/gidora/1/people/user-mei', { administrator: true }],
@@ -396,6 +403,55 @@ it('keeps the old workflow until every used status has a replacement', async () 
   expect((await call('GET', issue + '/transitions')).body.transitions).toEqual([])
   expect((await call('GET', board + '/configuration')).body.columnConfig.columns).toHaveLength(1)
   expect((await call('DELETE', '/rest/api/3/workflow/' + workflowId)).status).toBe(409)
+})
+
+it('offers a move only to the people in its condition and protects their role', async () => {
+  const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+  const moves = issue + '/transitions'
+  const create = (parameters: object, ruleKey = 'system:restrict-issue-transition') => call('POST', '/rest/api/3/workflows/create', { workflows: [{
+    name: 'Release', statuses: ['1', '2', '3'].map((statusReference) => ({ statusReference })),
+    transitions: [
+      { id: '0', name: 'Create', type: 'INITIAL', toStatusReference: '1' },
+      ...['1', '2', '3'].map((id) => ({ id, name: id, type: 'GLOBAL', toStatusReference: id, conditions: { operation: 'ANY', conditions: [{ ruleKey, parameters }] } })),
+    ],
+  }] })
+  for (const parameters of [{}, { roleIds: '999' }, { groupIds: 'x' }, { accountIds: 'user-mei' }]) expect((await create(parameters)).status).toBe(400)
+  expect((await create({ roleIds: '3' }, 'system:other')).status).toBe(400)
+  const workflowId = (await create({ roleIds: '3', accountIds: 'allow-assignee' })).body.workflows[0].id
+  await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId })
+
+  await call('PUT', issue + '/assignee', { accountId: 'user-mei' })
+  expect((await call('GET', moves)).body.transitions).toEqual([])
+  expect((await call('POST', moves, { transition: { id: '3' } })).status).toBe(400)
+  const refused = await call('DELETE', '/rest/api/3/role/3?swap=2')
+  expect(refused.status).toBe(409)
+  expect(refused.body.errorMessages[0]).toContain('Release')
+  await as('mei')
+  expect((await call('GET', moves)).body.transitions[0].isConditional).toBe(true)
+  expect((await call('POST', moves, { transition: { id: '3' } })).status).toBe(204)
+  await as('ada')
+  await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei?role=Viewer')
+  await as('mei')
+  expect((await call('GET', moves)).body.transitions).toEqual([])
+  expect((await call('POST', moves, { transition: { id: '1' } })).status).toBe(403)
+})
+
+it('searches custom fields with the same names in filters, parse and results', async () => {
+  const color = (await call('POST', field, definition)).body.id
+  const amount = (await call('POST', field, { name: 'Unit cost', type: definition.type.replace(':select', ':float') })).body.id
+  await call('POST', options, { options: [{ value: 'Red' }, { value: 'Blue' }] })
+  await call('PUT', issue, { fields: { [color]: { value: 'Red' }, [amount]: 12 } })
+  const jql = 'color NOT IN (blue) AND "Unit cost" < 12.0000000000000001 ORDER BY cf[10002]'
+  expect((await call('POST', '/rest/api/3/filter', { name: 'Prices', jql })).status).toBe(200)
+  const parsed = await call('POST', '/rest/api/3/jql/parse', { queries: [jql] })
+  expect(parsed.body.queries[0].structure.where.clauses[0].field.name).toBe('cf[10001]')
+  const search = (jql: string) => call('POST', '/rest/api/3/search/jql', { jql, fields: [amount] })
+  expect((await search(jql)).body.issues).toMatchObject([{ key: 'DEMO-1', fields: { [amount]: 12 } }])
+  expect((await search('Color != red')).body.issues).toHaveLength(0)
+  await call('POST', field, definition)
+  expect((await search(jql)).body.errorMessages[0]).toContain('cf[10001], cf[10003]')
+  await call('POST', extra + '/trash')
+  expect((await search('cf[10001] IS EMPTY')).status).toBe(400)
 })
 
 it('keeps custom values through trash and restore', async () => {

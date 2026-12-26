@@ -30,6 +30,7 @@ type catalog struct {
 	projects map[string]string
 	statuses map[string]metadata.Status
 	order    []string
+	roles    []string // set by save
 	flows    []api.JiraWorkflow
 }
 
@@ -72,7 +73,7 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 					if err != nil {
 						return err
 					}
-					if err = clean(raw); err != nil {
+					if err = clean(raw, false); err != nil {
 						return err
 					}
 					c.body, err = json.Marshal(raw)
