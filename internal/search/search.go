@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/jql"
@@ -65,12 +66,16 @@ func (s *service) cursor(viewer, query, token string) (int64, time.Time, error) 
 	return id, now, nil
 }
 
-func (s *service) read(ctx context.Context, fn func(pgx.Tx) error) error {
+func (s *service) read(ctx context.Context, fn func(pgx.Tx, []fields.Field) error) error {
 	err := pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = '5s'"); err != nil {
 			return err
 		}
-		return fn(tx)
+		all, err := fields.List(ctx, tx, nil)
+		if err != nil {
+			return err
+		}
+		return fn(tx, all)
 	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "57014" {
@@ -80,12 +85,12 @@ func (s *service) read(ctx context.Context, fn func(pgx.Tx) error) error {
 }
 
 func compile(ctx context.Context, tx pgx.Tx, viewer string, now time.Time, q *jql.Query) (*builder, string, error) {
-	refs, err := resolve(ctx, tx, viewer, q.Where)
+	refs, err := resolve(ctx, tx, viewer, q)
 	if err != nil {
 		return nil, "", err
 	}
 	b := &builder{viewer: viewer, refs: refs, now: now}
-	filter, err := b.expression(q.Where)
+	filter, err := b.expression(q.Where, false)
 	return b, " AND (" + filter + ")", err
 }
 
@@ -97,13 +102,14 @@ func (s *service) count(w http.ResponseWriter, r *http.Request, u auth.User) err
 	if in == nil {
 		return httpapi.Fail(400, "Send a JSON object.")
 	}
-	q, err := jql.Parse(value(in.Jql))
-	if err != nil {
-		return httpapi.Fail(400, err.Error())
-	}
+
 	var count int64
 	ctx := r.Context()
-	err = s.read(ctx, func(tx pgx.Tx) error {
+	err = s.read(ctx, func(tx pgx.Tx, all []fields.Field) error {
+		q, err := jql.NewCatalog(all).Parse(value(in.Jql))
+		if err != nil {
+			return httpapi.Fail(400, err.Error())
+		}
 		b, filter, err := compile(ctx, tx, u.AccountID, time.Now().UTC(), q)
 		if err != nil {
 			return err
@@ -131,7 +137,7 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if err != nil {
 		return httpapi.Fail(400, "Invalid query parameters.")
 	}
-	query, token, fields := params.Get("jql"), params.Get("nextPageToken"), params["fields"]
+	query, token, requested := params.Get("jql"), params.Get("nextPageToken"), params["fields"]
 	limit := int32(50)
 	if r.Method == http.MethodPost {
 		in, err := httpapi.Read[*api.SearchAndReconcileRequestBean](w, r)
@@ -141,9 +147,9 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if in == nil {
 			return httpapi.Fail(400, "Send a JSON object.")
 		}
-		query, token, fields = value(in.Jql), value(in.NextPageToken), nil
+		query, token, requested = value(in.Jql), value(in.NextPageToken), nil
 		if in.Fields != nil {
-			fields = *in.Fields
+			requested = *in.Fields
 		}
 		if in.MaxResults != nil {
 			limit = min(*in.MaxResults, maxPage)
@@ -158,17 +164,19 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if limit < 1 {
 		return httpapi.Fail(400, "maxResults must be positive.")
 	}
-	q, err := jql.Parse(query)
-	if err != nil {
-		return httpapi.Fail(400, err.Error())
-	}
 	after, now, err := s.cursor(u.AccountID, query, token)
 	if err != nil {
 		return err
 	}
 	ctx := r.Context()
 	var page issues.Page
-	err = s.read(ctx, func(tx pgx.Tx) error {
+	var definitions []fields.Field
+	err = s.read(ctx, func(tx pgx.Tx, all []fields.Field) error {
+		definitions = all
+		q, err := jql.NewCatalog(all).Parse(query)
+		if err != nil {
+			return httpapi.Fail(400, err.Error())
+		}
 		b, filter, err := compile(ctx, tx, u.AccountID, now, q)
 		if err != nil {
 			return err
@@ -196,7 +204,7 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		out["nextPageToken"] = s.token(u.AccountID, query, page.ID(len(page)-1), now)
 	}
 	// Release the transaction before the shared issue writer loads people.
-	out["issues"], err = s.WritePage(r, u, page, fields)
+	out["issues"], err = s.WritePage(r, u, page, requested, definitions)
 	if err != nil {
 		return err
 	}

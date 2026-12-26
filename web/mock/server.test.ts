@@ -419,6 +419,24 @@ it('offers a move only to the people in its condition and protects their role', 
   expect((await call('POST', moves, { transition: { id: '1' } })).status).toBe(403)
 })
 
+it('searches custom fields with the same names in filters, parse and results', async () => {
+  const color = (await call('POST', field, definition)).body.id
+  const amount = (await call('POST', field, { name: 'Unit cost', type: definition.type.replace(':select', ':float') })).body.id
+  await call('POST', options, { options: [{ value: 'Red' }, { value: 'Blue' }] })
+  await call('PUT', issue, { fields: { [color]: { value: 'Red' }, [amount]: 12 } })
+  const jql = 'color NOT IN (blue) AND "Unit cost" < 12.0000000000000001 ORDER BY cf[10002]'
+  expect((await call('POST', '/rest/api/3/filter', { name: 'Prices', jql })).status).toBe(200)
+  const parsed = await call('POST', '/rest/api/3/jql/parse', { queries: [jql] })
+  expect(parsed.body.queries[0].structure.where.clauses[0].field.name).toBe('cf[10001]')
+  const search = (jql: string) => call('POST', '/rest/api/3/search/jql', { jql, fields: [amount] })
+  expect((await search(jql)).body.issues).toMatchObject([{ key: 'DEMO-1', fields: { [amount]: 12 } }])
+  expect((await search('Color != red')).body.issues).toHaveLength(0)
+  await call('POST', field, definition)
+  expect((await search(jql)).body.errorMessages[0]).toContain('cf[10001], cf[10003]')
+  await call('POST', extra + '/trash')
+  expect((await search('cf[10001] IS EMPTY')).status).toBe(400)
+})
+
 it('keeps custom values through trash and restore', async () => {
   const id = (await call('POST', field, definition)).body.id
   await call('POST', options, { options: [{ value: 'Red' }] })

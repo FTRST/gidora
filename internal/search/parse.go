@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
 )
@@ -30,12 +31,13 @@ func (s *service) parse(w http.ResponseWriter, r *http.Request, u auth.User) err
 	}
 	out := api.ParsedJqlQueries{}
 	ctx := r.Context()
-	err = s.read(ctx, func(tx pgx.Tx) error {
+	err = s.read(ctx, func(tx pgx.Tx, all []fields.Field) error {
+		catalog := jql.NewCatalog(all)
 		for _, query := range in.Queries {
 			if query == "" {
 				return httpapi.Fail(400, "Each query needs at least one character.")
 			}
-			q, err := jql.Parse(query)
+			q, err := catalog.Parse(query)
 			if err != nil {
 				return httpapi.Fail(400, err.Error())
 			}

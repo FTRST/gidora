@@ -230,3 +230,13 @@ from them on purpose. Newest last.
 | Conditions and administrators | Project and server administrators must meet a condition too. | What the editor shows is what happens. They can change the workflow. |
 | Moves on offer | `getTransitions` lists only moves that the person can make, and none without TRANSITION_ISSUES. `includeUnavailableTransitions` adds nothing. `isConditional` tells whether a move has a condition. A refused move gets the same 400 as a missing one. | The list never says which other moves exist. |
 | Roles in conditions | `deleteProjectRole` answers 409 with the workflow names, even with a swap. | A replacement could let other people make the move. |
+| JQL custom fields (F4) | Match active names ignoring case. Built-ins and aliases win. Reserve `cf[10001]` for IDs and reject `customfield_10001`. List matching references on ambiguity. Treat trash as unknown. | Preserve existing searches and distinguish repeated names. |
+| Custom field references | Print and return `cf[10001]` in parse trees. Save the original JQL and check field types on save. Resolve people and choices when the filter runs. | Keep sorts unambiguous while preserving what the author typed. |
+| Custom text | Use description operators and whole words for both lengths. A document without plain text counts as empty. | Match the built-in text search. |
+| Custom numbers | Compare exact signed decimals, including exponents of up to three digits. Allow ranges, equality, lists and empty checks. | Cover all stored values and bound the scale of query numbers. |
+| Custom dates | Use due date operators, UTC days and the same relative clock. | Stored dates have no time. |
+| Custom choices | Match an option ID first, then its text ignoring case. Include disabled choices. | Old values stay searchable. |
+| Custom people | Use assignee lookups and `currentUser()` for one or several people. | Apply the same directory visibility rules. |
+| Custom comparisons | For choices and people allow equality, lists and empty checks. Any matching entry suffices. Negative comparisons need a value and no match, including under NOT. | Avoid duplicate results and implicit matches on missing fields. |
+| Custom sorting | Sort short text, numbers, dates, choice positions and account IDs. Refuse documents and lists. Use the usual empty and tie order. | Each sortable field has one comparable value. |
+| Search columns | Show up to five distinct fields in first mention order, including sorts. Offer sortable table headings and label values separately on phones. | Fit the existing results layout without separate settings. |
