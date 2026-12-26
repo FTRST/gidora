@@ -37,7 +37,10 @@ export function useIssue(key: () => string) {
     status.value = 'loading'
     return refresh()
   }
-  watch(key, load, { immediate: true })
+  // The address may only be catching up with the issue's current key.
+  watch(key, () => {
+    if (status.value !== 'ready' || key() !== id.value) void load()
+  }, { immediate: true })
 
   /** Saves some fields. Returns what went wrong, or nothing if it worked. */
   async function save(changed: Partial<Fields>): Promise<Errors | undefined> {

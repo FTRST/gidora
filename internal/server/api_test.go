@@ -289,7 +289,7 @@ func TestProjects(t *testing.T) {
 	equal(t, "key", changed.at("key"), "SHOW")
 	equal(t, "name after changing other fields", changed.at("name"), "Demo")
 	equal(t, "description", changed.at("description"), "New text")
-	ada.want(404, "GET", project+"/DEMO", "")
+	equal(t, "key found by the former key", ada.want(200, "GET", project+"/DEMO", "").at("key"), "SHOW")
 
 	ada.want(204, "DELETE", project+"/SHOW", "")
 	ada.want(404, "GET", project+"/SHOW", "")
@@ -300,6 +300,41 @@ func TestProjects(t *testing.T) {
 		t.Fatal(err)
 	}
 	equal(t, "projects kept in the trash", kept, 1)
+}
+
+// Links with a former key keep working, so nobody else can take it.
+func TestChangeProjectKey(t *testing.T) {
+	t.Parallel()
+	_, ada, mei, noam, _ := newIssueSite(t)
+	const project = "/rest/api/3/project"
+	mei.want(201, "POST", issuePath, newIssueBody("First"))
+	ada.want(200, "PUT", project+"/DEMO", `{"key":"SHOP"}`)
+	ada.want(200, "PUT", project+"/DEMO", `{"key":"STORE"}`) // found by its former key
+
+	for _, key := range []string{"DEMO", "SHOP", "STORE"} {
+		equal(t, "project "+key, mei.want(200, "GET", project+"/"+key, "").at("key"), "STORE")
+		equal(t, "issue "+key, mei.want(200, "GET", issuePath+"/"+key+"-1", "").at("key"), "STORE-1")
+		noam.want(404, "GET", project+"/"+key, "")
+		noam.want(404, "GET", issuePath+"/"+key+"-1", "")
+	}
+	equal(t, "next issue", mei.want(201, "POST", issuePath, newIssueBody("Second")).at("key"), "STORE-2")
+
+	taken := ada.want(400, "POST", project, `{"key":"SHOP","name":"Other"}`)
+	if taken.at("errors", "projectKey") == nil {
+		t.Error("a former key could be taken")
+	}
+	ada.want(201, "POST", project, `{"key":"OTHER","name":"Other"}`)
+	ada.want(400, "PUT", project+"/OTHER", `{"key":"DEMO"}`)
+	equal(t, "key after a refused change", ada.want(200, "GET", project+"/OTHER", "").at("key"), "OTHER")
+
+	// The project itself can go back. Then the key it leaves is remembered.
+	equal(t, "key", ada.want(200, "PUT", project+"/STORE", `{"key":"SHOP"}`).at("key"), "SHOP")
+	equal(t, "issue", mei.want(200, "GET", issuePath+"/STORE-1", "").at("key"), "SHOP-1")
+
+	ada.want(204, "DELETE", project+"/SHOP", "")
+	ada.want(404, "GET", project+"/STORE", "")
+	ada.want(201, "POST", project, `{"key":"STORE","name":"Again"}`)
+	ada.want(200, "PUT", project+"/OTHER", `{"key":"DEMO"}`)
 }
 
 func TestProjectErrors(t *testing.T) {

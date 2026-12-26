@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import { textLength, type Doc } from '../richtext/doc'
 import RichTextEditor from '../richtext/RichTextEditor.vue'
 import { toEditor } from '../richtext/schema'
+import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
@@ -24,6 +25,7 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const router = useRouter()
+const session = useSessionStore()
 const { option, person, nobody, forIssue, forProject, people, projects } = useChoices()
 const LAST = 'gidora.project'
 
@@ -190,7 +192,7 @@ async function create() {
 
 <template>
   <AppDialog v-model:open="open" wide :title="issue ? t('issue.editTitle', { key: issue.key }) : t('issue.create')" :dirty="dirty">
-    <p v-if="noProjects">{{ t('issue.noProjects') }}</p>
+    <p v-if="noProjects">{{ session.administrator ? t('issue.noProjectsAdmin') : t('issue.noProjects') }}</p>
     <form v-else-if="open" id="issue-form" novalidate @submit.prevent="submit">
       <div role="alert">
         <div v-if="loadFailed" class="mb-4 flex flex-wrap items-center gap-4 rounded border border-accent p-3">

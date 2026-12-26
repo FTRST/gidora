@@ -10,7 +10,7 @@ const src = process.argv[2] ?? fileURLToPath(new URL('../src', import.meta.url))
 const direction = [/(?<![\w-])-?(?:ml|mr|pl|pr|left|right|border-[lr]|rounded-[lr]|scroll-m[lr])-(?:\d|\[|auto|px|full)/, 'use the start and end classes (ms-, pe-, start-) so the layout works right to left']
 const pagesOnly = [
   [/(?<![\w-])(?:items|self|place-items|content)-(?:end|baseline)(?![\w-])|(?:align-(?:items|self)|place-items):\s*(?:flex-)?(?:end|baseline)/, 'use FormRow with FormField and FormActions to line up inputs and buttons'],
-  [/<(?:input|select|textarea)(?![\w-])/, 'use TextInput, SelectInput or RichTextEditor, or add a control to src/ui/'],
+  [/<(?:input|select|textarea)(?![\w-])/, 'use TextInput, SelectInput, TextArea or RichTextEditor, or add a control to src/ui/'],
   [/<button(?![\w-])/, 'use AppButton or IconButton, or add a control to src/ui/'],
   [/<dialog(?![\w-])/, 'use AppDialog'],
   [/(?<![\w.$])(?:window\.)?(?:alert|confirm|prompt)\(/, 'use AppDialog'],

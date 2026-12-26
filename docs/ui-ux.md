@@ -23,7 +23,7 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   lines for labels, controls and messages, so a button stays level with its
   input whatever the labels, hints and errors do. Never align a row by hand
   **(checked)**.
-- Use `TextInput`, `SelectInput` and `RichTextEditor`, not raw elements **(checked)**. If you need
+- Use `TextInput`, `TextArea`, `SelectInput` and `RichTextEditor`, not raw elements **(checked)**. If you need
   another control, add it to `web/src/ui/` with `controlClass` from `field.ts`,
   so it has the same height.
 - Every control has a visible label. Hints and errors go through `FormField`,

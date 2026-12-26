@@ -88,14 +88,14 @@ func (s *Service) list(ctx context.Context, rest string, args ...any) ([]Project
 	})
 }
 
-// Find returns the project with this ID or key. A project that u can't
-// see is not found, so nobody learns that it exists.
+// Find returns the project with this ID or key, also a key it had before. A
+// project that u can't see is not found, so nobody learns that it exists.
 func (s *Service) Find(ctx context.Context, u auth.User, idOrKey string) (Project, error) {
 	id, err := strconv.ParseInt(idOrKey, 10, 64)
 	if err != nil {
 		id = 0 // no project has it
 	}
-	found, err := s.list(ctx, " AND (p.key = $2 OR p.id = $3)", u.AccountID, idOrKey, id)
+	found, err := s.list(ctx, " AND (p.id = project_with_key($2) OR p.id = $3)", u.AccountID, idOrKey, id)
 	if err != nil {
 		return Project{}, err
 	}
@@ -254,6 +254,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 	var id int64
 	err = s.save(r.Context(), *c.lead, func(tx pgx.Tx) (int64, error) {
+		if err := takeKey(r.Context(), tx, 0, *c.key); err != nil {
+			return 0, err
+		}
 		err := tx.QueryRow(r.Context(), `INSERT INTO projects (key, name, description, url, lead_account_id)
 			VALUES ($1, $2, coalesce($3, ''), coalesce($4, ''), $5) RETURNING id`, c.key, c.name, c.description, c.url, c.lead).Scan(&id)
 		return id, err
@@ -284,6 +287,11 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 		lead = *c.lead
 	}
 	err = s.save(r.Context(), lead, func(tx pgx.Tx) (int64, error) {
+		if c.key != nil {
+			if err := takeKey(r.Context(), tx, p.ID, *c.key); err != nil {
+				return 0, err
+			}
+		}
 		_, err := tx.Exec(r.Context(), `UPDATE projects SET key = coalesce($2, key), name = coalesce($3, name),
 			description = coalesce($4, description), url = coalesce($5, url), lead_account_id = $6 WHERE id = $1`,
 			p.ID, c.key, c.name, c.description, c.url, lead)
@@ -294,6 +302,28 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 	r.SetPathValue("projectIdOrKey", strconv.FormatInt(p.ID, 10)) // the key may have changed
 	return s.get(w, r, u)
+}
+
+// takeKey makes sure that no other project had this key, and remembers the one
+// that the project gives up for it. A new project has the ID 0.
+func takeKey(ctx context.Context, tx pgx.Tx, projectID int64, key string) error {
+	// One at a time, so a key can't be given up and taken at the same moment.
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('project keys'))"); err != nil {
+		return err
+	}
+	var taken bool
+	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM former_project_keys WHERE key = $1 AND project_id <> $2)", key, projectID).Scan(&taken)
+	if err != nil {
+		return err
+	}
+	if taken {
+		return httpapi.Invalid(map[string]string{"projectKey": "Another project had this key before, and old links still use it."})
+	}
+	if _, err := tx.Exec(ctx, "DELETE FROM former_project_keys WHERE key = $1", key); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, "INSERT INTO former_project_keys (key, project_id) SELECT key, id FROM projects WHERE id = $1 AND key <> $2", projectID, key)
+	return err
 }
 
 // save runs write, which returns the project's ID, and makes the lead a member.
@@ -333,7 +363,8 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		// The API documents 404 here, not 403.
 		return httpapi.Fail(http.StatusNotFound, "The project was not found, or you can't delete it.")
 	}
-	sql := "UPDATE projects SET deleted_at = now() WHERE id = $1"
+	sql := `WITH freed AS (DELETE FROM former_project_keys WHERE project_id = $1)
+		UPDATE projects SET deleted_at = now() WHERE id = $1`
 	switch r.URL.Query().Get("enableUndo") {
 	case "", "true":
 	case "false":

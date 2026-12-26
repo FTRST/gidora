@@ -37,12 +37,17 @@ const matches = (text: string | null, ...values: string[]) => values.some((v) =>
 const list = (query: URLSearchParams, name: string) => query.getAll(name).flatMap((v) => v.split(',')).filter(Boolean)
 
 function findProject(state: State, idOrKey: unknown) {
-  const p = state.projects.find((x) => x.id === String(idOrKey) || x.key === String(idOrKey))
+  const p = state.projects.find((x) => x.id === String(idOrKey) || x.key === String(idOrKey) || x.formerKeys?.includes(String(idOrKey)))
   if (!p) throw notFound('The project')
   return p
 }
+const keyTaken = (state: State, key: unknown, except?: string) =>
+  state.projects.some((p) => p.id !== except && (p.key === key || p.formerKeys?.includes(String(key))))
 const projectOf = ({ state, params }: Any) => findProject(state, params.projectIdOrKey)
 function issueOf({ state, params }: Any) {
+  const [projectKey, number] = String(params.issueIdOrKey).split('-')
+  const moved = number && state.projects.find((p) => p.formerKeys?.includes(projectKey!))
+  if (moved) params.issueIdOrKey = `${moved.key}-${number}`
   const i = state.issues.find((x) => x.id === params.issueIdOrKey || x.key === params.issueIdOrKey)
   if (!i) throw notFound('The issue')
   return i
@@ -230,7 +235,7 @@ export const handlers: Handlers = {
     const errors: Record<string, string> = {}
     if (!body.name?.trim()) errors.projectName = 'Enter a name.'
     if (!/^[A-Z][A-Z0-9]{1,9}$/.test(body.key ?? '')) errors.projectKey = 'Use 2 to 10 capital letters or digits, starting with a letter.'
-    else if (state.projects.some((p) => p.key === body.key)) errors.projectKey = 'Another project uses this key.'
+    else if (keyTaken(state, body.key)) errors.projectKey = 'Another project uses this key.'
     if (Object.keys(errors).length > 0) throw new ApiError(400, '', errors)
     const lead = userOf(state, body.leadAccountId ?? state.me)
     const id = newId(state)
@@ -242,6 +247,13 @@ export const handlers: Handlers = {
   getProject: (c) => c.view.project(projectOf(c)),
   updateProject: (c) => {
     const p = projectOf(c)
+    const { key } = c.body
+    if (key && key !== p.key) {
+      if (keyTaken(c.state, key, p.id)) throw new ApiError(400, '', { projectKey: 'Another project uses this key.' })
+      p.formerKeys = [...(p.formerKeys ?? []).filter((k) => k !== key), p.key]
+      p.key = key
+      for (const i of c.state.issues) if (i.projectId === p.id) i.key = i.key.replace(/^[^-]+/, key)
+    }
     if (c.body.name !== undefined) p.name = c.body.name
     if (c.body.description !== undefined) p.description = c.body.description
     if (c.body.leadAccountId) p.leadAccountId = userOf(c.state, c.body.leadAccountId).accountId
