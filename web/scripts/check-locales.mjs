@@ -47,7 +47,7 @@ for (const file of files) {
       if (placeholders(text) !== placeholders(original)) fail('has different placeholders from English')
       if (sentence(text) !== sentence(original)) fail('has different final punctuation from English')
       if (text === original && !sharedWords[language]?.includes(text)) fail('is identical to English')
-      if (['de', 'fr', 'he'].includes(language) && /["']/.test(text)) fail('has a straight quote or apostrophe')
+      if (['de', 'fr', 'he'].includes(language) && /["']/.test(text.replaceAll("{'@'}", ''))) fail('has a straight quote or apostrophe')
       if (language === 'fr') {
         if (/[‘`´ʼ]/u.test(text)) fail('must use ’ for apostrophes')
         if (!frenchSpacing(text)) fail('has incorrect French punctuation spacing')
