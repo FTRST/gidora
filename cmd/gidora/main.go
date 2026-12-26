@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -53,6 +54,7 @@ Settings, from the environment:
   GIDORA_OIDC_NAME           button label, single sign-on by default
   GIDORA_OIDC_GROUPS_CLAIM   claim in the ID token with someone's groups, groups by default
   GIDORA_OIDC_SCOPES         more scopes to ask for, separated by spaces
+  GIDORA_ATTACHMENT_MB       largest file on an issue in MiB, 25 by default; 0 turns files off
   GIDORA_SMTP_ADDR           mail server, such as smtp.example.com:587, for sending email
   GIDORA_SMTP_FROM           sender, such as Gidora <gidora@example.com>
   GIDORA_SMTP_USERNAME       leave empty if the server needs no sign-in
@@ -108,6 +110,19 @@ func siteURL() (string, error) {
 	return text, nil
 }
 
+// fileLimit reads GIDORA_ATTACHMENT_MB and returns bytes.
+func fileLimit() (int64, error) {
+	text := os.Getenv("GIDORA_ATTACHMENT_MB")
+	if text == "" {
+		text = "25"
+	}
+	n, err := strconv.ParseInt(text, 10, 64)
+	if err != nil || n < 0 || n > 1024 {
+		return 0, errors.New("GIDORA_ATTACHMENT_MB must be a whole number from 0 to 1024")
+	}
+	return n << 20, nil
+}
+
 // run serves until ctx is cancelled, then lets open requests finish. It calls
 // ready with the site's address once requests are accepted.
 func run(ctx context.Context, ready func(address string)) error {
@@ -122,6 +137,10 @@ func run(ctx context.Context, ready func(address string)) error {
 		Password: os.Getenv("GIDORA_SMTP_PASSWORD"),
 		TLS:      os.Getenv("GIDORA_SMTP_TLS"),
 	}, site)
+	if err != nil {
+		return err
+	}
+	limit, err := fileLimit()
 	if err != nil {
 		return err
 	}
@@ -140,7 +159,7 @@ func run(ctx context.Context, ready func(address string)) error {
 	}
 	defer db.Close()
 	handler, err := server.New(server.Config{
-		App: web.Dist(), DB: db, URL: site, Version: version, Mail: sender,
+		App: web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
 		OIDC: auth.OIDCConfig{
 			Issuer:       os.Getenv("GIDORA_OIDC_ISSUER"),
 			ClientID:     os.Getenv("GIDORA_OIDC_CLIENT_ID"),

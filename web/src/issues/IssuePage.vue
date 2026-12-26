@@ -20,6 +20,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import CustomField from './CustomField.vue'
 import { useIssueMetadata } from './useIssueMetadata'
+import IssueAttachments from './IssueAttachments.vue'
 import IssueActivity from './IssueActivity.vue'
 import IssueDialog from './IssueDialog.vue'
 import Watchers from './Watchers.vue'
@@ -170,8 +171,8 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         {{ name('type', fields.issuetype?.name) }}
         <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
       </InlineEdit>
-      <template v-for="f in visible[part]" :key="f.key">
-        <InlineEdit v-if="f.key === 'description'" :label="t('issue.description') + (f.required ? ' *' : '')" :save="f.edit && canEdit && editable ? saveDescription : undefined" @start="description = fields.description ?? null">
+      <template v-for="(f, n) in visible[part]" :key="f.key">
+        <InlineEdit v-if="f.key === 'description'" :class="n > 0 && 'mt-6'" :label="t('issue.description') + (f.required ? ' *' : '')" :save="f.edit && canEdit && editable ? saveDescription : undefined" @start="description = fields.description ?? null">
           <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}{{ f.required ? ' *' : '' }}</h2></template>
           <RichText v-if="fields.description" :doc="fields.description" />
           <p v-else class="text-muted">{{ t('issue.none') }}</p>
@@ -201,9 +202,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           <bdi>{{ fields.reporter?.displayName }}</bdi>
           <template #editor><SelectInput v-model="draft.reporter" :options="choices.reporter ?? []" /></template>
         </InlineEdit>
-        <CustomField v-else-if="f.field" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :save="f.edit && canEdit ? save : undefined" />
+        <CustomField v-else-if="f.field" :class="part === 'text' && n > 0 && 'mt-6'" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :save="f.edit && canEdit ? save : undefined" />
       </template>
       <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
+      <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
       <IssueActivity v-if="part === 'text'" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
       <template v-if="part === 'rest'">
         <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>

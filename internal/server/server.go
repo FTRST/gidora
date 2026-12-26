@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/attachments"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/boards"
 	"github.com/occupysaas/gidora/internal/comments"
@@ -41,6 +42,8 @@ type Config struct {
 	OIDC    auth.OIDCConfig
 	// Mail is nil if email isn't set up.
 	Mail *mail.Sender
+	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.
+	FileLimit int64
 }
 
 // New returns the handler for the whole site.
@@ -94,6 +97,7 @@ func New(c Config) (http.Handler, error) {
 	filters.Routes(mux, accounts)
 	notifications.Routes(mux, accounts)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
+	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
 	boardList.Routes(mux)
 	boardList.BacklogRoutes(mux)

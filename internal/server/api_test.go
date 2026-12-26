@@ -19,6 +19,9 @@ import (
 
 const password = "correct horse battery"
 
+// fileLimit is the largest attachment that a site takes.
+const fileLimit = 1 << 20
+
 // site is a running server with an administrator, Ada, and a member, Mei.
 type site struct {
 	t        *testing.T
@@ -30,7 +33,7 @@ type site struct {
 func newSite(t *testing.T) *site {
 	t.Helper()
 	db := storetest.New(t)
-	handler, err := New(Config{App: fstest.MapFS{}, DB: db})
+	handler, err := New(Config{App: fstest.MapFS{}, DB: db, FileLimit: fileLimit})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,6 +131,9 @@ func (c *client) want(status int, method, path, body string) reply {
 	}
 	for name, values := range c.header {
 		req.Header[name] = values
+	}
+	if strings.HasPrefix(body, "--gidora") {
+		req.Header.Set("Content-Type", "multipart/form-data; boundary=gidora")
 	}
 	res, err := c.http.Do(req)
 	if err != nil {

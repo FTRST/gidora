@@ -17,6 +17,7 @@ var readOnlyFields = []struct{ key, name, kind string }{
 	{"created", "Created", "datetime"},
 	{"updated", "Updated", "datetime"},
 	{"watches", "Watchers", "watches"},
+	{"attachment", "Attachments", "array"},
 }
 
 // fields lists every field that an issue has.
@@ -44,7 +45,11 @@ func SystemFields(origin string) []api.FieldDetails {
 		add(f.Key, f.Name, f.Schema)
 	}
 	for _, f := range readOnlyFields {
-		add(&f.key, &f.name, &api.JsonTypeBean{Type: &f.kind, System: &f.key})
+		schema := api.JsonTypeBean{Type: &f.kind, System: &f.key}
+		if f.kind == "array" {
+			schema.Items = &f.key
+		}
+		add(&f.key, &f.name, &schema)
 	}
 	return out
 }

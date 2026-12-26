@@ -23,6 +23,10 @@ func TestNamedPermissions(t *testing.T) {
 			}
 			own := one + "/comment/" + addComment(who, "DEMO-1", "Mine")
 			theirs := one + "/comment/" + addComment(other, "DEMO-1", "Theirs")
+			attach := func(c *client) string {
+				return filePath + c.want(200, "POST", filesPath, form("a.txt", "text/plain", "a")).at(0, "id").(string)
+			}
+			ownFile, theirFile := attach(who), attach(other)
 			target := ada.want(200, "GET", one+"/transitions", "").at("transitions", 0, "id").(string)
 			switch role {
 			case "outside":
@@ -68,6 +72,9 @@ func TestNamedPermissions(t *testing.T) {
 				{"EDIT_OWN_COMMENTS", write, "PUT", own, commentBody("Edited"), 200},
 				{"DELETE_OWN_COMMENTS", write, "DELETE", own, "", 204},
 				{"DELETE_ALL_COMMENTS", manage, "DELETE", theirs, "", 204},
+				{"CREATE_ATTACHMENTS", write, "POST", filesPath, form("b.txt", "text/plain", "b"), 200},
+				{"DELETE_OWN_ATTACHMENTS", write, "DELETE", ownFile, "", 204},
+				{"DELETE_ALL_ATTACHMENTS", manage, "DELETE", theirFile, "", 204},
 				{"MANAGE_WATCHERS", manage, "POST", one + "/watchers", `"` + s.ada + `"`, 204},
 				{"ADMINISTER_PROJECTS", manage, "PUT", project, `{"name":"Changed"}`, 200},
 				{"DELETE_ISSUES", write, "DELETE", one, "", 204},

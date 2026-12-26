@@ -21,7 +21,14 @@ export function createMockServer(provider = '') {
     if (!state.signedIn && !['getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
 
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)
-    const text = await request.text()
+    const files: Context<OperationId>['files'] = []
+    if (operation.id === 'addAttachment') {
+      const form = await request.formData().catch(() => new FormData())
+      for (const f of form.getAll('file')) {
+        if (f instanceof File) files.push({ name: f.name, type: f.type || 'application/octet-stream', data: new Uint8Array(await f.arrayBuffer()) })
+      }
+    }
+    const text = operation.id === 'addAttachment' ? '' : await request.text()
     let body: unknown
     try {
       body = text ? JSON.parse(text) : {}
@@ -34,6 +41,7 @@ export function createMockServer(provider = '') {
       params: Object.fromEntries(operation.names.map((name, i) => [name, values[i]!])),
       query: url.searchParams,
       body,
+      files,
     }
     try {
       const handler = handlers[operation.id] as (c: Context<OperationId>) => unknown

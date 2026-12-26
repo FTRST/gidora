@@ -34,7 +34,7 @@ yourself a test message. If it fails, the page shows what the server said.
 - **Password links**, when an administrator chooses **Send by email** after adding
   a person or resetting a password.
 
-People can turn off notifications by email on their account page, or with the
+People can choose events or turn off notifications by email on their account page, or with the
 link in every email. The demo's made-up people get no email.
 
 The log has the reasons for failed emails. It can contain the mail server's

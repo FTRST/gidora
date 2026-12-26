@@ -12,7 +12,9 @@ export function mockApi(): Plugin {
       for await (const chunk of req) chunks.push(chunk as Buffer)
       const method = req.method ?? 'GET'
       const hasBody = method !== 'GET' && method !== 'HEAD' && chunks.length > 0
-      const reply = await handle(new Request(`http://${req.headers.host}${req.url}`, { method, ...(hasBody && { body: Buffer.concat(chunks) }) }))
+      const reply = await handle(new Request(`http://${req.headers.host}${req.url}`, {
+        method, ...(hasBody && { body: Buffer.concat(chunks), headers: { 'Content-Type': req.headers['content-type'] ?? '' } }),
+      }))
       res.writeHead(reply.status, Object.fromEntries(reply.headers))
       res.end(Buffer.from(await reply.arrayBuffer()))
     } catch (error) {
