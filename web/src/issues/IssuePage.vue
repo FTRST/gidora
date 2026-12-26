@@ -55,7 +55,7 @@ function reveal() {
 // An old link can have a key from before the project's key changed.
 watch([status, id], () => {
   editingAll.value = false
-  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query })
+  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query, hash: route.hash })
 })
 watch([status, id, () => fields.value.summary, () => route.path], () => {
   pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''
@@ -105,7 +105,8 @@ const startListed = (field: Listed) => startChoosing(field, option(field === 'is
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
 function startStatus() {
-  const current = option('status', fields.value.status)
+  // The others are moves, whose IDs could be the same as this status's.
+  const current = { ...option('status', fields.value.status), value: '' }
   return startChoosing('status', current, async () => {
     try {
       const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey: id.value } } })

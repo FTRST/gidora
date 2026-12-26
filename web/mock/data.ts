@@ -121,14 +121,21 @@ export const resolutions = [
   { id: '1', name: 'Done', description: 'The work is finished.' },
   { id: '2', name: 'Won’t do', description: 'The work will not happen.' },
 ]
-export const roles = [
-  { id: 1, name: 'Administrator', description: 'Can change the project.' },
-  { id: 2, name: 'Member', description: 'Can create and edit issues.' },
-  { id: 3, name: 'Viewer', description: 'Can read issues.' },
-]
-export const groups = [
-  { groupId: 'group-everyone', name: 'everyone' },
-  { groupId: 'group-admins', name: 'administrators' },
+const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
+  'SCHEDULE_ISSUES', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS']
+export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS']
+function initialRoles() {
+  return [
+    { id: 1, name: 'Administrator', admin: true, default: false, permissions: [...projectPermissions] },
+    { id: 2, name: 'Member', admin: false, default: true, permissions: [...member] },
+    { id: 3, name: 'Viewer', admin: false, default: false, permissions: ['BROWSE_PROJECTS'] },
+  ].map(role => ({ ...role, description: '', version: 1 }))
+}
+type MockGroup = { groupId: string; name: string; builtIn: boolean; members: Set<string> }
+const groups = (): MockGroup[] => [
+  { groupId: 'group-everyone', name: 'gidora-users', builtIn: true, members: new Set() },
+  { groupId: 'group-admins', name: 'gidora-administrators', builtIn: true, members: new Set() },
+  { groupId: 'group-support', name: 'Customer support', builtIn: false, members: new Set(['user-mei', 'user-noam']) },
 ]
 
 // Project, type, status, priority, person, backlog, labels, summary. The list
@@ -229,21 +236,38 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { provider: '', oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  return { groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
 }
 export type State = ReturnType<typeof seed>
 
 export function roleOf(state: State, project: string, id: string) {
-  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
+  return state.roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
+}
+
+export function inGroup(state: State, g: MockGroup, id: string) {
+  if (!state.users.some((u) => u.accountId === id && u.active)) return false
+  return g.groupId === 'group-everyone' || (g.groupId === 'group-admins' ? state.admins.has(id) : g.members.has(id))
+}
+export const groupsOf = (state: State, id: string) => state.groups.filter((g) => inGroup(state, g, id))
+export function projectGroups(state: State, project: string) {
+  return state.groups.flatMap((g) => {
+    const role = state.roles.find((r) => r.id === state.projectGroups.get(`${project}/${g.groupId}`))
+    return role ? [{ group: g, role }] : []
+  })
+}
+/** All roles that someone has in the project, directly or through a group. */
+export function rolesOf(state: State, project: string, id: string) {
+  const direct = roleOf(state, project, id)
+  return [...(direct ? [direct] : []), ...projectGroups(state, project).filter((x) => inGroup(state, x.group, id)).map((x) => x.role)]
 }
 
 export function visibleUsers(state: State) {
   return state.users.filter((u) => state.admins.has(state.me) || u.accountId === state.me ||
-    state.projects.some((p) => roleOf(state, p.id, state.me) && roleOf(state, p.id, u.accountId)))
+    state.projects.some((p) => rolesOf(state, p.id, state.me).length && rolesOf(state, p.id, u.accountId).length))
 }
 
 export function canWatch(state: State, project: string, id: string) {
-  return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || !!roleOf(state, project, id))
+  return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || rolesOf(state, project, id).length > 0)
 }
 
 export function watcherIds(state: State, issue: MockIssue) {

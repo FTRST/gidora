@@ -18,3 +18,11 @@ export function useNames() {
     return key ? t(key) : name
   }
 }
+
+/** A new role can reuse a name after the original role was renamed. */
+export function useRoleName() {
+  const translate = useNames()
+  const originals = ['', ...keys.role.keys()]
+  return ({ id, name = '' }: { id?: number; name?: string }) =>
+    id && originals[id] === name ? translate('role', name) : name
+}

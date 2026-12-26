@@ -25,6 +25,7 @@ jobs:
       web: ${{ steps.pick.outputs.web }}
       browser: ${{ steps.pick.outputs.browser }}
       clients: ${{ steps.pick.outputs.clients }}
+      provider: ${{ steps.pick.outputs.provider }}
       image: ${{ steps.pick.outputs.image }}
     env:
       BASE: ${{ github.event.pull_request.base.sha }}
@@ -41,7 +42,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             ./scripts/ci-changes.sh "$BASE" "$HEAD"
           else
-            printf 'go=true\nweb=true\nbrowser=true\nclients=true\nimage=true\n'
+            printf 'go=true\nweb=true\nbrowser=true\nclients=true\nprovider=true\nimage=true\n'
           fi | tee -a "$GITHUB_OUTPUT"
 
   go:
@@ -175,6 +176,37 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "$GIDORA_URL/healthz"
           ./compat/jira-cli.sh
 
+  provider:
+    needs: changes
+    if: needs.changes.outputs.provider == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres: *postgres
+    env:
+      GIDORA_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: web
+      - run: go build -o gidora ./cmd/gidora
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Sign in through zeroauthy
+        run: ./compat/zeroauthy.sh
+
   image:
     needs: changes
     if: needs.changes.outputs.image == 'true'
@@ -190,7 +222,7 @@ jobs:
         run: ./scripts/smoke-compose.sh
 
   gate:
-    needs: [changes, go, web, browser, clients, image]
+    needs: [changes, go, web, browser, clients, provider, image]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15

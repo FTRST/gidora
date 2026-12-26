@@ -83,8 +83,8 @@ func TestRoleActors(t *testing.T) {
 	const roles = "/rest/api/3/project/DEMO/role"
 	const members = "/rest/gidora/1/project/DEMO/member"
 	equal(t, "roles", len(mei.want(200, "GET", "/rest/api/3/role", "").body.([]any)), 3)
-	ada.want(400, "POST", roles+"/1", `{"group":["none"]}`)
-	ada.want(400, "DELETE", roles+"/1?groupId=none", "")
+	ada.want(404, "POST", roles+"/1", `{"group":["none"]}`)
+	ada.want(404, "DELETE", roles+"/1?groupId=none", "")
 	ada.want(400, "POST", roles+"/2", `{"user":["`+s.ada+`"]}`)
 	ada.want(404, "POST", roles+"/3", `{"user":["`+noam+`","missing"]}`)
 	equal(t, "atomic", len(ada.want(200, "GET", members, "").body.([]any)), 2)

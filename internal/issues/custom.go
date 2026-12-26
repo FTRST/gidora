@@ -14,7 +14,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/fields"
@@ -360,7 +359,7 @@ func (i issue) saveCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 	}
 	if len(accounts) > 0 {
 		rows, err := tx.Query(ctx, `SELECT account_id, display_name FROM users WHERE account_id = ANY($1)
-			AND account_id IN (SELECT assignable_users($2, $3, $4))`, accounts, i.projectID, access.AssignableUser.Roles(), u.AccountID)
+			AND account_id IN (SELECT assignable_users($2, $3))`, accounts, i.projectID, u.AccountID)
 		if err != nil {
 			return nil, err
 		}

@@ -3,6 +3,18 @@
 ## Unreleased
 
 - View and edit custom fields on issues and fill them in when creating an issue.
+- Server administrators can manage groups in People. A group can have a role in a
+  project, and everyone in it gets that role.
+- Project administrators can choose the board’s columns and put several statuses in
+  one. The board says when issues have a status without a column.
+- Server administrators can edit workflows in Account and switch a project’s
+  workflow in its settings. Members can see which workflow their project uses.
+- Administrators can let everyone with an address in chosen email domains get an
+  account when they first sign in through the provider, and can turn passwords off.
+  `gidora allow-passwords` turns them back on.
+- A [guide](docs/single-sign-on.md) to single sign-on, checked in CI against zeroauthy.
+- Open the bell to see notifications, follow changes and mark them as read or unread.
+- Server administrators can define project roles, choose their permissions and set a default for new members.
 - Sign in with your OpenID Connect provider and manage the link in your account.
   Administrators can remove another person’s link in People.
 - The API lists assignments, status changes and new comments for each person

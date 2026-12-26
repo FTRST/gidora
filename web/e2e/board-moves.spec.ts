@@ -63,6 +63,7 @@ test('rapid moves of the same card reach the server in order', async ({ page }) 
   let resume!: () => void
   const waiting = new Promise<void>((resolve) => { resume = resolve })
   await page.route('**/issue/*/transitions', async (route) => {
+    if (route.request().method() === 'GET') return route.continue()
     targets.push(route.request().postDataJSON().transition.id)
     await waiting
     await route.continue()
@@ -82,6 +83,7 @@ test('a refused transition restores the optimistic move and announces why', asyn
   let refuse!: () => void
   const pending = new Promise<void>((resolve) => { refuse = resolve })
   await page.route('**/issue/*/transitions', async (route) => {
+    if (route.request().method() === 'GET') return route.continue()
     await pending
     await route.fulfill({ status: 403, json: {} })
   })

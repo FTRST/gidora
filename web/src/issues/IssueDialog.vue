@@ -38,6 +38,7 @@ type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
 const before = ref<Draft>({ ...empty })
 const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [] })
+const canAssign = ref(false)
 const keys = ref<Record<string, string>>({})
 const errors = ref<Errors>({})
 const custom = ref<InstanceType<typeof CustomFields>>()
@@ -116,12 +117,17 @@ async function loadChoices(project: string) {
     if (!options.some(o => o.value === draft.value.issuetype)) suggest('issuetype', options[0]?.value ?? '')
   }
   loadFailed.value = false
-  void people(project).then(list => {
+  canAssign.value = false
+  const permission = props.issue ? props.issue.canAssign : api.GET('/rest/api/3/mypermissions', {
+    params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES' } },
+  }).then(({ data }) => data?.permissions?.ASSIGN_ISSUES?.havePermission).catch(() => undefined)
+  void Promise.all([people(project), permission]).then(([list, allowed]) => {
     if (mine !== latest) return
-    if (!list) {
+    if (!list || allowed === undefined) {
       loadFailed.value = true
       return
     }
+    canAssign.value = allowed
     eligible.value = list.filter(o => o.value)
     if (f?.assignee && !list.some(o => o.value === f.assignee?.accountId)) list.push(person(f.assignee))
     lists.value.assignee = list
@@ -210,7 +216,7 @@ async function submit() {
 }
 async function create(extra: Fields) {
   // Left out when empty, except what every issue has.
-  const given = fields.filter((f) => draft.value[f])
+  const given = fields.filter((f) => draft.value[f] && (f !== 'assignee' || canAssign.value))
   try {
     const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given, extra) as Fields } })
     if (data?.key) {
@@ -242,7 +248,7 @@ async function create(extra: Fields) {
       <p v-if="locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
       <FormField v-else :label="t('issue.description')" :error="errors.description"><RichTextEditor v-model="draft.description" /></FormField>
       <FormRow>
-        <FormField v-if="!issue || issue.canAssign" :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
+        <FormField v-if="canAssign" :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
         <FormField :label="t('issue.priority')" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
       </FormRow>
       <FormRow>

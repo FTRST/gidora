@@ -32,6 +32,13 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rest/api/3/group/bulk", s.Auth.Require(s.groups))
 	mux.HandleFunc("GET /rest/api/3/group/member", s.Auth.Require(s.members))
 	mux.HandleFunc("GET /rest/api/3/groups/picker", s.Auth.Require(s.findGroups))
+	mux.HandleFunc("GET /rest/api/3/user/groups", s.Auth.Require(s.userGroups))
+	mux.HandleFunc("POST /rest/api/3/group", s.Auth.Require(s.createGroup))
+	mux.HandleFunc("DELETE /rest/api/3/group", s.Auth.Require(s.deleteGroup))
+	mux.HandleFunc("POST /rest/api/3/group/user", s.Auth.Require(s.addToGroup))
+	mux.HandleFunc("DELETE /rest/api/3/group/user", s.Auth.Require(s.removeFromGroup))
+	mux.HandleFunc("GET /rest/gidora/1/group", s.Auth.Require(s.allGroups))
+	mux.HandleFunc("PUT /rest/gidora/1/group/{groupId}", s.Auth.Require(s.renameGroup))
 }
 
 // from starts every query for people. $1 is the viewer.
@@ -47,6 +54,8 @@ func (s *Service) list(ctx context.Context, viewer auth.User, rest string, args 
 	return pgx.CollectRows(rows, auth.ScanUser)
 }
 
+var missingPerson = httpapi.Fail(http.StatusNotFound, "The person was not found.")
+
 func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
 	if q.Get("accountId") == "" {
@@ -57,12 +66,17 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 		return err
 	}
 	if len(found) == 0 {
-		return httpapi.Fail(http.StatusNotFound, "The person was not found.")
+		return missingPerson
 	}
 	person := found[0]
 	out := person.API(s.Auth.Origin(r), u)
-	if expands(q, "groups") && (access.Administer.Allows(u.Administrator, "") || u.AccountID == person.AccountID) {
-		out.Groups = groupsOf(person)
+	if expands(q, "groups") && (access.Administer.Allows(u.Administrator, nil) || u.AccountID == person.AccountID) {
+		items, err := s.groupsOf(r.Context(), person)
+		if err != nil {
+			return err
+		}
+		size := int32(len(items))
+		out.Groups = &api.SimpleListWrapperGroupName{Size: &size, Items: &items}
 	}
 	httpapi.JSON(w, http.StatusOK, out)
 	return nil
@@ -100,7 +114,7 @@ const matching = ` AND u.active AND ($5::text = '' OR u.account_id = $5)
 
 func (s *Service) find(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
-	if !access.UserPicker.Allows(u.Administrator, "") {
+	if !access.UserPicker.Allows(u.Administrator, nil) {
 		return access.Forbidden
 	}
 	if q.Has("property") {
@@ -135,8 +149,8 @@ func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "Send project, issueKey or issueId.")
 	}
-	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7, $8, $1))",
-		q.Get("query"), q.Get("accountId"), u.Administrator, projectID, access.AssignableUser.Roles())
+	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7, $1))",
+		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
 }
 
 func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error {

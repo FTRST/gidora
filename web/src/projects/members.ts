@@ -3,6 +3,8 @@ import { api, type Schemas } from '../api/client'
 
 export function useMembers(project: () => string | undefined) {
   const members = ref<Schemas['ProjectMember'][]>()
+  const groups = ref<Schemas['ProjectGroup'][]>([])
+  const roles = ref<Schemas['ProjectRole'][]>([])
   const failed = ref(false)
   const missing = ref(false)
   let latest = 0
@@ -16,11 +18,17 @@ export function useMembers(project: () => string | undefined) {
     failed.value = missing.value = false
     if (!projectIdOrKey) return
     try {
-      const { data, response } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey } } })
+      const [{ data, response }, list, given] = await Promise.all([
+        api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey } } }),
+        api.GET('/rest/api/3/role'),
+        api.GET('/rest/gidora/1/project/{projectIdOrKey}/group', { params: { path: { projectIdOrKey } } }),
+      ])
       if (request !== latest) return
       missing.value = response.status === 404
+      roles.value = list.data ?? []
+      groups.value = given.data ?? []
       members.value = data
-      failed.value = !data
+      failed.value = !data || !given.data || !roles.value.length
     } catch {
       if (request !== latest) return
       members.value = undefined
@@ -28,5 +36,5 @@ export function useMembers(project: () => string | undefined) {
     }
   }
   watch(project, loadMembers, { immediate: true })
-  return { members, failed, missing, loadMembers }
+  return { roles, groups, members, failed, missing, loadMembers }
 }

@@ -8,7 +8,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import { useDrag } from './drag'
-import { inColumn, useMoves, type Card, type Column, type Move } from './moves'
+import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
 const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; hasMore: boolean; canMove: boolean }>()
 const { t } = useI18n()
@@ -16,8 +16,11 @@ const name = useNames()
 const board = useTemplateRef<HTMLElement>('board')
 const lists = useTemplateRef<HTMLElement>('lists')
 const active = ref(props.columns[0]!.id)
-const { cards, append, submit, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus)
+const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus)
 const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
+// These issues exist, so say where they are.
+const hidden = computed(() => props.backlog ? [] : cards.value.filter((card) => !props.columns.some((c) => holds(c, card))))
+const hiddenIn = computed(() => [...new Set(hidden.value.map((card) => name('status', card.fields?.status?.name)))])
 
 watch(() => props.issues, (page) => {
   const first = append(page)
@@ -52,9 +55,12 @@ const selected = shallowRef<Card>()
 const target = ref('')
 const position = ref('top')
 const home = (card: Card) => groups.value.find((g) => g.cards.some((c) => c.id === card.id))
-const same = computed(() => !!selected.value && target.value === home(selected.value)?.id)
+const same = computed(() => !!selected.value && target.value === selected.value.fields?.status?.id)
 const destinations = computed(() => {
-  const options = props.columns.map((c) => ({ value: c.id, label: name('status', c.name) }))
+  const options = props.columns.flatMap((c) => c.statuses.map((s) => {
+    const [status, column] = [name('status', s.name), name('status', c.name)]
+    return { value: s.id!, label: status === column ? status : `\u2068${status}\u2069 · \u2068${column}\u2069` }
+  }))
   if (selected.value?.fields?.status?.statusCategory?.key === 'new') options.push({ value: 'backlog', label: t('nav.backlog') })
   return options
 })
@@ -66,7 +72,7 @@ const positions = computed(() => [
 
 function choose(card: Card) {
   selected.value = card
-  target.value = home(card)!.id
+  target.value = card.fields?.status?.id ?? ''
   position.value = 'top'
   open.value = true
 }
@@ -78,23 +84,54 @@ async function apply() {
     await nextTick()
     return transfer(card)
   }
-  const column = groups.value.find((g) => g.id === target.value)!
+  const column = props.backlog ? groups.value[0]! : groups.value.find((g) => g.statuses.some((s) => s.id === target.value))!
+  const status = column.statuses.find((s) => s.id === target.value)
   const current = column.cards.findIndex((c) => c.id === card.id)
   const last = column.cards.length - Number(current >= 0)
   const index = position.value === 'top' ? 0 : position.value === 'bottom' ? last
     : Math.max(0, Math.min(last, current + (position.value === 'up' ? -1 : 1)))
   open.value = false
   await nextTick()
-  submit({ card, column, index })
+  submit({ card, column, index, status })
 }
 
-const { press, dragging, drop, before, start, track, finish, cancel, click } = useDrag(cards, groups, lists, submit)
+// Dropping only says which column. Ask if several of its statuses are possible.
+const asking = ref(false)
+const waiting = shallowRef<Move>()
+const possible = shallowRef<Status[]>([])
+const answer = ref('')
+async function dropped(move: Move) {
+  const card = cards.value.find((c) => c.id === move.card.id)
+  if (!card || !move.column.id || holds(move.column, card) || move.column.statuses.length === 1) return submit(move)
+  if (!move.column.statuses.length) {
+    error.value = t('board.failed', { key: card.key, reason: t('board.noStatus') })
+    return
+  }
+  const found = await choices(card, move.column)
+  if (found.length === 1) return submit({ ...move, status: found[0] })
+  if (!found.length || open.value || asking.value) return
+  waiting.value = move
+  possible.value = found
+  answer.value = found[0]!.id!
+  asking.value = true
+}
+async function answered() {
+  asking.value = false
+  await nextTick()
+  submit({ ...waiting.value!, status: possible.value.find((s) => s.id === answer.value) })
+}
+
+const { press, dragging, drop, before, start, track, finish, cancel, click } = useDrag(cards, groups, lists, dropped)
 </script>
 
 <template>
   <div ref="board" tabindex="-1" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @click.capture="click">
     <p role="status" class="sr-only">{{ message }}</p>
     <p role="alert" class="sticky top-0 z-10 bg-bg font-bold text-accent wrap-anywhere">{{ error }}</p>
+    <p v-if="hidden.length" class="mb-4 border-s-4 border-rule ps-3 font-bold wrap-anywhere">
+      {{ t('board.hidden', { count: hidden.length }) }}
+      <template v-for="(status, i) in hiddenIn" :key="status">{{ i ? ' · ' : '' }}<bdi>{{ status }}</bdi></template>
+    </p>
     <p v-if="!backlog && !cards.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
     <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
@@ -121,6 +158,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
               <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
               <span class="flex flex-wrap gap-2 text-sm">
+                <span v-if="column.statuses.length > 1" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name('type', card.fields?.issuetype?.name) }}</span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name('priority', card.fields?.priority?.name) }}</span>
               </span>
@@ -148,6 +186,15 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton variant="primary" @click="apply">{{ t('board.move') }}</AppButton>
+    </template>
+  </AppDialog>
+  <AppDialog v-model:open="asking" :title="t('board.moveCard', { key: waiting?.card.key })" :dirty="false">
+    <FormField :label="t('issue.status')" :hint="t('board.which')">
+      <SelectInput v-model="answer" dir="auto" :options="possible.map((s) => ({ value: s.id!, label: name('status', s.name) }))" />
+    </FormField>
+    <template #footer="{ close }">
+      <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+      <AppButton variant="primary" @click="answered">{{ t('board.move') }}</AppButton>
     </template>
   </AppDialog>
 </template>

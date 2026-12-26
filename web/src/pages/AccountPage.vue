@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { api } from '../api/client'
 import AutoWatch from '../account/AutoWatch.vue'
 import OidcLink from '../account/OidcLink.vue'
 import ApiTokens from '../account/ApiTokens.vue'
@@ -12,6 +13,14 @@ import PageHeader from '../ui/PageHeader.vue'
 const { t } = useI18n()
 const session = useSessionStore()
 const failed = ref(false)
+const passwords = ref<boolean>()
+onMounted(async () => {
+  try {
+    passwords.value = (await api.GET('/rest/gidora/1/oidc')).data?.passwords ?? true
+  } catch {
+    passwords.value = true
+  }
+})
 async function signOut() {
   failed.value = !(await session.signOut())
 }
@@ -20,6 +29,7 @@ async function signOut() {
 <template>
   <PageHeader :title="t('account.title')">
     <RouterLink v-if="session.administrator" to="/people" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('people.title') }}</RouterLink>
+    <RouterLink v-if="session.administrator" to="/workflows" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('workflow.title') }}</RouterLink>
     <AppButton @click="signOut">{{ t('account.signOut') }}</AppButton>
   </PageHeader>
   <div role="alert">
@@ -32,8 +42,8 @@ async function signOut() {
       <p class="text-muted">{{ t('members.id') }} · <bdi>{{ session.user.accountId }}</bdi></p>
     </div>
     <AutoWatch />
-    <OidcLink />
-    <PasswordForm />
+    <OidcLink :passwords />
+    <PasswordForm v-if="passwords" />
     <ApiTokens />
   </div>
 </template>

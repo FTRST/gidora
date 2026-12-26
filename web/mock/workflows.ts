@@ -77,15 +77,20 @@ function remap(s: State, p: string, next: Flow, mappings: S['StatusMigration'][]
   }
   add('', mappings)
   for (const m of overrides) if (m.projectId === p) add(m.issueTypeId, m.statusMigrations)
+  const missing = new Set<string>()
   for (const i of s.issues.filter((i) => i.projectId === p && !keep.includes(i.statusId))) {
     const before = { ...i }
     const id = targets.get(i.typeId + '/' + i.statusId) ?? targets.get('/' + i.statusId)
-    if (!id) throw new ApiError(400, 'Choose a replacement for ' + lookup(s, i.statusId).name)
+    if (!id) {
+      missing.add(lookup(s, i.statusId).name)
+      continue
+    }
     i.statusId = id
     if (categoryOf(s, id).key !== 'new') i.inBacklog = false
     i.updated = new Date().toISOString()
     record(s, i, before)
   }
+  if (missing.size) throw new ApiError(400, 'Choose replacements for ' + [...missing].join(', ') + '.')
 }
 
 function check(input: object) {
@@ -115,7 +120,7 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
     if (old && (old.version.versionNumber !== update.version.versionNumber || (update.version.id && update.version.id !== old.id))) throw new ApiError(409, 'Reload the workflow.')
     const id = old?.id ?? randomUUID()
     const name = old?.name ?? (input as S['WorkflowCreate']).name?.trim()
-    if (!name || s.workflows.some((f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, 'Choose a unique name.')
+    if (!name || [...name].length > 255 || s.workflows.some((f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, 'Choose a unique name.')
     const ids = (input.statuses ?? []).map((x) => { check(x); return resolve(x.statusReference) })
     if (ids.some((x) => !lookup(s, x)) || new Set(ids).size !== ids.length) throw new ApiError(400, 'Invalid statuses.')
     const used = new Set<string>()
@@ -123,7 +128,7 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
       check(t)
       const target = resolve(t.toStatusReference)
       const links = (t.links ?? []).map((l) => ({ fromStatusReference: resolve(l?.fromStatusReference ?? '') }))
-      if (!t.id || !/^(0|[1-9]\d*)$/.test(t.id) || used.has(t.id) || !t.name?.trim() || !ids.includes(target) ||
+      if (!t.id || !/^(0|[1-9]\d*)$/.test(t.id) || used.has(t.id) || !t.name?.trim() || [...t.name.trim()].length > 255 || !ids.includes(target) ||
           !t.type || !['INITIAL', 'GLOBAL', 'DIRECTED'].includes(t.type) || (t.type === 'DIRECTED') !== !!links.length ||
           new Set(links.map((l) => l.fromStatusReference)).size !== links.length || links.some((l) => !ids.includes(l.fromStatusReference))) throw new ApiError(400, 'Invalid transition.')
       used.add(t.id)
@@ -162,7 +167,10 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     return out
   }
   return {
-    getProjectWorkflow: ({ state, params }) => ({ workflowId: flowOf(state, project(state, params.projectIdOrKey).id).id }),
+    getProjectWorkflow: ({ state, params }) => {
+      const f = flowOf(state, project(state, params.projectIdOrKey).id)
+      return { workflowId: f.id, workflowName: f.name }
+    },
     setProjectWorkflow: ({ state, params, body }) => {
       const p = project(state, params.projectIdOrKey).id
       return write(state, (s) => {
