@@ -26,6 +26,7 @@ import TransitionDialog from './TransitionDialog.vue'
 import IssueDialog from './IssueDialog.vue'
 import Watchers from './Watchers.vue'
 import SecurityTag from './SecurityTag.vue'
+import SprintField from './SprintField.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
 import { useNames } from './names'
@@ -156,11 +157,14 @@ async function storeStatus() {
   const move = draft.value.status!
   if (!screened.includes(move) && !await saveStatus(move)) return t('issue.saveFailed')
 }
+async function refreshAfterMove() {
+  if (!await refresh() && status.value !== 'missing') status.value = 'failed'
+}
 async function askForFields() {
   const move = draft.value.status!
   if (screened.includes(move) && await moveDialog.value?.show(id.value, fields.value, move)) {
     const project = fields.value.project?.key
-    if (!await refresh() && status.value !== 'missing') status.value = 'failed'
+    await refreshAfterMove()
     await leaveIfHidden(project)
   }
 }
@@ -257,10 +261,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
       <IssueActivity v-if="part === 'text'" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
       <template v-if="part === 'rest'">
-        <InlineEdit v-if="fields.sprint || fields.closedSprints?.length" :label="t('sprint.title')">
-          <span v-if="fields.sprint" class="block wrap-anywhere"><bdi>{{ fields.sprint.name }}</bdi></span>
-          <span v-for="s in fields.closedSprints" :key="s.id" class="block wrap-anywhere text-muted"><bdi>{{ s.name }}</bdi> · {{ t('sprint.closed') }}</span>
-        </InlineEdit>
+        <SprintField :issue="id" :in-backlog="inBacklog" :fields="fields" :allowed="can('SCHEDULE_ISSUES')" :refresh="refreshAfterMove" />
         <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
         <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
         <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>

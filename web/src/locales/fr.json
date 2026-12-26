@@ -782,6 +782,7 @@
   "sprint.starts": "Date de début",
   "sprint.startsNow": "Le sprint commence maintenant et le tableau affiche ses tickets.",
   "sprint.title": "Sprint",
+  "sprint.unavailable": "Ce sprint n’est plus disponible. Vérifiez votre choix et réessayez.",
   "sprint.until": "Jusqu’au {date}",
   "state.loading": "Chargement…",
   "theme.dark": "Sombre",

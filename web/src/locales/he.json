@@ -782,6 +782,7 @@
   "sprint.starts": "תאריך התחלה",
   "sprint.startsNow": "הספרינט מתחיל עכשיו, והלוח יציג את המשימות שלו.",
   "sprint.title": "ספרינט",
+  "sprint.unavailable": "הספרינט הזה כבר לא זמין. בדקו את הבחירה ונסו שוב.",
   "sprint.until": "עד {date}",
   "state.loading": "טעינה…",
   "theme.dark": "כהה",

@@ -782,6 +782,7 @@
   "sprint.starts": "Data de início",
   "sprint.startsNow": "O sprint começa agora, e o quadro mostra os itens dele.",
   "sprint.title": "Sprint",
+  "sprint.unavailable": "Este sprint não está mais disponível. Confira sua escolha e tente novamente.",
   "sprint.until": "Até {date}",
   "state.loading": "Carregando…",
   "theme.dark": "Escuro",

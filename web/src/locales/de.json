@@ -782,6 +782,7 @@
   "sprint.starts": "Startdatum",
   "sprint.startsNow": "Der Sprint beginnt jetzt, und das Board zeigt seine Vorgänge.",
   "sprint.title": "Sprint",
+  "sprint.unavailable": "Dieser Sprint ist nicht mehr verfügbar. Prüfen Sie Ihre Auswahl und versuchen Sie es erneut.",
   "sprint.until": "Bis {date}",
   "state.loading": "Wird geladen …",
   "theme.dark": "Dunkel",
