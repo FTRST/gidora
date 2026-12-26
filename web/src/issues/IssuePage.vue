@@ -93,7 +93,8 @@ const startListed = (field: Listed) => startChoosing(field, option(field === 'is
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
 function startStatus() {
-  const current = option('status', fields.value.status)
+  // The others are moves, whose IDs could be the same as this status's.
+  const current = { ...option('status', fields.value.status), value: '' }
   return startChoosing('status', current, async () => {
     try {
       const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey: id.value } } })

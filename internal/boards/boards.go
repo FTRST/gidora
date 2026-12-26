@@ -30,6 +30,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+path, s.Auth.Require(s.all))
 	mux.HandleFunc("GET "+path+"/{boardId}", s.Auth.Require(s.get))
 	mux.HandleFunc("GET "+path+"/{boardId}/configuration", s.Auth.Require(s.configuration))
+	const chosen = "/rest/gidora/1/project/{projectIdOrKey}/board-columns"
+	mux.HandleFunc("GET "+chosen, s.Auth.Require(s.getColumns))
+	mux.HandleFunc("PUT "+chosen, s.Auth.Require(s.setColumns))
 	mux.HandleFunc("GET /rest/software/1.0/board/{boardId}/issue", s.Auth.Require(s.cards(false)))
 }
 
@@ -153,10 +156,21 @@ func (s *Service) configuration(w http.ResponseWriter, r *http.Request, u auth.U
 	if err != nil {
 		return err
 	}
-	cols := []map[string]any{}
+	chosen, err := s.chosen(r.Context(), b.ProjectID, u.AccountID)
+	if err != nil {
+		return err
+	}
+	self := map[string]*string{}
 	for _, entry := range all {
-		status := entry.API(origin)
-		cols = append(cols, map[string]any{"name": entry.Name, "statuses": []map[string]*string{{"id": status.Id, "self": status.Self}}})
+		self[strconv.Itoa(entry.ID)] = entry.API(origin).Self
+	}
+	cols := []map[string]any{}
+	for _, c := range arrange(chosen, all) {
+		statuses := []map[string]any{}
+		for _, id := range c.Statuses {
+			statuses = append(statuses, map[string]any{"id": id, "self": self[id]})
+		}
+		cols = append(cols, map[string]any{"name": c.Name, "statuses": statuses})
 	}
 	out["columnConfig"] = map[string]any{"columns": cols, "constraintType": "none"}
 	httpapi.JSON(w, http.StatusOK, out)

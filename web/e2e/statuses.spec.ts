@@ -22,6 +22,7 @@ async function show(page: Page, place: 'board' | 'backlog', names: string[], loc
   await page.route(`**/rest/software/1.0/board/*/${list}?*`, (route) => route.fulfill({ json: { issues: names.map((name, i) => card(key, i + 1, name)), isLast: true } }))
   const sent: string[] = []
   await page.route(/\/(rank|transitions)$/, (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { transitions: statuses.map((s) => ({ id: `move-${s.id}`, name: s.name, to: s })) } })
     sent.push(route.request().url().split('/').at(-1)!)
     return route.fulfill({ status: 204 })
   })

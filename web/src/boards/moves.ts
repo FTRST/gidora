@@ -6,36 +6,51 @@ import { useNames } from '../issues/names'
 import { transition } from '../issues/useIssue'
 
 export type Card = Schemas['SoftwareIssueBean']
-export type Column = { id: string; name: string; category?: Schemas['StatusCategory'] }
+export type Status = Schemas['StatusDetails']
+export type Column = { id: string; name: string; statuses: Status[] }
 /** The backlog's only list. It has issues of every To Do status. */
-export const everything: Column = { id: '', name: '' }
-export type Move = { card: Card; column: Column; index: number; transfer?: boolean }
+export const everything: Column = { id: '', name: '', statuses: [] }
+/** Without a status, the card keeps the one it has, or takes the column's first. */
+export type Move = { card: Card; column: Column; index: number; status?: Status; transfer?: boolean }
+
+export const holds = (column: Column, card: Card) => column.statuses.some((s) => s.id === card.fields?.status?.id)
 
 export function inColumn(cards: Card[], column: Column) {
-  return column.id ? cards.filter((card) => card.fields?.status?.id === column.id) : cards
+  return column.id ? cards.filter((card) => holds(column, card)) : cards
+}
+
+/** The status that a move leads to, if that is another one. */
+function change(card: Card, { column, status }: Move) {
+  const to = status ?? (holds(column, card) ? undefined : column.statuses[0])
+  return to?.id === card.fields?.status?.id ? undefined : to
 }
 
 // Keep the project order too. A transition alone leaves the rank unchanged.
-function place(cards: Card[], move: Move) {
+export function place(cards: Card[], move: Move) {
   const { column, index } = move
-  if (move.transfer) return { changed: false, saved: cards, ordered: cards.filter((c) => c.id !== move.card.id) }
+  if (move.transfer) return { saved: cards, ordered: cards.filter((c) => c.id !== move.card.id) }
   const from = cards.findIndex((card) => card.id === move.card.id)
   const card = cards[from]!
-  const changed = !!column.id && card.fields?.status?.id !== column.id
-  if (!changed && inColumn(cards, column).indexOf(card) === index) return { changed, saved: cards, ordered: cards }
-  const status = { id: column.id, name: column.name, statusCategory: column.category }
+  const to = change(card, move)
   const saved = cards.slice()
-  if (changed) saved[from] = { ...card, fields: { ...card.fields, status } }
+  if (to) saved[from] = { ...card, fields: { ...card.fields, status: to } }
+  if (inColumn(cards, column).indexOf(card) === index) return { to, saved, ordered: saved }
   const ordered = saved.slice()
   const [moving] = ordered.splice(from, 1)
   const others = inColumn(ordered, column)
   const before = others[index]
   const anchor = before ?? others.at(-1)
-  if (!anchor) return { changed, saved, ordered: saved }
+  if (!anchor) return { to, saved, ordered: saved }
   const at = ordered.indexOf(anchor) + (before ? 0 : 1)
   ordered.splice(at, 0, moving!)
   const rank = before ? { rankBeforeIssue: anchor.id } : { rankAfterIssue: anchor.id }
-  return { changed, saved, ordered, rank }
+  return { to, saved, ordered, rank }
+}
+
+/** The moves that the project's workflow offers this issue now. */
+export async function offered(issueIdOrKey: string) {
+  const { data, response } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey } } })
+  return { code: response.status, moves: data?.transitions ?? [] }
 }
 
 export function useMoves(initial: Card[], boardId: number, backlog: boolean, focus: (move: Move) => void) {
@@ -56,32 +71,64 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, foc
     return added[0]
   }
 
+  let sending = Promise.resolve()
   function submit(move: Move) {
     if (!cards.value.some((c) => c.id === move.card.id)) return
     error.value = message.value = ''
     queue.value = [...queue.value, move]
     focus(move)
-    if (queue.value.length === 1) void send()
+    if (queue.value.length === 1) sending = send()
+  }
+
+  const reason = (code: number) => code === 404 ? t('issue.notFoundText') : code === 403 || code === 401 ? t('board.denied')
+    : code === 400 || code === 409 ? t('board.stale') : t('error.text')
+  const refuse = (card: Card, text: string) => { error.value = t('board.failed', { key: card.key, reason: text }) }
+
+  /** The column's statuses that the card can go to, once earlier moves are saved. */
+  async function choices(card: Card, column: Column): Promise<Status[]> {
+    error.value = message.value = ''
+    await sending
+    try {
+      const { code, moves } = await offered(card.id!)
+      if (code !== 200) refuse(card, reason(code))
+      else {
+        const found = column.statuses.filter((s) => moves.some((m) => m.to?.id === s.id))
+        if (!found.length) refuse(card, t('board.notOffered'))
+        return found
+      }
+    } catch {
+      refuse(card, t('error.text'))
+    }
+    return []
   }
 
   async function send() {
     while (queue.value.length) {
       const move = queue.value[0]!
       const count = saved.value.length
-      const { changed, saved: transitioned, ordered, rank } = place(saved.value, move)
+      const { to, saved: transitioned, ordered, rank } = place(saved.value, move)
       const id = move.card.id!
       const key = move.card.key
       let failed = false
       let partial = false
       let code = 0
+      let notOffered = false
       try {
         if (move.transfer) {
           const endpoint = backlog ? '/rest/agile/1.0/board/{boardId}/issue' : '/rest/agile/1.0/backlog/{boardId}/issue'
           const { response } = await api.POST(endpoint, { params: { path: { boardId } }, body: { issues: [id] } })
           code = response.status
           if (code !== 204) throw new Error()
-        } else if (changed) {
-          code = await transition(id, move.column.id)
+        } else if (to) {
+          // A move has its own ID, which isn't that of the status it leads to.
+          const offer = await offered(id)
+          code = offer.code
+          if (code !== 200) throw new Error()
+          const way = offer.moves.find((m) => m.to?.id === to.id)
+          notOffered = !way?.id
+          if (!way?.id) throw new Error()
+          code = 0
+          code = await transition(id, way.id)
           if (code !== 204) throw new Error()
           partial = true
           code = 0
@@ -96,18 +143,17 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, foc
         const position = inColumn(ordered, move.column).findIndex((c) => c.id === id) + 1
         if (move.transfer) message.value = t(backlog ? 'backlog.sentToBoard' : 'backlog.sentToBacklog', { key })
         else if (backlog) message.value = t('backlog.reordered', { key, position })
-        else message.value = t('board.moved', { key, status: name('status', move.column.name), position })
+        else message.value = t('board.moved', { key, status: name('status', to?.name ?? move.column.name), position })
       } catch {
         failed = true
         if (partial) saved.value = transitioned
-        const reason = code === 404 ? t('issue.notFoundText') : code === 403 || code === 401 ? t('board.denied')
-          : code === 400 && move.transfer && !backlog ? t('backlog.onlyToDo')
-          : code === 400 || code === 409 ? t('board.stale') : t('error.text')
-        error.value = partial ? t('board.partial', { key, reason }) : t('board.failed', { key, reason })
+        const why = notOffered ? t('board.notOffered') : code === 400 && move.transfer && !backlog ? t('backlog.onlyToDo') : reason(code)
+        if (partial) error.value = t('board.partial', { key, reason: why })
+        else refuse(move.card, why)
       }
       queue.value = queue.value.slice(1)
       if (failed && !queue.value.length) focus(move)
     }
   }
-  return { cards, append, submit, message, error }
+  return { cards, append, submit, choices, message, error }
 }

@@ -64,8 +64,9 @@ export function useIssue(key: () => string) {
     return
   }
 
+  /** Makes one of the moves that the server offers. An empty one changes nothing. */
   async function saveStatus(target: string) {
-    if (target === fields.value.status?.id) return true
+    if (!target) return true
     try {
       if (await transition(id.value, target) !== 204) return false
     } catch {
