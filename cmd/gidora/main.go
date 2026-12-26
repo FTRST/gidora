@@ -28,12 +28,17 @@ import (
 	"golang.org/x/term"
 )
 
+// version is set by scripts/build-release.sh and the Dockerfile.
+var version = "dev"
+
 const usage = `Usage:
   gidora                                         run the server
   gidora add-user -email ADDRESS -name NAME [-admin]
                                                  add an account; asks for the password
   gidora demo [-reset] [-ask-password]           fill an empty database with made-up content;
                                                  -reset starts a demo over
+  gidora version                                 print the version
+  gidora help                                    print this text
 
 Settings, from the environment:
   GIDORA_DATABASE_URL   the PostgreSQL database, required
@@ -52,6 +57,8 @@ func main() {
 		err = addUser(ctx, args[1:], os.Stdin, os.Stdout)
 	case args[0] == "demo":
 		err = loadDemo(ctx, args[1:], os.Stdin, os.Stdout)
+	case args[0] == "version":
+		fmt.Println(version)
 	case args[0] == "help":
 		fmt.Print(usage)
 	default:
@@ -106,7 +113,7 @@ func run(ctx context.Context, ready func(address string)) error {
 		return err
 	}
 	defer db.Close()
-	handler, err := server.New(server.Config{App: web.Dist(), DB: db, URL: site})
+	handler, err := server.New(server.Config{App: web.Dist(), DB: db, URL: site, Version: version})
 	if err != nil {
 		return err
 	}

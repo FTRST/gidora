@@ -4,21 +4,24 @@
 # rule knows runs everything, so a new kind of file can't go untested.
 set -euo pipefail
 
-go=false web=false browser=false clients=false
-all() { go=true web=true browser=true clients=true; }
+go=false web=false browser=false clients=false image=false
+all() { go=true web=true browser=true clients=true image=true; }
 
 while IFS= read -r file; do
 	case $file in
 	*.md | docs/* | LICENSE | NOTICE | .gitignore) ;;
+	Dockerfile | .dockerignore | compose.yaml | scripts/notices.sh | scripts/smoke-compose.sh) image=true ;;
 	web/embed.go) go=true browser=true ;;
 	web/e2e/* | web/playwright.config.ts) web=true browser=true ;;
 	web/*.test.ts | web/scripts/* | web/types-canary/*) web=true ;;
+	web/package.json | web/package-lock.json | web/licenses.ts | web/vite.config.ts) web=true browser=true image=true ;;
 	web/*) web=true browser=true ;;
 	compat/*) clients=true ;;
 	*_test.go) go=true ;;
-	*.go | go.mod | go.sum) go=true browser=true clients=true ;;
+	go.mod | go.sum) go=true browser=true clients=true image=true ;;
+	*.go) go=true browser=true clients=true ;;
 	*) all ;;
 	esac
 done < <(git diff --name-only --no-renames "$1...$2")
 
-printf 'go=%s\nweb=%s\nbrowser=%s\nclients=%s\n' "$go" "$web" "$browser" "$clients"
+printf 'go=%s\nweb=%s\nbrowser=%s\nclients=%s\nimage=%s\n' "$go" "$web" "$browser" "$clients" "$image"
