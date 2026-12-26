@@ -15,7 +15,9 @@ import (
 	"github.com/occupysaas/gidora/internal/boards"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/projects"
+	"github.com/occupysaas/gidora/internal/users"
 )
 
 // Config is what the server needs.
@@ -59,6 +61,8 @@ func New(c Config) (http.Handler, error) {
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
 	(&boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}).Routes(mux)
+	(&metadata.Service{Auth: accounts}).Routes(mux)
+	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r)))
 	})

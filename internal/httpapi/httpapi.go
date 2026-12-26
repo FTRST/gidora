@@ -110,3 +110,34 @@ func Page(q url.Values, size, limit int) (startAt int64, maxResults int32, err e
 	maxResults = int32(min(number("maxResults", int64(size)), int64(limit)))
 	return startAt, maxResults, err
 }
+
+// Slice returns the part of all that a page shows.
+func Slice[T any](all []T, startAt int64, maxResults int32) []T {
+	total := int64(len(all))
+	from := min(startAt, total)
+	return all[from:min(from+int64(maxResults), total)]
+}
+
+// PageLinks returns what a page of shown entries says about its place in the
+// whole list. next is nil on the last page.
+func PageLinks(r *http.Request, origin string, startAt int64, maxResults int32, shown int, total int64) (self, next *string, last *bool) {
+	address, isLast := origin+r.URL.RequestURI(), startAt+int64(shown) >= total
+	if !isLast && maxResults > 0 {
+		q := r.URL.Query()
+		q.Set("startAt", strconv.FormatInt(startAt+int64(maxResults), 10))
+		after := origin + r.URL.Path + "?" + q.Encode()
+		next = &after
+	}
+	return &address, next, &isLast
+}
+
+// Bool reads a parameter that is false when it's left out.
+func Bool(q url.Values, name string) (bool, error) {
+	switch q.Get(name) {
+	case "", "false":
+		return false, nil
+	case "true":
+		return true, nil
+	}
+	return false, Fail(http.StatusBadRequest, name+" must be true or false.")
+}
