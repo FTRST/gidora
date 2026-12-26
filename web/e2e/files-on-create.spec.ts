@@ -113,6 +113,7 @@ test('reject large and excess files across picks and warn on unsaved files alone
   await expect(dialog(page).getByText(/19.txt.*20/)).toBeVisible()
   await page.keyboard.press('Escape')
   await button(page, 'Discard').click()
+  await expect(dialog(page)).toBeHidden()
   await page.getByRole('button', { name: 'Create issue' }).press('Enter')
   await expect(button(page, 'Add files')).toBeVisible()
   await expect(dialog(page).getByText('ok.txt')).toHaveCount(0)
