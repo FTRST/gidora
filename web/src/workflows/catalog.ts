@@ -1,7 +1,7 @@
 import { api, type Schemas } from '../api/client'
 import { choicesOf, fields, hasChoices, kind } from '../fields/fields'
 import { actionPeople, kindIn, type NamedField } from './actions'
-import { graph, type Status } from './graph'
+import { graph, moves, type Status } from './graph'
 import { names, people } from './rules'
 
 export const assignment = '/rest/gidora/1/project/{projectIdOrKey}/workflow'
@@ -70,20 +70,26 @@ async function priorities() {
   return data.values.map(p => ({ id: p.id ?? '', name: p.name ?? '' }))
 }
 
+export async function readDrafts() {
+  const { data } = await api.GET('/rest/gidora/1/workflow-drafts')
+  if (!data) throw new Error()
+  return data
+}
+
 export async function catalog() {
-  const [flows, choices, usage, allRoles, allGroups, screens, allPriorities, active, trashed] = await Promise.all([definitions(), statuses(), projects(), roles(), groups(), api.GET('/rest/gidora/1/screens'), priorities(), fields(false), fields(true)])
+  const [flows, choices, usage, allRoles, allGroups, screens, allPriorities, active, trashed, drafts] = await Promise.all([definitions(), statuses(), projects(), roles(), groups(), api.GET('/rest/gidora/1/screens'), priorities(), fields(false), fields(true), readDrafts()])
   if (!screens.data) throw new Error()
-  const moves = flows.flatMap(f => f.moves)
-  const used = new Set(moves.flatMap(m => m.actions ?? []).map(a => a.parameters.field))
+  const all = [...flows.flatMap(f => f.moves), ...drafts.flatMap(d => moves(d.transitions))]
+  const used = new Set(all.flatMap(m => m.actions ?? []).map(a => a.parameters.field))
   const allFields: NamedField[] = await Promise.all([...active, ...trashed].map(async (f, n) => ({
     key: f.id, name: f.name, kind: kind(f), trashed: n >= active.length,
     // The editor reads the others when someone chooses them.
     options: n < active.length && hasChoices(f) && used.has(f.id) ? await choicesOf(f.id) : undefined,
   })))
-  const named = moves.flatMap(m => names(m.conditions))
+  const named = all.flatMap(m => names(m.conditions))
     .flatMap(c => c.startsWith('accountIds:') && !c.startsWith('accountIds:allow-') ? [c.slice('accountIds:'.length)] : [])
-    .concat(moves.flatMap(m => actionPeople(m.actions, key => kindIn({ fields: allFields }, key))))
-  return { flows, choices, usage, screens: screens.data.screens, named: { roles: allRoles, groups: allGroups, fields: allFields, priorities: allPriorities, people: await people([...new Set(named)]) } }
+    .concat(all.flatMap(m => actionPeople(m.actions, key => kindIn({ fields: allFields }, key))))
+  return { flows, drafts, choices, usage, screens: screens.data.screens, named: { roles: allRoles, groups: allGroups, fields: allFields, priorities: allPriorities, people: await people([...new Set(named)]) } }
 }
 
 export type Catalog = Awaited<ReturnType<typeof catalog>>

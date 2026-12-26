@@ -9,17 +9,17 @@ import { condition, needs } from './rules.ts'
 
 type S = components['schemas']
 type Status = State['statuses'][number]
-type RecordChange = (state: State, issue: MockIssue, before: MockIssue) => void
+export type RecordChange = (state: State, issue: MockIssue, before: MockIssue) => void
 const scope = { type: 'GLOBAL' as const }
 const categories = { TODO: 2, IN_PROGRESS: 4, DONE: 3 }
-const lookup = (s: State, id: string) => s.statuses.find((x) => x.id === id)!
-const present = ({ id, name, description, category }: Status) => ({
+export const lookup = (s: State, id: string) => s.statuses.find((x) => x.id === id)!
+export const present = ({ id, name, description, category }: Status) => ({
   id, name, description, scope, statusCategory: (Object.keys(categories) as (keyof typeof categories)[]).find((k) => categories[k] === category)!,
 })
-function admin(s: State) {
+export function admin(s: State) {
   if (!s.admins.has(s.me)) throw new ApiError(403, 'Only server administrators can do this.')
 }
-function flow(s: State, id: string) {
+export function flow(s: State, id: string) {
   const f = s.workflows.find((w) => w.id === id)
   if (!f) throw notFound('The workflow')
   return f
@@ -46,7 +46,7 @@ function page<T>(q: URLSearchParams, all: T[], limit = 100) {
   return { startAt, maxResults, total: all.length, isLast: startAt + maxResults >= all.length, values: all.slice(startAt, startAt + maxResults) }
 }
 
-function write<T>(state: State, change: (copy: State) => T) {
+export function write<T>(state: State, change: (copy: State) => T) {
   admin(state)
   const copy = structuredClone(state)
   const result = change(copy)
@@ -107,7 +107,7 @@ function check(input: object) {
   }
 }
 
-function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequest'], create: boolean, record: RecordChange) {
+export function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequest'], create: boolean, record: RecordChange) {
   check(body)
   if (!body.workflows?.length || ('scope' in body && body.scope && (body.scope.type !== 'GLOBAL' || body.scope.project))) throw new ApiError(400, 'Send global workflows.')
   const refs = new Map<string, string>()
@@ -171,6 +171,22 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
   return details(s, saved)
 }
 
+export function changeStatuses(s: State, list: S['StatusUpdate'][], record: RecordChange) {
+  if (!list?.length || new Set(list.map((x) => x.id)).size !== list.length) throw new ApiError(400, 'Send distinct statuses.')
+  for (const x of list) {
+    if (!x.id) throw new ApiError(400, 'Supply an ID.')
+    status(s, x, x.id)
+    const { key } = categoryOf(s, x.id)
+    for (const i of s.issues.filter((i) => i.statusId === x.id && ((i.inBacklog && key !== 'new') || (key === 'done') !== !!i.resolutionId))) {
+      const before = { ...i }
+      if (key !== 'new') i.inBacklog = false
+      i.updated = new Date().toISOString()
+      record(s, i, before)
+    }
+  }
+  return undefined
+}
+
 type Operations = 'getProjectWorkflow' | 'setProjectWorkflow' | 'createStatuses' | 'updateStatuses' | 'deleteStatusesById' | 'getStatusesById' |
   'saveStatuses' | 'renameWorkflow' | 'search' | 'searchWorkflows' | 'readWorkflows' | 'createWorkflows' | 'updateWorkflows' | 'deleteInactiveWorkflow'
 
@@ -179,21 +195,6 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     const out = q.getAll('id').flatMap((v) => v.split(','))
     if (!out.length || out.includes('')) throw new ApiError(400, 'Supply status IDs.')
     return out
-  }
-  function changeStatuses(s: State, list: S['StatusUpdate'][]) {
-    if (!list?.length || new Set(list.map((x) => x.id)).size !== list.length) throw new ApiError(400, 'Send distinct statuses.')
-    for (const x of list) {
-      if (!x.id) throw new ApiError(400, 'Supply an ID.')
-      status(s, x, x.id)
-      const { key } = categoryOf(s, x.id)
-      for (const i of s.issues.filter((i) => i.statusId === x.id && ((i.inBacklog && key !== 'new') || (key === 'done') !== !!i.resolutionId))) {
-        const before = { ...i }
-        if (key !== 'new') i.inBacklog = false
-        i.updated = new Date().toISOString()
-        record(s, i, before)
-      }
-    }
-    return undefined
   }
   return {
     getProjectWorkflow: ({ state, params }) => {
@@ -216,7 +217,7 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     }),
     updateStatuses: ({ state, body }) => write(state, (s) => {
       check(body)
-      return changeStatuses(s, body.statuses)
+      return changeStatuses(s, body.statuses, record)
     }),
     saveStatuses: ({ state, body }) => write(state, (s) => {
       for (const { id, seen } of body.statuses) {
@@ -226,7 +227,7 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
         const now = present(old)
         if (seen.name !== now.name || seen.description !== now.description || seen.statusCategory !== now.statusCategory) throw new ApiError(409, 'A status changed.')
       }
-      return changeStatuses(s, body.statuses)
+      return changeStatuses(s, body.statuses, record)
     }),
     renameWorkflow: ({ state, params, body }) => write(state, (s) => {
       const f = flow(s, params.id!)
@@ -237,6 +238,8 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
       if (s.workflows.some((x) => x !== f && x.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, '', { name: 'Another workflow uses this name.' })
       f.name = name
       f.version.versionNumber++
+      const draft = s.drafts.get(f.id)
+      if (draft?.baseVersion === body.version) draft.baseVersion++
       return { name, version: f.version.versionNumber }
     }),
     deleteStatusesById: ({ state, query }) => write(state, (s) => {
@@ -278,6 +281,7 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
       const f = flow(s, params.entityId!)
       if (f.id === defaultFlow || s.projects.some((p) => flowOf(s, p.id) === f)) throw new ApiError(409, 'Workflow in use.')
       s.workflows = s.workflows.filter((w) => w !== f)
+      s.drafts.delete(f.id)
       return undefined
     },
   }

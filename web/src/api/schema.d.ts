@@ -2548,6 +2548,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/workflow-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/workflow/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveWorkflowDraft"];
+        post?: never;
+        delete: operations["discardWorkflowDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/workflow/{id}/draft/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publishWorkflowDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/workflow/{id}/name": {
         parameters: {
             query?: never;
@@ -5228,6 +5276,53 @@ export interface components {
         WorkflowCreateResponse: {
             statuses?: components["schemas"]["JiraWorkflowStatus"][];
             workflows?: components["schemas"]["JiraWorkflow"][];
+        };
+        WorkflowDraft: {
+            workflowId: string;
+            revision: string;
+            /** Format: int64 */
+            baseVersion: number;
+            changedBy: {
+                accountId: string;
+                displayName: string;
+            };
+            /** Format: date-time */
+            changedAt: string;
+            description: string;
+            statuses: components["schemas"]["WorkflowDraftStatus"][];
+            transitions: components["schemas"]["WorkflowTransitions"][];
+            statusMappings: components["schemas"]["StatusMigration"][];
+            problems: components["schemas"]["WorkflowDraftProblem"][];
+        };
+        /** @description revision is the draft that was read, or missing for a new one. baseVersion is the version of the workflow that the draft would replace. An existing draft keeps it if it's missing. */
+        WorkflowDraftChange: {
+            revision?: string;
+            /** Format: int64 */
+            baseVersion?: number;
+            description?: string;
+            statuses: components["schemas"]["WorkflowDraftStatus"][];
+            transitions: components["schemas"]["WorkflowTransitions"][];
+            statusMappings?: components["schemas"]["StatusMigration"][];
+        };
+        /** @description Something to repair before publishing. id is the screen, role, group, person or field that a move names. */
+        WorkflowDraftProblem: {
+            /** @enum {string} */
+            type: "statusDeleted" | "statusName" | "statusChanged" | "unreachable" | "screen" | "rule" | "action";
+            statusReference?: string;
+            transitionId?: string;
+            id?: string;
+        };
+        WorkflowDraftRevision: {
+            revision: string;
+        };
+        /** @description A status in a draft. seen is the shared status as it was read. Without it, the status is new and statusReference is only a name inside the draft. */
+        WorkflowDraftStatus: {
+            statusReference: string;
+            name: string;
+            description?: string;
+            /** @enum {string} */
+            statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
+            seen?: components["schemas"]["StatusSeen"];
         };
         WorkflowLayout: {
             /** Format: double */
@@ -15694,6 +15789,217 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflowDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDraft"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveWorkflowDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowDraftChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDraft"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    discardWorkflowDraft: {
+        parameters: {
+            query: {
+                revision: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publishWorkflowDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowDraftRevision"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

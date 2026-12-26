@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { catchFocus } from '../app/focus'
 import { pageTitle } from '../app/title'
 import NotFoundPage from '../pages/NotFoundPage.vue'
@@ -16,21 +16,38 @@ import WorkflowList from './WorkflowList.vue'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const session = useSessionStore()
 const data = ref<Catalog>()
 const failed = ref(false)
 const current = computed(() => data.value?.flows.find(f => f.id === route.params.id))
+const draft = computed(() => data.value?.drafts.find(d => d.workflowId === current.value?.id))
+/** What was just done, to say so on the page that opens next. */
+const notice = ref('')
+let next = ''
+async function go(path: string, message: string) {
+  next = message
+  await router.push(path)
+}
 const missing = computed(() => !session.administrator || !!(data.value && route.params.id && !current.value))
 let latest = 0
 onBeforeUnmount(() => { latest++ })
 async function load() {
   const mine = ++latest
   data.value = undefined
+  notice.value = next
+  next = ''
   failed.value = false
   if (!session.administrator) return
   try {
     const result = await catalog()
     if (mine !== latest) return
+    const { id } = route.params
+    // Someone else can have published or discarded it.
+    if (route.params.draft && result.flows.some(f => f.id === id) && !result.drafts.some(d => d.workflowId === id)) {
+      next = 'draft.gone'
+      return void router.replace(`/workflows/${id}`)
+    }
     data.value = result
   } catch {
     if (mine !== latest) return
@@ -38,7 +55,7 @@ async function load() {
   }
   void catchFocus(() => document.querySelector('main h1'))
 }
-watch([() => route.params.id, () => session.administrator], load, { immediate: true })
+watch([() => route.params.id, () => route.params.draft, () => session.administrator], load, { immediate: true })
 watch([missing, current], () => {
   pageTitle.value = missing.value ? t('notFound.title') : current.value?.name ?? ''
 }, { immediate: true })
@@ -51,6 +68,6 @@ watch([missing, current], () => {
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else />
   </template>
-  <WorkflowEditor v-else-if="current" :flow="current" :choices="data.choices" :named="data.named" :screens="data.screens" :count="data.usage.filter(p => p.flow === current?.id).length" @reload="load" />
+  <WorkflowEditor v-else-if="current" :flow="current" :draft="draft" :editing="!!route.params.draft && !!draft" :notice="notice" :choices="data.choices" :named="data.named" :screens="data.screens" :count="data.usage.filter(p => p.flow === current?.id).length" @reload="load" @go="go" />
   <WorkflowList v-else :catalog="data" @reload="load" />
 </template>

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
+import { useDates } from '../app/dates'
 import { focusError } from '../app/focus'
 import { useNames } from '../issues/names'
 import { trashed } from '../projects/trash'
@@ -22,7 +23,8 @@ const emit = defineEmits<{ reload: [] }>()
 const { t } = useI18n()
 const display = useNames()
 const router = useRouter()
-const rows = computed(() => props.catalog.flows.map(flow => ({ flow, projects: props.catalog.usage.filter(p => p.flow === flow.id) })))
+const { formatTime } = useDates()
+const rows = computed(() => props.catalog.flows.map(flow => ({ flow, projects: props.catalog.usage.filter(p => p.flow === flow.id), draft: props.catalog.drafts.find(d => d.workflowId === flow.id) })))
 const open = ref(false)
 onBeforeUnmount(() => { open.value = false })
 const deleting = ref<Flow>()
@@ -89,12 +91,13 @@ async function submit() {
   <PageHeader :title="t('workflow.title')"><AppButton variant="primary" @click="show()">{{ t('workflow.add') }}</AppButton></PageHeader>
   <EmptyState v-if="!rows.length" :title="t('workflow.empty')" />
   <ul v-else class="max-w-3xl divide-y divide-hair wrap-anywhere">
-    <li v-for="{ flow, projects } in rows" :key="flow.id" class="py-3">
+    <li v-for="{ flow, projects, draft } in rows" :key="flow.id" class="py-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <RouterLink :id="flow.id" class="inline-flex min-h-11 min-w-0 items-center text-lg font-bold text-accent underline" :to="'/workflows/' + flow.id"><bdi>{{ flow.name }}</bdi></RouterLink>
         <AppButton v-if="!projects.length && flow.id !== '00000000-0000-4000-8000-000000000001'" :aria-describedby="flow.id" @click="show(flow)">{{ t('action.delete') }}</AppButton>
       </div>
       <p class="text-muted">{{ t('workflow.usage', { total: projects.length }) }}</p>
+      <p v-if="draft"><RouterLink class="inline-flex min-h-11 items-center text-accent underline" :aria-describedby="flow.id" :to="`/workflows/${flow.id}/draft`">{{ t('draft.by', { person: `\u2068${draft.changedBy.displayName}\u2069`, time: formatTime(draft.changedAt) }) }}</RouterLink></p>
       <ul class="flex flex-wrap gap-x-4">
         <li v-for="p in projects" :key="p.key" class="min-w-0">
           <RouterLink class="inline-flex min-h-11 items-center text-accent underline" :to="'/projects/' + p.key"><bdi>{{ p.key }} · {{ p.name }}</bdi></RouterLink>
@@ -103,7 +106,10 @@ async function submit() {
     </li>
   </ul>
   <AppDialog v-model:open="open" :dirty="!deleting && !!(name || copy || start !== statuses[0]?.value)" :title="t(deleting ? 'workflow.delete' : 'workflow.add')">
-    <p v-if="deleting" class="wrap-anywhere"><bdi>{{ deleting.name }}</bdi></p>
+    <template v-if="deleting">
+      <p class="wrap-anywhere"><bdi>{{ deleting.name }}</bdi></p>
+      <p v-if="catalog.drafts.some(d => d.workflowId === deleting?.id)">{{ t('draft.goesToo') }}</p>
+    </template>
     <template v-else>
       <FormField :label="t('workflow.name')" :error="nameError"><TextInput v-model="name" :disabled="busy" dir="auto" /></FormField>
       <FormField :label="t('workflow.copy')"><SelectInput v-model="copy" :disabled="busy" dir="auto" :options="sources" /></FormField>
