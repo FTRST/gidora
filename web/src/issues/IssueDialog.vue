@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -13,6 +13,8 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import { isolate, upload } from './attachments'
+import DraftFiles from './DraftFiles.vue'
 import CustomFields from './CustomFields.vue'
 import type { Custom } from './customFields'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
@@ -58,11 +60,21 @@ const loadFailed = ref(false)
 const noProjects = ref(false)
 const busy = ref(false)
 const locked = ref(false)
+const canAttach = ref(false)
+const files = ref<File[]>([])
+const created = ref<{ id: string; key: string }>()
+const progress = ref('')
+let uploads: AbortController | undefined
+onBeforeUnmount(() => uploads?.abort())
 
 const differs = (field: Field) => JSON.stringify(draft.value[field]) !== JSON.stringify(before.value[field])
 const fields = Object.keys(empty) as Field[]
 // The project alone is quickly chosen again.
-const dirty = computed(() => open.value && (custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))))
+const dirty = computed(() => {
+  if (!open.value) return false
+  if (created.value) return busy.value
+  return files.value.length > 0 || custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))
+})
 /** Fills in a value that the person hasn't chosen themselves. */
 function suggest(field: 'project' | 'issuetype' | 'priority' | 'assignee' | 'security', value: string) {
   draft.value[field] = before.value[field] = value
@@ -71,6 +83,12 @@ function suggest(field: 'project' | 'issuetype' | 'priority' | 'assignee' | 'sec
 let latest = 0
 watch(open, (isOpen) => {
   latest++
+  uploads?.abort()
+  uploads = undefined
+  created.value = undefined
+  progress.value = ''
+  files.value = []
+  canAttach.value = false
   if (!isOpen) return
   definitions.value = []
   order.value = required.value = []
@@ -129,20 +147,25 @@ async function loadChoices(project: string) {
   }
   loadFailed.value = false
   canAssign.value = false
-  const permission = props.issue ? props.issue.canAssign : api.GET('/rest/api/3/mypermissions', {
-    params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES' } },
-  }).then(({ data }) => data?.permissions?.ASSIGN_ISSUES?.havePermission).catch(() => undefined)
+  canAttach.value = false
+  const permission = props.issue ? { assign: props.issue.canAssign, attach: false } : api.GET('/rest/api/3/mypermissions', {
+    params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES,CREATE_ATTACHMENTS' } },
+  }).then(({ data }) => ({
+    assign: data?.permissions?.ASSIGN_ISSUES?.havePermission,
+    attach: !!data?.permissions?.CREATE_ATTACHMENTS?.havePermission,
+  })).catch(() => undefined)
   const [list, allowed, named] = await Promise.all([people(project, null, props.issue?.key), permission, props.issue ? props.issue.metadata() : forProject(project, types)])
   if (mine !== latest) return
   const users = named?.order.includes('reporter') ? await reporters(f?.reporter ?? session.user) : []
   if (mine !== latest) return
   loadingFields.value = false
-  if (!named || !list || allowed === undefined || !users) {
+  if (!named || !list || allowed?.assign === undefined || !users) {
     loadFailed.value = true
     return
   }
   reporterOptions.value = users
-  canAssign.value = allowed
+  canAssign.value = allowed.assign
+  canAttach.value = allowed.attach
   eligible.value = list.filter(o => o.value)
   if (f?.assignee && !list.some(o => o.value === f.assignee?.accountId)) list.push(person(f.assignee))
   if (!list.some(o => o.value === draft.value.assignee)) suggest('assignee', '')
@@ -167,6 +190,7 @@ watch(() => draft.value.project, (project) => {
   if (!open.value || props.issue) return
   latest++
   order.value = []
+  canAttach.value = false
   suggest('security', '')
   if (project) void loadChoices(project)
   else loadingFields.value = false
@@ -214,7 +238,11 @@ function refused(found: Errors) {
 }
 
 async function submit() {
-  if (busy.value || loadingFields.value || loadFailed.value) return
+  if (busy.value || created.value || loadingFields.value || loadFailed.value) return
+  if (files.value.length && !canAttach.value) {
+    document.querySelector<HTMLElement>('#issue-form [role=alert][tabindex]')?.focus()
+    return
+  }
   problem.value = ''
   const wrong = check()
   for (const f of fields) {
@@ -232,16 +260,50 @@ async function submit() {
     if (failed) await refused(failed)
     else open.value = false
   } else {
-    const key = await create(extra)
-    if (key) {
-      open.value = false
-      await nextTick()
-      await router.push(`/browse/${key}`)
+    const mine = latest
+    const saved = await create(extra, mine)
+    if (mine !== latest) return
+    if (saved) {
+      created.value = saved
+      if (files.value.length) return sendFiles()
+      return finish()
     }
   }
   busy.value = false
 }
-async function create(extra: Fields) {
+
+async function finish() {
+  if (!created.value) return
+  const { key } = created.value
+  open.value = false
+  await nextTick()
+  await router.push(`/browse/${key}`)
+}
+
+async function sendFiles() {
+  if (uploads || !created.value) return
+  const { id } = created.value
+  const controller = new AbortController()
+  uploads = controller
+  busy.value = true
+  const failed: File[] = []
+  await nextTick()
+  if (controller.signal.aborted) return
+  document.querySelector<HTMLElement>('#created-issue')?.focus()
+  for (const file of files.value) {
+    progress.value = t('attachment.uploading', { name: isolate(file.name) })
+    const ok = await upload(id, file, controller.signal)
+    if (controller.signal.aborted) return
+    if (!ok) failed.push(file)
+  }
+  uploads = undefined
+  files.value = failed
+  progress.value = ''
+  busy.value = false
+  if (!failed.length) await finish()
+}
+
+async function create(extra: Fields, mine: number) {
   // Left out when empty, except what every issue has.
   const given = fields.filter(f => {
     if (!shown(f)) return false
@@ -251,21 +313,36 @@ async function create(extra: Fields) {
   })
   try {
     const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given, extra) as Fields } })
+    if (mine !== latest) return
     if (data?.key) {
-      localStorage.setItem(LAST, keys.value[draft.value.project] ?? '')
-      return data.key
+      try {
+        localStorage.setItem(LAST, keys.value[draft.value.project] ?? '')
+      } catch {
+        // A full store mustn't turn a saved issue into a failed creation.
+      }
+      return { id: data.id ?? data.key, key: data.key }
     }
+    busy.value = false
     await refused((error as { errors?: Errors } | undefined)?.errors ?? {})
   } catch {
+    if (mine !== latest) return
+    busy.value = false
     await refused({})
   }
 }
 </script>
 
 <template>
-  <AppDialog :open="open" @update:open="(!moving || !busy) && (open = $event)" wide :title="moving ? t('board.moveCard', { key: issue?.key }) : issue ? t('issue.editTitle', { key: issue.key }) : t('issue.create')" :dirty="dirty">
-    <p v-if="noProjects">{{ session.administrator ? t('issue.noProjectsAdmin') : t('issue.noProjects') }}</p>
-    <form v-else-if="open" id="issue-form" novalidate @submit.prevent="submit">
+  <AppDialog :open="open" @update:open="(!moving || !busy) && (open = $event)" wide :title="created ? t('attachment.created') : moving ? t('board.moveCard', { key: issue?.key }) : issue ? t('issue.editTitle', { key: issue.key }) : t('issue.create')" :dirty="dirty">
+    <template v-if="created">
+      <RouterLink id="created-issue" :to="`/browse/${created.key}`" class="inline-flex min-h-11 items-center font-bold text-accent underline"><bdi>{{ created.key }}</bdi></RouterLink>
+      <p role="status" class="wrap-anywhere">{{ progress }}</p>
+      <div role="alert" class="wrap-anywhere font-bold text-accent">
+        <p v-for="(file, i) in busy ? [] : files" :key="i">{{ t('attachment.failed', { name: isolate(file.name) }) }}</p>
+      </div>
+    </template>
+    <p v-else-if="noProjects">{{ session.administrator ? t('issue.noProjectsAdmin') : t('issue.noProjects') }}</p>
+    <form v-else-if="open" id="issue-form" :inert="busy && !issue" novalidate @submit.prevent="submit">
       <div role="alert">
         <div v-if="loadFailed" class="mb-4 flex flex-wrap items-center gap-4 rounded border border-accent p-3">
           <p class="min-w-0 grow">{{ t(missing ? 'issue.notFoundText' : 'issue.choicesFailed') }}</p>
@@ -295,11 +372,18 @@ async function create(extra: Fields) {
         <FormField v-else-if="field === 'labels'" :label="label(field)" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
         <FormField v-else-if="field === 'duedate'" :label="label(field)" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
       </CustomFields>
+      <DraftFiles v-if="!issue" v-model="files" :allowed="canAttach" :loading="loadingFields" />
     </form>
     <template #footer="{ close }">
-      <p role="alert" class="min-w-0 grow wrap-anywhere font-bold text-accent">{{ problem && missing ? t('issue.notFoundText') : problem }}</p>
-      <AppButton @click="close">{{ noProjects ? t('action.close') : t('action.cancel') }}</AppButton>
-      <AppButton v-if="!noProjects" type="submit" form="issue-form" variant="primary">{{ issue ? t('action.save') : t('action.create') }}</AppButton>
+      <template v-if="created && !busy">
+        <AppButton @click="finish">{{ t('attachment.finish') }}</AppButton>
+        <AppButton variant="primary" @click="sendFiles">{{ t('error.retry') }}</AppButton>
+      </template>
+      <template v-else-if="!created">
+        <p role="alert" class="min-w-0 grow wrap-anywhere font-bold text-accent">{{ problem && missing ? t('issue.notFoundText') : problem }}</p>
+        <AppButton @click="close">{{ noProjects ? t('action.close') : t('action.cancel') }}</AppButton>
+        <AppButton v-if="!noProjects" type="submit" form="issue-form" variant="primary">{{ issue ? t('action.save') : t('action.create') }}</AppButton>
+      </template>
     </template>
   </AppDialog>
 </template>

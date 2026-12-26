@@ -17,8 +17,8 @@ nothing limits repeated sign-in attempts.
   for a password link first.
 - [Sprints](designs/b4-sprints.md) have no reports or estimates. A board shows
   all its issues again once every sprint is deleted.
-- [Attachments](designs/w4-attachments.md) have no thumbnails, can't be added while
-  creating an issue, and nothing limits their total size.
+- [Attachments](designs/w4-attachments.md) have no thumbnails and nothing limits
+  their total size.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
   of these reach them in the app and by [email](email.md), for all projects at once.
