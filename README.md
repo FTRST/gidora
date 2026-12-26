@@ -19,6 +19,38 @@ Go and PostgreSQL on the server; Vue, TypeScript, Pinia and Tailwind in the
 browser. The interface starts in English, German, French, Brazilian Portuguese
 and Hebrew.
 
+## Try it
+
+You need Docker with Compose, or Podman with `docker compose` and its socket
+running (`systemctl --user start podman.socket`). In a copy of this repository,
+start Gidora and its database:
+
+```bash
+docker compose up -d --build
+```
+
+Then load the demo, with made-up people, projects and issues in five languages.
+It prints how to sign in:
+
+```bash
+docker compose run --rm gidora demo
+```
+
+Or start empty, with an account of your own. This asks for a password:
+
+```bash
+docker compose run --rm gidora add-user -email you@example.com -name "Your name" -admin
+```
+
+Then open <http://127.0.0.1:8080>. Only your computer can reach it. If the port is
+taken, put another one in front, as in `GIDORA_PORT=9000 docker compose up -d`.
+
+- `docker compose run --rm gidora demo -reset` starts the demo over, with a new
+  password. It deletes everything in the database, also what you added. It
+  refuses if the database has other accounts than the demo's.
+- `docker compose down` stops everything and keeps the data.
+  `docker compose down -v` deletes the data too.
+
 ## Run it from source
 
 You need Go 1.27, Node 22.12 or later, and PostgreSQL 18. This starts a database
