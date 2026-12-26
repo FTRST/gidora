@@ -172,9 +172,27 @@ func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issu
 	return Grants{}, Forbidden
 }
 
+// NamedInMoves is SQL for the IDs that conditions of the moves of a workflow w
+// name in a parameter, however deep. It takes only SQL from the caller.
+func NamedInMoves(parameter string) string {
+	return `(SELECT unnest(string_to_array(list #>> '{}', ',')) FROM jsonb_path_query(w.transitions, '$[*].conditions.**.` + parameter + `') AS list)`
+}
+
+// WorkflowsNaming returns the names of the workflows with a move that names this ID.
+// Lock what it stands for first. Someone who saves a workflow does that too, so
+// this sees every use.
+func WorkflowsNaming(ctx context.Context, tx pgx.Tx, parameter, id string) ([]string, error) {
+	rows, err := tx.Query(ctx, "SELECT w.name FROM workflows w WHERE $1 IN "+NamedInMoves(parameter)+" ORDER BY 1", id)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 // LockRoles locks the groups and roles that can give the account a permission in
-// the project. It runs after Require, which locks the project and its scheme. Read
-// permissions in a fresh snapshot afterwards, in case one changed while we waited.
+// the project or let it make a move. It runs after Require, which locks the project
+// and its scheme. Read permissions in a fresh snapshot afterwards, in case one
+// changed while we waited.
 func LockRoles(ctx context.Context, tx pgx.Tx, viewer string, project int64, account string) error {
 	// Someone who leaves a group must not finish a change with its permissions.
 	if _, err := tx.Exec(ctx, `SELECT g.id FROM groups g
@@ -182,7 +200,9 @@ func LockRoles(ctx context.Context, tx pgx.Tx, viewer string, project int64, acc
 			AND (g.id IN (SELECT group_id FROM project_groups WHERE project_id = $1)
 				OR g.id IN (SELECT s.group_id FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id WHERE p.id = $1)
 					OR g.id IN (SELECT m.group_id FROM security_members m JOIN security_levels l ON l.id=m.level_id
-					JOIN projects p ON p.security_scheme_id=l.scheme_id WHERE p.id=$1))
+					JOIN projects p ON p.security_scheme_id=l.scheme_id WHERE p.id=$1)
+				OR EXISTS (SELECT 1 FROM projects p JOIN workflows w ON w.id = p.workflow_id
+					WHERE p.id = $1 AND g.id::text IN `+NamedInMoves("groupIds")+`))
 			AND $1 IN (SELECT visible_projects($3))
 		ORDER BY g.id FOR SHARE OF g`, project, account, viewer); err != nil {
 		return err

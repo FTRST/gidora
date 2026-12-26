@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import type { Handlers } from './handlers.ts'
-import { defaultFlow, categoryOf, issueTypes, rolesOf, type Condition, type Flow, type MockIssue, type State } from './data.ts'
+import { defaultFlow, categoryOf, issueTypes, type Flow, type MockIssue, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
+import { condition, needs } from './rules.ts'
 
 type S = components['schemas']
 type Status = State['statuses'][number]
@@ -24,16 +25,11 @@ function flow(s: State, id: string) {
 }
 export const flowOf = (s: State, p: string) => flow(s, s.assignments.get(p) ?? defaultFlow)
 export const columns = (s: State, p: string) => flowOf(s, p).statuses.map((x) => lookup(s, x.statusReference))
-/** Whether the person who is signed in meets the condition of a move. */
-function meets(s: State, i: MockIssue, condition?: Condition) {
-  if (!condition) return true
-  const who = named(condition)
-  return (who.includes('allow-assignee') && i.assignee === s.me) || (who.includes('allow-reporter') && i.reporter === s.me)
-    || rolesOf(s, i.projectId, s.me).some((r) => who.includes(String(r.id)))
-}
-export const named = (c?: Condition) => Object.values(c?.conditions[0]?.parameters ?? {}).flatMap((v) => v.split(','))
-export const offered = (s: State, i: MockIssue) => !can(s, 'TRANSITION_ISSUES', i.projectId, s.me, i) ? [] : flowOf(s, i.projectId).transitions.filter((t) =>
-  meets(s, i, t.conditions) && t.toStatusReference !== i.statusId && (t.type === 'GLOBAL' || t.links?.some((l) => l.fromStatusReference === i.statusId)))
+/** The moves from the current status, if the person who is signed in can change it. */
+const ways = (s: State, i: MockIssue) => !can(s, 'TRANSITION_ISSUES', i.projectId, s.me, i) ? [] : flowOf(s, i.projectId).transitions.filter((t) =>
+  t.toStatusReference !== i.statusId && (t.type === 'GLOBAL' || t.links?.some((l) => l.fromStatusReference === i.statusId)))
+export const offered = (s: State, i: MockIssue) => ways(s, i).filter((t) => !needs(s, i, t.conditions).length)
+export const unavailable = (s: State, i: MockIssue) => ways(s, i).map((t) => ({ ...t, needs: needs(s, i, t.conditions) })).filter((t) => t.needs.length)
 function details(s: State, flows: Flow[]) {
   const ids = new Set(flows.flatMap((f) => f.statuses.map((x) => x.statusReference)))
   return {
@@ -108,27 +104,6 @@ function check(input: object) {
     if (['rules', 'actions', 'triggers', 'screens', 'screen', 'conditions', 'validators', 'properties', 'transitionScreen', 'approvalConfiguration', 'customIssueEventId'].includes(key)
         && value != null && Object.keys(value).length) throw new ApiError(400, 'Unsupported field ' + key)
   }
-}
-
-function condition(s: State, group?: S['ConditionGroupUpdate']): Condition | undefined {
-  const refused = new ApiError(400, 'Unsupported condition.')
-  if (!group || !Object.keys(group).length) return
-  const { operation, conditions = [], conditionGroups = [], ...rest } = group
-  if (!['ANY', 'ALL'].includes(operation) || conditionGroups.length || conditions.length > 1 || Object.keys(rest).length) throw refused
-  if (!conditions.length) return
-  const { ruleKey, parameters: sent = {}, id: _, ...more } = conditions[0] ?? { ruleKey: '' }
-  if (ruleKey !== 'system:restrict-issue-transition' || Object.keys(more).length) throw refused
-  const parameters: Record<string, string> = {}
-  for (const [name, list] of Object.entries(sent)) {
-    if (list === '') continue
-    if (typeof list !== 'string') throw refused
-    const ids = [...new Set(list.split(',').map((x) => x.trim()))].sort()
-    const known = name === 'roleIds' ? s.roles.map((r) => String(r.id)) : name === 'accountIds' ? ['allow-assignee', 'allow-reporter'] : []
-    if (ids.some((x) => !known.includes(x))) throw refused
-    parameters[name] = ids.join(',')
-  }
-  if (!Object.keys(parameters).length) throw refused
-  return { operation, conditions: [{ id: null, ruleKey, parameters }], conditionGroups: [] }
 }
 
 function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequest'], create: boolean, record: RecordChange) {

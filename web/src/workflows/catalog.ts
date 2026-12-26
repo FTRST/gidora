@@ -1,5 +1,6 @@
 import { api, type Schemas } from '../api/client'
 import { graph, type Status } from './graph'
+import { names, people } from './rules'
 
 export const assignment = '/rest/gidora/1/project/{projectIdOrKey}/workflow'
 
@@ -55,10 +56,18 @@ async function roles() {
   return data
 }
 
+async function groups() {
+  const { data } = await api.GET('/rest/gidora/1/group')
+  if (!data) throw new Error()
+  return data
+}
+
 export async function catalog() {
-  const [flows, choices, usage, allRoles, screens] = await Promise.all([definitions(), statuses(), projects(), roles(), api.GET('/rest/gidora/1/screens')])
+  const [flows, choices, usage, allRoles, allGroups, screens] = await Promise.all([definitions(), statuses(), projects(), roles(), groups(), api.GET('/rest/gidora/1/screens')])
   if (!screens.data) throw new Error()
-  return { flows, choices, usage, roles: allRoles, screens: screens.data.screens }
+  const named = flows.flatMap(f => f.moves).flatMap(m => names(m.conditions))
+    .flatMap(c => c.startsWith('accountIds:') && !c.startsWith('accountIds:allow-') ? [c.slice('accountIds:'.length)] : [])
+  return { flows, choices, usage, screens: screens.data.screens, named: { roles: allRoles, groups: allGroups, people: await people([...new Set(named)]) } }
 }
 
 export type Catalog = Awaited<ReturnType<typeof catalog>>

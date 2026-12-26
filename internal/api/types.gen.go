@@ -723,6 +723,39 @@ func (e KeywordOperandKeyword) Valid() bool {
 	}
 }
 
+// Defines values for MoveChoiceType.
+const (
+	MoveChoiceTypeAssignee    MoveChoiceType = "assignee"
+	MoveChoiceTypeGroup       MoveChoiceType = "group"
+	MoveChoiceTypeOther       MoveChoiceType = "other"
+	MoveChoiceTypePermission  MoveChoiceType = "permission"
+	MoveChoiceTypeProjectRole MoveChoiceType = "projectRole"
+	MoveChoiceTypeReporter    MoveChoiceType = "reporter"
+	MoveChoiceTypeUser        MoveChoiceType = "user"
+)
+
+// Valid indicates whether the value is a known member of the MoveChoiceType enum.
+func (e MoveChoiceType) Valid() bool {
+	switch e {
+	case MoveChoiceTypeAssignee:
+		return true
+	case MoveChoiceTypeGroup:
+		return true
+	case MoveChoiceTypeOther:
+		return true
+	case MoveChoiceTypePermission:
+		return true
+	case MoveChoiceTypeProjectRole:
+		return true
+	case MoveChoiceTypeReporter:
+		return true
+	case MoveChoiceTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationSettingsAssignment.
 const (
 	NotificationSettingsAssignmentAll  NotificationSettingsAssignment = "all"
@@ -3081,6 +3114,21 @@ type ManagedGroup struct {
 	Schemes  int    `json:"schemes"`
 }
 
+// MoveChoice defines model for MoveChoice.
+type MoveChoice struct {
+	Id   *string        `json:"id,omitempty"`
+	Name *string        `json:"name,omitempty"`
+	Type MoveChoiceType `json:"type"`
+}
+
+// MoveChoiceType defines model for MoveChoice.Type.
+type MoveChoiceType string
+
+// MoveNeed defines model for MoveNeed.
+type MoveNeed struct {
+	AnyOf []MoveChoice `json:"anyOf"`
+}
+
 // MultipartFile defines model for MultipartFile.
 type MultipartFile struct {
 	Bytes            *[][]byte       `json:"bytes,omitempty"`
@@ -4444,6 +4492,19 @@ type TransitionUpdateDTOType string
 type Transitions struct {
 	Expand      *string            `json:"expand,omitempty"`
 	Transitions *[]IssueTransition `json:"transitions,omitempty"`
+}
+
+// UnavailableMove defines model for UnavailableMove.
+type UnavailableMove struct {
+	Id    string        `json:"id"`
+	Name  string        `json:"name"`
+	Needs []MoveNeed    `json:"needs"`
+	To    StatusDetails `json:"to"`
+}
+
+// UnavailableMoves defines model for UnavailableMoves.
+type UnavailableMoves struct {
+	Moves []UnavailableMove `json:"moves"`
 }
 
 // UpdateCustomFieldDetails defines model for UpdateCustomFieldDetails.

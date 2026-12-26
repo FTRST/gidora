@@ -143,8 +143,6 @@ func TestSaveConditions(t *testing.T) {
 	bad := []string{
 		`{"conditions":[` + good + `]}`,
 		`{"operation":"NONE","conditions":[` + good + `]}`,
-		`{"operation":"ANY","conditions":[` + good + `,` + good + `]}`,
-		`{"operation":"ANY","conditions":[` + good + `],"conditionGroups":[{"operation":"ANY","conditions":[` + good + `]}]}`,
 		`{"operation":"ANY","conditions":[` + good + `],"extra":true}`,
 		`{"operation":"ANY","conditions":[null]}`,
 		`{"operation":"ANY","conditions":[` + rule("system:block-in-progress-approval", "") + `]}`,
@@ -154,7 +152,7 @@ func TestSaveConditions(t *testing.T) {
 	for _, parameters := range []string{
 		``, `"roleIds":""`, `"roleIds":"Member"`, `"roleIds":"2,"`, `"roleIds":"02"`, `"roleIds":"-2"`, `"roleIds":"999"`, `"roleIds":2`,
 		`"accountIds":"allow-everyone"`, `"accountIds":"2"`, `"roleIds":"allow-assignee"`, `"roleIds":"2","groupIds":"x"`,
-		`"roleIds":"2","permissionKeys":"ADMINISTER_PROJECTS"`, `"roleIds":"2","denyUserCustomFields":"customfield_10001"`,
+		`"roleIds":"2","denyUserCustomFields":"customfield_10001"`,
 	} {
 		bad = append(bad, fmt.Sprintf(restricted, parameters))
 	}

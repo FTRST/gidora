@@ -9121,6 +9121,41 @@
         "x-gidora-item": "P5"
       }
     },
+    "/rest/gidora/1/issue/{issueIdOrKey}/unavailable-moves": {
+      "get": {
+        "operationId": "getUnavailableMoves",
+        "parameters": [
+          {
+            "name": "issueIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableMoves"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S7"
+      }
+    },
     "/rest/gidora/1/jira-import": {
       "get": {
         "operationId": "getJiraRun",
@@ -15049,6 +15084,46 @@
           }
         }
       },
+      "MoveChoice": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "projectRole",
+              "group",
+              "permission",
+              "user",
+              "assignee",
+              "reporter",
+              "other"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MoveNeed": {
+        "type": "object",
+        "required": [
+          "anyOf"
+        ],
+        "properties": {
+          "anyOf": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveChoice"
+            }
+          }
+        }
+      },
       "MultipartFile": {
         "additionalProperties": false,
         "properties": {
@@ -19534,6 +19609,46 @@
           }
         },
         "type": "object"
+      },
+      "UnavailableMove": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "to",
+          "needs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/StatusDetails"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoveNeed"
+            }
+          }
+        }
+      },
+      "UnavailableMoves": {
+        "type": "object",
+        "required": [
+          "moves"
+        ],
+        "properties": {
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnavailableMove"
+            }
+          }
+        }
       },
       "UpdateCustomFieldDetails": {
         "additionalProperties": false,

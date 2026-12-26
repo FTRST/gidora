@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { readGroup, type Group } from './rules'
 
 export type Status = Schemas['StatusUpdate']
 export type Move = {
@@ -8,8 +9,8 @@ export type Move = {
   type: 'INITIAL' | 'DIRECTED' | 'GLOBAL'
   toStatusReference: string
   links: { fromStatusReference: string }[]
-  /** Who may make it: IDs of roles, allow-assignee and allow-reporter. Empty means everyone. */
-  who: string[]
+  /** Who can make it. Without it, everyone who can change the status. */
+  conditions?: Group
   screenId?: string
 }
 export type Flow = {
@@ -33,19 +34,8 @@ export function graph(f: Schemas['JiraWorkflow'], statuses: Status[]): Flow {
       id: m.id!, name: m.name!, description: m.description, type: m.type!, toStatusReference: m.toStatusReference!,
       links: (m.links ?? []).map(l => ({ fromStatusReference: l!.fromStatusReference! })),
       screenId: m.transitionScreen?.parameters?.screenId,
-      who: Object.values(m.conditions?.conditions?.[0]?.parameters ?? {}).flatMap(v => v.split(',')).sort(),
+      conditions: readGroup(m.conditions),
     })),
-  }
-}
-
-function conditions(who: string[]) {
-  const people = who.filter(x => x.startsWith('allow-'))
-  const roles = who.filter(x => !people.includes(x))
-  return {
-    operation: 'ANY' as const,
-    conditions: [{ ruleKey: 'system:restrict-issue-transition', parameters: {
-      ...(roles.length && { roleIds: roles.join(',') }), ...(people.length && { accountIds: people.join(',') }),
-    } }],
   }
 }
 
@@ -53,8 +43,8 @@ export function definition(f: Flow) {
   return {
     description: f.description,
     statuses: f.statuses.map(s => ({ statusReference: s.id, properties: {} })),
-    transitions: f.moves.map(({ who, screenId, ...move }) => ({
-      ...move, ...(who.length && { conditions: conditions(who) }),
+    transitions: f.moves.map(({ conditions, screenId, ...move }) => ({
+      ...move, ...(conditions && { conditions }),
       transitionScreen: screenId ? { ruleKey: 'system:transition-screen', parameters: { screenId } } : null,
     })),
   }
@@ -64,7 +54,7 @@ export function nextMove(f: Flow, target: Status): Move {
   const used = new Set(f.moves.map(m => m.id))
   let id = 1
   while (used.has(String(id))) id++
-  return { id: String(id), name: target.name, type: 'GLOBAL', toStatusReference: target.id, links: [], who: [] }
+  return { id: String(id), name: target.name, type: 'GLOBAL', toStatusReference: target.id, links: [] }
 }
 
 export function destinations(f: Flow, id: string) {

@@ -27,6 +27,7 @@ const chosen = ref<Group>()
 const name = ref('')
 const nameError = ref('')
 const error = ref('')
+const flows = ref('')
 const busy = ref(false)
 
 async function load() {
@@ -47,15 +48,20 @@ function start(kind: Action, group?: Group) {
   action.value = kind
   chosen.value = group
   name.value = group?.name ?? ''
-  nameError.value = error.value = ''
+  nameError.value = error.value = flows.value = ''
   open.value = true
+}
+
+function workflowNames(problem: unknown) {
+  const message = (problem as Schemas['ErrorCollection'] | undefined)?.errorMessages?.[0]
+  return message?.match(/^First remove the group from the moves of these workflows: (.*)\.$/s)?.[1] ?? ''
 }
 
 async function save() {
   if (busy.value) return
   const wanted = name.value.trim()
   const groupId = chosen.value?.groupId ?? ''
-  nameError.value = error.value = ''
+  nameError.value = error.value = flows.value = ''
   if (!wanted || [...wanted].length > 255) {
     nameError.value = 'groups.nameWrong'
     return focusError('#group')
@@ -71,7 +77,7 @@ async function save() {
       if (response.status === 400) nameError.value = 'groups.taken'
       else error.value = 'issue.saveFailed'
     } else {
-      const { response } = action.value === 'groups.delete'
+      const { error: problem, response } = action.value === 'groups.delete'
         ? await api.DELETE('/rest/api/3/group', { params: { query: { groupId } } })
         : await api.PUT('/rest/gidora/1/group/{groupId}', { params: { path: { groupId } }, body: { name: wanted } })
       if (response.ok) {
@@ -79,7 +85,10 @@ async function save() {
         await load()
         void catchFocus(() => document.querySelector('main h1'))
       } else if (response.status === 400 && action.value === 'groups.rename') nameError.value = 'groups.taken'
-      else error.value = response.status === 404 ? 'groups.missing' : 'issue.saveFailed'
+      else {
+        flows.value = workflowNames(problem)
+        error.value = flows.value ? 'groups.inWorkflow' : response.status === 404 ? 'groups.missing' : 'issue.saveFailed'
+      }
     }
   } catch {
     error.value = 'issue.saveFailed'
@@ -121,7 +130,7 @@ async function save() {
         <p v-if="chosen?.schemes">{{ t('schemes.loses', { count: chosen.schemes }) }}</p>
       </template>
       <FormField v-else :label="t('project.name')" :error="nameError && t(nameError)"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
-      <p role="alert" class="text-accent">{{ error && t(error) }}</p>
+      <p role="alert" class="text-accent wrap-anywhere">{{ error && t(error) }} <bdi>{{ flows }}</bdi></p>
     </form>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>

@@ -312,8 +312,16 @@ func (s *Service) deleteGroup(w http.ResponseWriter, r *http.Request, u auth.Use
 				return httpapi.Fail(http.StatusBadRequest, "Choose another group to swap with.")
 			}
 		}
+		// Without its name, a move could become open to more people.
+		flows, err := access.WorkflowsNaming(r.Context(), tx, "groupIds", g.ID)
+		if err != nil {
+			return err
+		}
+		if len(flows) > 0 {
+			return httpapi.Fail(http.StatusConflict, "First remove the group from the moves of these workflows: "+strings.Join(flows, ", ")+".")
+		}
 		// Its roles in projects and its permissions in schemes go with it.
-		_, err := tx.Exec(r.Context(), "DELETE FROM groups WHERE id::text = $1", g.ID)
+		_, err = tx.Exec(r.Context(), "DELETE FROM groups WHERE id::text = $1", g.ID)
 		return err
 	})
 }

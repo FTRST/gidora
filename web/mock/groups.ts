@@ -2,6 +2,7 @@ import type { Handlers } from './handlers.ts'
 import { groupsOf, inGroup, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
+import { workflowsNaming } from './rules.ts'
 
 function check(state: State) {
   if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only an administrator can manage groups.')
@@ -50,6 +51,8 @@ export const groupHandlers = {
   },
   removeGroup: ({ state, query }) => {
     const g = editable(state, query)
+    const flows = workflowsNaming(state, 'groupIds', g.groupId)
+    if (flows.length) throw new ApiError(409, `First remove the group from the moves of these workflows: ${flows.join(', ')}.`)
     state.groups.splice(state.groups.indexOf(g), 1)
     state.signInSettings.groups = state.signInSettings.groups.filter((m) => m.groupId !== g.groupId)
     for (const key of state.projectGroups.keys()) if (key.endsWith(`/${g.groupId}`)) state.projectGroups.delete(key)

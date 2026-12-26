@@ -168,6 +168,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   createWorkflows: ['/rest/api/3/workflows/create', { workflows: [{ name: 'New', ...simple }] }],
   updateWorkflows: ['/rest/api/3/workflows/update', { workflows: [{ id: spare, version: { versionNumber: 1 }, ...simple }] }],
   deleteInactiveWorkflow: ['/rest/api/3/workflow/' + spare],
+  getUnavailableMoves: ['/rest/gidora/1/issue/DEMO-1/unavailable-moves'],
   getProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow'],
   getBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns'],
   setBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns', { columns: [{ name: 'Open', statuses: ['1', '2'] }] }],
@@ -722,7 +723,7 @@ it('offers a move only to the people in its condition and protects their role', 
       ...['1', '2', '3'].map((id) => ({ id, name: id, type: 'GLOBAL', toStatusReference: id, conditions: { operation: 'ANY', conditions: [{ ruleKey, parameters }] } })),
     ],
   }] })
-  for (const parameters of [{}, { roleIds: '999' }, { groupIds: 'x' }, { accountIds: 'user-mei' }]) expect((await create(parameters)).status).toBe(400)
+  for (const parameters of [{}, { roleIds: '999' }, { groupIds: 'x' }, { accountIds: 'nobody' }, { permissionKeys: 'ADMINISTER' }]) expect((await create(parameters)).status).toBe(400)
   expect((await create({ roleIds: '3' }, 'system:other')).status).toBe(400)
   const workflowId = (await create({ roleIds: '3', accountIds: 'allow-assignee' })).body.workflows[0].id
   await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId })
@@ -741,6 +742,43 @@ it('offers a move only to the people in its condition and protects their role', 
   await as('mei')
   expect((await call('GET', moves)).body.transitions).toEqual([])
   expect((await call('POST', moves, { transition: { id: '1' } })).status).toBe(403)
+})
+
+it('combines rules for a move, explains them without naming people and protects groups', async () => {
+  const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+  const rule = (parameters: object) => ({ ruleKey: 'system:restrict-issue-transition', parameters })
+  const { groupId } = (await call('POST', '/rest/api/3/group', { name: 'Releases' })).body
+  const create = (name: string, conditions: object) => call('POST', '/rest/api/3/workflows/create', { workflows: [{
+    name, statuses: ['1', '2', '3'].map((statusReference) => ({ statusReference })),
+    transitions: [
+      { id: '0', name: 'Create', type: 'INITIAL', toStatusReference: '1' },
+      ...['1', '2', '3'].map((id) => ({ id, name: id, type: 'GLOBAL', toStatusReference: id, conditions })),
+    ],
+  }] })
+  const deep = (levels: number): object => levels ? { operation: 'ALL', conditionGroups: [deep(levels - 1)] } : { operation: 'ANY', conditions: [rule({ roleIds: '1' })] }
+  expect((await create('Deep', deep(2))).status).toBe(200)
+  for (const bad of [deep(3), { operation: 'any', conditions: [rule({ roleIds: '1' })] }, { operation: 'ANY', conditionGroups: [{ operation: 'ANY' }] }]) {
+    expect((await create('Bad', bad)).status).toBe(400)
+  }
+  const workflowId = (await create('Release', { operation: 'ALL', conditions: [rule({ groupIds: groupId })], conditionGroups: [
+    { operation: 'ANY', conditions: [rule({ accountIds: 'user-noam,user-ada' }), rule({ permissionKeys: 'ADMINISTER_PROJECTS' })] },
+  ] })).body.workflows[0].id
+  await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId })
+  const refused = await call('DELETE', '/rest/api/3/group?groupId=' + groupId)
+  expect(refused.status).toBe(409)
+  expect(refused.body.errorMessages[0]).toContain('Release')
+
+  const why = async () => (await call('GET', ...examples.getUnavailableMoves)).body.moves[0]?.needs
+  const group = { anyOf: [{ type: 'group', id: groupId, name: 'Releases' }] }
+  expect(await why()).toEqual([group])
+  await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei')
+  await as('mei')
+  expect((await call('GET', issue + '/transitions')).body.transitions).toEqual([])
+  expect(await why()).toEqual([group, { anyOf: [{ type: 'user' }, { type: 'permission', id: 'ADMINISTER_PROJECTS' }] }])
+  await as('ada')
+  await call('POST', '/rest/api/3/group/user?groupId=' + groupId, { accountId: 'user-ada' })
+  expect(await why()).toBeUndefined()
+  expect((await call('GET', issue + '/transitions')).body.transitions.length).toBeGreaterThan(0)
 })
 
 it('searches custom fields with the same names in filters, parse and results', async () => {

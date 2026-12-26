@@ -196,7 +196,7 @@ const rows: Row[] = [
 export type Condition = {
   operation: 'ANY' | 'ALL'
   conditions: { id: null; ruleKey: string; parameters: Record<string, string> }[]
-  conditionGroups: never[]
+  conditionGroups: Condition[]
 }
 /** A fresh copy of all the data, so that a restart or a test starts clean. */
 export type Flow = {

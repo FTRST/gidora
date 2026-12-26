@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
@@ -13,6 +14,7 @@ import (
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/rules"
 )
 
 // MoveRoutes registers the operations for moving issues.
@@ -20,6 +22,7 @@ func (s *Service) MoveRoutes(mux *http.ServeMux) {
 	const path = "/rest/api/3/issue/{issueIdOrKey}/transitions"
 	mux.HandleFunc("GET "+path, s.Auth.Require(s.transitions))
 	mux.HandleFunc("POST "+path, s.Auth.Require(s.transition))
+	mux.HandleFunc("GET /rest/gidora/1/issue/{issueIdOrKey}/unavailable-moves", s.Auth.Require(s.unavailable))
 	mux.HandleFunc("PUT /rest/agile/1.0/issue/rank", s.Auth.Require(s.rank))
 }
 
@@ -148,6 +151,8 @@ type move struct {
 	canAssign           bool
 	global, conditional bool
 	target              metadata.Status
+	needs               []rules.Need // what u lacks to make it
+	allowed             bool
 }
 
 func lockWorkflow(ctx context.Context, tx pgx.Tx, u auth.User, project int64) error {
@@ -159,39 +164,116 @@ func lockWorkflow(ctx context.Context, tx pgx.Tx, u auth.User, project int64) er
 // available returns the moves that u may make now. Everything that lets a person
 // change a status must ask it, under the locks of writable.
 func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, initial bool) ([]move, error) {
-	// Read the current status and the moves in one snapshot, even on GET.
-	rows, err := db.Query(ctx, `SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', NULLIF(t->'conditions', 'null') IS NOT NULL,
+	all, err := moves(ctx, db, u, i, initial)
+	return slices.DeleteFunc(all, func(m move) bool { return !m.allowed }), err
+}
+
+// moves returns the moves from the current status, and whether u meets their
+// conditions. It returns none if u can't change the status at all.
+func moves(ctx context.Context, db metadata.Querier, u auth.User, i issue, initial bool) ([]move, error) {
+	// Read the current status, the moves and the person in one snapshot, even on GET.
+	rows, err := db.Query(ctx, `WITH here AS MATERIALIZED (
+        SELECT p.workflow_id, i.status_id, u.active, u.administrator,
+            coalesce(i.assignee_account_id = u.account_id, false) AS assignee, coalesce(i.reporter_account_id = u.account_id, false) AS reporter,
+            ARRAY(SELECT r.role_id::text FROM project_roles r WHERE r.project_id = p.id AND r.account_id = u.account_id) AS roles,
+            ARRAY(SELECT g.group_id::text FROM group_people g WHERE g.account_id = u.account_id) AS groups,
+            ARRAY(SELECT g.permission FROM project_permissions g WHERE g.project_id = p.id AND g.account_id = u.account_id
+                UNION SELECT g.permission FROM issue_permissions g WHERE g.issue_id = i.id AND g.account_id = u.account_id) AS granted
+        FROM projects p JOIN users u ON u.account_id = $2
+        LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3 AND `+access.VisibleIssue("i", "$2")+`
+        WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)))
+    SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', NULLIF(t->'conditions', 'null'),
         coalesce(t #>> '{transitionScreen,parameters,screenId}', ''),
-        ($7 OR EXISTS (SELECT 1 FROM project_permissions g
-          WHERE g.project_id = p.id AND g.account_id = $2 AND g.permission = $8)
-          OR EXISTS (SELECT 1 FROM issue_permissions g
-            WHERE g.issue_id = i.id AND g.account_id = $2 AND g.permission = $8)),
+        h.active, h.administrator, h.assignee, h.reporter, h.roles, h.groups, h.granted,
         s.id, s.name, s.description, s.category::text
-    FROM projects p JOIN workflows w ON w.id = p.workflow_id
-    LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3 AND `+access.VisibleIssue("i", "$2")+`
+    FROM here h JOIN workflows w ON w.id = h.workflow_id
     CROSS JOIN LATERAL jsonb_array_elements(w.transitions) WITH ORDINALITY AS moves(t,n)
-    CROSS JOIN LATERAL (SELECT t #> '{conditions,conditions,0,parameters}' AS who) AS rule
     JOIN statuses s ON s.id = (t->>'toStatusReference')::integer
-    WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2))
-      AND CASE WHEN $4 THEN t->>'type' = 'INITIAL'
-        ELSE s.id <> i.status_id AND (t->>'type' = 'GLOBAL'
-          OR t->'links' @> jsonb_build_array(jsonb_build_object('fromStatusReference', i.status_id::text)))
+    WHERE CASE WHEN $4 THEN t->>'type' = 'INITIAL'
+        ELSE s.id <> h.status_id AND (t->>'type' = 'GLOBAL'
+          OR t->'links' @> jsonb_build_array(jsonb_build_object('fromStatusReference', h.status_id::text)))
         END
-      AND ($4 OR $5 OR EXISTS (SELECT 1 FROM project_permissions g
-        WHERE g.project_id = p.id AND g.account_id = $2 AND g.permission = $6)
-        OR EXISTS (SELECT 1 FROM issue_permissions g
-          WHERE g.issue_id = i.id AND g.account_id = $2 AND g.permission = $6))
-      AND (NULLIF(t->'conditions', 'null') IS NULL
-        OR i.assignee_account_id = $2 AND 'allow-assignee' = ANY(string_to_array(who->>'accountIds', ','))
-        OR i.reporter_account_id = $2 AND 'allow-reporter' = ANY(string_to_array(who->>'accountIds', ','))
-        OR EXISTS (SELECT 1 FROM project_roles r WHERE r.project_id = p.id AND r.account_id = $2
-          AND r.role_id::text = ANY(string_to_array(who->>'roleIds', ','))))
-    ORDER BY n`, i.projectID, u.AccountID, i.id, initial, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues, access.AssignIssues.Allows(u.Administrator, nil), access.AssignIssues)
+    ORDER BY n`, i.projectID, u.AccountID, i.id, initial)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (m move, err error) {
-		err = row.Scan(&m.id, &m.name, &m.global, &m.conditional, &m.screen, &m.canAssign, &m.target.ID, &m.target.Name, &m.target.Description, &m.target.Category)
-		return m, err
-	})
+	var all []move
+	for rows.Next() {
+		var m move
+		var conditions []byte
+		p := rules.Person{AccountID: u.AccountID}
+		if err := rows.Scan(&m.id, &m.name, &m.global, &conditions, &m.screen,
+			&p.Active, &p.Administrator, &p.Assignee, &p.Reporter, &p.Roles, &p.Groups, &p.Granted,
+			&m.target.ID, &m.target.Name, &m.target.Description, &m.target.Category); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if !initial && !access.TransitionIssues.Allows(p.Administrator, p.Granted) {
+			continue
+		}
+		var group *rules.Group
+		if m.conditional = conditions != nil; m.conditional {
+			group = &rules.Group{}
+			if err := json.Unmarshal(conditions, group); err != nil {
+				rows.Close()
+				return nil, err
+			}
+		}
+		m.canAssign = access.AssignIssues.Allows(p.Administrator, p.Granted)
+		m.needs, m.allowed = group.Check(p)
+		all = append(all, m)
+	}
+	return all, rows.Err()
+}
+
+// unavailable lists the moves from the current status that the person can't
+// make, and why. It says nothing to someone who can't change the status at all.
+func (s *Service) unavailable(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	i, err := find(r, s.DB, u)
+	if err != nil {
+		return err
+	}
+	all, err := moves(r.Context(), s.DB, u, i, false)
+	if err != nil {
+		return err
+	}
+	// Everyone who is signed in can list the names of all roles and groups.
+	rows, err := s.DB.Query(r.Context(), "SELECT 'projectRole/' || id, name FROM roles UNION ALL SELECT 'group/' || id, name FROM groups")
+	if err != nil {
+		return err
+	}
+	names := map[string]string{}
+	var id, name string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error { names[id] = name; return nil }); err != nil {
+		return err
+	}
+	out := api.UnavailableMoves{Moves: []api.UnavailableMove{}}
+	for _, m := range all {
+		if m.allowed {
+			continue
+		}
+		move := api.UnavailableMove{Id: m.id, Name: m.name, To: m.target.API(s.Auth.Origin(r)), Needs: []api.MoveNeed{}}
+		for _, need := range m.needs {
+			choices := []api.MoveChoice{}
+			for _, c := range need {
+				choice := api.MoveChoice{Type: api.MoveChoiceType(c.Type)}
+				switch c.Type {
+				case "projectRole", "group":
+					name, found := names[c.Type+"/"+c.ID]
+					if !found {
+						choice.Type = "other"
+						break
+					}
+					choice.Id, choice.Name = &c.ID, &name
+				case "permission":
+					choice.Id = &c.ID
+				}
+				choices = append(choices, choice)
+			}
+			move.Needs = append(move.Needs, api.MoveNeed{AnyOf: choices})
+		}
+		out.Moves = append(out.Moves, move)
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
 }

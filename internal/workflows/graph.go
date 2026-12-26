@@ -3,6 +3,7 @@ package workflows
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -13,9 +14,8 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/rules"
 )
-
-const restrict = "system:restrict-issue-transition"
 
 // Inspect unsupported fields before decoding. Some clients send empty objects
 // even for settings that the contract represents as arrays.
@@ -33,20 +33,13 @@ func clean(node any, inMove bool) error {
 		}
 	case map[string]any:
 		for key, v := range x {
-			if key == "transitionScreen" && inMove {
+			// graph reads these two.
+			if inMove && (key == "transitionScreen" || key == "conditions") {
 				continue
 			}
-			if key == "conditions" && inMove {
-				group, err := condition(v)
-				if err != nil {
-					return err
-				}
-				if group != nil {
-					x[key] = group
-				} else {
-					delete(x, key)
-				}
-				continue
+			// Decoding would take it for the real one.
+			if key != "conditions" && strings.EqualFold(key, "conditions") {
+				return bad("Unsupported field " + key + ".")
 			}
 			switch key {
 			case "scope":
@@ -71,58 +64,6 @@ func clean(node any, inMove bool) error {
 	return nil
 }
 
-// condition reads who may make a move, or returns nil if anyone may. It refuses
-// what the server doesn't enforce: dropping it would allow more than was meant.
-func condition(v any) (*api.ConditionGroupUpdate, error) {
-	if empty(v) {
-		return nil, nil
-	}
-	refused := bad("A move can have one condition, " + restrict + ", with roleIds, and accountIds of allow-assignee and allow-reporter.")
-	data, err := json.Marshal(v)
-	if err != nil {
-		return nil, err
-	}
-	var in struct {
-		Operation       api.ConditionGroupUpdateOperation `json:"operation"`
-		ConditionGroups []any                             `json:"conditionGroups"`
-		Conditions      []struct {
-			ID         *string           `json:"id"`
-			RuleKey    string            `json:"ruleKey"`
-			Parameters map[string]string `json:"parameters"`
-		} `json:"conditions"`
-	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.DisallowUnknownFields()
-	if d.Decode(&in) != nil || in.Operation != "ANY" && in.Operation != "ALL" || len(in.ConditionGroups) > 0 {
-		return nil, refused
-	}
-	if len(in.Conditions) == 0 {
-		return nil, nil
-	}
-	who := map[string]string{}
-	for name, list := range in.Conditions[0].Parameters {
-		if list == "" {
-			continue
-		}
-		ids := strings.Split(list, ",")
-		for i := range ids {
-			ids[i] = strings.TrimSpace(ids[i])
-			id, err := strconv.ParseInt(ids[i], 10, 64)
-			role := name == "roleIds" && err == nil && id > 0 && strconv.FormatInt(id, 10) == ids[i]
-			person := name == "accountIds" && (ids[i] == "allow-assignee" || ids[i] == "allow-reporter")
-			if !role && !person {
-				return nil, refused
-			}
-		}
-		slices.Sort(ids)
-		who[name] = strings.Join(slices.Compact(ids), ",")
-	}
-	if len(in.Conditions) > 1 || in.Conditions[0].RuleKey != restrict || len(who) == 0 {
-		return nil, refused
-	}
-	return &api.ConditionGroupUpdate{Operation: in.Operation, Conditions: &[]*api.WorkflowRuleConfiguration{{RuleKey: restrict, Parameters: &who}}}, nil
-}
-
 func empty(v any) bool {
 	switch x := v.(type) {
 	case []any:
@@ -137,7 +78,8 @@ func empty(v any) bool {
 type moveDefinition api.TransitionUpdateDTO
 type moveInput struct {
 	moveDefinition
-	Screen json.RawMessage `json:"transitionScreen"`
+	Screen     json.RawMessage `json:"transitionScreen"`
+	Conditions json.RawMessage `json:"conditions"`
 }
 
 func (c *catalog) save(r *http.Request) (any, error) {
@@ -154,18 +96,22 @@ func (c *catalog) save(r *http.Request) (any, error) {
 	if json.Unmarshal(c.body, &in) != nil || len(in.Workflows) == 0 {
 		return nil, bad("Send workflows.")
 	}
-	// The locks keep the roles that conditions name from being deleted meanwhile.
-	rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM roles ORDER BY id FOR SHARE")
-	if err != nil {
-		return nil, err
-	}
-	if c.roles, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
-		return nil, err
+	// The locks keep what conditions name from being deleted meanwhile. Groups come
+	// before roles, like in access.
+	c.named = map[string][]string{}
+	for _, table := range []struct{ parameter, name string }{{rules.Groups, "groups"}, {rules.Roles, "roles"}} {
+		rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM "+table.name+" t ORDER BY t.id FOR SHARE")
+		if err != nil {
+			return nil, err
+		}
+		if c.named[table.parameter], err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			return nil, err
+		}
 	}
 	if _, err := fields.LockScreens(c.ctx, c.tx); err != nil {
 		return nil, err
 	}
-	rows, err = c.tx.Query(c.ctx, "SELECT id::text FROM screens")
+	rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM screens")
 	if err != nil {
 		return nil, err
 	}
@@ -333,20 +279,18 @@ func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) st
 				return nil, bad("Choose an existing screen for a non-initial move.")
 			}
 		}
-		if t.Conditions != nil {
+		group, err := rules.Parse(t.Conditions)
+		if err != nil {
+			return nil, err
+		}
+		if group != nil {
 			if kind == "INITIAL" {
 				return nil, bad("The initial transition can't have conditions.")
 			}
-			rules := value(t.Conditions.Conditions)
-			if list := value(rules[0].Parameters)["roleIds"]; list != "" {
-				for id := range strings.SplitSeq(list, ",") {
-					if !slices.Contains(c.roles, id) {
-						return nil, bad("Role " + id + " in a condition doesn't exist.")
-					}
-				}
+			if err := c.checkNames(group); err != nil {
+				return nil, err
 			}
-			operation := api.ConditionGroupConfigurationOperation(t.Conditions.Operation)
-			m.Conditions = &api.ConditionGroupConfiguration{Operation: &operation, Conditions: &rules, ConditionGroups: &[]*api.ConditionGroupConfiguration{}}
+			m.Conditions = conditions(*group)
 		}
 		moves = append(moves, m)
 	}
@@ -368,4 +312,35 @@ func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) st
 		}
 	}
 	return moves, nil
+}
+
+// checkNames refuses a condition with a role, group or person that doesn't exist.
+func (c *catalog) checkNames(g *rules.Group) error {
+	people, err := c.tx.Query(c.ctx, "SELECT account_id FROM users WHERE account_id = ANY($1)", append([]string{}, g.Names(rules.Accounts)...))
+	if err != nil {
+		return err
+	}
+	// People can only be deactivated, so this needs no lock.
+	if c.named[rules.Accounts], err = pgx.CollectRows(people, pgx.RowTo[string]); err != nil {
+		return err
+	}
+	for _, parameter := range []string{rules.Roles, rules.Groups, rules.Accounts} {
+		for _, id := range g.Names(parameter) {
+			if !slices.Contains(c.named[parameter], id) {
+				return bad(fmt.Sprintf("Conditions of a move: %q in %s doesn't exist.", id, parameter))
+			}
+		}
+	}
+	return nil
+}
+
+func conditions(g rules.Group) *api.ConditionGroupConfiguration {
+	list, groups := []*api.WorkflowRuleConfiguration{}, []*api.ConditionGroupConfiguration{}
+	for _, r := range g.Conditions {
+		list = append(list, &api.WorkflowRuleConfiguration{RuleKey: r.Key, Parameters: &r.Parameters})
+	}
+	for _, child := range g.Groups {
+		groups = append(groups, conditions(child))
+	}
+	return &api.ConditionGroupConfiguration{Operation: ptr(api.ConditionGroupConfigurationOperation(g.Operation)), Conditions: &list, ConditionGroups: &groups}
 }
