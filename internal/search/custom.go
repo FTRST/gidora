@@ -14,7 +14,7 @@ var customColumns = map[string]string{
 
 func (b *builder) custom(e *jql.Expr, f fields.Field, negated bool) (string, error) {
 	col := customColumns[f.Kind]
-	from := "SELECT 1 FROM custom_values v WHERE v.issue_id = i.id AND v.field_id = " + b.bind(f.ID)
+	from := "SELECT 1 FROM custom_values v WHERE v.issue_id = i.id AND v.field_id = " + b.bind(f.ID) + " AND " + fields.Exists("v.field_id", "i")
 	if f.Kind == "textarea" {
 		from += " AND v.document IS NOT NULL AND btrim(" + col + ") <> ''"
 	} else {
@@ -42,6 +42,16 @@ func (b *builder) custom(e *jql.Expr, f fields.Field, negated bool) (string, err
 	var test string
 	if op == jql.Match {
 		test = wordMatch(col, b.bind(e.Values[0].Text), true)
+	} else if f.Choices() {
+		ids := []int64{}
+		for _, v := range e.Values {
+			found := b.refs.options[choice{f.ID, v.Text}]
+			if len(found) == 0 {
+				return "", unknown(e.Field, v)
+			}
+			ids = append(ids, found...)
+		}
+		test = col + " = ANY(" + b.bind(ids) + "::bigint[])"
 	} else {
 		values, err := b.params(e)
 		if err != nil {
@@ -74,5 +84,5 @@ func (b *builder) sortColumn(field jql.Field) string {
 	if f.Choices() {
 		col, join = "o.position", " JOIN custom_options o ON o.id = v.option_id"
 	}
-	return "(SELECT " + col + " FROM custom_values v" + join + " WHERE v.issue_id = i.id AND v.field_id = " + b.bind(f.ID) + " AND v.position = 1)"
+	return "(SELECT " + col + " FROM custom_values v" + join + " WHERE v.issue_id = i.id AND v.field_id = " + b.bind(f.ID) + " AND v.position = 1 AND " + fields.Exists("v.field_id", "i") + ")"
 }

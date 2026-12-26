@@ -105,7 +105,7 @@ func New(c Config) (http.Handler, error) {
 	mux.HandleFunc("GET /rest/api/3/mypermissions", accounts.Require(perms.mine))
 	mux.HandleFunc("POST /rest/api/3/permissions/check", accounts.Require(perms.bulk))
 	search.Routes(mux, issueList)
-	fields.Routes(mux, accounts, issues.SystemFields)
+	fields.Routes(mux, accounts, issues.SystemFields, issues.CheckDefault)
 	fields.ScreenRoutes(mux, accounts)
 	filters.Routes(mux, accounts, issues.SystemFields)
 	notifications.Routes(mux, accounts)

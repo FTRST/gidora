@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -29,10 +30,11 @@ func (s *Service) EstimateRoutes(mux *http.ServeMux) {
 }
 
 // estimateField returns the field with the estimates of a project, or nil if it
-// has none or the field is in the trash.
+// has none or the field is in the trash or doesn't exist there.
 func (s *Service) estimateField(ctx context.Context, u auth.User, project int64) (*fields.Field, error) {
 	var f fields.Field
 	err := s.DB.QueryRow(ctx, `SELECT f.id, f.name FROM projects p JOIN custom_fields f ON f.id = p.estimate_field_id AND NOT f.trashed
+			AND EXISTS (SELECT 1 FROM field_context(f.id, p.id, NULL))
 		WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2))`, project, u.AccountID).Scan(&f.ID, &f.Name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -57,8 +59,16 @@ func (s *Service) estimation(w http.ResponseWriter, r *http.Request, u auth.User
 	if err != nil {
 		return err
 	}
+	ids := make([]int64, len(all))
+	for n, f := range all {
+		ids[n] = f.ID
+	}
+	uses, err := fields.ReadUses(r.Context(), s.DB, u.AccountID, []int64{project}, ids)
+	if err != nil {
+		return err
+	}
 	for _, f := range all {
-		if f.Kind == "float" {
+		if f.Kind == "float" && slices.ContainsFunc(uses[project], func(use fields.Use) bool { return use.Field == f.ID }) {
 			out.Fields = append(out.Fields, api.EstimateField{Id: f.Key(), Name: f.Name})
 		}
 	}
@@ -88,7 +98,8 @@ func (s *Service) setEstimation(w http.ResponseWriter, r *http.Request, u auth.U
 		var id *int64
 		if key != nil {
 			// If it goes to the trash right now, estimates are off until it's back.
-			err := tx.QueryRow(ctx, "SELECT id FROM custom_fields WHERE 'customfield_' || id = $1 AND kind = 'float' AND NOT trashed", *key).Scan(&id)
+			err := tx.QueryRow(ctx, `SELECT id FROM custom_fields WHERE 'customfield_' || id = $1 AND kind = 'float' AND NOT trashed
+				AND EXISTS (SELECT 1 FROM field_context(id, $2, NULL))`, *key, project).Scan(&id)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return wrong
 			}
@@ -177,7 +188,7 @@ func (s *Service) columnEstimates(ctx context.Context, u auth.User, project int6
 	}
 	rows, err := s.DB.Query(ctx, `SELECT c.place::text, `+issues.EstimateSum+`
 		FROM issues i JOIN unnest($3::text[], $4::int[]) AS c(status, place) ON c.status = i.status_id::text
-		LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $5
+		LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $5 AND `+fields.Exists("v.field_id", "i")+`
 		WHERE i.project_id = $1 AND `+access.VisibleIssue("i", "$2")+onBoard+`
 		GROUP BY c.place`, project, u.AccountID, statuses, places, field.ID)
 	if err != nil {

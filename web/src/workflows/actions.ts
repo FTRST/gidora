@@ -133,5 +133,5 @@ export function useActionText(names: () => ActionNames) {
     }
     return t(what === 'append' ? 'actions.appended' : 'actions.replaced', { field: field(key), value: value(key, text) })
   }
-  return { action, field, named, priority }
+  return { action, field, named, priority, value }
 }

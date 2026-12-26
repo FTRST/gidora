@@ -128,8 +128,7 @@ var levelSuggestions = listSuggestions(`SELECT DISTINCT l.id, l.name, 0 AS place
 
 // Forms no longer offer a disabled choice, so it's known only through an issue.
 var optionSuggestions = listSuggestions(`SELECT o.id, o.value AS name, o.position AS place FROM custom_options o
-   WHERE o.field_id = $4 AND (NOT o.disabled OR EXISTS (SELECT 1 FROM custom_values v JOIN issues i ON i.id = v.issue_id
-     WHERE v.field_id = o.field_id AND v.option_id = o.id AND ` + access.VisibleIssue("i", "$1") + `))`)
+   WHERE o.field_id = $4 AND (NOT o.disabled AND o.context_id IN (SELECT visible_contexts($1)) OR ` + fields.OnVisibleIssue("$1") + `)`)
 
 var suggestionLookups = map[jql.Field]string{
 	"project": projectSuggestions, "key": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions,

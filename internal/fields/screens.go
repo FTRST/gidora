@@ -39,8 +39,9 @@ func Screen(ctx context.Context, db metadata.Querier, viewer string, project int
 	return Form(ctx, db, viewer, project, kind, "")
 }
 
-// Form uses the assigned screen unless the workflow names one. Only moves take a
-// comment and a resolution.
+// Form uses the assigned screen unless the workflow names one. It leaves out fields
+// that don't exist for the project and type. Only moves take a comment and a
+// resolution.
 func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID string) ([]ScreenField, error) {
 	rows, err := db.Query(ctx, `SELECT item, coalesce(c.name,''), coalesce(c.kind,'')
 		FROM screens s CROSS JOIN LATERAL jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, pos)
@@ -49,7 +50,7 @@ func Form(ctx context.Context, db metadata.Querier, viewer string, project int64
 			SELECT screen_id FROM screen_assignments
 			WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2))
 				AND type_id IN ('', $3) ORDER BY type_id DESC LIMIT 1), 1)
-		AND (c.id IS NULL OR NOT c.trashed) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
+		AND (c.id IS NULL OR NOT c.trashed AND EXISTS (SELECT 1 FROM field_context(c.id, $1, $3::text::integer))) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
 	if err != nil {
 		return nil, err
 	}
