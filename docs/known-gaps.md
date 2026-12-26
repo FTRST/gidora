@@ -90,9 +90,10 @@ in English.
 - Each project uses one global workflow for all issue types. Changes apply
   immediately. There are no server drafts. A move can restrict
   [who can make it](designs/s7-more-move-rules.md) and
-  [ask for fields](designs/f6-fields-on-transitions.md). It cannot take
-  comments, offer resolution as a field, check field values or run actions
-  afterwards. The web app shows groups of rules inside other groups, but only
+  [ask for fields](designs/f6-fields-on-transitions.md), a
+  [comment and a resolution](designs/s8-comments-on-moves.md). It cannot check
+  field values or run actions afterwards. Only a move can change the resolution,
+  and all projects share one list. The web app shows groups of rules inside other groups, but only
   the API can change them.
 
 - Gidora has a small part of the Jira Cloud REST API.

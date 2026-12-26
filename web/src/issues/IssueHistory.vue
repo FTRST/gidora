@@ -35,6 +35,7 @@ const labels: Record<string, string> = {
   description: 'issue.description',
   issuetype: 'issue.type',
   status: 'issue.status',
+  resolution: 'results.resolution',
   location: 'backlog.location',
   sprint: 'sprint.title',
   priority: 'issue.priority',
@@ -44,7 +45,7 @@ const labels: Record<string, string> = {
   reporter: 'issue.reporter',
   attachment: 'attachment.title',
 }
-const kinds: Record<string, Kind> = { issuetype: 'type', status: 'status', priority: 'priority' }
+const kinds: Record<string, Kind> = { issuetype: 'type', status: 'status', resolution: 'resolution', priority: 'priority' }
 type Item = Schemas['ChangeDetails']
 const label = (item: Item) => (labels[item.fieldId ?? ''] ? t(labels[item.fieldId!]!) : item.field)
 function value(item: Item, text?: string) {

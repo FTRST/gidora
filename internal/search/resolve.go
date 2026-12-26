@@ -72,6 +72,7 @@ type references struct {
 	options                          map[int64][]fields.Option
 	projects, issues, people, groups map[string]string
 	statuses                         []metadata.Status
+	resolutions                      []metadata.Resolution
 }
 
 func (refs references) forField(field jql.Field) map[string]string {
@@ -153,7 +154,10 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 	if err != nil {
 		return refs, err
 	}
-	refs.statuses, err = metadata.ReadStatuses(ctx, tx)
+	if refs.statuses, err = metadata.ReadStatuses(ctx, tx); err != nil {
+		return refs, err
+	}
+	refs.resolutions, err = metadata.ReadResolutions(ctx, tx)
 	return refs, err
 }
 
@@ -288,9 +292,12 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 			return string(c), nil
 		}
 	case "resolution":
-		r := metadata.Finished.Resolution("")
-		if v.Text == *r.Id || strings.EqualFold(*r.Name, v.Text) {
-			return string(metadata.Finished), nil
+		r, ok := metadata.FindResolution(b.refs.resolutions, v.Text, "")
+		if !ok {
+			r, ok = metadata.FindResolution(b.refs.resolutions, "", v.Text)
+		}
+		if ok {
+			return r.ID, nil
 		}
 	}
 	return nil, invalid

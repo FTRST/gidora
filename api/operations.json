@@ -22,7 +22,8 @@
     "P7": ["getIssueSecuritySchemes", "createIssueSecurityScheme", "getIssueSecurityScheme", "deleteSecurityScheme", "getSecurityLevelMembers", "getProjectIssueSecurityScheme", "getSecurityLevelsForProject", "getIssueSecurityLevel"],
     "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"],
     "P8": ["restore"],
-    "F9": ["getColumns", "setColumns", "resetColumns"]
+    "F9": ["getColumns", "setColumns", "resetColumns"],
+    "S8": ["createResolution", "getResolution", "updateResolution", "deleteResolution", "setDefaultResolution", "moveResolutions"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

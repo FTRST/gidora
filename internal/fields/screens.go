@@ -39,7 +39,8 @@ func Screen(ctx context.Context, db metadata.Querier, viewer string, project int
 	return Form(ctx, db, viewer, project, kind, "")
 }
 
-// Form uses the assigned screen unless the workflow names one.
+// Form uses the assigned screen unless the workflow names one. Only moves take a
+// comment and a resolution.
 func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID string) ([]ScreenField, error) {
 	rows, err := db.Query(ctx, `SELECT item, coalesce(c.name,''), coalesce(c.kind,'')
 		FROM screens s CROSS JOIN LATERAL jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, pos)
@@ -52,11 +53,15 @@ func Form(ctx context.Context, db metadata.Querier, viewer string, project int64
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (ScreenField, error) {
+	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ScreenField, error) {
 		var f ScreenField
 		err := row.Scan(&f.IssueScreenField, &f.Name, &f.Kind)
 		return f, err
 	})
+	if screenID == "" {
+		all = slices.DeleteFunc(all, func(f ScreenField) bool { return f.Key == "comment" || f.Key == "resolution" })
+	}
+	return all, err
 }
 
 func ScreenRoutes(mux *http.ServeMux, accounts *auth.Service) {
@@ -231,7 +236,7 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		if err != nil {
 			return err
 		}
-		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "duedate": true, "assignee": true, "reporter": true}
+		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
 		for _, f := range active {
 			allowed[f.Key()] = true
 		}

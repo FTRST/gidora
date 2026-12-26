@@ -6,9 +6,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
-import type { Doc, Flow, MockFile, MockFilter, MockIssue, State } from './data.ts'
+import type { Doc, Flow, MockComment, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesIssue, canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
+import { securityOf, seesIssue, canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
@@ -19,6 +19,7 @@ import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireA
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
+import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import type { Views } from './views.ts'
 
@@ -167,6 +168,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     summary: (i) => i.summary,
     issuetype: (i) => nameOf(issueTypes, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
+    resolution: (i) => resolutionOf(state, i)?.name ?? '',
     location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
     sprint: (i) => state.sprints.find((s) => s.id === i.sprintId)?.name ?? '',
     priority: (i) => nameOf(priorities, i.priorityId),
@@ -175,9 +177,11 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     labels: (i) => i.labels.join(' '),
     duedate: (i) => i.duedate ?? '',
   }
+  settle(state, issue)
   const items = Object.entries(read).map(([field, text]) => ({
     field, from: text(before), to: text(issue),
     ...(field === 'security' && { fromId: before.level, toId: issue.level }),
+    ...(field === 'resolution' && { fromId: before.resolutionId, toId: issue.resolutionId }),
     ...(field === 'sprint' && { fromId: String(before.sprintId ?? ''), toId: String(issue.sprintId ?? '') }),
   })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
@@ -186,13 +190,14 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
 /** Tells people about an edit. Changing a workflow stays quiet. */
-function announce(state: State, issue: MockIssue, before: MockIssue) {
+function announce(state: State, issue: MockIssue, before: MockIssue, comment?: MockComment) {
   const assignee = before.assignee !== issue.assignee ? issue.assignee : null
   const people = mentioned(issue.description, before.description)
   for (const id of people) autoWatch(state, issue, id)
-  notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
+  notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
+    commentId: comment?.id, inComment: mentioned(comment?.body) })
 }
-function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false, move?: Flow['transitions'][number]) {
+function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false, move?: Flow['transitions'][number], comment?: Doc) {
   const issue = { ...before }
   const screenId = move?.transitionScreen?.parameters.screenId
   if (move) {
@@ -203,6 +208,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     issue.statusId = move.toStatusReference
     issue.inBacklog = false
   }
+  if (!move && ('resolution' in input || (update && 'resolution' in update))) throw new ApiError(400, '', { resolution: 'This field cannot be set.' })
   input = { ...input }
   for (const [key, ops] of Object.entries(update ?? {})) {
     if (move && (!Array.isArray(ops) || !ops.length || ops.some(op => !isObject(op) || Object.keys(op).length !== 1))) throw new ApiError(400, '', { [key]: 'Invalid update.' })
@@ -270,11 +276,24 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     issue.duedate = date || null
   }
   if ((creating || 'security' in input) && !seesIssue(state, issue)) throw new ApiError(400, '', { security: 'Choose a level you belong to.' })
-  if (!move || screenId) checkScreen(state, issue, before, input, creating, screenId)
+  if (!move || screenId) checkScreen(state, issue, before, input, creating, screenId, comment)
+  if ('resolution' in input) {
+    if (categoryOf(state, issue.statusId).key !== 'done') throw new ApiError(400, '', { resolution: 'This move does not finish the issue.' })
+    issue.resolutionId = choose(input.resolution, state.resolutions, 'resolution', '')
+  }
   issue.updated = now()
+  const added = comment && addComment(state, issue, comment)
   record(state, issue, before)
-  if (!creating) announce(state, issue, before)
+  if (!creating) announce(state, issue, before, added)
   Object.assign(before, issue)
+}
+/** The caller tells people about it. */
+function addComment(state: State, issue: MockIssue, body: Doc) {
+  const time = now()
+  const comment = { id: newId(state), author: state.me, body, created: time, updated: time }
+  for (const id of [state.me, ...mentioned(body)]) autoWatch(state, issue, id)
+  issue.comments = [...issue.comments, comment]
+  return comment
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
   if (issue.assignee === accountId) return
@@ -383,13 +402,18 @@ const readOnlyFields = [
   { key: 'updated', name: 'Updated', schema: schema('datetime', 'updated') },
 ]
 
-function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue) {
+function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
   const all = [...editableFields(view), ...customMeta(state, view.api),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
-    { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') }]
+    { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
+    { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
+    { key: 'resolution', name: 'Resolution', operations: ['set'], hasDefaultValue: true, schema: schema('resolution', 'resolution'),
+      defaultValue: presentResolution(view.api, state.resolutions.find((r) => r.default)), allowedValues: state.resolutions.map((r) => presentResolution(view.api, r)) }]
   const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
   const rest = screen(state, project, type, screenId).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
-  const fields = (screenId ? rest : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+  const comments = can(state, 'ADD_COMMENTS', project, state.me, issue)
+  if (screenId && !rest.some((f) => f.key === 'comment')) rest.push({ key: 'comment', create: false, edit: true, page: false, required: false })
+  const fields = (screenId ? rest.filter((f) => (f.key !== 'comment' || comments) && (f.key !== 'resolution' || finishes)) : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
   const levels = securityOf(state, project)?.levels
   if (screenId || !levels?.length || !can(state, 'SET_ISSUE_SECURITY', project, state.me, issue)) return fields
   const choices = levels.filter(l => seesIssue(state, { projectId: project, reporter: issue?.reporter ?? state.me, assignee: issue?.assignee ?? null, level: l.id }))
@@ -850,14 +874,9 @@ export const handlers: Handlers = {
   addComment: (c) => {
     const issue = issueOf(c)
     requireAccess(c.state, issue.projectId, 'ADD_COMMENTS', issue)
-    const time = now()
-    const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
-    autoWatch(c.state, issue, c.state.me)
-    issue.comments.push(comment)
-    const people = mentioned(comment.body)
-    for (const id of people) autoWatch(c.state, issue, id)
-    notify(c.state, issue, { commentId: comment.id, mentioned: people })
-    issue.updated = time
+    const comment = addComment(c.state, issue, commentBody(c.body))
+    notify(c.state, issue, { commentId: comment.id, inComment: mentioned(comment.body) })
+    issue.updated = comment.created
     return c.view.comment(issue, comment)
   },
   getComment: (c) => c.view.comment(issueOf(c), commentOf(c)),
@@ -869,7 +888,7 @@ export const handlers: Handlers = {
     const people = mentioned(body, comment.body)
     comment.body = body
     for (const id of people) autoWatch(c.state, issueOf(c), id)
-    if (people.length) notify(c.state, issueOf(c), { commentId: comment.id, mentioned: people, edited: true })
+    if (people.length) notify(c.state, issueOf(c), { commentId: comment.id, inComment: people, edited: true })
     comment.updated = issueOf(c).updated = now()
     return c.view.comment(issueOf(c), comment)
   },
@@ -902,7 +921,7 @@ export const handlers: Handlers = {
       transitions: offered(c.state, issue)
         .filter((s) => (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
         .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: !!s.transitionScreen, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: !!s.conditions, ...(c.query.has('expand') && {
-          fields: s.transitionScreen ? Object.fromEntries(form(c.state, c.view, issue.projectId, issue.typeId, 'edit', s.transitionScreen.parameters.screenId, issue).map(f => [f.key, f])) : {},
+          fields: s.transitionScreen ? Object.fromEntries(form(c.state, c.view, issue.projectId, issue.typeId, 'edit', s.transitionScreen.parameters.screenId, issue, categoryOf(c.state, s.toStatusReference).key === 'done').map(f => [f.key, f])) : {},
         }) })),
     }
   },
@@ -919,7 +938,8 @@ export const handlers: Handlers = {
     requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES', issue)
     const next = offered(c.state, issue).find((s) => s.id === c.body.transition?.id)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
-    applyFields(c.state, issue, c.body.fields ?? {}, c.body.update, false, next)
+    const { comment: comments, ...update } = c.body.update ?? {}
+    applyFields(c.state, issue, c.body.fields ?? {}, update, false, next, comments && commentOnMove(c.state, issue, comments))
     return undefined
   },
 
@@ -1019,7 +1039,7 @@ export const handlers: Handlers = {
   ],
   getIssueAllTypes: ({ view }) => issueTypes.map((t) => view.issueType(t.id)),
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
-  searchResolutions: ({ view, query }) => page(query, resolutions.map((r) => ({ ...r, self: `${view.api}/resolution/${r.id}`, default: r.id === '1' }))),
+  ...resolutionHandlers(admin, page, record),
   getStatuses: ({ state, view }) => state.statuses.map((s) => view.status(s.id)),
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
@@ -1227,6 +1247,18 @@ function commentBody({ body, ...rest }: { body?: unknown }): Doc {
   if (other) throw new ApiError(400, '', { [other]: 'This field doesn’t exist or can’t be set.' })
   if (!isObject(body) || body.type !== 'doc' || !Array.isArray(body.content) || isBlank(body as unknown as Doc)) throw new ApiError(400, '', { body: 'Enter a comment.' })
   return body as unknown as Doc
+}
+
+function commentOnMove(state: State, issue: MockIssue, operations: { add?: unknown }[]) {
+  const refuse = (comment: string) => new ApiError(400, '', { comment })
+  const add = Array.isArray(operations) && operations.length === 1 && operations[0]?.add
+  if (!isObject(add)) throw refuse('Add one comment.')
+  if (!can(state, 'ADD_COMMENTS', issue.projectId, state.me, issue)) throw refuse('You cannot comment on this issue.')
+  try {
+    return commentBody(add)
+  } catch {
+    throw refuse('Enter a comment.')
+  }
 }
 
 function people(state: State, query: URLSearchParams) {

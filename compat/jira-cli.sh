@@ -163,6 +163,11 @@ move() {
 	issue "$key-1" '.fields.status.name == "In Progress"'
 	same "$(keys -s'In Progress')" "$key-1"
 }
+move_comment() {
+	jira issue move "$key-1" 'To Do' --comment 'Not yet'
+	issue "$key-1" '.fields.status.name == "To Do"'
+	api GET "/rest/api/3/issue/$key-1/comment" | jq -e '.comments[-1].body.content[0].content[0].text == "Not yet"'
+}
 delete() {
 	jira issue delete "$key-2"
 	same "$(api GET "/rest/api/3/search/jql?jql=project=$key&fields=summary" | jq -r '.issues[].key')" "$key-1"
@@ -193,6 +198,7 @@ check 'change labels' labels
 check 'assign an issue' assign
 check 'comment on an issue' comment
 check 'move an issue' move
+check 'comment while moving an issue' move_comment
 check 'delete an issue' delete
 missing 'internal comments are refused' properties: internal_comment
 missing 'comments when viewing an issue' '0 comments' view_comment

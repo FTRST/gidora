@@ -156,6 +156,12 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getIssueAllTypes: ['/rest/api/3/issuetype'],
   searchPriorities: ['/rest/api/3/priority/search'],
   searchResolutions: ['/rest/api/3/resolution/search'],
+  getResolution: ['/rest/api/3/resolution/1'],
+  createResolution: ['/rest/api/3/resolution', { name: 'Duplicate', description: 'Another issue has it.' }],
+  updateResolution: ['/rest/api/3/resolution/2', { name: 'Declined' }],
+  deleteResolution: ['/rest/api/3/resolution/2?replaceWith=1'],
+  setDefaultResolution: ['/rest/api/3/resolution/default', { id: '2' }],
+  moveResolutions: ['/rest/api/3/resolution/move', { ids: ['2'], position: 'First' }],
   createStatuses: ['/rest/api/3/statuses', { scope: { type: 'GLOBAL' }, statuses: [{ name: 'Review', statusCategory: 'TODO' }] }],
   updateStatuses: ['/rest/api/3/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO' }] }],
   saveStatuses: ['/rest/gidora/1/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO', seen: { name: 'To Do', description: '', statusCategory: 'TODO' } }] }],
@@ -915,4 +921,50 @@ it('checks the selected screen before changing status and fields together', asyn
   expect((await call('POST', path, { transition, fields: { duedate: null } })).status).toBe(400)
   expect((await call('POST', path, { transition, update: { duedate: [{ set: '2027-01-01' }] } })).status).toBe(204)
   expect((await call('GET', issue)).body.fields.duedate).toBe('2027-01-01')
+})
+
+it('saves a comment and a resolution with a move, or nothing', async () => {
+  const screens = '/rest/gidora/1/screens'
+  const field = (key: string, required: boolean) => ({ key, edit: true, create: false, page: false, required })
+  await call('POST', screens, { version: 1, action: 'create', name: 'Close', fields: [field('resolution', true), field('comment', true)] })
+  const screenId = (await call('GET', screens)).body.screens[1].id
+  const transitionScreen = { ruleKey: 'system:transition-screen', parameters: { screenId } }
+  const flow = { name: 'Close', statuses: ['1', '2', '3'].map(statusReference => ({ statusReference })), transitions: [
+    { id: '0', name: 'Start', type: 'INITIAL', toStatusReference: '1' },
+    { id: '11', name: 'Reopen', type: 'GLOBAL', toStatusReference: '1' },
+    { id: '12', name: 'Begin', type: 'GLOBAL', toStatusReference: '2' },
+    { id: '13', name: 'Close', type: 'GLOBAL', toStatusReference: '3', transitionScreen },
+  ] }
+  const workflowId = (await call('POST', '/rest/api/3/workflows/create', { workflows: [flow] })).body.workflows[0].id
+  await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId })
+  const path = issue + '/transitions'
+  await call('POST', path, { transition: { id: '11' } })
+  const { fields } = (await call('GET', path + '?expand=transitions.fields&transitionId=13')).body.transitions[0]
+  expect(Object.keys(fields)).toEqual(['resolution', 'comment'])
+
+  const comments = async () => (await call('GET', issue + '/comment')).body.total
+  const total = await comments()
+  const comment = [{ add: { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Too late.' }] }] } } }]
+  const transition = { id: '13' }
+  for (const [body, errors] of [
+    [{}, ['comment', 'resolution']],
+    [{ fields: { resolution: { id: '99' } }, update: { comment } }, ['resolution']],
+    [{ fields: { resolution: { id: '2' } }, update: { comment: [...comment, ...comment] } }, ['comment']],
+  ] as const) {
+    const reply = await call('POST', path, { transition, ...body })
+    expect(reply.status).toBe(400)
+    expect(Object.keys(reply.body.errors).sort()).toEqual(errors)
+  }
+  expect(await comments()).toBe(total)
+  expect((await call('GET', issue)).body.fields.resolution).toBeNull()
+
+  expect((await call('POST', path, { transition, fields: { resolution: { id: '2' } }, update: { comment } })).status).toBe(204)
+  expect(await comments()).toBe(total + 1)
+  expect((await call('GET', issue)).body.fields.resolution.id).toBe('2')
+  expect((await call('DELETE', '/rest/api/3/resolution/2?replaceWith=1')).status).toBe(303)
+  expect((await call('GET', issue)).body.fields.resolution.id).toBe('1')
+  // Without a screen, a move still takes a comment.
+  expect((await call('POST', path, { transition: { id: '11' }, update: { comment } })).status).toBe(204)
+  expect(await comments()).toBe(total + 2)
+  expect((await call('GET', issue)).body.fields.resolution).toBeNull()
 })

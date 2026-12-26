@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
-import { textLength, type Doc } from '../richtext/doc'
+import { isBlank, textLength, type Doc } from '../richtext/doc'
 import RichTextEditor from '../richtext/RichTextEditor.vue'
 import { toEditor } from '../richtext/schema'
 import { useSessionStore } from '../stores/session'
@@ -38,12 +38,12 @@ const session = useSessionStore()
 const { option, person, nobody, forProject, people, projects, reporters } = useChoices()
 const LAST = 'gidora.project'
 
-const empty = { security: '', project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', duedate: '' }
+const empty = { security: '', project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', duedate: '', comment: null as Doc | null, resolution: '' }
 type Draft = typeof empty
 type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
 const before = ref<Draft>({ ...empty })
-const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [] })
+const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority' | 'resolution', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [], resolution: [] })
 const canAssign = ref(false)
 const keys = ref<Record<string, string>>({})
 const errors = ref<Errors>({})
@@ -52,7 +52,8 @@ const order = ref<string[]>([])
 const required = ref<string[]>([])
 const securityOptions = ref<Option[]>([])
 const reporterOptions = ref<Option[]>([])
-const label = (key: string) => t(key === 'duedate' ? 'issue.dueDate' : 'issue.' + key) + (required.value.includes(key) ? ' *' : '')
+const labels: Record<string, string> = { duedate: 'issue.dueDate', comment: 'comment.text', resolution: 'results.resolution' }
+const label = (key: string) => t(labels[key] ?? 'issue.' + key) + (required.value.includes(key) ? ' *' : '')
 const definitions = ref<Custom[]>([])
 const eligible = ref<Option[]>([])
 const loadingFields = ref(false)
@@ -80,7 +81,7 @@ const dirty = computed(() => {
   return !!sprint.value || files.value.length > 0 || custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))
 })
 /** Fills in a value that the person hasn't chosen themselves. */
-function suggest(field: 'project' | 'issuetype' | 'priority' | 'assignee' | 'security', value: string) {
+function suggest(field: 'project' | 'issuetype' | 'priority' | 'resolution' | 'assignee' | 'security', value: string) {
   draft.value[field] = before.value[field] = value
 }
 
@@ -108,14 +109,15 @@ watch(open, (isOpen) => {
     ? {
         security: f.security?.id ?? '', project: f.project?.id ?? '', issuetype: f.issuetype?.id ?? '', summary: f.summary ?? '', description: f.description ?? null,
         reporter: f.reporter?.accountId ?? '', assignee: f.assignee?.accountId ?? '', priority: f.priority?.id ?? '', labels: (f.labels ?? []).join(' '), duedate: f.duedate ?? '',
+        comment: null, resolution: f.resolution?.id ?? '',
       }
     : { ...empty, reporter: session.user?.accountId ?? '' }
   before.value = { ...draft.value }
   locked.value = toEditor(draft.value.description) === null
   const loading = { value: '', label: t('state.loading') }
   lists.value = f
-    ? { project: [], issuetype: [option('type', f.issuetype)], priority: [option('priority', f.priority)], assignee: [f.assignee ? person(f.assignee) : nobody()] }
-    : { project: [loading], issuetype: [loading], priority: [loading], assignee: [nobody()] }
+    ? { project: [], resolution: [], issuetype: [option('type', f.issuetype)], priority: [option('priority', f.priority)], assignee: [f.assignee ? person(f.assignee) : nobody()] }
+    : { project: [loading], resolution: [], issuetype: [loading], priority: [loading], assignee: [nobody()] }
   void load()
 }, { immediate: true })
 
@@ -186,6 +188,10 @@ async function loadChoices(project: string) {
   definitions.value = named.custom
   lists.value.issuetype = named.issuetype
   lists.value.priority = named.priority
+  // People should think about a required resolution, so it starts empty.
+  const undecided = !draft.value.resolution && required.value.includes('resolution')
+  lists.value.resolution = [...(undecided ? [{ value: '', label: t('resolution.choose') }] : []), ...named.resolution]
+  if (!undecided && !named.resolution.some(o => o.value === draft.value.resolution)) suggest('resolution', named.usualResolution)
   const has = (field: 'issuetype' | 'priority') => lists.value[field].some((o) => o.value === draft.value[field])
   if (!props.moving && !has('issuetype')) suggest('issuetype', named.issuetype[0]?.value ?? '')
   if (named.priority.length && !has('priority')) suggest('priority', named.usual || (named.priority[0]?.value ?? ''))
@@ -211,6 +217,7 @@ function changeType(value: string) {
   if (!props.issue && draft.value.project) void loadChoices(draft.value.project)
 }
 const shown = (field: Field) => (!props.moving && ['project', 'issuetype', 'summary'].includes(field)) || order.value.includes(field)
+const noComment = () => !draft.value.comment || isBlank(draft.value.comment)
 const words = (text: string) => text.split(/\s+/).filter(Boolean)
 function check(): typeof errors.value {
   const d = draft.value
@@ -221,6 +228,7 @@ function check(): typeof errors.value {
     ...(!props.moving && !summary && { summary: t('issue.summaryMissing') }),
     ...(!props.moving && [...summary].length > 255 && { summary: t('issue.summaryTooLong') }),
     ...(shown('description') && textLength(d.description) > 32767 && { description: t('issue.descriptionTooLong') }),
+    ...(shown('comment') && textLength(d.comment) > 32767 && { comment: t('comment.tooLong') }),
     ...(shown('labels') && words(d.labels).some((label) => [...label].length > 255) && { labels: t('issue.labelTooLong') }),
   }
 }
@@ -229,6 +237,7 @@ function toFields(changed: Field[], extra: Fields): Partial<Fields> {
   const all: Record<Field, unknown> = {
     security: d.security ? { id: d.security } : null, project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
     reporter: { accountId: d.reporter }, assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
+    comment: d.comment, resolution: { id: d.resolution },
   }
   return { ...Object.fromEntries(changed.map((f) => [f, all[f]])), ...extra }
 }
@@ -242,6 +251,7 @@ async function showErrors(found: Errors) {
 function refused(found: Errors) {
   const known = [...fields.filter(shown), ...definitions.value.map(f => f.key)].filter((f) => found[f])
   if (props.moving && found.assignee && !shown('assignee')) problem.value = t('screens.assignment')
+  else if (props.moving && found.comment && !shown('comment')) problem.value = t('screens.commenting')
   else if (props.moving && found.transition) problem.value = t('board.stale')
   else if (known.length === 0) problem.value = t(found.security ? 'security.denied' : 'issue.saveFailed')
   return showErrors(Object.fromEntries(known.map((f) => [f, t(f === 'security' ? 'security.denied' : 'issue.refused')])))
@@ -258,14 +268,15 @@ async function submit() {
   for (const f of fields) {
     if (!shown(f) || !required.value.includes(f) || (props.issue && !props.moving && !differs(f)) || wrong[f]) continue
     const v = draft.value[f]
-    if (!v || (typeof v === 'string' && !v.trim())) wrong[f] = t('screens.missing')
+    if (!v || (typeof v === 'string' && !v.trim()) || (f === 'comment' && noComment())) wrong[f] = t(f === 'comment' ? 'comment.missing' : 'screens.missing')
   }
   const extra = custom.value?.collect(wrong) ?? {}
   if (Object.keys(wrong).length > 0) return showErrors(wrong)
   errors.value = {}
   busy.value = true
   if (props.issue) {
-    const changed = fields.filter(f => shown(f) && differs(f))
+    // What the list shows is what the issue gets, also when the default changes meanwhile.
+    const changed = fields.filter(f => shown(f) && (f === 'resolution' || (f === 'comment' ? !noComment() : differs(f))))
     const failed = props.moving || changed.length > 0 || Object.keys(extra).length ? await props.issue.save(toFields(changed, extra)) : undefined
     if (failed) await refused(failed)
     else open.value = false
@@ -390,6 +401,8 @@ async function create(extra: Fields, mine: number) {
           <SelectInput v-model="draft.security" :options="securityOptions" />
         </FormField>
         <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
+        <FormField v-else-if="field === 'resolution'" :label="label(field)" :error="errors.resolution"><SelectInput v-model="draft.resolution" :options="lists.resolution" /></FormField>
+        <FormField v-else-if="field === 'comment'" :label="label(field)" :error="errors.comment"><RichTextEditor v-model="draft.comment" :place="{ issueKey: issue!.key }" /></FormField>
         <FormField v-else-if="field === 'labels'" :label="label(field)" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
         <FormField v-else-if="field === 'duedate'" :label="label(field)" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
       </CustomFields>

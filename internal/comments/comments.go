@@ -174,62 +174,17 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 	return s.reply(w, r, u, http.StatusOK, c)
 }
 
-// read returns the text of the comment in the request. Everything else is
-// refused: a comment whose visibility was dropped would be shown to too many.
+// read returns the text of the comment in the request.
 func read(w http.ResponseWriter, r *http.Request) (json.RawMessage, error) {
 	in, err := httpapi.Read[map[string]json.RawMessage](w, r)
 	if err != nil {
 		return nil, err
 	}
-	errs := map[string]string{}
-	for name, value := range in {
-		switch {
-		case name == "body" || string(value) == "null":
-		case name == "visibility":
-			errs[name] = "Comments can't be limited to a group or role. Everyone who can see the issue can read them."
-		default:
-			errs[name] = "This field doesn't exist or can't be set."
-		}
-	}
-	body := in["body"]
-	if body == nil || string(body) == "null" {
-		errs["body"] = "Enter a comment."
-	} else if message := issues.CheckDocument(body); message != "" {
-		errs["body"] = message
-	} else if empty(body) {
-		errs["body"] = "Enter a comment."
-	}
+	body, errs := issues.ReadComment(in)
 	if len(errs) > 0 {
 		return nil, httpapi.Invalid(errs)
 	}
 	return body, nil
-}
-
-// empty reports whether a document has nothing but blank paragraphs.
-func empty(body json.RawMessage) bool {
-	var doc struct {
-		Content []struct {
-			Type    string `json:"type"`
-			Content []struct {
-				Type string `json:"type"`
-				Text string `json:"text"`
-			} `json:"content"`
-		} `json:"content"`
-	}
-	if json.Unmarshal(body, &doc) != nil {
-		return false
-	}
-	for _, block := range doc.Content {
-		if block.Type != "paragraph" {
-			return false
-		}
-		for _, part := range block.Content {
-			if part.Type != "hardBreak" && (part.Type != "text" || strings.TrimSpace(part.Text) != "") {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // change runs do in a transaction with the issue locked, and marks the issue
@@ -260,14 +215,12 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, append(mentioned, u.AccountID)...); err != nil {
 			return err
 		}
-		c.issueID = issue.ID
-		err := tx.QueryRow(r.Context(), `INSERT INTO comments (issue_id, author_account_id, body, created_at)
-			SELECT id, $2, $3, clock_timestamp() FROM issues
-			WHERE id = $1 AND `+access.VisibleIssue("issues", "$2")+` RETURNING id, body, created_at`, issue.ID, u.AccountID, body).Scan(&c.id, &c.body, &c.created)
+		added, err := issues.AddComment(r.Context(), tx, u, issue.ID, body)
 		if err != nil {
 			return err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, Mentioned: mentioned})
+		c.id, c.issueID, c.body, c.created = added.ID, issue.ID, added.Body, added.Created
+		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, InComment: mentioned})
 	})
 	if err != nil {
 		return err
@@ -298,7 +251,7 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, mentioned...); err != nil {
 			return err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, Mentioned: mentioned, Edited: true})
+		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, InComment: mentioned, Edited: true})
 	})
 	if err != nil {
 		return err

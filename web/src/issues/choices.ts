@@ -13,10 +13,13 @@ export interface Lists {
   custom: Custom[]
   issuetype: Option[]
   priority: Option[]
+  resolution: Option[]
   security: Option[]
   defaultLevel: string
   /** The priority a new issue starts with. */
   usual: string
+  /** The resolution a finished issue gets when nobody chooses one. */
+  usualResolution: string
 }
 type Named = Schemas['Priority']
 type Field = { allowedValues?: unknown[] }
@@ -34,14 +37,16 @@ export function useChoices() {
     const defaultLevel = (security?.defaultValue as Named | undefined)?.id ?? (security?.hasDefaultValue ? 'default' : '')
     const levels = (security?.allowedValues ?? []) as Schemas['SecurityLevel'][]
     const priority = fields.find(f => f.key === 'priority')
+    const resolution = fields.find(f => f.key === 'resolution')
     const all = (kind: Kind, field?: Field) => ((field?.allowedValues ?? []) as Named[]).map((v) => option(kind, v))
     return {
       order: fields.map(f => f.key).filter(k => !['project', 'issuetype', 'summary'].includes(k)),
       required: fields.filter(f => f.required).map(f => f.key),
-      custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority),
+      custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority), resolution: all('resolution', resolution),
       security: [...(defaultLevel === 'default' ? [{ value: 'default', label: t('security.default') }] : []), { value: '', label: t('security.open') }, ...levels.map(l => ({ value: l.id!, label: l.name! }))],
       defaultLevel,
       usual: (priority?.defaultValue as Named | undefined)?.id ?? '',
+      usualResolution: (resolution?.defaultValue as Named | undefined)?.id ?? '',
     }
   }
 

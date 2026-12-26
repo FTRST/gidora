@@ -65,6 +65,9 @@ async function focus(selector: string) {
   root.value?.querySelector<HTMLElement>(selector)?.focus()
 }
 
+// A move can add a comment too.
+defineExpose({ reload: () => load(true) })
+
 const adding = ref(false)
 async function add(body: Doc) {
   try {

@@ -135,7 +135,10 @@ func TestJiraImport(t *testing.T) {
 	moves := noam.want(200, "GET", last+"/transitions", "")
 	equal(t, "global move", moves.at("transitions", 0, "isGlobal"), true)
 	equal(t, "fallback", got.at("fields", "reporter", "accountId"), s.ada)
-	equal(t, "resolution", got.at("fields", "resolution", "name"), "Done")
+	equal(t, "resolution", got.at("fields", "resolution", "name"), "Fixed")
+	all := ada.want(200, "GET", restPath+"/resolution/search", "")
+	equal(t, "added once", all.texts(all.at("values"), "name"), "Done, Fixed")
+	equal(t, "resolution of an open issue", ada.want(200, "GET", first, "").at("fields", "resolution"), nil)
 	if !strings.Contains(fmt.Sprint(got.at("fields", "description")), "original") {
 		t.Fatal("missing repair note")
 	}

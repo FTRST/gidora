@@ -56,6 +56,11 @@ func (c *catalog) storeStatus(id, name, description, category string) (string, e
 				return "", err
 			}
 		}
+		if (old.Category == metadata.Finished) != (s.Category == metadata.Finished) {
+			if err := issues.SettleResolutions(c.ctx, c.tx, c.user, "i.status_id = $3", s.ID); err != nil {
+				return "", err
+			}
+		}
 	}
 	c.statuses[id] = s
 	return id, nil
@@ -313,6 +318,11 @@ func (c *catalog) replace(project, flow string, keep []string, replacements map[
 		}
 		if _, err := issues.RecordAll(c.ctx, c.tx, ids, c.user, changes...); err != nil {
 			return nil, err
+		}
+		if (c.statuses[s.from].Category == metadata.Finished) != (after.Category == metadata.Finished) {
+			if err := issues.SettleResolutions(c.ctx, c.tx, c.user, "i.id = ANY($3)", ids); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return steps, nil
