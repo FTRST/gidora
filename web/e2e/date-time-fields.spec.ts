@@ -122,6 +122,7 @@ test.describe('in Berlin', () => {
     expect(await stored(page.request, subject)).toBe('2027-01-31T09:00:00.000+0000')
     await input(page, subject).fill('')
     await save(page).click()
+    await expect(input(page, subject)).toHaveCount(0)
     await expect(editButton(page, subject)).toHaveCount(0)
     expect(await stored(page.request, subject)).toBe(null)
   })

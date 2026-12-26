@@ -135,7 +135,7 @@ func TestSearchDateTimeFields(t *testing.T) {
 	}
 	for _, f := range mei.want(200, "GET", "/rest/api/3/jql/autocompletedata", "").at("visibleFieldNames").([]any) {
 		if f := f.(map[string]any); f["cfid"] == "cf[10001]" {
-			equal(t, "suggested", fmt.Sprint(f["types"], f["operators"], f["orderable"], f["auto"]), "[datetime] [= != in not in < <= > >= is is not] true false")
+			equal(t, "suggested", fmt.Sprintf("%v %v %v %v", f["types"], f["operators"], f["orderable"], f["auto"]), "[datetime] [= != in not in < <= > >= is is not] true false")
 			return
 		}
 	}
