@@ -313,6 +313,56 @@
         }
       }
     },
+    "RoleDetails": {
+      "type": "object",
+      "required": [
+        "version",
+        "permissions",
+        "name",
+        "description",
+        "default",
+        "id",
+        "members",
+        "admin",
+        "self"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "default": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "members": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "admin": {
+          "type": "boolean"
+        },
+        "self": {
+          "type": "string"
+        }
+      }
+    },
     "GidoraNotification": {
       "type": "object",
       "required": [
@@ -962,6 +1012,117 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/role/{id}/permissions": {
+      "get": {
+        "operationId": "getRolePermissions",
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P4",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetails"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "404": {}
+        }
+      },
+      "put": {
+        "operationId": "setRolePermissions",
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P4",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetails"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "permissions"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "default": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/rest/gidora/1/oidc/link": {

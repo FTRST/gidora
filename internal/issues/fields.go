@@ -219,13 +219,16 @@ func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer
 		return nil, access.Forbidden
 	}
 	if i.assignee != nil && (before.assignee == nil || *before.assignee != *i.assignee) {
+		if err := access.LockRoles(ctx, tx, viewer, i.projectID, *i.assignee); err != nil {
+			return nil, err
+		}
 		var can bool
-		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2, $3, $4))", *i.assignee, i.projectID, access.AssignableUser.Roles(), viewer).Scan(&can)
+		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2, $3))", *i.assignee, i.projectID, viewer).Scan(&can)
 		if err != nil {
 			return nil, err
 		}
 		if !can {
-			errs["assignee"] = "Choose an active project member with permission to edit issues."
+			errs["assignee"] = "Choose an active project member who can be assigned issues."
 		}
 	}
 	if i.reporter != before.reporter {
@@ -273,7 +276,7 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 	add("assignee", "Assignee", "user", "", false, set, nil)
 	add("labels", "Labels", "array", "string", false, []string{"add", "set", "remove"}, nil)
 	add("duedate", "Due date", "date", "", false, set, nil)
-	if access.ModifyReporter.Allows(viewer.Administrator, "") {
+	if access.ModifyReporter.Allows(viewer.Administrator, nil) {
 		add("reporter", "Reporter", "user", "", false, set, nil)
 		*out[len(out)-1].HasDefaultValue = true
 	}

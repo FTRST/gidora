@@ -11,11 +11,8 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
-const (
-	Administrator = "Administrator"
-	Member        = "Member"
-	Viewer        = "Viewer"
-)
+// LeadRole is the one role whose grants cannot change.
+const LeadRole int64 = 1
 
 type Permission string
 
@@ -42,36 +39,31 @@ const (
 
 type rule struct {
 	name        string
-	roles       []string
 	serverAdmin bool
 	global      bool
 	everyone    bool
 }
 
-var (
-	members = []string{Administrator, Member}
-	admins  = []string{Administrator}
-	rules   = map[Permission]rule{
-		BrowseProjects:     {name: "Browse projects", roles: []string{Administrator, Member, Viewer}, serverAdmin: true},
-		CreateIssues:       {name: "Create issues", roles: members, serverAdmin: true},
-		EditIssues:         {name: "Edit issues", roles: members, serverAdmin: true},
-		TransitionIssues:   {name: "Change issue status", roles: members, serverAdmin: true},
-		ScheduleIssues:     {name: "Order issues and move them to or from the backlog", roles: members, serverAdmin: true},
-		AssignIssues:       {name: "Assign issues", roles: members, serverAdmin: true},
-		AssignableUser:     {name: "Be assigned issues", roles: members},
-		ModifyReporter:     {name: "Change the reporter", serverAdmin: true},
-		DeleteIssues:       {name: "Delete issues", roles: members, serverAdmin: true},
-		AddComments:        {name: "Add comments", roles: members, serverAdmin: true},
-		EditOwnComments:    {name: "Edit own comments", roles: members, serverAdmin: true},
-		DeleteAllComments:  {name: "Delete any comment", roles: admins, serverAdmin: true},
-		DeleteOwnComments:  {name: "Delete own comments", roles: members, serverAdmin: true},
-		ManageWatchers:     {name: "Manage other people’s watches", roles: admins, serverAdmin: true},
-		AdministerProjects: {name: "Manage projects", roles: admins, serverAdmin: true},
-		Administer:         {name: "Manage the server", serverAdmin: true, global: true},
-		CreateProject:      {name: "Create projects", serverAdmin: true, global: true},
-		UserPicker:         {name: "Search visible people", global: true, everyone: true},
-	}
-)
+var rules = map[Permission]rule{
+	BrowseProjects:     {name: "Browse projects", serverAdmin: true},
+	CreateIssues:       {name: "Create issues", serverAdmin: true},
+	EditIssues:         {name: "Edit issues", serverAdmin: true},
+	TransitionIssues:   {name: "Change issue status", serverAdmin: true},
+	ScheduleIssues:     {name: "Order issues and move them to or from the backlog", serverAdmin: true},
+	AssignIssues:       {name: "Assign issues", serverAdmin: true},
+	AssignableUser:     {name: "Be assigned issues"},
+	ModifyReporter:     {name: "Change the reporter", serverAdmin: true},
+	DeleteIssues:       {name: "Delete issues", serverAdmin: true},
+	AddComments:        {name: "Add comments", serverAdmin: true},
+	EditOwnComments:    {name: "Edit own comments", serverAdmin: true},
+	DeleteAllComments:  {name: "Delete any comment", serverAdmin: true},
+	DeleteOwnComments:  {name: "Delete own comments", serverAdmin: true},
+	ManageWatchers:     {name: "Manage other people’s watches", serverAdmin: true},
+	AdministerProjects: {name: "Manage projects", serverAdmin: true},
+	Administer:         {name: "Manage the server", serverAdmin: true, global: true},
+	CreateProject:      {name: "Create projects", serverAdmin: true, global: true},
+	UserPicker:         {name: "Search visible people", global: true, everyone: true},
+}
 
 func All() []Permission {
 	keys := make([]Permission, 0, len(rules))
@@ -81,15 +73,13 @@ func All() []Permission {
 	return keys
 }
 
-func (p Permission) Name() string    { return rules[p].name }
-func (p Permission) Global() bool    { return rules[p].global }
-func (p Permission) Roles() []string { return rules[p].roles }
+func (p Permission) Name() string     { return rules[p].name }
+func (p Permission) Global() bool     { return rules[p].global }
+func (p Permission) Assignable() bool { return p.Name() != "" && !p.Global() && p != ModifyReporter }
 
-// Allows takes the actual membership, since server administrators can
-// work without one but cannot be assigned issues that way.
-func (p Permission) Allows(serverAdmin bool, role string) bool {
+func (p Permission) Allows(serverAdmin bool, keys []string) bool {
 	r := rules[p]
-	return r.everyone || serverAdmin && r.serverAdmin || slices.Contains(r.roles, role)
+	return r.everyone || serverAdmin && r.serverAdmin || p.Assignable() && slices.Contains(keys, string(p))
 }
 
 var Forbidden = httpapi.Fail(http.StatusForbidden, "Your project role does not allow this change.")
@@ -97,10 +87,10 @@ var Forbidden = httpapi.Fail(http.StatusForbidden, "Your project role does not a
 type Grants struct {
 	Lead  string
 	admin bool
-	role  string
+	keys  []string
 }
 
-func (g Grants) Can(p Permission) bool { return p.Allows(g.admin, g.role) }
+func (g Grants) Can(p Permission) bool { return p.Allows(g.admin, g.keys) }
 
 // Require locks the project and returns the current grants and lead. Read the role in
 // a fresh snapshot after any concurrent membership change has finished.
@@ -116,8 +106,13 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 	if err != nil {
 		return Grants{}, err
 	}
-	err = tx.QueryRow(ctx, `SELECT coalesce(m.role, '') FROM visible_projects($1) AS p(id)
-		LEFT JOIN project_members m ON m.project_id = p.id AND m.account_id = $1 WHERE p.id = $2`, viewer, project).Scan(&g.role)
+	if err := LockRoles(ctx, tx, viewer, project, viewer); err != nil {
+		return Grants{}, err
+	}
+	err = tx.QueryRow(ctx, `SELECT ARRAY(
+			SELECT permission FROM project_members m JOIN role_permissions USING (role_id)
+			WHERE m.project_id = p.id AND m.account_id = $1)
+		FROM visible_projects($1) AS p(id) WHERE p.id = $2`, viewer, project).Scan(&g.keys)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Grants{}, missing
 	}
@@ -128,4 +123,13 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 		return g, nil
 	}
 	return Grants{}, Forbidden
+}
+
+// LockRoles runs after the project lock. Read permissions in a fresh snapshot
+// afterwards, in case a grant changed while we waited.
+func LockRoles(ctx context.Context, tx pgx.Tx, viewer string, project int64, account string) error {
+	_, err := tx.Exec(ctx, `SELECT r.id FROM roles r JOIN project_members m ON m.role_id = r.id
+		WHERE m.project_id = $1 AND m.account_id = $2 AND m.project_id IN (SELECT visible_projects($3))
+		ORDER BY r.id FOR SHARE OF r`, project, account, viewer)
+	return err
 }

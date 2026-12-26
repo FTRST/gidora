@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Server administrators can define project roles, choose their permissions and set a default for new members.
 - Sign in with your OpenID Connect provider and manage the link in your account.
   Administrators can remove another person’s link in People.
 - The API lists assignments, status changes and new comments for each person
