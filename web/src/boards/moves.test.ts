@@ -44,5 +44,7 @@ it('moving to a sprint keeps the status and places the issue there', () => {
   expect(ids(inColumn(ordered, sprint))).toBe('acb')
   expect(ids(inColumn(ordered, backlog))).toBe('d')
   expect(rank).toEqual({ rankBeforeIssue: 'b' })
-  expect(place(planned.slice(2), { card: planned[2]!, column: sprint, index: 0 })).toMatchObject({ rank: undefined, ordered: [{ id: 'c', place: 5 }, { id: 'd', place: 0 }] })
+  const alone = place(planned.slice(2), { card: planned[2]!, column: sprint, index: 0 })
+  expect(alone.rank).toBeUndefined()
+  expect(alone.ordered).toMatchObject([{ id: 'c', place: 5 }, { id: 'd', place: 0 }])
 })
