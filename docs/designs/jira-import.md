@@ -66,7 +66,7 @@ versions can use it, for example for links between issues.
 | Description, comments | As they are. Unsafe links are removed |
 | History | With its authors and dates, for fields that Gidora has |
 | Custom fields | The kinds that Gidora has (J3) |
-| Sprints | From the project's Scrum board (J3) |
+| Sprints | Those on the project's Scrum boards used by imported issues (J3) |
 | Files, watchers | J4 |
 | Sub-tasks, links, components, versions, work logs, votes | Only in the original |
 | Schemes, permissions, filters, dashboards, automation | Not at all |

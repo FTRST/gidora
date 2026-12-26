@@ -36,9 +36,9 @@ imports with J2's ID mappings and count saved issues and files there.
 and the reason. Preview address matches before confirmation. Saved site
 mappings win. Leave blanks for inactive accounts. Explain Default permissions,
 inactive accounts and originals in backups. Keep English command output and
-send codes and arguments to the page. The J1 counts for future custom
-fields and sprints appear under what stays behind until J3 imports them. Poll every two seconds in visible tabs
-during work. Announce step changes and ten percent intervals. Link to the
+send codes and arguments to the page. Say before
+starting that field names and options are shared by all projects. Poll every two
+seconds in visible tabs during work. Announce step changes and ten percent intervals. Link to the
 projects and People on completion.
 
 ## What changes

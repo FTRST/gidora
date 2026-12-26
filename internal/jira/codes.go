@@ -51,12 +51,7 @@ func (r *report) results() []api.JiraFinding {
 	groups := map[string]string{comes: "comes", changes: "changes", behind: "behind"}
 	for _, label := range slices.Sorted(maps.Keys(r.findings)) {
 		f := r.findings[label]
-		group := groups[f.section]
-		// J1 counts these for a future importer. They cannot be imported yet.
-		if label == "Custom field values (J3)" || label == "Sprints on Scrum boards (J3)" {
-			group = "behind"
-		}
-		out = append(out, api.JiraFinding{Group: group, Code: codes[label], Count: f.count, Args: append([]string{}, f.keys...)})
+		out = append(out, api.JiraFinding{Group: groups[f.section], Code: codes[label], Count: f.count, Args: append([]string{}, f.keys...)})
 	}
 	return out
 }
@@ -73,8 +68,7 @@ var codes = map[string]string{
 	"Missing issue numbers left unused":                                  "gaps",
 	"Group memberships not expanded":                                     "groups",
 	"Direct role members subject to account matching":                    "members",
-	"Boards counted only":                                                "boards",
-	"Sprints on Scrum boards (J3)":                                       "sprints",
+	"Sprints on Scrum boards":                                            "sprints",
 	"Unsafe links removed":                                               "links",
 	"Documents needing repair":                                           "repair",
 	"Documents converted to plain text":                                  "plain",
@@ -97,7 +91,7 @@ var codes = map[string]string{
 	"Version references":                                                 "versions",
 	"Work logs":                                                          "logs",
 	"Votes":                                                              "votes",
-	"Custom field values (J3)":                                           "custom",
+	"Custom field values":                                                "custom",
 	"Unsupported custom field values":                                    "unsupported",
 	"Restricted comments":                                                "restricted",
 	"Comments":                                                           "comments",
@@ -122,4 +116,20 @@ var codes = map[string]string{
 	"Watches saved subject to issue access":                              "watchers",
 	"Jira denied access to watchers on these issues":                     "deniedWatches",
 	"Watcher lists no longer available":                                  "missingWatches",
+	"Custom field names adjusted":                                        "fieldNames",
+	"Custom fields above the server limit":                               "fieldLimit",
+	"Duplicate custom field values removed":                              "duplicateValues",
+	"Extra open sprint memberships omitted":                              "extraSprints",
+	"Invalid custom field values":                                        "invalidValues",
+	"Invalid sprint dates omitted":                                       "sprintDates",
+	"Invalid sprint lists":                                               "sprintLists",
+	"List changes kept as text":                                          "listChanges",
+	"Option labels adjusted":                                             "optionLabels",
+	"Options above the server limit":                                     "optionLimit",
+	"Other active sprints moved to future":                               "activeSprints",
+	"Short text values shortened":                                        "shortTexts",
+	"Sprint end used for completion":                                     "sprintEnds",
+	"Sprint memberships without a known Scrum sprint":                    "unknownSprints",
+	"Sprint names or goals adjusted":                                     "sprintNames",
+	"Values mapped to the same custom field":                             "sameField",
 }

@@ -86,11 +86,14 @@ in English.
 - One client has been tested, [jira-cli](compat/clients.md).
 - No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
-  once. It skips restricted comments, group memberships, custom fields,
-  and sprints. [File and watcher import](designs/j4-import-files-watchers.md)
+  once. It skips restricted comments and group memberships.
+  [Custom fields and sprints](designs/j3-import-fields-sprints.md) exclude
+  unsupported types and sprints outside visible Scrum boards. Only one sprint
+  stays active. [File and watcher import](designs/j4-import-files-watchers.md)
   skips files over the limit, unavailable files, files of the wrong size and
   watches Jira hides. Pictures inside text stay as they were. The check uses
-  file sizes and watch counts only. Review Default permissions before importing.
+  file sizes and watch counts only. Review Default permissions and global field
+  names and choices before importing, including choices from restricted issues.
   Database copies contain original issue data. Tests use a made-up Jira.
   The [import page](designs/j5-import-page.md) accepts only sites directly under
   atlassian.net. Enter the token again after a restart. Clearing the report
