@@ -25,6 +25,22 @@ it('shows text as text, never as HTML', () => {
   expect(root.textContent).toBe('<img src=x>')
 })
 
+const media = (attrs: object): Node => ({ type: 'mediaSingle', content: [{ type: 'media', attrs: { collection: '', ...attrs } }] })
+
+it('shows files of this site as pictures', () => {
+  const img = show(media({ type: 'file', id: '10000', alt: 'A button' })).querySelector('img')
+  expect(img?.getAttribute('src')).toMatch(/^\/rest\/api\/3\/attachment\/thumbnail\/10000\?/)
+  expect(img?.alt).toBe('A button')
+})
+
+it('never loads pictures from other addresses', () => {
+  for (const attrs of [{ type: 'external', url: 'https://example.com/a.png' }, { type: 'file', id: 'jira-10000' }, { type: 'file', id: '../../x' }, { type: 'link', id: '1' }, {}]) {
+    const root = show(media({ ...attrs, alt: 'A button' }))
+    expect(root.querySelector('img'), JSON.stringify(attrs)).toBeNull()
+    expect(root.textContent).toBe('A buttonThis picture can’t be shown here.')
+  }
+})
+
 it('has a placeholder for what it does not know, and shows the rest', () => {
   const root = show({ type: 'table', content: [] }, { type: 'paragraph', content: [{ type: 'mention', attrs: { text: '@Ada' } }] })
   expect(root.textContent).toBe('This content can’t be shown here yet.@Ada')

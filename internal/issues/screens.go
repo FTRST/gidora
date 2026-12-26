@@ -137,7 +137,7 @@ func blankDocument(raw json.RawMessage) bool {
 	}
 	var filled func(node) bool
 	filled = func(n node) bool {
-		return n.Type == "mention" || n.Text != nil && strings.TrimSpace(*n.Text) != "" || slices.ContainsFunc(n.Content, filled)
+		return n.Type == "mention" || n.Type == "media" || n.Text != nil && strings.TrimSpace(*n.Text) != "" || slices.ContainsFunc(n.Content, filled)
 	}
 	return !filled(doc)
 }

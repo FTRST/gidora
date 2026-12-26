@@ -2,7 +2,7 @@ import { baseKeymap, chainCommands, exitCode, setBlockType, toggleMark, wrapIn }
 import { history, redo, undo } from 'prosemirror-history'
 import { InputRule, inputRules, textblockTypeInputRule, undoInputRule, wrappingInputRule } from 'prosemirror-inputrules'
 import { keymap } from 'prosemirror-keymap'
-import type { MarkType, NodeType } from 'prosemirror-model'
+import type { MarkType, Node as EditorNode, NodeType } from 'prosemirror-model'
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list'
 import { TextSelection, type Command, type EditorState } from 'prosemirror-state'
 import { liftTarget } from 'prosemirror-transform'
@@ -89,6 +89,28 @@ export const setLink = (href: string | null): Command => (state, dispatch) => {
   } else if (mark) tr.replaceSelectionWith(schema.text(href!, [mark]), false)
   dispatch?.(tr.scrollIntoView())
   return true
+}
+
+/** Puts a picture below the line at `pos`, or in the place of an empty one. What
+ * is selected stays selected. */
+export function insertPicture(state: EditorState, pos: number, picture: EditorNode) {
+  const $pos = state.doc.resolve(pos)
+  let at = pos
+  if ($pos.parent.type === n.paragraph && !$pos.parent.content.size) at = $pos.before()
+  else for (let depth = $pos.depth; depth > 0 && !$pos.node(depth).canReplaceWith($pos.indexAfter(depth), $pos.indexAfter(depth), picture.type); depth--) at = $pos.after(depth)
+  const tr = state.tr.insert(at, picture)
+  // A line to go on writing. It isn't saved if it stays empty.
+  if (tr.doc.lastChild!.type === picture.type) tr.insert(tr.doc.content.size, n.paragraph!.create())
+  return { tr, at }
+}
+
+/** Puts the cursor at the end of the line below the block at `pos`, with a new one
+ * if needed. */
+export function goBelow(state: EditorState, pos: number) {
+  const { tr } = state
+  const after = pos + state.doc.nodeAt(pos)!.nodeSize
+  if (!state.doc.nodeAt(after)?.isTextblock) tr.insert(after, n.paragraph!.create())
+  return tr.setSelection(TextSelection.create(tr.doc, after + 1 + tr.doc.nodeAt(after)!.content.size)).scrollIntoView()
 }
 
 /** The name that is being typed after an @, and where that starts. */

@@ -4,6 +4,7 @@ import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockProject, MockSprint, MockUser, State } from './data.ts'
 import { levelInfo } from './security.ts'
 import { presentResolution, resolutionOf } from './resolutions.ts'
+import { pictureTypes } from '../src/richtext/pictures.ts'
 import { securityOf, watcherIds, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 import { boardType, presentSprint } from './sprints.ts'
@@ -83,6 +84,7 @@ export function views(state: State, origin: string) {
   const file = (f: MockFile): S['Attachment'] => ({
     self: `${api}/attachment/${f.id}`, id: f.id, filename: f.name, author: author(f.author), created: f.created,
     size: f.data.length, mimeType: f.type, content: `${api}/attachment/content/${f.id}`,
+    ...(pictureTypes.includes(f.type) && { thumbnail: `${api}/attachment/thumbnail/${f.id}` }),
   })
   const watches = (i: MockIssue): S['Watchers'] => {
     const ids = watcherIds(state, i)

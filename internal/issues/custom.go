@@ -405,6 +405,15 @@ func (i issue) saveCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 			if v.Account != nil {
 				accounts = append(accounts, *v.Account)
 			}
+			if v.Document != nil {
+				var before json.RawMessage
+				if len(old[f.ID]) > 0 {
+					before = old[f.ID][0].Document
+				}
+				if err := CheckPictures(ctx, tx, u, i.id, f.Key(), v.Document, before); err != nil {
+					return nil, err
+				}
+			}
 		}
 	}
 	if len(accounts) > 0 {

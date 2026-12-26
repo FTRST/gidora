@@ -22,8 +22,8 @@ nothing limits repeated sign-in attempts.
   closed sprints or in searches. A project administrator has to choose the number field,
   also after an import from Jira. On the backlog only people who can edit every issue of
   the project get the button to change one.
-- [Attachments](designs/w4-attachments.md) have no thumbnails and nothing limits
-  their total size. [Search](designs/w7-search-files.md) checks whether an issue
+- [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
+  pictures up to about 50 megapixels, and nothing limits the total size of files. [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
@@ -55,6 +55,10 @@ nothing limits repeated sign-in attempts.
 - The board shows at most 1,000 issues and has no filters. Column counts
   include all visible issues on the board. Changes by other people appear
   after reloading.
+- [Pictures in texts](designs/w5-pictures.md) can't be resized or aligned, and captions
+  aren't shown. A new issue can only get them after it is created. Everyone who can see
+  the issue finds them among its files, also those from a limited comment or from a text
+  that was never saved.
 - The text editor has no tables, and [mentions](designs/n4-mentions.md) work in
   descriptions and comments only. Text that contains something it
   can't edit is shown but can't be changed in the web app.
@@ -121,7 +125,8 @@ in English.
   unsupported types and sprints outside visible Scrum boards. Only one sprint
   stays active. [File and watcher import](designs/j4-import-files-watchers.md)
   skips files over the limit, unavailable files, files of the wrong size and
-  watches Jira hides. Pictures inside text stay as they were. The check uses
+  watches Jira hides. Pictures inside
+  texts show only their description, though their files come over. The check uses
   file sizes and watch counts only. Review the default permission scheme and global field
   names and choices before importing, including choices from restricted issues.
   Database copies contain original issue data. Tests use a made-up Jira.

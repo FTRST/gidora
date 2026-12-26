@@ -246,7 +246,7 @@ func TestWhyNot(t *testing.T) {
 	group := newGroup(ada, "Releases", noamID)
 	flow := useShipping(ada, "Rules", `"roleIds":"3","groupIds":"`+group+`","permissionKeys":"DELETE_ALL_COMMENTS","accountIds":"`+noamID+`,`+s.ada+`,allow-assignee"`)
 	const permission = `{"id":"DELETE_ALL_COMMENTS","type":"permission"}`
-	wantNeeds(t, mei, "DEMO-1", `[{"anyOf":[{"id":"3","name":"Viewer","type":"projectRole"},{"id":"`+group+`","name":"Releases","type":"group"},`+permission+`,{"type":"user"},{"type":"assignee"}]}]`)
+	wantNeeds(t, mei, "DEMO-1", `[{"anyOf":[{"id":"3","name":"Viewer","type":"projectRole"},{"id":"`+group+`","name":"Releases","type":"group"},`+permission+`,{"type":"assignee"},{"type":"user"}]}]`)
 	wantNeeds(t, ada, "DEMO-1", "")
 
 	// Only what is still missing, and nobody's name or ID.

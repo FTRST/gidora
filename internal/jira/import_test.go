@@ -226,6 +226,27 @@ func TestImportDocument(t *testing.T) {
 	}
 }
 
+func TestImportPictures(t *testing.T) {
+	p := importProject{accounts: map[string]string{}}
+	picture := `{"type":"mediaSingle","content":[{"type":"media","attrs":{"type":"file","id":"10000","alt":"The button"}}]}`
+	raw := json.RawMessage(`{"type":"doc","version":1,"content":[` + picture + `,` + strings.Replace(picture, "10000", "aaaa-bbbb", 1) + `]}`)
+	data := string(p.documentText(raw, false))
+	// 10000 could be the ID of a file here.
+	for _, want := range []string{`"jira-10000"`, `"aaaa-bbbb"`, "The button"} {
+		if !strings.Contains(data, want) {
+			t.Errorf("no %s in %s", want, data)
+		}
+	}
+	if data := string(p.documentText(json.RawMessage(strings.Replace(string(raw), `"version":1`, `"version":2`, 1)), false)); !strings.Contains(data, "The button") {
+		t.Errorf("a plain text without the description: %s", data)
+	}
+	r := report{findings: map[string]*finding{}, people: people{}}
+	r.document("SHOP-1", raw)
+	if f := r.findings["Pictures in texts shown by description only"]; f == nil || f.count != 2 || f.section != changes {
+		t.Errorf("counted %+v", f)
+	}
+}
+
 func TestImportRefusesLostRestriction(t *testing.T) {
 	ctx := t.Context()
 	db := storetest.New(t)

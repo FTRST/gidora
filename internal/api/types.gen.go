@@ -5254,6 +5254,14 @@ type GetAttachmentContentParams struct {
 	Redirect *bool `form:"redirect,omitempty" json:"redirect,omitempty"`
 }
 
+// GetAttachmentThumbnailParams defines parameters for GetAttachmentThumbnail.
+type GetAttachmentThumbnailParams struct {
+	Redirect          *bool  `form:"redirect,omitempty" json:"redirect,omitempty"`
+	FallbackToDefault *bool  `form:"fallbackToDefault,omitempty" json:"fallbackToDefault,omitempty"`
+	Width             *int32 `form:"width,omitempty" json:"width,omitempty"`
+	Height            *int32 `form:"height,omitempty" json:"height,omitempty"`
+}
+
 // GetFieldsPaginatedParams defines parameters for GetFieldsPaginated.
 type GetFieldsPaginatedParams struct {
 	StartAt    *int64                           `form:"startAt,omitempty" json:"startAt,omitempty"`

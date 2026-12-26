@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -10,6 +10,7 @@ import { pageTitle } from '../app/title'
 import RichText from '../richtext/RichText'
 import RichTextEditor from '../richtext/RichTextEditor.vue'
 import { textLength, type Doc } from '../richtext/doc'
+import { picturesKey } from '../richtext/pictures'
 import { toEditor } from '../richtext/schema'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -41,6 +42,7 @@ const route = useRoute()
 const router = useRouter()
 const { status, id, fields, screen, inBacklog, hasPlace, load, refresh, save: saveFields, saveStatus } = useIssue(() => String(route.params.key))
 const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () => status.value === 'ready' ? id.value : undefined)
+provide(picturesKey, { issue: () => id.value, files: () => fields.value.attachment ?? [], canAdd: () => can('CREATE_ATTACHMENTS'), changed: refresh })
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
 })
