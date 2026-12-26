@@ -46,7 +46,7 @@ func TestCheck(t *testing.T) {
 		"Sprints on Scrum boards (J3) 2", "Restricted comments 1", "Secured issues limited to project administrators 1",
 		"Unsafe links removed 2", "Unsupported custom field values 1", "History items with author and date 101",
 		"Missing issue numbers left unused 1", "Issues with priority changed to Medium 1", "Sub-task relationships 1",
-		"Issues changed to Task with a type label 2", "Files (J4, contents unchecked) 1", "Watches (J4, identities unchecked) 1",
+		"Issues changed to Task with a type label 2", "Files (contents unchecked) 1", "Watches (identities unchecked) 1",
 		"People without an email address 1", "Comments 1", "Custom field values (J3) 1", "Statuses by name and category 2",
 	} {
 		if !strings.Contains(report, want) {
