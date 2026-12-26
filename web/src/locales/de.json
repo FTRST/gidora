@@ -12,7 +12,7 @@
   "activity.title": "Aktivität",
   "backlog.empty": "Das Backlog ist leer",
   "backlog.inBacklog": "Im Backlog",
-  "backlog.keepsStatus": "Der Status bleibt „Zu erledigen“.",
+  "backlog.keepsStatus": "Der Status bleibt unverändert.",
   "backlog.location": "Ablageort",
   "backlog.moveCard": "Auf das Board verschieben · {key}",
   "backlog.onBoard": "Auf dem Board",

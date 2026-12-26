@@ -12,7 +12,7 @@
   "activity.title": "פעילות",
   "backlog.empty": "צבר המשימות ריק",
   "backlog.inBacklog": "בצבר המשימות",
-  "backlog.keepsStatus": "הסטטוס יישאר ”לביצוע”.",
+  "backlog.keepsStatus": "הסטטוס יישאר ללא שינוי.",
   "backlog.location": "מיקום המשימה",
   "backlog.moveCard": "העברה ללוח · ⁦{key}⁩",
   "backlog.onBoard": "בלוח",

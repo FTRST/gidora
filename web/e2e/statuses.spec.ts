@@ -63,7 +63,9 @@ test('the backlog takes issues from every To Do status, also right after a move'
   const backlog = dialog.getByRole('option', { name: 'Backlog' })
   if (isMobile) await page.getByRole('button', { name: 'Ready (1)' }).click()
   await move(page, `${key}-1`).click()
-  await expect(backlog).toHaveCount(1)
+  await dialog.getByLabel('Status').selectOption({ label: 'Backlog' })
+  await expect(dialog).toContainText('The status will stay the same.')
+  await dialog.getByLabel('Status').selectOption({ label: 'Ready' })
   await dialog.getByRole('button', { name: 'Cancel' }).click()
 
   if (isMobile) await page.getByRole('button', { name: 'High (1)' }).click()

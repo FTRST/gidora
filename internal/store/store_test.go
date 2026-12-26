@@ -89,17 +89,17 @@ func TestStatusesMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	for sql, want := range map[string]string{
-		"SELECT string_agg(concat(status_id, in_backlog), ',' ORDER BY number) FROM issues":             "1f,1t,2f,3f",
-		"SELECT string_agg(concat_ws(':', id, name, category), ',' ORDER BY position) FROM statuses":    "1:To Do:new,2:In Progress:indeterminate,3:Done:done",
-		"INSERT INTO statuses (name, category, position) VALUES ('Ready', 'new', 4) RETURNING id::text": "10000",
+	for _, tc := range []struct{ sql, want string }{
+		{"SELECT string_agg(concat(status_id, in_backlog), ',' ORDER BY number) FROM issues", "1f,1t,2f,3f"},
+		{"SELECT string_agg(concat_ws(':', id, name, category), ',' ORDER BY position) FROM statuses", "1:To Do:new,2:In Progress:indeterminate,3:Done:done"},
+		{"INSERT INTO statuses (name, category, position) VALUES ('Ready', 'new', 4) RETURNING id::text", "10000"},
 	} {
 		var got string
-		if err := db.QueryRow(ctx, sql).Scan(&got); err != nil {
-			t.Fatalf("%s: %v", sql, err)
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
 		}
-		if got != want {
-			t.Errorf("%s = %q, want %q", sql, got, want)
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
 		}
 	}
 	for _, sql := range []string{

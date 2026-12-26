@@ -66,7 +66,8 @@ func TestNoFirstStatus(t *testing.T) {
 	t.Parallel()
 	s, _, mei, _, _ := newIssueSite(t)
 	s.exec("UPDATE statuses SET category = 'indeterminate' WHERE category = 'new'")
-	mei.want(409, "POST", issuePath, newIssueBody("One"))
+	got := mei.want(409, "POST", issuePath, newIssueBody("One"))
+	equal(t, "message", got.at("errorMessages", 0), "There is no status for new issues.")
 }
 
 func TestBacklogAndStatusTogether(t *testing.T) {
