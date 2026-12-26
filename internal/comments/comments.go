@@ -256,6 +256,9 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 		if err != nil {
 			return false, err
 		}
+		if err := issues.CheckPictures(ctx, tx, u, issue.ID, "body", in.Body, nil); err != nil {
+			return false, err
+		}
 		id, err := issues.AddComment(ctx, tx, u, issue.ID, in.Body, limits)
 		if err != nil {
 			return false, err
@@ -289,6 +292,9 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		}
 		if before.author != u.AccountID {
 			return false, httpapi.Fail(http.StatusForbidden, "Only its author can edit a comment.")
+		}
+		if err := issues.CheckPictures(ctx, tx, u, issue.ID, "body", in.Body, before.body); err != nil {
+			return false, err
 		}
 		// Authors can keep a role or group that they have left.
 		if in.Visibility != nil && !same(*in.Visibility, before.visibility) {

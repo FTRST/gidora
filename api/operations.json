@@ -24,7 +24,8 @@
     "P8": ["restore"],
     "F9": ["getColumns", "setColumns", "resetColumns"],
     "S8": ["createResolution", "getResolution", "updateResolution", "deleteResolution", "setDefaultResolution", "moveResolutions"],
-    "F10": ["getAutoComplete", "getFieldAutoCompleteForQueryString"]
+    "F10": ["getAutoComplete", "getFieldAutoCompleteForQueryString"],
+    "W5": ["getAttachmentThumbnail"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

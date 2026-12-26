@@ -1,11 +1,13 @@
-import { defineComponent, h, type PropType, type VNodeChild } from 'vue'
+import { defineComponent, h, inject, type PropType, type VNodeChild } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { inlineText, isInline, isSafeLink, nodes, type Doc, type Node } from './doc'
 import { usePeople } from './people'
+import { picturesKey } from './pictures'
+import PictureView from './PictureView.vue'
 import './richtext.css'
 
 const markTags: Record<string, string> = { strong: 'strong', em: 'em', strike: 's', code: 'code' }
-const blockTags: Record<string, string> = { paragraph: 'p', bulletList: 'ul', orderedList: 'ol', blockquote: 'blockquote' }
+const blockTags: Record<string, string> = { paragraph: 'p', bulletList: 'ul', orderedList: 'ol', blockquote: 'blockquote', caption: 'p' }
 
 /** Shows a document. What it doesn't know becomes a placeholder. */
 export default defineComponent({
@@ -13,6 +15,7 @@ export default defineComponent({
   setup(props) {
     const { t } = useI18n()
     const people = usePeople()
+    const pictures = inject(picturesKey, undefined)
 
     function text(node: Node): VNodeChild {
       let out: VNodeChild = node.text ?? ''
@@ -41,6 +44,11 @@ export default defineComponent({
           return h('pre', { dir: 'ltr', tabindex: 0 }, h('code', content()))
         case 'rule':
           return h('hr')
+        case 'mediaSingle':
+        case 'mediaGroup':
+          return h('div', content())
+        case 'media':
+          return h(PictureView, { media: node, pictures })
       }
       if (node.type === 'mention') {
         const name = people.nameOf(node.attrs?.id)

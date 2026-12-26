@@ -25,17 +25,18 @@ export async function uploadLimit() {
   }
 }
 
+/** Adds one file. Returns nothing if that failed. */
 export async function upload(issueIdOrKey: string, file: File, signal?: AbortSignal) {
   const body = new FormData()
   body.append('file', file)
   try {
     // The generated type knows nothing of FormData.
-    const { response } = await api.POST('/rest/api/3/issue/{issueIdOrKey}/attachments', {
+    const { data } = await api.POST('/rest/api/3/issue/{issueIdOrKey}/attachments', {
       params: { path: { issueIdOrKey } }, body: body as never, bodySerializer: (b) => b as unknown as FormData, signal,
     })
-    return response.ok
+    return data?.[0]
   } catch {
-    return false
+    return
   }
 }
 

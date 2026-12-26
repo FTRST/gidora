@@ -110,6 +110,12 @@ func (p *importProject) documentText(raw json.RawMessage, comment bool) []byte {
 				text.WriteString(name)
 			}
 		}
+		if n["type"] == "media" {
+			attrs, _ := n["attrs"].(map[string]any)
+			if alt, ok := attrs["alt"].(string); ok {
+				text.WriteString(alt + "\n")
+			}
+		}
 		if marks, ok := n["marks"].([]any); ok {
 			n["marks"] = slices.DeleteFunc(marks, func(value any) bool {
 				mark, _ := value.(map[string]any)
@@ -127,6 +133,12 @@ func (p *importProject) documentText(raw json.RawMessage, comment bool) []byte {
 		}
 	}
 	visit(doc)
+	// Jira doesn't say which file a picture is. Its ID mustn't look like one of ours.
+	issues.EachMedia(doc, func(attrs map[string]any) {
+		if id, ok := attrs["id"].(string); ok && fileID.MatchString(id) {
+			attrs["id"] = "jira-" + id
+		}
+	})
 	if message == "" {
 		data, err := json.Marshal(doc)
 		if err == nil && issues.CheckDocument(data) == "" {

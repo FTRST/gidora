@@ -37,14 +37,18 @@ type Service struct {
 	Auth *auth.Service
 	// Limit is the largest file in bytes. With 0 nobody can add files.
 	Limit int64
+	// making has a place for each preview that is made at the same time.
+	making chan struct{}
 }
 
 // Routes adds the attachment operations.
 func (s *Service) Routes(mux *http.ServeMux) {
 	const one = "/rest/api/3/attachment"
+	s.making = make(chan struct{}, 2)
 	mux.HandleFunc("POST /rest/api/3/issue/{issueIdOrKey}/attachments", s.Auth.Require(s.add))
 	mux.HandleFunc("GET "+one+"/meta", s.Auth.Require(s.settings))
 	mux.HandleFunc("GET "+one+"/content/{id}", s.Auth.Require(s.content))
+	mux.HandleFunc("GET "+one+"/thumbnail/{id}", s.Auth.Require(s.thumbnail))
 	mux.HandleFunc("GET "+one+"/{id}", s.Auth.Require(s.get))
 	mux.HandleFunc("DELETE "+one+"/{id}", s.Auth.Require(s.remove))
 }
@@ -117,16 +121,20 @@ func (s *Service) content(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if slices.Contains(images, a.Type) {
 		kind, place = a.Type, "inline"
 	}
-	h := w.Header()
+	careful(w.Header(), kind, strconv.FormatInt(a.ID, 10))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType(place, map[string]string{"filename": a.Filename}))
+	http.ServeContent(w, r, "", a.Created, &file{ctx: r.Context(), db: s.DB, viewer: u.AccountID, id: a.ID, size: a.Size, held: -1})
+	return nil
+}
+
+// careful sets the headers for something that people uploaded.
+func careful(h http.Header, kind, version string) {
 	h.Set("Content-Type", kind)
-	h.Set("Content-Disposition", mime.FormatMediaType(place, map[string]string{"filename": a.Filename}))
 	h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; sandbox")
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
 	// The content never changes, but the right to see it can.
 	h.Set("Cache-Control", "private, no-cache")
-	h.Set("ETag", fmt.Sprintf(`"%d"`, a.ID))
-	http.ServeContent(w, r, "", a.Created, &file{ctx: r.Context(), db: s.DB, viewer: u.AccountID, id: a.ID, size: a.Size, held: -1})
-	return nil
+	h.Set("ETag", `"`+version+`"`)
 }
 
 // file reads the pieces of an attachment one at a time.

@@ -3,6 +3,7 @@ package issues
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -37,9 +38,17 @@ func Attachments(ctx context.Context, db metadata.Querier, viewer auth.User, res
 func (a Attachment) API(origin string, author *api.User) map[string]any {
 	const path = "/rest/api/3/attachment/"
 	id := strconv.FormatInt(a.ID, 10)
-	return map[string]any{
+	out := map[string]any{
 		"self": origin + path + id, "id": id, "filename": a.Filename, "author": author,
 		"created": a.Created.UTC().Format(TimeFormat), "size": a.Size, "mimeType": a.Type,
 		"content": fmt.Sprintf("%s%scontent/%s", origin, path, id),
 	}
+	if slices.Contains(PictureTypes, a.Type) {
+		out["thumbnail"] = fmt.Sprintf("%s%sthumbnail/%s", origin, path, id)
+	}
+	return out
 }
+
+// PictureTypes are the types of files that have previews and can be in texts.
+// The server gave a file one of them because of its content.
+var PictureTypes = []string{"image/png", "image/jpeg", "image/gif"}

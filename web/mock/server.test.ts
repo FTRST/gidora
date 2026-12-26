@@ -205,6 +205,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAttachment: [file],
   removeAttachment: [file],
   getAttachmentContent: ['/rest/api/3/attachment/content/58002'],
+  getAttachmentThumbnail: ['/rest/api/3/attachment/thumbnail/58001'],
   getAttachmentMeta: ['/rest/api/3/attachment/meta'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
@@ -327,6 +328,7 @@ describe('the contract', () => {
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
+    if (id === 'getAttachmentThumbnail') return expect(reply.body).toBeTruthy()
     if (id === 'getAttachmentContent') return expect(reply.body).toContain('fine until')
 
     const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
@@ -1038,4 +1040,19 @@ it('saves a comment and a resolution with a move, or nothing', async () => {
   expect((await call('POST', path, { transition: { id: '11' }, update: { comment } })).status).toBe(204)
   expect(await comments()).toBe(total + 2)
   expect((await call('GET', issue)).body.fields.resolution).toBeNull()
+})
+
+it('takes only pictures that are files of the issue', async () => {
+  const text = (id: string, type = 'file') => ({ type: 'doc', version: 1, content: [{ type: 'mediaSingle', content: [{ type: 'media', attrs: { type, id, collection: '' } }] }] })
+  const path = file.replace('58002', '58001')
+  const save = async (id: string, type?: string) => (await call('PUT', issue, { fields: { description: text(id, type) } })).status
+  for (const [id, type] of [['58002'], ['999999'], ['58001', 'external']] as const) {
+    expect(await save(id, type)).toBe(400)
+    expect((await call('POST', issue + '/comment', { body: text(id, type) })).status).toBe(400)
+  }
+  expect(await save('58001')).toBe(204)
+  // The text can still be saved without the file, but not used elsewhere.
+  expect((await call('DELETE', path)).status).toBe(204)
+  expect(await save('58001')).toBe(204)
+  expect((await call('POST', issue + '/comment', { body: text('58001') })).status).toBe(400)
 })

@@ -1,7 +1,8 @@
 import type { components } from '../src/api/schema'
 import { visibleField } from './screens.ts'
 import { seesIssue } from './data.ts'
-import type { MockChange, MockIssue, State } from './data.ts'
+import { checkPictures } from './pictures.ts'
+import type { Doc, MockChange, MockIssue, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
 import type { Views } from './views.ts'
@@ -251,6 +252,7 @@ export function setCustom(state: State, issue: MockIssue, input: Record<string, 
           if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v) || v.startsWith('0000') || !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) invalid(key)
           break
         default:
+          if (f.kind === 'textarea' && documentOK(v)) checkPictures(issue, key, v as Doc, custom[key]?.[0] as Doc | undefined)
           if (f.kind === 'textarea' ? !documentOK(v) : typeof v !== 'string' || [...v].length > 255 || v.includes('\0')) invalid(key)
       }
       return v

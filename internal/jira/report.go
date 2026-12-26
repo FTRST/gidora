@@ -60,6 +60,12 @@ func (r *report) add(section, label string, n int, key string) {
 func (r *report) document(key string, raw json.RawMessage) {
 	message, links := issues.InspectDocument(raw)
 	r.add(changes, "Unsafe links removed", links, key)
+	var doc any
+	if json.Unmarshal(raw, &doc) == nil {
+		pictures := 0
+		issues.EachMedia(doc, func(map[string]any) { pictures++ })
+		r.add(changes, "Pictures in texts shown by description only", pictures, key)
+	}
 	if message != "" {
 		label := "Documents needing repair"
 		if r.importing {
