@@ -43,11 +43,15 @@ func (s *Service) transitions(w http.ResponseWriter, r *http.Request, u auth.Use
 			return httpapi.Fail(http.StatusBadRequest, "Unsupported transition query.")
 		}
 	}
+	all, err := metadata.ReadStatuses(r.Context(), s.DB)
+	if err != nil {
+		return err
+	}
 	out := []api.IssueTransition{}
 	yes, no := true, false
-	for _, entry := range metadata.Statuses {
-		status := metadata.StatusAPI(entry, s.Auth.Origin(r))
-		if entry.ID == i.statusID || q.Has("transitionId") && q.Get("transitionId") != *status.Id {
+	for _, entry := range all {
+		status := entry.API(s.Auth.Origin(r))
+		if entry.ID == i.status.ID || q.Has("transitionId") && q.Get("transitionId") != *status.Id {
 			continue
 		}
 		t := api.IssueTransition{Id: status.Id, Name: status.Name, To: &status, IsAvailable: &yes, IsGlobal: &yes, HasScreen: &no, IsInitial: &no, IsConditional: &no}

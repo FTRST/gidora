@@ -1,6 +1,9 @@
 package demo
 
-import "github.com/occupysaas/gidora/internal/auth"
+import (
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/metadata"
+)
 
 const (
 	ada    = "ada@example.com"
@@ -33,7 +36,8 @@ type project struct {
 // issue is a To Do of medium priority unless it says otherwise.
 type issue struct {
 	kind, summary      string
-	status, priority   string
+	status             metadata.Category // of the first status that has it
+	priority           string
 	reporter, assignee string
 	due                int // days from today, or 0 for no due date
 	labels             []string

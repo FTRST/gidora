@@ -164,3 +164,31 @@ func TestStatusLists(t *testing.T) {
 	categories := mei.want(200, "GET", restPath+"/statuscategory", "")
 	equal(t, "categories", categories.texts(categories.body, "name"), "To Do, In Progress, Done")
 }
+
+// One change must not hide the issue from another that waits for it.
+func TestMoveAndEditTogether(t *testing.T) {
+	t.Parallel()
+	_, ada, mei, _, _ := newIssueSite(t)
+	mei.want(201, "POST", issuePath, newIssueBody("One"))
+	const issue = issuePath + "/DEMO-1"
+	for n := range 20 {
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		wg.Go(func() {
+			<-start
+			if code, err := mei.send("POST", issue+"/transitions", moveTo(fmt.Sprint(n%2+2))); err != nil || code != 204 {
+				t.Errorf("move = %d, %v", code, err)
+			}
+		})
+		for _, c := range []*client{ada, mei} {
+			wg.Go(func() {
+				<-start
+				if code, err := c.send("PUT", issue, fmt.Sprintf(`{"fields":{"summary":"Edit %d"}}`, n)); err != nil || code != 204 {
+					t.Errorf("edit = %d, %v", code, err)
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+	}
+}

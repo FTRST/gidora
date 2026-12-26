@@ -43,6 +43,7 @@ const personLookup = `
 
 type references struct {
 	projects, issues, people map[string]string
+	statuses                 []metadata.Status
 }
 
 func (refs references) forField(field jql.Field) map[string]string {
@@ -58,7 +59,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 }
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, where *jql.Expr) (references, error) {
-	refs := references{map[string]string{}, map[string]string{}, map[string]string{}}
+	refs := references{projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
 		if e == nil {
@@ -93,7 +94,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, where *jql.Expr) (re
 			return refs, err
 		}
 	}
-	return refs, nil
+	var err error
+	refs.statuses, err = metadata.ReadStatuses(ctx, tx)
+	return refs, err
 }
 
 func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
@@ -123,11 +126,12 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 			date = date.Truncate(24 * time.Hour)
 		}
 		return date, nil
-	case "type", "priority", "status":
-		list := metadata.Statuses
-		if field == "type" {
-			list = metadata.Types
+	case "status":
+		if s, ok := metadata.FindStatus(b.refs.statuses, v.Text); ok {
+			return s.ID, nil
 		}
+	case "type", "priority":
+		list := metadata.Types
 		if field == "priority" {
 			list = metadata.Priorities
 		}
@@ -141,16 +145,13 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 			}
 		}
 	case "statusCategory":
-		for _, e := range metadata.Statuses {
-			c := metadata.StatusAPI(e, "").StatusCategory
-			if strconv.FormatInt(*c.Id, 10) == v.Text || strings.EqualFold(*c.Name, v.Text) || strings.EqualFold(*c.Key, v.Text) {
-				return e.ID, nil
-			}
+		if c, ok := metadata.FindCategory(v.Text); ok {
+			return string(c), nil
 		}
 	case "resolution":
-		r := metadata.ResolutionAPI(metadata.StatusDone, "")
+		r := metadata.Finished.Resolution("")
 		if v.Text == *r.Id || strings.EqualFold(*r.Name, v.Text) {
-			return metadata.StatusDone, nil
+			return string(metadata.Finished), nil
 		}
 	}
 	return nil, invalid

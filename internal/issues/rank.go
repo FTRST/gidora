@@ -85,7 +85,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 					return httpapi.Fail(http.StatusBadRequest, "Choose distinct issues in the same project.")
 				}
 				if projectID != 0 && i.inBacklog != backlog {
-					if backlog && i.statusID != metadata.StatusToDo {
+					if backlog && i.status.Category != metadata.ToDo {
 						return httpapi.Invalid(map[string]string{"issues": "Only To Do issues can move to the backlog."})
 					}
 					if err := setBacklog(ctx, tx, u, i, backlog); err != nil {

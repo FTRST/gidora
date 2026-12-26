@@ -1,19 +1,19 @@
 package search
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/occupysaas/gidora/internal/jql"
-	"github.com/occupysaas/gidora/internal/metadata"
 )
 
 var columns = map[jql.Field]string{
-	"project": "i.project_id", "key": "i.id", "type": "i.type_id", "status": "i.status_id", "statusCategory": "i.status_id",
-	"priority": "(-i.priority_id)", "resolution": fmt.Sprintf("(CASE WHEN i.status_id = %d THEN i.status_id END)", metadata.StatusDone),
-	"assignee": "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
+	"project": "i.project_id", "key": "i.id", "type": "i.type_id", "status": "i.status_id",
+	"statusCategory": "(SELECT category FROM statuses WHERE id = i.status_id)",
+	"resolution":     "(SELECT category FROM statuses WHERE id = i.status_id AND category = 'done')",
+	"priority":       "(-i.priority_id)",
+	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
 	"created": "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
 }

@@ -73,7 +73,7 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 		changes = append(changes, Change{Field: "description"})
 	}
 	choice("issuetype", metadata.Types, before.typeID, i.typeID)
-	choice("status", metadata.Statuses, before.statusID, i.statusID)
+	add("status", strconv.Itoa(before.status.ID), before.status.Name, strconv.Itoa(i.status.ID), i.status.Name)
 	text("location", before.location(), i.location())
 	choice("priority", metadata.Priorities, before.priorityID, i.priorityID)
 	if from, to := deref(before.assignee), deref(i.assignee); from != to {
