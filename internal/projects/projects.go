@@ -19,6 +19,7 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
 )
 
 // Service answers the project operations.
@@ -40,24 +41,32 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+member+"/{accountId}", s.Auth.Require(s.removeMember))
 }
 
-type project struct {
+// Project is a project, as stored.
+type Project struct {
 	ID                          int64
 	Key, Name, Description, URL string
 	Lead                        auth.User
 }
 
-func (p project) api(origin string, viewer auth.User) api.Project {
+func (p Project) api(origin string, viewer auth.User) api.Project {
 	id, self := strconv.FormatInt(p.ID, 10), selfLink(origin, p.ID)
 	kind, style := api.ProjectProjectTypeKeySoftware, api.ProjectStyle("classic")
 	lead, no, yes := p.Lead.API(origin, viewer), false, true
+	types := metadata.TypesAPI(origin)
 	out := api.Project{
 		Self: &self, Id: &id, Key: &p.Key, Name: &p.Name, Description: &p.Description, Lead: &lead,
-		ProjectTypeKey: &kind, Style: &style, Simplified: &no, IsPrivate: &yes,
+		ProjectTypeKey: &kind, Style: &style, Simplified: &no, IsPrivate: &yes, IssueTypes: &types,
 	}
 	if p.URL != "" {
 		out.Url = &p.URL
 	}
 	return out
+}
+
+// Link returns the short form of a project, as it appears inside an issue.
+func Link(origin string, id int64, key, name string) api.Project {
+	text, self, kind, no := strconv.FormatInt(id, 10), selfLink(origin, id), api.ProjectProjectTypeKeySoftware, false
+	return api.Project{Self: &self, Id: &text, Key: &key, Name: &name, ProjectTypeKey: &kind, Simplified: &no}
 }
 
 func selfLink(origin string, id int64) string {
@@ -67,38 +76,42 @@ func selfLink(origin string, id int64) string {
 // from starts every query for projects. $1 is the viewer.
 const from = " FROM projects p JOIN users u ON u.account_id = p.lead_account_id WHERE p.id IN (SELECT visible_projects($1))"
 
-func (s *Service) list(ctx context.Context, rest string, args ...any) ([]project, error) {
+func (s *Service) list(ctx context.Context, rest string, args ...any) ([]Project, error) {
 	rows, err := s.DB.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, "+auth.Columns+from+rest, args...)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p project, err error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Project, err error) {
 		l := &p.Lead
 		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active)
 		return p, err
 	})
 }
 
-// find returns the project that r names, by ID or key. A project that u can't
+// Find returns the project with this ID or key. A project that u can't
 // see is not found, so nobody learns that it exists.
-func (s *Service) find(r *http.Request, u auth.User) (project, error) {
-	idOrKey := r.PathValue("projectIdOrKey")
+func (s *Service) Find(ctx context.Context, u auth.User, idOrKey string) (Project, error) {
 	id, err := strconv.ParseInt(idOrKey, 10, 64)
 	if err != nil {
 		id = 0 // no project has it
 	}
-	found, err := s.list(r.Context(), " AND (p.key = $2 OR p.id = $3)", u.AccountID, idOrKey, id)
+	found, err := s.list(ctx, " AND (p.key = $2 OR p.id = $3)", u.AccountID, idOrKey, id)
 	if err != nil {
-		return project{}, err
+		return Project{}, err
 	}
 	if len(found) == 0 {
-		return project{}, httpapi.Fail(http.StatusNotFound, "The project was not found.")
+		return Project{}, httpapi.Fail(http.StatusNotFound, "The project was not found.")
 	}
 	return found[0], nil
 }
 
+// find is Find for the project that r names.
+func (s *Service) find(r *http.Request, u auth.User) (Project, error) {
+	return s.Find(r.Context(), u, r.PathValue("projectIdOrKey"))
+}
+
 // findToChange is find for something only administrators may do.
-func (s *Service) findToChange(r *http.Request, u auth.User) (project, error) {
+func (s *Service) findToChange(r *http.Request, u auth.User) (Project, error) {
 	p, err := s.find(r, u)
 	if err == nil && !u.Administrator {
 		err = httpapi.Fail(http.StatusForbidden, "Only an administrator can change a project.")

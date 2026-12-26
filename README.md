@@ -8,10 +8,10 @@ Gidora is not affiliated with, endorsed by, or derived from Atlassian.
 
 ## Status
 
-You can sign in, and the API can manage projects. Most pages are still to come.
-The first goal is 0.1.0, an early preview made for feedback on the user
-interface. The [roadmap](docs/paths/README.md) lists the work and who can take
-it.
+You can sign in, and the API can manage projects and issues. Most pages are
+still to come. The first goal is 0.1.0, an early preview made for feedback on
+the user interface. The [roadmap](docs/paths/README.md) lists the work and who
+can take it.
 
 ## Built with
 

@@ -1,0 +1,274 @@
+package issues
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
+)
+
+// input is the body of a create or edit request.
+type input struct {
+	Fields map[string]json.RawMessage              `json:"fields"`
+	Update map[string][]map[string]json.RawMessage `json:"update"`
+}
+
+// setters change one field of an issue. The message they return is shown
+// beside the field.
+var setters = map[string]func(i *issue, value json.RawMessage) string{
+	"summary": func(i *issue, value json.RawMessage) string {
+		var text string
+		if json.Unmarshal(value, &text) != nil {
+			return "Enter a summary."
+		}
+		i.summary = strings.TrimSpace(text)
+		switch {
+		case i.summary == "":
+			return "Enter a summary."
+		case strings.ContainsAny(i.summary, "\r\n"):
+			return "The summary must be a single line."
+		case utf8.RuneCountInString(i.summary) > 255:
+			return "The summary can have at most 255 characters."
+		}
+		return ""
+	},
+	"issuetype": func(i *issue, value json.RawMessage) string {
+		return choose(&i.typeID, metadata.Types, value, "Choose an issue type.")
+	},
+	"priority": func(i *issue, value json.RawMessage) string {
+		if isNull(value) {
+			i.priorityID = metadata.PriorityMedium
+			return ""
+		}
+		return choose(&i.priorityID, metadata.Priorities, value, "Choose a priority.")
+	},
+	"description": func(i *issue, value json.RawMessage) string {
+		if isNull(value) {
+			i.description = nil
+			return ""
+		}
+		i.description = value
+		return checkDocument(value)
+	},
+	"assignee": func(i *issue, value json.RawMessage) string {
+		id, ok := person(value)
+		if !ok {
+			return "Choose a person by accountId."
+		}
+		// "-1" means the default assignee, and by default nobody is assigned.
+		if id != nil && *id == "-1" {
+			id = nil
+		}
+		i.assignee = id
+		return ""
+	},
+	"reporter": func(i *issue, value json.RawMessage) string {
+		id, ok := person(value)
+		if !ok || id == nil {
+			return "Choose a person by accountId."
+		}
+		i.reporter = *id
+		return ""
+	},
+	"labels": func(i *issue, value json.RawMessage) string {
+		var labels []string
+		if json.Unmarshal(value, &labels) != nil {
+			return "Use a list of labels."
+		}
+		i.labels = []string{}
+		for _, label := range labels {
+			if message := addLabel(i, label); message != "" {
+				return message
+			}
+		}
+		return ""
+	},
+	"duedate": func(i *issue, value json.RawMessage) string {
+		var text *string
+		if json.Unmarshal(value, &text) != nil {
+			return "Use a date such as 2027-01-31."
+		}
+		i.due = nil
+		if text == nil || *text == "" {
+			return ""
+		}
+		day, err := time.Parse(time.DateOnly, *text)
+		if err != nil {
+			return "Use a date such as 2027-01-31."
+		}
+		i.due = &day
+		return ""
+	},
+}
+
+func isNull(value json.RawMessage) bool { return bytes.Equal(value, []byte("null")) }
+
+// choose reads {"id": "1"} or {"name": "Task"}.
+func choose(target *int, list []metadata.Entry, value json.RawMessage, message string) string {
+	var ref struct {
+		ID   json.RawMessage `json:"id"`
+		Name string          `json:"name"`
+	}
+	if json.Unmarshal(value, &ref) != nil {
+		return message
+	}
+	found, ok := metadata.Find(list, strings.Trim(string(ref.ID), `"`), ref.Name)
+	if !ok {
+		return message
+	}
+	*target = found.ID
+	return ""
+}
+
+// person reads {"accountId": "..."}, {"id": "..."} or null.
+func person(value json.RawMessage) (id *string, ok bool) {
+	var ref *struct {
+		AccountID *string `json:"accountId"`
+		ID        *string `json:"id"`
+	}
+	if json.Unmarshal(value, &ref) != nil {
+		return nil, false
+	}
+	switch {
+	case ref == nil:
+		return nil, true
+	case ref.AccountID != nil:
+		return ref.AccountID, true
+	}
+	// {"accountId": null} means nobody, like null itself.
+	return ref.ID, ref.ID != nil || bytes.Contains(value, []byte("null"))
+}
+
+func addLabel(i *issue, label string) string {
+	if label == "" || strings.ContainsAny(label, " \t\r\n") || utf8.RuneCountInString(label) > 255 {
+		return "A label can't be empty, have spaces, or be longer than 255 characters."
+	}
+	if !slices.Contains(i.labels, label) {
+		i.labels = append(i.labels, label)
+	}
+	return ""
+}
+
+// apply makes the changes that in asks for, and returns what is wrong.
+func (i *issue) apply(in input) map[string]string {
+	errs := map[string]string{}
+	set := func(name string, value json.RawMessage) {
+		setter, known := setters[name]
+		if !known {
+			errs[name] = "This field doesn't exist or can't be set."
+		} else if message := setter(i, value); message != "" {
+			errs[name] = message
+		}
+	}
+	for name, value := range in.Fields {
+		set(name, value)
+	}
+	for name, operations := range in.Update {
+		if _, twice := in.Fields[name]; twice {
+			errs[name] = "Change a field in fields or in update, not in both."
+			continue
+		}
+		for _, operation := range operations {
+			for verb, value := range operation {
+				var label string
+				switch {
+				case verb == "set":
+					set(name, value)
+				case name != "labels" || verb != "add" && verb != "remove" || json.Unmarshal(value, &label) != nil:
+					errs[name] = fmt.Sprintf("%q can't be used on this field.", verb)
+				case verb == "add":
+					if message := addLabel(i, label); message != "" {
+						errs[name] = message
+					}
+				case verb == "remove":
+					i.labels = slices.DeleteFunc(i.labels, func(l string) bool { return l == label })
+				}
+			}
+		}
+	}
+	return errs
+}
+
+// checkPeople checks the people that changed from before: they need an account
+// that works, and the assignee must be able to see the project.
+func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer auth.User) (map[string]string, error) {
+	errs := map[string]string{}
+	if i.assignee != nil && (before.assignee == nil || *before.assignee != *i.assignee) {
+		var can bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active)
+			AND $2 IN (SELECT visible_projects($1))`, *i.assignee, i.projectID).Scan(&can)
+		if err != nil {
+			return nil, err
+		}
+		if !can {
+			errs["assignee"] = "Choose someone who is a member of the project."
+		}
+	}
+	if i.reporter != before.reporter {
+		var known bool
+		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE account_id = $1)", i.reporter).Scan(&known); err != nil {
+			return nil, err
+		}
+		if !viewer.Administrator {
+			errs["reporter"] = "Only an administrator can choose the reporter."
+		} else if !known {
+			errs["reporter"] = "Choose someone who has an account."
+		}
+	}
+	return errs, nil
+}
+
+// fieldInfo describes the fields that viewer can set, for create and edit forms.
+func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
+	var out []api.FieldCreateMetadata
+	add := func(key, name, kind, items string, required bool, operations []string, allowed []any) {
+		schema := api.JsonTypeBean{Type: &kind, System: &key}
+		if items != "" {
+			schema.Items = &items
+		}
+		field := api.FieldCreateMetadata{FieldId: &key, Key: &key, Name: &name, Required: &required, HasDefaultValue: new(bool), Operations: &operations, Schema: &schema}
+		if allowed != nil {
+			field.AllowedValues = &allowed
+		}
+		out = append(out, field)
+	}
+	var types, priorities []any
+	for _, e := range metadata.Types {
+		types = append(types, metadata.TypeAPI(e, origin))
+	}
+	for _, e := range metadata.Priorities {
+		priorities = append(priorities, metadata.PriorityAPI(e, origin))
+	}
+	set := []string{"set"}
+	add("summary", "Summary", "string", "", true, set, nil)
+	add("issuetype", "Issue type", "issuetype", "", true, set, types)
+	add("description", "Description", "string", "", false, set, nil)
+	add("priority", "Priority", "priority", "", false, set, priorities)
+	*out[len(out)-1].HasDefaultValue = true
+	out[len(out)-1].DefaultValue = metadata.PriorityAPI(metadata.ByID(metadata.Priorities, metadata.PriorityMedium), origin)
+	add("assignee", "Assignee", "user", "", false, set, nil)
+	add("labels", "Labels", "array", "string", false, []string{"add", "set", "remove"}, nil)
+	add("duedate", "Due date", "date", "", false, set, nil)
+	if viewer.Administrator {
+		add("reporter", "Reporter", "user", "", false, set, nil)
+		*out[len(out)-1].HasDefaultValue = true
+	}
+	return out
+}
+
+func invalid(errs map[string]string) error {
+	if len(errs) == 0 {
+		return nil
+	}
+	return httpapi.Invalid(errs)
+}

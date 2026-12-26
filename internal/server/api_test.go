@@ -105,6 +105,19 @@ func (r reply) at(path ...any) any {
 	return value
 }
 
+// send is want for other goroutines, which must not stop the test.
+func (c *client) send(method, path, body string) (status int, err error) {
+	req, err := http.NewRequestWithContext(c.site.t.Context(), method, c.site.url+path, strings.NewReader(body))
+	if err != nil {
+		return 0, err
+	}
+	res, err := c.http.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	return res.StatusCode, res.Body.Close()
+}
+
 // want sends a request and fails the test unless the answer has this status.
 func (c *client) want(status int, method, path, body string) reply {
 	t := c.site.t

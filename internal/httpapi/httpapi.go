@@ -50,7 +50,7 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	var pg *pgconn.PgError
 	switch {
 	case errors.As(err, &known):
-	case errors.As(err, &pg) && pg.Code == "22021":
+	case errors.As(err, &pg) && (pg.Code == "22021" || pg.Code == "22P05"):
 		known = Fail(http.StatusBadRequest, "The request contains characters that can't be stored.")
 	default:
 		if r.Context().Err() == nil {
