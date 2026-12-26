@@ -38,6 +38,19 @@ test('add, open, refuse and delete files', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Activity' }).getByText('steps.txt')).toHaveCount(2)
 })
 
+test('files chosen during an upload are added after it', async ({ page }) => {
+  const key = await newIssue(page.request)
+  await open(page, '/browse/' + key)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/attachments', async (route) => { await held; await route.continue() })
+  const input = page.locator('input[type=file]')
+  await input.setInputFiles({ name: 'one.txt', mimeType: 'text/plain', buffer: Buffer.from('1') })
+  await input.setInputFiles({ name: 'two.txt', mimeType: 'text/plain', buffer: Buffer.from('2') })
+  release()
+  await expect(page.getByRole('region', { name: 'Files' }).getByRole('listitem')).toHaveCount(2)
+})
+
 test('a failed upload names the file', async ({ page }) => {
   const key = await newIssue(page.request)
   await open(page, '/browse/' + key)

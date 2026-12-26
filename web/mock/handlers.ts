@@ -315,6 +315,7 @@ function editableFields(view: Views) {
   ]
 }
 const readOnlyFields = [
+  { key: 'attachment', name: 'Attachment', schema: schema('array', 'attachment', 'attachment') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'project', name: 'Project', schema: schema('project', 'project') },
   { key: 'status', name: 'Status', schema: schema('status', 'status') },

@@ -51,12 +51,14 @@ const busy = ref(false)
 const problems = ref<string[]>([])
 useUnsaved(() => busy.value)
 
+const waiting: File[] = []
 async function add(files: File[]) {
+  waiting.push(...files)
   if (busy.value || !files.length) return
   busy.value = true
   problems.value = []
   let added = false
-  for (const file of files) {
+  for (let file = waiting.shift(); file; file = waiting.shift()) {
     const name = isolate(file.name)
     if (file.size > limit.value) {
       problems.value.push(t('attachment.tooLarge', { name, size: isolate(sizeText(limit.value)) }))
@@ -121,7 +123,10 @@ async function remove() {
   if (removeFailed.value) return
   removing.value = false
   progress.value = ''
-  await nextTick() // the dialog gives the focus back to a button that goes now
+  // The dialog closes in its own tick, and gives the focus back to a button
+  // that goes now.
+  await nextTick()
+  await nextTick()
   emit('changed')
   root.value?.querySelector<HTMLElement>('h2')?.focus()
 }
