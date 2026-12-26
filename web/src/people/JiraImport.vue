@@ -128,11 +128,14 @@ async function send(kind: string) {
       const details = failure as Schemas['ErrorCollection'] | undefined
       for (const field of Object.keys(details?.errors ?? {})) {
         if (field.startsWith('address.')) filter.value = ''
-        wrong.value[field] = field === 'keys' ? t('jira.taken') : field === 'site' ? t('jira.siteHint') : t('jira.badEmail')
+        wrong.value[field] = field === 'keys' ? t('jira.taken') : field === 'site' ? t('jira.siteHint') : field === 'token' ? t('jira.needToken') : t('jira.badEmail')
       }
       if (Object.keys(wrong.value).length) await focusError('#jira')
       else if (response.status === 409) failed.value = 'conflict'
-      else error.value = message(details?.errorMessages?.[0] === 'credentials' ? 'credentials' : 'problem')
+      else {
+        const code = details?.errorMessages?.[0] ?? ''
+        error.value = message(['credentials', 'access'].includes(code) ? code : 'problem')
+      }
     }
   } catch {
     error.value = t('jira.problem')
