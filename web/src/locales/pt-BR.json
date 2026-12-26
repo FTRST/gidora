@@ -677,6 +677,8 @@
   "search.shown": "Exibindo {shown} de {total}",
   "search.simple": "Pesquisa simples",
   "search.try": "Altere sua pesquisa ou crie um item.",
+  "search.withFiles": "Com arquivos",
+  "search.withoutFiles": "Sem arquivos",
   "search.words": "Palavras",
   "security.add": "Adicionar nível",
   "security.admins": "Somente administradores do servidor podem ver itens deste nível.",

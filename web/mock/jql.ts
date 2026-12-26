@@ -160,7 +160,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint'].includes(f.name)
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments'].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -168,6 +168,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (!accept('empty') && !accept('null')) invalid()
       return { field: f, operator, operand: { keyword: 'empty' } }
     }
+    if (f.name === 'attachments') invalid('expected an operator for attachments (choose from IS, IS NOT)')
     const negative = accept('not')
     if (accept('in')) {
       if (words) invalid()
@@ -220,7 +221,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     do {
       const f = field()
       const kind = custom.get(f.name)?.kind
-      if (f.name === 'text' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
+      if (f.name === 'text' || f.name === 'attachments' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
       const desc = accept('desc')
       if (!desc) accept('asc')
       tree.orderBy.fields.push({ field: f, direction: desc ? 'desc' : 'asc' })
@@ -337,6 +338,7 @@ const fields = {
   assignee: ((_, i) => [i.assignee ?? 'empty']) as Values,
   reporter: ((_, i) => [i.reporter]) as Values,
   watcher: watcherIds,
+  attachments: ((_, i) => i.files.map(file => file.id)) as Values,
   level: ((_, i) => i.level ? [i.level] : []) as Values,
   labels: ((_, i) => i.labels) as Values,
   sprint: ((s, i) => s.sprints.filter((x) => x.id === i.sprintId || x.issues.has(i.id)).map((x) => String(x.id))) as Values,
