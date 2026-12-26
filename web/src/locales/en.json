@@ -11,7 +11,7 @@
   "activity.more": "Show more",
   "activity.title": "Activity",
   "board.bottom": "Bottom",
-  "board.denied": "You do not have permission to move this card.",
+  "board.denied": "You don’t have permission to move this card.",
   "board.down": "Down one place",
   "board.empty": "No issues in this column",
   "board.failed": "Could not move {key}. {reason}",

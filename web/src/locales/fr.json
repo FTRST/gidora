@@ -18,7 +18,7 @@
   "board.limit": "Ce tableau contient plus de 1 000 tickets. Seuls les 1 000 premiers sont affichés et comptés.",
   "board.move": "Déplacer",
   "board.moveCard": "Déplacer {key}",
-  "board.moved": "{key} a été déplacé dans « {status} », en position {position}.",
+  "board.moved": "{key} a été déplacé dans « {status} », en position {position}.",
   "board.partial": "L’état de {key} a changé, mais la position n’a pas pu être enregistrée. {reason}",
   "board.position": "Position",
   "board.stale": "Ce déplacement n’est plus possible. Rechargez le tableau et réessayez.",
