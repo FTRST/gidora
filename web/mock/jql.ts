@@ -1,7 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
-import { knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
+import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
 
@@ -104,6 +104,14 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     if (matches.length) invalid('Ambiguous field, choose from ' + matches.map(reference).join(', '))
     return invalid('Unknown field ' + raw)
   }
+  function argument() {
+    if (/^(and|or|not|order|by|asc|desc|in|is|was|changed)$/i.test(peek() ?? '')) invalid()
+    const raw = peek() ?? ''
+    if (!/^["']/.test(raw) && /[;[\]{}?*%#$^]/.test(raw)) invalid()
+    const value = literal()
+    if (value.includes('\0')) invalid()
+    return value
+  }
   function operand(field: string): Operand {
     const f = custom.get(field)
     if (peek() === 'currentuser' && tokens[at + 1]?.[0] === '(') {
@@ -118,11 +126,8 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (!accept(')')) invalid()
       return { function: name.replace('sprints', 'Sprints'), arguments: [] }
     }
-    if (/^(and|or|not|order|by|asc|desc|in|is|was|changed|empty|null)$/i.test(peek() ?? '')) invalid()
-    const raw = peek() ?? ''
-    if (!/^["']/.test(raw) && /[;[\]{}?*%#$^]/.test(raw)) invalid()
-    const value = literal()
-    if (value.includes('\0')) invalid()
+    if (peek() === 'empty' || peek() === 'null') invalid()
+    const value = argument()
     if (f?.kind === 'float' && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
     if ((f?.kind === 'datepicker' || ['created', 'updated', 'duedate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
       if (value.includes('/') && value.includes('-')) invalid()
@@ -166,6 +171,15 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     const negative = accept('not')
     if (accept('in')) {
       if (words) invalid()
+      if (peek() === 'membersof' && tokens[at + 1]?.[0] === '(') {
+        if (!person(f.name, custom.get(f.name))) invalid()
+        if (!state.admins.has(state.me)) invalid('only server administrators can use membersOf()')
+        at += 2
+        const name = argument()
+        if (!name || !accept(')')) invalid()
+        if (validate && !state.groups.some(g => g.name === name)) invalid('unknown group ' + JSON.stringify(name))
+        return { field: f, operator: negative ? 'not in' : 'in', operand: { function: 'membersOf', arguments: [name] } }
+      }
       // A function can take the place of a list.
       if (f.name === 'sprint' && sprintStates[peek() ?? ''] && tokens[at + 1]?.[0] === '(') {
         return { field: f, operator: negative ? 'not in' : 'in', operand: { values: [operand(f.name)] } }
@@ -240,6 +254,12 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
     const actual = read(node.field.name, i)
     const empty = !actual.length || (!f && actual[0] === 'empty')
     if ('keyword' in node.operand) return (empty === (op === 'is' || op === '=')) !== negated
+    if ('function' in node.operand && node.operand.function === 'membersOf') {
+      if (empty) return false
+      const [name] = node.operand.arguments
+      const group = state.groups.find(g => g.name === name)!
+      return actual.some(id => inGroup(state, group, id)) === ((op === 'in') !== negated)
+    }
     if ((f || node.field.name === 'level') && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.flatMap((v) => {

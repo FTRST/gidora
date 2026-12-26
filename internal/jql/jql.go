@@ -84,5 +84,6 @@ const (
 	RelativeDate
 	Empty
 	CurrentUser
-	Sprints // openSprints(), closedSprints() or futureSprints()
+	MembersOf // Text is the group name.
+	Sprints   // openSprints(), closedSprints() or futureSprints()
 )

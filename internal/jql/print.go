@@ -43,6 +43,9 @@ func (e *Expr) write(b *strings.Builder, min int) {
 	default:
 		b.WriteString(string(e.Field) + " " + string(e.Op) + " ")
 		list := e.Op == In || e.Op == NotIn
+		if e.Values[0].Kind == MembersOf {
+			b.WriteString("membersOf")
+		}
 		if list {
 			b.WriteByte('(')
 		}
@@ -50,7 +53,7 @@ func (e *Expr) write(b *strings.Builder, min int) {
 			if i > 0 {
 				b.WriteString(", ")
 			}
-			if v.Kind == Literal || v.Kind == Date {
+			if v.Kind == Literal || v.Kind == Date || v.Kind == MembersOf {
 				b.WriteByte('"')
 				for _, r := range v.Text {
 					if r == '"' || r == '\\' {

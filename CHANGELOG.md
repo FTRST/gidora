@@ -4,6 +4,7 @@
 
 - Server administrators can [check and import Jira Cloud projects](docs/designs/j5-import-page.md)
   from People. After a restart, enter the Jira token again to resume.
+- Server administrators can search people fields with `membersOf("Team")`.
 - Choose files when creating an issue and retry any that failed to upload.
 - Preview a Jira Cloud import with `gidora import-jira -check`. It lists what would
   come over, change or stay behind, and saves a private CSV of people to fill in the
