@@ -52,7 +52,7 @@ func TestComments(t *testing.T) {
 		t.Error("a new comment doesn't update the issue")
 	}
 
-	equal(t, "email of someone else", ada.want(200, "GET", comments+"/"+id, "").at("author", "emailAddress"), nil)
+	equal(t, "email for an administrator", ada.want(200, "GET", comments+"/"+id, "").at("author", "emailAddress"), "mei@example.com")
 	if _, err := s.db.Exec(t.Context(), "UPDATE comments SET created_at = '2026-01-01'; UPDATE issues SET updated_at = '2026-01-01'"); err != nil {
 		t.Fatal(err)
 	}
