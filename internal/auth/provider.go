@@ -15,15 +15,6 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// OIDCConfig is empty when the site only accepts passwords.
-type OIDCConfig struct {
-	Issuer, ClientID, ClientSecret, Name string
-	// GroupsClaim names the claim with someone's groups, "groups" if it's empty.
-	GroupsClaim string
-	// Scopes are asked for on top of the usual ones, separated by spaces.
-	Scopes string
-}
-
 func secureEndpoint(raw string) bool {
 	u, err := url.Parse(raw)
 	if err != nil || u.Hostname() == "" || u.User != nil || strings.Contains(raw, "#") {
@@ -32,17 +23,45 @@ func secureEndpoint(raw string) bool {
 	return u.Scheme == "https" || u.Scheme == "http" && (u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback())
 }
 
+// openID signs people in through the providers.
 type openID struct {
-	accounts *Service
-	config   OIDCConfig
-	redirect string
-	mu       sync.Mutex
-	provider *provider
+	accounts  *Service
+	providers []*provider
 }
 
 type provider struct {
+	OIDCConfig
+	redirect string
+	mu       sync.Mutex
+	found    *endpoints
+}
+
+// endpoints is what the provider says about itself.
+type endpoints struct {
 	client   oauth2.Config
 	verifier *oidc.IDTokenVerifier
+	// sendsIssuer promises the parameter iss in every callback (RFC 9207).
+	sendsIssuer bool
+}
+
+// provider finds a provider by its ID. Without one, it is the first.
+func (o *openID) provider(id string) *provider {
+	for _, p := range o.providers {
+		if id == "" || p.ID == id {
+			return p
+		}
+	}
+	return nil
+}
+
+// issuers lists the providers that work at the moment. Links to others stay in
+// the database but let nobody in.
+func (o *openID) issuers() []string {
+	all := []string{}
+	for _, p := range o.providers {
+		all = append(all, p.Issuer)
+	}
+	return all
 }
 
 // Bound key refreshes too, which can outlive the request that started them.
@@ -52,28 +71,29 @@ var providerHTTP = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
-func (o *openID) discover(ctx context.Context) (*provider, error) {
+func (p *provider) discover(ctx context.Context) (*endpoints, error) {
 	// Time spent waiting for another discovery counts against this attempt.
 	ctx, cancel := context.WithTimeout(ctx, providerHTTP.Timeout)
 	defer cancel()
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	if o.provider != nil {
-		return o.provider, nil
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.found != nil {
+		return p.found, nil
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	p, err := oidc.NewProvider(ctx, o.config.Issuer)
+	about, err := oidc.NewProvider(ctx, p.Issuer)
 	if err != nil {
 		return nil, err
 	}
-	endpoint := p.Endpoint()
+	endpoint := about.Endpoint()
 	var metadata struct {
-		Keys       string   `json:"jwks_uri"`
-		Algorithms []string `json:"id_token_signing_alg_values_supported"`
+		Keys        string   `json:"jwks_uri"`
+		Algorithms  []string `json:"id_token_signing_alg_values_supported"`
+		SendsIssuer any      `json:"authorization_response_iss_parameter_supported"`
 	}
-	if p.Claims(&metadata) != nil || !secureEndpoint(endpoint.AuthURL) || !secureEndpoint(endpoint.TokenURL) || !secureEndpoint(metadata.Keys) {
+	if about.Claims(&metadata) != nil || !secureEndpoint(endpoint.AuthURL) || !secureEndpoint(endpoint.TokenURL) || !secureEndpoint(metadata.Keys) {
 		return nil, errors.New("invalid provider endpoints")
 	}
 	var algorithms []string
@@ -89,24 +109,25 @@ func (o *openID) discover(ctx context.Context) (*provider, error) {
 	if len(algorithms) == 0 {
 		return nil, errors.New("no supported signature algorithm")
 	}
-	if o.config.ClientSecret == "" {
+	if p.ClientSecret == "" {
 		endpoint.AuthStyle = oauth2.AuthStyleInParams
 	}
 	scopes := []string{oidc.ScopeOpenID, "email", "profile"}
-	for _, scope := range strings.Fields(o.config.Scopes) {
+	for _, scope := range strings.Fields(p.Scopes) {
 		if !slices.Contains(scopes, scope) {
 			scopes = append(scopes, scope)
 		}
 	}
-	o.provider = &provider{
+	p.found = &endpoints{
 		client: oauth2.Config{
-			ClientID: o.config.ClientID, ClientSecret: o.config.ClientSecret,
-			Endpoint: endpoint, RedirectURL: o.redirect,
+			ClientID: p.ClientID, ClientSecret: p.ClientSecret,
+			Endpoint: endpoint, RedirectURL: p.redirect,
 			Scopes: scopes,
 		},
-		verifier: p.VerifierContext(oidc.ClientContext(context.Background(), providerHTTP), &oidc.Config{ClientID: o.config.ClientID, SupportedSigningAlgs: algorithms}),
+		verifier:    about.VerifierContext(oidc.ClientContext(context.Background(), providerHTTP), &oidc.Config{ClientID: p.ClientID, SupportedSigningAlgs: algorithms}),
+		sendsIssuer: metadata.SendsIssuer == true,
 	}
-	return o.provider, nil
+	return p.found, nil
 }
 
 type identity struct {
@@ -115,7 +136,7 @@ type identity struct {
 	groups                       []string // nil if the provider didn't say
 }
 
-func (p *provider) verify(ctx context.Context, raw, issuer, nonce, groupsClaim string) (*identity, error) {
+func (p *endpoints) verify(ctx context.Context, raw, issuer, nonce, groupsClaim string) (*identity, error) {
 	token, err := p.verifier.Verify(ctx, raw)
 	if err != nil {
 		return nil, err

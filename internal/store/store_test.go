@@ -290,3 +290,63 @@ func TestPrivateCommentsMigration(t *testing.T) {
 		t.Error("stored a role on an open comment")
 	}
 }
+
+func TestSeveralProvidersMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if strings.HasSuffix(name, "_several_providers.sql") {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run("INSERT INTO oidc_links VALUES ('https://one.example.org', '1', 'ada')")
+	run("INSERT INTO oidc_attempts VALUES ('one', now() + interval '1 minute')")
+	run("UPDATE sign_in_settings SET account_domains = '{example.org,example.com,example.org}'")
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, tc := range []struct{ sql, want string }{
+		{"SELECT string_agg(domain || ' ' || provider, ',' ORDER BY domain) FROM account_domains", "example.com main,example.org main"},
+		{"SELECT groups_provider FROM sign_in_settings", "main"},
+		{"SELECT count(*)::text FROM oidc_attempts WHERE session_hash IS NULL", "1"},
+		{"INSERT INTO oidc_links VALUES ('https://two.example.org', '1', 'ada') RETURNING account_id", "ada"},
+		{"SELECT count(*)::text FROM oidc_links", "2"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+	if _, err := db.Exec(ctx, "INSERT INTO oidc_links VALUES ('https://one.example.org', '2', 'ada')"); err == nil {
+		t.Error("an account got two links to one provider")
+	}
+}

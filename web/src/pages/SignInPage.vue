@@ -23,7 +23,7 @@ const problem = ref<'wrong' | 'failed'>()
 const emailError = computed(() => (tried.value && !email.value.trim() ? t('signIn.emailMissing') : ''))
 const passwordError = computed(() => (tried.value && !password.value ? t('signIn.passwordMissing') : ''))
 
-const provider = ref('')
+const providers = ref<{ id: string; name: string }[]>([])
 // Unknown until the server has said how people may sign in.
 const passwords = ref<boolean>()
 const destination = computed(() => afterSignIn(route.query.to))
@@ -48,10 +48,10 @@ onMounted(async () => {
   }
   try {
     const { data } = await api.GET('/rest/gidora/1/oidc')
-    if (data?.enabled && data.name) provider.value = data.name
+    providers.value = data?.providers ?? []
     passwords.value = data?.passwords ?? true
   } catch {
-    passwords.value = true // it works without the provider
+    passwords.value = true // it works without the providers
   }
 })
 
@@ -76,7 +76,7 @@ async function submit() {
     <div role="alert">
       <p v-if="failure && passwords !== undefined" class="mb-4 font-bold text-accent">{{ t(failureText) }}</p>
     </div>
-    <p v-if="passwords === false && !provider" class="mb-4">{{ t('signIn.nobody') }}</p>
+    <p v-if="passwords === false && !providers.length" class="mb-4">{{ t('signIn.nobody') }}</p>
     <form v-if="passwords" id="sign-in" novalidate @submit.prevent="submit">
       <FormField :label="t('signIn.email')" :error="emailError"><TextInput v-model="email" type="email" autocomplete="username" /></FormField>
       <FormField :label="t('signIn.password')" :error="passwordError"><TextInput v-model="password" type="password" autocomplete="current-password" /></FormField>
@@ -85,8 +85,8 @@ async function submit() {
       </div>
       <AppButton type="submit" variant="primary" class="w-full">{{ t('signIn.submit') }}</AppButton>
     </form>
-    <AppButton v-if="provider" class="mt-3 w-full text-center wrap-anywhere" :href="'/rest/gidora/1/oidc/start?return=' + encodeURIComponent(destination)" @click="rememberOidcReturn(destination)">
-      <i18n-t keypath="oidc.signIn" tag="span" class="min-w-0"><template #name><bdi>{{ provider }}</bdi></template></i18n-t>
+    <AppButton v-for="p in providers" :key="p.id" class="mt-3 w-full text-center wrap-anywhere" :href="`/rest/gidora/1/oidc/start?provider=${p.id}&return=${encodeURIComponent(destination)}`" @click="rememberOidcReturn(destination)">
+      <i18n-t keypath="oidc.signIn" tag="span" class="min-w-0"><template #name><bdi>{{ p.name }}</bdi></template></i18n-t>
     </AppButton>
   </div>
 </template>

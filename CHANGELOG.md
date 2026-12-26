@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Several sign-in providers](docs/designs/l6-several-providers.md): add more OpenID Connect
+  providers with `GIDORA_OIDC_PROVIDERS`. People link and remove them on their account page.
+  Email domains name the providers they trust, and one provider decides about groups.
+  Existing settings, links and callback addresses stay as they are.
 - [Workflow diagram and drafts](docs/designs/s10-workflow-diagram.md): see a workflow as a
   picture, also by keyboard, and prepare changes as a draft that server administrators
   share. Issues follow the published workflow until someone publishes the draft.

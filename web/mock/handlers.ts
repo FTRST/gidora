@@ -38,7 +38,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -72,6 +72,27 @@ function admin(state: State) {
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
 function passwordsAllowed(state: State) {
   if (!state.signInSettings.passwords) throw new ApiError(403, 'Passwords are turned off. Sign in through your provider.')
+}
+const findProvider = (state: State, id?: string | null) => id ? state.providers.find((p) => p.id === id) : state.providers[0]
+function linksOf(state: State, id: string) {
+  const links = state.oidcLinks.get(id) ?? new Set<string>()
+  state.oidcLinks.set(id, links)
+  return links
+}
+/** Checks the password of an account that has one that works, and says if it has. */
+function confirmed(state: State, current = '') {
+  const saved = state.passwords.get(state.me)
+  if (!state.signInSettings.passwords || saved === '') return false
+  if (!current || (saved !== undefined && saved !== hash(current))) throw new ApiError(400, '', { current: 'Enter your current password.' })
+  return true
+}
+function finishLink(state: State, id: string) {
+  if (!state.providers.some((p) => p.id === id)) return redirect('/sign-in?error=oidc-unavailable')
+  const mine = state.signedIn && state.linking === id
+  state.linking = ''
+  if (!mine) return redirect('/sign-in?error=oidc-expired')
+  linksOf(state, state.me).add(id)
+  return redirect('/account')
 }
 function link(state: State, id: string) {
   if (!userOf(state, id).active) throw notFound('The person')
@@ -537,25 +558,31 @@ export const handlers: Handlers = {
   ...notificationHandlers,
   ...workflowHandlers(findProject, record),
   ...draftHandlers(record),
-  getOidc: ({ state }) => ({ enabled: !!state.provider, passwords: state.signInSettings.passwords, ...(state.provider && { name: state.provider }) }),
+  getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),
   getSignInSettings: ({ state }) => {
     admin(state)
-    return { ...state.signInSettings, provider: state.provider, viaProvider: state.viaProvider }
+    return { ...state.signInSettings, providers: state.providers, viaProvider: state.viaProvider }
   },
   changeSignInSettings: ({ state, body }) => {
     admin(state)
-    const accountDomains = [...new Set(body.accountDomains.map((d) => d.trim().toLowerCase()))]
-    if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
+    const accountDomains = body.accountDomains.map(({ domain, provider }) => ({ domain: domain.trim().toLowerCase(), provider }))
+      .filter((d, i, all) => all.findIndex((x) => x.domain === d.domain && x.provider === d.provider) === i)
+    if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d.domain))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
     if (state.signInSettings.passwords && !body.passwords && !state.viaProvider) throw new ApiError(409, 'Sign in through the provider first, to be sure that it works.')
-    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups } = body
+    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups, groupsProvider = state.signInSettings.groupsProvider } = body
+    const known = [...state.providers.map((p) => p.id), ...state.signInSettings.accountDomains.map((d) => d.provider), state.signInSettings.groupsProvider]
+    if (!known.includes(groupsProvider)) throw new ApiError(400, '', { groupsProvider: 'Choose a provider that is set up.' })
+    if (!accountDomains.every((d) => known.includes(d.provider))) throw new ApiError(400, '', { accountDomains: 'Choose a provider that is set up.' })
     const named = (name: string) => !!name.trim() && [...name].length <= 255
     if (groups.length > 500 || !groups.every((m) => named(m.providerGroup) && state.groups.some((g) => g.groupId === m.groupId && !g.builtIn))) throw new ApiError(400, '', { groups: "Choose groups that exist and aren't built in." })
     if (administratorGroups.length > 100 || !administratorGroups.every(named)) throw new ApiError(400, '', { administratorGroups: 'Enter groups with 1 to 255 characters.' })
-    state.signInSettings = { passwords: body.passwords, accountDomains, groups, administratorGroups }
+    state.signInSettings = { passwords: body.passwords, accountDomains, groupsProvider, groups, administratorGroups }
     return undefined
   },
+  // Every provider has Mei signed in.
   startOidc: ({ state, query }) => {
-    if (!state.provider) return redirect('/sign-in?error=oidc-unavailable')
+    const provider = findProvider(state, query.get('provider'))
+    if (!provider) return redirect('/sign-in?error=oidc-unavailable')
     const dest = query.get('return') ?? '/'
     try {
       const decoded = decodeURIComponent(dest)
@@ -565,26 +592,50 @@ export const handlers: Handlers = {
       return redirect('/sign-in?error=oidc-refused')
     }
     const mei = userOf(state, 'user-mei')
+    const links = linksOf(state, mei.accountId)
+    if (!links.has(provider.id)) {
+      const inUse = state.passwords.get(mei.accountId) !== '' || state.admins.has(mei.accountId)
+      if (links.size || provider.id !== 'main' && inUse) return redirect('/sign-in?error=oidc-no-account')
+    }
     if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
-    state.oidcLinks.add(mei.accountId)
+    links.add(provider.id)
     state.me = mei.accountId
     state.signedIn = state.viaProvider = true
     return redirect(dest)
   },
-  finishOidc: ({ state }) => redirect(state.provider ? '/sign-in?error=oidc-expired' : '/sign-in?error=oidc-unavailable'),
-  getOidcLink: ({ state }) => ({ name: state.provider, linked: state.oidcLinks.has(state.me), hasPassword: state.passwords.get(state.me) !== '' }),
+  finishOidc: ({ state }) => finishLink(state, 'main'),
+  finishOidcAt: ({ state, params }) => finishLink(state, params.providerId!),
+  getOidcLink: ({ state }) => ({
+    hasPassword: state.passwords.get(state.me) !== '',
+    links: [
+      ...state.providers.map((p) => ({ ...p, linked: linksOf(state, state.me).has(p.id), available: true })),
+      // The real server only knows the issuer of a former provider.
+      ...[...linksOf(state, state.me)].filter((id) => !state.providers.some((p) => p.id === id)).map((id) => ({ id, name: id, linked: true, available: false })),
+    ],
+  }),
+  linkOidc: ({ state, view, body }) => {
+    const provider = findProvider(state, body.provider)
+    if (!provider) throw notFound('The sign-in provider')
+    confirmed(state, body.current)
+    if (linksOf(state, state.me).has(provider.id)) throw new ApiError(409, 'The account is already linked to this provider.')
+    state.linking = provider.id
+    return { url: `${new URL(view.api).origin}/rest/gidora/1/oidc/callback${provider.id === 'main' ? '' : '/' + provider.id}?state=mock` }
+  },
   unlinkOidc: ({ state, body }) => {
-    passwordsAllowed(state)
-    if (!state.provider) throw notFound('The sign-in link')
-    if (state.passwords.get(state.me) === '') throw new ApiError(409)
-    if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, '', { current: 'Enter your current password.' })
-    if (!state.oidcLinks.delete(state.me)) throw notFound('The sign-in link')
+    const links = linksOf(state, state.me)
+    const id = findProvider(state, body.provider)?.id ?? body.provider ?? ''
+    if (!confirmed(state, body.current) && !state.providers.some((p) => p.id !== id && links.has(p.id))) {
+      passwordsAllowed(state)
+      throw new ApiError(409, 'Set a password before removing the link.')
+    }
+    if (!links.delete(id)) throw notFound('The sign-in link')
     return undefined
   },
   unlinkPersonOidc: ({ state, params }) => {
     admin(state)
     if (params.accountId === state.me) throw new ApiError(403)
-    if (!state.oidcLinks.delete(params.accountId!)) throw notFound('The sign-in link')
+    if (!linksOf(state, params.accountId!).size) throw notFound('The sign-in link')
+    state.oidcLinks.delete(params.accountId!)
     return undefined
   },
   // Starts signed in. Any password works for a made-up person's email address.
@@ -615,7 +666,7 @@ export const handlers: Handlers = {
   listPeople: ({ state, view, query }) => {
     admin(state)
     const all = state.users.filter((u) => matches(query.get('query'), u.displayName, u.emailAddress)).sort((a, b) => a.displayName.localeCompare(b.displayName))
-    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: state.oidcLinks.has(u.accountId) }))
+    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: linksOf(state, u.accountId).size > 0 }))
   },
   invitePerson: ({ state, body }) => {
     const user = addUser(state, body.name, body.email)

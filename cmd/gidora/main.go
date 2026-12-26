@@ -58,6 +58,8 @@ Settings, from the environment:
   GIDORA_OIDC_NAME           button label, single sign-on by default
   GIDORA_OIDC_GROUPS_CLAIM   claim in the ID token with someone's groups, groups by default
   GIDORA_OIDC_SCOPES         more scopes to ask for, separated by spaces
+  GIDORA_OIDC_PROVIDERS      IDs of more providers, such as partners. Each has the settings above
+                             with its ID in the name, such as GIDORA_OIDC_PARTNERS_ISSUER
   GIDORA_ATTACHMENT_MB       largest file on an issue in MiB, 25 by default; 0 turns files off
   GIDORA_SMTP_ADDR           mail server, such as smtp.example.com:587, for sending email
   GIDORA_SMTP_FROM           sender, such as Gidora <gidora@example.com>
@@ -146,6 +148,10 @@ func run(ctx context.Context, ready func(address string)) error {
 	if err != nil {
 		return err
 	}
+	providers, err := auth.ReadOIDC(os.Environ())
+	if err != nil {
+		return err
+	}
 	limit, err := fileLimit()
 	if err != nil {
 		return err
@@ -168,14 +174,7 @@ func run(ctx context.Context, ready func(address string)) error {
 	handler, err := server.New(server.Config{
 		Jira: imports,
 		App:  web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
-		OIDC: auth.OIDCConfig{
-			Issuer:       os.Getenv("GIDORA_OIDC_ISSUER"),
-			ClientID:     os.Getenv("GIDORA_OIDC_CLIENT_ID"),
-			ClientSecret: os.Getenv("GIDORA_OIDC_CLIENT_SECRET"),
-			Name:         os.Getenv("GIDORA_OIDC_NAME"),
-			GroupsClaim:  os.Getenv("GIDORA_OIDC_GROUPS_CLAIM"),
-			Scopes:       os.Getenv("GIDORA_OIDC_SCOPES"),
-		},
+		OIDC: providers,
 	})
 	if err != nil {
 		return err
