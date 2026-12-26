@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Type `@` in a description or comment to mention someone who can see the issue.
+  They get a notification and start watching.
 - View and edit custom fields on issues and fill them in when creating an issue.
 - Server administrators can manage groups in People. A group can have a role in a
   project, and everyone in it gets that role.

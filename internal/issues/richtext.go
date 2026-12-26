@@ -2,7 +2,9 @@ package issues
 
 import (
 	"encoding/json"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -66,6 +68,40 @@ func CheckDocument(raw json.RawMessage) string {
 		return "The text can have at most 32767 characters."
 	}
 	return ""
+}
+
+// Mentioned returns the accounts that a document mentions and before doesn't.
+func Mentioned(doc, before json.RawMessage) []string {
+	old := mentions(before)
+	return slices.DeleteFunc(mentions(doc), func(id string) bool { return slices.Contains(old, id) })
+}
+
+// mentions returns the account IDs in a document that CheckDocument accepted.
+func mentions(raw json.RawMessage) []string {
+	type part struct {
+		Type    string          `json:"type"`
+		Attrs   json.RawMessage `json:"attrs"`
+		Content []part          `json:"content"`
+	}
+	var doc part
+	if len(raw) == 0 || json.Unmarshal(raw, &doc) != nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	var read func([]part)
+	read = func(parts []part) {
+		for _, p := range parts {
+			var person struct {
+				ID string `json:"id"`
+			}
+			if p.Type == "mention" && json.Unmarshal(p.Attrs, &person) == nil && person.ID != "" {
+				seen[person.ID] = true
+			}
+			read(p.Content)
+		}
+	}
+	read(doc.Content)
+	return slices.Sorted(maps.Keys(seen))
 }
 
 // safeLink refuses addresses that would run a script when clicked.

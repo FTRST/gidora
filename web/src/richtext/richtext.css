@@ -67,6 +67,13 @@
   padding-block: 0.5rem;
 }
 
+.rich-text [data-mention] {
+  border-radius: 0.25rem;
+  background: var(--tag);
+  padding-inline: 0.25rem;
+  font-weight: 700;
+}
+
 /* The editor */
 .rich-text.ProseMirror {
   position: relative;

@@ -1,6 +1,6 @@
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
-import { asAddress, currentLink, setLink, toggleList, toggleQuote } from './commands'
+import { asAddress, currentLink, setLink, typedMention, toggleList, toggleQuote } from './commands'
 import { textLength, type Doc, type Node } from './doc'
 import { fromEditor, schema, toEditor } from './schema'
 
@@ -21,6 +21,7 @@ describe('a document that is opened and saved', () => {
     ['a divider', { type: 'rule' }],
     ['a table', { type: 'table', attrs: { layout: 'wide' }, content: [{ type: 'tableRow', content: [] }] }],
     ['a mention', p(t('Ask '), { type: 'mention', attrs: { id: '1', text: '@Ada' } })],
+    ['more on a mention', p({ type: 'mention', attrs: { id: '1', text: '@Ada', accessLevel: 'CONTAINER' } }, { type: 'mention', attrs: { text: '@Ada' } })],
     ['unknown marks', p(t('a', { type: 'underline' }, { type: 'textColor', attrs: { color: '#ff0000' } }))],
     ['unknown attributes', { type: 'paragraph', attrs: { localId: '1' }, marks: [{ type: 'alignment', attrs: { align: 'center' } }], content: [t('a')] }],
     ['a link with more attributes', p(t('a', { type: 'link', attrs: { href: 'https://example.com', title: 'x' } }))],
@@ -80,4 +81,13 @@ it('completes addresses, and refuses what is not one', () => {
 
 it('counts text as the server does', () => {
   expect(textLength(doc(p(t('a😀')), { type: 'bulletList', content: [li(p(t('bc')))] }))).toBe(4)
+})
+
+it('knows when a name is being typed', () => {
+  const typed = (text: string) => typedMention(select(doc(p(t(text))), text.length + 1))
+  expect(typed('@')).toEqual({ query: '', from: 1, to: 2 })
+  expect(typed('Ask (@Mei Tan')).toEqual({ query: 'Mei Tan', from: 6, to: 14 })
+  for (const text of ['mei@example', '@ Mei', '@one two three four', 'Mei']) expect(typed(text), text).toBeUndefined()
+  expect(typedMention(select(doc({ type: 'codeBlock', content: [t('@a')] }), 3))).toBeUndefined()
+  expect(typedMention(select(doc(p(t('@a', { type: 'code' }))), 3))).toBeUndefined()
 })

@@ -91,6 +91,24 @@ export const setLink = (href: string | null): Command => (state, dispatch) => {
   return true
 }
 
+/** The name that is being typed after an @, and where that starts. */
+export function typedMention(state: EditorState) {
+  const { $from, empty, from } = state.selection
+  if (!empty || inCode(state) || hasMark(state, m.code!)) return
+  const text = $from.parent.textBetween(Math.max(0, $from.parentOffset - 80), $from.parentOffset, undefined, '\ufffc')
+  const match = /(?:^|[\s(\[{"'«“„/\ufffc])@((?:[^\s@\ufffc]+(?: [^\s@\ufffc]+){0,2} ?)?)$/.exec(text)
+  if (match) return { query: match[1]!, from: from - match[1]!.length - 1, to: from }
+}
+
+/** Starts a mention, as typing @ does. */
+export const startMention: Command = (state, dispatch) => {
+  if (inCode(state)) return false
+  const { $from, from } = state.selection
+  const before = $from.parent.textBetween(0, $from.parentOffset, undefined, ' ')
+  dispatch?.(state.tr.insertText(before && !/\s$/.test(before) ? ' @' : '@', from).scrollIntoView())
+  return true
+}
+
 /** Completes what a person typed as an address. Undefined if it isn't one. */
 export function asAddress(typed: string): string | undefined {
   const text = typed.trim()

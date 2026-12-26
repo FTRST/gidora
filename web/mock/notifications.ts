@@ -1,17 +1,34 @@
 import { canWatch, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { nodes, type Doc, type Node } from '../src/richtext/doc.ts'
 
-type Event = { assignee?: string | null; status?: boolean; changeId?: string; commentId?: string }
+type Event = { assignee?: string | null; status?: boolean; changeId?: string; commentId?: string; mentioned?: string[]; edited?: boolean }
+
+const mentions = (doc: Doc | null | undefined) => {
+  const read = (parts: Node[]): string[] => parts.flatMap((n) => [...(n.type === 'mention' && typeof n.attrs?.id === 'string' ? [n.attrs.id] : []), ...read(n.content ?? [])])
+  return new Set(doc ? read(nodes(doc)) : [])
+}
+/** The people that a text mentions and the one before it didn't. */
+export function mentioned(doc: Doc | null | undefined, before?: Doc | null) {
+  const old = mentions(before)
+  return [...mentions(doc)].filter((id) => !old.has(id))
+}
 
 export function notify(state: State, issue: MockIssue, event: Event) {
-  const recipients = new Set(event.commentId || event.status ? watcherIds(state, issue) : [])
+  const recipients = new Set((event.commentId && !event.edited) || event.status ? watcherIds(state, issue) : [])
   if (event.assignee && canWatch(state, issue.projectId, event.assignee)) recipients.add(event.assignee)
+  for (const id of event.mentioned ?? []) if (canWatch(state, issue.projectId, id)) recipients.add(id)
   recipients.delete(state.me)
   const created = new Date().toISOString()
   for (const recipient of recipients) {
+    const told = event.edited && issue.notifications.find((n) => n.commentId === event.commentId && n.recipient === recipient)
+    if (told) {
+      if (told.kind !== 'mention') Object.assign(told, { kind: 'mention', created, read: false })
+      continue
+    }
     issue.notifications.push({
       id: String(state.nextId++), recipient, actor: state.me, created, read: false,
-      kind: recipient === event.assignee ? 'assignment' : event.commentId ? 'comment' : 'status',
+      kind: recipient === event.assignee ? 'assignment' : event.mentioned?.includes(recipient) ? 'mention' : event.commentId ? 'comment' : 'status',
       commentId: event.commentId, changeId: event.changeId,
     })
   }

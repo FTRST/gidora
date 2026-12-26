@@ -145,7 +145,7 @@ async function remove() {
             <IconButton v-if="canDelete(comment)" icon="trash" :label="t('comment.delete')" :aria-describedby="`comment-${comment.id}`" @click="startRemoving(comment)" />
           </template>
         </div>
-        <CommentForm v-if="editing === comment.id" :doc="comment.body as Doc" :action="t('action.save')" :save="(body) => edit(comment, body)" @close="stopEditing(comment)" />
+        <CommentForm v-if="editing === comment.id" :issue="issue" :doc="comment.body as Doc" :action="t('action.save')" :save="(body) => edit(comment, body)" @close="stopEditing(comment)" />
         <RichText v-else :doc="comment.body as Doc" />
       </li>
     </ul>
@@ -154,7 +154,7 @@ async function remove() {
     <p v-else-if="items.length === 0" class="mb-4 text-muted">{{ t('comment.none') }}</p>
     <AppButton v-else-if="items.length < total" class="mb-4" @click="showMore(() => root?.querySelector('ul'), load)">{{ t('activity.more') }}</AppButton>
 
-    <CommentForm v-if="adding" :action="t('comment.add')" :save="add" @close="stopAdding" />
+    <CommentForm v-if="adding" :issue="issue" :action="t('comment.add')" :save="add" @close="stopAdding" />
     <div v-else-if="can('ADD_COMMENTS')"><AppButton data-add @click="adding = true">{{ t('comment.add') }}</AppButton></div>
 
     <AppDialog v-model:open="removing" :title="t('comment.deleteTitle')">
