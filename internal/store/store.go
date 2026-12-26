@@ -80,3 +80,14 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 		return nil
 	})
 }
+
+// Current checks the entire migration list without preparing the database.
+func Current(ctx context.Context, db *pgxpool.Pool) (bool, error) {
+	files, err := fs.Glob(migrations, "migrations/*.sql")
+	if err != nil {
+		return false, err
+	}
+	var current bool
+	err = db.QueryRow(ctx, `SELECT count(*) = cardinality($1::text[]) AND count(*) FILTER (WHERE name = ANY($1)) = count(*) FROM schema_migrations`, files).Scan(&current)
+	return current, err
+}
