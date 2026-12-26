@@ -118,7 +118,7 @@ test('choose something else for a project', async ({ page, request }) => {
 
   await item.getByRole('button', { name: /^Change/ }).click()
   await expect(status).toHaveValue('none')
-  await status.selectOption({ label: 'As in general' })
+  await status.selectOption({ label: 'Use the general setting' })
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   await expect(item).toHaveCount(0)
