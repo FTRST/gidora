@@ -282,5 +282,13 @@
   "tokens.new": "Ihr neues API-Token",
   "tokens.newHint": "Kopieren Sie es jetzt. Es wird nicht noch einmal angezeigt.",
   "tokens.title": "API-Tokens",
-  "tokens.token": "API-Token"
+  "tokens.token": "API-Token",
+  "watch.auto": "Automatisches Beobachten",
+  "watch.disable": "Automatisches Beobachten ausschalten",
+  "watch.empty": "Niemand beobachtet diesen Vorgang.",
+  "watch.enable": "Automatisches Beobachten einschalten",
+  "watch.explanation": "Beobachten Sie automatisch Vorgänge, die Sie melden oder kommentieren oder die Ihnen zugewiesen werden. Wenn Sie die Beobachtung eines Vorgangs beenden, bleibt sie ausgeschaltet.",
+  "watch.people": "Beobachtende",
+  "watch.start": "Beobachten ({count})",
+  "watch.stop": "Beobachtung beenden ({count})"
 }

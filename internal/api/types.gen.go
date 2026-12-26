@@ -1575,6 +1575,7 @@ type IssueFields struct {
 	Status               *StatusDetails    `json:"status,omitempty"`
 	Summary              *string           `json:"summary,omitempty"`
 	Updated              *string           `json:"updated,omitempty"`
+	Watches              *Watchers         `json:"watches,omitempty"`
 	AdditionalProperties map[string]any    `json:"-"`
 }
 
@@ -3205,6 +3206,9 @@ type GetAllUsersParams struct {
 	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// SetAutoWatchJSONBody defines body for SetAutoWatch for application/json ContentType.
+type SetAutoWatchJSONBody = bool
+
 // ListPeopleParams defines parameters for ListPeople.
 type ListPeopleParams struct {
 	Query      *string `form:"query,omitempty" json:"query,omitempty"`
@@ -3303,6 +3307,9 @@ type SearchAndReconsileIssuesUsingJqlPostJSONRequestBody = SearchAndReconcileReq
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
+type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset
@@ -4141,6 +4148,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "updated")
 	}
 
+	if raw, found := object["watches"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Watches)
+		if err != nil {
+			return fmt.Errorf("error reading 'watches': %w", err)
+		}
+		delete(object, "watches")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]any)
 		for fieldName, fieldBuf := range object {
@@ -4248,6 +4263,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Watches != nil {
+		object["watches"], err = runtime.JSONMarshal(a.Watches)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'watches': %w", err)
 		}
 	}
 

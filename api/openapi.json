@@ -4808,6 +4808,54 @@
         "x-gidora-item": "A2"
       }
     },
+    "/rest/gidora/1/auto-watch": {
+      "get": {
+        "operationId": "getAutoWatch",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
+      },
+      "put": {
+        "operationId": "setAutoWatch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
+      }
+    },
     "/rest/gidora/1/password": {
       "put": {
         "operationId": "changePassword",
@@ -7039,6 +7087,9 @@
                 "$ref": "#/components/schemas/User"
               }
             ]
+          },
+          "watches": {
+            "$ref": "#/components/schemas/Watchers"
           },
           "labels": {
             "type": "array",

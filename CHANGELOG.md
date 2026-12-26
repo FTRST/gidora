@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Watch issues, see who watches them and find yours with `watcher = currentUser()`.
+  You can turn off automatic watching on your account page.
 - Statuses are in the database, ready for a workflow editor. Upgrading keeps every
   issue's status. There are still three.
 - The board can have more than three columns.

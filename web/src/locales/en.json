@@ -282,5 +282,13 @@
   "tokens.new": "Your new API token",
   "tokens.newHint": "Copy it now. It won’t be shown again.",
   "tokens.title": "API tokens",
-  "tokens.token": "API token"
+  "tokens.token": "API token",
+  "watch.auto": "Automatic watching",
+  "watch.disable": "Turn off automatic watching",
+  "watch.empty": "Nobody is watching this issue.",
+  "watch.enable": "Turn on automatic watching",
+  "watch.explanation": "Automatically watch issues you report, are assigned to or comment on. Issues you stopped watching stay off your list.",
+  "watch.people": "Watchers",
+  "watch.start": "Watch ({count})",
+  "watch.stop": "Stop watching ({count})"
 }

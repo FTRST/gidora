@@ -51,6 +51,9 @@
             }
           ]
         },
+        "watches": {
+          "$ref": "#/components/schemas/Watchers"
+        },
         "labels": {
           "type": "array",
           "items": {
@@ -312,6 +315,41 @@
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/auto-watch": {
+      "get": {
+        "operationId": "getAutoWatch",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": { "type": "boolean" }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
+      },
+      "put": {
+        "operationId": "setAutoWatch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "boolean" }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N1"
+      }
+    },
     "/rest/gidora/1/session": {
       "get": {
         "operationId": "getSession",

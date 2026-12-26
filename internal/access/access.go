@@ -37,7 +37,7 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 	if role == nil {
 		return "", missing
 	}
-	if *role == Administrator || need == Member && *role == Member {
+	if need == Viewer || *role == Administrator || need == Member && *role == Member {
 		return lead, nil
 	}
 	return "", httpapi.Fail(http.StatusForbidden, "Your project role does not allow this change.")

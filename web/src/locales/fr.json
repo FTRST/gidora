@@ -282,5 +282,13 @@
   "tokens.new": "Votre nouveau jeton d’API",
   "tokens.newHint": "Copiez-le maintenant. Il ne sera plus affiché.",
   "tokens.title": "Jetons d’API",
-  "tokens.token": "Jeton d’API"
+  "tokens.token": "Jeton d’API",
+  "watch.auto": "Suivi automatique",
+  "watch.disable": "Désactiver le suivi automatique",
+  "watch.empty": "Personne ne suit ce ticket.",
+  "watch.enable": "Activer le suivi automatique",
+  "watch.explanation": "Suivez automatiquement les tickets que vous signalez ou commentez et ceux qui vous sont attribués. Si vous cessez de suivre un ticket, le suivi ne reprend pas automatiquement.",
+  "watch.people": "Personnes qui suivent ce ticket",
+  "watch.start": "Suivre ({count})",
+  "watch.stop": "Ne plus suivre ({count})"
 }

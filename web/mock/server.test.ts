@@ -60,6 +60,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteProject: ['/rest/api/3/project/DEMO'],
   createIssue: ['/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'New' } }],
   getIssue: [issue],
+  getIssueWatchers: [`${issue}/watchers`],
+  addWatcher: [`${issue}/watchers`, 'user-mei'],
+  removeWatcher: [`${issue}/watchers?accountId=user-ada`],
+  getAutoWatch: ['/rest/gidora/1/auto-watch'],
+  setAutoWatch: ['/rest/gidora/1/auto-watch', false],
   editIssue: [issue, { fields: { summary: 'Changed' } }],
   deleteIssue: [issue],
   assignIssue: [`${issue}/assignee`, { accountId: 'user-mei' }],
@@ -272,4 +277,14 @@ describe('the mock server', () => {
     expect(reply.status).toBe(status)
     expect(reply.body.errorMessages).toHaveLength(1)
   })
+})
+
+it('keeps a stop after commenting and uses the same watchers in search', async () => {
+  await call('DELETE', ...examples.removeWatcher)
+  await call('POST', ...examples.addComment)
+  expect((await call('GET', ...examples.getIssueWatchers)).body.isWatching).toBe(false)
+  const search = () => call('POST', '/rest/api/3/search/jql', { jql: 'key = DEMO-1 AND watcher = currentUser()' })
+  expect((await search()).body.issues).toHaveLength(0)
+  await call('POST', `${issue}/watchers`, 'user-ada')
+  expect((await search()).body.issues).toHaveLength(1)
 })
