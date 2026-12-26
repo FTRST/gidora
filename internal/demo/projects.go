@@ -1,0 +1,172 @@
+package demo
+
+var projects = []project{
+	{
+		key: "BIKE", name: "Bike shop website", description: "The new website of a small bike shop.",
+		lead: mei, members: []string{noam, greta, caio},
+		issues: []issue{
+			{
+				kind: "Story", summary: "Customers can book a repair online", status: "In Progress", priority: "High",
+				reporter: mei, assignee: greta, due: 9, labels: []string{"booking", "website"},
+				text: []object{
+					p(text("Today people call us to book a repair, and "), strong("half of the calls come while the shop is closed"), text(".")),
+					heading("What it needs"),
+					bullets("Pick a day and a morning or afternoon.", "Describe the problem and add a phone number.", "Get a confirmation by email."),
+					heading("Not now"),
+					p(text("Paying in advance. We can look at that "), em("after the first summer"), text(".")),
+				},
+			},
+			{
+				kind: "Bug", summary: "The total is wrong with two vouchers in the cart", priority: "Highest",
+				reporter: greta, assignee: noam, due: 2, labels: []string{"cart"},
+				text: []object{
+					steps("Put a helmet in the cart.", "Add the voucher SPRING, then the voucher HELMET.", "Look at the total."),
+					p(text("The second voucher is taken off twice. The log shows this:")),
+					codeBlock("subtotal  60.00\nSPRING    -6.00\nHELMET   -10.00\nHELMET   -10.00\ntotal     34.00"),
+					p(text("Expected: "), code("44.00"), text(".")),
+				},
+			},
+			{
+				kind:     "Task",
+				summary:  "Check every page of the new website on an old phone, a tablet and a wide screen, with large text and with a slow connection, and write down each place where something is cut off, overlaps, or takes longer than a few seconds to appear",
+				reporter: mei, assignee: caio, due: 21, labels: []string{"website", "testing"},
+			},
+			{
+				kind: "Task", summary: "Publish the opening hours for the holidays", priority: "High",
+				reporter: noam, assignee: mei, due: -2, labels: []string{"content"},
+				text: []object{p(text("We close at 14:00 on the last two days of the year. "), strike("The workshop stays open."), text(" The workshop closes too."))},
+			},
+			{
+				kind: "Task", summary: "Take new photos of the workshop", status: "Done", priority: "Low",
+				reporter: mei, assignee: caio, labels: []string{"content"},
+				text: []object{p(text("Without people in them, so that we don't have to ask everyone for permission."))},
+			},
+			{kind: "Story", summary: "Show which bikes are in stock", priority: "Low", reporter: caio},
+		},
+	},
+	{
+		key: "GARTEN", name: "Gemeinschaftsgarten", description: "Planung für den Garten hinter dem Bürgerhaus.",
+		lead: greta, members: []string{mei, elodie},
+		issues: []issue{
+			{
+				kind: "Task", summary: "Hochbeete vor dem ersten Frost abdecken", status: "In Progress", priority: "High",
+				reporter: greta, assignee: greta, due: 5, labels: []string{"beete", "winter"},
+				text: []object{
+					p(text("Das Vlies liegt im Schuppen, "), strong("rechts hinter der Schubkarre"), text(".")),
+					bullets("Kräuter zurückschneiden", "Vlies auslegen und mit Steinen beschweren", "Wasserhahn im Hof abdrehen"),
+				},
+			},
+			{
+				kind: "Bug", summary: "Die Regentonne läuft am unteren Ventil aus", priority: "Highest",
+				reporter: mei, assignee: greta, due: 1, labels: []string{"wasser"},
+				text: []object{
+					p(text("Über Nacht war die halbe Tonne leer. Ich habe vorerst einen Eimer daruntergestellt.")),
+					quote(p(text("Vermutlich ist nur die Dichtung spröde. Eine neue kostet nicht viel."))),
+				},
+			},
+			{
+				kind: "Story", summary: "Mitglieder tragen sich selbst in den Gießplan ein",
+				reporter: elodie, labels: []string{"gießplan"},
+				text: []object{
+					p(text("Bisher hängt der Plan am Schuppen, und wer im Urlaub ist, kann ihn nicht sehen.")),
+					heading("Offene Fragen"),
+					steps("Wie viele Personen brauchen wir pro Tag?", "Wer springt ein, wenn jemand krank wird?"),
+				},
+			},
+			{
+				kind: "Task", summary: "Haftpflichtversicherungsbescheinigung für das Sommerfest anfordern", status: "Done",
+				reporter: greta, assignee: mei, labels: []string{"sommerfest"},
+			},
+			{kind: "Task", summary: "Saatgut für das Frühjahr bestellen", priority: "Low", reporter: mei, assignee: elodie, due: 40},
+		},
+	},
+	{
+		key: "FETE", name: "Fête de quartier", description: "Préparation de la fête de la rue des Tilleuls.",
+		lead: elodie, members: []string{greta, caio, noam},
+		issues: []issue{
+			{
+				kind: "Task", summary: "Demander l’autorisation de fermer la rue", status: "In Progress", priority: "Highest",
+				reporter: elodie, assignee: elodie, due: 4, labels: []string{"mairie"},
+				text: []object{
+					p(text("La mairie demande le dossier complet "), strong("au moins deux mois avant la fête"), text(".")),
+					bullets("Le plan de la rue", "L’attestation d’assurance", "Le nom des deux responsables"),
+					p(text("Le formulaire se trouve sur "), link("le site de la mairie", "https://example.com/formulaire"), text(".")),
+				},
+			},
+			{
+				kind: "Story", summary: "Les voisins proposent un plat ou une activité", priority: "High",
+				reporter: caio, assignee: elodie, due: 18, labels: []string{"repas", "bénévoles"},
+				text: []object{
+					p(text("L’an dernier, nous avions onze salades et un seul dessert. Une liste partagée éviterait cela.")),
+					quote(p(text("Et si chaque immeuble choisissait un pays ?"))),
+				},
+			},
+			{
+				kind: "Bug", summary: "L’affiche annonce la mauvaise date", status: "Done", priority: "Highest",
+				reporter: noam, assignee: caio, labels: []string{"affiche"},
+				text: []object{p(text("Il est écrit "), strike("samedi 12"), text(" au lieu de "), strong("samedi 19"), text("."))},
+			},
+			{kind: "Task", summary: "Emprunter vingt tables et une sonorisation", reporter: elodie, assignee: greta, due: 25, labels: []string{"matériel"}},
+			{kind: "Task", summary: "Prévoir une solution en cas de pluie", priority: "Low", reporter: greta},
+		},
+	},
+	{
+		key: "CAFE", name: "Café da Praça", description: "Abertura de um café de bairro.",
+		lead: caio, members: []string{mei, elodie},
+		issues: []issue{
+			{
+				kind: "Story", summary: "Clientes fazem o pedido pelo celular", status: "In Progress", priority: "High",
+				reporter: caio, assignee: mei, due: 12, labels: []string{"cardápio", "pedidos"},
+				text: []object{
+					p(text("Cada mesa terá um código. Ao apontar a câmera, a pessoa vê o cardápio e faz o pedido "), em("sem instalar nada"), text(".")),
+					heading("Pronto quando"),
+					bullets("O pedido chega à cozinha com o número da mesa.", "É possível tirar um ingrediente.", "Quem preferir ainda pode pedir no balcão."),
+				},
+			},
+			{
+				kind: "Bug", summary: "A impressora da cozinha corta os acentos", priority: "High",
+				reporter: elodie, assignee: caio, due: 3, labels: []string{"cozinha"},
+				text: []object{
+					p(text("O pedido sai assim:")),
+					codeBlock("2x P?o de queijo\n1x Caf? com a??car"),
+					p(text("Deveria sair “Pão de queijo” e “Café com açúcar”.")),
+				},
+			},
+			{kind: "Task", summary: "Escolher o fornecedor de café em grão", status: "Done", reporter: caio, assignee: caio, labels: []string{"compras"}},
+			{
+				kind: "Task", summary: "Definir os preços do cardápio de inverno", reporter: mei, assignee: caio, due: -1, labels: []string{"cardápio"},
+				text: []object{steps("Calcular o custo de cada prato.", "Comparar com o cardápio atual.", "Combinar os preços com a equipe.")},
+			},
+			{kind: "Task", summary: "Plantar flores na entrada", priority: "Lowest", reporter: elodie},
+		},
+	},
+	{
+		key: "SIFRIA", name: "ספריית השכונה", description: "אתר חדש לספרייה קטנה בשכונה.",
+		lead: noam, members: []string{mei, greta},
+		issues: []issue{
+			{
+				kind: "Story", summary: "קוראים מאריכים השאלה בעצמם באתר", status: "In Progress", priority: "High",
+				reporter: noam, assignee: noam, due: 8, labels: []string{"השאלות", "אתר"},
+				text: []object{
+					p(text("קוראים רבים מתקשרים לספרייה "), strong("רק כדי להאריך השאלה"), text(". כדאי לאפשר להם לעשות זאת בעצמם.")),
+					heading("כללים"),
+					bullets("אפשר להאריך כל השאלה פעמיים לכל היותר.", "אי אפשר להאריך ספר שמישהו אחר הזמין.", "לאחר ההארכה מוצג תאריך ההחזרה החדש."),
+				},
+			},
+			{
+				kind: "Bug", summary: "החיפוש מציג שגיאה 500 כשמקלידים שם באנגלית, למשל Alice", priority: "Highest",
+				reporter: mei, assignee: noam, due: 1, labels: []string{"חיפוש", "search"},
+				text: []object{
+					steps("פותחים את דף החיפוש.", "מקלידים Alice ולוחצים על Enter.", "במקום תוצאות מופיעה הודעת שגיאה."),
+					p(text("הכתובת שנשלחה היא "), code("/search?q=Alice&page=1"), text(".")),
+				},
+			},
+			{
+				kind: "Task", summary: "הזמנת 30 כיסאות לערב הקריאה", reporter: noam, assignee: greta, due: 14, labels: []string{"אירועים"},
+				text: []object{p(text("הפרטים נמצאים "), link("בדף האירוע", "https://example.com/reading-night"), text("."))},
+			},
+			{kind: "Task", summary: "סידור המדפים באגף הילדים", status: "Done", reporter: greta, assignee: noam},
+			{kind: "Task", summary: "בחירת שעות פתיחה לחודשי הקיץ", priority: "Low", reporter: noam},
+		},
+	},
+}
