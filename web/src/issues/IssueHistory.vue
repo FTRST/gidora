@@ -69,7 +69,7 @@ const sides = (item: Item) => [
       <p class="wrap-anywhere"><bdi class="font-bold">{{ entry.author?.displayName }}</bdi><span class="ms-2 text-sm text-muted">{{ formatTime(entry.created!) }}</span></p>
       <dl class="grid gap-1">
         <div v-for="item in entry.items" :key="item.fieldId" class="flex flex-wrap gap-x-3">
-          <dt class="text-muted">{{ label(item) }}</dt>
+          <dt class="min-w-0 wrap-anywhere text-muted"><bdi>{{ label(item) }}</bdi></dt>
           <dd v-if="item.fieldId === 'description'">{{ t('history.descriptionChanged') }}</dd>
           <dd v-else class="flex min-w-0 flex-wrap items-center gap-x-2 wrap-anywhere">
             <template v-for="(side, n) in sides(item)" :key="n">

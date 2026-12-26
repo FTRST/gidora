@@ -76,7 +76,7 @@ function onEscape(event: KeyboardEvent) {
       <slot />
     </template>
     <template v-else>
-      <p class="text-sm text-muted">{{ label }}</p>
+      <p class="text-sm text-muted wrap-anywhere"><bdi>{{ label }}</bdi></p>
       <div v-if="!save" class="flex min-h-11 items-center wrap-anywhere"><slot /></div>
       <button
         v-else

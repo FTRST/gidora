@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- View and edit custom fields on issues and fill them in when creating an issue.
 - Sign in with your OpenID Connect provider and manage the link in your account.
   Administrators can remove another person’s link in People.
 - The API lists assignments, status changes and new comments for each person

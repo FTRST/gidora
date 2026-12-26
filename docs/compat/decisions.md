@@ -181,3 +181,8 @@ from them on purpose. Newest last.
 | Notification count | Count unread events up to 100. | Bound the work for the header. |
 | Notification reads | PUT accepts a read boolean. POST accepts a positive string ID in through and marks visible events up to and including that event. Both return 204 on repeats. | Leave later arrivals unread and allow retries. |
 | Notification retention | Hide all events after 90 days. Each delivery removes up to 100 expired rows from projects visible to the actor. | Limit cleanup work without a scheduled job. |
+| Issue page | Show populated custom fields in metadata order within each column. Put documents below the description and other fields below details. Editors can reveal all empty fields together. | Keep long text readable and short issues compact on phones. |
+| Issue forms | Start More fields closed and open it for errors. Use the first type’s create metadata and reuse edit metadata across editors. | F1 definitions apply to every type. |
+| Number entry | Accept a point or the locale decimal separator, without grouping. Display up to 15 significant digits. | Avoid ambiguous grouping and rounding before validation. |
+| Multiple selections | Append in selection order. Keep unavailable values until removed. Clear custom values with null. | Preserve order and let people remove obsolete choices without offering them again. |
+| Custom people | Use active, assignable project members. Reset people when changing the project during creation. | Avoid carrying an account from one project to another. |

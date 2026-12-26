@@ -13,6 +13,20 @@ export type Fields = Schemas['IssueFields']
 /** What the server refused, by field. Empty when it failed as a whole. */
 export type Errors = Record<string, string>
 
+// Only top-level issue fields are decimals. Leave matching keys inside rich text alone.
+function readIssue(body: string): Schemas['IssueBean'] {
+  const decimals = new Map<object, Record<string, string>>()
+  const issue: Schemas['IssueBean'] = JSON.parse(body, function (key, value, context?: { source?: string }) {
+    if (key.startsWith('customfield_') && typeof value === 'number' && context?.source) {
+      if (!decimals.has(this)) decimals.set(this, {})
+      decimals.get(this)![key] = context.source
+    }
+    return value
+  })
+  if (issue.fields) Object.assign(issue.fields, decimals.get(issue.fields))
+  return issue
+}
+
 /** Loads the issue with this key, again whenever the key changes. */
 export function useIssue(key: () => string) {
   const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
@@ -26,8 +40,9 @@ export function useIssue(key: () => string) {
     const mine = ++latest
     let result: typeof status.value = 'failed'
     try {
-      const { data, response } = await api.GET(PATH, { params: { path: { issueIdOrKey: key() } } })
+      const { data: body, response } = await api.GET(PATH, { parseAs: 'text', params: { path: { issueIdOrKey: key() } } })
       if (mine !== latest) return true // a newer request answers instead
+      const data = body ? readIssue(body) : undefined
       if (data?.fields) {
         id.value = data.key ?? key()
         fields.value = data.fields
