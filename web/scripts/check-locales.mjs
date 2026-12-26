@@ -1,6 +1,7 @@
 // Fails when a language is missing a message, has an empty or unknown one, or
 // uses different placeholders from English, and when code uses a key that
-// English doesn't have. Keys must be written out in full in t('...') calls.
+// English doesn't have. Keys must be written out in full in t('...') calls
+// and in a route's meta title.
 // Usage: check-locales.mjs [source directory]
 import { globSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -28,7 +29,7 @@ for (const file of files) {
 
 for (const file of globSync(join(src, '**/*.{ts,vue}'))) {
   if (file.endsWith('.test.ts')) continue
-  for (const [, key] of readFileSync(file, 'utf8').matchAll(/\bt\(\s*['"`]([^'"`]+)['"`]/g)) {
+  for (const [, key] of readFileSync(file, 'utf8').matchAll(/(?:\bt\(\s*|\bmeta: \{ title: )['"`]([^'"`]+)['"`]/g)) {
     if (!(key in en)) problems.push(`${file}: "${key}" is not in en.json`)
   }
 }

@@ -18,11 +18,30 @@ const { packages } = JSON.parse(readFileSync(lockfile, 'utf8'))
 const problems = []
 let count = 0
 
-for (const [path, { license, dev, devOptional }] of Object.entries(packages)) {
+// What we ship: our dependencies and theirs. npm's own dev flags don't answer
+// this, because a package that can optionally work with a build tool makes npm
+// count the tool too.
+const shipped = new Set()
+function ship(from) {
+  const { dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta } = packages[from]
+  const peers = Object.keys(peerDependencies ?? {}).filter((n) => !peerDependenciesMeta?.[n]?.optional)
+  for (const name of [...Object.keys({ ...dependencies, ...optionalDependencies }), ...peers]) {
+    // Node looks in the package's own node_modules first, then further up.
+    let base = from
+    while (base && !packages[`${base}/node_modules/${name}`]) base = base.replace(/\/?node_modules\/(?:@[^/]+\/)?[^/]+$/, '')
+    const path = `${base && `${base}/`}node_modules/${name}`
+    if (!packages[path] || shipped.has(path)) continue
+    shipped.add(path)
+    ship(path)
+  }
+}
+ship('')
+
+for (const [path, { license }] of Object.entries(packages)) {
   if (path === '') continue
   count++
   if (choices(license).some((l) => anywhere.has(l))) continue
-  if ((dev || devOptional) && choices(license).some((l) => toolsOnly.has(l))) continue
+  if (!shipped.has(path) && choices(license).some((l) => toolsOnly.has(l))) continue
   problems.push(`${path}: ${license ?? 'no licence'}`)
 }
 
@@ -30,4 +49,4 @@ if (problems.length > 0) {
   console.error(`These packages need a licence review (see CLEAN_ROOM.md, "Dependencies"):\n${problems.join('\n')}`)
   process.exit(1)
 }
-console.log(`${count} npm packages have an accepted licence.`)
+console.log(`${count} npm packages have an accepted licence. ${shipped.size} of them ship with Gidora.`)

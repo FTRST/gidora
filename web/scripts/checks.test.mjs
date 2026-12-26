@@ -47,7 +47,39 @@ for (const [name, entry, status] of [
 ]) {
   test(`licence check: ${name} ${status ? 'fails' : 'passes'}`, () => {
     const file = join(mkdtempSync(join(tmpdir(), 'gidora-')), 'package-lock.json')
-    writeFileSync(file, JSON.stringify({ packages: { '': {}, 'node_modules/x': entry } }))
+    writeFileSync(file, JSON.stringify({ packages: { '': { [entry.dev ? 'devDependencies' : 'dependencies']: { x: '1' } }, 'node_modules/x': entry } }))
     assert.equal(run('check-licenses.mjs', file).status, status)
+  })
+}
+
+for (const [name, file, line, status] of [
+  ['a hand-aligned row fails', 'pages/A.vue', '<div class="flex items-end gap-2">', 1],
+  ['hand-aligned CSS fails', 'pages/A.vue', '.row { align-items: flex-end; }', 1],
+  ['a raw input fails', 'pages/A.vue', '<input v-model="x" />', 1],
+  ['a raw button fails', 'pages/A.vue', '<button', 1],
+  ['a browser dialog fails', 'pages/A.vue', "if (confirm('Sure?')) go()", 1],
+  ['a left margin fails, also in src/ui', 'ui/A.vue', '<p class="ml-2">', 1],
+  ['shared components may hold raw controls', 'ui/A.vue', '<input class="items-end" />', 0],
+  ['shared components pass in pages', 'pages/A.vue', '<FormRow><AppButton class="ms-2 justify-end" /></FormRow>', 0],
+]) {
+  test(`interface check: ${name}`, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gidora-'))
+    mkdirSync(join(dir, file.split('/')[0]))
+    writeFileSync(join(dir, file), line)
+    const r = run('check-ui.mjs', dir)
+    assert.equal(r.status, status, r.stderr)
+  })
+}
+
+for (const [name, packages, status] of [
+  ['a tool that a shipped package can optionally use passes', { 'node_modules/x': { license: 'MIT', peerDependencies: { tool: '1' }, peerDependenciesMeta: { tool: { optional: true } } }, 'node_modules/tool': { license: 'MPL-2.0', optional: true } }, 0],
+  ['a dependency of a shipped package counts as shipped', { 'node_modules/x': { license: 'MIT', dependencies: { '@s/y': '1' } }, 'node_modules/@s/y': { license: 'MPL-2.0' } }, 1],
+  ['a nested dependency counts as shipped', { 'node_modules/x': { license: 'MIT', dependencies: { y: '1' } }, 'node_modules/y': { license: 'MIT' }, 'node_modules/x/node_modules/y': { license: 'MPL-2.0' } }, 1],
+]) {
+  test(`licence check: ${name}`, () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'gidora-')), 'package-lock.json')
+    writeFileSync(file, JSON.stringify({ packages: { '': { dependencies: { x: '1' } }, ...packages } }))
+    const r = run('check-licenses.mjs', file)
+    assert.equal(r.status, status, r.stderr)
   })
 }

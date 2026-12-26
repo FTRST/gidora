@@ -20,8 +20,8 @@
   fixed time.
 - **All interface text is translatable** and present in every language.
   Layouts work right to left.
-- **Form rows use the shared form row component**, so inputs and buttons line
-  up. Don't align them by hand.
+- **Interface work follows [docs/ui-ux.md](docs/ui-ux.md).** Form rows use the
+  shared `FormRow`, so inputs and buttons line up.
 - **Dependencies** follow the licence rules in
   [CLEAN_ROOM.md](CLEAN_ROOM.md#dependencies).
 - **No secrets or real data** in code, issues or logs. Write every ticket as if
