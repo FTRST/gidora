@@ -24,7 +24,7 @@ const (
 	attemptLife  = 10 * time.Minute
 )
 
-// OIDCRoutes registers public sign-in operations without contacting the provider.
+// OIDCRoutes registers sign-in and link operations without contacting the provider.
 func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, c OIDCConfig) error {
 	enabled := c != (OIDCConfig{})
 	if enabled {
@@ -51,6 +51,8 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, c OIDCConfig) er
 		return nil
 	}))
 	mux.HandleFunc("GET "+oidcPath+"/start", httpapi.Handle(o.start))
+	mux.HandleFunc("GET "+oidcPath+"/link", s.Require(signedInOnly(o.linkInfo)))
+	mux.HandleFunc("DELETE "+oidcPath+"/link", s.Require(signedInOnly(o.unlink)))
 	mux.HandleFunc("GET "+callbackPath, httpapi.Handle(o.callback))
 	return nil
 }
@@ -183,7 +185,8 @@ var (
 func linkedAccount(ctx context.Context, tx pgx.Tx, person *identity) (string, error) {
 	var id string
 	var active bool
-	err := tx.QueryRow(ctx, `SELECT account_id, active FROM oidc_links JOIN users USING (account_id)
+	// Lock users first, as when removing a link.
+	err := tx.QueryRow(ctx, `SELECT account_id, active FROM users JOIN oidc_links USING (account_id)
 		WHERE issuer = $1 AND subject = $2 FOR SHARE`, person.issuer, person.subject).Scan(&id, &active)
 	if err == nil && !active {
 		return "", errInactive

@@ -1950,6 +1950,7 @@ type Permissions struct {
 // Person defines model for Person.
 type Person struct {
 	Administrator bool `json:"administrator"`
+	OidcLinked    bool `json:"oidcLinked"`
 	User          User `json:"user"`
 }
 
@@ -3219,6 +3220,11 @@ type FinishOidcParams struct {
 	ErrorUri         *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
 }
 
+// UnlinkOidcJSONBody defines body for UnlinkOidc for application/json ContentType.
+type UnlinkOidcJSONBody struct {
+	Current string `json:"current"`
+}
+
 // StartOidcParams defines parameters for StartOidc.
 type StartOidcParams struct {
 	Return *string `form:"return,omitempty" json:"return,omitempty"`
@@ -3325,6 +3331,9 @@ type CreateUserJSONRequestBody = NewUserDetails
 
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
+
+// UnlinkOidcJSONRequestBody defines body for UnlinkOidc for application/json ContentType.
+type UnlinkOidcJSONRequestBody UnlinkOidcJSONBody
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset

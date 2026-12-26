@@ -8,8 +8,9 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 const failure = (status: number, message: string, errors: Record<string, string> = {}) => json(status, { errorMessages: message ? [message] : [], errors })
 
 /** A mock of the whole API contract, with its own copy of the made-up data. */
-export function createMockServer() {
+export function createMockServer(provider = '') {
   const state = seed()
+  state.provider = provider
   return async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const matching = operationList.filter((o) => o.pattern.test(url.pathname))

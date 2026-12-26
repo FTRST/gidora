@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sign in with your OpenID Connect provider and manage the link in your account.
+  Administrators can remove another person’s link in People.
 - Watch issues, see who watches them and find yours with `watcher = currentUser()`.
   You can turn off automatic watching on your account page.
 - The server supports OpenID Connect sign-in for existing accounts.

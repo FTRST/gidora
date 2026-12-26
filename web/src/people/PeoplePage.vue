@@ -3,7 +3,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
-import { focusError, showMore } from '../app/focus'
+import { catchFocus, focusError, showMore } from '../app/focus'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
@@ -24,7 +24,8 @@ const typed = ref(query.value)
 watch(typed, (q) => {
   if (q !== query.value) void router.replace({ query: q ? { q } : {} })
 })
-const found = ref<Schemas['Person'][]>()
+type Person = Schemas['Person']
+const found = ref<Person[]>()
 const hasMore = ref(false)
 const list = useTemplateRef<HTMLElement>('list')
 const failed = ref(false)
@@ -58,10 +59,10 @@ const level = ref('user')
 const link = ref('')
 const busy = ref(false)
 const error = ref('')
-const chosen = ref<Schemas['Person']>()
+const chosen = ref<Person>()
 const action = ref('')
 const dirty = computed(() => !link.value && !!(name.value || email.value || level.value !== 'user'))
-function start(key: string, person?: Schemas['Person']) {
+function start(key: string, person?: Person) {
   if (busy.value) return
   action.value = key
   chosen.value = person
@@ -96,6 +97,13 @@ async function submit() {
         await nextTick()
         document.querySelector<HTMLInputElement>('[data-password-link]')?.focus()
       } else error.value = response.status === 400 ? 'people.emailError' : 'issue.saveFailed'
+    } else if (action.value === 'oidc.remove') {
+      const { response } = await api.DELETE('/rest/gidora/1/people/{accountId}/oidc-link', { params })
+      if (response.ok || response.status === 404) {
+        person.oidcLinked = false
+        open.value = false
+        void catchFocus(() => document.getElementById('person-' + accountId))
+      } else error.value = 'issue.saveFailed'
     } else {
       const body = ['people.activate', 'people.deactivate'].includes(action.value)
         ? { active: !person.user.active }
@@ -131,11 +139,12 @@ async function submit() {
     </FormField>
     <ul v-if="found?.length" ref="list">
       <li v-for="p in found" :key="p.user.accountId" class="border-t border-hair py-4 wrap-anywhere">
-        <p class="font-bold"><bdi :id="`person-${p.user.accountId}`">{{ p.user.displayName }}</bdi> · {{ t(p.administrator ? 'people.admin' : 'people.user') }} · {{ t(p.user.active ? 'people.active' : 'people.inactive') }}</p>
+        <p class="font-bold"><bdi tabindex="-1" :id="`person-${p.user.accountId}`">{{ p.user.displayName }}</bdi> · {{ t(p.administrator ? 'people.admin' : 'people.user') }} · {{ t(p.user.active ? 'people.active' : 'people.inactive') }}</p>
         <p><bdi :id="`email-${p.user.accountId}`">{{ p.user.emailAddress }}</bdi></p>
         <div class="mt-2 flex flex-wrap gap-2">
           <AppButton v-for="(key, n) in [p.user.active ? 'people.deactivate' : 'people.activate', p.administrator ? 'people.demote' : 'people.promote']" :key="n" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start(key, p)">{{ t(key) }}</AppButton>
           <AppButton v-if="p.user.active" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('people.reset', p)">{{ t('people.reset') }}</AppButton>
+          <AppButton v-if="p.oidcLinked && p.user.accountId !== session.user?.accountId" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('oidc.remove', p)">{{ t('oidc.remove') }}</AppButton>
         </div>
       </li>
     </ul>
@@ -153,6 +162,7 @@ async function submit() {
         <FormField :label="t('signIn.email')" :error="error === 'people.emailError' ? t(error) : ''"><TextInput v-model="email" type="email" dir="ltr" /></FormField>
         <FormField :label="t('people.level')"><SelectInput v-model="level" :options="['user', 'admin'].map(value => ({ value, label: t(value === 'admin' ? 'people.admin' : 'people.user') }))" /></FormField>
       </template>
+      <p v-if="action === 'oidc.remove'" class="mt-3">{{ t('oidc.adminWarning') }}</p>
       <p role="alert" class="text-accent">{{ error === 'people.last' || error === 'issue.saveFailed' ? t(error) : '' }}</p>
     </form>
     <template #footer="{ close }">

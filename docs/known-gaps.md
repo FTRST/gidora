@@ -10,8 +10,10 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [OpenID Connect](designs/l1-openid-sign-in.md) works on the server for existing
-  accounts. The [sign-in button and linked accounts](https://github.com/occupysaas/gidora/issues/91) come later.
+- [OpenID Connect](designs/l2-openid-pages.md) supports one provider and existing
+  accounts. Signing in for the first time links the account. An older invitation
+  may show the removal button before a password was set. Ask an administrator
+  for a password link first.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - Watching an issue sends no [notifications](https://github.com/occupysaas/gidora/issues/36)

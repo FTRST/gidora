@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AutoWatch from '../account/AutoWatch.vue'
+import OidcLink from '../account/OidcLink.vue'
 import ApiTokens from '../account/ApiTokens.vue'
 import PasswordForm from '../people/PasswordForm.vue'
 import { useSessionStore } from '../stores/session'
@@ -31,6 +32,7 @@ async function signOut() {
       <p class="text-muted">{{ t('members.id') }} · <bdi>{{ session.user.accountId }}</bdi></p>
     </div>
     <AutoWatch />
+    <OidcLink />
     <PasswordForm />
     <ApiTokens />
   </div>

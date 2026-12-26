@@ -227,13 +227,17 @@
       "type": "object",
       "required": [
         "user",
-        "administrator"
+        "administrator",
+        "oidcLinked"
       ],
       "properties": {
         "user": {
           "$ref": "#/components/schemas/User"
         },
         "administrator": {
+          "type": "boolean"
+        },
+        "oidcLinked": {
           "type": "boolean"
         }
       }
@@ -896,6 +900,96 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/oidc/link": {
+      "get": {
+        "operationId": "getOidcLink",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "linked",
+                    "hasPassword"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "hasPassword": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L2"
+      },
+      "delete": {
+        "operationId": "unlinkOidc",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "current"
+                ],
+                "properties": {
+                  "current": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L2"
+      }
+    },
+    "/rest/gidora/1/people/{accountId}/oidc-link": {
+      "delete": {
+        "operationId": "unlinkPersonOidc",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L2"
       }
     }
   }
