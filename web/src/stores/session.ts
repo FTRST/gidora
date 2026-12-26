@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { api, type Schemas } from '../api/client'
+import { useLocaleStore } from './locale'
 
 const PATH = '/rest/gidora/1/session'
 
@@ -30,13 +31,29 @@ export const useSessionStore = defineStore('session', () => {
   const user = ref<Schemas['User']>()
   /** Only decides what to show. The server checks every request itself. */
   const administrator = ref(false)
+  /** Whether this server can send email. */
+  const email = ref(false)
+  const locale = useLocaleStore()
 
   function set(session: Schemas['Session']) {
     status.value = session.signedIn ? 'signedIn' : 'signedOut'
     if (session.signedIn) takeOidcReturn()
     user.value = session.user
     administrator.value = session.administrator
+    email.value = !!session.email
+    if (session.language === '') void saveLanguage()
   }
+
+  // Emails use the language that someone chose last, or else the first browser's.
+  async function saveLanguage() {
+    if (status.value !== 'signedIn') return
+    try {
+      await api.PUT('/rest/gidora/1/language', { body: locale.locale })
+    } catch {
+      // The next visit tries again if none is saved.
+    }
+  }
+  watch(() => locale.locale, saveLanguage)
 
   // The session can end while a page is open. Any refused request shows that.
   api.use({
@@ -76,5 +93,5 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  return { status, user, administrator, load, signIn, signOut }
+  return { status, user, administrator, email, load, signIn, signOut }
 })

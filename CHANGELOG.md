@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gidora can send notifications and password links [by email](docs/email.md), in
+  each person's language. Every notification email has a link that stops them.
 - Server administrators can manage custom fields and choices from their account
   page and see how many issues use a field before removing it.
 - Type `@` in a description or comment to mention someone who can see the issue.

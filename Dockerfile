@@ -16,6 +16,7 @@ RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
 COPY web/embed.go web/
+COPY web/src/locales/ web/src/locales/
 COPY --from=web /src/web/dist/ web/dist/
 COPY LICENSE NOTICE ./
 COPY scripts/notices.sh scripts/

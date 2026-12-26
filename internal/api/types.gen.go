@@ -2059,6 +2059,12 @@ type DocumentVersion struct {
 	VersionNumber *int64  `json:"versionNumber,omitempty"`
 }
 
+// EmailSettings Both are empty if email isn't set up.
+type EmailSettings struct {
+	From   string `json:"from"`
+	Server string `json:"server"`
+}
+
 // EntityProperty defines model for EntityProperty.
 type EntityProperty struct {
 	Key   *string `json:"key,omitempty"`
@@ -3263,9 +3269,15 @@ type ServerInformation struct {
 
 // Session defines model for Session.
 type Session struct {
-	Administrator bool  `json:"administrator"`
-	SignedIn      bool  `json:"signedIn"`
-	User          *User `json:"user,omitempty"`
+	Administrator bool `json:"administrator"`
+
+	// Email Whether this server can send email.
+	Email *bool `json:"email,omitempty"`
+
+	// Language The language of emails to this person. Empty until it is set.
+	Language *string `json:"language,omitempty"`
+	SignedIn bool    `json:"signedIn"`
+	User     *User   `json:"user,omitempty"`
 }
 
 // SharePermission defines model for SharePermission.
@@ -4658,6 +4670,12 @@ type SearchWorkflowsParams struct {
 // SetAutoWatchJSONBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONBody = bool
 
+// SetEmailNotificationsJSONBody defines body for SetEmailNotifications for application/json ContentType.
+type SetEmailNotificationsJSONBody = bool
+
+// SetLanguageJSONBody defines body for SetLanguage for application/json ContentType.
+type SetLanguageJSONBody = string
+
 // GetNotificationsParams defines parameters for GetNotifications.
 type GetNotificationsParams struct {
 	Cursor     *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -4864,8 +4882,17 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
+// SetEmailNotificationsJSONRequestBody defines body for SetEmailNotifications for application/json ContentType.
+type SetEmailNotificationsJSONRequestBody = SetEmailNotificationsJSONBody
+
+// EmailPasswordLinkJSONRequestBody defines body for EmailPasswordLink for application/json ContentType.
+type EmailPasswordLinkJSONRequestBody = PasswordLink
+
 // RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
 type RenameGroupJSONRequestBody = GroupChange
+
+// SetLanguageJSONRequestBody defines body for SetLanguage for application/json ContentType.
+type SetLanguageJSONRequestBody = SetLanguageJSONBody
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody ReadNotificationsJSONBody

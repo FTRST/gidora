@@ -26,9 +26,14 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	}))
 }
 
-func (s *Service) session(r *http.Request, u User) api.Session {
-	user := u.API(s.Origin(r), u)
-	return api.Session{SignedIn: true, Administrator: u.Administrator, User: &user}
+func (s *Service) session(w http.ResponseWriter, r *http.Request, u User) error {
+	language, err := s.language(r, u)
+	if err != nil {
+		return err
+	}
+	user, email := u.API(s.Origin(r), u), s.Mail != nil
+	httpapi.JSON(w, http.StatusOK, api.Session{SignedIn: true, Administrator: u.Administrator, User: &user, Language: &language, Email: &email})
+	return nil
 }
 
 func (s *Service) getSession(w http.ResponseWriter, r *http.Request) error {
@@ -40,8 +45,7 @@ func (s *Service) getSession(w http.ResponseWriter, r *http.Request) error {
 		httpapi.JSON(w, http.StatusOK, api.Session{})
 		return nil
 	}
-	httpapi.JSON(w, http.StatusOK, s.session(r, user))
-	return nil
+	return s.session(w, r, user)
 }
 
 func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
@@ -87,8 +91,7 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	httpapi.JSON(w, http.StatusOK, s.session(r, user))
-	return nil
+	return s.session(w, r, user)
 }
 
 // identify locks an active account until its session is saved. issuer is empty

@@ -12,6 +12,7 @@ while IFS= read -r file; do
 	*.md | docs/* | LICENSE | NOTICE | .gitignore) ;;
 	Dockerfile | .dockerignore | compose.yaml | scripts/notices.sh | scripts/smoke-compose.sh) image=true ;;
 	web/embed.go) go=true browser=true ;;
+	web/src/locales/*) go=true web=true browser=true ;;
 	compat/zeroauthy* | web/provider/*) web=true provider=true ;;
 	web/src/pages/SignInPage.vue | web/src/people/SignInSettings.vue | web/src/account/* | web/src/stores/session.ts) web=true browser=true provider=true ;;
 	web/e2e/* | web/playwright.config.ts) web=true browser=true ;;
