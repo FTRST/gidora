@@ -89,6 +89,16 @@ for (const [source, items] of Object.entries(wanted)) {
     }
   }
 }
+// Operations of our own, for what the published API doesn't cover.
+for (const [path, methods] of Object.entries(overlay.paths)) {
+  if (!path.startsWith('/rest/gidora/')) throw new Error(`${path}: our own operations go under /rest/gidora/`)
+  for (const op of Object.values(methods)) {
+    if (ids.has(op.operationId)) throw new Error(`${op.operationId} is listed twice`)
+    ids.add(op.operationId)
+    for (const [status, response] of Object.entries(op.responses)) response.description = STATUS_CODES[status]
+  }
+  paths[path] = methods
+}
 function renameRefsIf(source, op) {
   return source === 'software' ? renameRefs(op) : op
 }

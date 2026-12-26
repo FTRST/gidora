@@ -36,6 +36,15 @@ const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getSession: ['/rest/gidora/1/session'],
+  signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
+  signOut: ['/rest/gidora/1/session'],
+  getApiTokens: ['/rest/gidora/1/tokens'],
+  createApiToken: ['/rest/gidora/1/tokens', { name: 'Script' }],
+  deleteApiToken: ['/rest/gidora/1/tokens/1'],
+  getProjectMembers: ['/rest/gidora/1/project/DEMO/member'],
+  addProjectMember: ['/rest/gidora/1/project/DEMO/member/user-former'],
+  removeProjectMember: ['/rest/gidora/1/project/DEMO/member/user-mei'],
   getServerInfo: ['/rest/api/3/serverInfo'],
   getCurrentUser: ['/rest/api/3/myself'],
   searchProjects: ['/rest/api/3/project/search?query=demo'],
@@ -107,9 +116,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
 }
 
 describe('the contract', () => {
-  it('has exactly the operations listed in operations.json', () => {
+  it('has exactly the operations listed in operations.json and overlay.json', () => {
     const listed = JSON.parse(readFileSync('../api/operations.json', 'utf8')) as Record<string, Record<string, string[]>>
-    const ids = Object.values(listed).flatMap((items) => Object.values(items).flat())
+    const { paths } = JSON.parse(readFileSync('../api/overlay.json', 'utf8')) as { paths: Record<string, Record<string, { operationId: string }>> }
+    const own = Object.values(paths).flatMap((methods) => Object.values(methods).map((o) => o.operationId))
+    const ids = [...Object.values(listed).flatMap((items) => Object.values(items).flat()), ...own]
     expect(operationList.map((o) => o.id).sort()).toEqual(ids.sort())
   })
 

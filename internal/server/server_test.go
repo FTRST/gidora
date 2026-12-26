@@ -12,7 +12,11 @@ import (
 func get(t *testing.T, app fs.FS, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	New(app).ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+	handler, err := New(Config{App: app})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
 	return rec
 }
 
@@ -27,15 +31,16 @@ func TestRoutes(t *testing.T) {
 		status             int
 		body, cache        string
 	}{
-		{"health", "GET", "/healthz", 200, `"status":"ok"`, ""},
+		{"health", "GET", "/healthz", 200, `"status":"ok"`, "no-store"},
+		{"server information without signing in", "GET", "/rest/api/3/serverInfo", 200, `"deploymentType":"Cloud"`, "no-store"},
 		{"home", "GET", "/", 200, "the app", "no-cache"},
 		{"index by name", "GET", "/index.html", 200, "the app", "no-cache"},
 		{"app route", "GET", "/browse/DEMO-1", 200, "the app", "no-cache"},
 		{"asset", "GET", "/assets/app-1a.js", 200, "run()", "public, max-age=31536000, immutable"},
 		{"missing asset", "GET", "/assets/old.js", 404, "", ""},
 		{"asset directory", "GET", "/assets/", 200, "the app", "no-cache"},
-		{"missing API path", "GET", "/rest/api/3/nothing", 404, `"error"`, ""},
-		{"missing API path by POST", "POST", "/rest/api/3/nothing", 404, `"error"`, ""},
+		{"missing API path", "GET", "/rest/api/3/nothing", 404, `"errorMessages"`, "no-store"},
+		{"missing API path by POST", "POST", "/rest/api/3/nothing", 404, `"errorMessages"`, "no-store"},
 		{"page by POST", "POST", "/", 405, "", ""},
 	}
 	for _, tt := range tests {

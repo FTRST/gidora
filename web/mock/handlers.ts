@@ -170,7 +170,51 @@ function saveFilter(state: State, filter: MockFilter, body: components['schemas'
   Object.assign(filter, { name: body.name.trim(), description: body.description ?? '', jql: body.jql ?? '' })
 }
 
+const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) =>
+  state.signedIn ? { signedIn: true, administrator: true, user: view.user(userOf(state, state.me)) } : { signedIn: false, administrator: false }
+
 export const handlers: Handlers = {
+  // Starts signed in. Any password works for a made-up person's email address.
+  getSession: session,
+  signIn: (c) => {
+    const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
+    if (!found || !c.body.password) throw new ApiError(401, 'The email address or password is wrong.')
+    Object.assign(c.state, { me: found.accountId, signedIn: true })
+    return session(c)
+  },
+  signOut: ({ state }) => {
+    state.signedIn = false
+    return undefined
+  },
+  getApiTokens: ({ state }) => state.tokens,
+  createApiToken: ({ state, body }) => {
+    if (!body.name?.trim()) throw new ApiError(400, '', { name: 'Enter a name of up to 100 characters.' })
+    const id = newId(state)
+    state.tokens.unshift({ id, name: body.name.trim(), created: now(), lastUsed: null })
+    return { id, name: body.name.trim(), token: `gidora_MOCK${id}` }
+  },
+  deleteApiToken: ({ state, params }) => {
+    if (!state.tokens.some((x) => x.id === params.tokenId)) throw notFound('The API token')
+    state.tokens = state.tokens.filter((x) => x.id !== params.tokenId)
+    return undefined
+  },
+  getProjectMembers: (c) => {
+    const { id } = projectOf(c)
+    return c.state.users.filter((u) => [...c.state.roleMembers].some((m) => m.startsWith(`${id}/`) && m.endsWith(`/${u.accountId}`))).map(c.view.user)
+  },
+  addProjectMember: (c) => {
+    c.state.roleMembers.add(`${projectOf(c).id}/2/${userOf(c.state, c.params.accountId).accountId}`)
+    return undefined
+  },
+  removeProjectMember: (c) => {
+    const { id, leadAccountId } = projectOf(c)
+    if (c.params.accountId === leadAccountId) throw new ApiError(400, 'The project lead can’t be removed. Choose another lead first.')
+    const theirs = [...c.state.roleMembers].filter((m) => m.startsWith(`${id}/`) && m.endsWith(`/${c.params.accountId}`))
+    if (theirs.length === 0) throw notFound('The person')
+    for (const m of theirs) c.state.roleMembers.delete(m)
+    return undefined
+  },
+
   getServerInfo: ({ view }) => ({
     baseUrl: view.api.replace('/rest/api/3', ''),
     version: '0.1.0',

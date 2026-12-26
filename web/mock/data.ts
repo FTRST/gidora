@@ -6,6 +6,12 @@ export interface MockUser {
   emailAddress: string
   active: boolean
 }
+export interface MockToken {
+  id: string
+  name: string
+  created: string
+  lastUsed: string | null
+}
 export interface MockProject {
   id: string
   key: string
@@ -179,6 +185,10 @@ export function seed() {
   const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: `${p.name} board`, type: 'kanban', projectId: p.id }))
   /** Project ID, role ID and account ID, joined with a slash. */
   const roleMembers = new Set(projects.flatMap((p) => [`${p.id}/1/${p.leadAccountId}`, ...users.filter((u) => u.active).map((u) => `${p.id}/2/${u.accountId}`)]))
-  return { me: 'user-ada', nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  const tokens: MockToken[] = [
+    { id: '1', name: 'Build server', created: '2026-11-02T09:30:00.000Z', lastUsed: '2026-12-01T08:00:00.000Z' },
+    { id: '2', name: 'סקריפט לדוחות', created: '2026-11-20T09:30:00.000Z', lastUsed: null },
+  ]
+  return { me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
 }
 export type State = ReturnType<typeof seed>

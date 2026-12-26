@@ -1,33 +1,91 @@
-// Command gidora runs the Gidora server.
+// Command gidora runs the Gidora server and manages its accounts.
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/server"
+	"github.com/occupysaas/gidora/internal/store"
 	"github.com/occupysaas/gidora/web"
+	"golang.org/x/term"
 )
+
+const usage = `Usage:
+  gidora                                         run the server
+  gidora add-user -email ADDRESS -name NAME [-admin]
+                                                 add an account; asks for the password
+
+Settings, from the environment:
+  GIDORA_DATABASE_URL   the PostgreSQL database, required
+  GIDORA_ADDR           the address to listen on, 127.0.0.1:8080 by default
+  GIDORA_URL            the site's public address, needed behind a proxy or HTTPS
+`
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx); err != nil {
+	var err error
+	switch args := os.Args[1:]; {
+	case len(args) == 0:
+		err = run(ctx, func(string) {})
+	case args[0] == "add-user":
+		err = addUser(ctx, args[1:], os.Stdin, os.Stdout)
+	case args[0] == "help":
+		fmt.Print(usage)
+	default:
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	}
+	if err != nil {
 		slog.Error("gidora stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
-// run serves until ctx is cancelled, then lets open requests finish.
-func run(ctx context.Context) error {
+func openStore(ctx context.Context) (*pgxpool.Pool, error) {
+	address := os.Getenv("GIDORA_DATABASE_URL")
+	if address == "" {
+		return nil, errors.New("set GIDORA_DATABASE_URL to a PostgreSQL database, such as postgres://user:password@localhost:5432/gidora")
+	}
+	return store.Open(ctx, address)
+}
+
+// siteURL checks GIDORA_URL.
+func siteURL() (string, error) {
+	text := strings.TrimSuffix(os.Getenv("GIDORA_URL"), "/")
+	if text == "" {
+		return "", nil
+	}
+	u, err := url.Parse(text)
+	if err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" || text != u.Scheme+"://"+u.Host {
+		return "", errors.New("GIDORA_URL must look like https://gidora.example.com, without a path")
+	}
+	return text, nil
+}
+
+// run serves until ctx is cancelled, then lets open requests finish. It calls
+// ready with the site's address once requests are accepted.
+func run(ctx context.Context, ready func(address string)) error {
+	site, err := siteURL()
+	if err != nil {
+		return err
+	}
 	addr := os.Getenv("GIDORA_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
@@ -36,12 +94,24 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
+	defer func() { _ = ln.Close() }()
+	db, err := openStore(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	handler, err := server.New(server.Config{App: web.Dist(), DB: db, URL: site})
+	if err != nil {
+		return err
+	}
 	srv := &http.Server{
-		Handler:           server.New(web.Dist()),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
-	slog.Info("gidora is ready", "address", "http://"+ln.Addr().String())
+	address := "http://" + ln.Addr().String()
+	slog.Info("gidora is ready", "address", address)
+	ready(address)
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
@@ -56,4 +126,48 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("shut down: %w", err)
 	}
 	return nil
+}
+
+// addUser adds an account. Until there are pages for it, this is also how the
+// first administrator is made.
+func addUser(ctx context.Context, args []string, in *os.File, out io.Writer) error {
+	var u auth.User
+	flags := flag.NewFlagSet("add-user", flag.ContinueOnError)
+	flags.StringVar(&u.Email, "email", "", "email address, used to sign in")
+	flags.StringVar(&u.DisplayName, "name", "", "name that other people see")
+	flags.BoolVar(&u.Administrator, "admin", false, "may see and change everything")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	password, err := readPassword(in, out)
+	if err != nil {
+		return fmt.Errorf("read the password: %w", err)
+	}
+	db, err := openStore(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	id, err := auth.AddUser(ctx, db, u, password)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "Added %s with account ID %s\n", u.Email, id)
+	return err
+}
+
+// readPassword asks at a terminal without showing the password. Otherwise it
+// reads one line.
+func readPassword(in *os.File, out io.Writer) (string, error) {
+	if fd := int(in.Fd()); term.IsTerminal(fd) {
+		_, _ = fmt.Fprint(out, "Password (at least 12 characters): ")
+		password, err := term.ReadPassword(fd)
+		_, _ = fmt.Fprintln(out)
+		return string(password), err
+	}
+	line, err := bufio.NewReader(in).ReadString('\n')
+	if errors.Is(err, io.EOF) {
+		err = nil
+	}
+	return strings.TrimRight(line, "\r\n"), err
 }

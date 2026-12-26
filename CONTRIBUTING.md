@@ -37,9 +37,21 @@ generated, so don't edit it. To add an operation:
 2. Download the two descriptions named in [NOTICE](NOTICE), then run
    `node api/extract.mjs <platform.json> <software.json>`. If that also changes
    other operations, say so in the pull request.
+   For something the published API doesn't cover, add an operation under
+   `/rest/gidora/1/` to `paths` in `api/overlay.json` instead.
 3. Run `cd api && npm ci && npm run generate` for the Go and TypeScript types.
 4. Add a handler in `web/mock/handlers.ts` and an example request in
    `web/mock/server.test.ts`. Type checking fails until both exist.
+
+## Changing the database
+
+Add a file to `internal/store/migrations/` with the next number. Never edit one
+that has been merged: databases that already ran it won't run it again. There
+are no down migrations.
+
+Any query that returns something from a project must limit it to
+`visible_projects`, so that nothing leaks between projects. Test it with someone
+who isn't a member.
 
 ## Working on the interface without a server
 

@@ -2,19 +2,14 @@
 import { useTemplateRef } from 'vue'
 import AppIcon, { type IconName } from './AppIcon.vue'
 
-defineProps<{ icon: IconName; label: string }>()
+// With `to` it is a link to a page.
+defineProps<{ icon: IconName; label: string; to?: string }>()
 const button = useTemplateRef('button')
 defineExpose({ focus: () => button.value?.focus() })
+const classes = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent hover:border-current'
 </script>
 
 <template>
-  <button
-    ref="button"
-    type="button"
-    :aria-label="label"
-    :title="label"
-    class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent hover:border-current"
-  >
-    <AppIcon :name="icon" />
-  </button>
+  <RouterLink v-if="to" :to="to" :aria-label="label" :title="label" :class="classes"><AppIcon :name="icon" /></RouterLink>
+  <button v-else ref="button" type="button" :aria-label="label" :title="label" :class="classes"><AppIcon :name="icon" /></button>
 </template>

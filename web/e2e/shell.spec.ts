@@ -66,7 +66,7 @@ test('a dialog closes only on purpose', async ({ page }) => {
   await expect(dialog).toBeHidden()
 })
 
-for (const path of ['/', '/components']) {
+for (const path of ['/', '/components', '/account']) {
   for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
     test(`${path} in ${locale}, ${theme}: fits the window and passes accessibility checks`, async ({ page }) => {
       await open(page, path, locale, theme)
