@@ -99,6 +99,12 @@ from them on purpose. Newest last.
 | JQL dates | Use UTC, midnight for dates alone, and discard time for due dates. Relative dates use the first page's clock and must fit a Go duration. | Keep page boundaries consistent until user time zones exist. |
 | JQL parse | Parse 1 to 100 queries. Syntax errors return 400 with a position. Check values by default, give warnings for `warn` and skip lookups for `none`. Report `!~` as `~=` in the tree. | Bound batch work and use the contract's operator spelling. |
 | Search limits | A statement taking over five seconds returns 503. | Keep hard searches from holding the database. |
+| `createIssue` | Existing and new issues start on the board. | The contract specifies no Kanban default. Keep the current workflow. |
+| `getIssue` | Include the read-only boolean `properties.inBacklog`. | Show the location without scanning the backlog or adding a form field. |
+| Board and backlog reads | Split the project order by location. Both use B2 tokens, limits, fields and query restrictions. | Each issue appears in one list. |
+| Board and backlog moves | Members and Administrators may move issues. Only To Do issues may enter the backlog. Refuse the whole batch with 400 for other statuses. | Keep active and finished work visible. |
+| Board and backlog moves | Keep rank unless given a B2 anchor in the same project. Apply B2 validation and mixed 207 results. Hidden and missing boards or issues give 404 even for the board move. | One project order and one privacy rule. |
+| Moves and transitions | A status change puts the issue on the board. A real location change updates the issue and records `location` (Board or Backlog) alongside any status change. | Preserve status on moves and keep one history entry per save. |
 | Version 2 | Only the operations that jira-cli needs work under `/rest/api/2/`: `serverInfo`, `myself`, `field`, `project`, `issue/createmeta`, and creating, editing, moving, commenting on and deleting an issue. They aren't in the contract. | [jira-cli](clients.md) can't start without them. New clients should use version 3. |
 | Version 2 rich text | A string becomes paragraphs and line breaks. Wiki markup stays as it was typed. Answers are in the version 3 format. | Nothing is lost, and no second text format has to be kept up. |
 | Version 2 edits and comments | An empty `parent` and the mark of a public comment (`sd.public.comment` with `internal` false) are ignored. An internal comment is refused. | jira-cli always sends them. An internal comment would be shown to too many people. |

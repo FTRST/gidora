@@ -117,7 +117,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getIssuesForBoardJSIS: [`${boardIssues}/issue`],
   getIssuesForBacklogJSIS: [`${boardIssues}/backlog`],
   rankIssues: ['/rest/agile/1.0/issue/rank', { issues: ['DEMO-3'], rankBeforeIssue: 'DEMO-1' }],
-  moveIssuesToBacklogForBoard: ['/rest/agile/1.0/backlog/1/issue', { issues: ['DEMO-1'] }],
+  moveIssuesToBacklogForBoard: ['/rest/agile/1.0/backlog/1/issue', { issues: ['DEMO-2'] }],
   moveIssuesToBoard: [`${board}/issue`, { issues: ['DEMO-6'] }],
 }
 
@@ -174,6 +174,25 @@ describe('the mock server', () => {
     await call('POST', '/rest/agile/1.0/board/1/issue', { issues: ['DEMO-6'], rankBeforeIssue: 'DEMO-1' })
     expect(keys((await call('GET', `${boardIssues}/issue`)).body)[0]).toBe('DEMO-6')
     expect(keys((await call('GET', `${boardIssues}/backlog`)).body)).not.toContain('DEMO-6')
+  })
+
+  it('validates backlog batches before moving and records both changes on a transition', async () => {
+    const path = '/rest/agile/1.0/backlog/1/issue'
+    const item = '/rest/api/3/issue/DEMO-2'
+    for (const issues of [['DEMO-2', 'DEMO-1'], ['DEMO-2', 'LANG-1'], ['DEMO-2', 'demo-2']]) {
+      expect((await call('POST', path, { issues })).status).toBe(400)
+    }
+    expect((await call('GET', item)).body.properties.inBacklog).toBe(false)
+    const result = await call('POST', path, { issues: ['DEMO-2', 'NONE-1'], rankBeforeIssue: 'DEMO-6' })
+    expect(result.status).toBe(207)
+    expect(keys((await call('GET', `${boardIssues}/issue`)).body)).not.toContain('DEMO-2')
+    const page = await call('GET', `${boardIssues}/backlog?maxResults=1`)
+    expect(keys(page.body)).toEqual(['DEMO-2'])
+    expect(page.body.nextPageToken).toMatch(/^\d+\.\d+$/)
+    await call('POST', `${item}/transitions`, { transition: { id: '2' } })
+    expect((await call('GET', item)).body.properties.inBacklog).toBe(false)
+    const log = (await call('GET', `${item}/changelog`)).body.values
+    expect(log[1].items[1]).toMatchObject({ field: 'location', fromString: 'Backlog', toString: 'Board' })
   })
 
   it('ranks a mixed batch and resumes after a deleted card', async () => {

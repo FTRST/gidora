@@ -30,7 +30,23 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+path, s.Auth.Require(s.all))
 	mux.HandleFunc("GET "+path+"/{boardId}", s.Auth.Require(s.get))
 	mux.HandleFunc("GET "+path+"/{boardId}/configuration", s.Auth.Require(s.configuration))
-	mux.HandleFunc("GET /rest/software/1.0/board/{boardId}/issue", s.Auth.Require(s.cards))
+	mux.HandleFunc("GET /rest/software/1.0/board/{boardId}/issue", s.Auth.Require(s.cards(false)))
+}
+
+func (s *Service) BacklogRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /rest/software/1.0/board/{boardId}/backlog", s.Auth.Require(s.cards(true)))
+	mux.HandleFunc("POST /rest/agile/1.0/backlog/{boardId}/issue", s.Auth.Require(s.move(true)))
+	mux.HandleFunc("POST "+path+"/{boardId}/issue", s.Auth.Require(s.move(false)))
+}
+
+func (s *Service) move(backlog bool) func(http.ResponseWriter, *http.Request, auth.User) error {
+	return func(w http.ResponseWriter, r *http.Request, u auth.User) error {
+		b, err := s.find(r, u)
+		if err != nil {
+			return err
+		}
+		return s.Issues.Move(w, r, u, b.ProjectID, backlog)
+	}
 }
 
 type board struct {
@@ -143,33 +159,35 @@ func (s *Service) configuration(w http.ResponseWriter, r *http.Request, u auth.U
 	return nil
 }
 
-func (s *Service) cards(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	b, err := s.find(r, u)
-	if err != nil {
-		return err
+func (s *Service) cards(backlog bool) func(http.ResponseWriter, *http.Request, auth.User) error {
+	return func(w http.ResponseWriter, r *http.Request, u auth.User) error {
+		b, err := s.find(r, u)
+		if err != nil {
+			return err
+		}
+		q := r.URL.Query()
+		if q.Has("startAt") {
+			return httpapi.Fail(http.StatusBadRequest, "Use nextPageToken instead of startAt for board issues.")
+		}
+		if q.Has("jql") {
+			return httpapi.Fail(http.StatusBadRequest, "Board issues cannot be filtered with jql yet. Remove the jql parameter.")
+		}
+		_, size, err := httpapi.Page(q, 50, 100)
+		if err != nil {
+			return err
+		}
+		if size == 0 {
+			return httpapi.Fail(http.StatusBadRequest, "maxResults must be positive.")
+		}
+		items, next, err := s.Issues.ProjectPage(r, u, b.ProjectID, size, backlog)
+		if err != nil {
+			return err
+		}
+		out := map[string]any{"issues": items, "isLast": next == ""}
+		if next != "" {
+			out["nextPageToken"] = next
+		}
+		httpapi.JSON(w, http.StatusOK, out)
+		return nil
 	}
-	q := r.URL.Query()
-	if q.Has("startAt") {
-		return httpapi.Fail(http.StatusBadRequest, "Use nextPageToken instead of startAt for board issues.")
-	}
-	if q.Has("jql") {
-		return httpapi.Fail(http.StatusBadRequest, "Board issues cannot be filtered with jql yet. Remove the jql parameter.")
-	}
-	_, size, err := httpapi.Page(q, 50, 100)
-	if err != nil {
-		return err
-	}
-	if size == 0 {
-		return httpapi.Fail(http.StatusBadRequest, "maxResults must be positive.")
-	}
-	items, next, err := s.Issues.ProjectPage(r, u, b.ProjectID, size)
-	if err != nil {
-		return err
-	}
-	out := map[string]any{"issues": items, "isLast": next == ""}
-	if next != "" {
-		out["nextPageToken"] = next
-	}
-	httpapi.JSON(w, http.StatusOK, out)
-	return nil
 }

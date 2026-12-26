@@ -17,6 +17,7 @@ export type Errors = Record<string, string>
 export function useIssue(key: () => string) {
   const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
   const id = ref('')
+  const inBacklog = ref(false)
   const fields = ref<Fields>({})
   let latest = 0
 
@@ -30,6 +31,7 @@ export function useIssue(key: () => string) {
       if (data?.fields) {
         id.value = data.key ?? key()
         fields.value = data.fields
+        inBacklog.value = data.properties?.inBacklog === true
         result = 'ready'
       } else if (response.status === 404) result = 'missing'
     } catch {
@@ -73,5 +75,5 @@ export function useIssue(key: () => string) {
     return true
   }
 
-  return { status, id, fields, load, refresh, save, saveStatus }
+  return { status, id, fields, inBacklog, load, refresh, save, saveStatus }
 }

@@ -30,7 +30,7 @@ const name = useNames()
 const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
+const { status, id, fields, inBacklog, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
 const { role, failed, missing, loadMembers } = useMembers(() => status.value === 'ready' ? fields.value.project?.id : undefined, true)
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
@@ -121,8 +121,12 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 
   <article v-else :key="id" class="issue-layout">
     <div class="issue-main min-w-0">
-      <div class="mb-2 flex items-center gap-4">
+      <div class="mb-2 flex flex-wrap items-center gap-x-4">
         <p class="min-w-0 grow font-bold text-muted"><bdi>{{ id }}</bdi></p>
+        <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline"
+          :to="{ path: inBacklog ? '/backlog' : '/board', query: { project: fields.project?.key } }">
+          {{ t(inBacklog ? 'backlog.inBacklog' : 'backlog.onBoard') }}
+        </RouterLink>
         <AppButton v-if="canEdit" @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
       </div>
       <EmptyState v-if="failed" :title="t('error.title')"><AppButton @click="loadMembers">{{ t('error.retry') }}</AppButton></EmptyState>
