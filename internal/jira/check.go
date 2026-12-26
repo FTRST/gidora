@@ -28,6 +28,11 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 	if err != nil {
 		return err
 	}
+	if c.FileLimit == 0 {
+		if _, err := fmt.Fprintln(out, "Files are turned off (GIDORA_ATTACHMENT_MB=0)."); err != nil {
+			return err
+		}
+	}
 	me, err := c.identity(ctx)
 	if err != nil {
 		return err
@@ -52,7 +57,7 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 		if !visible[key] {
 			return fmt.Errorf("project %s: %w", key, missing)
 		}
-		r := &report{people: people{}, defs: defs, statuses: map[string]Status{}, findings: map[string]*finding{}}
+		r := &report{fileLimit: c.FileLimit, people: people{}, defs: defs, statuses: map[string]Status{}, findings: map[string]*finding{}}
 		if err = c.project(ctx, key, r); err != nil {
 			return fmt.Errorf("check project %s: %w", key, err)
 		}

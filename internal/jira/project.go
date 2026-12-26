@@ -150,6 +150,9 @@ func (p *importProject) secure(ctx context.Context, tx pgx.Tx) error {
 }
 
 func (p *importProject) finish(ctx context.Context, tx pgx.Tx) error {
+	if err := p.fileHistory(ctx, tx); err != nil {
+		return err
+	}
 	// An administrator may have cleared a level while the command was stopped.
 	if p.level != 0 {
 		var exposed bool

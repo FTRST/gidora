@@ -90,6 +90,11 @@ func (c *Client) Import(ctx context.Context, keys []string, path, admin string, 
 	if _, err = fmt.Fprintf(out, "Import or resume Jira projects %s. Finished projects will be skipped. Default permissions apply on completion.\n", strings.Join(keys, ", ")); err != nil {
 		return err
 	}
+	if c.FileLimit == 0 {
+		if _, err := fmt.Fprintln(out, "Files are turned off (GIDORA_ATTACHMENT_MB=0)."); err != nil {
+			return err
+		}
+	}
 	me, err := c.identity(ctx)
 	if err != nil {
 		return err
@@ -142,6 +147,9 @@ func (c *Client) Import(ctx context.Context, keys []string, path, admin string, 
 			continue
 		}
 		if err := job.readPages(ctx, c, out); err != nil {
+			return fmt.Errorf("import %s: %w. Repeat the command to resume", key, err)
+		}
+		if err := job.files(ctx, c, out); err != nil {
 			return fmt.Errorf("import %s: %w. Repeat the command to resume", key, err)
 		}
 		if err := c.boards(ctx, key, job.report); err != nil {

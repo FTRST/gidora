@@ -6,7 +6,9 @@
   come over, change or stay behind, and saves a private CSV of people to fill in the
   addresses that Jira hides. Omit `-check` to [import or resume](docs/designs/j2-import-issues.md)
   projects, people, workflows, issues, comments, history,
-  [custom fields and sprints](docs/designs/j3-import-fields-sprints.md).
+  [custom fields and sprints](docs/designs/j3-import-fields-sprints.md), and
+  [files and watchers](docs/designs/j4-import-files-watchers.md). The check
+  counts files above the server limit.
 
 ## 0.2.0-rc.1
 

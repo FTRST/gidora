@@ -332,7 +332,7 @@ func (p *importProject) saveValue(ctx context.Context, tx pgx.Tx, b *pgx.Batch, 
 		b.Queue(`INSERT INTO custom_values(issue_id,field_id,position,`+column+`)
  SELECT i.id,$2,a.pos,a.val`+cast+` FROM issues i CROSS JOIN unnest($3::text[]) WITH ORDINALITY a(val,pos)
  WHERE i.id=$1 AND `+access.VisibleIssue("i", "$4"), i.local, f.ID, saved, p.admin)
-		p.add(comes, "Custom field values (J3)", 1, i.Key)
+		p.add(comes, "Custom field values", 1, i.Key)
 	}
 	return nil
 }

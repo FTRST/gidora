@@ -43,6 +43,7 @@ func TestJiraImport(t *testing.T) {
 	old := http.DefaultTransport
 	defer func() { http.DefaultTransport = old }()
 	fake := &jiratest.Site{Extended: true}
+	c.FileTransport = jiraTransport{fake}
 	stop, cancel := context.WithCancel(ctx)
 	defer cancel()
 	http.DefaultTransport = jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -139,8 +140,8 @@ func TestJiraImport(t *testing.T) {
 		t.Fatal("missing repair note")
 	}
 	history = noam.want(200, "GET", last+"/changelog", "")
-	equal(t, "choice change", history.at("values", 0, "items", 2, "to"), got.at("fields", "customfield_10002", "id"))
-	equal(t, "history only", history.at("values", 0, "items", 3, "field"), "Earlier")
+	equal(t, "choice change", history.at("values", 0, "items", 4, "to"), got.at("fields", "customfield_10002", "id"))
+	equal(t, "history only", history.at("values", 0, "items", 5, "field"), "Earlier")
 	equal(t, "entries", history.at("total"), float64(1))
 	equal(t, "mapped", history.at("values", 0, "items", 0, "to"), got.at("fields", "status", "id"))
 	if strings.Contains(fmt.Sprint(history.body), "hidden") {
@@ -152,7 +153,7 @@ func TestJiraImport(t *testing.T) {
 		}
 	}
 	var ok bool
-	err = s.db.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM notifications) AND NOT EXISTS(SELECT FROM issue_watchers)
+	err = s.db.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM notifications) AND (SELECT count(*) FROM issue_watchers)=2
  AND EXISTS(SELECT FROM users WHERE email='mei@jira.invalid' AND NOT active AND NOT administrator AND password_hash='')
  AND NOT EXISTS(SELECT FROM jira_originals WHERE data->'fields' ? 'comment' OR data::text LIKE '%private text%')`).Scan(&ok)
 	if err != nil || !ok {

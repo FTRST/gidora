@@ -43,7 +43,7 @@ type Issue struct {
 		Status                                        Status
 		Security                                      *struct{}
 		Comment                                       *commentPage
-		Attachment                                    []struct{ Author Person }
+		Attachment                                    []attachment
 		IssueLinks, Components, Versions, FixVersions []json.RawMessage
 		Worklog                                       struct {
 			Total    int

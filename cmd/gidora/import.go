@@ -43,6 +43,10 @@ func importJira(ctx context.Context, args []string, in *os.File, out io.Writer) 
 	if !*check && os.Getenv("GIDORA_DATABASE_URL") == "" {
 		return errors.New("set GIDORA_DATABASE_URL to import projects")
 	}
+	limit, err := fileLimit()
+	if err != nil {
+		return err
+	}
 	token, err := readSecret(in, os.Stderr, "Jira API token: ")
 	if err != nil || token == "" {
 		return errors.New("provide a Jira API token on standard input")
@@ -51,6 +55,7 @@ func importJira(ctx context.Context, args []string, in *os.File, out io.Writer) 
 	if err != nil {
 		return err
 	}
+	client.FileLimit = limit
 	var db *pgxpool.Pool
 	if address := os.Getenv("GIDORA_DATABASE_URL"); address != "" {
 		db, err = pgxpool.New(ctx, address)

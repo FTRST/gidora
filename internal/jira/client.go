@@ -18,6 +18,11 @@ import (
 )
 
 type Client struct {
+	FileLimit int64
+	// Only the in-memory test site replaces the direct file transport.
+	FileTransport http.RoundTripper
+
+	loopback           bool
 	site, email, token string
 	http               *http.Client
 	busy               chan struct{}
@@ -50,13 +55,16 @@ func newClient(site, email, token string, loopback bool) (*Client, error) {
 		return nil, errors.New("provide your Jira email address and API token")
 	}
 	h := &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return &Client{site: site, email: email, token: token, http: h, busy: make(chan struct{}, 1)}, nil
+	return &Client{
+		FileLimit: 25 << 20, FileTransport: fileTransport(loopback), loopback: loopback,
+		site: site, email: email, token: token, http: h, busy: make(chan struct{}, 1),
+	}, nil
 }
 
 const platform = "/rest/api/3/"
 const boards = "/rest/agile/1.0/board"
 
-var reads = regexp.MustCompile(`^/rest/(api/3/(serverInfo|myself|project/search|project/[A-Z][A-Z0-9_]*(/statuses|/roledetails|/role/[0-9]+)?|field|search/jql|issue/[A-Z][A-Z0-9_]*-[0-9]+/comment)|agile/1\.0/board(/[0-9]+/sprint)?)$`)
+var reads = regexp.MustCompile(`^/rest/(api/3/(serverInfo|myself|project/search|project/[A-Z][A-Z0-9_]*(/statuses|/roledetails|/role/[0-9]+)?|field|search/jql|issue/[A-Z][A-Z0-9_]*-[0-9]+/(comment|watchers))|agile/1\.0/board(/[0-9]+/sprint)?)$`)
 
 var (
 	denied  = errors.New("Jira denied access. Ask a Jira administrator for permission")

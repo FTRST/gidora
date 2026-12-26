@@ -131,7 +131,7 @@ func (r *report) planSprints() []*remoteSprint {
 			r.add(changes, "Other active sprints moved to future", 1, "")
 		}
 	}
-	r.add(comes, "Sprints on Scrum boards (J3)", len(used), "")
+	r.add(comes, "Sprints on Scrum boards", len(used), "")
 	return used
 }
 

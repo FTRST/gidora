@@ -10,7 +10,8 @@ import (
 )
 
 type Site struct {
-	Extended bool
+	Extended   bool
+	ExtraFiles []map[string]any
 	// One entry per request: HTTP status, drop, redirect, broken or empty for success.
 	Failures                  []string
 	Redirect                  string
@@ -72,6 +73,14 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	shop := object{"key": "SHOP", "id": "10", "name": "Shop", "description": "A made-up shop", "lead": ada}
 	demo := object{"key": "DEMO", "id": "20", "name": "Demo", "lead": ada}
 	switch path {
+	case "attachment/content/101", "attachment/content/201":
+		_, _ = w.Write([]byte("notes"))
+	case "attachment/content/103", "attachment/content/203":
+		_, _ = w.Write([]byte(strings.Repeat("a", 512<<10) + "end"))
+	case "attachment/content/104", "attachment/content/204":
+		w.WriteHeader(200)
+	case "issue/SHOP-1/watchers", "issue/DEMO-1/watchers", "issue/SHOP-3/watchers", "issue/DEMO-3/watchers":
+		send(object{"watchCount": 1, "watchers": []object{noam}})
 	case "serverInfo":
 		send(object{"deploymentType": "Cloud"})
 	case "myself":
@@ -154,6 +163,8 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			items := []object{
 				{"fieldId": "status", "from": "70", "fromString": "To Do", "to": "71", "toString": "Shipped"},
 				{"fieldId": "description", "toString": "hidden"},
+				{"field": "Attachment", "to": id, "toString": "readme.txt"},
+				{"fieldId": "attachment", "from": "99", "fromString": "gone.txt"},
 				{"fieldId": "customfield_2", "fromString": "blue", "toString": "Red"},
 				{"fieldId": "customfield_5", "fromString": "Past"},
 			}
@@ -199,7 +210,8 @@ func (s *Site) issue(key string, n int) object {
 		f["customfield_42"] = []object{{"id": 5}, {"id": 6}, {"id": 7}}
 		f["customfield_2"] = object{"value": "Blue"}
 		f["comment"] = comments(0)
-		f["attachment"] = []object{{"id": "31", "filename": "notes.txt", "size": 5, "author": ada, "created": date}}
+		files := []object{{"id": id + number, "filename": "notes.txt", "size": 5, "author": ada, "created": date}}
+		f["attachment"] = append(files, s.ExtraFiles...)
 		f["watches"] = object{"watchCount": 1}
 		f["components"] = []object{{"name": "Cart"}}
 		f["versions"] = []object{{"name": "One"}}
@@ -232,6 +244,11 @@ func (s *Site) issue(key string, n int) object {
 			f["customfield_8"] = []object{noam, ada}
 			f["customfield_9"] = "2026-12-25"
 			delete(f, "reporter")
+			f["attachment"] = []object{
+				{"id": id + number, "filename": "../read\u202eme.txt", "size": 512<<10 + 3, "author": noam, "created": date, "mimeType": "text/plain"},
+				{"id": id + "4", "filename": "empty", "size": 0, "author": ada, "created": date},
+			}
+			f["watches"] = object{"watchCount": 1}
 		}
 	}
 	return object{"key": key + "-" + number, "id": id + number, "fields": f}
