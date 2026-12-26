@@ -70,7 +70,8 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.goto('/people/permissions/' + id)
-    await page.locator('main button').first().click()
+    const give = { en: 'Give permissions', de: 'Berechtigungen erteilen', he: 'הענקת הרשאות' }
+    await page.getByRole('button', { name: give[locale] }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('combobox').first().selectOption('userCustomField')
     await dialog.getByRole('combobox').last().selectOption(field)
