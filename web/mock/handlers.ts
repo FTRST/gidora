@@ -918,11 +918,29 @@ export const handlers: Handlers = {
     c.state.boards = c.state.boards.filter((b) => b !== board)
     return undefined
   },
+  getBoardColumns: (c) => {
+    const { state, view } = c
+    const { id } = projectOf(c)
+    return { automatic: !state.boardColumns.has(id), columns: boardColumns(state, id), statuses: columns(state, id).map((x) => view.status(x.id)) }
+  },
+  setBoardColumns: (c) => {
+    const { state, body } = c
+    const { id } = projectOf(c)
+    if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'Your project role does not allow this change.')
+    const names = body.columns.map((x) => x.name.trim().toLowerCase())
+    const used = body.columns.flatMap((x) => x.statuses)
+    const known = columns(state, id).map((x) => x.id)
+    if (names.length > 50 || names.some((n) => !n || [...n].length > 60) || new Set(names).size < names.length
+      || new Set(used).size < used.length || used.some((x) => !known.includes(x))) throw new ApiError(400, '', { columns: 'Check the names and statuses.' })
+    if (names.length) state.boardColumns.set(id, body.columns.map((x) => ({ name: x.name.trim(), statuses: [...x.statuses] })))
+    else state.boardColumns.delete(id)
+    return undefined
+  },
   getConfiguration: (c) => {
     const { id, self, name, type, location } = c.view.board(boardOf(c))
     return {
       id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
-      columnConfig: { constraintType: 'none', columns: columns(c.state, boardOf(c).projectId).map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
+      columnConfig: { constraintType: 'none', columns: boardColumns(c.state, boardOf(c).projectId).map((x) => ({ name: x.name, statuses: x.statuses.map((id) => ({ id, self: `${c.view.api}/status/${id}` })) })) },
     }
   },
   getIssuesForBoardJSIS: (c) => {
@@ -936,6 +954,13 @@ export const handlers: Handlers = {
   rankIssues,
   moveIssuesToBacklogForBoard: (c) => rankIssues(c, true),
   moveIssuesToBoard: (c) => rankIssues(c, false),
+}
+
+function boardColumns(state: State, project: string) {
+  const all = columns(state, project)
+  const chosen = state.boardColumns.get(project)
+  return chosen?.map((x) => ({ name: x.name, statuses: all.map((y) => y.id).filter((id) => x.statuses.includes(id)) }))
+    ?? all.map((x) => ({ name: x.name, statuses: [x.id] }))
 }
 
 function commentBody({ body, ...rest }: { body?: unknown }): Doc {

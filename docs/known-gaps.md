@@ -26,8 +26,8 @@ nothing limits repeated sign-in attempts.
 - Administrators can manage other people's watches only through the API.
 - There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
-  It saves shared status edits separately after the graph. Each status has its
-  own board column.
+  It saves shared status edits separately after the graph.
+- [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
   and filled in through the API only. They apply everywhere and JQL cannot
   search them yet.

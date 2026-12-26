@@ -1763,6 +1763,24 @@ type AvatarUrlsBean struct {
 	N48x48 *string `json:"48x48,omitempty"`
 }
 
+// BoardColumn defines model for BoardColumn.
+type BoardColumn struct {
+	Name     string   `json:"name"`
+	Statuses []string `json:"statuses"`
+}
+
+// BoardColumns defines model for BoardColumns.
+type BoardColumns struct {
+	Automatic bool            `json:"automatic"`
+	Columns   []BoardColumn   `json:"columns"`
+	Statuses  []StatusDetails `json:"statuses"`
+}
+
+// BoardColumnsChange defines model for BoardColumnsChange.
+type BoardColumnsChange struct {
+	Columns []BoardColumn `json:"columns"`
+}
+
 // BulkCustomFieldOptionCreateRequest defines model for BulkCustomFieldOptionCreateRequest.
 type BulkCustomFieldOptionCreateRequest struct {
 	Options *[]CustomFieldOptionCreate `json:"options,omitempty"`
@@ -4683,6 +4701,9 @@ type InvitePersonJSONRequestBody = Invitation
 
 // ChangeAccountJSONRequestBody defines body for ChangeAccount for application/json ContentType.
 type ChangeAccountJSONRequestBody = AccountChange
+
+// SetBoardColumnsJSONRequestBody defines body for SetBoardColumns for application/json ContentType.
+type SetBoardColumnsJSONRequestBody = BoardColumnsChange
 
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody

@@ -1,0 +1,160 @@
+package boards
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
+)
+
+const (
+	maxColumns    = 50
+	maxColumnName = 60
+)
+
+type column struct {
+	Name     string   `json:"name"`
+	Statuses []string `json:"statuses"`
+}
+
+// arrange returns the board's columns. Without a choice, each status is one.
+func arrange(chosen []column, statuses []metadata.Status) (columns []column) {
+	place := map[string]int{}
+	for i, c := range chosen {
+		columns = append(columns, column{Name: c.Name, Statuses: []string{}})
+		for _, id := range c.Statuses {
+			place[id] = i
+		}
+	}
+	for _, s := range statuses { // in the workflow's order
+		id := strconv.Itoa(s.ID)
+		if chosen == nil {
+			columns = append(columns, column{Name: s.Name, Statuses: []string{id}})
+		} else if i, ok := place[id]; ok {
+			columns[i].Statuses = append(columns[i].Statuses, id)
+		}
+	}
+	return columns
+}
+
+func (s *Service) chosen(ctx context.Context, project int64, viewer string) ([]column, error) {
+	var out []column
+	err := s.DB.QueryRow(ctx, "SELECT board_columns FROM projects WHERE id = $1 AND id IN (SELECT visible_projects($2))", project, viewer).Scan(&out)
+	return out, err
+}
+
+var missingProject = httpapi.Fail(http.StatusNotFound, "The project was not found.")
+
+func (s *Service) project(r *http.Request, u auth.User) (id int64, err error) {
+	err = s.DB.QueryRow(r.Context(), `SELECT id FROM projects WHERE (id::text = $1 OR id = project_with_key($1))
+		AND id IN (SELECT visible_projects($2))`, strings.ToUpper(r.PathValue("projectIdOrKey")), u.AccountID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, missingProject
+	}
+	return id, err
+}
+
+func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	id, err := s.project(r, u)
+	if err != nil {
+		return err
+	}
+	chosen, err := s.chosen(r.Context(), id, u.AccountID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return missingProject
+	}
+	if err != nil {
+		return err
+	}
+	statuses, err := metadata.ProjectStatuses(r.Context(), s.DB, u.AccountID, id)
+	if err != nil {
+		return err
+	}
+	out := api.BoardColumns{Automatic: chosen == nil, Columns: []api.BoardColumn{}, Statuses: []api.StatusDetails{}}
+	for _, c := range arrange(chosen, statuses) {
+		out.Columns = append(out.Columns, api.BoardColumn{Name: c.Name, Statuses: c.Statuses})
+	}
+	for _, status := range statuses {
+		out.Statuses = append(out.Statuses, status.API(s.Auth.Origin(r)))
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Service) setColumns(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	body, err := httpapi.Read[api.BoardColumnsChange](w, r)
+	if err != nil {
+		return err
+	}
+	id, err := s.project(r, u)
+	if err != nil {
+		return err
+	}
+	ctx := r.Context()
+	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if _, err := access.Require(ctx, tx, u.AccountID, id, access.AdministerProjects); err != nil {
+			return err
+		}
+		statuses, err := metadata.ProjectStatuses(ctx, tx, u.AccountID, id)
+		if err != nil {
+			return err
+		}
+		chosen, err := check(body.Columns, statuses)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, "UPDATE projects SET board_columns = $2 WHERE id = $1", id, chosen)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// check returns what to store, which is NULL for no columns.
+func check(in []api.BoardColumn, statuses []metadata.Status) ([]byte, error) {
+	if len(in) == 0 {
+		return nil, nil
+	}
+	refuse := func(text string) ([]byte, error) {
+		return nil, httpapi.Invalid(map[string]string{"columns": text})
+	}
+	if len(in) > maxColumns {
+		return refuse("Use at most 50 columns.")
+	}
+	names, used := map[string]bool{}, map[string]bool{}
+	out := make([]column, 0, len(in))
+	for _, c := range in {
+		name := strings.TrimSpace(c.Name)
+		if name == "" || utf8.RuneCountInString(name) > maxColumnName || strings.ContainsRune(name, 0) {
+			return refuse("Give each column a name of 1 to 60 characters.")
+		}
+		if names[strings.ToLower(name)] {
+			return refuse("Give each column its own name.")
+		}
+		names[strings.ToLower(name)] = true
+		kept := column{Name: name, Statuses: []string{}}
+		for _, id := range c.Statuses {
+			if used[id] || !slices.ContainsFunc(statuses, func(s metadata.Status) bool { return strconv.Itoa(s.ID) == id }) {
+				return refuse("Use each status of the project's workflow in one column at most.")
+			}
+			used[id] = true
+			kept.Statuses = append(kept.Statuses, id)
+		}
+		out = append(out, kept)
+	}
+	return json.Marshal(out)
+}

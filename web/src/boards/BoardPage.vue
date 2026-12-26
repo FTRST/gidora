@@ -14,7 +14,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import BoardCards from './BoardCards.vue'
-import { everything, type Card, type Column } from './moves'
+import { everything, type Card, type Column, type Status } from './moves'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -96,9 +96,9 @@ async function load(key: string, signal: AbortSignal) {
     if (config.response.status === 404) return missing()
     const groups = config.data?.columnConfig?.columns
     if (!groups?.length || !statuses.data) throw new Error()
-    columns.value = groups.map((group) => {
-      const id = group.statuses?.[0]?.id ?? ''
-      return { id, name: group.name ?? '', category: statuses.data.find((s) => s.id === id)?.statusCategory }
+    columns.value = groups.map((group, index) => {
+      const held = (group.statuses ?? []).flatMap(({ id }): Status[] => statuses.data.filter((s) => s.id === id))
+      return { id: held[0]?.id ?? `empty-${index}`, name: group.name ?? '', statuses: held }
     })
   }
   await readCards(signal)
@@ -171,7 +171,9 @@ watch([wanted, status, title], ([key, state, title]) => {
 </script>
 
 <template>
-  <PageHeader :title="title" />
+  <PageHeader :title="title">
+    <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/columns`">{{ t('columns.title') }}</RouterLink>
+  </PageHeader>
   <FormField v-if="boards.length" class="max-w-md grid-cols-1" :label="t('issue.project')">
     <SelectInput dir="auto" :model-value="wanted" :options="boards" @update:model-value="router.push({ query: { project: $event } })" />
   </FormField>

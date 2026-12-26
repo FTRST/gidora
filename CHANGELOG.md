@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Project administrators can choose the board’s columns and put several statuses in
+  one. The board says when issues have a status without a column.
 - Server administrators can edit workflows in Account and switch a project’s
   workflow in its settings. Members can see which workflow their project uses.
 - Administrators can let everyone with an address in chosen email domains get an

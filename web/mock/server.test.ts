@@ -139,6 +139,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   updateWorkflows: ['/rest/api/3/workflows/update', { workflows: [{ id: spare, version: { versionNumber: 1 }, ...simple }] }],
   deleteInactiveWorkflow: ['/rest/api/3/workflow/' + spare],
   getProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow'],
+  getBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns'],
+  setBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns', { columns: [{ name: 'Open', statuses: ['1', '2'] }] }],
   setProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow', { workflowId: '00000000-0000-4000-8000-000000000001' }],
   getStatuses: ['/rest/api/3/status'],
   getStatusCategories: ['/rest/api/3/statuscategory'],

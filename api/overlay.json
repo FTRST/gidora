@@ -468,6 +468,63 @@
           }
         }
       }
+    },
+    "BoardColumn": {
+      "type": "object",
+      "required": [
+        "name",
+        "statuses"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "BoardColumns": {
+      "type": "object",
+      "required": [
+        "automatic",
+        "columns",
+        "statuses"
+      ],
+      "properties": {
+        "automatic": {
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/BoardColumn"
+          }
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusDetails"
+          }
+        }
+      }
+    },
+    "BoardColumnsChange": {
+      "type": "object",
+      "required": [
+        "columns"
+      ],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/BoardColumn"
+          }
+        }
+      }
     }
   },
   "issueFieldsIn": [
@@ -1549,6 +1606,68 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L4"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/board-columns": {
+      "get": {
+        "operationId": "getBoardColumns",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardColumns"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S4"
+      },
+      "put": {
+        "operationId": "setBoardColumns",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardColumnsChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S4"
       }
     }
   }
