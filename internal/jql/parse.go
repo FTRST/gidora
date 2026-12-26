@@ -84,11 +84,11 @@ func (c Catalog) Parse(input string) (*Query, error) {
 			if err != nil {
 				return nil, err
 			}
-			if f := c.custom[field]; field == "attachments" || f.Multiple() || f.Kind == "textarea" {
-				return nil, pos.errorf("cannot sort by %s, choose a single value other than long text", field)
-			}
 			if field == "text" {
 				return nil, pos.errorf("expected a single field to sort by, such as summary")
+			}
+			if !c.Orderable(field) {
+				return nil, pos.errorf("cannot sort by %s, choose a single value other than long text", field)
 			}
 			desc := p.accept("DESC")
 			if !desc {
@@ -234,71 +234,22 @@ func (p *parser) comparison() (*Expr, error) {
 	return e, nil
 }
 
-var builtins = map[string]Field{
-	"project": "project", "key": "key", "issuekey": "key", "issue": "key", "id": "key",
-	"attachments": "attachments", "summary": "summary", "description": "description", "text": "text",
-	"type": "type", "issuetype": "type", "status": "status", "statuscategory": "statusCategory",
-	"priority": "priority", "resolution": "resolution", "assignee": "assignee", "reporter": "reporter", "watcher": "watcher",
-	"level": "level", "labels": "labels", "sprint": "sprint", "created": "created", "createddate": "created",
-	"updated": "updated", "updateddate": "updated", "duedate": "duedate", "due": "duedate",
-}
-
 func (p *parser) field() (Field, error) {
 	t := p.take()
 	if t.kind != word && t.kind != quoted {
 		return "", t.pos.errorf("expected a field name")
 	}
-	name := strings.ToLower(t.text)
 	if t.kind == word && p.peek().is("(") {
 		return "", t.pos.errorf("function %s() is not supported as a field", t.text)
 	}
-	if field, ok := builtins[name]; ok {
-		return field, nil
+	switch found := p.lookup(t.text); len(found) {
+	case 0:
+		return "", t.pos.errorf("unknown field %q", t.text)
+	case 1:
+		return found[0], nil
+	default:
+		return "", t.pos.errorf("ambiguous field %q, choose from %s", t.text, strings.Join(p.byName[strings.ToLower(t.text)], ", "))
 	}
-	if _, ok := p.custom[Field(name)]; ok {
-		return Field(name), nil
-	}
-	if !reservedField.MatchString(name) {
-		ids := p.byName[name]
-		if len(ids) == 1 {
-			return Field(ids[0]), nil
-		}
-		if len(ids) > 1 {
-			return "", t.pos.errorf("ambiguous field %q, choose from %s", t.text, strings.Join(ids, ", "))
-		}
-	}
-	return "", t.pos.errorf("unknown field %q", t.text)
-}
-
-var reservedField = regexp.MustCompile(`^(cf\[[0-9]+\]|customfield_[0-9]+)$`)
-
-func (p *parser) operators(field Field) []Operator {
-	switch p.custom[field].Kind {
-	case "textfield", "textarea":
-		field = "description"
-	case "float", "datepicker":
-		field = "duedate"
-	case "select", "multiselect", "userpicker", "multiuserpicker":
-		field = "assignee"
-	}
-	switch field {
-	case "attachments":
-		return []Operator{Is, IsNot}
-	case "summary", "text":
-		return []Operator{Match, NotMatch}
-	case "description":
-		return []Operator{Match, NotMatch, Is, IsNot}
-	}
-	ops := []Operator{Equal, NotEqual, In, NotIn}
-	switch field {
-	case "key", "priority", "created", "updated", "duedate":
-		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
-	}
-	switch field {
-	case "priority", "resolution", "assignee", "reporter", "watcher", "labels", "duedate", "sprint", "level":
-		ops = append(ops, Is, IsNot)
-	}
-	return ops
 }
 
 func (p *parser) operator(field Field) (Operator, error) {
@@ -317,7 +268,7 @@ func (p *parser) operator(field Field) (Operator, error) {
 			op = IsNot
 		}
 	}
-	allowed := p.operators(field)
+	allowed := p.Operators(field)
 	if t.kind == quoted || !slices.Contains(allowed, op) {
 		var names []string
 		for _, name := range allowed {
@@ -338,26 +289,17 @@ func (t token) literal() bool {
 	if t.kind == quoted {
 		return true
 	}
-	switch strings.ToUpper(t.text) {
-	case "AND", "OR", "NOT", "ORDER", "BY", "ASC", "DESC", "IN", "IS", "WAS", "CHANGED":
-		return false
-	}
-	return t.kind == word && !strings.ContainsAny(t.text, ";[]{}?*%#$^\x00")
+	return t.kind == word && !slices.Contains(syntax, strings.ToUpper(t.text)) && !strings.ContainsAny(t.text, ";[]{}?*%#$^\x00")
 }
 
 // sprintFunction returns the function's usual spelling, or nothing for another name.
 func sprintFunction(name string) string {
-	for _, f := range []string{"openSprints", "closedSprints", "futureSprints"} {
+	for _, f := range sprintFunctions {
 		if strings.EqualFold(f, name) {
 			return f
 		}
 	}
 	return ""
-}
-
-func (p *parser) person(field Field) bool {
-	kind := p.custom[field].Kind
-	return field == "assignee" || field == "reporter" || field == "watcher" || kind == "userpicker" || kind == "multiuserpicker"
 }
 
 func (p *parser) value(field Field, op Operator) (Value, error) {
@@ -389,7 +331,7 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 		v.Kind, v.Text = CurrentUser, "currentUser()"
 	case t.is("EMPTY") || t.is("NULL"):
 		equality := op == Equal || op == NotEqual
-		if op != Is && op != IsNot && !(equality && slices.Contains(p.operators(field), Is)) {
+		if op != Is && op != IsNot && !(equality && slices.Contains(p.Operators(field), Is)) {
 			return v, t.pos.errorf("expected a nonempty value for %s %s", field, op)
 		}
 		v.Kind, v.Text = Empty, "EMPTY"

@@ -731,6 +731,8 @@
   "search.results": "Search results",
   "search.shown": "Showing {shown} of {total}",
   "search.simple": "Simple search",
+  "search.suggested": "Suggestions: {count}. Use the arrow keys to choose.",
+  "search.suggestions": "JQL suggestions",
   "search.try": "Change your search or create an issue.",
   "search.withFiles": "With files",
   "search.withoutFiles": "Without files",

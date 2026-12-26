@@ -186,7 +186,7 @@ test('trying again moves the focus to the heading', async ({ page }) => {
 
 test('searching keeps the focus where it was', async ({ page, isMobile }) => {
   await open(page, '/search?jql=' + encodeURIComponent('type = Bug OR NOT status = Done'))
-  const box = page.getByRole('textbox', { name: 'JQL query' })
+  const box = page.getByRole('combobox', { name: 'JQL query' })
   await box.fill('type = Bug')
   await box.press('Enter')
   await expect(page).toHaveURL(/jql=type(\+|%20)=(\+|%20)Bug$/)

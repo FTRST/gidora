@@ -884,6 +884,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/jql/autocompletedata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAutoComplete"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/jql/autocompletedata/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFieldAutoCompleteForQueryString"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/jql/parse": {
         parameters: {
             query?: never;
@@ -2490,6 +2522,13 @@ export interface components {
             /** Format: int64 */
             readonly uploadLimit?: number;
         };
+        AutoCompleteSuggestion: {
+            displayName?: string;
+            value?: string;
+        };
+        AutoCompleteSuggestions: {
+            results?: components["schemas"]["AutoCompleteSuggestion"][];
+        };
         AvatarUrlsBean: {
             /** Format: uri */
             "16x16"?: string;
@@ -2831,6 +2870,22 @@ export interface components {
             readonly required: boolean;
             readonly schema: components["schemas"]["JsonTypeBean"];
         };
+        FieldReferenceData: {
+            /** @enum {string} */
+            auto?: "true" | "false";
+            cfid?: string;
+            /** @enum {string} */
+            deprecated?: "true" | "false";
+            deprecatedSearcherKey?: string;
+            displayName?: string;
+            operators?: string[];
+            /** @enum {string} */
+            orderable?: "true" | "false";
+            /** @enum {string} */
+            searchable?: "true" | "false";
+            types?: string[];
+            value?: string;
+        };
         FieldUpdateOperation: {
             add?: unknown;
             copy?: unknown;
@@ -2933,6 +2988,15 @@ export interface components {
             arguments: string[];
             encodedOperand?: string;
             function: string;
+        };
+        FunctionReferenceData: {
+            displayName?: string;
+            /** @enum {string} */
+            isList?: "true" | "false";
+            /** @enum {string} */
+            supportsListAndSingleValueOperators?: "true" | "false";
+            types?: string[];
+            value?: string;
         };
         GidoraNotification: {
             id: string;
@@ -3193,6 +3257,11 @@ export interface components {
         JQLCountResultsBean: {
             /** Format: int64 */
             count?: number;
+        };
+        JQLReferenceData: {
+            jqlReservedWords?: string[];
+            visibleFieldNames?: components["schemas"]["FieldReferenceData"][];
+            visibleFunctionNames?: components["schemas"]["FunctionReferenceData"][];
         };
         JiraAction: {
             /** @description list, check, match, start, stop, resume or discard */
@@ -9126,6 +9195,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IssueTypeDetails"][];
                 };
+            };
+        };
+    };
+    getAutoComplete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JQLReferenceData"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getFieldAutoCompleteForQueryString: {
+        parameters: {
+            query?: {
+                fieldName?: string;
+                fieldValue?: string;
+                predicateName?: string;
+                predicateValue?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoCompleteSuggestions"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

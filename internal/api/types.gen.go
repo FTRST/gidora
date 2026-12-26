@@ -426,6 +426,78 @@ func (e FieldLastUsedType) Valid() bool {
 	}
 }
 
+// Defines values for FieldReferenceDataAuto.
+const (
+	FieldReferenceDataAutoFalse FieldReferenceDataAuto = "false"
+	FieldReferenceDataAutoTrue  FieldReferenceDataAuto = "true"
+)
+
+// Valid indicates whether the value is a known member of the FieldReferenceDataAuto enum.
+func (e FieldReferenceDataAuto) Valid() bool {
+	switch e {
+	case FieldReferenceDataAutoFalse:
+		return true
+	case FieldReferenceDataAutoTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FieldReferenceDataDeprecated.
+const (
+	FieldReferenceDataDeprecatedFalse FieldReferenceDataDeprecated = "false"
+	FieldReferenceDataDeprecatedTrue  FieldReferenceDataDeprecated = "true"
+)
+
+// Valid indicates whether the value is a known member of the FieldReferenceDataDeprecated enum.
+func (e FieldReferenceDataDeprecated) Valid() bool {
+	switch e {
+	case FieldReferenceDataDeprecatedFalse:
+		return true
+	case FieldReferenceDataDeprecatedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FieldReferenceDataOrderable.
+const (
+	FieldReferenceDataOrderableFalse FieldReferenceDataOrderable = "false"
+	FieldReferenceDataOrderableTrue  FieldReferenceDataOrderable = "true"
+)
+
+// Valid indicates whether the value is a known member of the FieldReferenceDataOrderable enum.
+func (e FieldReferenceDataOrderable) Valid() bool {
+	switch e {
+	case FieldReferenceDataOrderableFalse:
+		return true
+	case FieldReferenceDataOrderableTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FieldReferenceDataSearchable.
+const (
+	FieldReferenceDataSearchableFalse FieldReferenceDataSearchable = "false"
+	FieldReferenceDataSearchableTrue  FieldReferenceDataSearchable = "true"
+)
+
+// Valid indicates whether the value is a known member of the FieldReferenceDataSearchable enum.
+func (e FieldReferenceDataSearchable) Valid() bool {
+	switch e {
+	case FieldReferenceDataSearchableFalse:
+		return true
+	case FieldReferenceDataSearchableTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FieldValueClauseOperator.
 const (
 	FieldValueClauseOperatorEmpty            FieldValueClauseOperator = "!="
@@ -537,6 +609,42 @@ func (e FoundGroupUsageType) Valid() bool {
 	case TEAMCOLLABORATION:
 		return true
 	case USERBASEGROUP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FunctionReferenceDataIsList.
+const (
+	FunctionReferenceDataIsListFalse FunctionReferenceDataIsList = "false"
+	FunctionReferenceDataIsListTrue  FunctionReferenceDataIsList = "true"
+)
+
+// Valid indicates whether the value is a known member of the FunctionReferenceDataIsList enum.
+func (e FunctionReferenceDataIsList) Valid() bool {
+	switch e {
+	case FunctionReferenceDataIsListFalse:
+		return true
+	case FunctionReferenceDataIsListTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FunctionReferenceDataSupportsListAndSingleValueOperators.
+const (
+	FunctionReferenceDataSupportsListAndSingleValueOperatorsFalse FunctionReferenceDataSupportsListAndSingleValueOperators = "false"
+	FunctionReferenceDataSupportsListAndSingleValueOperatorsTrue  FunctionReferenceDataSupportsListAndSingleValueOperators = "true"
+)
+
+// Valid indicates whether the value is a known member of the FunctionReferenceDataSupportsListAndSingleValueOperators enum.
+func (e FunctionReferenceDataSupportsListAndSingleValueOperators) Valid() bool {
+	switch e {
+	case FunctionReferenceDataSupportsListAndSingleValueOperatorsFalse:
+		return true
+	case FunctionReferenceDataSupportsListAndSingleValueOperatorsTrue:
 		return true
 	default:
 		return false
@@ -2097,6 +2205,17 @@ type AttachmentSettings struct {
 	UploadLimit *int64 `json:"uploadLimit,omitempty"`
 }
 
+// AutoCompleteSuggestion defines model for AutoCompleteSuggestion.
+type AutoCompleteSuggestion struct {
+	DisplayName *string `json:"displayName,omitempty"`
+	Value       *string `json:"value,omitempty"`
+}
+
+// AutoCompleteSuggestions defines model for AutoCompleteSuggestions.
+type AutoCompleteSuggestions struct {
+	Results *[]AutoCompleteSuggestion `json:"results,omitempty"`
+}
+
 // AvatarUrlsBean defines model for AvatarUrlsBean.
 type AvatarUrlsBean struct {
 	N16x16 *string `json:"16x16,omitempty"`
@@ -2509,6 +2628,32 @@ type FieldMetadata struct {
 	Schema          *JsonTypeBean   `json:"schema,omitempty"`
 }
 
+// FieldReferenceData defines model for FieldReferenceData.
+type FieldReferenceData struct {
+	Auto                  *FieldReferenceDataAuto       `json:"auto,omitempty"`
+	Cfid                  *string                       `json:"cfid,omitempty"`
+	Deprecated            *FieldReferenceDataDeprecated `json:"deprecated,omitempty"`
+	DeprecatedSearcherKey *string                       `json:"deprecatedSearcherKey,omitempty"`
+	DisplayName           *string                       `json:"displayName,omitempty"`
+	Operators             *[]string                     `json:"operators,omitempty"`
+	Orderable             *FieldReferenceDataOrderable  `json:"orderable,omitempty"`
+	Searchable            *FieldReferenceDataSearchable `json:"searchable,omitempty"`
+	Types                 *[]string                     `json:"types,omitempty"`
+	Value                 *string                       `json:"value,omitempty"`
+}
+
+// FieldReferenceDataAuto defines model for FieldReferenceData.Auto.
+type FieldReferenceDataAuto string
+
+// FieldReferenceDataDeprecated defines model for FieldReferenceData.Deprecated.
+type FieldReferenceDataDeprecated string
+
+// FieldReferenceDataOrderable defines model for FieldReferenceData.Orderable.
+type FieldReferenceDataOrderable string
+
+// FieldReferenceDataSearchable defines model for FieldReferenceData.Searchable.
+type FieldReferenceDataSearchable string
+
 // FieldUpdateOperation defines model for FieldUpdateOperation.
 type FieldUpdateOperation struct {
 	Add    any `json:"add,omitempty"`
@@ -2623,6 +2768,21 @@ type FunctionOperand struct {
 	EncodedOperand *string  `json:"encodedOperand,omitempty"`
 	Function       string   `json:"function"`
 }
+
+// FunctionReferenceData defines model for FunctionReferenceData.
+type FunctionReferenceData struct {
+	DisplayName                         *string                                                   `json:"displayName,omitempty"`
+	IsList                              *FunctionReferenceDataIsList                              `json:"isList,omitempty"`
+	SupportsListAndSingleValueOperators *FunctionReferenceDataSupportsListAndSingleValueOperators `json:"supportsListAndSingleValueOperators,omitempty"`
+	Types                               *[]string                                                 `json:"types,omitempty"`
+	Value                               *string                                                   `json:"value,omitempty"`
+}
+
+// FunctionReferenceDataIsList defines model for FunctionReferenceData.IsList.
+type FunctionReferenceDataIsList string
+
+// FunctionReferenceDataSupportsListAndSingleValueOperators defines model for FunctionReferenceData.SupportsListAndSingleValueOperators.
+type FunctionReferenceDataSupportsListAndSingleValueOperators string
 
 // GidoraNotification defines model for GidoraNotification.
 type GidoraNotification struct {
@@ -2890,6 +3050,13 @@ type JQLCountRequestBean struct {
 // JQLCountResultsBean defines model for JQLCountResultsBean.
 type JQLCountResultsBean struct {
 	Count *int64 `json:"count,omitempty"`
+}
+
+// JQLReferenceData defines model for JQLReferenceData.
+type JQLReferenceData struct {
+	JqlReservedWords     *[]string                `json:"jqlReservedWords,omitempty"`
+	VisibleFieldNames    *[]FieldReferenceData    `json:"visibleFieldNames,omitempty"`
+	VisibleFunctionNames *[]FunctionReferenceData `json:"visibleFunctionNames,omitempty"`
 }
 
 // JiraAction defines model for JiraAction.
@@ -5274,6 +5441,15 @@ type GetSecurityLevelMembersParams struct {
 	SchemeId   *[]string `form:"schemeId,omitempty" json:"schemeId,omitempty"`
 	LevelId    *[]string `form:"levelId,omitempty" json:"levelId,omitempty"`
 	Expand     *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetFieldAutoCompleteForQueryStringParams defines parameters for GetFieldAutoCompleteForQueryString.
+type GetFieldAutoCompleteForQueryStringParams struct {
+	FieldName      *string `form:"fieldName,omitempty" json:"fieldName,omitempty"`
+	FieldValue     *string `form:"fieldValue,omitempty" json:"fieldValue,omitempty"`
+	PredicateName  *string `form:"predicateName,omitempty" json:"predicateName,omitempty"`
+	PredicateValue *string `form:"predicateValue,omitempty" json:"predicateValue,omitempty"`
+	MaxResults     *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // ParseJqlQueriesParams defines parameters for ParseJqlQueries.

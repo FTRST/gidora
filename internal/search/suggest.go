@@ -1,0 +1,265 @@
+package search
+
+import (
+	"context"
+	"html"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/jql"
+	"github.com/occupysaas/gidora/internal/metadata"
+)
+
+// What each field holds. Functions and fields with the same type fit together.
+var fieldTypes = map[jql.Field]string{
+	"project": "project", "key": "issue", "type": "issuetype", "status": "status", "statusCategory": "statusCategory",
+	"priority": "priority", "resolution": "resolution", "assignee": "user", "reporter": "user", "watcher": "user",
+	"level": "securitylevel", "labels": "string", "sprint": "sprint", "attachments": "attachment",
+	"created": "datetime", "updated": "datetime", "duedate": "date", "summary": "string", "description": "string", "text": "string",
+}
+
+// reference lists what the parser accepts from this person.
+func (s *service) reference(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	all, err := fields.List(r.Context(), s.DB, nil)
+	if err != nil {
+		return err
+	}
+	catalog := jql.NewCatalog(all, u.Administrator)
+	names, functions := []api.FieldReferenceData{}, []api.FunctionReferenceData{}
+	for _, n := range catalog.Names() {
+		out := api.FieldReferenceData{
+			Value: &n.Text, DisplayName: &n.Text, Operators: &[]string{}, Types: &[]string{fieldTypes[n.Field]},
+			Auto:       new(api.FieldReferenceDataAuto(strconv.FormatBool(suggestable(n.Field, n.Custom)))),
+			Orderable:  new(api.FieldReferenceDataOrderable(strconv.FormatBool(catalog.Orderable(n.Field)))),
+			Searchable: new(api.FieldReferenceDataSearchableTrue),
+		}
+		if n.Custom.ID != 0 {
+			schema := n.Custom.Schema()
+			if schema.Items != nil {
+				schema.Type = schema.Items
+			}
+			out.Cfid = new(string(n.Field))
+			out.DisplayName = new(n.Custom.Name + " - " + *out.Cfid)
+			out.Types = &[]string{*schema.Type}
+		}
+		for _, op := range catalog.Operators(n.Field) {
+			*out.Operators = append(*out.Operators, strings.ToLower(string(op)))
+		}
+		names = append(names, out)
+	}
+	for _, f := range catalog.Functions() {
+		functions = append(functions, api.FunctionReferenceData{
+			Value: new(f.Name + "()"), DisplayName: new(f.Name + "()"), Types: &[]string{fieldTypes[f.Of]},
+			IsList: new(api.FunctionReferenceDataIsList(strconv.FormatBool(f.List))),
+		})
+	}
+	var words []string
+	for _, word := range jql.Reserved {
+		words = append(words, strings.ToLower(word))
+	}
+	httpapi.JSON(w, 200, api.JQLReferenceData{VisibleFieldNames: &names, VisibleFunctionNames: &functions, JqlReservedWords: &words})
+	return nil
+}
+
+// Every statement below returns names and values for the viewer, $1, that contain
+// the text $2, up to the limit $3. They repeat the conditions of the lookups in
+// resolve.go: a value is offered only to someone who could search for it.
+//
+// A value is the name, unless a search for the name would find something else or
+// a query in one line can't contain it. Then it's the ID.
+
+const projectSuggestions = `
+ SELECT p.name || ' (' || p.key || ')', p.key FROM projects p
+ WHERE p.id IN (SELECT visible_projects($1)) AND
+   (strpos(lower(p.name), lower($2)) > 0 OR strpos(lower(p.key), lower($2)) > 0 OR p.id = project_with_key(upper($2)))
+ ORDER BY lower(p.key) = lower($2) DESC, lower(p.name), p.id LIMIT $3`
+
+// A former key of the project works too.
+var issueSuggestions = `
+ SELECT v.key || ' ' || v.summary, v.key FROM (SELECT p.key || '-' || i.number AS key, i.* FROM issues i
+   JOIN projects p ON p.id = i.project_id WHERE ` + access.VisibleIssue("i", "$1") + `) v
+ WHERE strpos(lower(v.key || ' ' || v.summary), lower($2)) > 0
+   OR ($2 ~ '-' AND v.project_id = project_with_key(upper(split_part($2, '-', 1))) AND starts_with(v.number::text, split_part($2, '-', 2)))
+ ORDER BY v.key = upper($2) DESC, starts_with(v.key, upper($2)) DESC, v.updated_at DESC, v.id DESC LIMIT $3`
+
+var personSuggestions = `
+ WITH known AS (SELECT u.account_id, u.display_name, u.email FROM users u
+   WHERE u.account_id IN (SELECT visible_users($1))
+      OR u.account_id IN (SELECT unnest(ARRAY[i.assignee_account_id, i.reporter_account_id]) FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `)
+ ), found AS (SELECT k.*, EXISTS (SELECT 1 FROM known o WHERE o.account_id <> k.account_id
+     AND (lower(o.display_name) = lower(k.display_name) OR o.account_id = k.display_name)) AS shared FROM known k
+   WHERE strpos(lower(k.display_name), lower($2)) > 0 OR strpos(lower(k.email), lower($2)) > 0
+     AND (k.account_id = $1 OR EXISTS (SELECT 1 FROM users a WHERE a.account_id = $1 AND a.administrator)))
+ SELECT display_name || CASE WHEN shared THEN ' (' || account_id || ')' ELSE '' END,
+   CASE WHEN shared OR display_name ~ '[\r\n]' THEN account_id ELSE display_name END
+ FROM found ORDER BY lower(display_name), account_id LIMIT $3`
+
+var labelSuggestions = `
+ SELECT label, label FROM (SELECT DISTINCT unnest(i.labels) AS label FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `) l
+ WHERE strpos(lower(label), lower($2)) > 0 ORDER BY lower(label), label LIMIT $3`
+
+// listSuggestions takes a query for the id, name and place of what the viewer
+// can see. A name finds everything that has it, so it's offered once.
+func listSuggestions(known string) string {
+	return ` WITH known AS (` + known + `), found AS (
+   SELECT DISTINCT ON (lower(value)) * FROM (SELECT k.*, CASE WHEN k.name ~ '[\r\n]'
+     OR EXISTS (SELECT 1 FROM known o WHERE o.id <> k.id AND o.id::text = k.name) THEN k.id::text ELSE k.name END AS value
+     FROM known k WHERE strpos(lower(k.name), lower($2)) > 0) v
+   ORDER BY lower(value), place, id)
+ SELECT name, value FROM found ORDER BY place, lower(name), id LIMIT $3`
+}
+
+// Open sprints come first, and then the newest.
+var sprintSuggestions = listSuggestions(`SELECT s.id, s.name,
+   ARRAY[CASE s.state WHEN 'active' THEN 0 WHEN 'future' THEN 1 ELSE 2 END, -s.id] AS place
+   FROM sprints s WHERE s.project_id IN (SELECT visible_projects($1))`)
+
+var levelSuggestions = listSuggestions(`SELECT DISTINCT l.id, l.name, 0 AS place FROM security_levels l
+   JOIN projects p ON p.security_scheme_id = l.scheme_id WHERE ` + access.VisibleLevel("$1"))
+
+// Forms no longer offer a disabled choice, so it's known only through an issue.
+var optionSuggestions = listSuggestions(`SELECT o.id, o.value AS name, o.position AS place FROM custom_options o
+   WHERE o.field_id = $4 AND (NOT o.disabled OR EXISTS (SELECT 1 FROM custom_values v JOIN issues i ON i.id = v.issue_id
+     WHERE v.field_id = o.field_id AND v.option_id = o.id AND ` + access.VisibleIssue("i", "$1") + `))`)
+
+var suggestionLookups = map[jql.Field]string{
+	"project": projectSuggestions, "key": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions,
+	"assignee": personSuggestions, "reporter": personSuggestions, "watcher": personSuggestions,
+}
+
+func suggestionLookup(field jql.Field, custom fields.Field) string {
+	switch {
+	case custom.Choices():
+		return optionSuggestions
+	case custom.Kind == "userpicker" || custom.Kind == "multiuserpicker":
+		return personSuggestions
+	}
+	return suggestionLookups[field]
+}
+
+func suggestable(field jql.Field, custom fields.Field) bool {
+	switch field {
+	case "type", "status", "statusCategory", "priority", "resolution":
+		return true
+	}
+	return suggestionLookup(field, custom) != ""
+}
+
+// Everyone who is signed in can list these anyway.
+func sharedValues(ctx context.Context, tx pgx.Tx, field jql.Field) ([]metadata.Entry, error) {
+	switch field {
+	case "type":
+		return metadata.Types, nil
+	case "priority":
+		return metadata.Priorities, nil
+	case "resolution":
+		return metadata.Resolutions, nil
+	case "statusCategory":
+		var out []metadata.Entry
+		for _, c := range metadata.Categories {
+			out = append(out, metadata.Entry{Name: *c.API("").Name})
+		}
+		return out, nil
+	case "status":
+		all, err := metadata.ReadStatuses(ctx, tx)
+		var out []metadata.Entry
+		for _, s := range all {
+			out = append(out, s.Entry)
+		}
+		return out, err
+	}
+	return nil, nil
+}
+
+const maxTyped = 255
+
+func (s *service) suggestions(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	q, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		return httpapi.Fail(400, "Invalid query parameters.")
+	}
+	if q.Has("predicateName") || q.Has("predicateValue") {
+		return httpapi.Fail(400, "Searching the history isn't supported, so there are no predicates.")
+	}
+	typed := q.Get("fieldValue")
+	if utf8.RuneCountInString(typed) > maxTyped || !utf8.ValidString(typed) || strings.ContainsRune(typed, 0) {
+		return httpapi.Fail(400, "fieldValue can have at most 255 characters of text.")
+	}
+	_, limit, err := httpapi.Page(q, 15, 50)
+	if err != nil {
+		return err
+	}
+	results := []api.AutoCompleteSuggestion{}
+	add := func(name, value string) {
+		results = append(results, api.AutoCompleteSuggestion{DisplayName: new(highlight(name, typed)), Value: &value})
+	}
+	ctx := r.Context()
+	err = s.read(ctx, func(tx pgx.Tx, all []fields.Field) error {
+		catalog := jql.NewCatalog(all, u.Administrator)
+		field, ok := catalog.Find(q.Get("fieldName"))
+		if !ok {
+			return httpapi.Fail(400, "fieldName must name one field.")
+		}
+		custom := catalog.Custom(field)
+		if lookup := suggestionLookup(field, custom); lookup != "" {
+			args := []any{u.AccountID, typed, limit}
+			if custom.Choices() {
+				args = append(args, custom.ID)
+			}
+			rows, err := tx.Query(ctx, lookup, args...)
+			if err != nil {
+				return err
+			}
+			var name, value string
+			_, err = pgx.ForEachRow(rows, []any{&name, &value}, func() error { add(name, value); return nil })
+			return err
+		}
+		entries, err := sharedValues(ctx, tx, field)
+		for _, e := range entries {
+			if len(results) < int(limit) && strings.Contains(strings.ToLower(e.Name), strings.ToLower(typed)) {
+				add(e.Name, entryValue(entries, e))
+			}
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, api.AutoCompleteSuggestions{Results: &results})
+	return nil
+}
+
+// entryValue returns the name, or the ID if a search for the name wouldn't find e.
+func entryValue(all []metadata.Entry, e metadata.Entry) string {
+	id := strconv.Itoa(e.ID)
+	for _, other := range all {
+		if other.ID != e.ID && strconv.Itoa(other.ID) == e.Name {
+			return id
+		}
+	}
+	if strings.ContainsAny(e.Name, "\r\n") {
+		return id
+	}
+	return e.Name
+}
+
+// highlight returns HTML, as documented, with the first place where text
+// contains part in bold.
+func highlight(text, part string) string {
+	all, n := []rune(text), utf8.RuneCountInString(part)
+	for i := 0; n > 0 && i+n <= len(all); i++ {
+		if match := string(all[i : i+n]); strings.EqualFold(match, part) {
+			return html.EscapeString(string(all[:i])) + "<b>" + html.EscapeString(match) + "</b>" + html.EscapeString(string(all[i+n:]))
+		}
+	}
+	return html.EscapeString(text)
+}

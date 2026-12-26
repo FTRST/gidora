@@ -122,6 +122,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   doTransition: [`${issue}/transitions`, { transition: { id: '3' } }],
   // JqlQueryClause forbids all properties outside its anyOf. Check clauses separately below.
   parseJqlQueries: ['/rest/api/3/jql/parse?validation=strict', { queries: ['ORDER BY updated DESC'] }],
+  getAutoComplete: ['/rest/api/3/jql/autocompletedata'],
+  getFieldAutoCompleteForQueryString: ['/rest/api/3/jql/autocompletedata/suggestions?fieldName=project&fieldValue=demo'],
   searchAndReconsileIssuesUsingJql: ['/rest/api/3/search/jql?jql=project%20%3D%20DEMO&maxResults=3'],
   searchAndReconsileIssuesUsingJqlPost: ['/rest/api/3/search/jql', { jql: 'project = DEMO', fields: ['summary'] }],
   countIssues: ['/rest/api/3/search/approximate-count', { jql: 'project = DEMO' }],
@@ -554,6 +556,22 @@ describe('the mock server', () => {
     expect(keys((await find('sprint in openSprints()')).body)).toEqual([])
     expect((await find('sprint = Missing')).status).toBe(400)
     expect((await find('sprint = openSprints()')).status).toBe(400)
+  })
+
+  it('suggests only values that the viewer can see', async () => {
+    const find = async (field: string, typed = '') => {
+      const query = new URLSearchParams({ fieldName: field, fieldValue: typed })
+      const { status, body } = await call('GET', '/rest/api/3/jql/autocompletedata/suggestions?' + query)
+      expect(status, field).toBe(200)
+      return body.results as { displayName: string; value: string }[]
+    }
+    expect(await find('project', 'demo')).toEqual([expect.objectContaining({ value: 'DEMO' })])
+    expect((await find('assignee', 'mei@example')).map((x) => x.value)).toEqual(['Mei Tanaka'])
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    expect(await find('assignee', 'ada@example')).toEqual([])
+    await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+    await call('DELETE', '/rest/api/3/project/DEMO')
+    for (const [field, typed] of [['project', 'demo'], ['key', 'DEMO-'], ['sprint', '']] as const) expect(await find(field, typed), field).toEqual([])
   })
 
   it('returns the query tree and reports a bad query with its position', async () => {

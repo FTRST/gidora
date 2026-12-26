@@ -56,6 +56,9 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 - Buttons that repeat for each item say which one they belong to, with
   `aria-describedby` or a longer `aria-label` that contains the visible text.
 - Forced colors remove backgrounds. Show what matters with a border or text too.
+- A text field with suggestions keeps the focus and is a `combobox`, like `JqlInput`.
+  Nothing is chosen at first, so Enter still sends the form. Announce how many there are,
+  close only the list on Escape, and ignore keys while `isComposing`.
 
 ## Pages
 
