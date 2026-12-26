@@ -25,3 +25,4 @@ from them on purpose. Newest last.
 | Rich text | Any kind of content is accepted and returned unchanged. The web app will show a placeholder for kinds it doesn't know. | Nothing is lost for other clients. |
 | Rich text | Links may use `http`, `https`, `mailto` or `tel`, or point within the site. | Others could run a script when clicked. |
 | `updateProject` | A former key of a project keeps working for the project and its issues, and no other project can take it. Answers contain the new key. Moving the project to the trash frees its former keys. | As documented for Jira. Old links must not break. |
+| `getServerInfo` | A build that isn't a release has version `dev` and version numbers 0, 0, 0. A pre-release has the numbers of its release. | Clients expect three numbers. |

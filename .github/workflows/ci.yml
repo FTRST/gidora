@@ -1,10 +1,12 @@
 name: ci
 # Runs on pull requests only for the parts they change, and in full when
-# started by hand. Merge when `gate` is green. Every job has a 15 minute limit:
-# split a job that gets close to it.
+# started by hand or for a release. Merge when `gate` is green. Every job has a
+# 15 minute limit: split a job that gets close to it.
 on:
   pull_request:
   workflow_dispatch:
+  # release.yml runs all of it for the tagged commit.
+  workflow_call:
 
 permissions: {}
 
@@ -22,6 +24,7 @@ jobs:
       go: ${{ steps.pick.outputs.go }}
       web: ${{ steps.pick.outputs.web }}
       browser: ${{ steps.pick.outputs.browser }}
+      image: ${{ steps.pick.outputs.image }}
     env:
       BASE: ${{ github.event.pull_request.base.sha }}
       HEAD: ${{ github.event.pull_request.head.sha }}
@@ -40,7 +43,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             ./scripts/ci-changes.sh "$BASE" "$HEAD"
           else
-            printf 'go=true\nweb=true\nbrowser=true\n'
+            printf 'go=true\nweb=true\nbrowser=true\nimage=true\n'
           fi | tee -a "$GITHUB_OUTPUT"
 
   go:
@@ -145,8 +148,22 @@ jobs:
           path: web/playwright-report
           retention-days: 7
 
+  image:
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image and try compose.yaml with the demo
+        run: ./scripts/smoke-compose.sh
+
   gate:
-    needs: [changes, go, web, browser]
+    needs: [changes, go, web, browser, image]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15

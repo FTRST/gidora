@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -68,5 +69,15 @@ func TestWebAppNotBuilt(t *testing.T) {
 	rec := get(t, fstest.MapFS{".gitkeep": {}}, "GET", "/")
 	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "npm run build") {
 		t.Errorf("got %d %q, want 503 that says how to build", rec.Code, rec.Body)
+	}
+}
+
+func TestServerInfoVersion(t *testing.T) {
+	t.Parallel()
+	for version, want := range map[string][]int32{"dev": {0, 0, 0}, "0.1.0-rc.1": {0, 1, 0}, "1.20.3": {1, 20, 3}} {
+		info := serverInfo("http://example.com", version)
+		if *info.Version != version || !slices.Equal(*info.VersionNumbers, want) {
+			t.Errorf("%s: version = %s, numbers = %v, want %v", version, *info.Version, *info.VersionNumbers, want)
+		}
 	}
 }

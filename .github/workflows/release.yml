@@ -1,0 +1,127 @@
+name: release
+# Pushing a tag such as v0.1.0 or v0.1.0-rc.1 tests and builds that commit, puts
+# the image in the registry, and leaves a draft release. The maintainer publishes
+# the draft by hand: see RELEASING.md. Nothing here changes who can see anything.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: The tag is a version
+        run: |
+          number='(0|[1-9][0-9]*)'
+          [[ $GITHUB_REF_NAME =~ ^v$number\.$number\.$number(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] ||
+            { echo "::error::Tags look like v0.1.0 or v0.1.0-rc.1"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The commit is on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main ||
+            { echo "::error::This commit isn't on main"; exit 1; }
+
+  # Pull requests are tested before they are merged, main itself isn't.
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  # Runs the code of many packages, so it can't write anything.
+  archives:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No caches: other workflow runs can write to them.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: ./scripts/build-release.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: [ci, archives]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      IMAGE: ghcr.io/occupysaas/gidora
+    steps:
+      - name: The tag has no release yet
+        run: |
+          releases=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
+          if grep -qxF "$GITHUB_REF_NAME" <<<"$releases"; then
+            echo "::error::$GITHUB_REF_NAME already has a release or a draft"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      # Only the exact version, never `latest`: nobody has agreed to publish yet.
+      - name: Push the image
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            --build-arg "VERSION=$version" --tag "$IMAGE:$version" \
+            --push --metadata-file "$RUNNER_TEMP/image.json" .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          [ "$(docker run --rm "$IMAGE@$digest" version)" = "$version" ]
+          echo "DIGEST=$digest" >>"$GITHUB_ENV"
+      - name: Create the draft
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          (cd "$RUNNER_TEMP/release" && sha256sum --check SHA256SUMS)
+          cat >"$RUNNER_TEMP/text.md" <<END
+          See the [changelog](https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/CHANGELOG.md).
+
+          Container image, for amd64 and arm64:
+
+              $IMAGE:$version@$DIGEST
+
+          The archives contain one program and the licences. \`SHA256SUMS\` has their
+          checksums. The programs for macOS and Windows are not signed, so these
+          systems warn about them.
+          END
+          options=()
+          if [[ $version == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "Gidora $version" --notes-file "$RUNNER_TEMP/text.md" \
+            "${options[@]}" "$RUNNER_TEMP"/release/*
