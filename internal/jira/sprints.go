@@ -188,7 +188,7 @@ func (p *importProject) saveSprints(ctx context.Context, tx pgx.Tx) error {
  SELECT DISTINCT ON (issue) issue,sprint FROM members WHERE state<>'closed'
  ORDER BY issue,state,pos
  )
- UPDATE issues i SET sprint_id=c.sprint FROM current_sprint c WHERE i.id=c.issue`,
+ UPDATE issues i SET sprint_id=c.sprint FROM current_sprint c WHERE i.id=c.issue AND `+access.VisibleIssue("i", "$2"),
 		p.id, p.admin, p.defs.sprint, remote, local, string(metadata.Finished))
 	return err
 }
