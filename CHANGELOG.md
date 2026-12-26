@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Workflows can limit who can make a move, by project role or to the assignee and
+  reporter. The board, the issue page and the API offer only the moves that are allowed.
 - Search custom fields by name or ID in JQL, sort by single values and see
   up to five custom fields in the results.
 - Server administrators can manage custom fields and choices from their account

@@ -49,9 +49,15 @@ async function projects() {
   }
 }
 
+async function roles() {
+  const { data } = await api.GET('/rest/api/3/role')
+  if (!data) throw new Error()
+  return data
+}
+
 export async function catalog() {
-  const [flows, choices, usage] = await Promise.all([definitions(), statuses(), projects()])
-  return { flows, choices, usage }
+  const [flows, choices, usage, allRoles] = await Promise.all([definitions(), statuses(), projects(), roles()])
+  return { flows, choices, usage, roles: allRoles }
 }
 
 export type Catalog = Awaited<ReturnType<typeof catalog>>

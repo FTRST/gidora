@@ -391,6 +391,37 @@ it('keeps the old workflow until every used status has a replacement', async () 
   expect((await call('DELETE', '/rest/api/3/workflow/' + workflowId)).status).toBe(409)
 })
 
+it('offers a move only to the people in its condition and protects their role', async () => {
+  const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+  const moves = issue + '/transitions'
+  const create = (parameters: object, ruleKey = 'system:restrict-issue-transition') => call('POST', '/rest/api/3/workflows/create', { workflows: [{
+    name: 'Release', statuses: ['1', '2', '3'].map((statusReference) => ({ statusReference })),
+    transitions: [
+      { id: '0', name: 'Create', type: 'INITIAL', toStatusReference: '1' },
+      ...['1', '2', '3'].map((id) => ({ id, name: id, type: 'GLOBAL', toStatusReference: id, conditions: { operation: 'ANY', conditions: [{ ruleKey, parameters }] } })),
+    ],
+  }] })
+  for (const parameters of [{}, { roleIds: '999' }, { groupIds: 'x' }, { accountIds: 'user-mei' }]) expect((await create(parameters)).status).toBe(400)
+  expect((await create({ roleIds: '3' }, 'system:other')).status).toBe(400)
+  const workflowId = (await create({ roleIds: '3', accountIds: 'allow-assignee' })).body.workflows[0].id
+  await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId })
+
+  await call('PUT', issue + '/assignee', { accountId: 'user-mei' })
+  expect((await call('GET', moves)).body.transitions).toEqual([])
+  expect((await call('POST', moves, { transition: { id: '3' } })).status).toBe(400)
+  const refused = await call('DELETE', '/rest/api/3/role/3?swap=2')
+  expect(refused.status).toBe(409)
+  expect(refused.body.errorMessages[0]).toContain('Release')
+  await as('mei')
+  expect((await call('GET', moves)).body.transitions[0].isConditional).toBe(true)
+  expect((await call('POST', moves, { transition: { id: '3' } })).status).toBe(204)
+  await as('ada')
+  await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei?role=Viewer')
+  await as('mei')
+  expect((await call('GET', moves)).body.transitions).toEqual([])
+  expect((await call('POST', moves, { transition: { id: '1' } })).status).toBe(403)
+})
+
 it('searches custom fields with the same names in filters, parse and results', async () => {
   const color = (await call('POST', field, definition)).body.id
   const amount = (await call('POST', field, { name: 'Unit cost', type: definition.type.replace(':select', ':float') })).body.id

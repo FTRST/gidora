@@ -726,7 +726,7 @@ export const handlers: Handlers = {
     return {
       transitions: offered(c.state, issue)
         .filter((s) => (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
-        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: false, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: false, ...(c.query.has('expand') && { fields: {} }) })),
+        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: false, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: !!s.conditions, ...(c.query.has('expand') && { fields: {} }) })),
     }
   },
   doTransition: (c) => {
@@ -736,9 +736,9 @@ export const handlers: Handlers = {
       || (c.query.size && (c.query.size !== 1 || !['true', 'false'].includes(c.query.get('preferFieldAssociatedErrors') ?? '')))) {
       throw new ApiError(400, '', { transition: 'Send only a transition with its ID.' })
     }
+    requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES')
     const next = offered(c.state, issue).find((s) => s.id === c.body.transition?.id)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
-    requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES')
     const before = { ...issue }
     issue.statusId = next.toStatusReference
     issue.inBacklog = false

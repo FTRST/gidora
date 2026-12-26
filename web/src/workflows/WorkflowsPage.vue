@@ -51,6 +51,6 @@ watch([missing, current], () => {
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else />
   </template>
-  <WorkflowEditor v-else-if="current" :flow="current" :choices="data.choices" :count="data.usage.filter(p => p.flow === current?.id).length" @reload="load" />
+  <WorkflowEditor v-else-if="current" :flow="current" :choices="data.choices" :roles="data.roles" :count="data.usage.filter(p => p.flow === current?.id).length" @reload="load" />
   <WorkflowList v-else :catalog="data" @reload="load" />
 </template>

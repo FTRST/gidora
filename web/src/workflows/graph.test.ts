@@ -28,3 +28,22 @@ it('preserves parallel move identities and names across a round trip', () => {
     ['9223372036854775807', 'Ship'], ['2', 'c'],
   ])
 })
+
+it('keeps who can make a move, and sends no condition for everyone', () => {
+  const [, ship, back] = flow.moves
+  const who = ['10000', '2', 'allow-assignee', 'allow-reporter']
+  const sent = definition({ ...flow, moves: [{ ...ship!, who }, back!] })
+  expect(sent.transitions[0]).not.toHaveProperty('who')
+  expect(sent.transitions[0]!.conditions).toEqual({ operation: 'ANY', conditions: [{
+    ruleKey: 'system:restrict-issue-transition', parameters: { roleIds: '10000,2', accountIds: 'allow-assignee,allow-reporter' },
+  }] })
+  expect(sent.transitions[1]).not.toHaveProperty('conditions')
+  const saved = { id: 'flow', name: 'Release', version: { versionNumber: 4 }, statuses: sent.statuses, transitions: sent.transitions }
+  expect(graph(saved, statuses).moves.map(m => m.who)).toEqual([who, []])
+})
+
+it('leaves out the parameters that name nobody', () => {
+  const only = (who: string[]) => definition({ ...flow, moves: [{ ...flow.moves[1]!, who }] }).transitions[0]!.conditions!.conditions[0]!.parameters
+  expect(only(['2'])).toEqual({ roleIds: '2' })
+  expect(only(['allow-reporter'])).toEqual({ accountIds: 'allow-reporter' })
+})
