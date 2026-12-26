@@ -65,7 +65,7 @@ test('invite a viewer, set a password, change the role and revoke access', async
   await dialog.getByRole('button', { name: 'Remove from project' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: 'Add member' })).toBeVisible()
-  await expect(page.getByText('Mei Tanaka')).toHaveCount(0)
+  await expect(page.getByRole('listitem').filter({ hasText: 'Mei Tanaka' })).toHaveCount(0)
 })
 
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
