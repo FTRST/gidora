@@ -76,6 +76,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getDeviceSettings: ['/rest/gidora/1/device-settings'],
   setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],
+  changeEmailSettings: ['/rest/gidora/1/email', { commentText: true }],
   testEmail: ['/rest/gidora/1/email/test'],
   emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
   getEmailNotifications: ['/rest/gidora/1/email-notifications'],
@@ -738,6 +739,17 @@ describe('the mock server', () => {
     expect((await call('DELETE', path + '&accountId=user-mei')).status).toBe(400)
     await call('PUT', '/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: [], groups: [] })
     expect((await call('POST', path, { accountId: 'user-ada' })).status).toBe(201)
+  })
+
+  it('lets only administrators choose whether emails have the text of comments', async () => {
+    const path = '/rest/gidora/1/email'
+    expect((await call('GET', path)).body.commentText).toBe(false)
+    expect((await call('PUT', path, {})).status).toBe(400)
+    expect((await call('PUT', path, { commentText: 'yes' })).status).toBe(400)
+    expect((await call('PUT', path, { commentText: true })).status).toBe(204)
+    expect((await call('GET', path)).body.commentText).toBe(true)
+    await call('POST', ...examples.signIn)
+    expect((await call('PUT', path, { commentText: false })).status).toBe(403)
   })
 
   it('keeps private filters separate across sign-ins', async () => {

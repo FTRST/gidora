@@ -815,10 +815,11 @@
     },
     "EmailSettings": {
       "type": "object",
-      "description": "Both are empty if email isn't set up.",
+      "description": "The server and the sender are empty if email isn't set up.",
       "required": [
         "server",
-        "from"
+        "from",
+        "commentText"
       ],
       "properties": {
         "server": {
@@ -826,6 +827,21 @@
         },
         "from": {
           "type": "string"
+        },
+        "commentText": {
+          "type": "boolean",
+          "description": "Whether an email about a comment has the comment's text."
+        }
+      }
+    },
+    "EmailChange": {
+      "type": "object",
+      "required": [
+        "commentText"
+      ],
+      "properties": {
+        "commentText": {
+          "type": "boolean"
         }
       }
     },
@@ -4086,6 +4102,27 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N5"
+      },
+      "put": {
+        "operationId": "changeEmailSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N8"
       }
     },
     "/rest/gidora/1/email/test": {
