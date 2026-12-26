@@ -12,6 +12,63 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for ApprovalConfigurationActive.
+const (
+	ApprovalConfigurationActiveFalse ApprovalConfigurationActive = "false"
+	ApprovalConfigurationActiveTrue  ApprovalConfigurationActive = "true"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalConfigurationActive enum.
+func (e ApprovalConfigurationActive) Valid() bool {
+	switch e {
+	case ApprovalConfigurationActiveFalse:
+		return true
+	case ApprovalConfigurationActiveTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApprovalConfigurationConditionType.
+const (
+	ApprovalConfigurationConditionTypeNumber             ApprovalConfigurationConditionType = "number"
+	ApprovalConfigurationConditionTypeNumberPerPrincipal ApprovalConfigurationConditionType = "numberPerPrincipal"
+	ApprovalConfigurationConditionTypePercent            ApprovalConfigurationConditionType = "percent"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalConfigurationConditionType enum.
+func (e ApprovalConfigurationConditionType) Valid() bool {
+	switch e {
+	case ApprovalConfigurationConditionTypeNumber:
+		return true
+	case ApprovalConfigurationConditionTypeNumberPerPrincipal:
+		return true
+	case ApprovalConfigurationConditionTypePercent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApprovalConfigurationExclude.
+const (
+	Assignee ApprovalConfigurationExclude = "assignee"
+	Reporter ApprovalConfigurationExclude = "reporter"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalConfigurationExclude enum.
+func (e ApprovalConfigurationExclude) Valid() bool {
+	switch e {
+	case Assignee:
+		return true
+	case Reporter:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CompoundClauseOperator.
 const (
 	And CompoundClauseOperator = "and"
@@ -27,6 +84,42 @@ func (e CompoundClauseOperator) Valid() bool {
 	case Not:
 		return true
 	case Or:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConditionGroupConfigurationOperation.
+const (
+	ConditionGroupConfigurationOperationALL ConditionGroupConfigurationOperation = "ALL"
+	ConditionGroupConfigurationOperationANY ConditionGroupConfigurationOperation = "ANY"
+)
+
+// Valid indicates whether the value is a known member of the ConditionGroupConfigurationOperation enum.
+func (e ConditionGroupConfigurationOperation) Valid() bool {
+	switch e {
+	case ConditionGroupConfigurationOperationALL:
+		return true
+	case ConditionGroupConfigurationOperationANY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConditionGroupUpdateOperation.
+const (
+	ConditionGroupUpdateOperationALL ConditionGroupUpdateOperation = "ALL"
+	ConditionGroupUpdateOperationANY ConditionGroupUpdateOperation = "ANY"
+)
+
+// Valid indicates whether the value is a known member of the ConditionGroupUpdateOperation enum.
+func (e ConditionGroupUpdateOperation) Valid() bool {
+	switch e {
+	case ConditionGroupUpdateOperationALL:
+		return true
+	case ConditionGroupUpdateOperationANY:
 		return true
 	default:
 		return false
@@ -357,6 +450,48 @@ func (e GroupLabelType) Valid() bool {
 	case MULTIPLE:
 		return true
 	case SINGLE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JiraStatusStatusCategory.
+const (
+	JiraStatusStatusCategoryDONE       JiraStatusStatusCategory = "DONE"
+	JiraStatusStatusCategoryINPROGRESS JiraStatusStatusCategory = "IN_PROGRESS"
+	JiraStatusStatusCategoryTODO       JiraStatusStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the JiraStatusStatusCategory enum.
+func (e JiraStatusStatusCategory) Valid() bool {
+	switch e {
+	case JiraStatusStatusCategoryDONE:
+		return true
+	case JiraStatusStatusCategoryINPROGRESS:
+		return true
+	case JiraStatusStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JiraWorkflowStatusStatusCategory.
+const (
+	JiraWorkflowStatusStatusCategoryDONE       JiraWorkflowStatusStatusCategory = "DONE"
+	JiraWorkflowStatusStatusCategoryINPROGRESS JiraWorkflowStatusStatusCategory = "IN_PROGRESS"
+	JiraWorkflowStatusStatusCategoryTODO       JiraWorkflowStatusStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the JiraWorkflowStatusStatusCategory enum.
+func (e JiraWorkflowStatusStatusCategory) Valid() bool {
+	switch e {
+	case JiraWorkflowStatusStatusCategoryDONE:
+		return true
+	case JiraWorkflowStatusStatusCategoryINPROGRESS:
+		return true
+	case JiraWorkflowStatusStatusCategoryTODO:
 		return true
 	default:
 		return false
@@ -714,6 +849,87 @@ func (e SoftwareIssueBeanTransitionsToScopeType) Valid() bool {
 	}
 }
 
+// Defines values for StatusCreateStatusCategory.
+const (
+	StatusCreateStatusCategoryDONE       StatusCreateStatusCategory = "DONE"
+	StatusCreateStatusCategoryINPROGRESS StatusCreateStatusCategory = "IN_PROGRESS"
+	StatusCreateStatusCategoryTODO       StatusCreateStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the StatusCreateStatusCategory enum.
+func (e StatusCreateStatusCategory) Valid() bool {
+	switch e {
+	case StatusCreateStatusCategoryDONE:
+		return true
+	case StatusCreateStatusCategoryINPROGRESS:
+		return true
+	case StatusCreateStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StatusScopeType.
+const (
+	StatusScopeTypeGLOBAL  StatusScopeType = "GLOBAL"
+	StatusScopeTypePROJECT StatusScopeType = "PROJECT"
+)
+
+// Valid indicates whether the value is a known member of the StatusScopeType enum.
+func (e StatusScopeType) Valid() bool {
+	switch e {
+	case StatusScopeTypeGLOBAL:
+		return true
+	case StatusScopeTypePROJECT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StatusUpdateStatusCategory.
+const (
+	StatusUpdateStatusCategoryDONE       StatusUpdateStatusCategory = "DONE"
+	StatusUpdateStatusCategoryINPROGRESS StatusUpdateStatusCategory = "IN_PROGRESS"
+	StatusUpdateStatusCategoryTODO       StatusUpdateStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the StatusUpdateStatusCategory enum.
+func (e StatusUpdateStatusCategory) Valid() bool {
+	switch e {
+	case StatusUpdateStatusCategoryDONE:
+		return true
+	case StatusUpdateStatusCategoryINPROGRESS:
+		return true
+	case StatusUpdateStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TransitionUpdateDTOType.
+const (
+	TransitionUpdateDTOTypeDIRECTED TransitionUpdateDTOType = "DIRECTED"
+	TransitionUpdateDTOTypeGLOBAL   TransitionUpdateDTOType = "GLOBAL"
+	TransitionUpdateDTOTypeINITIAL  TransitionUpdateDTOType = "INITIAL"
+)
+
+// Valid indicates whether the value is a known member of the TransitionUpdateDTOType enum.
+func (e TransitionUpdateDTOType) Valid() bool {
+	switch e {
+	case TransitionUpdateDTOTypeDIRECTED:
+		return true
+	case TransitionUpdateDTOTypeGLOBAL:
+		return true
+	case TransitionUpdateDTOTypeINITIAL:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateProjectDetailsAssigneeType.
 const (
 	UpdateProjectDetailsAssigneeTypePROJECTLEAD UpdateProjectDetailsAssigneeType = "PROJECT_LEAD"
@@ -786,6 +1002,66 @@ func (e VisibilityType) Valid() bool {
 	case VisibilityTypeGroup:
 		return true
 	case VisibilityTypeRole:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowScopeType.
+const (
+	WorkflowScopeTypeGLOBAL  WorkflowScopeType = "GLOBAL"
+	WorkflowScopeTypePROJECT WorkflowScopeType = "PROJECT"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowScopeType enum.
+func (e WorkflowScopeType) Valid() bool {
+	switch e {
+	case WorkflowScopeTypeGLOBAL:
+		return true
+	case WorkflowScopeTypePROJECT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowStatusUpdateStatusCategory.
+const (
+	WorkflowStatusUpdateStatusCategoryDONE       WorkflowStatusUpdateStatusCategory = "DONE"
+	WorkflowStatusUpdateStatusCategoryINPROGRESS WorkflowStatusUpdateStatusCategory = "IN_PROGRESS"
+	WorkflowStatusUpdateStatusCategoryTODO       WorkflowStatusUpdateStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowStatusUpdateStatusCategory enum.
+func (e WorkflowStatusUpdateStatusCategory) Valid() bool {
+	switch e {
+	case WorkflowStatusUpdateStatusCategoryDONE:
+		return true
+	case WorkflowStatusUpdateStatusCategoryINPROGRESS:
+		return true
+	case WorkflowStatusUpdateStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowTransitionsType.
+const (
+	WorkflowTransitionsTypeDIRECTED WorkflowTransitionsType = "DIRECTED"
+	WorkflowTransitionsTypeGLOBAL   WorkflowTransitionsType = "GLOBAL"
+	WorkflowTransitionsTypeINITIAL  WorkflowTransitionsType = "INITIAL"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowTransitionsType enum.
+func (e WorkflowTransitionsType) Valid() bool {
+	switch e {
+	case WorkflowTransitionsTypeDIRECTED:
+		return true
+	case WorkflowTransitionsTypeGLOBAL:
+		return true
+	case WorkflowTransitionsTypeINITIAL:
 		return true
 	default:
 		return false
@@ -947,16 +1223,16 @@ func (e GetFiltersPaginatedParamsOrderBy) Valid() bool {
 
 // Defines values for DeleteIssueParamsDeleteSubtasks.
 const (
-	False DeleteIssueParamsDeleteSubtasks = "false"
-	True  DeleteIssueParamsDeleteSubtasks = "true"
+	DeleteIssueParamsDeleteSubtasksFalse DeleteIssueParamsDeleteSubtasks = "false"
+	DeleteIssueParamsDeleteSubtasksTrue  DeleteIssueParamsDeleteSubtasks = "true"
 )
 
 // Valid indicates whether the value is a known member of the DeleteIssueParamsDeleteSubtasks enum.
 func (e DeleteIssueParamsDeleteSubtasks) Valid() bool {
 	switch e {
-	case False:
+	case DeleteIssueParamsDeleteSubtasksFalse:
 		return true
-	case True:
+	case DeleteIssueParamsDeleteSubtasksTrue:
 		return true
 	default:
 		return false
@@ -1173,6 +1449,27 @@ type ApplicationRole struct {
 	UserCountDescription *string      `json:"userCountDescription,omitempty"`
 }
 
+// ApprovalConfiguration defines model for ApprovalConfiguration.
+type ApprovalConfiguration struct {
+	Active              ApprovalConfigurationActive        `json:"active"`
+	ConditionType       ApprovalConfigurationConditionType `json:"conditionType"`
+	ConditionValue      string                             `json:"conditionValue"`
+	Exclude             *[]*ApprovalConfigurationExclude   `json:"exclude"`
+	FieldId             string                             `json:"fieldId"`
+	PrePopulatedFieldId *string                            `json:"prePopulatedFieldId"`
+	TransitionApproved  string                             `json:"transitionApproved"`
+	TransitionRejected  string                             `json:"transitionRejected"`
+}
+
+// ApprovalConfigurationActive defines model for ApprovalConfiguration.Active.
+type ApprovalConfigurationActive string
+
+// ApprovalConfigurationConditionType defines model for ApprovalConfiguration.ConditionType.
+type ApprovalConfigurationConditionType string
+
+// ApprovalConfigurationExclude defines model for ApprovalConfiguration.Exclude.
+type ApprovalConfigurationExclude string
+
 // AvatarUrlsBean defines model for AvatarUrlsBean.
 type AvatarUrlsBean struct {
 	N16x16 *string `json:"16x16,omitempty"`
@@ -1227,6 +1524,26 @@ type CompoundClause struct {
 // CompoundClauseOperator defines model for CompoundClause.Operator.
 type CompoundClauseOperator string
 
+// ConditionGroupConfiguration defines model for ConditionGroupConfiguration.
+type ConditionGroupConfiguration struct {
+	ConditionGroups *[]*ConditionGroupConfiguration       `json:"conditionGroups,omitempty"`
+	Conditions      *[]*WorkflowRuleConfiguration         `json:"conditions,omitempty"`
+	Operation       *ConditionGroupConfigurationOperation `json:"operation,omitempty"`
+}
+
+// ConditionGroupConfigurationOperation defines model for ConditionGroupConfiguration.Operation.
+type ConditionGroupConfigurationOperation string
+
+// ConditionGroupUpdate defines model for ConditionGroupUpdate.
+type ConditionGroupUpdate struct {
+	ConditionGroups *[]*ConditionGroupUpdate      `json:"conditionGroups,omitempty"`
+	Conditions      *[]*WorkflowRuleConfiguration `json:"conditions,omitempty"`
+	Operation       ConditionGroupUpdateOperation `json:"operation"`
+}
+
+// ConditionGroupUpdateOperation defines model for ConditionGroupUpdate.Operation.
+type ConditionGroupUpdateOperation string
+
 // CreateProjectDetails defines model for CreateProjectDetails.
 type CreateProjectDetails struct {
 	AssigneeType             *CreateProjectDetailsAssigneeType       `json:"assigneeType,omitempty"`
@@ -1273,6 +1590,12 @@ type CreatedIssue struct {
 	Self       *string         `json:"self,omitempty"`
 	Transition *NestedResponse `json:"transition,omitempty"`
 	Watchers   *NestedResponse `json:"watchers,omitempty"`
+}
+
+// DocumentVersion defines model for DocumentVersion.
+type DocumentVersion struct {
+	Id            *string `json:"id,omitempty"`
+	VersionNumber *int64  `json:"versionNumber,omitempty"`
 }
 
 // EntityProperty defines model for EntityProperty.
@@ -1658,6 +1981,48 @@ type JQLCountResultsBean struct {
 	Count *int64 `json:"count,omitempty"`
 }
 
+// JiraStatus defines model for JiraStatus.
+type JiraStatus struct {
+	Description    *string                   `json:"description,omitempty"`
+	Id             *string                   `json:"id,omitempty"`
+	Name           *string                   `json:"name,omitempty"`
+	Scope          *StatusScope              `json:"scope,omitempty"`
+	StatusCategory *JiraStatusStatusCategory `json:"statusCategory,omitempty"`
+}
+
+// JiraStatusStatusCategory defines model for JiraStatus.StatusCategory.
+type JiraStatusStatusCategory string
+
+// JiraWorkflow defines model for JiraWorkflow.
+type JiraWorkflow struct {
+	Created                         *string                    `json:"created"`
+	Description                     *string                    `json:"description,omitempty"`
+	Id                              *string                    `json:"id,omitempty"`
+	IsEditable                      *bool                      `json:"isEditable,omitempty"`
+	LoopedTransitionContainerLayout *WorkflowLayout            `json:"loopedTransitionContainerLayout"`
+	Name                            *string                    `json:"name,omitempty"`
+	Scope                           *WorkflowScope             `json:"scope,omitempty"`
+	StartPointLayout                *WorkflowLayout            `json:"startPointLayout"`
+	Statuses                        *[]WorkflowReferenceStatus `json:"statuses,omitempty"`
+	TaskId                          *string                    `json:"taskId"`
+	Transitions                     *[]WorkflowTransitions     `json:"transitions,omitempty"`
+	Updated                         *string                    `json:"updated"`
+	Version                         *DocumentVersion           `json:"version,omitempty"`
+}
+
+// JiraWorkflowStatus defines model for JiraWorkflowStatus.
+type JiraWorkflowStatus struct {
+	Description     *string                           `json:"description,omitempty"`
+	Id              *string                           `json:"id,omitempty"`
+	Name            *string                           `json:"name,omitempty"`
+	Scope           *WorkflowScope                    `json:"scope,omitempty"`
+	StatusCategory  *JiraWorkflowStatusStatusCategory `json:"statusCategory,omitempty"`
+	StatusReference *string                           `json:"statusReference,omitempty"`
+}
+
+// JiraWorkflowStatusStatusCategory defines model for JiraWorkflowStatus.StatusCategory.
+type JiraWorkflowStatusStatusCategory string
+
 // JqlQueriesToParse defines model for JqlQueriesToParse.
 type JqlQueriesToParse struct {
 	Queries []string `json:"queries"`
@@ -1911,6 +2276,17 @@ type PageOfCreateMetaIssueTypes struct {
 	AdditionalProperties map[string]any                  `json:"-"`
 }
 
+// PageOfStatuses defines model for PageOfStatuses.
+type PageOfStatuses struct {
+	IsLast     *bool         `json:"isLast,omitempty"`
+	MaxResults *int32        `json:"maxResults,omitempty"`
+	NextPage   *string       `json:"nextPage,omitempty"`
+	Self       *string       `json:"self,omitempty"`
+	StartAt    *int64        `json:"startAt,omitempty"`
+	Total      *int64        `json:"total,omitempty"`
+	Values     *[]JiraStatus `json:"values,omitempty"`
+}
+
 // ParsedJqlQueries defines model for ParsedJqlQueries.
 type ParsedJqlQueries struct {
 	Queries []ParsedJqlQuery `json:"queries"`
@@ -2013,6 +2389,12 @@ type ProjectProjectTypeKey string
 // ProjectStyle defines model for Project.Style.
 type ProjectStyle string
 
+// ProjectAndIssueTypePair defines model for ProjectAndIssueTypePair.
+type ProjectAndIssueTypePair struct {
+	IssueTypeId string `json:"issueTypeId"`
+	ProjectId   string `json:"projectId"`
+}
+
 // ProjectCategory defines model for ProjectCategory.
 type ProjectCategory struct {
 	Description *string `json:"description,omitempty"`
@@ -2061,6 +2443,11 @@ type ProjectDetails struct {
 
 // ProjectDetailsProjectTypeKey defines model for ProjectDetails.ProjectTypeKey.
 type ProjectDetailsProjectTypeKey string
+
+// ProjectId defines model for ProjectId.
+type ProjectId struct {
+	Id string `json:"id"`
+}
 
 // ProjectIdentifiers defines model for ProjectIdentifiers.
 type ProjectIdentifiers struct {
@@ -2581,6 +2968,22 @@ type StatusCategory struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// StatusCreate defines model for StatusCreate.
+type StatusCreate struct {
+	Description    *string                    `json:"description,omitempty"`
+	Name           string                     `json:"name"`
+	StatusCategory StatusCreateStatusCategory `json:"statusCategory"`
+}
+
+// StatusCreateStatusCategory defines model for StatusCreate.StatusCategory.
+type StatusCreateStatusCategory string
+
+// StatusCreateRequest defines model for StatusCreateRequest.
+type StatusCreateRequest struct {
+	Scope    StatusScope    `json:"scope"`
+	Statuses []StatusCreate `json:"statuses"`
+}
+
 // StatusDetails defines model for StatusDetails.
 type StatusDetails struct {
 	Description          *string         `json:"description,omitempty"`
@@ -2593,8 +2996,79 @@ type StatusDetails struct {
 	AdditionalProperties map[string]any  `json:"-"`
 }
 
+// StatusLayoutUpdate defines model for StatusLayoutUpdate.
+type StatusLayoutUpdate struct {
+	ApprovalConfiguration *ApprovalConfiguration `json:"approvalConfiguration"`
+	Layout                *WorkflowLayout        `json:"layout"`
+	Properties            map[string]string      `json:"properties"`
+	StatusReference       string                 `json:"statusReference"`
+	AdditionalProperties  map[string]any         `json:"-"`
+}
+
+// StatusMappingDTO defines model for StatusMappingDTO.
+type StatusMappingDTO struct {
+	IssueTypeId          string            `json:"issueTypeId"`
+	ProjectId            string            `json:"projectId"`
+	StatusMigrations     []StatusMigration `json:"statusMigrations"`
+	AdditionalProperties map[string]any    `json:"-"`
+}
+
+// StatusMigration defines model for StatusMigration.
+type StatusMigration struct {
+	NewStatusReference   string         `json:"newStatusReference"`
+	OldStatusReference   string         `json:"oldStatusReference"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// StatusScope defines model for StatusScope.
+type StatusScope struct {
+	Project *ProjectId      `json:"project"`
+	Type    StatusScopeType `json:"type"`
+}
+
+// StatusScopeType defines model for StatusScope.Type.
+type StatusScopeType string
+
+// StatusUpdate defines model for StatusUpdate.
+type StatusUpdate struct {
+	Description          *string                    `json:"description,omitempty"`
+	Id                   string                     `json:"id"`
+	Name                 string                     `json:"name"`
+	StatusCategory       StatusUpdateStatusCategory `json:"statusCategory"`
+	AdditionalProperties map[string]any             `json:"-"`
+}
+
+// StatusUpdateStatusCategory defines model for StatusUpdate.StatusCategory.
+type StatusUpdateStatusCategory string
+
+// StatusUpdateRequest defines model for StatusUpdateRequest.
+type StatusUpdateRequest struct {
+	Statuses []StatusUpdate `json:"statuses"`
+}
+
 // StringList defines model for StringList.
 type StringList = map[string]any
+
+// TransitionUpdateDTO defines model for TransitionUpdateDTO.
+type TransitionUpdateDTO struct {
+	Actions              *[]*WorkflowRuleConfiguration `json:"actions,omitempty"`
+	Conditions           *ConditionGroupUpdate         `json:"conditions"`
+	CustomIssueEventId   *string                       `json:"customIssueEventId,omitempty"`
+	Description          *string                       `json:"description,omitempty"`
+	Id                   *string                       `json:"id,omitempty"`
+	Links                *[]*WorkflowTransitionLinks   `json:"links,omitempty"`
+	Name                 *string                       `json:"name,omitempty"`
+	Properties           *map[string]string            `json:"properties,omitempty"`
+	ToStatusReference    *string                       `json:"toStatusReference,omitempty"`
+	TransitionScreen     *WorkflowRuleConfiguration    `json:"transitionScreen"`
+	Triggers             *[]WorkflowTrigger            `json:"triggers,omitempty"`
+	Type                 *TransitionUpdateDTOType      `json:"type,omitempty"`
+	Validators           *[]*WorkflowRuleConfiguration `json:"validators,omitempty"`
+	AdditionalProperties map[string]any                `json:"-"`
+}
+
+// TransitionUpdateDTOType defines model for TransitionUpdateDTO.Type.
+type TransitionUpdateDTOType string
 
 // Transitions defines model for Transitions.
 type Transitions struct {
@@ -2771,6 +3245,166 @@ type VisibilityType string
 // WarningCollection defines model for WarningCollection.
 type WarningCollection struct {
 	Warnings *[]string `json:"warnings,omitempty"`
+}
+
+// WorkflowCreate defines model for WorkflowCreate.
+type WorkflowCreate struct {
+	Description                     *string               `json:"description,omitempty"`
+	LoopedTransitionContainerLayout *WorkflowLayout       `json:"loopedTransitionContainerLayout"`
+	Name                            string                `json:"name"`
+	StartPointLayout                *WorkflowLayout       `json:"startPointLayout"`
+	Statuses                        []StatusLayoutUpdate  `json:"statuses"`
+	Transitions                     []TransitionUpdateDTO `json:"transitions"`
+}
+
+// WorkflowCreateRequest defines model for WorkflowCreateRequest.
+type WorkflowCreateRequest struct {
+	Scope     *WorkflowScope          `json:"scope,omitempty"`
+	Statuses  *[]WorkflowStatusUpdate `json:"statuses,omitempty"`
+	Workflows *[]WorkflowCreate       `json:"workflows,omitempty"`
+}
+
+// WorkflowCreateResponse defines model for WorkflowCreateResponse.
+type WorkflowCreateResponse struct {
+	Statuses  *[]JiraWorkflowStatus `json:"statuses,omitempty"`
+	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
+}
+
+// WorkflowLayout defines model for WorkflowLayout.
+type WorkflowLayout struct {
+	X *float64 `json:"x,omitempty"`
+	Y *float64 `json:"y,omitempty"`
+}
+
+// WorkflowReadRequest defines model for WorkflowReadRequest.
+type WorkflowReadRequest struct {
+	ProjectAndIssueTypes *[]ProjectAndIssueTypePair `json:"projectAndIssueTypes,omitempty"`
+	WorkflowIds          *[]string                  `json:"workflowIds,omitempty"`
+	WorkflowNames        *[]string                  `json:"workflowNames,omitempty"`
+}
+
+// WorkflowReadResponse defines model for WorkflowReadResponse.
+type WorkflowReadResponse struct {
+	Statuses  *[]JiraWorkflowStatus `json:"statuses,omitempty"`
+	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
+}
+
+// WorkflowReferenceStatus defines model for WorkflowReferenceStatus.
+type WorkflowReferenceStatus struct {
+	ApprovalConfiguration *ApprovalConfiguration `json:"approvalConfiguration"`
+	Deprecated            *bool                  `json:"deprecated,omitempty"`
+	Layout                *WorkflowStatusLayout  `json:"layout"`
+	Properties            *map[string]string     `json:"properties,omitempty"`
+	StatusReference       *string                `json:"statusReference,omitempty"`
+}
+
+// WorkflowRuleConfiguration defines model for WorkflowRuleConfiguration.
+type WorkflowRuleConfiguration struct {
+	Id         *string            `json:"id"`
+	Parameters *map[string]string `json:"parameters,omitempty"`
+	RuleKey    string             `json:"ruleKey"`
+}
+
+// WorkflowScope defines model for WorkflowScope.
+type WorkflowScope struct {
+	Project *ProjectId         `json:"project"`
+	Type    *WorkflowScopeType `json:"type,omitempty"`
+}
+
+// WorkflowScopeType defines model for WorkflowScope.Type.
+type WorkflowScopeType string
+
+// WorkflowSearchResponse defines model for WorkflowSearchResponse.
+type WorkflowSearchResponse struct {
+	IsLast     *bool                 `json:"isLast,omitempty"`
+	MaxResults *int32                `json:"maxResults,omitempty"`
+	NextPage   *string               `json:"nextPage,omitempty"`
+	Self       *string               `json:"self,omitempty"`
+	StartAt    *int64                `json:"startAt,omitempty"`
+	Statuses   *[]JiraWorkflowStatus `json:"statuses,omitempty"`
+	Total      *int64                `json:"total,omitempty"`
+	Values     *[]JiraWorkflow       `json:"values,omitempty"`
+}
+
+// WorkflowStatusLayout defines model for WorkflowStatusLayout.
+type WorkflowStatusLayout struct {
+	X *float64 `json:"x"`
+	Y *float64 `json:"y"`
+}
+
+// WorkflowStatusUpdate defines model for WorkflowStatusUpdate.
+type WorkflowStatusUpdate struct {
+	Description          *string                            `json:"description,omitempty"`
+	Id                   *string                            `json:"id,omitempty"`
+	Name                 string                             `json:"name"`
+	StatusCategory       WorkflowStatusUpdateStatusCategory `json:"statusCategory"`
+	StatusReference      string                             `json:"statusReference"`
+	AdditionalProperties map[string]any                     `json:"-"`
+}
+
+// WorkflowStatusUpdateStatusCategory defines model for WorkflowStatusUpdate.StatusCategory.
+type WorkflowStatusUpdateStatusCategory string
+
+// WorkflowTransitionLinks defines model for WorkflowTransitionLinks.
+type WorkflowTransitionLinks struct {
+	FromPort            *int32  `json:"fromPort"`
+	FromStatusReference *string `json:"fromStatusReference"`
+	ToPort              *int32  `json:"toPort"`
+}
+
+// WorkflowTransitions defines model for WorkflowTransitions.
+type WorkflowTransitions struct {
+	Actions            *[]*WorkflowRuleConfiguration `json:"actions,omitempty"`
+	Conditions         *ConditionGroupConfiguration  `json:"conditions"`
+	CustomIssueEventId *string                       `json:"customIssueEventId"`
+	Description        *string                       `json:"description,omitempty"`
+	Id                 *string                       `json:"id,omitempty"`
+	Links              *[]*WorkflowTransitionLinks   `json:"links,omitempty"`
+	Name               *string                       `json:"name,omitempty"`
+	Properties         *map[string]string            `json:"properties,omitempty"`
+	ToStatusReference  *string                       `json:"toStatusReference,omitempty"`
+	TransitionScreen   *WorkflowRuleConfiguration    `json:"transitionScreen"`
+	Triggers           *[]WorkflowTrigger            `json:"triggers,omitempty"`
+	Type               *WorkflowTransitionsType      `json:"type,omitempty"`
+	Validators         *[]*WorkflowRuleConfiguration `json:"validators,omitempty"`
+}
+
+// WorkflowTransitionsType defines model for WorkflowTransitions.Type.
+type WorkflowTransitionsType string
+
+// WorkflowTrigger defines model for WorkflowTrigger.
+type WorkflowTrigger struct {
+	Id         *string           `json:"id,omitempty"`
+	Parameters map[string]string `json:"parameters"`
+	RuleKey    string            `json:"ruleKey"`
+}
+
+// WorkflowUpdate defines model for WorkflowUpdate.
+type WorkflowUpdate struct {
+	ChangeSummary                   *string               `json:"changeSummary"`
+	DefaultStatusMappings           *[]StatusMigration    `json:"defaultStatusMappings,omitempty"`
+	Description                     *string               `json:"description,omitempty"`
+	Id                              string                `json:"id"`
+	LoopedTransitionContainerLayout *WorkflowLayout       `json:"loopedTransitionContainerLayout"`
+	StartPointLayout                *WorkflowLayout       `json:"startPointLayout"`
+	StatusMappings                  *[]StatusMappingDTO   `json:"statusMappings,omitempty"`
+	Statuses                        []StatusLayoutUpdate  `json:"statuses"`
+	Transitions                     []TransitionUpdateDTO `json:"transitions"`
+	Version                         DocumentVersion       `json:"version"`
+	AdditionalProperties            map[string]any        `json:"-"`
+}
+
+// WorkflowUpdateRequest defines model for WorkflowUpdateRequest.
+type WorkflowUpdateRequest struct {
+	Statuses  *[]WorkflowStatusUpdate `json:"statuses,omitempty"`
+	Workflows *[]WorkflowUpdate       `json:"workflows,omitempty"`
+}
+
+// WorkflowUpdateResponse defines model for WorkflowUpdateResponse.
+type WorkflowUpdateResponse struct {
+	Statuses  *[]JiraWorkflowStatus `json:"statuses,omitempty"`
+	TaskId    *string               `json:"taskId"`
+	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
 }
 
 // MoveIssuesToBacklogForBoardJSONBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
@@ -3146,6 +3780,26 @@ type SearchAndReconsileIssuesUsingJqlParams struct {
 	IncludeArchivedProjects *bool     `form:"includeArchivedProjects,omitempty" json:"includeArchivedProjects,omitempty"`
 }
 
+// DeleteStatusesByIdParams defines parameters for DeleteStatusesById.
+type DeleteStatusesByIdParams struct {
+	Id []string `form:"id" json:"id"`
+}
+
+// GetStatusesByIdParams defines parameters for GetStatusesById.
+type GetStatusesByIdParams struct {
+	Id []string `form:"id" json:"id"`
+}
+
+// SearchParams defines parameters for Search.
+type SearchParams struct {
+	ProjectId             *string `form:"projectId,omitempty" json:"projectId,omitempty"`
+	StartAt               *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults            *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	SearchString          *string `form:"searchString,omitempty" json:"searchString,omitempty"`
+	StatusCategory        *string `form:"statusCategory,omitempty" json:"statusCategory,omitempty"`
+	IncludeGlobalStatuses *bool   `form:"includeGlobalStatuses,omitempty" json:"includeGlobalStatuses,omitempty"`
+}
+
 // GetUserParams defines parameters for GetUser.
 type GetUserParams struct {
 	AccountId *string `form:"accountId,omitempty" json:"accountId,omitempty"`
@@ -3186,6 +3840,18 @@ type GetAllUsersParams struct {
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// SearchWorkflowsParams defines parameters for SearchWorkflows.
+type SearchWorkflowsParams struct {
+	StartAt     *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Expand      *string `form:"expand,omitempty" json:"expand,omitempty"`
+	QueryString *string `form:"queryString,omitempty" json:"queryString,omitempty"`
+	OrderBy     *string `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Scope       *string `form:"scope,omitempty" json:"scope,omitempty"`
+	IsActive    *bool   `form:"isActive,omitempty" json:"isActive,omitempty"`
+	ProjectId   *int64  `form:"projectId,omitempty" json:"projectId,omitempty"`
 }
 
 // ListPeopleParams defines parameters for ListPeople.
@@ -3281,8 +3947,23 @@ type CountIssuesJSONRequestBody = JQLCountRequestBean
 // SearchAndReconsileIssuesUsingJqlPostJSONRequestBody defines body for SearchAndReconsileIssuesUsingJqlPost for application/json ContentType.
 type SearchAndReconsileIssuesUsingJqlPostJSONRequestBody = SearchAndReconcileRequestBean
 
+// CreateStatusesJSONRequestBody defines body for CreateStatuses for application/json ContentType.
+type CreateStatusesJSONRequestBody = StatusCreateRequest
+
+// UpdateStatusesJSONRequestBody defines body for UpdateStatuses for application/json ContentType.
+type UpdateStatusesJSONRequestBody = StatusUpdateRequest
+
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// ReadWorkflowsJSONRequestBody defines body for ReadWorkflows for application/json ContentType.
+type ReadWorkflowsJSONRequestBody = WorkflowReadRequest
+
+// CreateWorkflowsJSONRequestBody defines body for CreateWorkflows for application/json ContentType.
+type CreateWorkflowsJSONRequestBody = WorkflowCreateRequest
+
+// UpdateWorkflowsJSONRequestBody defines body for UpdateWorkflows for application/json ContentType.
+type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset
@@ -7079,6 +7760,645 @@ func (a StatusDetails) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for StatusLayoutUpdate. Returns the specified
+// element and whether it was found
+func (a StatusLayoutUpdate) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for StatusLayoutUpdate
+func (a *StatusLayoutUpdate) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for StatusLayoutUpdate to handle AdditionalProperties
+func (a *StatusLayoutUpdate) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["approvalConfiguration"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ApprovalConfiguration)
+		if err != nil {
+			return fmt.Errorf("error reading 'approvalConfiguration': %w", err)
+		}
+		delete(object, "approvalConfiguration")
+	}
+
+	if raw, found := object["layout"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Layout)
+		if err != nil {
+			return fmt.Errorf("error reading 'layout': %w", err)
+		}
+		delete(object, "layout")
+	}
+
+	if raw, found := object["properties"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Properties)
+		if err != nil {
+			return fmt.Errorf("error reading 'properties': %w", err)
+		}
+		delete(object, "properties")
+	}
+
+	if raw, found := object["statusReference"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusReference)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusReference': %w", err)
+		}
+		delete(object, "statusReference")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for StatusLayoutUpdate to handle AdditionalProperties
+func (a StatusLayoutUpdate) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.ApprovalConfiguration != nil {
+		object["approvalConfiguration"], err = runtime.JSONMarshal(a.ApprovalConfiguration)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'approvalConfiguration': %w", err)
+		}
+	}
+
+	if a.Layout != nil {
+		object["layout"], err = runtime.JSONMarshal(a.Layout)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'layout': %w", err)
+		}
+	}
+
+	if a.Properties != nil {
+		object["properties"], err = runtime.JSONMarshal(a.Properties)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'properties': %w", err)
+		}
+	}
+
+	object["statusReference"], err = runtime.JSONMarshal(a.StatusReference)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'statusReference': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for StatusMappingDTO. Returns the specified
+// element and whether it was found
+func (a StatusMappingDTO) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for StatusMappingDTO
+func (a *StatusMappingDTO) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for StatusMappingDTO to handle AdditionalProperties
+func (a *StatusMappingDTO) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["issueTypeId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueTypeId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueTypeId': %w", err)
+		}
+		delete(object, "issueTypeId")
+	}
+
+	if raw, found := object["projectId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ProjectId)
+		if err != nil {
+			return fmt.Errorf("error reading 'projectId': %w", err)
+		}
+		delete(object, "projectId")
+	}
+
+	if raw, found := object["statusMigrations"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusMigrations)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusMigrations': %w", err)
+		}
+		delete(object, "statusMigrations")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for StatusMappingDTO to handle AdditionalProperties
+func (a StatusMappingDTO) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["issueTypeId"], err = runtime.JSONMarshal(a.IssueTypeId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'issueTypeId': %w", err)
+	}
+
+	object["projectId"], err = runtime.JSONMarshal(a.ProjectId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'projectId': %w", err)
+	}
+
+	if a.StatusMigrations != nil {
+		object["statusMigrations"], err = runtime.JSONMarshal(a.StatusMigrations)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'statusMigrations': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for StatusMigration. Returns the specified
+// element and whether it was found
+func (a StatusMigration) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for StatusMigration
+func (a *StatusMigration) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for StatusMigration to handle AdditionalProperties
+func (a *StatusMigration) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["newStatusReference"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.NewStatusReference)
+		if err != nil {
+			return fmt.Errorf("error reading 'newStatusReference': %w", err)
+		}
+		delete(object, "newStatusReference")
+	}
+
+	if raw, found := object["oldStatusReference"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.OldStatusReference)
+		if err != nil {
+			return fmt.Errorf("error reading 'oldStatusReference': %w", err)
+		}
+		delete(object, "oldStatusReference")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for StatusMigration to handle AdditionalProperties
+func (a StatusMigration) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["newStatusReference"], err = runtime.JSONMarshal(a.NewStatusReference)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'newStatusReference': %w", err)
+	}
+
+	object["oldStatusReference"], err = runtime.JSONMarshal(a.OldStatusReference)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'oldStatusReference': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for StatusUpdate. Returns the specified
+// element and whether it was found
+func (a StatusUpdate) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for StatusUpdate
+func (a *StatusUpdate) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for StatusUpdate to handle AdditionalProperties
+func (a *StatusUpdate) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["statusCategory"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusCategory)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusCategory': %w", err)
+		}
+		delete(object, "statusCategory")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for StatusUpdate to handle AdditionalProperties
+func (a StatusUpdate) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	object["statusCategory"], err = runtime.JSONMarshal(a.StatusCategory)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'statusCategory': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for TransitionUpdateDTO. Returns the specified
+// element and whether it was found
+func (a TransitionUpdateDTO) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for TransitionUpdateDTO
+func (a *TransitionUpdateDTO) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for TransitionUpdateDTO to handle AdditionalProperties
+func (a *TransitionUpdateDTO) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["actions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Actions)
+		if err != nil {
+			return fmt.Errorf("error reading 'actions': %w", err)
+		}
+		delete(object, "actions")
+	}
+
+	if raw, found := object["conditions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Conditions)
+		if err != nil {
+			return fmt.Errorf("error reading 'conditions': %w", err)
+		}
+		delete(object, "conditions")
+	}
+
+	if raw, found := object["customIssueEventId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.CustomIssueEventId)
+		if err != nil {
+			return fmt.Errorf("error reading 'customIssueEventId': %w", err)
+		}
+		delete(object, "customIssueEventId")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["links"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Links)
+		if err != nil {
+			return fmt.Errorf("error reading 'links': %w", err)
+		}
+		delete(object, "links")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["properties"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Properties)
+		if err != nil {
+			return fmt.Errorf("error reading 'properties': %w", err)
+		}
+		delete(object, "properties")
+	}
+
+	if raw, found := object["toStatusReference"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ToStatusReference)
+		if err != nil {
+			return fmt.Errorf("error reading 'toStatusReference': %w", err)
+		}
+		delete(object, "toStatusReference")
+	}
+
+	if raw, found := object["transitionScreen"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.TransitionScreen)
+		if err != nil {
+			return fmt.Errorf("error reading 'transitionScreen': %w", err)
+		}
+		delete(object, "transitionScreen")
+	}
+
+	if raw, found := object["triggers"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Triggers)
+		if err != nil {
+			return fmt.Errorf("error reading 'triggers': %w", err)
+		}
+		delete(object, "triggers")
+	}
+
+	if raw, found := object["type"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Type)
+		if err != nil {
+			return fmt.Errorf("error reading 'type': %w", err)
+		}
+		delete(object, "type")
+	}
+
+	if raw, found := object["validators"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Validators)
+		if err != nil {
+			return fmt.Errorf("error reading 'validators': %w", err)
+		}
+		delete(object, "validators")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for TransitionUpdateDTO to handle AdditionalProperties
+func (a TransitionUpdateDTO) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Actions != nil {
+		object["actions"], err = runtime.JSONMarshal(a.Actions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'actions': %w", err)
+		}
+	}
+
+	if a.Conditions != nil {
+		object["conditions"], err = runtime.JSONMarshal(a.Conditions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'conditions': %w", err)
+		}
+	}
+
+	if a.CustomIssueEventId != nil {
+		object["customIssueEventId"], err = runtime.JSONMarshal(a.CustomIssueEventId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'customIssueEventId': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	if a.Links != nil {
+		object["links"], err = runtime.JSONMarshal(a.Links)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'links': %w", err)
+		}
+	}
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
+		}
+	}
+
+	if a.Properties != nil {
+		object["properties"], err = runtime.JSONMarshal(a.Properties)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'properties': %w", err)
+		}
+	}
+
+	if a.ToStatusReference != nil {
+		object["toStatusReference"], err = runtime.JSONMarshal(a.ToStatusReference)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'toStatusReference': %w", err)
+		}
+	}
+
+	if a.TransitionScreen != nil {
+		object["transitionScreen"], err = runtime.JSONMarshal(a.TransitionScreen)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'transitionScreen': %w", err)
+		}
+	}
+
+	if a.Triggers != nil {
+		object["triggers"], err = runtime.JSONMarshal(a.Triggers)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'triggers': %w", err)
+		}
+	}
+
+	if a.Type != nil {
+		object["type"], err = runtime.JSONMarshal(a.Type)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'type': %w", err)
+		}
+	}
+
+	if a.Validators != nil {
+		object["validators"], err = runtime.JSONMarshal(a.Validators)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'validators': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for UserPermission. Returns the specified
 // element and whether it was found
 func (a UserPermission) Get(fieldName string) (value any, found bool) {
@@ -7550,6 +8870,327 @@ func (a Visibility) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'value': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for WorkflowStatusUpdate. Returns the specified
+// element and whether it was found
+func (a WorkflowStatusUpdate) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for WorkflowStatusUpdate
+func (a *WorkflowStatusUpdate) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for WorkflowStatusUpdate to handle AdditionalProperties
+func (a *WorkflowStatusUpdate) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["statusCategory"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusCategory)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusCategory': %w", err)
+		}
+		delete(object, "statusCategory")
+	}
+
+	if raw, found := object["statusReference"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusReference)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusReference': %w", err)
+		}
+		delete(object, "statusReference")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for WorkflowStatusUpdate to handle AdditionalProperties
+func (a WorkflowStatusUpdate) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	object["statusCategory"], err = runtime.JSONMarshal(a.StatusCategory)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'statusCategory': %w", err)
+	}
+
+	object["statusReference"], err = runtime.JSONMarshal(a.StatusReference)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'statusReference': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for WorkflowUpdate. Returns the specified
+// element and whether it was found
+func (a WorkflowUpdate) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for WorkflowUpdate
+func (a *WorkflowUpdate) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for WorkflowUpdate to handle AdditionalProperties
+func (a *WorkflowUpdate) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["changeSummary"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ChangeSummary)
+		if err != nil {
+			return fmt.Errorf("error reading 'changeSummary': %w", err)
+		}
+		delete(object, "changeSummary")
+	}
+
+	if raw, found := object["defaultStatusMappings"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultStatusMappings)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultStatusMappings': %w", err)
+		}
+		delete(object, "defaultStatusMappings")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["loopedTransitionContainerLayout"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.LoopedTransitionContainerLayout)
+		if err != nil {
+			return fmt.Errorf("error reading 'loopedTransitionContainerLayout': %w", err)
+		}
+		delete(object, "loopedTransitionContainerLayout")
+	}
+
+	if raw, found := object["startPointLayout"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StartPointLayout)
+		if err != nil {
+			return fmt.Errorf("error reading 'startPointLayout': %w", err)
+		}
+		delete(object, "startPointLayout")
+	}
+
+	if raw, found := object["statusMappings"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusMappings)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusMappings': %w", err)
+		}
+		delete(object, "statusMappings")
+	}
+
+	if raw, found := object["statuses"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Statuses)
+		if err != nil {
+			return fmt.Errorf("error reading 'statuses': %w", err)
+		}
+		delete(object, "statuses")
+	}
+
+	if raw, found := object["transitions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Transitions)
+		if err != nil {
+			return fmt.Errorf("error reading 'transitions': %w", err)
+		}
+		delete(object, "transitions")
+	}
+
+	if raw, found := object["version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Version)
+		if err != nil {
+			return fmt.Errorf("error reading 'version': %w", err)
+		}
+		delete(object, "version")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for WorkflowUpdate to handle AdditionalProperties
+func (a WorkflowUpdate) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.ChangeSummary != nil {
+		object["changeSummary"], err = runtime.JSONMarshal(a.ChangeSummary)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'changeSummary': %w", err)
+		}
+	}
+
+	if a.DefaultStatusMappings != nil {
+		object["defaultStatusMappings"], err = runtime.JSONMarshal(a.DefaultStatusMappings)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'defaultStatusMappings': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	if a.LoopedTransitionContainerLayout != nil {
+		object["loopedTransitionContainerLayout"], err = runtime.JSONMarshal(a.LoopedTransitionContainerLayout)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'loopedTransitionContainerLayout': %w", err)
+		}
+	}
+
+	if a.StartPointLayout != nil {
+		object["startPointLayout"], err = runtime.JSONMarshal(a.StartPointLayout)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'startPointLayout': %w", err)
+		}
+	}
+
+	if a.StatusMappings != nil {
+		object["statusMappings"], err = runtime.JSONMarshal(a.StatusMappings)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'statusMappings': %w", err)
+		}
+	}
+
+	if a.Statuses != nil {
+		object["statuses"], err = runtime.JSONMarshal(a.Statuses)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'statuses': %w", err)
+		}
+	}
+
+	if a.Transitions != nil {
+		object["transitions"], err = runtime.JSONMarshal(a.Transitions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'transitions': %w", err)
+		}
+	}
+
+	object["version"], err = runtime.JSONMarshal(a.Version)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'version': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {

@@ -724,6 +724,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStatusesById"];
+        put: operations["updateStatuses"];
+        post: operations["createStatuses"];
+        delete: operations["deleteStatusesById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/statuses/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/user": {
         parameters: {
             query?: never;
@@ -782,6 +814,86 @@ export interface paths {
         get: operations["getAllUsers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflow/{entityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteInactiveWorkflow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readWorkflows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createWorkflows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchWorkflows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateWorkflows"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1004,6 +1116,18 @@ export interface components {
             userCount?: number;
             userCountDescription?: string;
         };
+        ApprovalConfiguration: {
+            /** @enum {string} */
+            active: "true" | "false";
+            /** @enum {string} */
+            conditionType: "number" | "percent" | "numberPerPrincipal";
+            conditionValue: string;
+            exclude?: ("assignee" | "reporter" | null)[] | null;
+            fieldId: string;
+            prePopulatedFieldId?: string | null;
+            transitionApproved: string;
+            transitionRejected: string;
+        } | null;
         AvatarUrlsBean: {
             /** Format: uri */
             "16x16"?: string;
@@ -1054,6 +1178,18 @@ export interface components {
             /** @enum {string} */
             operator: "and" | "or" | "not";
         };
+        ConditionGroupConfiguration: {
+            conditionGroups?: components["schemas"]["ConditionGroupConfiguration"][];
+            conditions?: components["schemas"]["WorkflowRuleConfiguration"][];
+            /** @enum {string} */
+            operation?: "ANY" | "ALL";
+        } | null;
+        ConditionGroupUpdate: {
+            conditionGroups?: components["schemas"]["ConditionGroupUpdate"][];
+            conditions?: components["schemas"]["WorkflowRuleConfiguration"][];
+            /** @enum {string} */
+            operation: "ANY" | "ALL";
+        } | null;
         CreateProjectDetails: {
             /** @enum {string} */
             assigneeType?: "PROJECT_LEAD" | "UNASSIGNED";
@@ -1099,6 +1235,11 @@ export interface components {
             readonly self?: string;
             readonly transition?: components["schemas"]["NestedResponse"];
             readonly watchers?: components["schemas"]["NestedResponse"];
+        };
+        DocumentVersion: {
+            id?: string;
+            /** Format: int64 */
+            versionNumber?: number;
         };
         EntityProperty: {
             key?: string;
@@ -1465,6 +1606,38 @@ export interface components {
             /** Format: int64 */
             count?: number;
         };
+        JiraStatus: {
+            description?: string;
+            id?: string;
+            name?: string;
+            scope?: components["schemas"]["StatusScope"];
+            /** @enum {string} */
+            statusCategory?: "TODO" | "IN_PROGRESS" | "DONE";
+        };
+        JiraWorkflow: {
+            created?: string | null;
+            description?: string;
+            id?: string;
+            isEditable?: boolean;
+            loopedTransitionContainerLayout?: components["schemas"]["WorkflowLayout"];
+            name?: string;
+            scope?: components["schemas"]["WorkflowScope"];
+            startPointLayout?: components["schemas"]["WorkflowLayout"];
+            statuses?: components["schemas"]["WorkflowReferenceStatus"][];
+            taskId?: string | null;
+            transitions?: components["schemas"]["WorkflowTransitions"][];
+            updated?: string | null;
+            version?: components["schemas"]["DocumentVersion"];
+        };
+        JiraWorkflowStatus: {
+            description?: string;
+            id?: string;
+            name?: string;
+            scope?: components["schemas"]["WorkflowScope"];
+            /** @enum {string} */
+            statusCategory?: "TODO" | "IN_PROGRESS" | "DONE";
+            statusReference?: string;
+        };
         JqlQueriesToParse: {
             queries: string[];
         };
@@ -1703,6 +1876,18 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        PageOfStatuses: {
+            isLast?: boolean;
+            /** Format: int32 */
+            maxResults?: number;
+            nextPage?: string;
+            self?: string;
+            /** Format: int64 */
+            startAt?: number;
+            /** Format: int64 */
+            total?: number;
+            values?: components["schemas"]["JiraStatus"][];
+        };
         ParsedJqlQueries: {
             queries: components["schemas"]["ParsedJqlQuery"][];
         };
@@ -1794,6 +1979,10 @@ export interface components {
             readonly uuid?: string;
             readonly versions?: components["schemas"]["Version"][];
         };
+        ProjectAndIssueTypePair: {
+            issueTypeId: string;
+            projectId: string;
+        };
         ProjectCategory: {
             description?: string;
             readonly id?: string;
@@ -1836,6 +2025,9 @@ export interface components {
             readonly self?: string;
             readonly simplified?: boolean;
         };
+        ProjectId: {
+            id: string;
+        } | null;
         ProjectIdentifiers: {
             /** Format: int64 */
             readonly id: number;
@@ -2366,6 +2558,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        StatusCreate: {
+            description?: string;
+            name: string;
+            /** @enum {string} */
+            statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
+        };
+        StatusCreateRequest: {
+            scope: components["schemas"]["StatusScope"];
+            statuses: components["schemas"]["StatusCreate"][];
+        };
         StatusDetails: {
             readonly description?: string;
             readonly iconUrl?: string;
@@ -2377,7 +2579,67 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        StatusLayoutUpdate: {
+            approvalConfiguration?: components["schemas"]["ApprovalConfiguration"];
+            layout?: components["schemas"]["WorkflowLayout"];
+            properties: {
+                [key: string]: string;
+            };
+            statusReference: string;
+        } & {
+            [key: string]: unknown;
+        };
+        StatusMappingDTO: {
+            issueTypeId: string;
+            projectId: string;
+            statusMigrations: components["schemas"]["StatusMigration"][];
+        } & {
+            [key: string]: unknown;
+        };
+        StatusMigration: {
+            newStatusReference: string;
+            oldStatusReference: string;
+        } & {
+            [key: string]: unknown;
+        };
+        StatusScope: {
+            project?: components["schemas"]["ProjectId"];
+            /** @enum {string} */
+            type: "PROJECT" | "GLOBAL";
+        };
+        StatusUpdate: {
+            description?: string;
+            id: string;
+            name: string;
+            /** @enum {string} */
+            statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
+        } & {
+            [key: string]: unknown;
+        };
+        StatusUpdateRequest: {
+            statuses: components["schemas"]["StatusUpdate"][];
+        };
         StringList: Record<string, never>;
+        TransitionUpdateDTO: {
+            actions?: components["schemas"]["WorkflowRuleConfiguration"][];
+            conditions?: components["schemas"]["ConditionGroupUpdate"];
+            customIssueEventId?: string;
+            description?: string;
+            id?: string;
+            links?: components["schemas"]["WorkflowTransitionLinks"][];
+            name?: string;
+            properties?: {
+                [key: string]: string;
+            };
+            toStatusReference?: string;
+            transitionScreen?: components["schemas"]["WorkflowRuleConfiguration"];
+            triggers?: components["schemas"]["WorkflowTrigger"][];
+            /** @enum {string} */
+            type?: "INITIAL" | "GLOBAL" | "DIRECTED";
+            validators?: components["schemas"]["WorkflowRuleConfiguration"][];
+        } & {
+            [key: string]: unknown;
+        };
         Transitions: {
             readonly expand?: string;
             readonly transitions?: components["schemas"]["IssueTransition"][];
@@ -2544,6 +2806,143 @@ export interface components {
         };
         WarningCollection: {
             warnings?: string[];
+        };
+        WorkflowCreate: {
+            description?: string;
+            loopedTransitionContainerLayout?: components["schemas"]["WorkflowLayout"];
+            name: string;
+            startPointLayout?: components["schemas"]["WorkflowLayout"];
+            statuses: components["schemas"]["StatusLayoutUpdate"][];
+            transitions: components["schemas"]["TransitionUpdateDTO"][];
+        };
+        WorkflowCreateRequest: {
+            scope?: components["schemas"]["WorkflowScope"];
+            statuses?: components["schemas"]["WorkflowStatusUpdate"][];
+            workflows?: components["schemas"]["WorkflowCreate"][];
+        };
+        WorkflowCreateResponse: {
+            statuses?: components["schemas"]["JiraWorkflowStatus"][];
+            workflows?: components["schemas"]["JiraWorkflow"][];
+        };
+        WorkflowLayout: {
+            /** Format: double */
+            x?: number;
+            /** Format: double */
+            y?: number;
+        } | null;
+        WorkflowReadRequest: {
+            projectAndIssueTypes?: components["schemas"]["ProjectAndIssueTypePair"][];
+            workflowIds?: string[];
+            workflowNames?: string[];
+        };
+        WorkflowReadResponse: {
+            statuses?: components["schemas"]["JiraWorkflowStatus"][];
+            workflows?: components["schemas"]["JiraWorkflow"][];
+        };
+        WorkflowReferenceStatus: {
+            approvalConfiguration?: components["schemas"]["ApprovalConfiguration"];
+            deprecated?: boolean;
+            layout?: components["schemas"]["WorkflowStatusLayout"];
+            properties?: {
+                [key: string]: string;
+            };
+            statusReference?: string;
+        };
+        WorkflowRuleConfiguration: {
+            id?: string | null;
+            parameters?: {
+                [key: string]: string;
+            };
+            ruleKey: string;
+        } | null;
+        WorkflowScope: {
+            project?: components["schemas"]["ProjectId"];
+            /** @enum {string} */
+            type?: "PROJECT" | "GLOBAL";
+        };
+        WorkflowSearchResponse: {
+            isLast?: boolean;
+            /** Format: int32 */
+            maxResults?: number;
+            nextPage?: string;
+            self?: string;
+            /** Format: int64 */
+            startAt?: number;
+            statuses?: components["schemas"]["JiraWorkflowStatus"][];
+            /** Format: int64 */
+            total?: number;
+            values?: components["schemas"]["JiraWorkflow"][];
+        };
+        WorkflowStatusLayout: {
+            /** Format: double */
+            x?: number | null;
+            /** Format: double */
+            y?: number | null;
+        } | null;
+        WorkflowStatusUpdate: {
+            description?: string;
+            id?: string;
+            name: string;
+            /** @enum {string} */
+            statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
+            statusReference: string;
+        } & {
+            [key: string]: unknown;
+        };
+        WorkflowTransitionLinks: {
+            /** Format: int32 */
+            fromPort?: number | null;
+            fromStatusReference?: string | null;
+            /** Format: int32 */
+            toPort?: number | null;
+        } | null;
+        WorkflowTransitions: {
+            actions?: components["schemas"]["WorkflowRuleConfiguration"][];
+            conditions?: components["schemas"]["ConditionGroupConfiguration"];
+            customIssueEventId?: string | null;
+            description?: string;
+            id?: string;
+            links?: components["schemas"]["WorkflowTransitionLinks"][];
+            name?: string;
+            properties?: {
+                [key: string]: string;
+            };
+            toStatusReference?: string;
+            transitionScreen?: components["schemas"]["WorkflowRuleConfiguration"];
+            triggers?: components["schemas"]["WorkflowTrigger"][];
+            /** @enum {string} */
+            type?: "INITIAL" | "GLOBAL" | "DIRECTED";
+            validators?: components["schemas"]["WorkflowRuleConfiguration"][];
+        };
+        WorkflowTrigger: {
+            id?: string;
+            parameters: {
+                [key: string]: string;
+            };
+            ruleKey: string;
+        };
+        WorkflowUpdate: {
+            changeSummary?: string | null;
+            defaultStatusMappings?: components["schemas"]["StatusMigration"][];
+            description?: string;
+            id: string;
+            loopedTransitionContainerLayout?: components["schemas"]["WorkflowLayout"];
+            startPointLayout?: components["schemas"]["WorkflowLayout"];
+            statusMappings?: components["schemas"]["StatusMappingDTO"][];
+            statuses: components["schemas"]["StatusLayoutUpdate"][];
+            transitions: components["schemas"]["TransitionUpdateDTO"][];
+            version: components["schemas"]["DocumentVersion"];
+        } & {
+            [key: string]: unknown;
+        };
+        WorkflowUpdateRequest: {
+            statuses?: components["schemas"]["WorkflowStatusUpdate"][];
+            workflows?: components["schemas"]["WorkflowUpdate"][];
+        };
+        WorkflowUpdateResponse: {
+            statuses?: components["schemas"]["JiraWorkflowStatus"][];
+            taskId?: string | null;
+            workflows?: components["schemas"]["JiraWorkflow"][];
         };
     };
     responses: never;
@@ -5408,6 +5807,215 @@ export interface operations {
             };
         };
     };
+    getStatusesById: {
+        parameters: {
+            query: {
+                id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraStatus"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateStatuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createStatuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraStatus"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteStatusesById: {
+        parameters: {
+            query: {
+                id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                projectId?: string;
+                startAt?: number;
+                maxResults?: number;
+                searchString?: string;
+                statusCategory?: string;
+                includeGlobalStatuses?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfStatuses"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getUser: {
         parameters: {
             query?: {
@@ -5649,6 +6257,231 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteInactiveWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    readWorkflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowReadResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createWorkflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowCreateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    searchWorkflows: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                expand?: string;
+                queryString?: string;
+                orderBy?: string;
+                scope?: string;
+                isActive?: boolean;
+                projectId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSearchResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateWorkflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowUpdateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
