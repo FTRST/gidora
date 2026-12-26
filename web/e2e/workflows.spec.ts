@@ -51,7 +51,7 @@ test('choose replacements when switching a project', async ({ page }) => {
   for (const status of ['To Do', 'In Progress']) await dialog.getByLabel(status).selectOption({ label: 'Done' })
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByText(name, { exact: true })).toBeVisible()
+  await expect(page.locator('bdi').getByText(name, { exact: true })).toBeVisible()
   const reply = await page.request.get('/rest/api/3/issue/' + issue)
   expect((await reply.json()).fields.status.name).toBe('Done')
 })

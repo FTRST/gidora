@@ -38,7 +38,7 @@ watch(() => props.errors, errors => {
 function collect(errors: Errors) {
   const values: Fields = {}
   for (const f of props.fields) {
-    if (!Object.hasOwn(changes.value, f.key)) continue
+    if (!(f.key in changes.value)) continue
     const { value, error } = encode(f, changes.value[f.key]!, locale.value)
     if (error) errors[f.key] = t(error)
     else values[f.key] = value
@@ -55,7 +55,7 @@ defineExpose({ dirty, collect })
       <template v-for="f in fields" :key="f.key">
         <p v-if="locked(f)" class="wrap-anywhere"><bdi>{{ f.name }}</bdi> {{ t('custom.locked') }}</p>
         <FormField v-else :label="f.name" :error="errors[f.key]">
-          <CustomControl :field="f" :members="members" :model-value="Object.hasOwn(changes, f.key) ? changes[f.key]! : before(f)"
+          <CustomControl :field="f" :members="members" :model-value="f.key in changes ? changes[f.key]! : before(f)"
             @update:model-value="update(f, $event)" />
         </FormField>
       </template>

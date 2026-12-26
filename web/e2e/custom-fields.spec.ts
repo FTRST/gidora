@@ -36,6 +36,7 @@ test('creates all eight kinds, edits one at a time and keeps the name at the tim
     await field(3).fill('2028-02-29')
     await field(4).selectOption({ label: 'Red' })
     for (const label of ['Blue', 'Red']) await field(5).selectOption({ label })
+    await expect(dialog.getByRole('listitem')).toHaveText(['Blue', 'Red'])
     for (const i of [6, 7]) await field(i).selectOption({ label: 'Ada Bello' })
     await more.click()
     const create = dialog.getByRole('button', { name: 'Create', exact: true })
