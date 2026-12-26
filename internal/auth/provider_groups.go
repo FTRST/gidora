@@ -78,21 +78,26 @@ func (s *Service) begin(ctx context.Context, change func(pgx.Tx) error) error {
 	}
 }
 
-// followGroups gives the person who is signing in the groups and the
-// administrator rights that the provider says, and returns how long the session
-// may last. The caller holds lockAdministration and the person's row.
-func (o *openID) followGroups(ctx context.Context, tx pgx.Tx, id string, person *identity) (time.Duration, error) {
+// followGroups gives the person who is signing in through p the groups and the
+// administrator rights that p says, if p is the one that decides about them. It
+// returns how long the session may last. The caller holds lockAdministration and
+// the person's row.
+func (o *openID) followGroups(ctx context.Context, tx pgx.Tx, id string, p *provider, person *identity) (time.Duration, error) {
 	var mapped bool
 	var admins []string
-	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM provider_groups), administrator_groups FROM sign_in_settings").Scan(&mapped, &admins)
+	var decides string
+	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM provider_groups), administrator_groups, groups_provider FROM sign_in_settings").Scan(&mapped, &admins, &decides)
 	if err != nil {
 		return 0, err
 	}
 	if !mapped && len(admins) == 0 {
 		return sessionLife, nil
 	}
+	if p.ID != decides {
+		return groupSessionLife, nil
+	}
 	if person.groups == nil {
-		slog.Warn("OpenID groups were not updated: the claim is missing or can't be used", "claim", o.config.GroupsClaim)
+		slog.Warn("OpenID groups were not updated: the claim is missing or can't be used", "claim", p.GroupsClaim)
 		return groupSessionLife, nil
 	}
 	if len(admins) > 0 {
@@ -134,8 +139,8 @@ func (o *openID) setAdministrator(ctx context.Context, tx pgx.Tx, id string, adm
 				SELECT FROM users other CROSS JOIN sign_in_settings s
 				WHERE other.account_id <> u.account_id AND other.active AND other.administrator
 					AND (s.passwords AND other.password_hash <> ''
-						OR EXISTS (SELECT FROM oidc_links l WHERE l.account_id = other.account_id AND l.issuer = $2)))
-			FROM users u WHERE u.account_id = $1`, id, o.config.Issuer).Scan(&last); err != nil {
+						OR EXISTS (SELECT FROM oidc_links l WHERE l.account_id = other.account_id AND l.issuer = ANY($2))))
+			FROM users u WHERE u.account_id = $1`, id, o.issuers()).Scan(&last); err != nil {
 			return err
 		}
 		if last {
@@ -178,6 +183,11 @@ func mapGroups(ctx context.Context, tx pgx.Tx, in api.SignInChange) error {
 		admins := append([]string{}, *in.AdministratorGroups...)
 		slices.Sort(admins)
 		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET administrator_groups = $1", slices.Compact(admins)); err != nil {
+			return err
+		}
+	}
+	if in.GroupsProvider != nil {
+		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET groups_provider = $1", *in.GroupsProvider); err != nil {
 			return err
 		}
 	}

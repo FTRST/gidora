@@ -1,7 +1,8 @@
 # Single sign-on
 
-Gidora can use one identity provider that speaks OpenID Connect. Passwords keep
-working next to it until you [turn them off](#turn-passwords-off).
+Gidora can use identity providers that speak OpenID Connect. Passwords keep
+working next to them until you [turn them off](#turn-passwords-off). Most servers need one
+provider. There can be [several](#use-several-providers).
 
 - **People need an account in Gidora first.** An administrator adds them in
   People, with the email address the provider has for them. Or
@@ -29,11 +30,18 @@ Taking a domain off the list doesn't change the accounts that exist. Gidora
 doesn't notice when someone leaves your organization: deactivate them in People,
 which also ends their sessions and API tokens.
 
+With [several providers](#use-several-providers), enter each domain for the providers that
+you trust with its addresses. As soon as a domain is listed, no other provider can create
+or link an account by an address there.
+
 ## Turn passwords off
 
-On the same page. You must have signed in through the provider yourself, which
+On the same page. You must have signed in through a provider yourself, which
 shows that it works. Sessions that began with a password end at once, and open
 password links stop working. API tokens keep working.
+
+With several providers, first ask people to link one on their account page. Someone with
+only a password can otherwise come back only through the main provider, by their address.
 
 If the provider fails later, whoever runs the server can turn passwords back on:
 
@@ -76,8 +84,62 @@ them by hand. The last active administrator who can sign in keeps them.
 > had. If someone must lose access now, deactivate the account in People. That ends
 > their sessions and API tokens at once.
 
-If you connect another provider, check the entries first: its groups may have the
-same names and other members.
+With several providers, choose on the same page which one decides about groups and
+administrators. At first it is the main one. Signing in through another one leaves both as
+they are. So someone who left the deciding provider keeps their groups as long as they can
+sign in another way: deactivate the account.
+
+If you replace a provider with another one, or let another one decide, check the entries
+first: its groups may have the same names and other members.
+
+## Use several providers
+
+The settings `GIDORA_OIDC_*` describe the main provider. List the others with an ID that
+you choose, such as `partners`, in small letters and digits. Each has the same settings,
+with its ID in capitals in the name:
+
+```bash
+GIDORA_OIDC_PROVIDERS="partners"    # several IDs are separated by spaces or commas
+GIDORA_OIDC_PARTNERS_ISSUER=https://login.example.org
+GIDORA_OIDC_PARTNERS_CLIENT_ID=...
+GIDORA_OIDC_PARTNERS_CLIENT_SECRET=...
+GIDORA_OIDC_PARTNERS_NAME="Partners"
+```
+
+Register the callback address with the ID at the end there, such as
+`https://gidora.example.com/rest/gidora/1/oidc/callback/partners`. The main provider keeps
+its address without an ID. The sign-in page shows the main provider first, then the others
+as listed. Two providers can't have the same issuer.
+
+With Docker Compose, put these into `compose.override.yaml` next to `compose.yaml`, and
+the secret into `.env`:
+
+```yaml
+services:
+  gidora:
+    environment:
+      GIDORA_OIDC_PROVIDERS: partners
+      GIDORA_OIDC_PARTNERS_ISSUER: https://login.example.org
+      GIDORA_OIDC_PARTNERS_CLIENT_ID: gidora
+      GIDORA_OIDC_PARTNERS_CLIENT_SECRET: ${PARTNERS_CLIENT_SECRET}
+      GIDORA_OIDC_PARTNERS_NAME: Partners
+```
+
+Keep an ID for the same provider: domains and groups in the sign-in settings refer to it.
+You can change the name at any time.
+
+**People add a provider on their account page**, where they also see and remove their links.
+Only the main provider links an account that has a password by its email address. No
+provider does so for an account that has a link already, and only the main one for
+administrators. Otherwise anyone whom the other provider lets claim an address could take
+the account over.
+
+An invited account without a password belongs to the first provider that verifies its
+address. To prevent that for your own domain, [list it](#give-accounts-to-a-domain) for the
+providers that may.
+
+If you remove a provider, its links stay but don't work. They work again if you set it up
+again with the same issuer. Sessions that began there go on until they end.
 
 ## Set up zeroauthy
 
@@ -155,5 +217,8 @@ after `OpenID sign-in failed`.
 | `code exchange` | The client secret and the callback address |
 | `ID token` | The issuer, the client ID, and the clocks of both computers |
 | `unverified` | The address isn't verified at the provider |
-| `no-account` | Nobody in Gidora has this address, or that account is already linked to someone else |
+| `no-account` | Nobody in Gidora has this address, or its domain is listed for other providers only |
+| `the account has another way to sign in …` | The person must sign in as usual and add the provider on the account page. If their ID at the provider changed, an administrator can remove the link in People |
+| `answer from another provider` | The callback address of each provider, which ends with its ID |
+| `response issuer` | The provider named another issuer than the one in the settings |
 | `missing cookie` or `unknown or expired attempt` | People must open Gidora at the address in `GIDORA_URL`, and finish within ten minutes |

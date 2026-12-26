@@ -474,8 +474,9 @@
       "required": [
         "passwords",
         "accountDomains",
-        "provider",
+        "providers",
         "viaProvider",
+        "groupsProvider",
         "groups",
         "administratorGroups"
       ],
@@ -486,14 +487,20 @@
         "accountDomains": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/components/schemas/AccountDomain"
           }
         },
-        "provider": {
-          "type": "string"
+        "providers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SignInProvider"
+          }
         },
         "viaProvider": {
           "type": "boolean"
+        },
+        "groupsProvider": {
+          "type": "string"
         },
         "groups": {
           "type": "array",
@@ -522,8 +529,11 @@
         "accountDomains": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/components/schemas/AccountDomain"
           }
+        },
+        "groupsProvider": {
+          "type": "string"
         },
         "groups": {
           "type": "array",
@@ -535,6 +545,77 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "AccountDomain": {
+      "type": "object",
+      "required": [
+        "domain",
+        "provider"
+      ],
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        }
+      }
+    },
+    "SignInProvider": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "SignInLink": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "linked",
+        "available"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "linked": {
+          "type": "boolean"
+        },
+        "available": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SignInLinks": {
+      "type": "object",
+      "required": [
+        "hasPassword",
+        "links"
+      ],
+      "properties": {
+        "hasPassword": {
+          "type": "boolean"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SignInLink"
           }
         }
       }
@@ -2568,18 +2649,18 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "enabled",
-                    "passwords"
+                    "passwords",
+                    "providers"
                   ],
                   "properties": {
-                    "enabled": {
-                      "type": "boolean"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
                     "passwords": {
                       "type": "boolean"
+                    },
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SignInProvider"
+                      }
                     }
                   }
                 }
@@ -2598,6 +2679,13 @@
           {
             "in": "query",
             "name": "return",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
             "schema": {
               "type": "string"
             }
@@ -2678,6 +2766,76 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/oidc/callback/{providerId}": {
+      "get": {
+        "operationId": "finishOidcAt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "providerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "iss",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_description",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_uri",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L6"
       }
     },
     "/rest/gidora/1/role/{id}": {
@@ -2791,23 +2949,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "name",
-                    "linked",
-                    "hasPassword"
-                  ],
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "linked": {
-                      "type": "boolean"
-                    },
-                    "hasPassword": {
-                      "type": "boolean"
-                    }
-                  }
+                  "$ref": "#/components/schemas/SignInLinks"
                 }
               }
             }
@@ -2818,6 +2960,54 @@
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L2"
       },
+      "post": {
+        "operationId": "linkOidc",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string"
+                  },
+                  "current": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "url"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L6"
+      },
       "delete": {
         "operationId": "unlinkOidc",
         "requestBody": {
@@ -2826,10 +3016,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "current"
-                ],
                 "properties": {
+                  "provider": {
+                    "type": "string"
+                  },
                   "current": {
                     "type": "string"
                   }

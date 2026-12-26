@@ -2766,6 +2766,12 @@ type AccountChange struct {
 	Administrator *bool `json:"administrator,omitempty"`
 }
 
+// AccountDomain defines model for AccountDomain.
+type AccountDomain struct {
+	Domain   string `json:"domain"`
+	Provider string `json:"provider"`
+}
+
 // ActorsMap defines model for ActorsMap.
 type ActorsMap struct {
 	Group   *[]string `json:"group,omitempty"`
@@ -5347,9 +5353,10 @@ type SharePermissionType string
 
 // SignInChange defines model for SignInChange.
 type SignInChange struct {
-	AccountDomains      []string         `json:"accountDomains"`
+	AccountDomains      []AccountDomain  `json:"accountDomains"`
 	AdministratorGroups *[]string        `json:"administratorGroups,omitempty"`
 	Groups              *[]ProviderGroup `json:"groups,omitempty"`
+	GroupsProvider      *string          `json:"groupsProvider,omitempty"`
 	Passwords           bool             `json:"passwords"`
 }
 
@@ -5359,14 +5366,35 @@ type SignInDetails struct {
 	Password string `json:"password"`
 }
 
+// SignInLink defines model for SignInLink.
+type SignInLink struct {
+	Available bool   `json:"available"`
+	Id        string `json:"id"`
+	Linked    bool   `json:"linked"`
+	Name      string `json:"name"`
+}
+
+// SignInLinks defines model for SignInLinks.
+type SignInLinks struct {
+	HasPassword bool         `json:"hasPassword"`
+	Links       []SignInLink `json:"links"`
+}
+
+// SignInProvider defines model for SignInProvider.
+type SignInProvider struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // SignInSettings defines model for SignInSettings.
 type SignInSettings struct {
-	AccountDomains      []string        `json:"accountDomains"`
-	AdministratorGroups []string        `json:"administratorGroups"`
-	Groups              []ProviderGroup `json:"groups"`
-	Passwords           bool            `json:"passwords"`
-	Provider            string          `json:"provider"`
-	ViaProvider         bool            `json:"viaProvider"`
+	AccountDomains      []AccountDomain  `json:"accountDomains"`
+	AdministratorGroups []string         `json:"administratorGroups"`
+	Groups              []ProviderGroup  `json:"groups"`
+	GroupsProvider      string           `json:"groupsProvider"`
+	Passwords           bool             `json:"passwords"`
+	Providers           []SignInProvider `json:"providers"`
+	ViaProvider         bool             `json:"viaProvider"`
 }
 
 // SimpleLink defines model for SimpleLink.
@@ -7093,14 +7121,32 @@ type FinishOidcParams struct {
 	ErrorUri         *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
 }
 
+// FinishOidcAtParams defines parameters for FinishOidcAt.
+type FinishOidcAtParams struct {
+	State            *string `form:"state,omitempty" json:"state,omitempty"`
+	Code             *string `form:"code,omitempty" json:"code,omitempty"`
+	Iss              *string `form:"iss,omitempty" json:"iss,omitempty"`
+	Error            *string `form:"error,omitempty" json:"error,omitempty"`
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
+	ErrorUri         *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
+}
+
 // UnlinkOidcJSONBody defines body for UnlinkOidc for application/json ContentType.
 type UnlinkOidcJSONBody struct {
-	Current string `json:"current"`
+	Current  *string `json:"current,omitempty"`
+	Provider *string `json:"provider,omitempty"`
+}
+
+// LinkOidcJSONBody defines body for LinkOidc for application/json ContentType.
+type LinkOidcJSONBody struct {
+	Current  *string `json:"current,omitempty"`
+	Provider *string `json:"provider,omitempty"`
 }
 
 // StartOidcParams defines parameters for StartOidc.
 type StartOidcParams struct {
-	Return *string `form:"return,omitempty" json:"return,omitempty"`
+	Return   *string `form:"return,omitempty" json:"return,omitempty"`
+	Provider *string `form:"provider,omitempty" json:"provider,omitempty"`
 }
 
 // ListPeopleParams defines parameters for ListPeople.
@@ -7414,6 +7460,9 @@ type SetNotificationReadJSONRequestBody SetNotificationReadJSONBody
 
 // UnlinkOidcJSONRequestBody defines body for UnlinkOidc for application/json ContentType.
 type UnlinkOidcJSONRequestBody UnlinkOidcJSONBody
+
+// LinkOidcJSONRequestBody defines body for LinkOidc for application/json ContentType.
+type LinkOidcJSONRequestBody LinkOidcJSONBody
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset

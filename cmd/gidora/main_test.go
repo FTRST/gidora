@@ -59,6 +59,19 @@ func TestRunRefusesBadSettings(t *testing.T) {
 	}
 }
 
+func TestRunRefusesIncompleteProvider(t *testing.T) {
+	t.Setenv("GIDORA_ADDR", "127.0.0.1:0")
+	t.Setenv("GIDORA_DATABASE_URL", storetest.URL(t))
+	t.Setenv("GIDORA_URL", "https://gidora.example.com")
+	t.Setenv("GIDORA_OIDC_PROVIDERS", "partners")
+	t.Setenv("GIDORA_OIDC_PARTNERS_ISSUER", "https://login.example.org")
+	t.Setenv("GIDORA_OIDC_PARTNERS_CLIENT_SECRET", "hidden")
+	err := run(t.Context(), func(string) { t.Error("it started") })
+	if err == nil || !strings.Contains(err.Error(), "GIDORA_OIDC_PARTNERS_CLIENT_ID") || strings.Contains(err.Error(), "hidden") {
+		t.Errorf("run = %v, want an error about the client ID without the secret", err)
+	}
+}
+
 func TestAddUser(t *testing.T) {
 	t.Setenv("GIDORA_DATABASE_URL", storetest.URL(t))
 	add := func(password string, args ...string) error {

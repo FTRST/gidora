@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import EmailSchedule from '../account/EmailSchedule.vue'
 import NotificationSettings from '../account/NotificationSettings.vue'
-import OidcLink from '../account/OidcLink.vue'
+import OidcLinks from '../account/OidcLinks.vue'
 import PersonalSwitch from '../account/PersonalSwitch.vue'
 import ProjectNotifications from '../account/ProjectNotifications.vue'
 import ApiTokens from '../account/ApiTokens.vue'
@@ -15,9 +16,18 @@ import PageHeader from '../ui/PageHeader.vue'
 
 const { t } = useI18n()
 const session = useSessionStore()
+const route = useRoute()
+const router = useRouter()
 const failed = ref(false)
+const linkProblem = ref('')
 const passwords = ref<boolean>()
 onMounted(async () => {
+  // Linking a provider that didn't work ends here.
+  const { error, ...query } = route.query
+  if (error !== undefined) {
+    linkProblem.value = error === 'oidc-taken' ? 'oidc.taken' : 'oidc.linkFailed'
+    void router.replace({ query, hash: route.hash })
+  }
   try {
     passwords.value = (await api.GET('/rest/gidora/1/oidc')).data?.passwords ?? true
   } catch {
@@ -39,6 +49,7 @@ async function signOut() {
     <AppButton @click="signOut">{{ t('account.signOut') }}</AppButton>
   </PageHeader>
   <div role="alert">
+    <p v-if="linkProblem" class="mb-4 font-bold text-accent">{{ t(linkProblem) }}</p>
     <p v-if="failed" class="mb-4 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p>
   </div>
   <div class="grid max-w-3xl gap-8">
@@ -52,7 +63,7 @@ async function signOut() {
     <ProjectNotifications />
     <PersonalSwitch v-if="session.email" path="/rest/gidora/1/email-notifications" :words="{ title: 'email.notifications', text: 'email.explanation', on: 'email.enable', off: 'email.disable' }" />
     <EmailSchedule v-if="session.email" />
-    <OidcLink :passwords />
+    <OidcLinks :passwords />
     <PasswordForm v-if="passwords" />
     <ApiTokens />
   </div>

@@ -2260,6 +2260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/oidc/callback/{providerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["finishOidcAt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/oidc/link": {
         parameters: {
             query?: never;
@@ -2269,7 +2285,7 @@ export interface paths {
         };
         get: operations["getOidcLink"];
         put?: never;
-        post?: never;
+        post: operations["linkOidc"];
         delete: operations["unlinkOidc"];
         options?: never;
         head?: never;
@@ -2850,6 +2866,10 @@ export interface components {
         AccountChange: {
             administrator?: boolean;
             active?: boolean;
+        };
+        AccountDomain: {
+            domain: string;
+            provider: string;
         };
         ActorsMap: {
             group?: string[];
@@ -5108,7 +5128,8 @@ export interface components {
         };
         SignInChange: {
             passwords: boolean;
-            accountDomains: string[];
+            accountDomains: components["schemas"]["AccountDomain"][];
+            groupsProvider?: string;
             groups?: components["schemas"]["ProviderGroup"][];
             administratorGroups?: string[];
         };
@@ -5116,11 +5137,26 @@ export interface components {
             email: string;
             password: string;
         };
+        SignInLink: {
+            id: string;
+            name: string;
+            linked: boolean;
+            available: boolean;
+        };
+        SignInLinks: {
+            hasPassword: boolean;
+            links: components["schemas"]["SignInLink"][];
+        };
+        SignInProvider: {
+            id: string;
+            name: string;
+        };
         SignInSettings: {
             passwords: boolean;
-            accountDomains: string[];
-            provider: string;
+            accountDomains: components["schemas"]["AccountDomain"][];
+            providers: components["schemas"]["SignInProvider"][];
             viaProvider: boolean;
+            groupsProvider: string;
             groups: components["schemas"]["ProviderGroup"][];
             administratorGroups: string[];
         };
@@ -15279,9 +15315,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        enabled: boolean;
-                        name?: string;
                         passwords: boolean;
+                        providers: components["schemas"]["SignInProvider"][];
                     };
                 };
             };
@@ -15313,6 +15348,34 @@ export interface operations {
             };
         };
     };
+    finishOidcAt: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                iss?: string;
+                error?: string;
+                error_description?: string;
+                error_uri?: string;
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getOidcLink: {
         parameters: {
             query?: never;
@@ -15328,11 +15391,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name: string;
-                        linked: boolean;
-                        hasPassword: boolean;
-                    };
+                    "application/json": components["schemas"]["SignInLinks"];
                 };
             };
             /** @description Unauthorized */
@@ -15351,6 +15410,77 @@ export interface operations {
             };
         };
     };
+    linkOidc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider?: string;
+                    current?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     unlinkOidc: {
         parameters: {
             query?: never;
@@ -15361,7 +15491,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    current: string;
+                    provider?: string;
+                    current?: string;
                 };
             };
         };
@@ -15414,6 +15545,7 @@ export interface operations {
         parameters: {
             query?: {
                 return?: string;
+                provider?: string;
             };
             header?: never;
             path?: never;

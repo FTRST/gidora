@@ -109,7 +109,7 @@ Then open <http://127.0.0.1:8080>. For live reload, also run `npm run dev` in
 
 ## Sign in with an OpenID Connect provider
 
-People with an account can sign in through your identity provider instead of with
+People with an account can sign in through your identity providers instead of with
 a password. [Single sign-on](docs/single-sign-on.md) says how to set it up, with
 [zeroauthy](https://github.com/occupysaas/zeroauthy) as the example.
 
