@@ -70,6 +70,20 @@
           "type": "string",
           "nullable": true
         },
+        "sprint": {
+          "nullable": true,
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sprint"
+            }
+          ]
+        },
+        "closedSprints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Sprint"
+          }
+        },
         "attachment": {
           "type": "array",
           "items": {
@@ -666,6 +680,130 @@
         }
       }
     },
+    "NotificationSettings": {
+      "type": "object",
+      "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
+      "properties": {
+        "assignment": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "mention": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "comment": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        }
+      }
+    },
+    "Sprint": {
+      "type": "object",
+      "required": [
+        "id",
+        "self",
+        "state",
+        "name",
+        "goal",
+        "originBoardId"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "self": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "future",
+            "active",
+            "closed"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "goal": {
+          "type": "string"
+        },
+        "startDate": {
+          "type": "string"
+        },
+        "endDate": {
+          "type": "string"
+        },
+        "completeDate": {
+          "type": "string"
+        },
+        "originBoardId": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "SprintCounts": {
+      "type": "object",
+      "required": [
+        "finished",
+        "unfinished"
+      ],
+      "properties": {
+        "finished": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unfinished": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SprintCompletion": {
+      "type": "object",
+      "required": [
+        "finished",
+        "unfinished"
+      ],
+      "properties": {
+        "finished": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unfinished": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moveTo": {
+          "type": "integer",
+          "format": "int64",
+          "nullable": true
+        }
+      }
+    },
     "IssueScreenField": {
       "type": "object",
       "required": [
@@ -796,44 +934,6 @@
         },
         "issueTypeId": {
           "type": "string"
-        }
-      }
-    },
-    "NotificationSettings": {
-      "type": "object",
-      "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
-      "properties": {
-        "assignment": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
-        },
-        "mention": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
-        },
-        "comment": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
         }
       }
     }
@@ -2253,6 +2353,112 @@
         "x-gidora-item": "N5"
       }
     },
+    "/rest/gidora/1/notification-settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N6"
+      },
+      "put": {
+        "operationId": "setNotificationSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N6"
+      }
+    },
+    "/rest/gidora/1/sprint/{sprintId}/counts": {
+      "get": {
+        "operationId": "getSprintCounts",
+        "parameters": [
+          {
+            "name": "sprintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintCounts"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B4"
+      }
+    },
+    "/rest/gidora/1/sprint/{sprintId}/complete": {
+      "post": {
+        "operationId": "completeSprint",
+        "parameters": [
+          {
+            "name": "sprintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprintCompletion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B4"
+      }
+    },
     "/rest/gidora/1/screens": {
       "get": {
         "operationId": "getScreens",
@@ -2294,45 +2500,6 @@
             }
           }
         }
-      }
-    },
-    "/rest/gidora/1/notification-settings": {
-      "get": {
-        "operationId": "getNotificationSettings",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotificationSettings"
-                }
-              }
-            }
-          },
-          "401": {}
-        },
-        "x-source": "Gidora's own operation",
-        "x-gidora-item": "N6"
-      },
-      "put": {
-        "operationId": "setNotificationSettings",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotificationSettings"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {},
-          "400": {},
-          "401": {}
-        },
-        "x-source": "Gidora's own operation",
-        "x-gidora-item": "N6"
       }
     }
   }

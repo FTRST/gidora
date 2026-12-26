@@ -1,9 +1,10 @@
 // Turns the mock's plain records into the shapes the API contract describes.
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
-import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
+import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockProject, MockSprint, MockUser, State } from './data.ts'
 import { watcherIds, categoryOf, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
+import { boardType, presentSprint } from './sprints.ts'
 
 type S = components['schemas']
 
@@ -77,6 +78,7 @@ export function views(state: State, origin: string) {
     const ids = watcherIds(state, i)
     return { self: `${api}/issue/${i.id}/watchers`, watchCount: ids.length, isWatching: ids.includes(state.me) }
   }
+  const sprint = (s: MockSprint) => presentSprint(state, s, origin)
   const fields = (i: MockIssue): S['IssueFields'] => ({
     watches: watches(i),
     summary: i.summary,
@@ -92,6 +94,8 @@ export function views(state: State, origin: string) {
     created: i.created,
     updated: i.updated,
     duedate: i.duedate,
+    sprint: state.sprints.filter((s) => s.id === i.sprintId).map(sprint)[0] ?? null,
+    closedSprints: state.sprints.filter((s) => s.issues.has(i.id)).map(sprint),
     attachment: i.files.map(file),
     ...renderCustom(state, i, api, person),
   })
@@ -140,7 +144,7 @@ export function views(state: State, origin: string) {
       id: b.id,
       self: `${origin}/rest/agile/1.0/board/${b.id}`,
       name: b.name,
-      type: b.type,
+      type: boardType(state, b),
       location: { projectTypeKey: 'software', projectId: Number(p.id), projectKey: p.key, projectName: p.name, displayName: `${p.name} (${p.key})`, name: p.name },
     }
   }
@@ -161,6 +165,6 @@ export function views(state: State, origin: string) {
   }
   const group = (g: State['groups'][number]) => ({ groupId: g.groupId, name: g.name })
 
-  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
+  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, sprint, comment, change, filter, board, role, group }
 }
 export type Views = ReturnType<typeof views>

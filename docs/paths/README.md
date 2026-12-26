@@ -5,7 +5,7 @@ item has a one-page brief here and an issue labeled `path`.
 
 **Status:** [0.1.0](https://github.com/occupysaas/gidora/releases/tag/v0.1.0) is
 out, as an early preview for feedback on the interface. The items under
-[Next](#next) are open, and so are sprints (B4).
+[Next](#next) are open.
 
 ## Next
 

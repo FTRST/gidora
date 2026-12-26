@@ -33,3 +33,18 @@ it('takes the chosen status, or the first one of the column', () => {
   expect(place(cards, { card: a!, column: work, index: 0 }).to).toBe(doing)
   expect(place(cards, { card: c!, column: first, index: 1 })).toMatchObject({ to: todo, rank: { rankAfterIssue: 'a' } })
 })
+
+it('moving to a sprint keeps the status and places the issue there', () => {
+  const sprint: Column = { id: 'sprint-5', name: 'Week 1', statuses: [], place: 5 }
+  const backlog: Column = { id: 'sprint-0', name: 'Backlog', statuses: [], place: 0 }
+  const planned = cards.map((card, n) => ({ ...card, place: n < 2 ? 5 : 0 }))
+  expect(ids(inColumn(planned, sprint))).toBe('ab')
+  const { to, ordered, rank } = place(planned, { card: planned[2]!, column: sprint, index: 1 })
+  expect(to).toBeUndefined()
+  expect(ids(inColumn(ordered, sprint))).toBe('acb')
+  expect(ids(inColumn(ordered, backlog))).toBe('d')
+  expect(rank).toEqual({ rankBeforeIssue: 'b' })
+  const alone = place(planned.slice(2), { card: planned[2]!, column: sprint, index: 0 })
+  expect(alone.rank).toBeUndefined()
+  expect(alone.ordered).toMatchObject([{ id: 'c', place: 5 }, { id: 'd', place: 0 }])
+})

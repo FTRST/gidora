@@ -40,6 +40,14 @@ const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () 
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
 })
+// The page that lists the issue. A closed sprint that finished it has none.
+const listed = computed(() => {
+  const { sprint, closedSprints } = fields.value
+  if (sprint?.state === 'future') return { path: '/backlog', text: 'sprint.planned' }
+  if (inBacklog.value) return { path: '/backlog', text: 'backlog.inBacklog' }
+  if (!sprint && closedSprints?.length) return
+  return { path: '/board', text: 'backlog.onBoard' }
+})
 const canEdit = computed(() => can('EDIT_ISSUES'))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
@@ -148,9 +156,9 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     <div class="issue-main min-w-0">
       <div class="mb-2 flex flex-wrap items-center gap-x-4">
         <p class="min-w-0 grow font-bold text-muted"><bdi>{{ id }}</bdi></p>
-        <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline"
-          :to="{ path: inBacklog ? '/backlog' : '/board', query: { project: fields.project?.key } }">
-          {{ t(inBacklog ? 'backlog.inBacklog' : 'backlog.onBoard') }}
+        <RouterLink v-if="listed" class="inline-flex min-h-11 items-center font-bold text-accent underline"
+          :to="{ path: listed.path, query: { project: fields.project?.key } }">
+          {{ t(listed.text) }}
         </RouterLink>
         <AppButton v-if="canEdit" @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
       </div>
@@ -208,6 +216,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
       <IssueActivity v-if="part === 'text'" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
       <template v-if="part === 'rest'">
+        <InlineEdit v-if="fields.sprint || fields.closedSprints?.length" :label="t('sprint.title')">
+          <span v-if="fields.sprint" class="block wrap-anywhere"><bdi>{{ fields.sprint.name }}</bdi></span>
+          <span v-for="s in fields.closedSprints" :key="s.id" class="block wrap-anywhere text-muted"><bdi>{{ s.name }}</bdi> · {{ t('sprint.closed') }}</span>
+        </InlineEdit>
         <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
         <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
         <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>

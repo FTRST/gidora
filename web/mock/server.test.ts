@@ -44,6 +44,9 @@ form.append('file', new File(['Hello'], 'hello.txt', { type: 'text/plain' }))
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
+const sprint = '/rest/agile/1.0/sprint/60000'
+const ownSprint = '/rest/gidora/1/sprint/60000'
+const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getScreens: ['/rest/gidora/1/screens'],
@@ -211,6 +214,16 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   rankIssues: ['/rest/agile/1.0/issue/rank', { issues: ['DEMO-3'], rankBeforeIssue: 'DEMO-1' }],
   moveIssuesToBacklogForBoard: ['/rest/agile/1.0/backlog/1/issue', { issues: ['DEMO-2'] }],
   moveIssuesToBoard: [`${board}/issue`, { issues: ['DEMO-6'] }],
+  getAllSprints: [`${board}/sprint?state=active,future`],
+  createSprint: ['/rest/agile/1.0/sprint', { name: 'Week 1', originBoardId: 1 }],
+  getSprint: [sprint],
+  partiallyUpdateSprint: [sprint, { goal: 'Faster search' }],
+  updateSprint: [sprint, { name: 'Week 2' }],
+  deleteSprint: [sprint],
+  getIssuesForSprintJSIS: ['/rest/software/1.0/sprint/60000/issue'],
+  moveIssuesToSprintAndRank: [`${sprint}/issue`, { issues: ['DEMO-1'] }],
+  getSprintCounts: [`${ownSprint}/counts`],
+  completeSprint: [`${ownSprint}/complete`, { finished: 0, unfinished: 0 }],
 }
 
 describe('the contract', () => {
@@ -243,6 +256,8 @@ describe('the contract', () => {
       await call('POST', options, { options: [{ value: 'Red' }] })
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
     }
+    if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
+    if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
@@ -252,7 +267,18 @@ describe('the contract', () => {
     const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
       .paths[path]![method.toLowerCase()]!.responses[String(status)]!
     if (!content) return expect(reply.body).toBeUndefined()
-    const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
+    const type = 'application/json'
+    if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
+      // The specification doesn't say what sprints look like. The overlay does.
+      expect(path).toContain('sprint')
+      for (const item of reply.body.values ?? [reply.body]) {
+        const validate = ajv.compile({ $ref: 'contract#/components/schemas/Sprint' })
+        validate(item)
+        expect(validate.errors ?? []).toEqual([])
+      }
+      return
+    }
+    const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', type, 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)
     expect(validate.errors ?? []).toEqual([])
@@ -299,6 +325,46 @@ describe('the mock server', () => {
     await call('POST', '/rest/agile/1.0/board/1/issue', { issues: ['DEMO-6'], rankBeforeIssue: 'DEMO-1' })
     expect(keys((await call('GET', `${boardIssues}/issue`)).body)[0]).toBe('DEMO-6')
     expect(keys((await call('GET', `${boardIssues}/backlog`)).body)).not.toContain('DEMO-6')
+  })
+
+  it('keeps every issue on one page while sprints start, end and are deleted', async () => {
+    const at = async (path: string) => keys((await call('GET', `/rest/software/1.0/${path}?maxResults=100`)).body)
+    const cards = await at('board/1/issue')
+    const all = [...cards, ...await at('board/1/backlog')].sort()
+    await call('POST', ...examples.createSprint)
+    expect(await at('board/1/issue')).toEqual([])
+    expect((await at('board/1/backlog')).sort()).toEqual(all)
+    expect((await call('GET', board)).body.type).toBe('scrum')
+
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1', 'DEMO-2'] })
+    expect((await call('POST', sprint, { state: 'active' })).body.errors.endDate).toBeTruthy()
+    await call('POST', sprint, { state: 'active', ...dates })
+    expect((await at('board/1/issue')).sort()).toEqual(['DEMO-1', 'DEMO-2'])
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '3' } })
+    await call('POST', '/rest/api/3/issue/DEMO-2/transitions', { transition: { id: '2' } })
+    expect((await call('POST', `${ownSprint}/complete`, { finished: 0, unfinished: 2 })).status).toBe(409)
+    expect((await call('POST', `${ownSprint}/complete`, { finished: 1, unfinished: 1, moveTo: null })).status).toBe(204)
+    expect((await at('board/1/backlog')).sort()).toEqual(all.filter((key) => key !== 'DEMO-1'))
+    expect((await at('sprint/60000/issue')).sort()).toEqual(['DEMO-1', 'DEMO-2'])
+    expect((await call('POST', `${sprint}/issue`, { issues: ['DEMO-3'] })).status).toBe(400)
+
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '1' } })
+    expect((await at('board/1/backlog')).sort()).toEqual(all)
+    await call('DELETE', sprint)
+    expect((await call('GET', board)).body.type).toBe('kanban')
+    expect([...await at('board/1/issue'), ...await at('board/1/backlog')].sort()).toEqual(all)
+  })
+
+  it('finds issues by their sprint', async () => {
+    const find = (jql: string) => call('POST', '/rest/api/3/search/jql', { jql, fields: ['summary'] })
+    await call('POST', ...examples.createSprint)
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1'] })
+    for (const jql of ['sprint = "week 1"', 'sprint = 60000', 'sprint in futureSprints()', 'sprint in (openSprints(), 60000)', 'sprint is not empty']) {
+      expect(keys((await find(jql)).body), jql).toEqual(['DEMO-1'])
+    }
+    expect(keys((await find('sprint in openSprints()')).body)).toEqual([])
+    expect((await find('sprint = Missing')).status).toBe(400)
+    expect((await find('sprint = openSprints()')).status).toBe(400)
   })
 
   it('returns the query tree and reports a bad query with its position', async () => {

@@ -14,6 +14,7 @@ import { findGroup, groupHandlers } from './groups.ts'
 import { roleHandlers } from './roles.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
+import { boardType, activeSprint, hasSprints, isIn, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
 
@@ -25,7 +26,7 @@ export interface Context<Id extends OperationId> {
   body: RequestBody<Id>
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
-type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard'
+type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
 export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'getAttachmentContent' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
@@ -162,15 +163,19 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     summary: (i) => i.summary,
     issuetype: (i) => nameOf(issueTypes, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
-    location: (i) => i.inBacklog ? 'Backlog' : 'Board',
+    location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
+    sprint: (i) => state.sprints.find((s) => s.id === i.sprintId)?.name ?? '',
     priority: (i) => nameOf(priorities, i.priorityId),
     reporter: (i) => state.users.find((u) => u.accountId === i.reporter)?.displayName ?? '',
     assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
     labels: (i) => i.labels.join(' '),
     duedate: (i) => i.duedate ?? '',
   }
-  const items = Object.entries(read).map(([field, text]) => ({ field, from: text(before), to: text(issue) })).filter((x) =>
-    x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee))
+  const items = Object.entries(read).map(([field, text]) => ({
+    field, from: text(before), to: text(issue),
+    ...(field === 'sprint' && { fromId: String(before.sprintId ?? ''), toId: String(issue.sprintId ?? '') }),
+  })).filter((x) =>
+    x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
   items.push(...customChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
@@ -261,9 +266,9 @@ function place(state: State, moving: MockIssue[], anchor: MockIssue, before: boo
   state.issues = rest
 }
 
-function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
+function rankIssues(c: Context<MoveOperation>, to?: Place) {
   const { state, body, query } = c
-  const board = backlog === undefined ? undefined : boardOf(c)
+  const board = to === undefined ? undefined : typeof to === 'object' ? to : boardOf(c)
   const { issues, rankBeforeIssue: before, rankAfterIssue: after } = body ?? {}
   const target = before ?? after
   const ranked = target !== undefined
@@ -279,11 +284,17 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
     throw new ApiError(400, 'Choose distinct issues in the same project.')
   }
   if (!moved.length) throw notFound('The issue')
-  if (backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
+  const sprints = hasSprints(state, project!)
+  const sprint = typeof to === 'object' ? to : to === 'board' ? activeSprint(state, project!) : undefined
+  if (sprints && to === 'board' && !sprint) throw new ApiError(400, 'The board shows the active sprint, and there is none. Start a sprint first.')
+  if (sprint?.state === 'closed') throw new ApiError(400, 'A closed sprint can’t take issues.')
+  const backlog = to === 'backlog'
+  if (!sprints && backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 'SCHEDULE_ISSUES')
   if (anchor) place(state, moved, anchor, !!before)
   for (const issue of moved) {
-    if (backlog === undefined || issue.inBacklog === backlog) continue
+    if (sprints && to) setSprint(state, issue, sprint, record)
+    if (sprints || !to || issue.inBacklog === backlog) continue
     const old = { ...issue }
     issue.inBacklog = backlog
     issue.updated = now()
@@ -294,8 +305,8 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
   return Response.json({ entries }, { status: 207 })
 }
 
-function boardIssues(c: Any, backlog: boolean) {
-  const board = boardOf(c)
+function boardIssues(c: Any, place: Place) {
+  const board = typeof place === 'object' ? place : boardOf(c)
   if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
   if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
   const token = c.query.get('nextPageToken')
@@ -305,7 +316,7 @@ function boardIssues(c: Any, backlog: boolean) {
     || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
   const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const found = c.state.issues.filter((i) => i.projectId === board.projectId && i.inBacklog === backlog && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && isIn(c.state, i, place) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
   const last = issues.at(-1)
   return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
@@ -326,6 +337,8 @@ function editableFields(view: Views) {
 const readOnlyFields = [
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
+  { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
+  { key: 'closedSprints', name: 'Closed sprints', schema: schema('sprints', 'closedSprints') },
   { key: 'project', name: 'Project', schema: schema('project', 'project') },
   { key: 'status', name: 'Status', schema: schema('status', 'status') },
   { key: 'resolution', name: 'Resolution', schema: schema('resolution', 'resolution') },
@@ -647,6 +660,7 @@ export const handlers: Handlers = {
     state.projects = state.projects.filter((p) => p.id !== id)
     state.issues = state.issues.filter((i) => i.projectId !== id)
     state.boards = state.boards.filter((b) => b.projectId !== id)
+    state.sprints = state.sprints.filter((s) => s.projectId !== id)
     return undefined
   },
 
@@ -690,7 +704,7 @@ export const handlers: Handlers = {
   removeWatcher: (c) => changeWatcher(c, c.query.getAll('accountId').length === 1 && c.query.get('accountId'), false),
   getIssue: (c) => {
     const issue = issueOf(c)
-    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog, screen: screen(c.state, issue.projectId, issue.typeId) } }
+    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } }
   },
   editIssue: (c) => {
     const issue = issueOf(c)
@@ -698,7 +712,7 @@ export const handlers: Handlers = {
     const keys = Object.keys({ ...input, ...c.body.update })
     requireAccess(c.state, issue.projectId, keys.length === 1 && keys[0] === 'assignee' ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES')
     applyFields(c.state, issue, input, c.body.update)
-    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: issue.inBacklog, screen: screen(c.state, issue.projectId, issue.typeId) } })
+    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } })
     return undefined
   },
   deleteIssue: (c) => {
@@ -1028,7 +1042,7 @@ export const handlers: Handlers = {
     if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
     const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (!wanted || project === b.projectId)
       && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), b.name)
-      && (!query.has('type') || query.get('type') === b.type) && !query.has('filterId'))
+      && (!query.has('type') || query.get('type') === boardType(state, b)) && !query.has('filterId'))
     found.sort((a, b) => (order === '-name' ? -1 : 1) * a.name.localeCompare(b.name) || a.id - b.id)
     return page(query, found.map(view.board))
   },
@@ -1073,16 +1087,22 @@ export const handlers: Handlers = {
     }
   },
   getIssuesForBoardJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, false)
+    const { issues, ...rest } = boardIssues(c, 'board')
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   getIssuesForBacklogJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, true)
+    const { issues, ...rest } = boardIssues(c, 'backlog')
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
-  rankIssues,
-  moveIssuesToBacklogForBoard: (c) => rankIssues(c, true),
-  moveIssuesToBoard: (c) => rankIssues(c, false),
+  getIssuesForSprintJSIS: (c) => {
+    const { issues, ...rest } = boardIssues(c, sprintOf(c))
+    return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
+  },
+  rankIssues: (c) => rankIssues(c),
+  moveIssuesToBacklogForBoard: (c) => rankIssues(c, 'backlog'),
+  moveIssuesToBoard: (c) => rankIssues(c, 'board'),
+  moveIssuesToSprintAndRank: (c) => rankIssues(c, sprintOf(c)),
+  ...sprintHandlers(record),
 }
 
 function boardColumns(state: State, project: string) {

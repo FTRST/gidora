@@ -175,7 +175,8 @@ epics() { jira epic create -n'Shop' -s'Shop' --no-input; }
 sprints() {
 	local id
 	id=$(api GET "/rest/agile/1.0/board?projectKeyOrId=$key" | jq .values[0].id)
-	api POST /rest/agile/1.0/sprint "{\"name\":\"Week 1\",\"originBoardId\":$id}"
+	id=$(api POST /rest/agile/1.0/sprint "{\"name\":\"Week 1\",\"originBoardId\":$id}" | jq .id)
+	api POST "/rest/agile/1.0/sprint/$id" '{"state":"active","startDate":"2027-01-04T09:00:00.000Z","endDate":"2027-01-18T09:00:00.000Z"}'
 	jira sprint list --table --plain | grep 'Week 1'
 }
 
@@ -197,5 +198,5 @@ missing 'internal comments are refused' properties: internal_comment
 missing 'comments when viewing an issue' '0 comments' view_comment
 missing 'filter by today, week, month or year' startOfDay created_today
 missing 'epics' issuetype: epics
-missing 'sprints' 'nothing at this address' sprints
+check 'list sprints' sprints
 exit $failed

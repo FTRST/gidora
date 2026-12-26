@@ -1071,6 +1071,27 @@ func (e SoftwareIssueBeanTransitionsToScopeType) Valid() bool {
 	}
 }
 
+// Defines values for SprintState.
+const (
+	Active SprintState = "active"
+	Closed SprintState = "closed"
+	Future SprintState = "future"
+)
+
+// Valid indicates whether the value is a known member of the SprintState enum.
+func (e SprintState) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case Closed:
+		return true
+	case Future:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusCreateStatusCategory.
 const (
 	StatusCreateStatusCategoryDONE       StatusCreateStatusCategory = "DONE"
@@ -2559,6 +2580,7 @@ type IssueBean struct {
 type IssueFields struct {
 	Assignee             *User             `json:"assignee"`
 	Attachment           *[]Attachment     `json:"attachment,omitempty"`
+	ClosedSprints        *[]Sprint         `json:"closedSprints,omitempty"`
 	Created              *string           `json:"created,omitempty"`
 	Description          *RichTextDocument `json:"description"`
 	Duedate              *string           `json:"duedate"`
@@ -2568,6 +2590,7 @@ type IssueFields struct {
 	Project              *Project          `json:"project,omitempty"`
 	Reporter             *User             `json:"reporter"`
 	Resolution           *Resolution       `json:"resolution"`
+	Sprint               *Sprint           `json:"sprint"`
 	Status               *StatusDetails    `json:"status,omitempty"`
 	Summary              *string           `json:"summary,omitempty"`
 	Updated              *string           `json:"updated,omitempty"`
@@ -3857,6 +3880,35 @@ type SoftwareLinkGroup struct {
 	Weight     *int32  `json:"weight,omitempty"`
 }
 
+// Sprint defines model for Sprint.
+type Sprint struct {
+	CompleteDate  *string     `json:"completeDate,omitempty"`
+	EndDate       *string     `json:"endDate,omitempty"`
+	Goal          string      `json:"goal"`
+	Id            int64       `json:"id"`
+	Name          string      `json:"name"`
+	OriginBoardId int64       `json:"originBoardId"`
+	Self          string      `json:"self"`
+	StartDate     *string     `json:"startDate,omitempty"`
+	State         SprintState `json:"state"`
+}
+
+// SprintState defines model for Sprint.State.
+type SprintState string
+
+// SprintCompletion defines model for SprintCompletion.
+type SprintCompletion struct {
+	Finished   int    `json:"finished"`
+	MoveTo     *int64 `json:"moveTo"`
+	Unfinished int    `json:"unfinished"`
+}
+
+// SprintCounts defines model for SprintCounts.
+type SprintCounts struct {
+	Finished   int `json:"finished"`
+	Unfinished int `json:"unfinished"`
+}
+
 // StatusCategory defines model for StatusCategory.
 type StatusCategory struct {
 	ColorName            *string        `json:"colorName,omitempty"`
@@ -4407,8 +4459,60 @@ type MoveIssuesToBoardJSONBody struct {
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
 }
 
+// GetAllSprintsParams defines parameters for GetAllSprints.
+type GetAllSprintsParams struct {
+	StartAt    *int64          `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32          `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	State      *map[string]any `form:"state,omitempty" json:"state,omitempty"`
+}
+
 // RankIssuesJSONBody defines body for RankIssues for application/json ContentType.
 type RankIssuesJSONBody struct {
+	Issues            *[]string `json:"issues,omitempty"`
+	RankAfterIssue    *string   `json:"rankAfterIssue,omitempty"`
+	RankBeforeIssue   *string   `json:"rankBeforeIssue,omitempty"`
+	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
+}
+
+// CreateSprintJSONBody defines body for CreateSprint for application/json ContentType.
+type CreateSprintJSONBody struct {
+	EndDate       *string `json:"endDate,omitempty"`
+	Goal          *string `json:"goal,omitempty"`
+	Name          *string `json:"name,omitempty"`
+	OriginBoardId *int64  `json:"originBoardId,omitempty"`
+	StartDate     *string `json:"startDate,omitempty"`
+}
+
+// PartiallyUpdateSprintJSONBody defines body for PartiallyUpdateSprint for application/json ContentType.
+type PartiallyUpdateSprintJSONBody struct {
+	CompleteDate  *string `json:"completeDate,omitempty"`
+	CreatedDate   *string `json:"createdDate,omitempty"`
+	EndDate       *string `json:"endDate,omitempty"`
+	Goal          *string `json:"goal,omitempty"`
+	Id            *int64  `json:"id,omitempty"`
+	Name          *string `json:"name,omitempty"`
+	OriginBoardId *int64  `json:"originBoardId,omitempty"`
+	Self          *string `json:"self,omitempty"`
+	StartDate     *string `json:"startDate,omitempty"`
+	State         *string `json:"state,omitempty"`
+}
+
+// UpdateSprintJSONBody defines body for UpdateSprint for application/json ContentType.
+type UpdateSprintJSONBody struct {
+	CompleteDate  *string `json:"completeDate,omitempty"`
+	CreatedDate   *string `json:"createdDate,omitempty"`
+	EndDate       *string `json:"endDate,omitempty"`
+	Goal          *string `json:"goal,omitempty"`
+	Id            *int64  `json:"id,omitempty"`
+	Name          *string `json:"name,omitempty"`
+	OriginBoardId *int64  `json:"originBoardId,omitempty"`
+	Self          *string `json:"self,omitempty"`
+	StartDate     *string `json:"startDate,omitempty"`
+	State         *string `json:"state,omitempty"`
+}
+
+// MoveIssuesToSprintAndRankJSONBody defines body for MoveIssuesToSprintAndRank for application/json ContentType.
+type MoveIssuesToSprintAndRankJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
 	RankAfterIssue    *string   `json:"rankAfterIssue,omitempty"`
 	RankBeforeIssue   *string   `json:"rankBeforeIssue,omitempty"`
@@ -5022,6 +5126,17 @@ type GetIssuesForBoardJSISParams struct {
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetIssuesForSprintJSISParams defines parameters for GetIssuesForSprintJSIS.
+type GetIssuesForSprintJSISParams struct {
+	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults      *int32            `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ReconcileIssues *[]int64          `form:"reconcileIssues,omitempty" json:"reconcileIssues,omitempty"`
+	Jql             *string           `form:"jql,omitempty" json:"jql,omitempty"`
+	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
+	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
+	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONRequestBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONRequestBody MoveIssuesToBacklogForBoardJSONBody
 
@@ -5033,6 +5148,18 @@ type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
 
 // RankIssuesJSONRequestBody defines body for RankIssues for application/json ContentType.
 type RankIssuesJSONRequestBody RankIssuesJSONBody
+
+// CreateSprintJSONRequestBody defines body for CreateSprint for application/json ContentType.
+type CreateSprintJSONRequestBody CreateSprintJSONBody
+
+// PartiallyUpdateSprintJSONRequestBody defines body for PartiallyUpdateSprint for application/json ContentType.
+type PartiallyUpdateSprintJSONRequestBody PartiallyUpdateSprintJSONBody
+
+// UpdateSprintJSONRequestBody defines body for UpdateSprint for application/json ContentType.
+type UpdateSprintJSONRequestBody UpdateSprintJSONBody
+
+// MoveIssuesToSprintAndRankJSONRequestBody defines body for MoveIssuesToSprintAndRank for application/json ContentType.
+type MoveIssuesToSprintAndRankJSONRequestBody MoveIssuesToSprintAndRankJSONBody
 
 // CreateCustomFieldJSONRequestBody defines body for CreateCustomField for application/json ContentType.
 type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean
@@ -5189,6 +5316,9 @@ type SignInJSONRequestBody = SignInDetails
 
 // ChangeSignInSettingsJSONRequestBody defines body for ChangeSignInSettings for application/json ContentType.
 type ChangeSignInSettingsJSONRequestBody = SignInChange
+
+// CompleteSprintJSONRequestBody defines body for CompleteSprint for application/json ContentType.
+type CompleteSprintJSONRequestBody = SprintCompletion
 
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken
@@ -6178,6 +6308,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "attachment")
 	}
 
+	if raw, found := object["closedSprints"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ClosedSprints)
+		if err != nil {
+			return fmt.Errorf("error reading 'closedSprints': %w", err)
+		}
+		delete(object, "closedSprints")
+	}
+
 	if raw, found := object["created"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Created)
 		if err != nil {
@@ -6250,6 +6388,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "resolution")
 	}
 
+	if raw, found := object["sprint"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Sprint)
+		if err != nil {
+			return fmt.Errorf("error reading 'sprint': %w", err)
+		}
+		delete(object, "sprint")
+	}
+
 	if raw, found := object["status"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Status)
 		if err != nil {
@@ -6315,6 +6461,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.ClosedSprints != nil {
+		object["closedSprints"], err = runtime.JSONMarshal(a.ClosedSprints)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'closedSprints': %w", err)
+		}
+	}
+
 	if a.Created != nil {
 		object["created"], err = runtime.JSONMarshal(a.Created)
 		if err != nil {
@@ -6375,6 +6528,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["resolution"], err = runtime.JSONMarshal(a.Resolution)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'resolution': %w", err)
+		}
+	}
+
+	if a.Sprint != nil {
+		object["sprint"], err = runtime.JSONMarshal(a.Sprint)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'sprint': %w", err)
 		}
 	}
 

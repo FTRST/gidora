@@ -12,6 +12,7 @@ const names = {
   EDIT_ISSUES: 'Edit issues',
   TRANSITION_ISSUES: 'Change issue status',
   SCHEDULE_ISSUES: 'Order issues and move them to or from the backlog',
+  MANAGE_SPRINTS_PERMISSION: 'Manage sprints',
   ASSIGN_ISSUES: 'Assign issues',
   ASSIGNABLE_USER: 'Be assigned issues',
   MODIFY_REPORTER: 'Change the reporter',
