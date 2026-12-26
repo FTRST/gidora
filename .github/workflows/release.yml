@@ -1,7 +1,8 @@
 name: release
-# Pushing a tag such as v0.1.0 or v0.1.0-rc.1 tests and builds that commit, puts
-# the image in the registry, and leaves a draft release. The maintainer publishes
-# the draft by hand: see RELEASING.md. Nothing here changes who can see anything.
+# Pushing a tag such as v0.1.0 or v0.1.0-rc.1 tests and builds that commit. Then
+# it waits for the maintainer to approve the `production` environment. Nothing
+# leaves this workflow before that. Afterwards it pushes the image and publishes
+# the release. See RELEASING.md.
 on:
   push:
     tags: ['v*.*.*']
@@ -67,8 +68,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  draft:
+  # GitHub waits here for a required reviewer of the `production` environment
+  # (Settings > Environments).
+  approve:
     needs: [ci, archives]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - run: echo "Approved $GITHUB_REF_NAME"
+
+  publish:
+    needs: approve
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -93,7 +104,7 @@ jobs:
         with:
           name: release
           path: ${{ runner.temp }}/release
-      # Only the exact version, never `latest`: nobody has agreed to publish yet.
+      # Only the exact version, never `latest`: previews can break things.
       - name: Push the image
         run: |
           version=${GITHUB_REF_NAME#v}
@@ -105,7 +116,7 @@ jobs:
           digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
           [ "$(docker run --rm "$IMAGE@$digest" version)" = "$version" ]
           echo "DIGEST=$digest" >>"$GITHUB_ENV"
-      - name: Create the draft
+      - name: Publish the release
         run: |
           version=${GITHUB_REF_NAME#v}
           (cd "$RUNNER_TEMP/release" && sha256sum --check SHA256SUMS)
@@ -122,6 +133,6 @@ jobs:
           END
           options=()
           if [[ $version == *-* ]]; then options+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Gidora $version" --notes-file "$RUNNER_TEMP/text.md" \
             "${options[@]}" "$RUNNER_TEMP"/release/*

@@ -11,19 +11,18 @@ each for amd64 and arm64. Go builds all of them on one Linux computer, without
 C. The programs for macOS and Windows aren't signed, so those systems warn
 about a download. Signing needs paid certificates.
 
-**A tag starts it, a person finishes it.** `release.yml` refuses a tag that
-isn't a version or isn't on `main`. It ends with a draft release, which only
-people with write access see.
+**A tag starts it, a person approves it.** `release.yml` refuses a tag that
+isn't a version or isn't on `main`. After the tests and builds it waits until
+the maintainer approves the `production` environment. Until 0.1.0-rc.1 it ended
+with a draft release instead. That was too late: the image was already public,
+because the repository was.
 
 **The whole CI runs again for the tag.** Only pull requests run CI, so a commit
 on `main` has no result of its own to look up.
 
-**The image is pushed before the draft.** The draft can then name its digest,
-and the program in the image has answered with the right version. Only the exact
-version is tagged, never `latest`. The package is private at first, and making
-the repository public doesn't change that. Once the package is public, a new
-image is public before its draft is published. That is acceptable, because
-nothing points to it yet.
+**The image is pushed before the release.** The release can then name its
+digest, and the program in the image has answered with the right version. Only
+the exact version is tagged, never `latest`.
 
 **The job that can write doesn't run packages' code** outside a container build.
 The archives are built in a job that can only read, without caches.

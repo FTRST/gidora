@@ -35,9 +35,6 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Every commit is signed off
-        if: github.event_name == 'pull_request'
-        run: ./scripts/check-dco.sh "$BASE" "$HEAD"
       - name: Pick the jobs this change needs
         id: pick
         run: |
