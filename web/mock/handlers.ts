@@ -18,7 +18,7 @@ export interface Context<Id extends OperationId> {
   body: RequestBody<Id>
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -322,10 +322,16 @@ function myFilters(state: State, query = new URLSearchParams()) {
   })
 }
 
+const redirect = (Location: string) => new Response(null, { status: 302, headers: { Location } })
+
 const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) =>
   state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)) } : { signedIn: false, administrator: false }
 
 export const handlers: Handlers = {
+  // As on a server without an OpenID Connect provider.
+  getOidc: () => ({ enabled: false }),
+  startOidc: () => redirect('/sign-in?error=oidc-unavailable'),
+  finishOidc: () => redirect('/sign-in?error=oidc-unavailable'),
   // Starts signed in. Any password works for a made-up person's email address.
   getSession: session,
   signIn: (c) => {

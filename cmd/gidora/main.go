@@ -41,9 +41,13 @@ const usage = `Usage:
   gidora help                                    print this text
 
 Settings, from the environment:
-  GIDORA_DATABASE_URL   the PostgreSQL database, required
-  GIDORA_ADDR           the address to listen on, 127.0.0.1:8080 by default
-  GIDORA_URL            the site's public address, needed behind a proxy or HTTPS
+  GIDORA_DATABASE_URL        the PostgreSQL database, required
+  GIDORA_ADDR                the address to listen on, 127.0.0.1:8080 by default
+  GIDORA_URL                 the site's public address, needed behind a proxy, for HTTPS or OpenID Connect
+  GIDORA_OIDC_ISSUER         provider URL, paired with GIDORA_OIDC_CLIENT_ID
+  GIDORA_OIDC_CLIENT_ID      registered client ID
+  GIDORA_OIDC_CLIENT_SECRET  leave empty for a public client
+  GIDORA_OIDC_NAME           button label, single sign-on by default
 `
 
 func main() {
@@ -86,7 +90,7 @@ func siteURL() (string, error) {
 		return "", nil
 	}
 	u, err := url.Parse(text)
-	if err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" || text != u.Scheme+"://"+u.Host {
+	if err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Hostname() == "" || text != u.Scheme+"://"+u.Host {
 		return "", errors.New("GIDORA_URL must look like https://gidora.example.com, without a path")
 	}
 	return text, nil
@@ -113,7 +117,15 @@ func run(ctx context.Context, ready func(address string)) error {
 		return err
 	}
 	defer db.Close()
-	handler, err := server.New(server.Config{App: web.Dist(), DB: db, URL: site, Version: version})
+	handler, err := server.New(server.Config{
+		App: web.Dist(), DB: db, URL: site, Version: version,
+		OIDC: auth.OIDCConfig{
+			Issuer:       os.Getenv("GIDORA_OIDC_ISSUER"),
+			ClientID:     os.Getenv("GIDORA_OIDC_CLIENT_ID"),
+			ClientSecret: os.Getenv("GIDORA_OIDC_CLIENT_SECRET"),
+			Name:         os.Getenv("GIDORA_OIDC_NAME"),
+		},
+	})
 	if err != nil {
 		return err
 	}

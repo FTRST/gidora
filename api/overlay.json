@@ -312,6 +312,124 @@
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/oidc": {
+      "get": {
+        "operationId": "getOidc",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "enabled"
+                  ],
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/oidc/start": {
+      "get": {
+        "operationId": "startOidc",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "return",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/oidc/callback": {
+      "get": {
+        "operationId": "finishOidc",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "iss",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_description",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_uri",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L1"
+      }
+    },
     "/rest/gidora/1/session": {
       "get": {
         "operationId": "getSession",
