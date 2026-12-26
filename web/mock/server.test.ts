@@ -208,7 +208,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getPermissionSchemeGrants: [scheme + '/permission'],
   createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
   getPermissionSchemeGrant: [scheme + '/permission/1'],
-  deletePermissionSchemeEntity: [scheme + '/permission/15'],
+  deletePermissionSchemeEntity: [scheme + '/permission/20'],
   getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
   assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
   getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
@@ -281,7 +281,18 @@ describe('the contract', () => {
     const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
       .paths[path]![method.toLowerCase()]!.responses[String(status)]!
     if (!content) return expect(reply.body).toBeUndefined()
-    const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
+    const type = 'application/json'
+    if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
+      // The specification doesn't say what sprints look like. The overlay does.
+      expect(path).toContain('sprint')
+      for (const item of reply.body.values ?? [reply.body]) {
+        const validate = ajv.compile({ $ref: 'contract#/components/schemas/Sprint' })
+        validate(item)
+        expect(validate.errors ?? []).toEqual([])
+      }
+      return
+    }
+    const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', type, 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)
     expect(validate.errors ?? []).toEqual([])
