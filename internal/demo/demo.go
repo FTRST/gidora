@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -91,10 +90,6 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 	if err != nil {
 		return err
 	}
-	statuses, err := metadata.ReadStatuses(ctx, db)
-	if err != nil {
-		return err
-	}
 	ids, clients := map[string]string{}, map[string]*client{}
 	for _, p := range people {
 		if ids[p.Email], err = auth.AddUser(ctx, db, p, password); err != nil {
@@ -145,21 +140,43 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 					return fmt.Errorf("%q: %w", i.summary, err)
 				}
 			}
-			if i.backlog {
-				if err := clients[i.reporter].send(ctx, "POST", backlog, object{"issues": []string{created.ID}}, nil); err != nil {
-					return fmt.Errorf("%q: %w", i.summary, err)
-				}
-			}
-			if i.status == "" {
+			if !i.backlog && i.status == "" {
 				continue
 			}
-			status, ok := metadata.First(statuses, i.status)
-			if !ok {
-				return fmt.Errorf("there is no status in the category %q", i.status)
+			client := clients[i.reporter]
+			path := "/rest/api/3/issue/" + created.ID
+			type status struct {
+				StatusCategory struct{ Key metadata.Category }
 			}
-			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue/"+created.ID+"/transitions",
-				object{"transition": object{"id": strconv.Itoa(status.ID)}}, nil); err != nil {
+			var current struct{ Fields struct{ Status status } }
+			if err := client.send(ctx, "GET", path, nil, &current); err != nil {
 				return err
+			}
+			category := current.Fields.Status.StatusCategory.Key
+			if i.backlog && category == metadata.ToDo {
+				if err := client.send(ctx, "POST", backlog, object{"issues": []string{created.ID}}, nil); err != nil {
+					return err
+				}
+			}
+			if i.status == "" || i.status == category {
+				continue
+			}
+			var offered struct {
+				Transitions []struct {
+					ID string
+					To status
+				}
+			}
+			if err := client.send(ctx, "GET", path+"/transitions", nil, &offered); err != nil {
+				return err
+			}
+			for _, move := range offered.Transitions {
+				if move.To.StatusCategory.Key == i.status {
+					if err := client.send(ctx, "POST", path+"/transitions", object{"transition": object{"id": move.ID}}, nil); err != nil {
+						return err
+					}
+					break
+				}
 			}
 		}
 	}

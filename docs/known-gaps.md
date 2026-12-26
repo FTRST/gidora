@@ -10,20 +10,25 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [OpenID Connect](designs/l1-openid-sign-in.md) works on the server for existing
-  accounts. The [sign-in button and linked accounts](https://github.com/occupysaas/gidora/issues/91) come later.
+- [OpenID Connect](designs/l2-openid-pages.md) supports one provider and existing
+  accounts. Signing in for the first time links the account. An older invitation
+  may show the removal button before a password was set. Ask an administrator
+  for a password link first.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
-- Watching an issue sends no [notifications](https://github.com/occupysaas/gidora/issues/36)
-  or emails yet. Managing other people's watches requires the API.
-  An administrator passes on the links for new accounts and forgotten passwords.
-- Every project has the same three statuses, and anyone with permission to change status can choose
-  any of them. A [workflow editor](https://github.com/occupysaas/gidora/issues/33)
-  comes later.
 - [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
   Each member has one role per project. Groups cannot hold roles yet.
-- No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
-  or links between issues.
+- [Notifications](designs/n2-notification-events.md) are available through the API.
+  The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
+  mentions and email come later.
+- Administrators can manage other people's watches only through the API.
+- There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
+- Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
+  comes later. Each status has its own board column.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
+  and filled in through the API only. They apply everywhere and JQL cannot
+  search them yet.
+- No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Changes by other
@@ -53,6 +58,9 @@ Messages about mistakes in JQL, and some other messages from the server, are onl
 in English.
 
 ## API
+
+- Each project uses one global workflow for all issue types. Changes apply
+  immediately. There are no drafts, conditions, rules or transition screens.
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

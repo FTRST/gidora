@@ -16,6 +16,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/notifications"
 )
 
 // Service answers the comment operations.
@@ -242,7 +243,8 @@ func (s *Service) change(r *http.Request, u auth.User, need access.Permission, d
 		if err := do(tx, issue); err != nil {
 			return err
 		}
-		_, err = tx.Exec(r.Context(), "UPDATE issues SET updated_at = clock_timestamp() WHERE id = $1", issue.ID)
+		_, err = tx.Exec(r.Context(), `UPDATE issues SET updated_at = clock_timestamp()
+			WHERE id = $1 AND project_id IN (SELECT visible_projects($2))`, issue.ID, u.AccountID)
 		return err
 	})
 }
@@ -258,8 +260,13 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return err
 		}
 		c.issueID = issue.ID
-		return tx.QueryRow(r.Context(), `INSERT INTO comments (issue_id, author_account_id, body, created_at)
-			VALUES ($1, $2, $3, clock_timestamp()) RETURNING id, body, created_at`, issue.ID, u.AccountID, body).Scan(&c.id, &c.body, &c.created)
+		err := tx.QueryRow(r.Context(), `INSERT INTO comments (issue_id, author_account_id, body, created_at)
+			SELECT id, $2, $3, clock_timestamp() FROM issues
+			WHERE id = $1 AND project_id IN (SELECT visible_projects($2)) RETURNING id, body, created_at`, issue.ID, u.AccountID, body).Scan(&c.id, &c.body, &c.created)
+		if err != nil {
+			return err
+		}
+		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id})
 	})
 	if err != nil {
 		return err

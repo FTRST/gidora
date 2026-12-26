@@ -22,6 +22,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/projects"
 )
 
@@ -161,7 +162,7 @@ func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrK
 		// the issue if the change it waited for gave it another one.
 		id := found[0].id
 		var rows pgx.Rows
-		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 FOR UPDATE", id); err == nil {
+		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 AND project_id IN (SELECT visible_projects($2)) FOR UPDATE", id, viewer.AccountID); err == nil {
 			rows.Close()
 			err = rows.Err()
 		}
@@ -215,6 +216,10 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			ids[*i.assignee] = true
 		}
 	}
+	custom, data, err := s.customPage(r.Context(), viewer.AccountID, found, wanted, ids)
+	if err != nil {
+		return nil, err
+	}
 	people, err := s.Auth.Users(r.Context(), slices.Collect(maps.Keys(ids)))
 	if err != nil {
 		return nil, err
@@ -253,6 +258,12 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 		picked, err := wanted.pick(fields)
 		if err != nil {
 			return nil, err
+		}
+		for _, f := range custom {
+			picked[f.Key()], err = data[i.id].render(f, origin, person)
+			if err != nil {
+				return nil, err
+			}
 		}
 		out[n] = map[string]any{"id": strconv.FormatInt(i.id, 10), "key": i.key(), "self": selfLink(origin, i.id), "fields": picked}
 	}
@@ -353,7 +364,8 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		projectID: project.ID, projectKey: project.Key,
 		priorityID: metadata.PriorityMedium, reporter: u.AccountID, labels: []string{},
 	}
-	maps.Copy(errs, i.apply(in))
+	custom := map[string]json.RawMessage{}
+	maps.Copy(errs, i.apply(in, custom))
 	if i.summary == "" && errs["summary"] == "" {
 		errs["summary"] = "Enter a summary."
 	}
@@ -375,14 +387,17 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := invalid(wrong); err != nil {
 			return err
 		}
-		all, err := metadata.ReadStatuses(r.Context(), tx)
+		if err := lockWorkflow(r.Context(), tx, u, i.projectID); err != nil {
+			return err
+		}
+		moves, err := available(r.Context(), tx, u, i, true)
 		if err != nil {
 			return err
 		}
-		var ok bool
-		if i.status, ok = metadata.First(all, metadata.ToDo); !ok {
-			return httpapi.Fail(http.StatusConflict, "There is no status for new issues.")
+		if len(moves) != 1 {
+			return httpapi.Fail(409, "Missing initial transition.")
 		}
+		i.status = moves[0].target
 		// This locks the project, so two new issues can't get one number.
 		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL AND id IN (SELECT visible_projects($2)) RETURNING last_issue_number",
 			i.projectID, u.AccountID).Scan(&i.number)
@@ -403,7 +418,13 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err != nil {
 			return err
 		}
-		return i.autoWatch(r.Context(), tx, u, issue{})
+		if _, err = i.saveCustom(r.Context(), tx, u, custom); err != nil {
+			return err
+		}
+		if err := i.autoWatch(r.Context(), tx, u, issue{}); err != nil {
+			return err
+		}
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee)})
 	})
 	if err != nil {
 		return err
@@ -465,19 +486,20 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		}
 		i := before
 		if in.transition != "" {
-			all, err := metadata.ReadStatuses(r.Context(), tx)
+			all, err := available(r.Context(), tx, u, before, false)
 			if err != nil {
 				return err
 			}
-			n := slices.IndexFunc(all, func(s metadata.Status) bool { return strconv.Itoa(s.ID) == in.transition })
-			if n < 0 || all[n].ID == before.status.ID {
+			n := slices.IndexFunc(all, func(s move) bool { return s.id == in.transition })
+			if n < 0 {
 				return httpapi.Invalid(map[string]string{"transition": "Choose an available transition."})
 			}
-			i.status = all[n]
+			i.status = all[n].target
 			i.inBacklog = false
 		}
 		i.labels = slices.Clone(before.labels)
-		errs := i.apply(in)
+		custom := map[string]json.RawMessage{}
+		errs := i.apply(in, custom)
 		wrong, err := i.checkPeople(r.Context(), tx, before, u.AccountID, grants, in.assigns())
 		if err != nil {
 			return err
@@ -503,7 +525,19 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
-		return Record(r.Context(), tx, i.id, u, changes...)
+		extra, err := i.saveCustom(r.Context(), tx, u, custom)
+		if err != nil {
+			return err
+		}
+		id, err := Record(r.Context(), tx, i.id, u, append(changes, extra...)...)
+		if err != nil {
+			return err
+		}
+		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID}
+		if deref(i.assignee) != deref(before.assignee) {
+			event.Assignee = deref(i.assignee)
+		}
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, event)
 	})
 }
 
@@ -514,6 +548,9 @@ func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission) (
 	}
 	grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need)
 	if err != nil {
+		return issue{}, access.Grants{}, err
+	}
+	if err := lockWorkflow(r.Context(), tx, u, i.projectID); err != nil {
 		return issue{}, access.Grants{}, err
 	}
 	i, err = findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
@@ -541,7 +578,11 @@ func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) 
 		return err
 	}
 	fields := map[string]api.FieldMetadata{}
-	for _, f := range fieldInfo(s.Auth.Origin(r), u) {
+	all, err := s.formFields(r, u)
+	if err != nil {
+		return err
+	}
+	for _, f := range all {
 		fields[*f.Key] = api.FieldMetadata{
 			Key: f.Key, Name: f.Name, Required: f.Required, HasDefaultValue: f.HasDefaultValue, DefaultValue: f.DefaultValue,
 			Operations: f.Operations, Schema: f.Schema, AllowedValues: f.AllowedValues,
@@ -583,7 +624,11 @@ func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u aut
 	if _, ok := metadata.Find(metadata.Types, r.PathValue("issueTypeId"), ""); !ok {
 		return httpapi.Fail(http.StatusNotFound, "The issue type was not found.")
 	}
-	part, startAt, maxResults, total, err := window(r.URL.Query(), fieldInfo(s.Auth.Origin(r), u))
+	all, err := s.formFields(r, u)
+	if err != nil {
+		return err
+	}
+	part, startAt, maxResults, total, err := window(r.URL.Query(), all)
 	if err != nil {
 		return err
 	}
@@ -611,7 +656,11 @@ func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.U
 	var fields map[string]api.FieldCreateMetadata
 	if strings.Contains(q.Get("expand"), "projects.issuetypes.fields") {
 		fields = map[string]api.FieldCreateMetadata{}
-		for _, f := range fieldInfo(origin, u) {
+		all, err := s.formFields(r, u)
+		if err != nil {
+			return err
+		}
+		for _, f := range all {
 			fields[*f.Key] = f
 		}
 	}

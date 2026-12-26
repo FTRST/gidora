@@ -227,13 +227,17 @@
       "type": "object",
       "required": [
         "user",
-        "administrator"
+        "administrator",
+        "oidcLinked"
       ],
       "properties": {
         "user": {
           "$ref": "#/components/schemas/User"
         },
         "administrator": {
+          "type": "boolean"
+        },
+        "oidcLinked": {
           "type": "boolean"
         }
       }
@@ -355,6 +359,68 @@
           "type": "boolean"
         },
         "self": {
+          "type": "string"
+        }
+      }
+    },
+    "GidoraNotification": {
+      "type": "object",
+      "required": [
+        "id",
+        "issueKey",
+        "summary",
+        "kind",
+        "actor",
+        "created",
+        "read"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "issueKey": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "assignment",
+            "status",
+            "comment"
+          ]
+        },
+        "actor": {
+          "type": "object",
+          "required": [
+            "accountId",
+            "displayName"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            }
+          }
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "fromStatus": {
+          "type": "string"
+        },
+        "toStatus": {
+          "type": "string"
+        },
+        "commentId": {
           "type": "string"
         }
       }
@@ -1057,6 +1123,338 @@
             }
           }
         }
+      }
+    },
+    "/rest/gidora/1/oidc/link": {
+      "get": {
+        "operationId": "getOidcLink",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "linked",
+                    "hasPassword"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "linked": {
+                      "type": "boolean"
+                    },
+                    "hasPassword": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L2"
+      },
+      "delete": {
+        "operationId": "unlinkOidc",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "current"
+                ],
+                "properties": {
+                  "current": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L2"
+      }
+    },
+    "/rest/gidora/1/people/{accountId}/oidc-link": {
+      "delete": {
+        "operationId": "unlinkPersonOidc",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L2"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/workflow": {
+      "get": {
+        "operationId": "getProjectWorkflow",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The assigned workflow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "workflowId"
+                  ],
+                  "properties": {
+                    "workflowId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setProjectWorkflow",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workflowId"
+                ],
+                "properties": {
+                  "workflowId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "statusMappings": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/StatusMigration"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Workflow assigned"
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/notifications": {
+      "get": {
+        "operationId": "getNotifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "description": "At most 100 per page."
+            }
+          },
+          {
+            "in": "query",
+            "name": "unread",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "values"
+                  ],
+                  "properties": {
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GidoraNotification"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/notifications/count": {
+      "get": {
+        "operationId": "getNotificationCount",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/notifications/{id}": {
+      "put": {
+        "operationId": "setNotificationRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "read"
+                ],
+                "properties": {
+                  "read": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/notifications/read": {
+      "post": {
+        "operationId": "readNotifications",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "through"
+                ],
+                "properties": {
+                  "through": {
+                    "type": "string",
+                    "description": "Mark this notification and older ones as read."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N2"
       }
     }
   }

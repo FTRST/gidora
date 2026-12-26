@@ -4,6 +4,26 @@ import { api, type Schemas } from '../api/client'
 
 const PATH = '/rest/gidora/1/session'
 
+// Failed provider sign-ins return with just the error code.
+const returnKey = 'gidora.oidcReturn'
+export function rememberOidcReturn(path: string) {
+  try {
+    sessionStorage.setItem(returnKey, path)
+  } catch {
+    // A successful sign-in still returns to the requested page.
+  }
+}
+
+export function takeOidcReturn() {
+  try {
+    const path = sessionStorage.getItem(returnKey)
+    sessionStorage.removeItem(returnKey)
+    return path
+  } catch {
+    return null // storage can be blocked
+  }
+}
+
 /** Who is signed in. The router loads it before the first page. */
 export const useSessionStore = defineStore('session', () => {
   const status = ref<'unknown' | 'signedOut' | 'signedIn' | 'failed'>('unknown')
@@ -13,6 +33,7 @@ export const useSessionStore = defineStore('session', () => {
 
   function set(session: Schemas['Session']) {
     status.value = session.signedIn ? 'signedIn' : 'signedOut'
+    if (session.signedIn) takeOidcReturn()
     user.value = session.user
     administrator.value = session.administrator
   }

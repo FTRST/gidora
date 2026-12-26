@@ -142,15 +142,20 @@ func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error
 	return nil
 }
 
-// statuses lists the statuses that each issue type can have: all of them.
+// All issue types in a project use the same workflow.
 func (s *Service) statuses(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if _, err := s.find(r, u); err != nil {
+	p, err := s.find(r, u)
+	if err != nil {
+		return err
+	}
+	entries, err := metadata.ProjectStatuses(r.Context(), s.DB, u.AccountID, p.ID)
+	if err != nil {
 		return err
 	}
 	origin := s.Auth.Origin(r)
-	all, err := metadata.StatusesAPI(r.Context(), s.DB, origin)
-	if err != nil {
-		return err
+	all := make([]api.StatusDetails, len(entries))
+	for n, e := range entries {
+		all[n] = e.API(origin)
 	}
 	out := make([]api.IssueTypeWithStatus, len(metadata.Types))
 	for i, t := range metadata.TypesAPI(origin) {

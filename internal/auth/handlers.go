@@ -59,6 +59,10 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
+	// Invited accounts have no password yet. Do the same work as for an unknown address.
+	if hash == "" {
+		hash, found = noPassword, false
+	}
 	// Older accounts could set passwords of up to 1000 characters.
 	if len(details.Password) > 4*1000 || !passwordMatches(details.Password, hash) || !found {
 		return httpapi.Fail(http.StatusUnauthorized, "The email address or password is wrong.")

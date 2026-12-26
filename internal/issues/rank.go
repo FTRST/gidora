@@ -70,10 +70,22 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			if _, err := access.Require(ctx, tx, u.AccountID, project, access.ScheduleIssues); err != nil {
 				return err
 			}
+			if err := lockWorkflow(ctx, tx, u, project); err != nil {
+				return err
+			}
+			// A concurrent category update may leave the issue itself untouched.
+			// Force a serializable retry if this snapshot predates that change.
+			if backlog {
+				if _, err := tx.Exec(ctx, `SELECT FROM statuses s JOIN workflow_statuses ws ON ws.status_id = s.id
+                    JOIN projects p ON p.workflow_id = ws.workflow_id
+                    WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)) FOR SHARE OF s`, project, u.AccountID); err != nil {
+					return err
+				}
+			}
 			ids := []int64{}
 			results = nil
 			for _, key := range *in.Issues {
-				i, err := findNamed(ctx, tx, u, key, projectID != 0)
+				i, err := findNamed(ctx, tx, u, key, false)
 				if errors.Is(err, errNotFound) {
 					results = append(results, rankResult{key, http.StatusNotFound})
 					continue
@@ -133,7 +145,8 @@ func setBacklog(ctx context.Context, tx pgx.Tx, u auth.User, i issue, backlog bo
 	}
 	from := i.location()
 	i.inBacklog = backlog
-	return Record(ctx, tx, i.id, u, Change{Field: "location", FromText: from, ToText: i.location()})
+	_, err = Record(ctx, tx, i.id, u, Change{Field: "location", FromText: from, ToText: i.location()})
+	return err
 }
 
 type position struct{ id, rank int64 }
