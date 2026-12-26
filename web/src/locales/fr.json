@@ -360,5 +360,18 @@
   "watch.explanation": "Suivez automatiquement les tickets que vous signalez ou commentez et ceux qui vous sont attribués. Si vous cessez de suivre un ticket, le suivi ne reprend pas automatiquement.",
   "watch.people": "Personnes qui suivent ce ticket",
   "watch.start": "Suivre ({count})",
-  "watch.stop": "Ne plus suivre ({count})"
+  "watch.stop": "Ne plus suivre ({count})",
+  "oidc.failedOnly": "La connexion a échoué. Réessayez plus tard ou contactez un administrateur.",
+  "signIn.allow": "Autoriser la connexion par mot de passe",
+  "signIn.allowFirst": "Pour désactiver cette option, connectez-vous d’abord via le fournisseur. Cela prouve qu’il fonctionne.",
+  "signIn.allowHint": "La désactivation met fin à toutes les sessions ouvertes avec un mot de passe. Les jetons d’API restent valables. Si le fournisseur tombe en panne, la commande « gidora allow-passwords » réactive les mots de passe.",
+  "signIn.domains": "Domaines de messagerie donnant droit à un compte",
+  "signIn.domainsHint": "Un par ligne, par exemple example.com. Toute personne ayant une adresse vérifiée dans ce domaine reçoit un compte standard à sa première connexion via le fournisseur. Laissez vide pour n’accepter que les personnes ayant déjà un compte.",
+  "signIn.domainsWrong": "Saisissez jusqu’à 100 domaines comme example.com, sans @ ni *.",
+  "signIn.nobody": "Personne ne peut se connecter pour le moment. Contactez la personne qui gère ce serveur.",
+  "signIn.noProvider": "Aucun fournisseur de connexion",
+  "signIn.noProviderText": "La connexion se fait par mot de passe. La personne qui gère ce serveur peut y relier un fournisseur OpenID Connect.",
+  "signIn.passwordsOff": "Les mots de passe sont désactivés. La connexion se fait via le fournisseur.",
+  "signIn.saved": "Paramètres enregistrés.",
+  "signIn.settings": "Paramètres de connexion"
 }

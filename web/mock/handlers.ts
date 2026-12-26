@@ -55,6 +55,9 @@ function admin(state: State) {
   if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only administrators can manage accounts.')
 }
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
+function passwordsAllowed(state: State) {
+  if (!state.signInSettings.passwords) throw new ApiError(403, 'Passwords are turned off. Sign in through your provider.')
+}
 function link(state: State, id: string) {
   if (!userOf(state, id).active) throw notFound('The person')
   const token = randomUUID()
@@ -370,7 +373,19 @@ const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) 
 export const handlers: Handlers = {
   ...notificationHandlers,
   ...workflowHandlers(findProject, record),
-  getOidc: ({ state }) => state.provider ? { enabled: true, name: state.provider } : { enabled: false },
+  getOidc: ({ state }) => ({ enabled: !!state.provider, passwords: state.signInSettings.passwords, ...(state.provider && { name: state.provider }) }),
+  getSignInSettings: ({ state }) => {
+    admin(state)
+    return { ...state.signInSettings, provider: state.provider, viaProvider: state.viaProvider }
+  },
+  changeSignInSettings: ({ state, body }) => {
+    admin(state)
+    const accountDomains = [...new Set(body.accountDomains.map((d) => d.trim().toLowerCase()))]
+    if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
+    if (state.signInSettings.passwords && !body.passwords && !state.viaProvider) throw new ApiError(409, 'Sign in through the provider first, to be sure that it works.')
+    state.signInSettings = { passwords: body.passwords, accountDomains }
+    return undefined
+  },
   startOidc: ({ state, query }) => {
     if (!state.provider) return redirect('/sign-in?error=oidc-unavailable')
     const dest = query.get('return') ?? '/'
@@ -385,12 +400,13 @@ export const handlers: Handlers = {
     if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
     state.oidcLinks.add(mei.accountId)
     state.me = mei.accountId
-    state.signedIn = true
+    state.signedIn = state.viaProvider = true
     return redirect(dest)
   },
   finishOidc: ({ state }) => redirect(state.provider ? '/sign-in?error=oidc-expired' : '/sign-in?error=oidc-unavailable'),
   getOidcLink: ({ state }) => ({ name: state.provider, linked: state.oidcLinks.has(state.me), hasPassword: state.passwords.get(state.me) !== '' }),
   unlinkOidc: ({ state, body }) => {
+    passwordsAllowed(state)
     if (!state.provider) throw notFound('The sign-in link')
     if (state.passwords.get(state.me) === '') throw new ApiError(409)
     if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, '', { current: 'Enter your current password.' })
@@ -406,9 +422,10 @@ export const handlers: Handlers = {
   // Starts signed in. Any password works for a made-up person's email address.
   getSession: session,
   signIn: (c) => {
+    passwordsAllowed(c.state)
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
     if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
-    Object.assign(c.state, { me: found.accountId, signedIn: true })
+    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: false })
     return session(c)
   },
   signOut: ({ state }) => {
@@ -435,10 +452,11 @@ export const handlers: Handlers = {
   invitePerson: ({ state, body }) => {
     const user = addUser(state, body.name, body.email)
     if (body.administrator) state.admins.add(user.accountId)
-    return link(state, user.accountId)
+    return state.signInSettings.passwords ? link(state, user.accountId) : { token: '' }
   },
   passwordLink: ({ state, params }) => {
     admin(state)
+    passwordsAllowed(state)
     return link(state, params.accountId!)
   },
   changeAccount: ({ state, params, body }) => {
@@ -458,11 +476,13 @@ export const handlers: Handlers = {
     return undefined
   },
   changePassword: ({ state, body }) => {
+    passwordsAllowed(state)
     if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, 'Check your current password.')
     setPassword(state, state.me, body.password)
     return undefined
   },
   resetPassword: ({ state, body }) => {
+    passwordsAllowed(state)
     const id = [...state.links].find(([, v]) => v.hash === hash(body.token) && v.until > Date.now())?.[0]
     if (!id) throw new ApiError(400, 'Request another link.')
     setPassword(state, id, body.password)

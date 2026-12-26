@@ -1,10 +1,11 @@
 # Single sign-on
 
 Gidora can use one identity provider that speaks OpenID Connect. Passwords keep
-working next to it.
+working next to it until you [turn them off](#turn-passwords-off).
 
 - **People need an account in Gidora first.** An administrator adds them in
-  People, with the email address the provider has for them.
+  People, with the email address the provider has for them. Or
+  [let a whole domain in](#give-accounts-to-a-domain).
 - **The first sign-in links the two**, if the provider says the address is
   verified. After that only the link counts, so a changed address is no problem.
 - **Signing out** ends the session in Gidora, not the one at the provider.
@@ -15,6 +16,34 @@ working next to it.
 > there and get their account here. Some providers let administrators mark any
 > address as verified, or do so for everyone coming from another directory.
 > Check this before you connect one, especially if people can sign up themselves.
+
+## Give accounts to a domain
+
+In **People → Sign-in settings**, an administrator can list email domains such as
+`example.com`. Someone with a verified address there then gets an account the
+first time they sign in. It is a standard account without a project role, so
+they see nothing until someone adds them to a project. Subdomains must be listed
+separately. People who were deactivated stay out.
+
+Taking a domain off the list doesn't change the accounts that exist. Gidora
+doesn't notice when someone leaves your organization: deactivate them in People,
+which also ends their sessions and API tokens.
+
+## Turn passwords off
+
+On the same page. You must have signed in through the provider yourself, which
+shows that it works. Sessions that began with a password end at once, and open
+password links stop working. API tokens keep working.
+
+If the provider fails later, whoever runs the server can turn passwords back on:
+
+```bash
+gidora allow-passwords                               # without a container
+docker compose run --rm gidora allow-passwords       # with Docker Compose
+```
+
+People's old passwords work again. If no administrator has one, add one with
+`gidora add-user -admin`.
 
 ## Set up zeroauthy
 

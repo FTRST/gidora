@@ -6764,7 +6764,8 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "enabled"
+                    "enabled",
+                    "passwords"
                   ],
                   "properties": {
                     "enabled": {
@@ -6772,6 +6773,9 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "passwords": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -7624,6 +7628,63 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/sign-in-settings": {
+      "get": {
+        "operationId": "getSignInSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L4"
+      },
+      "put": {
+        "operationId": "changeSignInSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L4"
       }
     },
     "/rest/gidora/1/tokens": {
@@ -12680,6 +12741,24 @@
         ],
         "type": "object"
       },
+      "SignInChange": {
+        "type": "object",
+        "required": [
+          "passwords",
+          "accountDomains"
+        ],
+        "properties": {
+          "passwords": {
+            "type": "boolean"
+          },
+          "accountDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SignInDetails": {
         "type": "object",
         "required": [
@@ -12692,6 +12771,32 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "SignInSettings": {
+        "type": "object",
+        "required": [
+          "passwords",
+          "accountDomains",
+          "provider",
+          "viaProvider"
+        ],
+        "properties": {
+          "passwords": {
+            "type": "boolean"
+          },
+          "accountDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provider": {
+            "type": "string"
+          },
+          "viaProvider": {
+            "type": "boolean"
           }
         }
       },

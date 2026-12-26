@@ -48,6 +48,10 @@ func Load(ctx context.Context, db *pgxpool.Pool, password string, reset bool) er
 // a demo that failed halfway can be reset.
 func prepare(ctx context.Context, db *pgxpool.Pool, reset bool) error {
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		// The people of the demo sign in with a password.
+		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET passwords = true"); err != nil {
+			return err
+		}
 		// The lock keeps out new accounts between the check and TRUNCATE.
 		if _, err := tx.Exec(ctx, `LOCK TABLE users IN ACCESS EXCLUSIVE MODE;
 			CREATE TABLE IF NOT EXISTS demo_accounts (email text PRIMARY KEY)`); err != nil {

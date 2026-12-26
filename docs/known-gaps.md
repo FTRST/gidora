@@ -10,8 +10,8 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [OpenID Connect](designs/l2-openid-pages.md) supports one provider and existing
-  accounts. Signing in for the first time links the account. An older invitation
+- [Single sign-on](single-sign-on.md) supports one provider. Roles and groups don't
+  come from it, and it doesn't deactivate accounts. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or

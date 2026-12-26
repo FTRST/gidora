@@ -360,5 +360,18 @@
   "watch.explanation": "Beobachten Sie automatisch Vorgänge, die Sie melden oder kommentieren oder die Ihnen zugewiesen werden. Wenn Sie die Beobachtung eines Vorgangs beenden, bleibt sie ausgeschaltet.",
   "watch.people": "Beobachtende",
   "watch.start": "Beobachten ({count})",
-  "watch.stop": "Beobachtung beenden ({count})"
+  "watch.stop": "Beobachtung beenden ({count})",
+  "oidc.failedOnly": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es später erneut oder wenden Sie sich an die Administration.",
+  "signIn.allow": "Anmeldung mit Passwort erlauben",
+  "signIn.allowFirst": "Melden Sie sich zuerst über den Anbieter an, um dies abzuschalten. So ist sicher, dass er funktioniert.",
+  "signIn.allowHint": "Beim Abschalten enden alle Sitzungen, die mit einem Passwort begonnen haben. API-Token funktionieren weiter. Fällt der Anbieter aus, schaltet der Befehl „gidora allow-passwords“ Passwörter wieder ein.",
+  "signIn.domains": "E-Mail-Domains, die ein Konto erhalten",
+  "signIn.domainsHint": "Eine pro Zeile, zum Beispiel example.com. Wer dort eine bestätigte Adresse hat, erhält bei der ersten Anmeldung über den Anbieter ein Standardkonto. Bleibt das Feld leer, kommen nur Personen mit Konto hinein.",
+  "signIn.domainsWrong": "Geben Sie bis zu 100 Domains wie example.com ein, ohne @ und *.",
+  "signIn.nobody": "Zurzeit kann sich niemand anmelden. Wenden Sie sich an die Person, die diesen Server betreibt.",
+  "signIn.noProvider": "Kein Anmeldeanbieter",
+  "signIn.noProviderText": "Die Anmeldung erfolgt mit einem Passwort. Wer diesen Server betreibt, kann einen Anbieter mit OpenID Connect anbinden.",
+  "signIn.passwordsOff": "Passwörter sind abgeschaltet. Die Anmeldung erfolgt über den Anbieter.",
+  "signIn.saved": "Einstellungen gespeichert.",
+  "signIn.settings": "Anmeldeeinstellungen"
 }

@@ -360,5 +360,18 @@
   "watch.explanation": "Acompanhe automaticamente os itens que você relata ou comenta e os que são atribuídos a você. Se você parar de acompanhar um item, o acompanhamento não será retomado automaticamente.",
   "watch.people": "Quem acompanha",
   "watch.start": "Acompanhar ({count})",
-  "watch.stop": "Parar de acompanhar ({count})"
+  "watch.stop": "Parar de acompanhar ({count})",
+  "oidc.failedOnly": "Não foi possível entrar. Tente novamente mais tarde ou fale com um administrador.",
+  "signIn.allow": "Permitir entrar com senha",
+  "signIn.allowFirst": "Para desativar esta opção, primeiro entre pelo provedor. Isso mostra que ele funciona.",
+  "signIn.allowHint": "Ao desativar, todas as sessões iniciadas com senha são encerradas. Os tokens de API continuam funcionando. Se o provedor falhar, o comando “gidora allow-passwords” reativa as senhas.",
+  "signIn.domains": "Domínios de e-mail que recebem uma conta",
+  "signIn.domainsHint": "Um por linha, como example.com. Quem tem um endereço verificado no domínio recebe uma conta padrão ao entrar pela primeira vez pelo provedor. Deixe em branco para aceitar só quem já tem conta.",
+  "signIn.domainsWrong": "Digite até 100 domínios como example.com, sem @ nem *.",
+  "signIn.nobody": "Ninguém consegue entrar no momento. Fale com quem administra este servidor.",
+  "signIn.noProvider": "Nenhum provedor de acesso",
+  "signIn.noProviderText": "As pessoas entram com senha. Quem administra este servidor pode conectar um provedor com OpenID Connect.",
+  "signIn.passwordsOff": "As senhas estão desativadas. O acesso é feito pelo provedor.",
+  "signIn.saved": "Configurações salvas.",
+  "signIn.settings": "Configurações de acesso"
 }

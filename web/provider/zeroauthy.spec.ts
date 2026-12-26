@@ -34,3 +34,22 @@ for (const [person, message] of [
     expect((await page.request.get('/rest/api/3/myself')).status()).toBe(401)
   })
 }
+
+// Last, because it changes who gets in.
+test('an administrator lets a domain in and turns passwords off', async ({ page, browser }) => {
+  await signIn(page, 'ada')
+  await expect(page).toHaveURL('/account')
+  await page.goto('/people/sign-in')
+  await page.getByLabel('Email domains that get an account').fill('example.test')
+  await page.getByRole('checkbox', { name: 'Allow signing in with a password' }).uncheck()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Settings saved.')).toBeVisible()
+
+  const other = await browser.newPage({ baseURL: 'http://127.0.0.1:8080', ignoreHTTPSErrors: true })
+  await other.goto('/sign-in')
+  await expect(other.getByRole('link', { name: 'Sign in with zeroauthy' })).toBeVisible()
+  await expect(other.getByLabel('Password')).toHaveCount(0)
+  await signIn(other, 'carol')
+  await expect(other).toHaveURL('/account')
+  await expect(other.getByText('Carol Elsewhere')).toBeVisible()
+})

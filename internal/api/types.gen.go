@@ -3155,10 +3155,24 @@ type SharePermission struct {
 // SharePermissionType defines model for SharePermission.Type.
 type SharePermissionType string
 
+// SignInChange defines model for SignInChange.
+type SignInChange struct {
+	AccountDomains []string `json:"accountDomains"`
+	Passwords      bool     `json:"passwords"`
+}
+
 // SignInDetails defines model for SignInDetails.
 type SignInDetails struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+}
+
+// SignInSettings defines model for SignInSettings.
+type SignInSettings struct {
+	AccountDomains []string `json:"accountDomains"`
+	Passwords      bool     `json:"passwords"`
+	Provider       string   `json:"provider"`
+	ViaProvider    bool     `json:"viaProvider"`
 }
 
 // SimpleLink defines model for SimpleLink.
@@ -4678,6 +4692,9 @@ type SetRolePermissionsJSONRequestBody SetRolePermissionsJSONBody
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails
+
+// ChangeSignInSettingsJSONRequestBody defines body for ChangeSignInSettings for application/json ContentType.
+type ChangeSignInSettingsJSONRequestBody = SignInChange
 
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken

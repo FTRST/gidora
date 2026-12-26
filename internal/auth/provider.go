@@ -99,8 +99,8 @@ func (o *openID) discover(ctx context.Context) (*provider, error) {
 }
 
 type identity struct {
-	issuer, subject, email string
-	verified               bool
+	issuer, subject, email, name string
+	verified                     bool
 }
 
 func (p *provider) verify(ctx context.Context, raw, issuer, nonce string) (*identity, error) {
@@ -118,5 +118,6 @@ func (p *provider) verify(ctx context.Context, raw, issuer, nonce string) (*iden
 		return nil, errors.New("wrong authorized party")
 	}
 	email, _ := claims["email"].(string)
-	return &identity{issuer: issuer, subject: token.Subject, email: email, verified: claims["email_verified"] == true}, nil
+	name, _ := claims["name"].(string)
+	return &identity{issuer: issuer, subject: token.Subject, email: email, name: name, verified: claims["email_verified"] == true}, nil
 }
