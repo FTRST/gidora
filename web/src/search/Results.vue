@@ -123,13 +123,13 @@ async function load(more = false) {
         </tbody>
       </table>
       <ul class="grid gap-3 xl:hidden">
-        <li v-for="i in issues" :key="i.id">
-          <RouterLink data-result class="grid gap-2 rounded border border-rule p-3 [overflow-wrap:anywhere] hover:bg-accent-soft" :to="'/browse/' + i.key">
+        <li v-for="i in issues" :key="i.id" class="rounded border border-rule">
+          <RouterLink data-result class="grid gap-2 p-3 [overflow-wrap:anywhere] hover:bg-accent-soft" :to="'/browse/' + i.key">
             <span class="font-bold text-accent underline"><bdi>{{ i.key }}</bdi> · <bdi>{{ i.fields?.summary }}</bdi></span>
             <span>{{ name('type', i.fields?.issuetype?.name) }} · <bdi>{{ name('status', i.fields?.status?.name) }}</bdi> · {{ name('priority', i.fields?.priority?.name) }}</span>
             <span><bdi>{{ i.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi> · {{ i.fields?.updated && formatTime(i.fields.updated) }}</span>
           </RouterLink>
-          <dl v-if="custom.length" class="grid gap-2 p-3 wrap-anywhere">
+          <dl v-if="custom.length" class="grid gap-2 border-t border-hair p-3 wrap-anywhere">
             <div v-for="f in custom" :key="f.key" class="min-w-0">
               <dt class="text-sm text-muted"><bdi>{{ f.name }}</bdi></dt>
               <dd><CustomValue :field="f" :value="i.fields?.[f.key]" /></dd>
