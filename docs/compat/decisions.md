@@ -14,7 +14,7 @@ from them on purpose. Newest last.
 | `createProject` | Without `leadAccountId`, the lead is whoever creates the project. | A sensible default. |
 | `createProject`, `updateProject` | Only software projects. Templates, schemes, categories, avatars and the default assignee are ignored. | They don't exist in Gidora. |
 | `deleteProject` | By default the project goes to a trash that only the database shows. Its key can be used again at once. `enableUndo=false` deletes for good. | Restoring has no public operation. |
-| User details | `emailAddress` appears only in your own details, until A2 decides. | Private by default. |
+| User details | `emailAddress` appears only to the person themselves and to administrators. | Private by default. |
 | `createIssue`, `editIssue` | Fields that Gidora doesn't have, such as custom fields, `parent` and `timetracking`, are refused with a message for that field. | Dropping them silently would lose data. |
 | `createIssue` | `issuetype` is required; `priority` is Medium if left out. | As the create metadata says. |
 | `createIssue` | `transition`, `properties` and `historyMetadata` are ignored. | They don't exist yet. B2 adds transitions. |
@@ -35,3 +35,34 @@ from them on purpose. Newest last.
 | `getChangeLogs` | Oldest first. `field` and `fieldId` are both the field's ID, such as `issuetype`. | One name for each field. |
 | `getChangeLogs` | A changed description has no old and new text. | It would store every version of a long text. |
 | `getChangeLogs` | Labels in another order aren't a change. Creating an issue isn't an entry. | Their order means nothing. The issue has its own `created` and `reporter`. |
+| `createBoard`, `deleteBoard` | Neither route is registered. Every project has one Kanban board for its lifetime. | A separate operation could leave a project with two boards or none. |
+| `getBoard`, `getAllBoards` | The board follows the project's name, location and visibility. `includePrivate` never changes access. | There are no personal boards or separate board permissions. |
+| `getAllBoards` | Sort by name, then board ID. Match names by substring without case. Pages default to 50 and stop at 100. A filter ID matches nothing. Location filters apply together, before negation. | Stable pages, with no saved filters yet. |
+| `getConfiguration` | Each status has one column in status order, without limits, estimation or ranking. | All projects share the same statuses. |
+| `getIssuesForBoardJSIS` | Include all project issues in issue number order. The token is the last number returned. Refuse `startAt`. Pages default to 50 and accept positive sizes up to 100. | Deletions do not shift later pages. B2 adds ranking. |
+| `getIssuesForBoardJSIS` | Refuse `jql` even when empty. Ignore `validateQuery` and `reconcileIssues`. | Search comes in Q2. Reads already use the current database. |
+| Board reads | Ignore `expand`. Issue fields follow `getIssue`, including all fields by default. | Share one issue format until expansions are available. |
+| `getFields` | Lists exactly the fields that issues have, also `reporter`, which only administrators can set. `clauseNames`, `orderable` and `searchable` are left out. | They describe searching and sorting, which don't exist yet. |
+| Issue types, statuses, priorities, resolutions | Icons, avatars, `scope`, `entityId` and `schemes` are left out. | They don't exist in Gidora. |
+| `searchPriorities` | `priorityName` finds text anywhere in the name, in any case. `projectId` and `expand` are ignored. | Every project has the same priorities, and there are no priority schemes. |
+| `searchResolutions` | The only resolution, Done, is the default. | Every finished issue gets it. |
+| `getStatusCategories` | Lists only the categories that statuses use. | One without a status has no use yet. |
+| `getAllLabels` | Lists only labels of issues you can see, in alphabetical order. `query` finds text anywhere in a label, in any case. `scope` is ignored. | A label can reveal a private project. The meaning of `scope` isn't documented. |
+| `getUser`, `findUsers`, `getAllUsers` | Administrators see everyone. Others see themselves and the people they share a project with as members. Anyone else is not found. | Private by default. |
+| `getUser` | Without `accountId` the answer is 400. `username` and `key` don't work. `expand=groups` works for yourself and for administrators; other values are ignored. | Gidora has only account IDs. Who is an administrator is not for everyone. |
+| User details | Avatars, locale, `applicationRoles` and the older `name` and `key` are left out. `timeZone` is always UTC. | They don't exist in Gidora. |
+| `findUsers`, `findAssignableUsers` | `query` finds text anywhere in the name. It finds email addresses only for administrators. Only active people are found, by name. | Otherwise anyone could test which addresses exist. |
+| `findUsers` | `property` is refused, and `username` doesn't count as a search. | People have no properties or usernames. |
+| `findUsers`, `findAssignableUsers`, `getAllUsers` | A page has at most 1000 people. | The answer has no room to say that a page was cut short. |
+| `findAssignableUsers` | Lists the active members of the project, the same people that `createIssue`, `editIssue` and `assignIssue` accept. An administrator who isn't a member can't be assigned. An issue goes before `project` if both are sent. The other parameters are ignored. | Members couldn't see such an administrator. |
+| Groups | There are two, `gidora-users` for all active people and `gidora-administrators`, with fixed IDs. They are built in and can't be changed. Everyone can see that they exist. | Enough until P2. |
+| `getUsersFromGroup` | Only administrators can use it; others get 403. `includeInactiveUsers` changes nothing. | Who is in a group is private. Inactive people are in no group. |
+| `bulkGetGroups` | Groups that match either `groupId` or `groupName` are listed. `accessType` and `applicationKey` are ignored. | There is only one product. |
+| `findGroups` | `accountId` and `userName` are ignored. `header`, `html`, `labels`, `managedBy` and `usageType` are left out. At most 20 groups are listed. | Results must not reveal someone's groups. Clients can mark matches themselves. |
+| JQL | [Q1](../designs/q1-jql-parser.md) lists the fields and operators. Only assignee and reporter take `currentUser()`. History, custom fields and other functions return errors. | Search starts with the issue fields Gidora has. |
+| JQL limits | Up to 10,000 Unicode characters, 50 nested parentheses or negations combined and 1,000 values per list. Errors count lines and columns from one. | Bound the work of parsing and point to the character that needs fixing. |
+| JQL values | In quotes a backslash escapes the next character. Quote reserved words and special punctuation. Unquoted numbers keep their digits. | Preserve literal text and large IDs. |
+| JQL dates | Accept `YYYY-MM-DD` or `YYYY/MM/DD` with optional ` HH:mm`, or a signed or unsigned integer followed by `w`, `d`, `h` or `m`. | Catch invalid dates before search and let Q2 apply the time zone. |
+| JQL empty values | `NULL` means `EMPTY`. Fields that support both equality and empty checks also accept `= EMPTY` and `!= EMPTY`. Lists require concrete values. | Keep missing values distinct from quoted text. |
+| JQL sorting | Sort by any listed field except `text`. An omitted direction means ascending. | `text` searches two fields and has no single sort value. |
+| JQL printing | Use canonical field names, word operators for logic, explicit directions and double quotes for strings and calendar dates. | Give equivalent spellings one form. The printed query can be longer than the input. |

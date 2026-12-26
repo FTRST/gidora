@@ -19,7 +19,7 @@
 - **No test may fail because a machine was slow.** Wait for an event, not for a
   fixed time.
 - **All interface text is translatable** and present in every language.
-  Layouts work right to left.
+  Layouts work right to left. Follow the [translation guide](docs/translations/README.md).
 - **Interface work follows [docs/ui-ux.md](docs/ui-ux.md).** Form rows use the
   shared `FormRow`, so inputs and buttons line up.
 - **Dependencies** follow the licence rules in

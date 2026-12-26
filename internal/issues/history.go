@@ -177,14 +177,10 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 			"created": e.Created.UTC().Format(TimeFormat), "items": items,
 		}
 	}
-	last := startAt+int64(len(values)) >= total
-	page := map[string]any{
-		"self": origin + r.URL.RequestURI(), "startAt": startAt, "maxResults": maxResults, "total": total, "isLast": last, "values": values,
-	}
-	if !last && maxResults > 0 {
-		q := r.URL.Query()
-		q.Set("startAt", strconv.FormatInt(startAt+int64(maxResults), 10))
-		page["nextPage"] = origin + r.URL.Path + "?" + q.Encode()
+	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
+	page := map[string]any{"self": self, "startAt": startAt, "maxResults": maxResults, "total": total, "isLast": last, "values": values}
+	if next != nil {
+		page["nextPage"] = next
 	}
 	httpapi.JSON(w, http.StatusOK, page)
 	return nil
