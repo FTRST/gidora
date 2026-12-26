@@ -453,6 +453,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			}
 			i.sprint = &sprint.ID
 		}
+		if err := i.addDefaults(r.Context(), tx, u, custom); err != nil {
+			return err
+		}
 		if err := i.checkScreen(r.Context(), tx, u, in, custom, issue{}); err != nil {
 			return err
 		}
@@ -746,7 +749,7 @@ func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) 
 	if err != nil {
 		return err
 	}
-	all, err := s.formFields(r, u)
+	all, err := s.formFields(r, u, i.projectID)
 	if err != nil {
 		return err
 	}
@@ -796,11 +799,11 @@ func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u aut
 	if !ok {
 		return httpapi.Fail(http.StatusNotFound, "The issue type was not found.")
 	}
-	all, err := s.formFields(r, u)
+	form, err := s.formFields(r, u, p.ID)
 	if err != nil {
 		return err
 	}
-	all, err = s.onForm(r.Context(), u, all, p.ID, kind.ID, 0, s.Auth.Origin(r))
+	all, err := s.onForm(r.Context(), u, form, p.ID, kind.ID, 0, s.Auth.Origin(r))
 	if err != nil {
 		return err
 	}
@@ -829,9 +832,14 @@ func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.U
 		Fields json.RawMessage `json:"fields,omitempty"`
 	}
 	origin := s.Auth.Origin(r)
-	var all []api.FieldCreateMetadata
-	if strings.Contains(q.Get("expand"), "projects.issuetypes.fields") {
-		all, err = s.formFields(r, u)
+	var all formFields
+	withFields := strings.Contains(q.Get("expand"), "projects.issuetypes.fields")
+	if withFields {
+		ids := make([]int64, len(found))
+		for n, p := range found {
+			ids[n] = p.ID
+		}
+		all, err = s.formFields(r, u, ids...)
 		if err != nil {
 			return err
 		}
@@ -841,7 +849,7 @@ func (s *Service) createMetaAll(w http.ResponseWriter, r *http.Request, u auth.U
 		var types []issueType
 		for _, t := range metadata.TypesAPI(origin) {
 			entry := issueType{IssueTypeDetails: t}
-			if all != nil {
+			if withFields {
 				kind, _ := metadata.Find(metadata.Types, *t.Id, "")
 				form, err := s.onForm(r.Context(), u, all, p.ID, kind.ID, 0, s.Auth.Origin(r))
 				if err != nil {

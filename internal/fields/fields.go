@@ -81,7 +81,7 @@ func list(ctx context.Context, db metadata.Querier, lockKeys []string, trashed b
 }
 
 // Named locks the fields with these keys, also those in the trash, and returns
-// them with their choices.
+// them with the choices of all their contexts.
 func Named(ctx context.Context, tx pgx.Tx, keys []string) ([]Field, map[int64][]Option, error) {
 	rows, err := tx.Query(ctx, "SELECT id, name, description, kind FROM custom_fields WHERE 'customfield_' || id = ANY($1) ORDER BY id FOR SHARE", keys)
 	if err != nil {
@@ -97,17 +97,17 @@ func Named(ctx context.Context, tx pgx.Tx, keys []string) ([]Field, map[int64][]
 			ids = append(ids, f.ID)
 		}
 	}
-	options, err := Options(ctx, tx, ids)
+	options, err := readOptions(ctx, tx, "field_id", ids)
 	return all, options, err
 }
 
-// notInMoves refuses to go on if an action of a move names the field, or the choice
-// if there is one. Lock the field first. Someone who saves a workflow does that too,
-// so this sees every use.
-func notInMoves(ctx context.Context, tx pgx.Tx, what, key, option string) error {
+// notInMoves refuses to go on if an action of a move names the field, or one of the
+// choices unless they are nil. Lock the field first. Someone who saves a workflow
+// does that too, so this sees every use.
+func notInMoves(ctx context.Context, tx pgx.Tx, what, key string, options []string) error {
 	rows, err := tx.Query(ctx, `SELECT w.name FROM workflows w WHERE EXISTS (
 		SELECT FROM jsonb_path_query(w.transitions, '$[*].actions[*].parameters') AS p
-		WHERE p->>'field' = $1 AND ($2 = '' OR $2 = ANY(string_to_array(p->>'value', ',')))) ORDER BY 1`, key, option)
+		WHERE p->>'field' = $1 AND ($2::text[] IS NULL OR $2 && string_to_array(p->>'value', ','))) ORDER BY 1`, key, options)
 	if err != nil {
 		return err
 	}
@@ -121,10 +121,12 @@ func notInMoves(ctx context.Context, tx pgx.Tx, what, key, option string) error 
 type service struct {
 	*auth.Service
 	system func(string) []api.FieldDetails
+	// says what is wrong with the text of a default value, if anything
+	checkDefault func(Field, string, []Option) string
 }
 
-func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []api.FieldDetails) {
-	s := service{accounts, system}
+func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []api.FieldDetails, checkDefault func(Field, string, []Option) string) {
+	s := service{accounts, system, checkDefault}
 	const base = "/rest/api/3/field"
 	const one = base + "/{fieldId}"
 	const options = one + "/context/{contextId}/option"
@@ -145,7 +147,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []ap
 	admin("POST "+one+"/trash", s.change)
 	admin("POST "+one+"/restore", s.change)
 	admin("DELETE "+one, s.change)
-	admin("GET "+one+"/context", s.contexts)
+	s.contextRoutes(admin)
 	admin("GET "+options, s.options)
 	admin("POST "+options, s.mutate)
 	admin("PUT "+options, s.mutate)
@@ -198,6 +200,9 @@ func Create(ctx context.Context, tx pgx.Tx, f *Field, description *string) error
 	err := tx.QueryRow(ctx, `INSERT INTO custom_fields(name, description, kind)
 			SELECT $1, coalesce($2::text, ''), $3 WHERE (SELECT count(*) FROM custom_fields) < 200 RETURNING id`, f.Name, description, f.Kind).Scan(&f.ID)
 	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, "INSERT INTO field_contexts(id, field_id, all_projects) VALUES ($1, $1, true)", f.ID); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, "UPDATE screens SET fields = fields || $1::jsonb WHERE id = 1", api.IssueScreenField{Key: f.Key(), Create: true, Edit: true, Page: true})
@@ -253,7 +258,7 @@ func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) err
 			if !trashed {
 				return httpapi.Fail(400, "Move the field to the trash first.")
 			}
-			if err := notInMoves(ctx, tx, "field", key, ""); err != nil {
+			if err := notInMoves(ctx, tx, "field", key, nil); err != nil {
 				return err
 			}
 			if _, err = tx.Exec(ctx, `UPDATE screens SET fields = coalesce((SELECT jsonb_agg(item ORDER BY pos)
@@ -326,6 +331,15 @@ func (s service) search(w http.ResponseWriter, r *http.Request, trashed bool) er
 	if err != nil {
 		return err
 	}
+	rows, err := s.DB.Query(r.Context(), "SELECT field_id, count(*) FROM field_contexts GROUP BY field_id")
+	if err != nil {
+		return err
+	}
+	contexts := map[int64]int64{}
+	var id, count int64
+	if _, err := pgx.ForEachRow(rows, []any{&id, &count}, func() error { contexts[id] = count; return nil }); err != nil {
+		return err
+	}
 	out := []api.Field{}
 	match := func(k, v string) bool {
 		return !q.Has(k) || slices.Contains(strings.Split(strings.Join(q[k], ","), ","), v)
@@ -341,7 +355,7 @@ func (s service) search(w http.ResponseWriter, r *http.Request, trashed bool) er
 		}
 	}
 	for _, f := range all {
-		add("custom", api.Field{Id: f.Key(), Key: new(f.Key()), Name: f.Name, Description: &f.Description, Schema: f.Schema(), ContextsCount: new(int64(1))})
+		add("custom", api.Field{Id: f.Key(), Key: new(f.Key()), Name: f.Name, Description: &f.Description, Schema: f.Schema(), ContextsCount: new(contexts[f.ID])})
 	}
 	order := strings.TrimSpace(q.Get("orderBy"))
 	if order != "" && order != "name" && order != "+name" && order != "-name" {

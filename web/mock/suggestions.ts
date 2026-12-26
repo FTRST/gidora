@@ -1,6 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import { knownLevels, canWatch, seesIssue, visibleUsers, issueTypes, priorities, statusCategories, type State } from './data.ts'
 import { ApiError } from './errors.ts'
+import { knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { catalog } from './jql.ts'
 
@@ -91,7 +92,7 @@ function named(list: { id: string; name: string }[]): Value[] {
 function values(state: State, field: string, f?: MockField): Value[] | undefined {
   const issues = state.issues.filter((i) => seesIssue(state, i))
   if (f?.kind.endsWith('select')) {
-    return named(f.options.filter((o) => !o.disabled || issues.some((i) => i.custom?.[f.id]?.includes(o.id))).map((o) => ({ id: o.id, name: o.value })))
+    return named(f.options.filter((o) => knowsOption(state, f, o, true)).map((o) => ({ id: o.id, name: o.value })))
   }
   if (f?.kind.endsWith('userpicker') || ['assignee', 'reporter', 'watcher'].includes(field)) {
     const ids = new Set([...visibleUsers(state).map((u) => u.accountId), ...issues.flatMap((i) => [i.reporter, i.assignee])])

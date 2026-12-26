@@ -8,6 +8,8 @@ export interface Custom {
   name: string
   kind: string
   options: Option[]
+  /** The default value for a new issue. */
+  start?: unknown
 }
 export type Draft = string | Doc | null | Option[]
 
@@ -15,6 +17,7 @@ export function customFields(fields: Schemas['FieldMetadata'][]): Custom[] {
   return fields.filter(f => f.key.startsWith('customfield_')).map(f => ({
     key: f.key, name: f.name, kind: f.schema.custom!.split(':').pop()!,
     options: (f.allowedValues as { id: string; value: string }[] | undefined)?.map(o => ({ value: o.id, label: o.value })) ?? [],
+    start: f.defaultValue,
   }))
 }
 

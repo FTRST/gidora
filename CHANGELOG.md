@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Different choices for each project](docs/designs/f8-field-contexts.md): give a custom
+  field other choices and a default value for some projects or issue types, or limit it to
+  them. Values that no longer fit are kept. Choices for some projects
+  only are known only to people who see one of these projects or an issue with the choice.
 - [Workflow diagram and drafts](docs/designs/s10-workflow-diagram.md): see a workflow as a
   picture, also by keyboard, and prepare changes as a draft that server administrators
   share. Issues follow the published workflow until someone publishes the draft.

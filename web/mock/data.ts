@@ -1,5 +1,6 @@
 // Made-up data for the mock server. Everyone and everything here is invented.
 import type { components } from '../src/api/schema'
+import { existsFor } from './contexts.ts'
 import type { MockField } from './fields.ts'
 import { initialScreens } from './screens.ts'
 import type { Trashed } from './trash.ts'
@@ -345,7 +346,7 @@ export function grantReasons(state: State, project: string, id: string, issue?: 
       case 'group': return groupsOf(state, id).filter((g) => g.groupId === value).map((g) => ({ permission, type, group: g.name }) as const)
       case 'user': return value === id ? [{ permission, type }] : []
       case 'projectLead': return state.projects.some((p) => p.id === project && p.leadAccountId === id) ? [{ permission, type }] : []
-      case 'userCustomField': return value && issue?.custom?.[value]?.includes(id) && state.fields.some(f => f.id === value && !f.trashed) ? [{ permission, type }] : []
+      case 'userCustomField': return value && issue?.custom?.[value]?.includes(id) && state.fields.some(f => f.id === value && !f.trashed && existsFor(f, issue)) ? [{ permission, type }] : []
       case 'reporter': return issue?.reporter === id ? [{ permission, type }] : []
       case 'assignee': return issue?.assignee === id ? [{ permission, type }] : []
     }
