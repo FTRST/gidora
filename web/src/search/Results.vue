@@ -73,7 +73,7 @@ async function load(more = false) {
     <template v-else-if="issues.length">
       <table class="hidden w-full table-fixed text-start [overflow-wrap:anywhere] xl:table">
         <thead><tr>
-          <th v-for="key in columns" :key="key" scope="col" class="text-start" :class="{ 'w-1/4': key === 'summary' }"
+          <th v-for="key in columns" :key="key" scope="col" class="text-start" :class="{ 'w-1/3': key === 'summary' }"
             :aria-sort="order?.fields[0]?.field.name === key ? (order.fields[0].direction === 'desc' ? 'descending' : 'ascending') : undefined">
             <AppButton class="max-w-full px-1" @click="emit('apply', sorted(jql, order, key))">
               {{ t(key === 'key' ? 'search.key' : 'issue.' + key) }}

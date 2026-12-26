@@ -17,6 +17,8 @@ export function createMockServer() {
     if (!operation) return matching.length > 0 ? failure(405, 'This method is not allowed here.') : failure(404, 'There is nothing at this address.')
     if (!state.signedIn && url.pathname.startsWith('/rest/api/3/filter')) return failure(401, 'Sign in first.')
 
+    if (!state.signedIn && !['getServerInfo', 'getSession', 'signIn', 'signOut', 'resetPassword'].includes(operation.id)) return failure(401, 'Sign in first.')
+
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)
     const text = await request.text()
     let body: unknown
@@ -35,6 +37,7 @@ export function createMockServer() {
     try {
       const handler = handlers[operation.id] as (c: Context<OperationId>) => unknown
       const reply = handler(context as Context<OperationId>)
+      if (reply instanceof Response) return reply
       return operation.status === 204 ? new Response(null, { status: 204 }) : json(operation.status, reply)
     } catch (error) {
       if (error instanceof ApiError) return failure(error.status, error.message, error.fields)

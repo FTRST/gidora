@@ -39,16 +39,10 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 				ids = append(ids, id)
 			}
 		}
-		sort := q.Get("orderBy")
-		if sort == "" {
-			sort = "name"
-		}
-		field := sort
-		if field[0] == '+' || field[0] == '-' {
-			field = field[1:]
-		}
-		switch field {
-		case "name":
+		// An unescaped + in an address arrives as a space.
+		sort := strings.TrimLeft(q.Get("orderBy"), "+ ")
+		switch strings.TrimPrefix(sort, "-") {
+		case "", "name":
 		case "description":
 			order = "lower(description)"
 		case "id":

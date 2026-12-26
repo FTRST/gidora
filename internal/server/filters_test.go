@@ -60,6 +60,7 @@ func TestPrivateFilters(t *testing.T) {
 	if mei.want(200, "GET", filterPath+"/search?filterName=old", "").at("total") != float64(1) {
 		t.Fatal("exact search")
 	}
+	mei.want(200, "GET", filterPath+"/search?orderBy=+name", "")
 	mei.want(400, "GET", filterPath+"/search?orderBy=unknown", "")
 	mei.want(204, "DELETE", path, "")
 	mei.want(404, "GET", path, "")

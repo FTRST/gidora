@@ -92,10 +92,10 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, res
 }
 
 // matching finds active people by the query and accountId parameters, which are
-// $4 and $5. Only administrators, $6, find people by email address: anyone else
-// could use the search to find out addresses.
+// $4 and $5. Only administrators, $6, find other people by email address: anyone
+// else could use the search to find out addresses.
 const matching = ` AND u.active AND ($5::text = '' OR u.account_id = $5)
-	AND (strpos(lower(u.display_name), lower($4)) > 0 OR $6 AND strpos(lower(u.email), lower($4)) > 0)`
+	AND (strpos(lower(u.display_name), lower($4)) > 0 OR ($6 OR u.account_id = $1) AND strpos(lower(u.email), lower($4)) > 0)`
 
 func (s *Service) find(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
@@ -131,7 +131,7 @@ func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "Send project, issueKey or issueId.")
 	}
-	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7))",
+	return s.reply(w, r, u, matching+" AND $7 IN (SELECT visible_projects($1)) AND u.account_id IN (SELECT assignable_users($7))",
 		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
 }
 

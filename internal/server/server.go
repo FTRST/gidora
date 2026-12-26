@@ -3,6 +3,7 @@
 package server
 
 import (
+	"fmt"
 	"io/fs"
 	"net/http"
 	"path"
@@ -31,6 +32,8 @@ type Config struct {
 	// URL is the site's public address without a final slash. If it's empty,
 	// links use the address of each request.
 	URL string
+	// Version is Gidora's own, such as 0.1.0-rc.1, or dev.
+	Version string
 }
 
 // New returns the handler for the whole site.
@@ -61,17 +64,23 @@ func New(c Config) (http.Handler, error) {
 	accounts.Routes(mux)
 	projectList := &projects.Service{DB: c.DB, Auth: accounts}
 	projectList.Routes(mux)
+	projectList.RoleRoutes(mux)
+	accounts.PeopleRoutes(mux)
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
+	issueList.MoveRoutes(mux)
 	search.Routes(mux, issueList)
 	filters.Routes(mux, accounts)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
-	(&boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}).Routes(mux)
+	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
+	boardList.Routes(mux)
+	boardList.BacklogRoutes(mux)
 	(&metadata.Service{Auth: accounts}).Routes(mux)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
-		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r)))
+		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r), c.Version))
 	})
+	version2(mux)
 	// API paths never fall back to the web app: a client that asks for a
 	// missing endpoint must not get a page with status 200.
 	mux.HandleFunc("/rest/", httpapi.Handle(func(http.ResponseWriter, *http.Request) error {
@@ -82,11 +91,14 @@ func New(c Config) (http.Handler, error) {
 }
 
 // serverInfo says "Cloud" because clients use it to choose which API to speak.
-func serverInfo(origin string) api.ServerInformation {
-	kind, title, version, now := "Cloud", "Gidora", "0.1.0", time.Now().UTC()
+func serverInfo(origin, version string) api.ServerInformation {
+	kind, title, now := "Cloud", "Gidora", time.Now().UTC()
+	// Clients expect three numbers, so dev has 0, 0, 0.
+	numbers := make([]int32, 3)
+	_, _ = fmt.Sscanf(version, "%d.%d.%d", &numbers[0], &numbers[1], &numbers[2])
 	return api.ServerInformation{
 		BaseUrl: &origin, DisplayUrl: &origin, DeploymentType: &kind, ServerTitle: &title,
-		Version: &version, VersionNumbers: &[]int32{0, 1, 0}, ServerTime: &now,
+		Version: &version, VersionNumbers: &numbers, ServerTime: &now,
 	}
 }
 

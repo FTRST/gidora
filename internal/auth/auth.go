@@ -27,7 +27,7 @@ const (
 	tokenPrefix = "gidora_"
 
 	minPassword = 12
-	maxPassword = 1000
+	maxPassword = 128
 )
 
 // User is a person with an account.
@@ -157,7 +157,7 @@ func AddUser(ctx context.Context, db *pgxpool.Pool, u User, password string) (st
 		return "", errors.New("the name is empty")
 	}
 	if n := utf8.RuneCountInString(password); n < minPassword || n > maxPassword {
-		return "", errors.New("the password must have at least 12 and at most 1000 characters")
+		return "", errors.New("the password must have at least 12 and at most 128 characters")
 	}
 	var id string
 	err := db.QueryRow(ctx, `INSERT INTO users (email, display_name, password_hash, administrator)

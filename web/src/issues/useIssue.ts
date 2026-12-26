@@ -2,6 +2,13 @@ import { ref, watch } from 'vue'
 import { api, type Schemas } from '../api/client'
 
 const PATH = '/rest/api/3/issue/{issueIdOrKey}'
+export async function transition(issueIdOrKey: string, id: string) {
+  const { response } = await api.POST('/rest/api/3/issue/{issueIdOrKey}/transitions', {
+    params: { path: { issueIdOrKey } }, body: { transition: { id } },
+  })
+  return response.status
+}
+
 export type Fields = Schemas['IssueFields']
 /** What the server refused, by field. Empty when it failed as a whole. */
 export type Errors = Record<string, string>
@@ -10,6 +17,7 @@ export type Errors = Record<string, string>
 export function useIssue(key: () => string) {
   const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
   const id = ref('')
+  const inBacklog = ref(false)
   const fields = ref<Fields>({})
   let latest = 0
 
@@ -23,6 +31,7 @@ export function useIssue(key: () => string) {
       if (data?.fields) {
         id.value = data.key ?? key()
         fields.value = data.fields
+        inBacklog.value = data.properties?.inBacklog === true
         result = 'ready'
       } else if (response.status === 404) result = 'missing'
     } catch {
@@ -55,5 +64,16 @@ export function useIssue(key: () => string) {
     return
   }
 
-  return { status, id, fields, load, refresh, save }
+  async function saveStatus(target: string) {
+    if (target === fields.value.status?.id) return true
+    try {
+      if (await transition(id.value, target) !== 204) return false
+    } catch {
+      return false
+    }
+    if (!(await refresh()) && status.value !== 'missing') status.value = 'failed'
+    return true
+  }
+
+  return { status, id, fields, inBacklog, load, refresh, save, saveStatus }
 }

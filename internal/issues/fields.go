@@ -19,8 +19,9 @@ import (
 
 // input is the body of a create or edit request.
 type input struct {
-	Fields map[string]json.RawMessage              `json:"fields"`
-	Update map[string][]map[string]json.RawMessage `json:"update"`
+	transition string                                  // only set by the transition operation
+	Fields     map[string]json.RawMessage              `json:"fields"`
+	Update     map[string][]map[string]json.RawMessage `json:"update"`
 }
 
 // setters change one field of an issue. The message they return is shown
@@ -205,12 +206,12 @@ func (i *issue) checkPeople(ctx context.Context, tx pgx.Tx, before issue, viewer
 	errs := map[string]string{}
 	if i.assignee != nil && (before.assignee == nil || *before.assignee != *i.assignee) {
 		var can bool
-		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2))", *i.assignee, i.projectID).Scan(&can)
+		err := tx.QueryRow(ctx, "SELECT $1 IN (SELECT assignable_users($2)) AND $2 IN (SELECT visible_projects($3))", *i.assignee, i.projectID, viewer.AccountID).Scan(&can)
 		if err != nil {
 			return nil, err
 		}
 		if !can {
-			errs["assignee"] = "Choose someone who is a member of the project."
+			errs["assignee"] = "Choose an active project member with permission to edit issues."
 		}
 	}
 	if i.reporter != before.reporter {

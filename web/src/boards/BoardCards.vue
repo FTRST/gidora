@@ -1,0 +1,151 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useNames } from '../issues/names'
+import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import FormField from '../ui/FormField.vue'
+import SelectInput from '../ui/SelectInput.vue'
+import { useDrag } from './drag'
+import { inColumn, useMoves, type Card, type Column, type Move } from './moves'
+
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; hasMore: boolean; canMove: boolean }>()
+const { t } = useI18n()
+const name = useNames()
+const board = useTemplateRef<HTMLElement>('board')
+const active = ref(props.columns[0]!.id)
+const { cards, append, submit, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus)
+const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
+
+watch(() => props.issues, (page) => {
+  const first = append(page)
+  if (first) void focusCard(first)
+})
+
+async function focusCard(card?: Card) {
+  await nextTick()
+  const link = card && board.value?.querySelector<HTMLElement>(`[data-card="${CSS.escape(card.id!)}"] a`)
+  const target = link ?? board.value
+  target?.focus()
+}
+
+function focus(move: Move) {
+  const group = groups.value.find((g) => g.cards.some((c) => c.id === move.card.id))
+  if (group) {
+    active.value = group.id
+    void focusCard(move.card)
+  } else if (move.transfer) {
+    const remaining = groups.value.find((g) => g.id === move.column.id)?.cards
+    void focusCard(remaining?.[move.index] ?? remaining?.at(-1))
+  }
+}
+
+function transfer(card: Card) {
+  const group = groups.value.find((g) => g.cards.some((c) => c.id === card.id))
+  if (group) submit({ card, column: group, index: group.cards.findIndex((c) => c.id === card.id), transfer: true })
+}
+
+const open = ref(false)
+const selected = shallowRef<Card>()
+const target = ref('')
+const position = ref('top')
+const same = computed(() => target.value === selected.value?.fields?.status?.id)
+const destinations = computed(() => {
+  const options = props.columns.map((c) => ({ value: c.id, label: name(c.name) }))
+  if (selected.value?.fields?.status?.id === '1') options.push({ value: 'backlog', label: t('nav.backlog') })
+  return options
+})
+const positions = computed(() => [
+  { value: 'top', label: t('board.top') },
+  ...(same.value ? [{ value: 'up', label: t('board.up') }, { value: 'down', label: t('board.down') }] : []),
+  { value: 'bottom', label: t('board.bottom') },
+])
+
+function choose(card: Card) {
+  selected.value = card
+  target.value = card.fields!.status!.id!
+  position.value = 'top'
+  open.value = true
+}
+
+async function apply() {
+  const card = selected.value!
+  if (target.value === 'backlog') {
+    open.value = false
+    await nextTick()
+    return transfer(card)
+  }
+  const column = groups.value.find((g) => g.id === target.value)!
+  const current = column.cards.findIndex((c) => c.id === card.id)
+  const last = column.cards.length - Number(current >= 0)
+  const index = position.value === 'top' ? 0 : position.value === 'bottom' ? last
+    : Math.max(0, Math.min(last, current + (position.value === 'up' ? -1 : 1)))
+  open.value = false
+  await nextTick()
+  submit({ card, column, index })
+}
+
+const { press, dragging, drop, before, start, track, finish, cancel, click } = useDrag(cards, groups, submit)
+</script>
+
+<template>
+  <div ref="board" tabindex="-1" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @click.capture="click">
+    <p role="status" class="sr-only">{{ message }}</p>
+    <p role="alert" class="sticky top-0 z-10 bg-bg font-bold text-accent wrap-anywhere">{{ error }}</p>
+    <p v-if="!backlog && !cards.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
+    <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
+      <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
+        :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
+        class="grow aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
+        @click="active = column.id">{{ name(column.name) }} ({{ column.cards.length }})</AppButton>
+    </div>
+    <div class="grid gap-4" :class="{ 'md:grid-cols-3': !backlog }">
+      <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': column.id !== active }" class="min-w-0 pb-6">
+        <h2 v-if="!backlog" class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
+          {{ name(column.name) }} <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>
+        </h2>
+        <EmptyState v-else-if="!cards.length && !hasMore" :title="t('backlog.empty')" :text="t('backlog.start')">
+          <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
+        </EmptyState>
+        <EmptyState v-if="!backlog && !column.cards.length" :title="t('board.empty')" />
+        <ol v-if="column.cards.length" class="grid gap-3">
+          <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
+            class="relative min-w-0 select-none rounded border border-hair hover:border-accent"
+            :class="{ 'flex flex-wrap items-center': backlog, 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="canMove && start($event, card)">
+            <span v-if="before === card" class="absolute inset-x-0 -top-2 h-1 bg-accent"></span>
+            <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 min-w-0 items-center gap-2 p-3 wrap-anywhere"
+              :class="{ 'grow basis-96 lg:grid-cols-[7rem_2fr_1fr_1fr]': backlog }">
+              <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
+              <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
+              <span class="flex flex-wrap gap-2 text-sm">
+                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name(card.fields?.issuetype?.name) }}</span>
+                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name(card.fields?.priority?.name) }}</span>
+              </span>
+              <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
+            </RouterLink>
+            <div v-if="canMove" class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
+              <AppButton data-drag class="touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
+                {{ t('board.move') }}
+              </AppButton>
+              <AppButton v-if="backlog" :aria-label="t('backlog.moveCard', { key: card.key })" @click="transfer(card)">
+                {{ t('backlog.toBoard') }}
+              </AppButton>
+            </div>
+          </li>
+        </ol>
+        <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 h-1 bg-accent"></div>
+      </section>
+    </div>
+  </div>
+  <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="!same || position !== 'top'">
+    <FormField v-if="!backlog" :label="t('issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
+      <SelectInput v-model="target" :options="destinations" @update:model-value="position = 'top'" />
+    </FormField>
+    <FormField v-if="target !== 'backlog'" :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
+    <template #footer="{ close }">
+      <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+      <AppButton variant="primary" @click="apply">{{ t('board.move') }}</AppButton>
+    </template>
+  </AppDialog>
+</template>

@@ -1134,6 +1134,12 @@ func (e SearchProjectsParamsStatus) Valid() bool {
 	}
 }
 
+// AccountChange defines model for AccountChange.
+type AccountChange struct {
+	Active        *bool `json:"active,omitempty"`
+	Administrator *bool `json:"administrator,omitempty"`
+}
+
 // ActorsMap defines model for ActorsMap.
 type ActorsMap struct {
 	Group   *[]string `json:"group,omitempty"`
@@ -1528,6 +1534,13 @@ type IncludedFields struct {
 	Included         *[]string `json:"included,omitempty"`
 }
 
+// Invitation defines model for Invitation.
+type Invitation struct {
+	Administrator bool   `json:"administrator"`
+	Email         string `json:"email"`
+	Name          string `json:"name"`
+}
+
 // IssueBean defines model for IssueBean.
 type IssueBean struct {
 	Changelog                *PageOfChangelogs          `json:"changelog,omitempty"`
@@ -1911,9 +1924,32 @@ type ParsedJqlQuery struct {
 	Warnings  *[]string `json:"warnings,omitempty"`
 }
 
+// PasswordChange defines model for PasswordChange.
+type PasswordChange struct {
+	Current  string `json:"current"`
+	Password string `json:"password"`
+}
+
+// PasswordLink defines model for PasswordLink.
+type PasswordLink struct {
+	Token string `json:"token"`
+}
+
+// PasswordReset defines model for PasswordReset.
+type PasswordReset struct {
+	Password string `json:"password"`
+	Token    string `json:"token"`
+}
+
 // Permissions defines model for Permissions.
 type Permissions struct {
 	Permissions *map[string]UserPermission `json:"permissions,omitempty"`
+}
+
+// Person defines model for Person.
+type Person struct {
+	Administrator bool `json:"administrator"`
+	User          User `json:"user"`
 }
 
 // Priority defines model for Priority.
@@ -2052,6 +2088,18 @@ type ProjectLandingPageInfo struct {
 	SimpleBoard   *bool              `json:"simpleBoard,omitempty"`
 	Simplified    *bool              `json:"simplified,omitempty"`
 	Url           *string            `json:"url,omitempty"`
+}
+
+// ProjectMember defines model for ProjectMember.
+type ProjectMember struct {
+	AccountId    string  `json:"accountId"`
+	AccountType  *string `json:"accountType,omitempty"`
+	Active       bool    `json:"active"`
+	DisplayName  string  `json:"displayName"`
+	EmailAddress *string `json:"emailAddress,omitempty"`
+	Role         string  `json:"role"`
+	Self         *string `json:"self,omitempty"`
+	TimeZone     *string `json:"timeZone,omitempty"`
 }
 
 // ProjectPermissions defines model for ProjectPermissions.
@@ -3140,6 +3188,23 @@ type GetAllUsersParams struct {
 	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// ListPeopleParams defines parameters for ListPeople.
+type ListPeopleParams struct {
+	Query      *string `form:"query,omitempty" json:"query,omitempty"`
+	StartAt    *int    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetProjectMembersParams defines parameters for GetProjectMembers.
+type GetProjectMembersParams struct {
+	Mine *bool `form:"mine,omitempty" json:"mine,omitempty"`
+}
+
+// AddProjectMemberParams defines parameters for AddProjectMember.
+type AddProjectMemberParams struct {
+	Role *string `form:"role,omitempty" json:"role,omitempty"`
+}
+
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
 	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
@@ -3218,6 +3283,18 @@ type SearchAndReconsileIssuesUsingJqlPostJSONRequestBody = SearchAndReconcileReq
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
+type ResetPasswordJSONRequestBody = PasswordReset
+
+// ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
+type ChangePasswordJSONRequestBody = PasswordChange
+
+// InvitePersonJSONRequestBody defines body for InvitePerson for application/json ContentType.
+type InvitePersonJSONRequestBody = Invitation
+
+// ChangeAccountJSONRequestBody defines body for ChangeAccount for application/json ContentType.
+type ChangeAccountJSONRequestBody = AccountChange
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails

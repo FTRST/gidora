@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import { useNames } from '../issues/names'
@@ -15,6 +15,9 @@ const emit = defineEmits<{ change: [values: Controls] }>()
 const { t } = useI18n()
 const name = useNames()
 const expanded = ref(false)
+// Searches when someone is done typing, not at every letter.
+const words = ref(props.values.text)
+watch(() => props.values.text, (text) => { words.value = text })
 const count = computed(() => Object.values(props.values).filter(Boolean).length)
 type Option = { value: string; label: string }
 const projects = shallowRef<Option[]>([])
@@ -77,7 +80,7 @@ function options(key: (typeof fields)[number]) {
         <SelectInput dir="auto" :options="options(key)" :model-value="values[key]" @update:model-value="emit('change', { ...values, [key]: $event })" />
       </FormField>
       <FormField :label="t('search.words')">
-        <TextInput dir="auto" type="search" :model-value="values.text" @update:model-value="emit('change', { ...values, text: $event })" />
+        <TextInput dir="auto" type="search" v-model="words" @change="emit('change', { ...values, text: words })" />
       </FormField>
     </FormRow>
     <p v-if="failed" role="alert">{{ t('issue.choicesFailed') }} <AppButton @click="load">{{ t('error.retry') }}</AppButton></p>

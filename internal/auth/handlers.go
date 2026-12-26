@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
@@ -59,7 +60,8 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	if len(details.Password) > 4*maxPassword || !passwordMatches(details.Password, hash) || !found {
+	// Older accounts could set passwords of up to 1000 characters.
+	if len(details.Password) > 4*1000 || !passwordMatches(details.Password, hash) || !found {
 		return httpapi.Fail(http.StatusUnauthorized, "The email address or password is wrong.")
 	}
 
@@ -67,7 +69,15 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 	expires := time.Now().Add(sessionLife)
 	batch := &pgx.Batch{}
 	batch.Queue("DELETE FROM sessions WHERE expires_at < now()")
-	batch.Queue("INSERT INTO sessions (token_hash, account_id, expires_at) VALUES ($1, $2, $3)", hashSecret(secret), user.AccountID, expires)
+	// Lock the account and recheck the hash in case a reset raced sign-in.
+	batch.Queue(`INSERT INTO sessions (token_hash, account_id, expires_at)
+		SELECT $1, account_id, $3 FROM users WHERE account_id = $2 AND active AND password_hash = $4 FOR SHARE`,
+		hashSecret(secret), user.AccountID, expires, hash).Exec(func(tag pgconn.CommandTag) error {
+		if tag.RowsAffected() == 0 {
+			return errSignIn
+		}
+		return nil
+	})
 	if err := s.DB.SendBatch(r.Context(), batch).Close(); err != nil {
 		return err
 	}
@@ -98,7 +108,7 @@ func (s *Service) setCookie(w http.ResponseWriter, r *http.Request, value string
 func signedInOnly(h func(http.ResponseWriter, *http.Request, User) error) func(http.ResponseWriter, *http.Request, User) error {
 	return func(w http.ResponseWriter, r *http.Request, u User) error {
 		if r.Header.Get("Authorization") != "" {
-			return httpapi.Fail(http.StatusForbidden, "API tokens are managed in the web app.")
+			return httpapi.Fail(http.StatusForbidden, "Sign in through the web app to do this.")
 		}
 		return h(w, r, u)
 	}
@@ -130,8 +140,12 @@ func (s *Service) createToken(w http.ResponseWriter, r *http.Request, u User) er
 		return httpapi.Invalid(map[string]string{"name": "Enter a name of up to 100 characters."})
 	}
 	created := api.CreatedApiToken{Name: name, Token: tokenPrefix + newSecret()}
-	err = s.DB.QueryRow(r.Context(), "INSERT INTO api_tokens (account_id, name, token_hash) VALUES ($1, $2, $3) RETURNING id::text",
+	err = s.DB.QueryRow(r.Context(), `INSERT INTO api_tokens (account_id, name, token_hash)
+		SELECT account_id, $2, $3 FROM users WHERE account_id = $1 AND active FOR SHARE RETURNING id::text`,
 		u.AccountID, name, hashSecret(created.Token)).Scan(&created.Id)
+	if err == pgx.ErrNoRows {
+		return errSignIn
+	}
 	if err != nil {
 		return err
 	}
