@@ -108,7 +108,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			{"Size", "float"}, {"Shade", "radiobuttons"}, {"Styles", "multicheckboxes"},
 			{"When", "datetime"}, {"Earlier", "textfield"}, {"Review", "textarea"},
 			{"Owner", "userpicker"}, {"Helpers", "multiuserpicker"}, {"Day", "datepicker"},
-			{"Unused", "select"},
+			{"Unused", "select"}, {"Place", "cascadingselect"},
 		} {
 			defs = append(defs, object{"id": "customfield_" + strconv.Itoa(n+1), "name": f[0], "schema": object{"custom": prefix + f[1]}})
 		}
@@ -167,6 +167,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				{"fieldId": "attachment", "from": "99", "fromString": "gone.txt"},
 				{"fieldId": "customfield_2", "fromString": "blue", "toString": "Red"},
 				{"fieldId": "customfield_5", "fromString": "Past"},
+				{"fieldId": "customfield_4", "from": "2026-12-25T13:30:00.000+0100", "fromString": "25/Dec/26 1:30 PM", "toString": "26/Dec/26 1:30 PM"},
 			}
 			logs = append(logs, object{"created": date, "author": ada, "items": items}, object{"created": date, "items": []object{{"fieldId": "components"}}})
 		}
@@ -207,6 +208,7 @@ func (s *Site) issue(key string, n int) object {
 		f["customfield_1"] = json.Number("12345.6789012345")
 		f["customfield_3"] = []object{{"value": "Bold"}, {"value": "Plain"}, {"value": "BOLD"}}
 		f["customfield_4"] = date
+		f["customfield_11"] = object{"value": "Shop"}
 		f["customfield_42"] = []object{{"id": 5}, {"id": 6}, {"id": 7}}
 		f["customfield_2"] = object{"value": "Blue"}
 		f["comment"] = comments(0)

@@ -33,7 +33,7 @@ const action = ref<Action>('add')
 const title = computed(() => 'fields.' + action.value)
 const typeNames = computed<Record<string, string>>(() => ({
   textfield: t('fields.textfield'), textarea: t('fields.textarea'),
-  float: t('fields.float'), datepicker: t('fields.datepicker'),
+  float: t('fields.float'), datepicker: t('fields.datepicker'), datetime: t('fields.datetime'),
   select: t('fields.select'), multiselect: t('fields.multiselect'),
   userpicker: t('fields.userpicker'), multiuserpicker: t('fields.multiuserpicker'),
 }))

@@ -66,7 +66,9 @@ nothing limits repeated sign-in attempts.
   projects. One that used it now has the default role or permission scheme, or shows
   the issues to all its members. Gidora can't tell, so check the permissions of a
   project that was deleted that long ago when you restore it.
-- Dates in searches count in UTC.
+- Dates in searches count in UTC, also for [fields with a date and a time](designs/f7-date-time-fields.md).
+  Those show the time zone of the browser. In the hour that repeats when clocks go back,
+  a new value gets the first of the two times. The API can set the second.
 
 ## Accessibility
 

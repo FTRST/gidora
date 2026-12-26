@@ -85,6 +85,7 @@ func TestJiraImport(t *testing.T) {
 	}{
 		{12345.6789012345, []any{"customfield_10001"}}, {"Blue", []any{"customfield_10002", "value"}},
 		{"Plain", []any{"customfield_10003", 1, "value"}}, {"Current", []any{"sprint", "name"}},
+		{"2026-12-25T12:00:00.000+0000", []any{"customfield_10004"}},
 		{"Past", []any{"closedSprints", 0, "name"}},
 		{"Fix the cart", []any{"summary"}}, {"Task", []any{"issuetype", "name"}}, {"Medium", []any{"priority", "name"}},
 		{"To Do (SHOP)", []any{"status", "name"}}, {"new", []any{"status", "statusCategory", "key"}},
@@ -125,12 +126,12 @@ func TestJiraImport(t *testing.T) {
 	equal(t, "history", history.at("total"), float64(101))
 	equal(t, "author", history.at("values", 0, "author", "accountId"), noamID)
 	got = noam.want(200, "GET", last, "")
-	if !strings.Contains(fmt.Sprint(got.at("fields", "customfield_10005")), "original") {
+	if !strings.Contains(fmt.Sprint(got.at("fields", "customfield_10006")), "original") {
 		t.Fatal("missing custom document repair")
 	}
-	equal(t, "person", got.at("fields", "customfield_10006", "accountId"), s.ada)
-	equal(t, "people", got.at("fields", "customfield_10007", 0, "accountId"), noamID)
-	equal(t, "day", got.at("fields", "customfield_10008"), "2026-12-25")
+	equal(t, "person", got.at("fields", "customfield_10007", "accountId"), s.ada)
+	equal(t, "people", got.at("fields", "customfield_10008", 0, "accountId"), noamID)
+	equal(t, "day", got.at("fields", "customfield_10009"), "2026-12-25")
 	equal(t, "late status", got.at("fields", "status", "name"), "Shipped")
 	moves := noam.want(200, "GET", last+"/transitions", "")
 	equal(t, "global move", moves.at("transitions", 0, "isGlobal"), true)
@@ -145,6 +146,9 @@ func TestJiraImport(t *testing.T) {
 	history = noam.want(200, "GET", last+"/changelog", "")
 	equal(t, "choice change", history.at("values", 0, "items", 4, "to"), got.at("fields", "customfield_10002", "id"))
 	equal(t, "history only", history.at("values", 0, "items", 5, "field"), "Earlier")
+	equal(t, "moment", history.at("values", 0, "items", 6, "from"), "2026-12-25T12:30:00.000+0000")
+	equal(t, "moment in words", history.at("values", 0, "items", 6, "fromString"), "2026-12-25 12:30:00 UTC")
+	equal(t, "moment without an offset", history.at("values", 0, "items", 6, "toString"), "26/Dec/26 1:30 PM")
 	equal(t, "entries", history.at("total"), float64(1))
 	equal(t, "mapped", history.at("values", 0, "items", 0, "to"), got.at("fields", "status", "id"))
 	if strings.Contains(fmt.Sprint(history.body), "hidden") {

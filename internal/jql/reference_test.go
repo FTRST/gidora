@@ -13,7 +13,7 @@ func testCatalog(administrator bool) Catalog {
 	add := func(name, kind string) {
 		all = append(all, fields.Field{ID: int64(10001 + len(all)), Name: name, Kind: kind})
 	}
-	for _, kind := range []string{"textfield", "textarea", "float", "datepicker", "select", "multiselect", "userpicker", "multiuserpicker"} {
+	for _, kind := range []string{"textfield", "textarea", "float", "datepicker", "datetime", "select", "multiselect", "userpicker", "multiuserpicker"} {
 		add("A "+kind, kind)
 	}
 	for _, name := range []string{"Summary", "Twice", "twice", "order", "Empty", `"quoted" \ (it)`, "cf[1]", "customfield_10001", "Größe", "two\nlines", "Plain"} {
@@ -63,8 +63,8 @@ func TestReference(t *testing.T) {
 		t.Errorf("got %d names, want each once", len(names))
 	}
 	for field, want := range map[Field]string{
-		"cf[10009]": "cf[10009]", "cf[10010]": "cf[10010]", "cf[10011]": "cf[10011]", "cf[10012]": `"order"`, "cf[10013]": `"Empty"`,
-		"cf[10014]": `"\"quoted\" \\ (it)"`, "cf[10015]": "cf[10015]", "cf[10016]": "cf[10016]", "cf[10017]": `"Größe"`, "cf[10018]": "cf[10018]", "cf[10019]": "Plain",
+		"cf[10010]": "cf[10010]", "cf[10011]": "cf[10011]", "cf[10012]": "cf[10012]", "cf[10013]": `"order"`, "cf[10014]": `"Empty"`,
+		"cf[10015]": `"\"quoted\" \\ (it)"`, "cf[10016]": "cf[10016]", "cf[10017]": "cf[10017]", "cf[10018]": `"Größe"`, "cf[10019]": "cf[10019]", "cf[10020]": "Plain",
 	} {
 		if !slices.ContainsFunc(names, func(n Name) bool { return n.Field == field && n.Text == want }) {
 			t.Errorf("%s isn't written as %s", field, want)

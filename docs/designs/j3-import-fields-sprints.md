@@ -21,7 +21,8 @@ radio buttons as select and checkboxes as multiselect. Append choices in
 encounter order, matching without case and keeping disabled choices disabled.
 Use account mappings, the description converter, plain dates and the API's
 decimal limits. Report shortening, duplicates and values outside the limits.
-Leave date-times, cascading choices and unknown types in the original.
+Leave cascading choices and unknown types in the original. Date-times came with
+[F7](f7-date-time-fields.md).
 If two values map to one field keep the first in field ID order. Keep changes
 in their original entry with local field and choice or person IDs where known.
 Keep display text when a list is ambiguous. Omit document bodies.

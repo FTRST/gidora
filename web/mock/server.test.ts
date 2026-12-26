@@ -833,6 +833,19 @@ it('searches custom fields with the same names in filters, parse and results', a
   expect((await search('cf[10001] IS EMPTY')).status).toBe(400)
 })
 
+it('keeps a moment in UTC and compares it in searches', async () => {
+  const id = (await call('POST', field, { name: 'Release', type: definition.type.replace(':select', ':datetime') })).body.id
+  const save = (value: unknown) => call('PUT', issue, { fields: { [id]: value } })
+  for (const bad of ['2027-01-31T09:00:00', '2027-02-29T09:00:00Z', '2027-01-31', 5]) expect((await save(bad)).body.errors[id]).toBeTruthy()
+  expect((await save('2027-01-31T10:00:00.5+01:00')).status).toBe(204)
+  expect((await call('GET', issue)).body.fields[id]).toBe('2027-01-31T09:00:00.500+0000')
+  const entries = (await call('GET', issue + '/changelog')).body.values
+  expect(entries.at(-1).items[0]).toMatchObject({ fieldId: id, to: '2027-01-31T09:00:00.500+0000', toString: '2027-01-31 09:00:00 UTC' })
+  const count = async (jql: string) => (await call('POST', '/rest/api/3/search/jql', { jql })).body.issues.length
+  expect(await count('Release > "2027-01-31 09:00" AND Release < "2027/01/31 09:01" ORDER BY Release')).toBe(1)
+  expect(await count('Release = 2027-01-31')).toBe(0)
+})
+
 it('keeps custom values through trash and restore', async () => {
   const id = (await call('POST', field, definition)).body.id
   await call('POST', options, { options: [{ value: 'Red' }] })

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Fields with a date and a time](docs/designs/f7-date-time-fields.md), in forms, on issues,
+  in the history and in searches. Everyone sees and enters them in the time zone of their
+  browser. An import from Jira brings them over.
 - [Estimates](docs/designs/b7-estimates.md): choose a number field for a project, and the
   board and the backlog add it up for each column and sprint. Change an estimate right on
   the backlog. The API has the published operations for a board's estimates.

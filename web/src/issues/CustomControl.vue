@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import RichTextEditor from '../richtext/RichTextEditor.vue'
 import type { Doc } from '../richtext/doc'
 import IconButton from '../ui/IconButton.vue'
+import DateTimeInput from '../ui/DateTimeInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import type { Option } from './choices'
@@ -48,6 +49,7 @@ function remove(id: string) {
       </li>
     </ul>
   </div>
+  <DateTimeInput v-else-if="field.kind === 'datetime'" :model-value="model as string" @update:model-value="model = $event" />
   <TextInput v-else :type="field.kind === 'datepicker' ? 'date' : 'text'" dir="auto" autocomplete="off"
     :model-value="model as string" @update:model-value="model = $event" />
 </template>

@@ -61,12 +61,17 @@ function compareNumbers(a: string, b: string) {
 }
 
 const units: Record<string, number> = { w: 604800000, d: 86400000, h: 3600000, m: 60000 }
-function day(value: string, now: number) {
+const dated = (f?: MockField) => f?.kind === 'datepicker' || f?.kind === 'datetime'
+/** Written like the values of a field with a date and a time. */
+function instant(value: string, now: number) {
   const unit = units[value.slice(-1)]
-  if (!unit) return value.replaceAll('/', '-').slice(0, 10)
+  if (!unit) {
+    const [date, time = '00:00'] = value.replaceAll('/', '-').split(' ')
+    return `${date}T${time}:00.000+0000`
+  }
   const delta = Number(value.slice(0, -1)) * unit
   if (Math.abs(delta) > 9223372036854) return undefined
-  return new Date(now + delta).toISOString().slice(0, 10)
+  return new Date(now + delta).toISOString().replace('Z', '+0000')
 }
 
 // The mock needs the same tree for the parse response and for matching issues.
@@ -129,7 +134,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     if (peek() === 'empty' || peek() === 'null') invalid()
     const value = argument()
     if (f?.kind === 'float' && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
-    if ((f?.kind === 'datepicker' || ['created', 'updated', 'duedate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
+    if ((dated(f) || ['created', 'updated', 'duedate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
       if (value.includes('/') && value.includes('-')) invalid()
       const date = value.replaceAll('/', '-')
       if (!/^\d{4}-\d\d-\d\d( [01]\d:[0-5]\d| 2[0-3]:[0-5]\d)?$/.test(date)) invalid()
@@ -137,7 +142,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (!Number.isFinite(Date.parse(day)) || !new Date(day).toISOString().startsWith(day)) invalid()
     }
     if (validate) {
-      if (f?.kind === 'datepicker' && (!day(value, Date.now()) || value.startsWith('0000-') || value.startsWith('0000/'))) invalid()
+      if (dated(f) && (!instant(value, Date.now()) || value.startsWith('0000-') || value.startsWith('0000/'))) invalid()
       if (f?.kind.endsWith('select') && !choice(f, value)) invalid()
       const equal = (v: string) => v.toLowerCase() === value.toLowerCase()
       if (field === 'project' && !state.projects.some((p) => canWatch(state, p.id, state.me) && [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(equal))) invalid()
@@ -197,7 +202,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     const op = peek()
     if (negative || !op || !['=', '!=', '~', '!~', '>', '<', '>=', '<='].includes(op)) invalid()
     if (words !== op.includes('~')) invalid()
-    if (/[<>]/.test(op) && kind !== 'float' && kind !== 'datepicker' && !['key', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
+    if (/[<>]/.test(op) && kind !== 'float' && !dated(custom.get(f.name)) && !['key', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
     at++
     const value = nullable && (op === '=' || op === '!=') && (accept('empty') || accept('null'))
       ? { keyword: 'empty' as const } : operand(f.name)
@@ -269,7 +274,8 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       if (node.field.name === 'sprint' && 'value' in v) return sprintIds(state, v.value)
       if (!('value' in v)) return 'empty'
       if (f?.kind.endsWith('select')) return choice(f, v.value)!.id
-      if (f?.kind === 'datepicker') return day(v.value, now)!
+      if (f?.kind === 'datepicker') return instant(v.value, now)!.slice(0, 10)
+      if (f?.kind === 'datetime') return instant(v.value, now)!
       if (!person(node.field.name, f)) return v.value.toLowerCase()
       if (!ids.has(v.value)) ids.set(v.value, personId(state, v.value)!)
       return ids.get(v.value)!
