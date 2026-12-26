@@ -1141,6 +1141,14 @@ type ActorsMap struct {
 	User    *[]string `json:"user,omitempty"`
 }
 
+// ApiToken defines model for ApiToken.
+type ApiToken struct {
+	Created  time.Time  `json:"created"`
+	Id       string     `json:"id"`
+	LastUsed *time.Time `json:"lastUsed"`
+	Name     string     `json:"name"`
+}
+
 // ApplicationRole defines model for ApplicationRole.
 type ApplicationRole struct {
 	DefaultGroups        *[]string    `json:"defaultGroups,omitempty"`
@@ -1244,6 +1252,13 @@ type CreateProjectDetailsProjectTemplateKey string
 
 // CreateProjectDetailsProjectTypeKey defines model for CreateProjectDetails.ProjectTypeKey.
 type CreateProjectDetailsProjectTypeKey string
+
+// CreatedApiToken defines model for CreatedApiToken.
+type CreatedApiToken struct {
+	Id    string `json:"id"`
+	Name  string `json:"name"`
+	Token string `json:"token"`
+}
 
 // CreatedIssue defines model for CreatedIssue.
 type CreatedIssue struct {
@@ -1734,6 +1749,11 @@ type NestedResponse struct {
 	WarningCollection *WarningCollection `json:"warningCollection,omitempty"`
 }
 
+// NewApiToken defines model for NewApiToken.
+type NewApiToken struct {
+	Name string `json:"name"`
+}
+
 // NewUserDetails defines model for NewUserDetails.
 type NewUserDetails struct {
 	ApplicationKeys      *[]string      `json:"applicationKeys,omitempty"`
@@ -2176,6 +2196,13 @@ type ServerInformation struct {
 	VersionNumbers                  *[]int32             `json:"versionNumbers,omitempty"`
 }
 
+// Session defines model for Session.
+type Session struct {
+	Administrator bool  `json:"administrator"`
+	SignedIn      bool  `json:"signedIn"`
+	User          *User `json:"user,omitempty"`
+}
+
 // SharePermission defines model for SharePermission.
 type SharePermission struct {
 	Group   *GroupName          `json:"group,omitempty"`
@@ -2188,6 +2215,12 @@ type SharePermission struct {
 
 // SharePermissionType defines model for SharePermission.Type.
 type SharePermissionType string
+
+// SignInDetails defines model for SignInDetails.
+type SignInDetails struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
 
 // SimpleLink defines model for SimpleLink.
 type SimpleLink struct {
@@ -3185,6 +3218,12 @@ type SearchAndReconsileIssuesUsingJqlPostJSONRequestBody = SearchAndReconcileReq
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// SignInJSONRequestBody defines body for SignIn for application/json ContentType.
+type SignInJSONRequestBody = SignInDetails
+
+// CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
+type CreateApiTokenJSONRequestBody = NewApiToken
 
 // Getter for additional properties for Comment. Returns the specified
 // element and whether it was found

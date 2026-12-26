@@ -8,9 +8,10 @@ Gidora is not affiliated with, endorsed by, or derived from Atlassian.
 
 ## Status
 
-Only an empty shell runs so far. The first goal is 0.1.0, an early preview made for feedback
-on the user interface. The [roadmap](docs/paths/README.md) lists the work and
-who can take it.
+You can sign in, and the API can manage projects. Most pages are still to come.
+The first goal is 0.1.0, an early preview made for feedback on the user
+interface. The [roadmap](docs/paths/README.md) lists the work and who can take
+it.
 
 ## Built with
 
@@ -20,15 +21,25 @@ and Hebrew.
 
 ## Run it from source
 
-You need Go 1.27 and Node 22.12 or later.
+You need Go 1.27, Node 22.12 or later, and PostgreSQL 18. This starts a database
+for trying things out:
+
+```bash
+docker run -d --name gidora-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=gidora -e POSTGRES_PASSWORD=gidora docker.io/library/postgres:18
+export GIDORA_DATABASE_URL=postgres://gidora:gidora@localhost:5432/gidora
+```
+
+Build the web app, add yourself as an administrator, and start the server:
 
 ```bash
 (cd web && npm ci && npm run build)
+go run ./cmd/gidora add-user -email you@example.com -name "Your name" -admin
 go run ./cmd/gidora
 ```
 
-Then open <http://127.0.0.1:8080>. Set `GIDORA_ADDR` to use another address.
-For live reload, also run `npm run dev` in `web/`.
+Then open <http://127.0.0.1:8080>. For live reload, also run `npm run dev` in
+`web/`. `go run ./cmd/gidora help` lists the settings.
 
 ## Taking part
 

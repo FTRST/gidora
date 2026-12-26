@@ -1,28 +1,77 @@
-// Package server is Gidora's HTTP surface: the health check and the web app.
+// Package server is Gidora's HTTP surface: the health check, the API and the web
+// app.
 package server
 
 import (
-	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path"
 	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/projects"
 )
 
-// New returns the handler for the whole site. app holds the built web app,
-// with index.html at its root.
-func New(app fs.FS) http.Handler {
+// Config is what the server needs.
+type Config struct {
+	// App holds the built web app, with index.html at its root.
+	App fs.FS
+	DB  *pgxpool.Pool
+	// URL is the site's public address without a final slash. If it's empty,
+	// links use the address of each request.
+	URL string
+}
+
+// New returns the handler for the whole site.
+func New(c Config) (http.Handler, error) {
+	origin := func(r *http.Request) string {
+		if c.URL != "" {
+			return c.URL
+		}
+		return "http://" + r.Host
+	}
+	// Browsers send the session cookie by themselves, so another site must not
+	// be able to make them change anything here.
+	crossOrigin := http.NewCrossOriginProtection()
+	if c.URL != "" {
+		if err := crossOrigin.AddTrustedOrigin(c.URL); err != nil {
+			return nil, err
+		}
+	}
+	crossOrigin.SetDenyHandler(httpapi.Handle(func(http.ResponseWriter, *http.Request) error {
+		return httpapi.Fail(http.StatusForbidden, "Requests from another site are not allowed.")
+	}))
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		httpapi.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	accounts := &auth.Service{DB: c.DB, Origin: origin}
+	accounts.Routes(mux)
+	(&projects.Service{DB: c.DB, Auth: accounts}).Routes(mux)
+	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
+		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r)))
 	})
 	// API paths never fall back to the web app: a client that asks for a
 	// missing endpoint must not get a page with status 200.
-	mux.HandleFunc("/rest/", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
-	})
-	mux.Handle("/", webApp(app))
-	return secureHeaders(mux)
+	mux.HandleFunc("/rest/", httpapi.Handle(func(http.ResponseWriter, *http.Request) error {
+		return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
+	}))
+	mux.Handle("/", webApp(c.App))
+	return secureHeaders(crossOrigin.Handler(mux)), nil
+}
+
+// serverInfo says "Cloud" because clients use it to choose which API to speak.
+func serverInfo(origin string) api.ServerInformation {
+	kind, title, version, now := "Cloud", "Gidora", "0.1.0", time.Now().UTC()
+	return api.ServerInformation{
+		BaseUrl: &origin, DisplayUrl: &origin, DeploymentType: &kind, ServerTitle: &title,
+		Version: &version, VersionNumbers: &[]int32{0, 1, 0}, ServerTime: &now,
+	}
 }
 
 // webApp serves the built files. Any other path gets index.html, because the
@@ -67,10 +116,4 @@ func secureHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "same-origin")
 		next.ServeHTTP(w, r)
 	})
-}
-
-func writeJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
 }

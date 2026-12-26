@@ -1,12 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import AccountPage from './pages/AccountPage.vue'
 import HomePage from './pages/HomePage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
 import PlannedPage from './pages/PlannedPage.vue'
+import SignInPage from './pages/SignInPage.vue'
+import { useSessionStore } from './stores/session'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Message key of the page's name, for its heading and the browser tab. */
     title: string
+    /** Can be opened without signing in. */
+    public?: boolean
   }
 }
 
@@ -23,9 +28,22 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     ...navigation,
+    { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
+    { path: '/sign-in', meta: { title: 'signIn.title', public: true }, component: SignInPage },
     // For people building pages. Not in the navigation.
-    { path: '/components', meta: { title: 'components.title' }, component: () => import('./pages/ComponentsPage.vue') },
+    { path: '/components', meta: { title: 'components.title', public: true }, component: () => import('./pages/ComponentsPage.vue') },
     { path: '/:path(.*)*', meta: { title: 'notFound.title' }, component: NotFoundPage },
   ],
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+})
+
+/** The page to open after signing in: the `to` in the address, if it is one of ours. */
+export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/\\])/.test(to) ? to : '/')
+
+// This only decides what to show. The server checks every request itself.
+router.beforeEach(async (to) => {
+  const session = useSessionStore()
+  if (session.status === 'unknown') await session.load()
+  if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
+  if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

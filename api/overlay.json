@@ -4,31 +4,415 @@
       "type": "object",
       "additionalProperties": {},
       "properties": {
-        "summary": { "type": "string" },
-        "description": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/RichTextDocument" }] },
-        "project": { "$ref": "#/components/schemas/Project" },
-        "issuetype": { "$ref": "#/components/schemas/IssueTypeDetails" },
-        "status": { "$ref": "#/components/schemas/StatusDetails" },
-        "priority": { "$ref": "#/components/schemas/Priority" },
-        "resolution": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/Resolution" }] },
-        "assignee": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/User" }] },
-        "reporter": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/User" }] },
-        "labels": { "type": "array", "items": { "type": "string" } },
-        "created": { "type": "string" },
-        "updated": { "type": "string" },
-        "duedate": { "type": "string", "nullable": true }
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "nullable": true,
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RichTextDocument"
+            }
+          ]
+        },
+        "project": {
+          "$ref": "#/components/schemas/Project"
+        },
+        "issuetype": {
+          "$ref": "#/components/schemas/IssueTypeDetails"
+        },
+        "status": {
+          "$ref": "#/components/schemas/StatusDetails"
+        },
+        "priority": {
+          "$ref": "#/components/schemas/Priority"
+        },
+        "resolution": {
+          "nullable": true,
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Resolution"
+            }
+          ]
+        },
+        "assignee": {
+          "nullable": true,
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/User"
+            }
+          ]
+        },
+        "reporter": {
+          "nullable": true,
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/User"
+            }
+          ]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "duedate": {
+          "type": "string",
+          "nullable": true
+        }
       }
     },
     "RichTextDocument": {
       "type": "object",
       "additionalProperties": {},
-      "required": ["type", "version", "content"],
+      "required": [
+        "type",
+        "version",
+        "content"
+      ],
       "properties": {
-        "type": { "type": "string", "enum": ["doc"] },
-        "version": { "type": "integer" },
-        "content": { "type": "array", "items": { "type": "object", "additionalProperties": {} } }
+        "type": {
+          "type": "string",
+          "enum": [
+            "doc"
+          ]
+        },
+        "version": {
+          "type": "integer"
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      }
+    },
+    "Session": {
+      "type": "object",
+      "required": [
+        "signedIn",
+        "administrator"
+      ],
+      "properties": {
+        "signedIn": {
+          "type": "boolean"
+        },
+        "administrator": {
+          "type": "boolean"
+        },
+        "user": {
+          "$ref": "#/components/schemas/User"
+        }
+      }
+    },
+    "SignInDetails": {
+      "type": "object",
+      "required": [
+        "email",
+        "password"
+      ],
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      }
+    },
+    "ApiToken": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "created",
+        "lastUsed"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastUsed": {
+          "type": "string",
+          "format": "date-time",
+          "nullable": true
+        }
+      }
+    },
+    "NewApiToken": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "CreatedApiToken": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "token"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        }
       }
     }
   },
-  "issueFieldsIn": ["IssueBean", "SoftwareIssueBean"]
+  "issueFieldsIn": [
+    "IssueBean",
+    "SoftwareIssueBean"
+  ],
+  "paths": {
+    "/rest/gidora/1/session": {
+      "get": {
+        "operationId": "getSession",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      },
+      "post": {
+        "operationId": "signIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      },
+      "delete": {
+        "operationId": "signOut",
+        "responses": {
+          "204": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/tokens": {
+      "get": {
+        "operationId": "getApiTokens",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApiToken"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      },
+      "post": {
+        "operationId": "createApiToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewApiToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedApiToken"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/tokens/{tokenId}": {
+      "delete": {
+        "operationId": "deleteApiToken",
+        "parameters": [
+          {
+            "name": "tokenId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/member": {
+      "get": {
+        "operationId": "getProjectMembers",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/member/{accountId}": {
+      "put": {
+        "operationId": "addProjectMember",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      },
+      "delete": {
+        "operationId": "removeProjectMember",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "C3"
+      }
+    }
+  }
 }
