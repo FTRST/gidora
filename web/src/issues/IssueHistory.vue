@@ -40,6 +40,7 @@ const labels: Record<string, string> = {
   labels: 'issue.labels',
   duedate: 'issue.dueDate',
   reporter: 'issue.reporter',
+  attachment: 'attachment.title',
 }
 const kinds: Record<string, Kind> = { issuetype: 'type', status: 'status', priority: 'priority' }
 type Item = Schemas['ChangeDetails']

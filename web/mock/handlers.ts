@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
-import type { Doc, MockFilter, MockIssue, State } from './data.ts'
+import type { Doc, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mentioned, notificationHandlers, notify } from './notifications.ts'
@@ -22,9 +22,10 @@ export interface Context<Id extends OperationId> {
   params: Record<string, string>
   query: URLSearchParams
   body: RequestBody<Id>
+  files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'getAttachmentContent' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -115,6 +116,13 @@ function commentOf(c: Any) {
   const found = issueOf(c).comments.find((x) => x.id === c.params.id)
   if (!found) throw notFound('The comment')
   return found
+}
+function fileOf({ state, params }: Any) {
+  for (const issue of state.issues) {
+    const file = issue.files.find((f) => f.id === params.id)
+    if (file && can(state, 'BROWSE_PROJECTS', issue.projectId)) return { issue, file }
+  }
+  throw notFound('The attachment')
 }
 function filterOf({ state, params }: Any) {
   const f = state.filters.find((x) => x.owner === state.me && x.id === params.id)
@@ -632,7 +640,7 @@ export const handlers: Handlers = {
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
-      inBacklog: false, notifications: [], comments: [], changes: [], watches: new Map(),
+      inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(),
     }
     applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
@@ -707,6 +715,38 @@ export const handlers: Handlers = {
     return { fields: values, startAt, maxResults, total }
   },
 
+  getAttachmentMeta: () => ({ enabled: true, uploadLimit: 25 << 20 }),
+  addAttachment: (c) => {
+    const issue = issueOf(c)
+    requireAccess(c.state, issue.projectId, 'CREATE_ATTACHMENTS')
+    const files = c.files
+    if (!files?.length) throw new ApiError(400, 'Send at least one file in a form field named file.')
+    const added = files.map((f) => ({ id: newId(c.state), author: c.state.me, created: now(), ...f }))
+    issue.files.push(...added)
+    issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: added.map((f) => ({ field: 'attachment', from: '', to: f.name, toId: f.id })) })
+    issue.updated = now()
+    return added.map(c.view.file)
+  },
+  getAttachment: (c) => {
+    const { file } = fileOf(c)
+    return { ...c.view.file(file), id: Number(file.id), author: c.view.user(c.state.users.find((u) => u.accountId === file.author)!) }
+  },
+  getAttachmentContent: (c) => {
+    const { file } = fileOf(c)
+    const image = file.type === 'image/png'
+    return new Response(file.data as Uint8Array<ArrayBuffer>, { headers: {
+      'Content-Type': image ? file.type : 'application/octet-stream',
+      'Content-Disposition': `${image ? 'inline' : 'attachment'}; filename*=utf-8''${encodeURIComponent(file.name)}`,
+    } })
+  },
+  removeAttachment: (c) => {
+    const { issue, file } = fileOf(c)
+    if (!can(c.state, 'DELETE_ALL_ATTACHMENTS', issue.projectId)) requireAccess(c.state, issue.projectId, file.author === c.state.me ? 'DELETE_OWN_ATTACHMENTS' : 'DELETE_ALL_ATTACHMENTS')
+    issue.files = issue.files.filter((f) => f !== file)
+    issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: [{ field: 'attachment', from: file.name, to: '', fromId: file.id }] })
+    issue.updated = now()
+    return undefined
+  },
   getComments: (c) => {
     const issue = issueOf(c)
     const { values, startAt, maxResults, total } = page(c.query, (c.query.get('orderBy') === '-created' ? issue.comments.toReversed() : issue.comments).map((x) => c.view.comment(issue, x)))

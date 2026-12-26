@@ -219,6 +219,21 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			ids[*i.assignee] = true
 		}
 	}
+	files := map[int64][]Attachment{}
+	if wanted.has("attachment") {
+		on := make([]int64, len(found))
+		for n, i := range found {
+			on[n] = i.id
+		}
+		all, err := Attachments(r.Context(), s.DB, viewer, "AND a.issue_id = ANY($2) ORDER BY a.id", on)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range all {
+			files[a.IssueID] = append(files[a.IssueID], a)
+			ids[a.Author] = true
+		}
+	}
 	custom, data, err := s.customPage(r.Context(), viewer.AccountID, found, wanted, ids)
 	if err != nil {
 		return nil, err
@@ -245,6 +260,11 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			Created: &created, Updated: &updated,
 		}
 		fields.Set("watches", i.watchSummary(origin, viewer))
+		attached := []map[string]any{}
+		for _, a := range files[i.id] {
+			attached = append(attached, a.API(origin, person(a.Author)))
+		}
+		fields.Set("attachment", attached)
 		if i.assignee != nil {
 			fields.Assignee = person(*i.assignee)
 		}
@@ -297,6 +317,10 @@ func readFieldFilter(q url.Values) fieldFilter {
 	return f
 }
 
+func (f fieldFilter) has(name string) bool {
+	return !f.leave[name] && (f.all || f.include[name])
+}
+
 func (f fieldFilter) pick(fields api.IssueFields) (map[string]json.RawMessage, error) {
 	data, err := json.Marshal(fields)
 	if err != nil {
@@ -314,7 +338,7 @@ func (f fieldFilter) pick(fields api.IssueFields) (map[string]json.RawMessage, e
 		}
 	}
 	maps.DeleteFunc(out, func(name string, _ json.RawMessage) bool {
-		return f.leave[name] || !f.all && !f.include[name]
+		return !f.has(name)
 	})
 	return out, nil
 }

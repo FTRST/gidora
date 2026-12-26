@@ -1896,6 +1896,40 @@ type ApprovalConfigurationConditionType string
 // ApprovalConfigurationExclude defines model for ApprovalConfiguration.Exclude.
 type ApprovalConfigurationExclude string
 
+// Attachment defines model for Attachment.
+type Attachment struct {
+	Author               *UserDetails   `json:"author,omitempty"`
+	Content              *string        `json:"content,omitempty"`
+	Created              *time.Time     `json:"created,omitempty"`
+	Filename             *string        `json:"filename,omitempty"`
+	Id                   *string        `json:"id,omitempty"`
+	MimeType             *string        `json:"mimeType,omitempty"`
+	Self                 *string        `json:"self,omitempty"`
+	Size                 *int64         `json:"size,omitempty"`
+	Thumbnail            *string        `json:"thumbnail,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// AttachmentMetadata defines model for AttachmentMetadata.
+type AttachmentMetadata struct {
+	Author     *User           `json:"author,omitempty"`
+	Content    *string         `json:"content,omitempty"`
+	Created    *time.Time      `json:"created,omitempty"`
+	Filename   *string         `json:"filename,omitempty"`
+	Id         *int64          `json:"id,omitempty"`
+	MimeType   *string         `json:"mimeType,omitempty"`
+	Properties *map[string]any `json:"properties,omitempty"`
+	Self       *string         `json:"self,omitempty"`
+	Size       *int64          `json:"size,omitempty"`
+	Thumbnail  *string         `json:"thumbnail,omitempty"`
+}
+
+// AttachmentSettings defines model for AttachmentSettings.
+type AttachmentSettings struct {
+	Enabled     *bool  `json:"enabled,omitempty"`
+	UploadLimit *int64 `json:"uploadLimit,omitempty"`
+}
+
 // AvatarUrlsBean defines model for AvatarUrlsBean.
 type AvatarUrlsBean struct {
 	N16x16 *string `json:"16x16,omitempty"`
@@ -2500,6 +2534,7 @@ type IssueBean struct {
 // IssueFields defines model for IssueFields.
 type IssueFields struct {
 	Assignee             *User             `json:"assignee"`
+	Attachment           *[]Attachment     `json:"attachment,omitempty"`
 	Created              *string           `json:"created,omitempty"`
 	Description          *RichTextDocument `json:"description"`
 	Duedate              *string           `json:"duedate"`
@@ -2754,6 +2789,18 @@ type ManagedGroup struct {
 	Members  int    `json:"members"`
 	Name     string `json:"name"`
 	Projects int    `json:"projects"`
+}
+
+// MultipartFile defines model for MultipartFile.
+type MultipartFile struct {
+	Bytes            *[][]byte       `json:"bytes,omitempty"`
+	ContentType      *string         `json:"contentType,omitempty"`
+	Empty            *bool           `json:"empty,omitempty"`
+	InputStream      *map[string]any `json:"inputStream,omitempty"`
+	Name             *string         `json:"name,omitempty"`
+	OriginalFilename *string         `json:"originalFilename,omitempty"`
+	Resource         *Resource       `json:"resource,omitempty"`
+	Size             *int64          `json:"size,omitempty"`
 }
 
 // NestedResponse defines model for NestedResponse.
@@ -3271,6 +3318,19 @@ type ResolutionJsonBean struct {
 	Id          *string `json:"id,omitempty"`
 	Name        *string `json:"name,omitempty"`
 	Self        *string `json:"self,omitempty"`
+}
+
+// Resource defines model for Resource.
+type Resource struct {
+	ContentAsByteArray *[][]byte           `json:"contentAsByteArray,omitempty"`
+	Description        *string             `json:"description,omitempty"`
+	File               *openapi_types.File `json:"file,omitempty"`
+	Filename           *string             `json:"filename,omitempty"`
+	InputStream        *map[string]any     `json:"inputStream,omitempty"`
+	Open               *bool               `json:"open,omitempty"`
+	Readable           *bool               `json:"readable,omitempty"`
+	Uri                *string             `json:"uri,omitempty"`
+	Url                *string             `json:"url,omitempty"`
 }
 
 // RichTextDocument defines model for RichTextDocument.
@@ -4287,6 +4347,11 @@ type RankIssuesJSONBody struct {
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
 }
 
+// GetAttachmentContentParams defines parameters for GetAttachmentContent.
+type GetAttachmentContentParams struct {
+	Redirect *bool `form:"redirect,omitempty" json:"redirect,omitempty"`
+}
+
 // GetFieldsPaginatedParams defines parameters for GetFieldsPaginated.
 type GetFieldsPaginatedParams struct {
 	StartAt    *int64                           `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -4491,6 +4556,9 @@ type EditIssueParams struct {
 	ReturnIssue            *bool   `form:"returnIssue,omitempty" json:"returnIssue,omitempty"`
 	Expand                 *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
+
+// AddAttachmentMultipartBody defines body for AddAttachment for multipart/form-data ContentType.
+type AddAttachmentMultipartBody = []MultipartFile
 
 // GetChangeLogsParams defines parameters for GetChangeLogs.
 type GetChangeLogsParams struct {
@@ -4934,6 +5002,9 @@ type EditIssueJSONRequestBody = IssueUpdateDetails
 // AssignIssueJSONRequestBody defines body for AssignIssue for application/json ContentType.
 type AssignIssueJSONRequestBody = User
 
+// AddAttachmentMultipartRequestBody defines body for AddAttachment for multipart/form-data ContentType.
+type AddAttachmentMultipartRequestBody = AddAttachmentMultipartBody
+
 // AddCommentJSONRequestBody defines body for AddComment for application/json ContentType.
 type AddCommentJSONRequestBody = Comment
 
@@ -5106,6 +5177,194 @@ func (a AddGroupBean) MarshalJSON() ([]byte, error) {
 	object["name"], err = runtime.JSONMarshal(a.Name)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for Attachment. Returns the specified
+// element and whether it was found
+func (a Attachment) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for Attachment
+func (a *Attachment) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for Attachment to handle AdditionalProperties
+func (a *Attachment) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["author"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Author)
+		if err != nil {
+			return fmt.Errorf("error reading 'author': %w", err)
+		}
+		delete(object, "author")
+	}
+
+	if raw, found := object["content"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Content)
+		if err != nil {
+			return fmt.Errorf("error reading 'content': %w", err)
+		}
+		delete(object, "content")
+	}
+
+	if raw, found := object["created"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Created)
+		if err != nil {
+			return fmt.Errorf("error reading 'created': %w", err)
+		}
+		delete(object, "created")
+	}
+
+	if raw, found := object["filename"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Filename)
+		if err != nil {
+			return fmt.Errorf("error reading 'filename': %w", err)
+		}
+		delete(object, "filename")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["mimeType"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.MimeType)
+		if err != nil {
+			return fmt.Errorf("error reading 'mimeType': %w", err)
+		}
+		delete(object, "mimeType")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if raw, found := object["size"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Size)
+		if err != nil {
+			return fmt.Errorf("error reading 'size': %w", err)
+		}
+		delete(object, "size")
+	}
+
+	if raw, found := object["thumbnail"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Thumbnail)
+		if err != nil {
+			return fmt.Errorf("error reading 'thumbnail': %w", err)
+		}
+		delete(object, "thumbnail")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for Attachment to handle AdditionalProperties
+func (a Attachment) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Author != nil {
+		object["author"], err = runtime.JSONMarshal(a.Author)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'author': %w", err)
+		}
+	}
+
+	if a.Content != nil {
+		object["content"], err = runtime.JSONMarshal(a.Content)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'content': %w", err)
+		}
+	}
+
+	if a.Created != nil {
+		object["created"], err = runtime.JSONMarshal(a.Created)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'created': %w", err)
+		}
+	}
+
+	if a.Filename != nil {
+		object["filename"], err = runtime.JSONMarshal(a.Filename)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'filename': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	if a.MimeType != nil {
+		object["mimeType"], err = runtime.JSONMarshal(a.MimeType)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'mimeType': %w", err)
+		}
+	}
+
+	if a.Self != nil {
+		object["self"], err = runtime.JSONMarshal(a.Self)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'self': %w", err)
+		}
+	}
+
+	if a.Size != nil {
+		object["size"], err = runtime.JSONMarshal(a.Size)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'size': %w", err)
+		}
+	}
+
+	if a.Thumbnail != nil {
+		object["thumbnail"], err = runtime.JSONMarshal(a.Thumbnail)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'thumbnail': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -5840,6 +6099,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "assignee")
 	}
 
+	if raw, found := object["attachment"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Attachment)
+		if err != nil {
+			return fmt.Errorf("error reading 'attachment': %w", err)
+		}
+		delete(object, "attachment")
+	}
+
 	if raw, found := object["created"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Created)
 		if err != nil {
@@ -5967,6 +6234,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["assignee"], err = runtime.JSONMarshal(a.Assignee)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'assignee': %w", err)
+		}
+	}
+
+	if a.Attachment != nil {
+		object["attachment"], err = runtime.JSONMarshal(a.Attachment)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'attachment': %w", err)
 		}
 	}
 

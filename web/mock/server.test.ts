@@ -13,9 +13,10 @@ beforeEach(() => {
   handle = createMockServer()
 })
 async function call(method: string, path: string, body?: unknown) {
-  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: JSON.stringify(body) }) }))
+  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }) }))
   const text = await response.text()
-  return { status: response.status, body: text ? JSON.parse(text) : undefined }
+  const isJson = response.headers.get('Content-Type') === 'application/json'
+  return { status: response.status, body: text ? (isJson ? JSON.parse(text) : text) : undefined }
 }
 
 // Turns OpenAPI's `nullable` into plain JSON Schema.
@@ -37,6 +38,9 @@ const boardIssues = '/rest/software/1.0/board/1'
 const spare = '00000000-0000-4000-8000-000000000002'
 const simple = { statuses: [{ statusReference: '1' }], transitions: [{ type: 'INITIAL', id: '0', name: 'Start', toStatusReference: '1' }] }
 const field = '/rest/api/3/field'
+const file = '/rest/api/3/attachment/58002'
+const form = new FormData()
+form.append('file', new File(['Hello'], 'hello.txt', { type: 'text/plain' }))
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
@@ -172,6 +176,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getUserGroups: ['/rest/api/3/user/groups?accountId=user-ada'],
   getManagedGroups: ['/rest/gidora/1/group'],
   getProjectGroups: ['/rest/gidora/1/project/DEMO/group'],
+  addAttachment: [issue + '/attachments', form],
+  getAttachment: [file],
+  removeAttachment: [file],
+  getAttachmentContent: ['/rest/api/3/attachment/content/58002'],
+  getAttachmentMeta: ['/rest/api/3/attachment/meta'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
   getAllPermissions: ['/rest/api/3/permissions'],
@@ -236,6 +245,7 @@ describe('the contract', () => {
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
+    if (id === 'getAttachmentContent') return expect(reply.body).toContain('fine until')
 
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })

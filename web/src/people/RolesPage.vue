@@ -21,6 +21,7 @@ const groups = [
   { title: 'issue.project', keys: ['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS'] },
   { title: 'roles.issues', keys: ['CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'MANAGE_WATCHERS'] },
   { title: 'activity.comments', keys: ['ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'DELETE_ALL_COMMENTS'] },
+  { title: 'attachment.title', keys: ['CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS', 'DELETE_ALL_ATTACHMENTS'] },
 ]
 const { t } = useI18n()
 const label = useRoleName()

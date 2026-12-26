@@ -69,6 +69,12 @@
         "duedate": {
           "type": "string",
           "nullable": true
+        },
+        "attachment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Attachment"
+          }
         }
       }
     },
