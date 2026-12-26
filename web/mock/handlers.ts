@@ -1110,6 +1110,8 @@ export const handlers: Handlers = {
     const { state, body } = c
     const { id } = projectOf(c)
     if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'You don’t have permission to make this change.')
+    if (body.seen && (body.seen.automatic === state.boardColumns.has(id) || JSON.stringify(body.seen.columns.map((x) => [x.name, x.statuses]))
+      !== JSON.stringify(boardColumns(state, id).map((x) => [x.name, x.statuses])))) throw new ApiError(409, 'The columns changed.')
     const names = body.columns.map((x) => x.name.trim().toLowerCase())
     const used = body.columns.flatMap((x) => x.statuses)
     const known = columns(state, id).map((x) => x.id)

@@ -6,6 +6,8 @@
   come over, change or stay behind, and saves a private CSV of people to fill in the
   addresses that Jira hides. Omit `-check` to [import or resume](docs/designs/j2-import-issues.md)
   projects, people, workflows, issues, comments and history.
+- Rename workflows. When two people change a project's workflow, its board columns or a
+  shared status at the same time, the second one is told instead of overwriting the first.
 
 ## 0.2.0-rc.1
 

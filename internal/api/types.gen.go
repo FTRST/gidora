@@ -1146,6 +1146,27 @@ func (e StatusCreateStatusCategory) Valid() bool {
 	}
 }
 
+// Defines values for StatusEditStatusCategory.
+const (
+	StatusEditStatusCategoryDONE       StatusEditStatusCategory = "DONE"
+	StatusEditStatusCategoryINPROGRESS StatusEditStatusCategory = "IN_PROGRESS"
+	StatusEditStatusCategoryTODO       StatusEditStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the StatusEditStatusCategory enum.
+func (e StatusEditStatusCategory) Valid() bool {
+	switch e {
+	case StatusEditStatusCategoryDONE:
+		return true
+	case StatusEditStatusCategoryINPROGRESS:
+		return true
+	case StatusEditStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusScopeType.
 const (
 	StatusScopeTypeGLOBAL  StatusScopeType = "GLOBAL"
@@ -1158,6 +1179,27 @@ func (e StatusScopeType) Valid() bool {
 	case StatusScopeTypeGLOBAL:
 		return true
 	case StatusScopeTypePROJECT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StatusSeenStatusCategory.
+const (
+	StatusSeenStatusCategoryDONE       StatusSeenStatusCategory = "DONE"
+	StatusSeenStatusCategoryINPROGRESS StatusSeenStatusCategory = "IN_PROGRESS"
+	StatusSeenStatusCategoryTODO       StatusSeenStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the StatusSeenStatusCategory enum.
+func (e StatusSeenStatusCategory) Valid() bool {
+	switch e {
+	case StatusSeenStatusCategoryDONE:
+		return true
+	case StatusSeenStatusCategoryINPROGRESS:
+		return true
+	case StatusSeenStatusCategoryTODO:
 		return true
 	default:
 		return false
@@ -2042,6 +2084,15 @@ type BoardColumns struct {
 // BoardColumnsChange defines model for BoardColumnsChange.
 type BoardColumnsChange struct {
 	Columns []BoardColumn `json:"columns"`
+
+	// Seen The columns as they were read.
+	Seen *BoardColumnsSeen `json:"seen,omitempty"`
+}
+
+// BoardColumnsSeen The columns as they were read.
+type BoardColumnsSeen struct {
+	Automatic bool          `json:"automatic"`
+	Columns   []BoardColumn `json:"columns"`
 }
 
 // BulkCustomFieldOptionCreateRequest defines model for BulkCustomFieldOptionCreateRequest.
@@ -4150,6 +4201,25 @@ type StatusDetails struct {
 	AdditionalProperties map[string]any  `json:"-"`
 }
 
+// StatusEdit defines model for StatusEdit.
+type StatusEdit struct {
+	Description *string `json:"description,omitempty"`
+	Id          string  `json:"id"`
+	Name        string  `json:"name"`
+
+	// Seen A status as it was read.
+	Seen           StatusSeen               `json:"seen"`
+	StatusCategory StatusEditStatusCategory `json:"statusCategory"`
+}
+
+// StatusEditStatusCategory defines model for StatusEdit.StatusCategory.
+type StatusEditStatusCategory string
+
+// StatusEdits defines model for StatusEdits.
+type StatusEdits struct {
+	Statuses []StatusEdit `json:"statuses"`
+}
+
 // StatusLayoutUpdate defines model for StatusLayoutUpdate.
 type StatusLayoutUpdate struct {
 	ApprovalConfiguration *ApprovalConfiguration `json:"approvalConfiguration"`
@@ -4182,6 +4252,16 @@ type StatusScope struct {
 
 // StatusScopeType defines model for StatusScope.Type.
 type StatusScopeType string
+
+// StatusSeen A status as it was read.
+type StatusSeen struct {
+	Description    string                   `json:"description"`
+	Name           string                   `json:"name"`
+	StatusCategory StatusSeenStatusCategory `json:"statusCategory"`
+}
+
+// StatusSeenStatusCategory defines model for StatusSeen.StatusCategory.
+type StatusSeenStatusCategory string
 
 // StatusUpdate defines model for StatusUpdate.
 type StatusUpdate struct {
@@ -4473,6 +4553,12 @@ type WorkflowCreateResponse struct {
 type WorkflowLayout struct {
 	X *float64 `json:"x,omitempty"`
 	Y *float64 `json:"y,omitempty"`
+}
+
+// WorkflowName A workflow's name and version. Send the version that was read.
+type WorkflowName struct {
+	Name    string `json:"name"`
+	Version int64  `json:"version"`
 }
 
 // WorkflowReadRequest defines model for WorkflowReadRequest.
@@ -5351,8 +5437,9 @@ type AddProjectMemberParams struct {
 
 // SetProjectWorkflowJSONBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONBody struct {
-	StatusMappings *[]StatusMigration `json:"statusMappings,omitempty"`
-	WorkflowId     openapi_types.UUID `json:"workflowId"`
+	SeenWorkflowId *openapi_types.UUID `json:"seenWorkflowId,omitempty"`
+	StatusMappings *[]StatusMigration  `json:"statusMappings,omitempty"`
+	WorkflowId     openapi_types.UUID  `json:"workflowId"`
 }
 
 // SetRoleDetailsJSONBody defines body for SetRoleDetails for application/json ContentType.
@@ -5600,8 +5687,14 @@ type ChangeSignInSettingsJSONRequestBody = SignInChange
 // CompleteSprintJSONRequestBody defines body for CompleteSprint for application/json ContentType.
 type CompleteSprintJSONRequestBody = SprintCompletion
 
+// SaveStatusesJSONRequestBody defines body for SaveStatuses for application/json ContentType.
+type SaveStatusesJSONRequestBody = StatusEdits
+
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken
+
+// RenameWorkflowJSONRequestBody defines body for RenameWorkflow for application/json ContentType.
+type RenameWorkflowJSONRequestBody = WorkflowName
 
 // Getter for additional properties for AddGroupBean. Returns the specified
 // element and whether it was found
