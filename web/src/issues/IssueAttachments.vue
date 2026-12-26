@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
+import { isolate, upload, uploadLimit, useFileDrop, useFileSizes } from './attachments'
 import { useDates } from '../app/dates'
 import { useUnsaved } from '../app/unsaved'
 import { useSessionStore } from '../stores/session'
@@ -14,18 +15,12 @@ type Attachment = Schemas['Attachment']
 const props = defineProps<{ issue: string; files: Attachment[]; can: (key: string) => boolean }>()
 /** Files were added or deleted, which updates the issue too. */
 const emit = defineEmits<{ changed: [] }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { formatTime } = useDates()
 const session = useSessionStore()
 const root = useTemplateRef<HTMLElement>('root')
 
-const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte']
-function sizeText(bytes: number) {
-  const power = bytes < 1024 ? 0 : Math.min(3, Math.floor(Math.log2(bytes) / 10))
-  return new Intl.NumberFormat(locale.value, { style: 'unit', unit: units[power], unitDisplay: 'short', maximumFractionDigits: power ? 1 : 0 }).format(bytes / 1024 ** power)
-}
-/** Keeps a name or a size together inside a sentence in the other direction. */
-const isolate = (text = '') => `\u2068${text}\u2069`
+const { sizeText, tooLarge } = useFileSizes()
 const address = (file: Attachment) => `/rest/api/3/attachment/content/${file.id}`
 const images = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 const isImage = (file: Attachment) => images.includes(file.mimeType ?? '')
@@ -34,12 +29,7 @@ const hasPreview = (file: Attachment) => isImage(file) && (file.size ?? 0) <= 5 
 
 const limit = ref(0)
 onMounted(async () => {
-  try {
-    const { data } = await api.GET('/rest/api/3/attachment/meta')
-    if (data?.enabled) limit.value = data.uploadLimit ?? 0
-  } catch {
-    // Without the limit nothing can be added. The files are still there.
-  }
+  limit.value = await uploadLimit() ?? 0
 })
 const canAdd = computed(() => limit.value > 0 && props.can('CREATE_ATTACHMENTS'))
 // The server checks this again.
@@ -61,22 +51,11 @@ async function add(files: File[]) {
   for (let file = waiting.shift(); file; file = waiting.shift()) {
     const name = isolate(file.name)
     if (file.size > limit.value) {
-      problems.value.push(t('attachment.tooLarge', { name, size: isolate(sizeText(limit.value)) }))
+      problems.value.push(tooLarge(file, limit.value))
       continue
     }
     progress.value = t('attachment.uploading', { name })
-    const body = new FormData()
-    body.append('file', file)
-    let ok = false
-    try {
-      // The generated type knows nothing of FormData.
-      const { response } = await api.POST('/rest/api/3/issue/{issueIdOrKey}/attachments', {
-        params: { path: { issueIdOrKey: props.issue } }, body: body as never, bodySerializer: (b) => b as unknown as FormData,
-      })
-      ok = response.ok
-    } catch {
-      ok = false
-    }
+    const ok = await upload(props.issue, file)
     progress.value = ok ? t('attachment.added', { name }) : ''
     if (ok) added = true
     else problems.value.push(t('attachment.failed', { name }))
@@ -85,19 +64,7 @@ async function add(files: File[]) {
   if (added) emit('changed')
 }
 
-const over = ref(false)
-const holdsFiles = (event: DragEvent) => canAdd.value && !!event.dataTransfer?.types.includes('Files')
-function drag(event: DragEvent) {
-  if (!holdsFiles(event)) return
-  event.preventDefault()
-  over.value = true
-}
-function drop(event: DragEvent) {
-  over.value = false
-  if (!holdsFiles(event)) return
-  event.preventDefault()
-  void add([...event.dataTransfer!.files])
-}
+const { over, drag, drop } = useFileDrop(() => canAdd.value, add)
 
 const removing = ref(false)
 const chosen = ref<Attachment>()

@@ -321,3 +321,7 @@ from them on purpose. Newest last.
 | Jira attachment history | Keep the original change group and filename. Resolve IDs only for files imported on that issue. Leave media nodes alone. | Avoid extra activity and links to unrelated files. |
 | Jira watcher requests | Check counts only. During import read each positive count once. Save the result with the watches, including markers for 403 and 404. Group denials by project and report missing identities. | Avoid repeating requests on restart and warn about incomplete lists. |
 | Jira watcher access | Match watchers like other people, including inactive new accounts. Store explicit watches without adding members, automatic watches or notifications. Count only active people with current issue access. | Project membership takes effect after import and can change later. |
+| Files on create | Keep up to 20 local files within the upload size limit. Accept picks and drops. | Match the issue page and the server’s batch limit. |
+| Project changes | Keep files and require removal or another project if the project grant is missing. | A silent omission would lose selections. Issue-specific grants apply after creation. |
+| Upload order | Create first, then send each file separately in selection order using the returned issue ID. | Avoid orphan files, isolate failures and protect retries from project key reuse. |
+| Upload recovery | Keep the issue link and retry only failed files. Closing stops the queue and clears selections. Warn during transfer. | The issue is already saved and must never be submitted again. |
