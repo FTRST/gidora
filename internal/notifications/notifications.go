@@ -34,22 +34,23 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 		return nil
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
-		SELECT u.account_id, i.id,
-			CASE WHEN u.account_id = $3 THEN 'assignment' WHEN u.account_id = ANY($7::text[]) THEN 'mention'
-				WHEN $4 THEN 'status' ELSE 'comment' END,
-			$1, NULLIF($5::bigint, 0), NULLIF($6::bigint, 0)
+		-- Each person hears about the first of these events that they didn't turn off.
+		SELECT DISTINCT ON (u.account_id) u.account_id, i.id, candidates.kind, $1, NULLIF($5::bigint, 0), NULLIF($6::bigint, 0)
 		FROM issues i
 		CROSS JOIN LATERAL (
-			SELECT $3::text AS account_id WHERE $3 <> ''
-			UNION
-			SELECT unnest($7::text[])
-			UNION
-			SELECT w.account_id FROM issue_watchers w
+			SELECT 1 AS rank, 'assignment' AS kind, $3::text AS account_id WHERE $3 <> ''
+			UNION ALL
+			SELECT 2, 'mention', unnest($7::text[])
+			UNION ALL
+			SELECT 3, CASE WHEN $4 THEN 'status' ELSE 'comment' END, w.account_id FROM issue_watchers w
 			WHERE w.issue_id = i.id AND w.watching AND ($4 OR $6::bigint <> 0 AND NOT $8)
 		) candidates
 		JOIN users u USING (account_id)
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
 			AND u.active AND u.account_id <> $1 AND i.project_id IN (SELECT visible_projects(u.account_id))
+			AND NOT EXISTS (SELECT 1 FROM notification_settings s
+				WHERE s.account_id = u.account_id AND s.kind = candidates.kind AND s.choice = 'none')
+		ORDER BY u.account_id, candidates.rank
 		-- Someone who heard about the comment is told once if an edit mentions them.
 		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL DO UPDATE
 			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL,
@@ -76,6 +77,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service) {
 	mux.HandleFunc("PUT "+path+"/{id}", accounts.Require(s.setRead))
 	mux.HandleFunc("POST "+path+"/read", accounts.Require(s.readThrough))
 	s.emailRoutes(mux)
+	s.settingsRoutes(mux)
 }
 
 const visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `

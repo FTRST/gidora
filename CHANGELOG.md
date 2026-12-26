@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Choose on your account page which events reach you in the app and by email.
 - Groups from the identity provider can fill groups in Gidora and decide who is a
   server administrator, updated at each sign-in. Sessions from the provider then end
   after 12 hours.

@@ -18,7 +18,8 @@ nothing limits repeated sign-in attempts.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes, new comments and mentions. People can turn [emails](email.md) about them on or off, but can't choose events yet.
+  changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
+  of these reach them in the app and by [email](email.md), for all projects at once.
 - [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
   Each person and [group](designs/p5-groups.md) has one role per project.
 - Searches cannot use `membersOf()`.

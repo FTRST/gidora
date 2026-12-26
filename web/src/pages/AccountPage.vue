@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import NotificationSettings from '../account/NotificationSettings.vue'
 import OidcLink from '../account/OidcLink.vue'
 import PersonalSwitch from '../account/PersonalSwitch.vue'
 import ApiTokens from '../account/ApiTokens.vue'
@@ -43,6 +44,7 @@ async function signOut() {
       <p class="text-muted">{{ t('members.id') }} · <bdi>{{ session.user.accountId }}</bdi></p>
     </div>
     <PersonalSwitch path="/rest/gidora/1/auto-watch" :words="{ title: 'watch.auto', text: 'watch.explanation', on: 'watch.enable', off: 'watch.disable' }" />
+    <NotificationSettings />
     <PersonalSwitch v-if="session.email" path="/rest/gidora/1/email-notifications" :words="{ title: 'email.notifications', text: 'email.explanation', on: 'email.enable', off: 'email.disable' }" />
     <OidcLink :passwords />
     <PasswordForm v-if="passwords" />

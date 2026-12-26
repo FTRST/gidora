@@ -659,6 +659,44 @@
           "type": "string"
         }
       }
+    },
+    "NotificationSettings": {
+      "type": "object",
+      "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
+      "properties": {
+        "assignment": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "mention": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "comment": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        }
+      }
     }
   },
   "issueFieldsIn": [
@@ -2074,6 +2112,45 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/notification-settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N6"
+      },
+      "put": {
+        "operationId": "setNotificationSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N6"
       }
     }
   }
