@@ -29,8 +29,8 @@ losing their place or hearing an announcement every minute.
   Ask for a fresh count after loads and writes instead of estimating it.
 - While the list is open, check the first event when the count could
   include unseen events. The count alone can stay at 100 or hide an
-  arrival behind a read in another tab. Reserve space for a refresh
-  button so the list stays still until the reader asks.
+  arrival behind a read in another tab. Float a refresh button
+  at the bottom so the list stays still until the reader asks.
 
 ## What changes
 

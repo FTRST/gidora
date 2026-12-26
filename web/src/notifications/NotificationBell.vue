@@ -12,6 +12,6 @@ const number = computed(() => notifications.count === 100 ? '99+' : notification
 <template>
   <div class="relative">
     <IconButton to="/notifications" icon="bell" :label="number === undefined ? t('notification.title') : t('notification.count', { count: number })" />
-    <span v-if="number" aria-hidden="true" class="pointer-events-none absolute -top-1 end-0 min-w-4 rounded-full bg-accent px-1 text-center text-xs font-bold text-accent-ink"><bdi dir="ltr">{{ number }}</bdi></span>
+    <span v-if="number" aria-hidden="true" class="pointer-events-none absolute top-0.5 end-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-xs font-bold text-accent-ink"><bdi dir="ltr">{{ number }}</bdi></span>
   </div>
 </template>

@@ -173,7 +173,7 @@ async function open(event: MouseEvent, entry: Entry) {
       <AppButton @click="load()">{{ t('error.retry') }}</AppButton>
     </EmptyState>
     <template v-else>
-      <AppButton :class="{ invisible: !arrived }" variant="primary" class="mb-3" @click="load()">{{ t('notification.new') }}</AppButton>
+      <AppButton v-if="arrived" variant="primary" class="fixed inset-x-4 bottom-4 z-10 mx-auto w-fit" @click="load()">{{ t('notification.new') }}</AppButton>
       <EmptyState v-if="!rows.length && !cursor && !busy && !arrived" :title="unread ? t('notification.caughtUp') : t('notification.empty')" />
       <ol ref="list" class="divide-y divide-hair">
         <li v-for="entry in entries" :key="entry.first.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
