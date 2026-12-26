@@ -75,10 +75,13 @@ func (e Emails) SendDue(ctx context.Context) error {
 		case errors.Is(err, mail.ErrRefused), errors.Is(err, mail.ErrUnsure):
 			slog.Warn("an email won't be tried again", "notification", id, "error", err)
 		default:
-			_, later := e.DB.Exec(whole, `UPDATE notifications
+			_, failed := e.DB.Exec(whole, `UPDATE notifications
 				SET email_at = now() + least(interval '1 minute' * power(5, $2::int - 1), interval '4 hours')
 				WHERE id = $1 AND email_at IS NULL`, id, attempts)
-			return errors.Join(err, later)
+			if failed != nil || !errors.Is(err, mail.ErrLater) {
+				return errors.Join(err, failed)
+			}
+			slog.Warn("an email will be tried again", "notification", id, "error", err)
 		}
 	}
 	return ctx.Err()
@@ -87,6 +90,9 @@ func (e Emails) SendDue(ctx context.Context) error {
 // claim takes one email. Clearing the time first means that nothing is sent
 // twice, even if this process ends or another one runs.
 func (e Emails) claim(ctx context.Context) (id int64, attempts int, err error) {
+	// Stopping between the update and its answer would lose the email.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
 	err = e.DB.QueryRow(ctx, `UPDATE notifications SET email_at = NULL, email_attempts = email_attempts + 1
 		WHERE id = (SELECT id FROM notifications WHERE email_at <= now() ORDER BY email_at LIMIT 1 FOR UPDATE SKIP LOCKED)
 		RETURNING id, email_attempts`).Scan(&id, &attempts)
