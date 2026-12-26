@@ -9890,6 +9890,9 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
           }
         },
         "x-source": "Gidora's own operation",
@@ -10192,6 +10195,10 @@
                     "items": {
                       "$ref": "#/components/schemas/StatusMigration"
                     }
+                  },
+                  "seenWorkflowId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 }
               }
@@ -10201,6 +10208,21 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
           }
         }
       }
@@ -10625,6 +10647,43 @@
         "x-gidora-item": "B4"
       }
     },
+    "/rest/gidora/1/statuses": {
+      "put": {
+        "operationId": "saveStatuses",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusEdits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S6"
+      }
+    },
     "/rest/gidora/1/tokens": {
       "get": {
         "operationId": "getApiTokens",
@@ -10718,6 +10777,60 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/name": {
+      "put": {
+        "operationId": "renameWorkflow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowName"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S6"
       }
     },
     "/rest/software/1.0/board/{boardId}/backlog": {
@@ -11456,6 +11569,28 @@
           "columns"
         ],
         "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardColumn"
+            }
+          },
+          "seen": {
+            "$ref": "#/components/schemas/BoardColumnsSeen"
+          }
+        }
+      },
+      "BoardColumnsSeen": {
+        "type": "object",
+        "description": "The columns as they were read.",
+        "required": [
+          "automatic",
+          "columns"
+        ],
+        "properties": {
+          "automatic": {
+            "type": "boolean"
+          },
           "columns": {
             "type": "array",
             "items": {
@@ -18439,6 +18574,51 @@
         },
         "type": "object"
       },
+      "StatusEdit": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "statusCategory",
+          "seen"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "type": "string",
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ]
+          },
+          "seen": {
+            "$ref": "#/components/schemas/StatusSeen"
+          }
+        }
+      },
+      "StatusEdits": {
+        "type": "object",
+        "required": [
+          "statuses"
+        ],
+        "properties": {
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusEdit"
+            }
+          }
+        }
+      },
       "StatusLayoutUpdate": {
         "additionalProperties": true,
         "properties": {
@@ -18521,6 +18701,31 @@
           "type"
         ],
         "type": "object"
+      },
+      "StatusSeen": {
+        "type": "object",
+        "description": "A status as it was read.",
+        "required": [
+          "name",
+          "description",
+          "statusCategory"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "type": "string",
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ]
+          }
+        }
       },
       "StatusUpdate": {
         "additionalProperties": true,
@@ -19401,6 +19606,23 @@
           }
         },
         "type": "object"
+      },
+      "WorkflowName": {
+        "type": "object",
+        "description": "A workflow's name and version. Send the version that was read.",
+        "required": [
+          "name",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "WorkflowReadRequest": {
         "additionalProperties": false,

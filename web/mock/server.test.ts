@@ -151,6 +151,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   searchResolutions: ['/rest/api/3/resolution/search'],
   createStatuses: ['/rest/api/3/statuses', { scope: { type: 'GLOBAL' }, statuses: [{ name: 'Review', statusCategory: 'TODO' }] }],
   updateStatuses: ['/rest/api/3/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO' }] }],
+  saveStatuses: ['/rest/gidora/1/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO', seen: { name: 'To Do', description: '', statusCategory: 'TODO' } }] }],
+  renameWorkflow: ['/rest/gidora/1/workflow/00000000-0000-4000-8000-000000000001/name', { name: 'Usual', version: 1 }],
   deleteStatusesById: ['/rest/api/3/statuses?id=99'],
   getStatusesById: ['/rest/api/3/statuses?id=1'],
   search: ['/rest/api/3/statuses/search'],
@@ -603,6 +605,24 @@ it('keeps the old workflow until every used status has a replacement', async () 
   expect((await call('GET', issue + '/transitions')).body.transitions).toEqual([])
   expect((await call('GET', board + '/configuration')).body.columnConfig.columns).toHaveLength(1)
   expect((await call('DELETE', '/rest/api/3/workflow/' + workflowId)).status).toBe(409)
+})
+
+it('refuses to overwrite what someone else changed meanwhile', async () => {
+  const [columns, change] = examples.setBoardColumns as [string, object]
+  const seen = (await call('GET', columns)).body
+  for (const status of [204, 409]) {
+    expect((await call('PUT', columns, { ...change, seen: { automatic: seen.automatic, columns: seen.columns } })).status).toBe(status)
+    expect((await call('PUT', ...examples.saveStatuses)).status).toBe(status)
+    expect((await call('PUT', ...examples.renameWorkflow)).status).toBe(status === 204 ? 200 : status)
+  }
+  expect((await call('PUT', columns, change)).status).toBe(204)
+  const { workflowId } = (await call('GET', '/rest/gidora/1/project/DEMO/workflow')).body
+  const other = (await call('POST', ...examples.createWorkflows)).body.workflows[0].id
+  expect((await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId, seenWorkflowId: other })).status).toBe(409)
+  expect((await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId, seenWorkflowId: workflowId })).status).toBe(204)
+  const taken = await call('PUT', examples.renameWorkflow[0], { name: 'new', version: 2 })
+  expect(taken.status).toBe(400)
+  expect(taken.body.errors.name).toBeTruthy()
 })
 
 it('offers a move only to the people in its condition and protects their role', async () => {

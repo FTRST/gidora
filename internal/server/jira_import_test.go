@@ -138,3 +138,38 @@ func TestJiraImport(t *testing.T) {
 	added := ada.want(201, "POST", issuePath, strings.ReplaceAll(newIssueBody("New"), "DEMO", "SHOP"))
 	equal(t, "number", added.at("key"), "SHOP-4")
 }
+
+func TestRenameDuringJiraImport(t *testing.T) {
+	s, ada, mei, _, _ := newIssueSite(t)
+	c, err := jira.New("https://example.org", "ada@example.com", "private")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Not parallel, like the test above. Ada's requests keep the real transport.
+	old := http.DefaultTransport
+	defer func() { http.DefaultTransport = old }()
+	ada.http.Transport = old
+	fake := &jiratest.Site{}
+	c.FileTransport = jiraTransport{fake}
+	const flow = "/rest/gidora/1/project/SHOP/workflow"
+	renamed := false
+	http.DefaultTransport = jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("nextPageToken") == "last" && !renamed {
+			renamed = true
+			id := ada.want(200, "GET", flow, "").at("workflowId").(string)
+			read := ada.want(200, "POST", flows, `{"workflowIds":["`+id+`"]}`)
+			ada.want(200, "PUT", "/rest/gidora/1/workflow/"+id+"/name", fmt.Sprintf(`{"name":"Mine","version":%v}`, read.at("workflows", 0, "version", "versionNumber")))
+		}
+		fake.ServeHTTP(w, r)
+	})}
+	if err := c.Import(t.Context(), []string{"SHOP"}, "", "", s.db, io.Discard); err != nil {
+		t.Fatalf("import with a rename: %v", err)
+	}
+	http.DefaultTransport = old
+	if !renamed {
+		t.Fatal("did not reach the second page")
+	}
+	equal(t, "name", ada.want(200, "GET", flow, "").at("workflowName"), "Mine")
+	ada.want(200, "GET", issuePath+"/SHOP-3", "")
+	mei.want(404, "GET", "/rest/api/3/project/SHOP", "")
+}

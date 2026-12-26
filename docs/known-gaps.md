@@ -30,8 +30,11 @@ nothing limits repeated sign-in attempts.
 - Searches cannot use `membersOf()`.
 - Administrators can manage other people's watches only through the API.
 - An administrator has to send the links for new accounts and forgotten passwords.
-- The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
-  It saves shared status edits separately after the graph.
+- The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
+  separately after the graph. When two people change the same thing, the second one
+  [has to reload](designs/s6-workflow-names.md) and enter their changes again.
+- An import from Jira that hasn't finished can't be resumed after someone changes the
+  statuses or moves of its workflow.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/147) share one
   definition across projects. Search results show the first five custom fields used in JQL.
