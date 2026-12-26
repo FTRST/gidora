@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ApiTokens from '../account/ApiTokens.vue'
+import PasswordForm from '../people/PasswordForm.vue'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import PageHeader from '../ui/PageHeader.vue'
@@ -16,6 +17,7 @@ async function signOut() {
 
 <template>
   <PageHeader :title="t('account.title')">
+    <RouterLink v-if="session.administrator" to="/people" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('people.title') }}</RouterLink>
     <AppButton @click="signOut">{{ t('account.signOut') }}</AppButton>
   </PageHeader>
   <div role="alert">
@@ -25,7 +27,9 @@ async function signOut() {
     <div v-if="session.user" class="min-w-0 wrap-anywhere">
       <p class="text-lg font-bold"><bdi>{{ session.user.displayName }}</bdi></p>
       <p class="text-muted"><bdi>{{ session.user.emailAddress }}</bdi></p>
+      <p class="text-muted">{{ t('members.id') }} · <bdi>{{ session.user.accountId }}</bdi></p>
     </div>
+    <PasswordForm />
     <ApiTokens />
   </div>
 </template>

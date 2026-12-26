@@ -36,6 +36,12 @@ const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  listPeople: ['/rest/gidora/1/people'],
+  invitePerson: ['/rest/gidora/1/people', { name: 'Noam Levy', email: 'invite@example.com', administrator: false }],
+  changeAccount: ['/rest/gidora/1/people/user-mei', { administrator: true }],
+  passwordLink: ['/rest/gidora/1/people/user-mei/link'],
+  changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
+  resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
   signOut: ['/rest/gidora/1/session'],
@@ -125,6 +131,7 @@ describe('the contract', () => {
   })
 
   it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204) return expect(reply.body).toBeUndefined()
@@ -167,6 +174,31 @@ describe('the mock server', () => {
     await call('POST', '/rest/agile/1.0/board/1/issue', { issues: ['DEMO-6'], rankBeforeIssue: 'DEMO-1' })
     expect(keys((await call('GET', `${boardIssues}/issue`)).body)[0]).toBe('DEMO-6')
     expect(keys((await call('GET', `${boardIssues}/backlog`)).body)).not.toContain('DEMO-6')
+  })
+
+  it('ranks a mixed batch and resumes after a deleted card', async () => {
+    const rank = '/rest/agile/1.0/issue/rank'
+    const cards = `${boardIssues}/issue`
+    const batch = { issues: ['demo-3', 'NONE-1', 'DEMO-2'], rankBeforeIssue: 'DEMO-1' }
+    expect((await call('PUT', rank, { ...batch, rankCustomFieldId: 1 })).status).toBe(400)
+    expect((await call('PUT', rank, { ...batch, rankBeforeIssue: 'LANG-1' })).status).toBe(400)
+    const result = await call('PUT', rank, batch)
+    expect(result.status).toBe(207)
+    expect(result.body.entries[1]).toEqual({ issue: 'NONE-1', status: 404 })
+    const first = await call('GET', `${cards}?maxResults=1`)
+    expect(keys(first.body)).toEqual(['DEMO-3'])
+    await call('DELETE', '/rest/api/3/issue/DEMO-3')
+    const rest = await call('GET', `${cards}?nextPageToken=${first.body.nextPageToken}`)
+    expect(keys(rest.body).slice(0, 2)).toEqual(['DEMO-2', 'DEMO-1'])
+  })
+
+  it('rejects extra edits during a transition', async () => {
+    const path = '/rest/api/3/issue/DEMO-1/transitions'
+    const body = { transition: { id: '3' } }
+    expect((await call('POST', path, { ...body, fields: { summary: 'x' } })).status).toBe(400)
+    expect((await call('GET', path + '?transitionId=3')).body.transitions).toHaveLength(1)
+    expect((await call('POST', path, body)).status).toBe(204)
+    expect((await call('GET', path + '?transitionId=3')).body.transitions).toEqual([])
   })
 
   it('pages through a search without gaps or repeats', async () => {

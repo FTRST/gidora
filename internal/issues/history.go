@@ -66,6 +66,7 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 		changes = append(changes, Change{Field: "description"})
 	}
 	choice("issuetype", metadata.Types, before.typeID, i.typeID)
+	choice("status", metadata.Statuses, before.statusID, i.statusID)
 	choice("priority", metadata.Priorities, before.priorityID, i.priorityID)
 	if from, to := deref(before.assignee), deref(i.assignee); from != to {
 		names, err := namesOf(ctx, tx, from, to)
@@ -127,7 +128,7 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if err != nil {
 		return err
 	}
-	i, err := find(r, s.DB, u, false)
+	i, err := find(r, s.DB, u)
 	if err != nil {
 		return err
 	}

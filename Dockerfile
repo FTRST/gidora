@@ -1,0 +1,26 @@
+FROM docker.io/library/node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+# The build settings load the mock server, which reads the API contract.
+COPY api/openapi.json ../api/
+RUN npm run build
+
+FROM docker.io/library/golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS server
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd/ cmd/
+COPY internal/ internal/
+COPY web/embed.go web/
+COPY --from=web /src/web/dist/ web/dist/
+RUN CGO_ENABLED=0 go build -trimpath -o /gidora ./cmd/gidora
+
+# Only certificates, time zones and a user without rights: no shell.
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+COPY --from=server /gidora /gidora
+# Inside the container. Whoever starts it decides what is published.
+ENV GIDORA_ADDR=:8080
+EXPOSE 8080
+ENTRYPOINT ["/gidora"]

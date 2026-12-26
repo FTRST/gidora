@@ -131,7 +131,7 @@ func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "Send project, issueKey or issueId.")
 	}
-	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7))",
+	return s.reply(w, r, u, matching+" AND $7 IN (SELECT visible_projects($1)) AND u.account_id IN (SELECT assignable_users($7))",
 		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
 }
 

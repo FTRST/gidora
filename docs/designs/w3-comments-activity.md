@@ -11,8 +11,8 @@ really changed. Names are kept as they were at that time. For a description it
 only says that it changed. Creating the issue isn't an entry. The page shows it
 from the issue itself. Issues from before this have no older history.
 
-**Who may do what, until P2.** Everyone who can see an issue can read and add
-comments. Only the author edits a comment. The author, the project lead and
+**Who may do what.** Everyone who can see an issue can read its comments, and
+members add them. Only the author edits a comment. The author and project
 administrators delete it.
 
 **Comments are documents** like descriptions and go through the same check.

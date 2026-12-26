@@ -404,7 +404,7 @@ func TestProjectsArePrivate(t *testing.T) {
 	mei.want(403, "PUT", secret, `{"name":"Changed"}`)
 	mei.want(403, "PUT", members+"/"+s.mei, "")
 	mei.want(403, "DELETE", members+"/"+s.ada, "")
-	mei.want(404, "DELETE", secret, "")
+	mei.want(403, "DELETE", secret, "")
 
 	ada.want(400, "DELETE", members+"/"+s.ada, "") // the lead stays
 	ada.want(204, "DELETE", members+"/"+s.mei, "")
@@ -453,7 +453,7 @@ func TestProjectSearch(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { equal(t, "keys", keys(ada, tt.query), tt.want) })
 	}
-	equal(t, "what Mei can edit", keys(mei, "action=edit"), "")
+	equal(t, "what Mei can edit", keys(mei, "action=edit"), "AA BB CC")
 	equal(t, "what Mei can view", keys(mei, "action=view"), "AA BB CC")
 
 	page := ada.want(200, "GET", "/rest/api/3/project/search?maxResults=2", "")

@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -39,8 +40,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+project, s.Auth.Require(s.remove))
 	mux.HandleFunc("GET "+project+"/statuses", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET "+member, s.Auth.Require(s.members))
-	mux.HandleFunc("PUT "+member+"/{accountId}", s.Auth.Require(s.addMember))
-	mux.HandleFunc("DELETE "+member+"/{accountId}", s.Auth.Require(s.removeMember))
+	mux.HandleFunc("PUT "+member+"/{accountId}", s.Auth.Require(s.changeMembers))
+	mux.HandleFunc("DELETE "+member+"/{accountId}", s.Auth.Require(s.changeMembers))
 }
 
 // Project is a project, as stored.
@@ -110,15 +111,6 @@ func (s *Service) Find(ctx context.Context, u auth.User, idOrKey string) (Projec
 // find is Find for the project that r names.
 func (s *Service) find(r *http.Request, u auth.User) (Project, error) {
 	return s.Find(r.Context(), u, r.PathValue("projectIdOrKey"))
-}
-
-// findToChange is find for something only administrators may do.
-func (s *Service) findToChange(r *http.Request, u auth.User) (Project, error) {
-	p, err := s.find(r, u)
-	if err == nil && !u.Administrator {
-		err = httpapi.Fail(http.StatusForbidden, "Only an administrator can change a project.")
-	}
-	return p, err
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -208,15 +200,18 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	none := q.Has("categoryId") ||
 		q.Has("status") && !slices.Contains(q["status"], "live") ||
 		q.Has("typeKey") && !slices.Contains(strings.Split(q.Get("typeKey"), ","), "software")
+	filter := ""
 	switch q.Get("action") {
 	case "", "view", "browse":
-	case "edit", "create":
-		none = none || !u.Administrator
+	case "edit":
+		filter = " AND project_role($1, p.id) = 'Administrator'"
+	case "create":
+		filter = " AND project_role($1, p.id) IN ('Administrator', 'Member')"
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "action can be view, browse, edit or create.")
 	}
 
-	const where = ` AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
+	where := filter + ` AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
 		AND (NOT $4 OR p.id = ANY($5)) AND (NOT $6 OR p.key = ANY($7))`
 	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys}
 	var total int64
@@ -286,8 +281,8 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return httpapi.Invalid(errs)
 	}
 	var id int64
-	err = s.save(r.Context(), *c.lead, func(tx pgx.Tx) (int64, error) {
-		if err := takeKey(r.Context(), tx, 0, *c.key); err != nil {
+	err = s.save(r.Context(), u, 0, c.lead, func(tx pgx.Tx) (int64, error) {
+		if err := takeKey(r.Context(), tx, u.AccountID, 0, *c.key); err != nil {
 			return 0, err
 		}
 		err := tx.QueryRow(r.Context(), `INSERT INTO projects (key, name, description, url, lead_account_id)
@@ -303,7 +298,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 }
 
 func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	p, err := s.findToChange(r, u)
+	p, err := s.find(r, u)
 	if err != nil {
 		return err
 	}
@@ -315,19 +310,16 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if errs := c.check(); len(errs) > 0 {
 		return httpapi.Invalid(errs)
 	}
-	lead := p.Lead.AccountID
-	if c.lead != nil {
-		lead = *c.lead
-	}
-	err = s.save(r.Context(), lead, func(tx pgx.Tx) (int64, error) {
+	err = s.save(r.Context(), u, p.ID, c.lead, func(tx pgx.Tx) (int64, error) {
 		if c.key != nil {
-			if err := takeKey(r.Context(), tx, p.ID, *c.key); err != nil {
+			if err := takeKey(r.Context(), tx, u.AccountID, p.ID, *c.key); err != nil {
 				return 0, err
 			}
 		}
 		_, err := tx.Exec(r.Context(), `UPDATE projects SET key = coalesce($2, key), name = coalesce($3, name),
-			description = coalesce($4, description), url = coalesce($5, url), lead_account_id = $6 WHERE id = $1`,
-			p.ID, c.key, c.name, c.description, c.url, lead)
+			description = coalesce($4, description), url = coalesce($5, url), lead_account_id = coalesce($6, lead_account_id)
+		WHERE id = $1 AND id IN (SELECT visible_projects($7))`,
+			p.ID, c.key, c.name, c.description, c.url, c.lead, u.AccountID)
 		return p.ID, err
 	})
 	if err != nil {
@@ -339,41 +331,56 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 
 // takeKey makes sure that no other project had this key, and remembers the one
 // that the project gives up for it. A new project has the ID 0.
-func takeKey(ctx context.Context, tx pgx.Tx, projectID int64, key string) error {
+func takeKey(ctx context.Context, tx pgx.Tx, viewer string, projectID int64, key string) error {
 	// One at a time, so a key can't be given up and taken at the same moment.
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('project keys'))"); err != nil {
 		return err
 	}
 	var taken bool
-	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM former_project_keys WHERE key = $1 AND project_id <> $2)", key, projectID).Scan(&taken)
+	err := tx.QueryRow(ctx, "SELECT coalesce(project_with_key($1) <> $2, false)", key, projectID).Scan(&taken)
 	if err != nil {
 		return err
 	}
 	if taken {
-		return httpapi.Invalid(map[string]string{"projectKey": "Another project had this key before, and old links still use it."})
+		return httpapi.Invalid(map[string]string{"projectKey": "Another project uses this key."})
 	}
-	if _, err := tx.Exec(ctx, "DELETE FROM former_project_keys WHERE key = $1", key); err != nil {
+	if _, err := tx.Exec(ctx, "DELETE FROM former_project_keys WHERE key = $1 AND project_id = $2 AND project_id IN (SELECT visible_projects($3))", key, projectID, viewer); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, "INSERT INTO former_project_keys (key, project_id) SELECT key, id FROM projects WHERE id = $1 AND key <> $2", projectID, key)
+	_, err = tx.Exec(ctx, "INSERT INTO former_project_keys (key, project_id) SELECT key, id FROM projects WHERE id = $1 AND key <> $2 AND id IN (SELECT visible_projects($3))", projectID, key, viewer)
 	return err
 }
 
-// save runs write, which returns the project's ID, and makes the lead a member.
-func (s *Service) save(ctx context.Context, lead string, write func(pgx.Tx) (int64, error)) error {
+// save runs write, which returns the project's ID, and makes the lead an administrator.
+func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *string, write func(pgx.Tx) (int64, error)) error {
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		var known bool
-		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE account_id = $1)", lead).Scan(&known); err != nil {
-			return err
+		if project != 0 {
+			if _, err := access.Require(ctx, tx, u.AccountID, project, access.Administrator); err != nil {
+				return err
+			}
+		} else {
+			var admin bool
+			if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1 FOR SHARE", u.AccountID).Scan(&admin); err != nil {
+				return err
+			}
+			if !admin {
+				return httpapi.Fail(403, "Only an administrator can create a project.")
+			}
 		}
-		if !known {
-			return httpapi.Invalid(map[string]string{"projectLead": "Choose a lead who has an account."})
+		if lead != nil {
+			var known bool
+			if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND account_id IN (SELECT visible_users($2)))", lead, u.AccountID).Scan(&known); err != nil {
+				return err
+			}
+			if !known {
+				return httpapi.Invalid(map[string]string{"projectLead": "Choose an active person."})
+			}
 		}
 		id, err := write(tx)
-		if err != nil {
+		if err != nil || lead == nil {
 			return err
 		}
-		return addMember(ctx, tx, id, lead)
+		return changeMember(ctx, tx, id, u.AccountID, *lead, access.Administrator, false)
 	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.ConstraintName == "projects_key" {
@@ -382,21 +389,12 @@ func (s *Service) save(ctx context.Context, lead string, write func(pgx.Tx) (int
 	return err
 }
 
-func addMember(ctx context.Context, tx pgx.Tx, projectID int64, accountID string) error {
-	_, err := tx.Exec(ctx, "INSERT INTO project_members (project_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", projectID, accountID)
-	return err
-}
-
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	p, err := s.find(r, u)
 	if err != nil {
 		return err
 	}
-	if !u.Administrator {
-		// The API documents 404 here, not 403.
-		return httpapi.Fail(http.StatusNotFound, "The project was not found, or you can't delete it.")
-	}
-	sql := `WITH freed AS (DELETE FROM former_project_keys WHERE project_id = $1)
+	sql := `WITH freed AS (DELETE FROM former_project_keys WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2)))
 		UPDATE projects SET deleted_at = now() WHERE id = $1`
 	switch r.URL.Query().Get("enableUndo") {
 	case "", "true":
@@ -405,69 +403,15 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "enableUndo must be true or false.")
 	}
-	if _, err := s.DB.Exec(r.Context(), sql, p.ID); err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-func (s *Service) members(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	p, err := s.find(r, u)
-	if err != nil {
-		return err
-	}
-	rows, err := s.DB.Query(r.Context(), "SELECT "+auth.Columns+` FROM users u JOIN project_members m USING (account_id)
-		WHERE m.project_id = $1 ORDER BY lower(u.display_name), u.account_id`, p.ID)
-	if err != nil {
-		return err
-	}
-	users, err := pgx.CollectRows(rows, auth.ScanUser)
-	if err != nil {
-		return err
-	}
-	out := make([]api.User, len(users))
-	for i, member := range users {
-		out[i] = member.API(s.Auth.Origin(r), u)
-	}
-	httpapi.JSON(w, http.StatusOK, out)
-	return nil
-}
-
-func (s *Service) addMember(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	p, err := s.findToChange(r, u)
-	if err != nil {
-		return err
-	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		return addMember(r.Context(), tx, p.ID, r.PathValue("accountId"))
+		if _, err := access.Require(r.Context(), tx, u.AccountID, p.ID, access.Administrator); err != nil {
+			return err
+		}
+		_, err := tx.Exec(r.Context(), sql+" AND id IN (SELECT visible_projects($2))", p.ID, u.AccountID)
+		return err
 	})
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) && pg.ConstraintName == "project_members_account_id_fkey" {
-		return httpapi.Fail(http.StatusNotFound, "The person was not found.")
-	}
 	if err != nil {
 		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-func (s *Service) removeMember(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	p, err := s.findToChange(r, u)
-	if err != nil {
-		return err
-	}
-	accountID := r.PathValue("accountId")
-	if accountID == p.Lead.AccountID {
-		return httpapi.Fail(http.StatusBadRequest, "The project lead can't be removed. Choose another lead first.")
-	}
-	done, err := s.DB.Exec(r.Context(), "DELETE FROM project_members WHERE project_id = $1 AND account_id = $2", p.ID, accountID)
-	if err != nil {
-		return err
-	}
-	if done.RowsAffected() == 0 {
-		return httpapi.Fail(http.StatusNotFound, "The person is not a member of this project.")
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil

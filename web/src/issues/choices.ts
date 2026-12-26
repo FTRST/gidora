@@ -20,7 +20,7 @@ export function useChoices() {
   const { t } = useI18n()
   const name = useNames()
   const option = (v?: Named | null): Option => ({ value: v?.id ?? '', label: name(v?.name) })
-  const person = (user: Schemas['User']): Option => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
+  const person = (user: Pick<Schemas['User'], 'accountId' | 'displayName'>): Option => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
   const nobody = (): Option => ({ value: '', label: t('issue.nobody') })
 
   function lists(type?: Field, priority?: Field): Lists | undefined {
@@ -56,19 +56,19 @@ export function useChoices() {
   async function people(projectIdOrKey: string, current?: Schemas['User'] | null) {
     try {
       const { data } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey } } })
-      const others = data?.filter((user) => user.active && user.accountId !== current?.accountId).map(person)
+      const others = data?.filter((user) => user.active && user.role !== 'Viewer' && user.accountId !== current?.accountId).map(person)
       return others && [nobody(), ...(current ? [person(current)] : []), ...others]
     } catch {
       return
     }
   }
 
-  /** Every project the person can see, by name. The values are ids. */
+  /** Every project the person can create issues in, by name. The values are ids. */
   async function projects() {
     const all: { value: string; label: string; key: string }[] = []
     try {
       for (;;) {
-        const { data } = await api.GET('/rest/api/3/project/search', { params: { query: { startAt: all.length, maxResults: 100, orderBy: 'name' } } })
+        const { data } = await api.GET('/rest/api/3/project/search', { params: { query: { action: 'create', startAt: all.length, maxResults: 100, orderBy: 'name' } } })
         if (!data?.values) return
         all.push(...data.values.map((p) => ({ value: p.id ?? '', label: `${p.name} (${p.key})`, key: p.key ?? '' })))
         if (data.values.length === 0 || all.length >= (data.total ?? 0)) return all

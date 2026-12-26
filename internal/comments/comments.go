@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
@@ -140,7 +141,7 @@ func (s *Service) page(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	if !ok {
 		return httpapi.Fail(http.StatusBadRequest, "orderBy can be created, +created or -created.")
 	}
-	issue, err := issues.Find(r, s.DB, u, false)
+	issue, err := issues.Find(r, s.DB, u)
 	if err != nil {
 		return err
 	}
@@ -161,7 +162,7 @@ func (s *Service) page(w http.ResponseWriter, r *http.Request, u auth.User) erro
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	issue, err := issues.Find(r, s.DB, u, false)
+	issue, err := issues.Find(r, s.DB, u)
 	if err != nil {
 		return err
 	}
@@ -234,7 +235,7 @@ func empty(body json.RawMessage) bool {
 // as updated.
 func (s *Service) change(r *http.Request, u auth.User, do func(tx pgx.Tx, issue issues.Ref) error) error {
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		issue, err := issues.Find(r, tx, u, true)
+		issue, err := issues.FindToChange(r, tx, u)
 		if err != nil {
 			return err
 		}
@@ -291,8 +292,10 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err != nil {
 			return err
 		}
-		if !u.Administrator && u.AccountID != c.author && u.AccountID != issue.LeadID {
-			return httpapi.Fail(http.StatusForbidden, "Only its author, the project lead or an administrator can delete a comment.")
+		if u.AccountID != c.author {
+			if _, err := access.Require(r.Context(), tx, u.AccountID, issue.ProjectID, access.Administrator); err != nil {
+				return err
+			}
 		}
 		_, err = tx.Exec(r.Context(), "DELETE FROM comments WHERE id = $1", c.id)
 		return err
