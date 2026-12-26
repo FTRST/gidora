@@ -20,6 +20,9 @@ const names = {
   EDIT_OWN_COMMENTS: 'Edit own comments',
   DELETE_ALL_COMMENTS: 'Delete any comment',
   DELETE_OWN_COMMENTS: 'Delete own comments',
+  CREATE_ATTACHMENTS: 'Add files',
+  DELETE_ALL_ATTACHMENTS: 'Delete any file',
+  DELETE_OWN_ATTACHMENTS: 'Delete own files',
   MANAGE_WATCHERS: 'Manage other people’s watches',
   ADMINISTER_PROJECTS: 'Manage projects',
 }

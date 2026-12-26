@@ -101,6 +101,12 @@ a password. [Single sign-on](docs/single-sign-on.md) says how to set it up, with
 Gidora can send notifications and password links through your mail server.
 [Email](docs/email.md) says how.
 
+## Files on issues
+
+Files are stored in the database, so a backup of it is complete. Each can have up to
+25 MiB. `GIDORA_ATTACHMENT_MB` changes that, and 0 turns uploads off. A proxy in front
+of Gidora may have a lower limit of its own.
+
 ## Taking part
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLEAN_ROOM.md](CLEAN_ROOM.md)

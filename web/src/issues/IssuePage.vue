@@ -20,6 +20,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import CustomField from './CustomField.vue'
 import { useIssueMetadata } from './useIssueMetadata'
+import IssueAttachments from './IssueAttachments.vue'
 import IssueActivity from './IssueActivity.vue'
 import IssueDialog from './IssueDialog.vue'
 import Watchers from './Watchers.vue'
@@ -179,6 +180,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <template #editor><RichTextEditor v-model="description" :place="{ issueKey: id }" /></template>
       </InlineEdit>
       <CustomField v-for="f in documents" :key="f.key" class="mt-6" :field="f" :value="fields[f.key]" :members="members" :save="canEdit ? save : undefined" />
+      <IssueAttachments class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
       <IssueActivity class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
     </section>
 

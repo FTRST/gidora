@@ -1,7 +1,7 @@
 // Turns the mock's plain records into the shapes the API contract describes.
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
-import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
+import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
 import { watcherIds, categoryOf, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 
@@ -69,6 +69,10 @@ export function views(state: State, origin: string) {
     const p = priorities.find((x) => x.id === id)!
     return { self: `${api}/priority/${id}`, ...p, description: '', iconUrl: `${origin}/`, isDefault: id === '3' }
   }
+  const file = (f: MockFile): S['Attachment'] => ({
+    self: `${api}/attachment/${f.id}`, id: f.id, filename: f.name, author: author(f.author), created: f.created,
+    size: f.data.length, mimeType: f.type, content: `${api}/attachment/content/${f.id}`,
+  })
   const watches = (i: MockIssue): S['Watchers'] => {
     const ids = watcherIds(state, i)
     return { self: `${api}/issue/${i.id}/watchers`, watchCount: ids.length, isWatching: ids.includes(state.me) }
@@ -88,6 +92,7 @@ export function views(state: State, origin: string) {
     created: i.created,
     updated: i.updated,
     duedate: i.duedate,
+    attachment: i.files.map(file),
     ...renderCustom(state, i, api, person),
   })
   /** An issue with only the wanted fields. '*all' or nothing wanted gives every field. */
@@ -156,6 +161,6 @@ export function views(state: State, origin: string) {
   }
   const group = (g: State['groups'][number]) => ({ groupId: g.groupId, name: g.name })
 
-  return { api, watches, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
+  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, comment, change, filter, board, role, group }
 }
 export type Views = ReturnType<typeof views>

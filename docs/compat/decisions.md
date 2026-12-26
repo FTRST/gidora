@@ -244,3 +244,5 @@ from them on purpose. Newest last.
 | Custom comparisons | For choices and people allow equality, lists and empty checks. Any matching entry suffices. Negative comparisons need a value and no match, including under NOT. | Avoid duplicate results and implicit matches on missing fields. |
 | Custom sorting | Sort short text, numbers, dates, choice positions and account IDs. Refuse documents and lists. Use the usual empty and tie order. | Each sortable field has one comparable value. |
 | Search columns | Show up to five distinct fields in first mention order, including sorts. Offer sortable table headings and label values separately on phones. | Fit the existing results layout without separate settings. |
+| Attachment content | Send it directly, whatever `redirect` says. Images open in the browser. Everything else is a download with a general type, and `mimeType` keeps the sender's. | A file must not act in the name of the person who opens it. |
+| Adding attachments | Take up to 20 files per request, all or none, without asking for the `X-Atlassian-Token` header. | Changes from other sites are refused already. |
