@@ -41,6 +41,7 @@ const makeDefault = ref(false)
 const swap = ref('')
 const error = ref('')
 const nameError = ref('')
+const flows = ref('')
 const grants = computed(() => Object.keys(checked.value).filter(key => checked.value[key]))
 const dirty = computed(() => {
   const role = original.value
@@ -90,8 +91,13 @@ async function start(id?: number, remove = false) {
   description.value = role.description
   checked.value = Object.fromEntries(role.permissions.map(key => [key, true]))
   makeDefault.value = role.default
-  error.value = nameError.value = swap.value = ''
+  error.value = nameError.value = flows.value = swap.value = ''
   open.value = true
+}
+
+function workflowNames(problem: unknown) {
+  const message = (problem as Schemas['ErrorCollection'] | undefined)?.errorMessages?.[0]
+  return message?.match(/^First remove the role from the moves of these workflows: (.*)\.$/s)?.[1] ?? ''
 }
 
 function failure(status: number) {
@@ -101,7 +107,7 @@ function failure(status: number) {
 async function save() {
   let role = original.value
   if (!role || busy.value) return
-  error.value = nameError.value = ''
+  error.value = nameError.value = flows.value = ''
   const body = { name: name.value.trim(), description: description.value }
   if (removing.value && role.members && !swap.value) error.value = 'roles.choose'
   if (!removing.value) {
@@ -124,9 +130,10 @@ async function save() {
     }
     const path = { id: role.id }
     if (removing.value) {
-      const { response } = await api.DELETE('/rest/api/3/role/{id}', { params: { path, query: { swap: Number(swap.value) || undefined } } })
+      const { error: problem, response } = await api.DELETE('/rest/api/3/role/{id}', { params: { path, query: { swap: Number(swap.value) || undefined } } })
       if (!response.ok) {
-        error.value = failure(response.status)
+        flows.value = workflowNames(problem)
+        error.value = flows.value ? 'roles.inWorkflow' : failure(response.status)
         return
       }
       list.value = list.value?.filter(r => r.id !== path.id)
@@ -198,7 +205,7 @@ async function save() {
       </fieldset>
     </form>
     <template #footer="{ close }">
-      <p role="alert" class="grow font-bold text-accent wrap-anywhere">{{ error && error !== 'roles.choose' ? t(error) : '' }}</p>
+      <p role="alert" class="grow font-bold text-accent wrap-anywhere">{{ error && error !== 'roles.choose' ? t(error) : '' }} <bdi>{{ flows }}</bdi></p>
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton type="submit" form="role-form" :variant="removing ? 'danger' : 'primary'">{{ t(removing ? 'action.delete' : 'action.save') }}</AppButton>
     </template>

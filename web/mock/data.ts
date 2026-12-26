@@ -158,6 +158,11 @@ const rows: Row[] = [
   ['LANG', '3', '1', '3', 'user-mei', true, ['pt-BR'], 'Permitir que a pessoa escolha o idioma antes de entrar'],
 ]
 
+export type Condition = {
+  operation: 'ANY' | 'ALL'
+  conditions: { id: null; ruleKey: string; parameters: Record<string, string> }[]
+  conditionGroups: never[]
+}
 /** A fresh copy of all the data, so that a restart or a test starts clean. */
 export type Flow = {
   id: string
@@ -165,7 +170,7 @@ export type Flow = {
   description: string
   version: { id: string; versionNumber: number }
   statuses: { statusReference: string }[]
-  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[] }[]
+  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[]; conditions?: Condition }[]
 }
 export const defaultFlow = '00000000-0000-4000-8000-000000000001'
 export function seed() {

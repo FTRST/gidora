@@ -4,6 +4,10 @@
 
 - Gidora can send notifications and password links [by email](docs/email.md), in
   each person's language. Every notification email has a link that stops them.
+- Workflows can limit who can make a move, by project role or to the assignee and
+  reporter. The board, the issue page and the API offer only the moves that are allowed.
+- Search custom fields by name or ID in JQL, sort by single values and see
+  up to five custom fields in the results.
 - Server administrators can manage custom fields and choices from their account
   page and see how many issues use a field before removing it.
 - Type `@` in a description or comment to mention someone who can see the issue.

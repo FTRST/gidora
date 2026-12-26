@@ -27,7 +27,7 @@ nothing limits repeated sign-in attempts.
   It saves shared status edits separately after the graph.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) apply to every
-  project, and JQL cannot search them yet.
+  project. Search results show the first five custom fields used in JQL.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
@@ -61,7 +61,8 @@ in English.
 ## API
 
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no server drafts, conditions, rules or transition screens.
+  immediately. There are no server drafts or transition screens. The only rule
+  is [who can make a move](designs/s5-transition-rules.md).
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

@@ -1,6 +1,7 @@
 package workflows
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"slices"
@@ -13,9 +14,11 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
+const restrict = "system:restrict-issue-transition"
+
 // Inspect unsupported fields before decoding. Some clients send empty objects
 // even for settings that the contract represents as arrays.
-func clean(node any) error {
+func clean(node any, inMove bool) error {
 	switch x := node.(type) {
 	case string:
 		if strings.ContainsRune(x, 0) {
@@ -23,12 +26,24 @@ func clean(node any) error {
 		}
 	case []any:
 		for _, child := range x {
-			if err := clean(child); err != nil {
+			if err := clean(child, inMove); err != nil {
 				return err
 			}
 		}
 	case map[string]any:
 		for key, v := range x {
+			if key == "conditions" && inMove {
+				group, err := condition(v)
+				if err != nil {
+					return err
+				}
+				if group != nil {
+					x[key] = group
+				} else {
+					delete(x, key)
+				}
+				continue
+			}
 			switch key {
 			case "scope":
 				scope, ok := v.(map[string]any)
@@ -43,13 +58,65 @@ func clean(node any) error {
 				}
 				delete(x, key)
 			default:
-				if err := clean(v); err != nil {
+				if err := clean(v, key == "transitions"); err != nil {
 					return err
 				}
 			}
 		}
 	}
 	return nil
+}
+
+// condition reads who may make a move, or returns nil if anyone may. It refuses
+// what the server doesn't enforce: dropping it would allow more than was meant.
+func condition(v any) (*api.ConditionGroupUpdate, error) {
+	if empty(v) {
+		return nil, nil
+	}
+	refused := bad("A move can have one condition, " + restrict + ", with roleIds, and accountIds of allow-assignee and allow-reporter.")
+	data, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var in struct {
+		Operation       api.ConditionGroupUpdateOperation `json:"operation"`
+		ConditionGroups []any                             `json:"conditionGroups"`
+		Conditions      []struct {
+			ID         *string           `json:"id"`
+			RuleKey    string            `json:"ruleKey"`
+			Parameters map[string]string `json:"parameters"`
+		} `json:"conditions"`
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if d.Decode(&in) != nil || in.Operation != "ANY" && in.Operation != "ALL" || len(in.ConditionGroups) > 0 {
+		return nil, refused
+	}
+	if len(in.Conditions) == 0 {
+		return nil, nil
+	}
+	who := map[string]string{}
+	for name, list := range in.Conditions[0].Parameters {
+		if list == "" {
+			continue
+		}
+		ids := strings.Split(list, ",")
+		for i := range ids {
+			ids[i] = strings.TrimSpace(ids[i])
+			id, err := strconv.ParseInt(ids[i], 10, 64)
+			role := name == "roleIds" && err == nil && id > 0 && strconv.FormatInt(id, 10) == ids[i]
+			person := name == "accountIds" && (ids[i] == "allow-assignee" || ids[i] == "allow-reporter")
+			if !role && !person {
+				return nil, refused
+			}
+		}
+		slices.Sort(ids)
+		who[name] = strings.Join(slices.Compact(ids), ",")
+	}
+	if len(in.Conditions) > 1 || in.Conditions[0].RuleKey != restrict || len(who) == 0 {
+		return nil, refused
+	}
+	return &api.ConditionGroupUpdate{Operation: in.Operation, Conditions: &[]*api.WorkflowRuleConfiguration{{RuleKey: restrict, Parameters: &who}}}, nil
 }
 
 func empty(v any) bool {
@@ -63,7 +130,6 @@ func empty(v any) bool {
 }
 
 func (c *catalog) save(r *http.Request) (any, error) {
-	var err error
 	// Both operations share the graph fields. The create request adds a name.
 	type definition api.WorkflowUpdate
 	var in struct {
@@ -75,6 +141,14 @@ func (c *catalog) save(r *http.Request) (any, error) {
 	}
 	if json.Unmarshal(c.body, &in) != nil || len(in.Workflows) == 0 {
 		return nil, bad("Send workflows.")
+	}
+	// The locks keep the roles that conditions name from being deleted meanwhile.
+	rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM roles ORDER BY id FOR SHARE")
+	if err != nil {
+		return nil, err
+	}
+	if c.roles, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		return nil, err
 	}
 	aliases := map[string]string{}
 	for _, s := range in.Statuses {
@@ -215,7 +289,23 @@ func (c *catalog) graph(input []api.TransitionUpdateDTO, ids []string, resolve f
 		default:
 			return nil, bad("Choose INITIAL, GLOBAL or DIRECTED.")
 		}
-		moves = append(moves, api.WorkflowTransitions{Id: &id, Name: &name, Description: t.Description, Type: &kind, ToStatusReference: &target, Links: t.Links})
+		m := api.WorkflowTransitions{Id: &id, Name: &name, Description: t.Description, Type: &kind, ToStatusReference: &target, Links: t.Links}
+		if t.Conditions != nil {
+			if kind == "INITIAL" {
+				return nil, bad("The initial transition can't have conditions.")
+			}
+			rules := value(t.Conditions.Conditions)
+			if list := value(rules[0].Parameters)["roleIds"]; list != "" {
+				for id := range strings.SplitSeq(list, ",") {
+					if !slices.Contains(c.roles, id) {
+						return nil, bad("Role " + id + " in a condition doesn't exist.")
+					}
+				}
+			}
+			operation := api.ConditionGroupConfigurationOperation(t.Conditions.Operation)
+			m.Conditions = &api.ConditionGroupConfiguration{Operation: &operation, Conditions: &rules, ConditionGroups: &[]*api.ConditionGroupConfiguration{}}
+		}
+		moves = append(moves, m)
 	}
 	if initial != 1 {
 		return nil, bad("Choose exactly one initial transition.")

@@ -86,7 +86,7 @@ func TestErrors(t *testing.T) {
 		{"due is not 'NULL'", 1, 12, "EMPTY or NULL"},
 		{"status was Done", 1, 8, "WAS is not supported yet"},
 		{"assignee changed", 1, 10, "CHANGED is not supported yet"},
-		{"CF[12] = 1", 1, 1, "custom fields are not supported yet"},
+		{"CF[12] = 1", 1, 1, "unknown field"},
 		{"created > startOfDay()", 1, 11, "startOfDay()"},
 		{"reporter in membersOf('team')", 1, 13, "membersOf()"},
 		{"assignee=currentUser(1)", 1, 22, "no arguments"},

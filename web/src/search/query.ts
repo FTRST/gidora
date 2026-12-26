@@ -40,9 +40,25 @@ export function query(values: Controls, order?: Schemas['JqlQueryOrderByClause']
   return [parts.join(' AND '), sort && 'ORDER BY ' + sort.join(', ')].filter(Boolean).join(' ')
 }
 
+export function customKeys(tree: Schemas['JqlQuery']) {
+  const keys = new Set<string>()
+  function add(name: string) {
+    const match = /^cf\[(\d+)\]$/.exec(name)
+    if (match && keys.size < 5) keys.add('customfield_' + match[1])
+  }
+  function visit(node: Schemas['JqlQueryClause']) {
+    if ('clauses' in node) node.clauses.forEach(visit)
+    else if ('field' in node) add(node.field.name)
+  }
+  if (tree.where) visit(tree.where)
+  tree.orderBy?.fields.forEach(s => add(s.field.name))
+  return [...keys]
+}
+
 export function sorted(jql: string, order: Schemas['JqlQuery']['orderBy'], field: string) {
-  // Only the last ORDER BY can be the real one, and the server tells us if there is one.
-  const start = order && Array.from(jql.matchAll(/order\s+by/gi)).at(-1)?.index
+  // A quoted field name in the sort can itself contain ORDER BY.
+  const start = order && Array.from(jql.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\border\s+by\b/gis))
+    .find(m => /^order/i.test(m[0]))?.index
   const first = order?.fields[0]
   const desc = first?.field.name === field && first.direction !== 'desc'
   return (jql.slice(0, start).trimEnd() + ' ORDER BY ' + field + (desc ? ' DESC' : ' ASC')).trimStart()

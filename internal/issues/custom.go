@@ -103,9 +103,13 @@ func (s *Service) customPage(ctx context.Context, viewer string, found []issue, 
 	if !wanted.all && !slices.ContainsFunc(slices.Collect(maps.Keys(wanted.include)), func(k string) bool { return strings.HasPrefix(k, "customfield_") }) {
 		return nil, nil, nil
 	}
-	all, err := fields.List(ctx, s.DB, nil)
-	if err != nil {
-		return nil, nil, err
+	all := wanted.custom
+	if all == nil {
+		var err error
+		all, err = fields.List(ctx, s.DB, nil)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
 	all = slices.DeleteFunc(all, func(f fields.Field) bool { return wanted.leave[f.Key()] || !wanted.all && !wanted.include[f.Key()] })
 	var ids, issues []int64

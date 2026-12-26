@@ -11,7 +11,7 @@ import { ApiError, notFound } from './errors.ts'
 import { mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { roleHandlers } from './roles.ts'
-import { mockSearch, parse } from './jql.ts'
+import { catalog, mockSearch, parse } from './jql.ts'
 import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
@@ -332,7 +332,7 @@ function saveFilter(state: State, filter: MockFilter, body: components['schemas'
   if (!own.includes(filter) && own.length >= 500) throw new ApiError(400, '', { filter: 'Too many filters.' })
   if (body.jql != null) {
     try {
-      parse(body.jql)
+      parse(body.jql, state, false)
     } catch (error) {
       if (!(error instanceof ApiError)) throw error
       throw new ApiError(400, '', { jql: error.message })
@@ -762,7 +762,7 @@ export const handlers: Handlers = {
     return {
       transitions: offered(c.state, issue)
         .filter((s) => (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
-        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: false, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: false, ...(c.query.has('expand') && { fields: {} }) })),
+        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: false, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: !!s.conditions, ...(c.query.has('expand') && { fields: {} }) })),
     }
   },
   doTransition: (c) => {
@@ -772,9 +772,9 @@ export const handlers: Handlers = {
       || (c.query.size && (c.query.size !== 1 || !['true', 'false'].includes(c.query.get('preferFieldAssociatedErrors') ?? '')))) {
       throw new ApiError(400, '', { transition: 'Send only a transition with its ID.' })
     }
+    requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES')
     const next = offered(c.state, issue).find((s) => s.id === c.body.transition?.id)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
-    requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES')
     const before = { ...issue }
     issue.statusId = next.toStatusReference
     issue.inBacklog = false
@@ -788,13 +788,14 @@ export const handlers: Handlers = {
     if (!body.queries?.length || body.queries.length > 100 || body.queries.includes('')) throw new ApiError(400, 'Invalid queries.')
     const validation = query.get('validation') ?? 'strict'
     if (!['strict', 'none', 'warn'].includes(validation)) throw new ApiError(400, 'Invalid validation mode.')
+    const custom = catalog(state)
     return { queries: body.queries.map((query) => {
-      if (validation === 'none') return { query, structure: parse(query) }
+      if (validation === 'none') return { query, structure: parse(query, state, false, custom) }
       try {
-        return { query, structure: parse(query, state) }
+        return { query, structure: parse(query, state, true, custom) }
       } catch (error) {
         if (validation !== 'warn' || !(error instanceof ApiError)) throw error
-        return { query, structure: parse(query), warnings: [error.message] }
+        return { query, structure: parse(query, state, false, custom), warnings: [error.message] }
       }
     }) }
   },
