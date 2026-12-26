@@ -424,7 +424,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := i.autoWatch(r.Context(), tx, u, issue{}); err != nil {
 			return err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee)})
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee), Mentioned: Mentioned(i.description, nil)})
 	})
 	if err != nil {
 		return err
@@ -533,7 +533,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
-		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID}
+		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Mentioned: Mentioned(i.description, before.description)}
 		if deref(i.assignee) != deref(before.assignee) {
 			event.Assignee = deref(i.assignee)
 		}

@@ -20,30 +20,41 @@ type Event struct {
 	Assignee            string
 	Status              bool
 	ChangeID, CommentID int64
+	// Mentioned has the accounts that the text didn't mention before. Edited
+	// says that the comment isn't new, so only they hear about it.
+	Mentioned []string
+	Edited    bool
 }
 
 const cutoff = "statement_timestamp() - interval '90 days'"
 
 // Send runs after automatic watching, with the issue still locked.
 func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) error {
-	if e.Assignee == "" && !e.Status && e.CommentID == 0 {
+	if e.Assignee == "" && !e.Status && (e.CommentID == 0 || e.Edited) && len(e.Mentioned) == 0 {
 		return nil
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
 		SELECT u.account_id, i.id,
-			CASE WHEN u.account_id = $3 THEN 'assignment' WHEN $4 THEN 'status' ELSE 'comment' END,
+			CASE WHEN u.account_id = $3 THEN 'assignment' WHEN u.account_id = ANY($7::text[]) THEN 'mention'
+				WHEN $4 THEN 'status' ELSE 'comment' END,
 			$1, NULLIF($5::bigint, 0), NULLIF($6::bigint, 0)
 		FROM issues i
 		CROSS JOIN LATERAL (
 			SELECT $3::text AS account_id WHERE $3 <> ''
 			UNION
+			SELECT unnest($7::text[])
+			UNION
 			SELECT w.account_id FROM issue_watchers w
-			WHERE w.issue_id = i.id AND w.watching AND ($4 OR $6::bigint <> 0)
+			WHERE w.issue_id = i.id AND w.watching AND ($4 OR $6::bigint <> 0 AND NOT $8)
 		) candidates
 		JOIN users u USING (account_id)
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
-			AND u.active AND u.account_id <> $1 AND i.project_id IN (SELECT visible_projects(u.account_id))`,
-		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID)
+			AND u.active AND u.account_id <> $1 AND i.project_id IN (SELECT visible_projects(u.account_id))
+		-- Someone who heard about the comment is told once if an edit mentions them.
+		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL DO UPDATE
+			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL
+			WHERE notifications.kind <> 'mention'`,
+		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}

@@ -3,7 +3,7 @@ import { toggleMark } from 'prosemirror-commands'
 import { EditorState, type Command } from 'prosemirror-state'
 import { EditorView, type NodeView } from 'prosemirror-view'
 import type { Node as EditorNode } from 'prosemirror-model'
-import { computed, inject, onBeforeUnmount, onMounted, provide, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, provide, ref, shallowRef, useTemplateRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { IconName } from '../ui/AppIcon.vue'
 import AppButton from '../ui/AppButton.vue'
@@ -14,19 +14,24 @@ import IconButton from '../ui/IconButton.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import { fieldKey } from '../ui/field'
-import { around, asAddress, currentLink, currentStyle, hasMark, inCode, indent, outdent, plugins, setLink, setStyle, toggleList, toggleQuote } from './commands'
+import { around, asAddress, currentLink, currentStyle, hasMark, inCode, indent, outdent, plugins, setLink, setStyle, startMention, toggleList, toggleQuote, typedMention } from './commands'
 import { inlineText, type Doc, type Node } from './doc'
+import MentionList from './MentionList.vue'
+import { usePeople, type Person, type Place } from './people'
 import './richtext.css'
 import { fromEditor, schema, toEditor } from './schema'
 
 // Edits a document. Use it inside a FormField, and only for a document that
 // `toEditor` can take. It reads the value once, when it appears.
 const model = defineModel<Doc | null>({ required: true })
+// Without a place, it offers nobody to mention.
+const props = defineProps<{ place?: Place }>()
 const { t } = useI18n()
+const people = usePeople()
 const field = inject(fieldKey)
 provide(fieldKey, undefined) // the field's label is for the text, not for the tools
 const root = useTemplateRef<HTMLElement>('root')
-const place = useTemplateRef<HTMLElement>('place')
+const page = useTemplateRef<HTMLElement>('page')
 const { nodes: n, marks: m } = schema
 
 function start() {
@@ -38,6 +43,28 @@ function start() {
 const state = shallowRef(start())
 let view: EditorView | undefined
 
+const chooser = useTemplateRef<InstanceType<typeof MentionList>>('chooser')
+const focused = ref(false)
+const dismissed = ref<number>()
+const mentioning = computed(() => (props.place && focused.value ? typedMention(state.value) : undefined))
+watch(() => mentioning.value?.from, (from) => {
+  if (from !== dismissed.value) dismissed.value = undefined
+})
+const typed = computed(() => (mentioning.value?.from === dismissed.value ? undefined : mentioning.value))
+const at = computed(() => {
+  if (!typed.value || !view || !root.value) return { left: 0, top: 0 }
+  const { left, bottom } = view.coordsAtPos(typed.value.from)
+  const box = root.value.getBoundingClientRect()
+  return { left: Math.max(0, Math.min(left - box.left, box.width - 288)), top: bottom - box.top }
+})
+function choose(person: Person) {
+  const { from, to } = typed.value!
+  people.remember(person)
+  const tr = state.value.tr.replaceWith(from, to, [n.mention!.create({ id: person.id, text: `@${person.name}` }), schema.text(' ')])
+  view!.dispatch(tr.scrollIntoView())
+  view!.focus()
+}
+
 function placeholder(tag: 'span' | 'div') {
   return (node: EditorNode): NodeView => {
     const dom = document.createElement(tag)
@@ -48,16 +75,29 @@ function placeholder(tag: 'span' | 'div') {
   }
 }
 
+function mention(node: EditorNode): NodeView {
+  const dom = document.createElement('bdi')
+  dom.dataset.mention = node.attrs.id ?? ''
+  const stop = watchEffect(() => {
+    const name = people.nameOf(node.attrs.id)
+    dom.textContent = name === undefined ? (node.attrs.text ?? '@') : `@${name}`
+  })
+  return { dom, ignoreMutation: () => true, destroy: stop }
+}
+
 onMounted(() => {
-  view = new EditorView(place.value!, {
+  view = new EditorView(page.value!, {
     state: state.value,
-    nodeViews: { unknownInline: placeholder('span'), unknownBlock: placeholder('div') },
+    nodeViews: { mention, unknownInline: placeholder('span'), unknownBlock: placeholder('div') },
     attributes: () => ({
       class: 'rich-text',
       role: 'textbox',
       'aria-multiline': 'true',
       ...(field && { id: field.id, 'aria-label': field.label.value, 'aria-invalid': String(field.invalid.value) }),
       ...(field?.describedBy.value && { 'aria-describedby': field.describedBy.value }),
+      ...(props.place && { 'aria-autocomplete': 'list', 'aria-haspopup': 'listbox' }),
+      ...(chooser.value?.shown && { 'aria-controls': chooser.value.id }),
+      ...(chooser.value?.active && { 'aria-activedescendant': chooser.value.active }),
     }),
     dispatchTransaction(tr) {
       state.value = state.value.apply(tr)
@@ -67,6 +107,16 @@ onMounted(() => {
       // Tell the form around it, as a normal input would.
       root.value?.dispatchEvent(new Event('input', { bubbles: true }))
     },
+    handleKeyDown(_view, event) {
+      if (!typed.value || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false
+      if (event.key === 'Escape' && chooser.value?.shown) {
+        event.stopPropagation() // a dialog around the editor stays open
+        dismissed.value = typed.value.from
+        return true
+      }
+      return chooser.value?.press(event.key) ?? false
+    },
+    handleDOMEvents: { focus: () => void (focused.value = true), blur: () => void (focused.value = false) },
     // Pasting only an address makes a link, of the selected text if there is any.
     handlePaste(_view, event) {
       const text = event.clipboardData?.getData('text/plain').trim() ?? ''
@@ -75,7 +125,7 @@ onMounted(() => {
   })
 })
 onBeforeUnmount(() => view?.destroy())
-watch(() => [field?.label.value, field?.invalid.value, field?.describedBy.value], () => view?.setProps({}))
+watch(() => [field?.label.value, field?.invalid.value, field?.describedBy.value, chooser.value?.shown, chooser.value?.active], () => view?.setProps({}))
 
 function run(command: Command) {
   const done = command(state.value, view!.dispatch)
@@ -101,6 +151,7 @@ const tools = computed<Tool[]>(() => {
     mark('strike', t('editor.strike'), 'strike'),
     mark('code', t('editor.code'), 'code'),
     { icon: 'link', label: t('editor.link'), pressed: !!currentLink(s), disabled: code },
+    ...(props.place ? [{ icon: 'at' as const, label: t('editor.mention'), command: startMention, disabled: code }] : []),
     { icon: 'bullets', label: t('editor.bullets'), command: toggleList(n.bulletList!), pressed: list === n.bulletList },
     { icon: 'numbers', label: t('editor.numbers'), command: toggleList(n.orderedList!), pressed: list === n.orderedList },
     { icon: 'outdent', label: t('editor.outdent'), command: outdent, disabled: !outdent(s) },
@@ -164,7 +215,7 @@ function removeLink() {
 </script>
 
 <template>
-  <div ref="root" class="rounded border bg-bg focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus" :class="field?.invalid.value ? 'border-accent' : 'border-rule'">
+  <div ref="root" class="relative rounded border bg-bg focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus" :class="field?.invalid.value ? 'border-accent' : 'border-rule'">
     <div class="flex flex-wrap items-center gap-1 border-b border-hair p-1">
       <div class="w-36"><SelectInput v-model="style" :options="styles" :aria-label="t('editor.style')" /></div>
       <div role="toolbar" :aria-label="t('editor.tools')" class="flex flex-wrap" @keydown="move">
@@ -191,6 +242,7 @@ function removeLink() {
         </FormActions>
       </FormRow>
     </div>
-    <div ref="place" />
+    <div ref="page" />
+    <MentionList v-if="typed && place" ref="chooser" :place="place" :query="typed.query" :left="at.left" :top="at.top" @choose="choose" />
   </div>
 </template>

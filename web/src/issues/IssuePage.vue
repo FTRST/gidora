@@ -173,7 +173,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <RichText v-if="fields.description" :doc="fields.description" />
         <p v-else class="text-muted">{{ t('issue.none') }}</p>
         <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
-        <template #editor><RichTextEditor v-model="description" /></template>
+        <template #editor><RichTextEditor v-model="description" :place="{ issueKey: id }" /></template>
       </InlineEdit>
       <CustomField v-for="f in documents" :key="f.key" class="mt-6" :field="f" :value="fields[f.key]" :members="members" :save="canEdit ? save : undefined" />
       <IssueActivity class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />

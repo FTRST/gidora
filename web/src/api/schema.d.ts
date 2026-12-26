@@ -1044,6 +1044,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/user/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bulkGetUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/user/groups": {
         parameters: {
             query?: never;
@@ -1068,6 +1084,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["findUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/user/viewissue/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findUsersWithBrowsePermission"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2076,7 +2108,7 @@ export interface components {
             issueKey: string;
             summary: string;
             /** @enum {string} */
-            kind: "assignment" | "status" | "comment";
+            kind: "assignment" | "status" | "comment" | "mention";
             actor: {
                 accountId: string;
                 displayName: string;
@@ -2570,6 +2602,20 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: string[];
+        };
+        PageBeanUser: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["User"][];
         };
         PageBeanUserDetails: {
             readonly isLast?: boolean;
@@ -8437,6 +8483,46 @@ export interface operations {
             };
         };
     };
+    bulkGetUsers: {
+        parameters: {
+            query: {
+                startAt?: number;
+                maxResults?: number;
+                username?: string[];
+                key?: string[];
+                accountId: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanUser"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getUserGroups: {
         parameters: {
             query: {
@@ -8516,6 +8602,62 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    findUsersWithBrowsePermission: {
+        parameters: {
+            query?: {
+                query?: string;
+                username?: string;
+                accountId?: string;
+                issueKey?: string;
+                projectKey?: string;
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

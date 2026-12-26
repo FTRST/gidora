@@ -17,7 +17,7 @@ nothing limits repeated sign-in attempts.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes and new comments. Preferences, mentions and email come later.
+  changes, new comments and mentions. Preferences and email come later.
 - [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
   Each person and [group](designs/p5-groups.md) has one role per project.
 - Searches cannot use `membersOf()`.
@@ -34,7 +34,8 @@ nothing limits repeated sign-in attempts.
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Changes by other
   people appear after reloading.
-- The text editor has no tables or mentions. Text that contains something it
+- The text editor has no tables, and [mentions](designs/n4-mentions.md) work in
+  descriptions and comments only. Text that contains something it
   can't edit is shown but can't be changed in the web app.
 - Saved filters are private. There are no suggestions while typing JQL.
 - Projects can be deleted through the API only.

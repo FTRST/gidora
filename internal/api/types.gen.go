@@ -511,6 +511,7 @@ func (e FoundGroupUsageType) Valid() bool {
 const (
 	GidoraNotificationKindAssignment GidoraNotificationKind = "assignment"
 	GidoraNotificationKindComment    GidoraNotificationKind = "comment"
+	GidoraNotificationKindMention    GidoraNotificationKind = "mention"
 	GidoraNotificationKindStatus     GidoraNotificationKind = "status"
 )
 
@@ -520,6 +521,8 @@ func (e GidoraNotificationKind) Valid() bool {
 	case GidoraNotificationKindAssignment:
 		return true
 	case GidoraNotificationKindComment:
+		return true
+	case GidoraNotificationKindMention:
 		return true
 	case GidoraNotificationKindStatus:
 		return true
@@ -2765,6 +2768,17 @@ type PageBeanString struct {
 	Values     *[]string `json:"values,omitempty"`
 }
 
+// PageBeanUser defines model for PageBeanUser.
+type PageBeanUser struct {
+	IsLast     *bool   `json:"isLast,omitempty"`
+	MaxResults *int32  `json:"maxResults,omitempty"`
+	NextPage   *string `json:"nextPage,omitempty"`
+	Self       *string `json:"self,omitempty"`
+	StartAt    *int64  `json:"startAt,omitempty"`
+	Total      *int64  `json:"total,omitempty"`
+	Values     *[]User `json:"values,omitempty"`
+}
+
 // PageBeanUserDetails defines model for PageBeanUserDetails.
 type PageBeanUserDetails struct {
 	IsLast     *bool          `json:"isLast,omitempty"`
@@ -4524,6 +4538,15 @@ type FindAssignableUsersParams struct {
 	AppType            *[]string `form:"appType,omitempty" json:"appType,omitempty"`
 }
 
+// BulkGetUsersParams defines parameters for BulkGetUsers.
+type BulkGetUsersParams struct {
+	StartAt    *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Username   *[]string `form:"username,omitempty" json:"username,omitempty"`
+	Key        *[]string `form:"key,omitempty" json:"key,omitempty"`
+	AccountId  []string  `form:"accountId" json:"accountId"`
+}
+
 // GetUserGroupsParams defines parameters for GetUserGroups.
 type GetUserGroupsParams struct {
 	AccountId string  `form:"accountId" json:"accountId"`
@@ -4539,6 +4562,17 @@ type FindUsersParams struct {
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Property   *string `form:"property,omitempty" json:"property,omitempty"`
+}
+
+// FindUsersWithBrowsePermissionParams defines parameters for FindUsersWithBrowsePermission.
+type FindUsersWithBrowsePermissionParams struct {
+	Query      *string `form:"query,omitempty" json:"query,omitempty"`
+	Username   *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId  *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	IssueKey   *string `form:"issueKey,omitempty" json:"issueKey,omitempty"`
+	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // GetAllUsersParams defines parameters for GetAllUsers.

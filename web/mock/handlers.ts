@@ -8,7 +8,7 @@ import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
 import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
-import { notificationHandlers, notify } from './notifications.ts'
+import { mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { roleHandlers } from './roles.ts'
 import { mockSearch, parse } from './jql.ts'
@@ -169,7 +169,9 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
 /** Tells people about an edit. Changing a workflow stays quiet. */
 function announce(state: State, issue: MockIssue, before: MockIssue) {
   const assignee = before.assignee !== issue.assignee ? issue.assignee : null
-  notify(state, issue, { assignee, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
+  const people = mentioned(issue.description, before.description)
+  for (const id of people) autoWatch(state, issue, id)
+  notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
 }
 function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false) {
   const issue = { ...before }
@@ -595,7 +597,9 @@ export const handlers: Handlers = {
     applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
     issue.changes = []
-    notify(state, issue, { assignee: issue.assignee })
+    const people = mentioned(issue.description)
+    for (const id of people) autoWatch(state, issue, id)
+    notify(state, issue, { assignee: issue.assignee, mentioned: people })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
@@ -675,7 +679,9 @@ export const handlers: Handlers = {
     const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
     autoWatch(c.state, issue, c.state.me)
     issue.comments.push(comment)
-    notify(c.state, issue, { commentId: comment.id })
+    const people = mentioned(comment.body)
+    for (const id of people) autoWatch(c.state, issue, id)
+    notify(c.state, issue, { commentId: comment.id, mentioned: people })
     issue.updated = time
     return c.view.comment(issue, comment)
   },
@@ -684,7 +690,11 @@ export const handlers: Handlers = {
     const comment = commentOf(c)
     requireAccess(c.state, issueOf(c).projectId, 'EDIT_OWN_COMMENTS')
     if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
-    comment.body = commentBody(c.body)
+    const body = commentBody(c.body)
+    const people = mentioned(body, comment.body)
+    comment.body = body
+    for (const id of people) autoWatch(c.state, issueOf(c), id)
+    if (people.length) notify(c.state, issueOf(c), { commentId: comment.id, mentioned: people, edited: true })
     comment.updated = issueOf(c).updated = now()
     return c.view.comment(issueOf(c), comment)
   },
@@ -834,6 +844,18 @@ export const handlers: Handlers = {
     const project = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }).projectId : findProject(state, query.get('project')).id
     const found = people(state, query).filter((u) => can(state, 'ASSIGNABLE_USER', project, u.accountId))
     return page(query, found).values.map(view.user)
+  },
+  findUsersWithBrowsePermission: ({ state, view, query }) => {
+    const issueIdOrKey = query.get('issueKey')
+    if (!issueIdOrKey && !query.get('projectKey')) throw new ApiError(400, 'Send issueKey or projectKey.')
+    const project = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }).projectId : findProject(state, query.get('projectKey')).id
+    return page(query, people(state, query).filter((u) => canWatch(state, project, u.accountId))).values.map(view.user)
+  },
+  bulkGetUsers: ({ state, view, query }) => {
+    const ids = query.getAll('accountId')
+    if (!ids.length) throw new ApiError(400, 'accountId is missing.')
+    const { values, ...rest } = page(query, visibleUsers(state).filter((u) => ids.includes(u.accountId)))
+    return { ...rest, values: values.map(view.user) }
   },
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
   ...groupHandlers,

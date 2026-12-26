@@ -246,7 +246,7 @@ async function create(extra: Fields) {
       </FormRow>
       <FormField :label="t('issue.summary')" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
       <p v-if="locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
-      <FormField v-else :label="t('issue.description')" :error="errors.description"><RichTextEditor v-model="draft.description" /></FormField>
+      <FormField v-else :label="t('issue.description')" :error="errors.description"><RichTextEditor v-model="draft.description" :place="issue ? { issueKey: issue.key } : { projectKey: draft.project }" /></FormField>
       <FormRow>
         <FormField v-if="canAssign" :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
         <FormField :label="t('issue.priority')" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>

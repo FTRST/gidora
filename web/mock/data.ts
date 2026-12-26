@@ -38,7 +38,7 @@ export interface MockNotification {
   id: string
   recipient: string
   actor: string
-  kind: 'assignment' | 'comment' | 'status'
+  kind: 'assignment' | 'comment' | 'status' | 'mention'
   created: string
   read: boolean
   changeId?: string

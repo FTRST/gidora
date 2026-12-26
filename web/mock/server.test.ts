@@ -148,6 +148,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAllLabels: ['/rest/api/3/label'],
   getUser: ['/rest/api/3/user?accountId=user-mei'],
   findUsers: ['/rest/api/3/user/search?query=ada'],
+  findUsersWithBrowsePermission: ['/rest/api/3/user/viewissue/search?projectKey=DEMO'],
+  bulkGetUsers: ['/rest/api/3/user/bulk?accountId=ada'],
   findAssignableUsers: ['/rest/api/3/user/assignable/search?project=DEMO'],
   getAllUsers: ['/rest/api/3/users/search'],
   findGroups: ['/rest/api/3/groups/picker?query=users'],
@@ -436,6 +438,17 @@ describe('notifications', () => {
     expect(values.map((n: { kind: string }) => n.kind)).toEqual(['status', 'assignment'])
     expect((await call('PUT', path + '/' + values[0].id, { read: true })).status).toBe(204)
     expect((await call('GET', path + '/count')).body.count).toBe(1)
+  })
+
+  it('tells people once that a comment mentions them', async () => {
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const mention = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'user-mei', text: '@Mei' } }] }] }
+    await call('DELETE', issue + '/watchers?accountId=user-mei')
+    const { id } = (await call('POST', issue + '/comment', { body: doc('Quiet') })).body
+    for (const body of [mention, doc('Quiet'), mention]) await call('PUT', issue + '/comment/' + id, { body })
+    await as('mei')
+    const { values } = (await call('GET', path)).body
+    expect(values.filter((n: { commentId?: string }) => n.commentId === id).map((n: { kind: string }) => n.kind)).toEqual(['mention'])
   })
 
   it('keeps later arrivals unread and removes deleted comments', async () => {

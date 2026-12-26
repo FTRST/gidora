@@ -10,6 +10,7 @@ import FormField from '../ui/FormField.vue'
 
 // Writes a new comment, or edits one, given as `doc`.
 const props = defineProps<{
+  issue: string
   doc?: Doc
   /** The name of the button that saves. */
   action: string
@@ -51,7 +52,7 @@ function cancel() {
 
 <template>
   <form ref="root" novalidate @submit.prevent="submit">
-    <FormField :label="t('comment.text')" :error="error"><RichTextEditor v-model="text" /></FormField>
+    <FormField :label="t('comment.text')" :error="error"><RichTextEditor v-model="text" :place="{ issueKey: issue }" /></FormField>
     <div class="flex flex-wrap gap-2 pb-2">
       <AppButton type="submit" variant="primary">{{ action }}</AppButton>
       <AppButton @click="cancel">{{ t('action.cancel') }}</AppButton>

@@ -396,7 +396,8 @@
           "enum": [
             "assignment",
             "status",
-            "comment"
+            "comment",
+            "mention"
           ]
         },
         "actor": {

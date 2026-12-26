@@ -256,7 +256,8 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 	}
 	c := comment{author: u.AccountID}
 	err = s.change(r, u, access.AddComments, func(tx pgx.Tx, issue issues.Ref) error {
-		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, u.AccountID); err != nil {
+		mentioned := issues.Mentioned(body, nil)
+		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, append(mentioned, u.AccountID)...); err != nil {
 			return err
 		}
 		c.issueID = issue.ID
@@ -266,7 +267,7 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 		if err != nil {
 			return err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id})
+		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, Mentioned: mentioned})
 	})
 	if err != nil {
 		return err
@@ -287,8 +288,16 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		if c.author != u.AccountID {
 			return httpapi.Fail(http.StatusForbidden, "Only its author can edit a comment.")
 		}
-		return tx.QueryRow(r.Context(), "UPDATE comments SET body = $2, edited_at = clock_timestamp() WHERE id = $1 RETURNING body, edited_at",
+		mentioned := issues.Mentioned(body, c.body)
+		err = tx.QueryRow(r.Context(), "UPDATE comments SET body = $2, edited_at = clock_timestamp() WHERE id = $1 RETURNING body, edited_at",
 			c.id, body).Scan(&c.body, &c.edited)
+		if err != nil || len(mentioned) == 0 {
+			return err
+		}
+		if err := issues.AutoWatch(r.Context(), tx, u, issue.ID, mentioned...); err != nil {
+			return err
+		}
+		return notifications.Send(r.Context(), tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, Mentioned: mentioned, Edited: true})
 	})
 	if err != nil {
 		return err

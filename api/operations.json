@@ -15,7 +15,8 @@
     "P3": ["getAllPermissions", "getBulkPermissions"],
     "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"],
     "P4": ["createProjectRole", "getProjectRoleById", "partialUpdateProjectRole", "fullyUpdateProjectRole", "deleteProjectRole"],
-    "P5": ["createGroup", "removeGroup", "addUserToGroup", "removeUserFromGroup", "getUserGroups"]
+    "P5": ["createGroup", "removeGroup", "addUserToGroup", "removeUserFromGroup", "getUserGroups"],
+    "N4": ["findUsersWithBrowsePermission", "bulkGetUsers"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
