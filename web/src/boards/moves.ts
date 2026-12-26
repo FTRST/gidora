@@ -9,11 +9,11 @@ import { readIssue, transition, type Fields } from '../issues/useIssue'
 export type Card = Schemas['SoftwareIssueBean'] & { place?: number }
 export type Status = Schemas['StatusDetails']
 /** With a place, the column is a sprint or the backlog and takes any status. */
-export type Column = { id: string; name: string; statuses: Status[]; place?: number }
+export type Column = { id: string; name: string; statuses: Status[]; place?: number; min?: number; max?: number; total?: number }
 /** The backlog's only list. It has issues of every To Do status. */
 export const everything: Column = { id: '', name: '', statuses: [] }
 /** Without a status, the card keeps the one it has, or takes the column's first. */
-export type Move = { card: Card; column: Column; index: number; status?: Status; transfer?: boolean }
+export type Move = { card: Card; column: Column; index: number; status?: Status; transfer?: boolean; keepRank?: boolean }
 
 export const holds = (column: Column, card: Card) => column.place !== undefined ? column.place === card.place
   : column.statuses.some((s) => s.id === card.fields?.status?.id)
@@ -39,7 +39,7 @@ export function place(cards: Card[], move: Move) {
   const saved = cards.slice()
   if (column.place !== undefined) saved[from] = { ...card, place: column.place }
   if (to) saved[from] = { ...card, fields: { ...card.fields, status: to } }
-  if (inColumn(cards, column).indexOf(card) === index) return { to, saved, ordered: saved }
+  if (move.keepRank || inColumn(cards, column).indexOf(card) === index) return { to, saved, ordered: saved }
   const ordered = saved.slice()
   const [moving] = ordered.splice(from, 1)
   const others = inColumn(ordered, column)
@@ -58,7 +58,10 @@ export async function offered(issueIdOrKey: string) {
   return { code: response.status, moves: data?.transitions ?? [] }
 }
 
-export function useMoves(initial: Card[], boardId: number, backlog: boolean, sprints: boolean, focus: (move: Move) => void, ask: (key: string, fields: Fields, move: string) => Promise<boolean>) {
+export function useMoves(
+  initial: Card[], boardId: number, backlog: boolean, sprints: boolean, focus: (move: Move) => void,
+  ask: (key: string, fields: Fields, move: string) => Promise<boolean>, refresh: () => void,
+) {
   const { t } = useI18n()
   const name = useNames()
   const saved = shallowRef(initial)
@@ -90,21 +93,24 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, spr
     : code === 400 || code === 409 ? t('board.stale') : t('error.text')
   const refuse = (card: Card, text: string) => { error.value = t('board.failed', { key: card.key, reason: text }) }
 
-  /** The column's statuses that the card can go to, once earlier moves are saved. */
-  async function choices(card: Card, column: Column): Promise<Status[]> {
+  /** The statuses that the workflow offers among the given destinations. */
+  async function choices(card: Card, statuses: Status[], reorder = false): Promise<Status[]> {
     error.value = message.value = ''
-    await sending
+    // Let people queue another placement while the first saves.
+    if (!reorder) await sending
     try {
       const { code, moves } = await offered(card.id!)
       if (code !== 200) refuse(card, reason(code))
       else {
-        const found = column.statuses.filter((s) => moves.some((m) => m.to?.id === s.id))
+        const found = statuses.filter((s) => (reorder && s.id === card.fields?.status?.id) || moves.some((m) => m.to?.id === s.id))
+        if (!found.length || !moves.length) refresh()
         if (!found.length) refuse(card, t('board.notOffered'))
         return found
       }
     } catch {
       refuse(card, t('error.text'))
     }
+    refresh()
     return []
   }
 
@@ -152,7 +158,9 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, spr
             code = response.status
             const issue = data && readIssue(data)
             if (!issue || !issue.fields) throw new Error()
-            if (!await ask(issue.key!, issue.fields, way.id)) {
+            const changed = await ask(issue.key!, issue.fields, way.id)
+            refresh()
+            if (!changed) {
               message.value = t('board.cancelled', { key })
               queue.value = queue.value.slice(1)
               paused.value = false
@@ -201,6 +209,7 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, spr
           : code === 404 && destination ? t('board.stale') : reason(code)
         if (partial) error.value = t('board.partial', { key, reason: why })
         else refuse(move.card, why)
+        refresh()
       }
       queue.value = queue.value.slice(1)
       if (failed && !queue.value.length) focus(move)

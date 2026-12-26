@@ -78,8 +78,10 @@ test('the board and the issue say when no move is allowed', async ({ page }) => 
     await page.getByRole('dialog').getByRole('button', { name: 'Move', exact: true }).press('Enter')
   }
   await open(page, `/board?project=${key}`)
-  await move()
-  await expect(page.getByRole('alert').filter({ hasText: issue })).toContainText('The workflow does not allow you to make this move.')
+  await page.getByRole('button', { name: `Move ${issue}`, exact: true }).press('Enter')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Status').getByRole('option')).toHaveText(['To Do', 'Backlog'])
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('heading', { name: /To Do 1/ })).toBeVisible()
 
   await page.goto('/browse/' + issue)

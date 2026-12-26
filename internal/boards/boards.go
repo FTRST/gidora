@@ -174,15 +174,25 @@ func (s *Service) configuration(w http.ResponseWriter, r *http.Request, u auth.U
 	for _, entry := range all {
 		self[strconv.Itoa(entry.ID)] = entry.API(origin).Self
 	}
+	constraint := "none"
 	cols := []map[string]any{}
 	for _, c := range arrange(chosen, all) {
 		statuses := []map[string]any{}
 		for _, id := range c.Statuses {
 			statuses = append(statuses, map[string]any{"id": id, "self": self[id]})
 		}
-		cols = append(cols, map[string]any{"name": c.Name, "statuses": statuses})
+		col := map[string]any{"name": c.Name, "statuses": statuses}
+		if c.Min != nil {
+			col["min"] = *c.Min
+			constraint = "issueCount"
+		}
+		if c.Max != nil {
+			col["max"] = *c.Max
+			constraint = "issueCount"
+		}
+		cols = append(cols, col)
 	}
-	out["columnConfig"] = map[string]any{"columns": cols, "constraintType": "none"}
+	out["columnConfig"] = map[string]any{"columns": cols, "constraintType": constraint}
 	httpapi.JSON(w, http.StatusOK, out)
 	return nil
 }

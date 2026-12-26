@@ -28,8 +28,6 @@ nothing limits repeated sign-in attempts.
   It covers whole issues. Individual comments and fields have no separate restrictions.
 - [Permission schemes](designs/p9-scheme-choices.md) support people fields.
   There are no group fields. Security levels cannot use field values.
-  People who can move issues only as reporters, assignees or through a field
-  have to open the issue to move it.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
 - An administrator has to send the links for new accounts and forgotten passwords.
@@ -38,14 +36,16 @@ nothing limits repeated sign-in attempts.
   [has to reload](designs/s6-workflow-names.md) and enter their changes again.
 - An import from Jira that hasn't finished can't be resumed after someone changes the
   statuses or moves of its workflow.
-- [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
+- A project has one board. Only saved columns can have
+  [limits](designs/s11-column-limits.md).
 - [Custom fields](https://github.com/occupysaas/gidora/issues/147) share one
   definition across projects. Search results show the first five custom fields used in JQL.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
-- The board shows at most 1,000 issues and has no filters. Changes by other
-  people appear after reloading.
+- The board shows at most 1,000 issues and has no filters. Column counts
+  include all visible issues on the board. Changes by other people appear
+  after reloading.
 - The text editor has no tables, and [mentions](designs/n4-mentions.md) work in
   descriptions and comments only. Text that contains something it
   can't edit is shown but can't be changed in the web app.

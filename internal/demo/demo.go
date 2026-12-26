@@ -119,7 +119,7 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 	// The default scheme may no longer allow the default role the actions in the demo.
 	var role string
 	if err := db.QueryRow(ctx, `SELECT r.name FROM roles r
-		JOIN permission_grants g ON g.role_id = r.id AND g.scheme_id = 1
+		JOIN permission_grants g ON g.role_id = r.id AND g.scheme_id = default_permission_scheme()
 		GROUP BY r.id HAVING array_agg(g.permission) @> ARRAY['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES',
 			'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES']
 		ORDER BY count(*), r.position LIMIT 1`).Scan(&role); err != nil {

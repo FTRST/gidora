@@ -2474,11 +2474,19 @@ export interface components {
         BoardColumn: {
             name: string;
             statuses: string[];
+            min?: number;
+            max?: number;
         };
         BoardColumns: {
             automatic: boolean;
             columns: components["schemas"]["BoardColumn"][];
             statuses: components["schemas"]["StatusDetails"][];
+            /** @description Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project-wide transition permission or no matches. */
+            transitionIssueIds?: string[];
+            /** @description Visible board issues by status ID. Missing entries mean zero. */
+            counts: {
+                [key: string]: number;
+            };
         };
         BoardColumnsChange: {
             columns: components["schemas"]["BoardColumn"][];
