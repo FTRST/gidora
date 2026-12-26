@@ -82,11 +82,14 @@ func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User
 	if err != nil {
 		return err
 	}
-	counts, err := s.boardCounts(r.Context(), id, u.AccountID)
+	counts, ids, err := s.boardCounts(r.Context(), id, u)
 	if err != nil {
 		return err
 	}
 	out := api.BoardColumns{Automatic: chosen == nil, Columns: arrange(chosen, statuses), Counts: counts, Statuses: []api.StatusDetails{}}
+	if len(ids) > 0 {
+		out.TransitionIssueIds = &ids
+	}
 	for _, status := range statuses {
 		out.Statuses = append(out.Statuses, status.API(s.Auth.Origin(r)))
 	}
@@ -95,24 +98,30 @@ func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User
 }
 
 // Count the whole board, including cards beyond the web app's display limit.
-func (s *Service) boardCounts(ctx context.Context, project int64, viewer string) (map[string]int, error) {
-	rows, err := s.DB.Query(ctx, `SELECT i.status_id::text, count(*) FROM issues i
+func (s *Service) boardCounts(ctx context.Context, project int64, u auth.User) (map[string]int, []string, error) {
+	rows, err := s.DB.Query(ctx, `SELECT i.status_id::text, count(*),
+		array_agg(i.id::text) FILTER (WHERE NOT $3
+			AND NOT EXISTS (SELECT 1 FROM project_permissions WHERE project_id = $1 AND account_id = $2 AND permission = $4)
+			AND i.id IN (SELECT issue_id FROM issue_permissions WHERE project_id = $1 AND account_id = $2 AND permission = $4))
+		FROM issues i
 		WHERE i.project_id = $1 AND `+access.VisibleIssue("i", "$2")+`
 		AND CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = $1)
 			THEN i.sprint_id = (SELECT id FROM sprints WHERE project_id = $1 AND state = 'active')
 			ELSE NOT i.in_backlog END
-		GROUP BY i.status_id`, project, viewer)
+		GROUP BY i.status_id`, project, u.AccountID, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	counts := map[string]int{}
 	var status string
 	var count int
-	_, err = pgx.ForEachRow(rows, []any{&status, &count}, func() error {
+	var ids, matches []string
+	_, err = pgx.ForEachRow(rows, []any{&status, &count, &matches}, func() error {
 		counts[status] = count
+		ids = append(ids, matches...)
 		return nil
 	})
-	return counts, err
+	return counts, ids, err
 }
 
 func (s *Service) setColumns(w http.ResponseWriter, r *http.Request, u auth.User) error {

@@ -1123,10 +1123,14 @@ export const handlers: Handlers = {
     const { state, view } = c
     const { id } = projectOf(c)
     const counts: Record<string, number> = {}
+    const all = can(state, 'TRANSITION_ISSUES', id)
+    const ids: string[] = []
     for (const i of state.issues) {
-      if (i.projectId === id && seesIssue(state, i) && isIn(state, i, 'board')) counts[i.statusId] = (counts[i.statusId] ?? 0) + 1
+      if (i.projectId !== id || !seesIssue(state, i) || !isIn(state, i, 'board')) continue
+      counts[i.statusId] = (counts[i.statusId] ?? 0) + 1
+      if (!all && can(state, 'TRANSITION_ISSUES', id, state.me, i)) ids.push(i.id)
     }
-    return { automatic: !state.boardColumns.has(id), counts, columns: boardColumns(state, id), statuses: columns(state, id).map((x) => view.status(x.id)) }
+    return { automatic: !state.boardColumns.has(id), counts, transitionIssueIds: ids.length ? ids : undefined, columns: boardColumns(state, id), statuses: columns(state, id).map((x) => view.status(x.id)) }
   },
   setBoardColumns: (c) => {
     const { state, body } = c

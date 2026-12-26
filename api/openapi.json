@@ -11731,6 +11731,13 @@
               "$ref": "#/components/schemas/StatusDetails"
             }
           },
+          "transitionIssueIds": {
+            "type": "array",
+            "description": "Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project-wide transition permission or no matches.",
+            "items": {
+              "type": "string"
+            }
+          },
           "counts": {
             "type": "object",
             "description": "Visible board issues by status ID. Missing entries mean zero.",

@@ -375,3 +375,6 @@ from them on purpose. Newest last.
 | JQL attachments | Only `attachments IS EMPTY` and `attachments IS NOT EMPTY`, with the usual `NULL` synonym. No alias or sorting. | The documented checks describe presence. The REST field is called `attachment`. |
 | Files in search | Count only files with a creation time, including zero-byte files. | Match what the issue page shows during uploads. |
 | Simple search | Offer Any, With files and Without files. | All three choices map directly to JQL or an omitted clause. |
+| Board grants (P10) | Include `transitionIssueIds` in `getBoardColumns` for visible board issues with an issue grant. Omit it for project-wide transition permission or no matches. | Reuse the count query and avoid a permission request for every card. |
+| Board moves (P10) | Offer Move for a transition grant on the project or card. Filter destinations by workflow. Without scheduling, keep rank and omit position and backlog choices. | Status changes and ranking have separate permissions. The backlog page still needs scheduling. |
+| Stale board grants | Restore refused changes, announce the failure and refresh permissions after refusal or a transition screen. Keep any saved status if ranking failed. | Assignment can change during a move. Refreshing grants leaves queued moves intact. |
