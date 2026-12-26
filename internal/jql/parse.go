@@ -185,7 +185,9 @@ func (p *parser) comparison() (*Expr, error) {
 		return nil, err
 	}
 	list := e.Op == In || e.Op == NotIn
-	if list && !p.accept("(") {
+	// A function can take the place of a list.
+	bare := list && field == "sprint" && p.peek().kind == word && sprintFunction(p.peek().text) != "" && p.tokens[1].is("(")
+	if list && !bare && !p.accept("(") {
 		t := p.take()
 		if t.kind == word && p.peek().is("(") {
 			return nil, t.pos.errorf("function %s() is not supported in place of a list", t.text)
@@ -201,11 +203,11 @@ func (p *parser) comparison() (*Expr, error) {
 			return nil, err
 		}
 		e.Values = append(e.Values, v)
-		if !list || !p.accept(",") {
+		if !list || bare || !p.accept(",") {
 			break
 		}
 	}
-	if list && !p.accept(")") {
+	if list && !bare && !p.accept(")") {
 		return nil, p.peek().pos.errorf("expected a comma or ) after the value")
 	}
 	return e, nil
@@ -216,7 +218,7 @@ var builtins = map[string]Field{
 	"summary": "summary", "description": "description", "text": "text",
 	"type": "type", "issuetype": "type", "status": "status", "statuscategory": "statusCategory",
 	"priority": "priority", "resolution": "resolution", "assignee": "assignee", "reporter": "reporter", "watcher": "watcher",
-	"labels": "labels", "created": "created", "createddate": "created",
+	"labels": "labels", "sprint": "sprint", "created": "created", "createddate": "created",
 	"updated": "updated", "updateddate": "updated", "duedate": "duedate", "due": "duedate",
 }
 
@@ -270,7 +272,7 @@ func (p *parser) operators(field Field) []Operator {
 		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
 	}
 	switch field {
-	case "priority", "resolution", "assignee", "reporter", "watcher", "labels", "duedate":
+	case "priority", "resolution", "assignee", "reporter", "watcher", "labels", "duedate", "sprint":
 		ops = append(ops, Is, IsNot)
 	}
 	return ops
@@ -320,11 +322,29 @@ func (t token) literal() bool {
 	return t.kind == word && !strings.ContainsAny(t.text, ";[]{}?*%#$^\x00")
 }
 
+// sprintFunction returns the function's usual spelling, or nothing for another name.
+func sprintFunction(name string) string {
+	for _, f := range []string{"openSprints", "closedSprints", "futureSprints"} {
+		if strings.EqualFold(f, name) {
+			return f
+		}
+	}
+	return ""
+}
+
 func (p *parser) value(field Field, op Operator) (Value, error) {
 	t := p.take()
 	kind := p.custom[field].Kind
 	v := Value{Pos: t.pos, Text: t.text}
 	switch {
+	case t.kind == word && field == "sprint" && sprintFunction(t.text) != "" && p.accept("("):
+		if !p.accept(")") {
+			return v, p.peek().pos.errorf("expected ) because %s takes no arguments", t.text)
+		}
+		if op != In && op != NotIn {
+			return v, t.pos.errorf("use %s() with IN or NOT IN", t.text)
+		}
+		v.Kind, v.Text = Sprints, sprintFunction(t.text)+"()"
 	case t.kind == word && p.accept("("):
 		if !t.is("currentUser") {
 			return v, t.pos.errorf("function %s() is not supported yet", t.text)

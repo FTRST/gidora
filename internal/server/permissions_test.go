@@ -46,6 +46,7 @@ func TestNamedPermissions(t *testing.T) {
 			} else {
 				who.want(404, "GET", minePath+"?issueKey=DEMO-1", "")
 			}
+			board := fmt.Sprint(ada.want(200, "GET", boardPath, "").at("values", 0, "id"))
 			for action, allowed := range map[string]bool{"create": write, "edit": manage, "browse": visible} {
 				results := who.want(200, "GET", "/rest/api/3/project/search?action="+action, "")
 				equal(t, action, len(results.at("values").([]any)) == 1, allowed)
@@ -64,6 +65,7 @@ func TestNamedPermissions(t *testing.T) {
 				{"MODIFY_REPORTER", server, "PUT", one, `{"fields":{"summary":"Mixed","reporter":{"accountId":"` + noam + `"}},"update":{"assignee":[{"set":null}]}}`, 204},
 				{"TRANSITION_ISSUES", write, "POST", one + "/transitions", `{"transition":{"id":"` + target + `"}}`, 204},
 				{"SCHEDULE_ISSUES", write, "PUT", "/rest/agile/1.0/issue/rank", `{"issues":["DEMO-1"],"rankAfterIssue":"DEMO-2"}`, 204},
+				{"MANAGE_SPRINTS_PERMISSION", write, "POST", sprintPath, `{"name":"Week 1","originBoardId":` + board + `}`, 201},
 				{"ADD_COMMENTS", write, "POST", one + "/comment", commentBody("Hello"), 201},
 				{"EDIT_OWN_COMMENTS", write, "PUT", own, commentBody("Edited"), 200},
 				{"DELETE_OWN_COMMENTS", write, "DELETE", own, "", 204},

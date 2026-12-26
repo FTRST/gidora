@@ -23,6 +23,8 @@ func TestCanonical(t *testing.T) {
 		{`summary ~ 'it\'s "blue" \\ 😀' and description !~ "a\"b"`, `summary ~ "it's \"blue\" \\ 😀" AND description !~ "a\"b"`},
 		{`text~"AND" or description is empty`, `text ~ "AND" OR description IS EMPTY`},
 		{`created >= "2026/12/31 23:59" AND updated <= '2024-02-29'`, `created >= "2026/12/31 23:59" AND updated <= "2024-02-29"`},
+		{"Sprint in OPENsprints() and sprint not in (futureSprints ( ), 'openSprints()', 5)", `sprint IN (openSprints()) AND sprint NOT IN (futureSprints(), "openSprints()", 5)`},
+		{"sprint = 'Week 1' OR sprint is empty ORDER BY sprint", `sprint = "Week 1" OR sprint IS EMPTY ORDER BY sprint ASC`},
 		{`due IN (-7d, '2w', -4h, 30m, 2026/12/31)`, `duedate IN (-7d, 2w, -4h, 30m, "2026/12/31")`},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
@@ -91,6 +93,10 @@ func TestErrors(t *testing.T) {
 		{"reporter in membersOf('team')", 1, 13, "membersOf()"},
 		{"assignee=currentUser(1)", 1, 22, "no arguments"},
 		{"status=currentUser()", 1, 8, "assignee or reporter"},
+		{"sprint = openSprints()", 1, 10, "IN or NOT IN"},
+		{"sprint in openSprints", 1, 11, "expected ("},
+		{"sprint in openSprints(1)", 1, 23, "no arguments"},
+		{"status in openSprints()", 1, 11, "in place of a list"},
 		{"due = 2025-02-29", 1, 7, "expected a date"},
 		{`updated < "2026/01/01 24:00"`, 1, 11, "expected a date"},
 		{"created > -2y", 1, 11, "expected a date"},

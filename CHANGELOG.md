@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Plan work in sprints: create them on the backlog page, fill them, start one and
+  complete it. The board then shows the active sprint. Search with `sprint` in JQL.
+  Boards without sprints stay as they are.
 - Choose on your account page which events reach you in the app and by email.
 - Groups from the identity provider can fill groups in Gidora and decide who is a
   server administrator, updated at each sign-in. Sessions from the provider then end

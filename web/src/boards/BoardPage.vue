@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -14,6 +14,9 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import BoardCards from './BoardCards.vue'
+import SprintDialog from './SprintDialog.vue'
+import SprintHeader from './SprintHeader.vue'
+import { sprintActions, type Sprint, type SprintAction } from './sprints'
 import { everything, type Card, type Column, type Status } from './moves'
 
 const { t } = useI18n()
@@ -29,9 +32,13 @@ const issues = shallowRef<Card[]>([])
 const backlog = computed(() => route.meta.title === 'nav.backlog')
 const title = computed(() => t(route.meta.title))
 const boardId = ref(0)
-const next = ref<string>()
-const loadingMore = ref(false)
-const moreFailed = ref(false)
+// By column. The board has one list, under the ID of `everything`.
+const next = ref<Record<string, string | undefined>>({})
+const loadingMore = ref<Record<string, boolean>>({})
+const moreFailed = ref<Record<string, boolean>>({})
+const sprints = shallowRef<Sprint[]>([])
+const hasSprints = ref(false)
+const active = computed(() => sprints.value.find((s) => s.state === 'active'))
 let signal: AbortSignal
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
 const wanted = computed(() => String(route.query.project ?? ''))
@@ -55,8 +62,23 @@ async function list(signal: AbortSignal) {
   }
 }
 
-async function load(key: string, signal: AbortSignal) {
-  status.value = 'loading'
+/** The active and future sprints. */
+async function openSprints(boardId: number, signal: AbortSignal) {
+  const all: Sprint[] = []
+  for (;;) {
+    const startAt = all.length
+    const { data } = await api.GET('/rest/agile/1.0/board/{boardId}/sprint', {
+      signal, params: { path: { boardId } }, querySerializer: () => `state=active,future&maxResults=100&startAt=${startAt}`,
+    })
+    const page = data as { values: Sprint[]; isLast: boolean } | undefined
+    if (!page?.values) throw new Error()
+    all.push(...page.values)
+    if (page.isLast || !page.values.length) return all
+  }
+}
+
+async function load(key: string, signal: AbortSignal, quiet = false) {
+  if (!quiet) status.value = 'loading'
   if (!boards.value.length) {
     const all = await list(signal)
     if (signal.aborted) return
@@ -82,12 +104,18 @@ async function load(key: string, signal: AbortSignal) {
   }
   localStorage.setItem(LAST, key)
   boardId.value = board.id
-  next.value = undefined
-  loadingMore.value = moreFailed.value = false
+  const path = { boardId: board.id }
+  const { data: current, response } = await api.GET('/rest/agile/1.0/board/{boardId}', { signal, params: { path } })
+  if (signal.aborted) return
+  if (response.status === 404) return missing()
+  if (!current) throw new Error()
+  const planned = (current as { type?: string }).type === 'scrum'
+  const open = planned ? await openSprints(board.id, signal) : []
+  if (signal.aborted) return
+  let lists: Column[] = [everything]
   if (backlog.value) {
-    columns.value = [everything]
+    if (planned) lists = [...open, { id: 0, name: t('nav.backlog') }].map(({ id, name }) => ({ id: `sprint-${id}`, name, statuses: [], place: id }))
   } else {
-    const path = { boardId: board.id }
     const [config, statuses] = await Promise.all([
       api.GET('/rest/agile/1.0/board/{boardId}/configuration', { signal, params: { path } }),
       api.GET('/rest/api/3/status', { signal }),
@@ -96,57 +124,97 @@ async function load(key: string, signal: AbortSignal) {
     if (config.response.status === 404) return missing()
     const groups = config.data?.columnConfig?.columns
     if (!groups?.length || !statuses.data) throw new Error()
-    columns.value = groups.map((group, index) => {
+    lists = groups.map((group, index) => {
       const held = (group.statuses ?? []).flatMap(({ id }): Status[] => statuses.data.filter((s) => s.id === id))
       return { id: held[0]?.id ?? `empty-${index}`, name: group.name ?? '', statuses: held }
     })
   }
-  await readCards(signal)
+  const pages = await Promise.all((backlog.value ? lists : [everything]).map((column) => read(column, signal)))
+  if (signal.aborted) return
+  const found = pages.filter((page) => page !== undefined)
+  if (found.length < pages.length) {
+    // On a board with sprints, one of them may have been deleted just now.
+    if (planned) throw new Error()
+    return missing()
+  }
+  hasSprints.value = planned
+  sprints.value = open
+  columns.value = lists
+  next.value = Object.fromEntries(found.map((page) => [page.id, page.token]))
+  loadingMore.value = {}
+  moreFailed.value = {}
+  issues.value = unique(found.flatMap((page) => page.cards))
+  version.value++
+  status.value = 'ready'
 }
+const unique = (cards: Card[]) => [...new Map(cards.map((card) => [card.id, card])).values()]
 
-async function readCards(signal: AbortSignal) {
-  const path = { boardId: boardId.value }
+/** Reads the next page of a list, or nothing if it's gone. */
+async function read({ id, place }: Column, signal: AbortSignal, token?: string) {
   const endpoint = backlog.value ? '/rest/software/1.0/board/{boardId}/backlog' : '/rest/software/1.0/board/{boardId}/issue'
   const cards: Card[] = []
-  let nextPageToken = next.value
+  let nextPageToken = token
   do {
     const query = { nextPageToken, maxResults: Math.min(100, limit - cards.length) }
-    const { data, response } = await api.GET(endpoint, {
-      signal, params: { path, query },
-      // The contract types fields as empty objects. Send the names as a comma-separated list.
-      querySerializer: () => {
-        const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee' })
-        if (query.nextPageToken) params.set('nextPageToken', query.nextPageToken)
-        return params.toString()
-      },
-    })
-    if (signal.aborted) return
-    if (response.status === 404) return missing()
+    // The contract types fields as empty objects. Send the names as a comma-separated list.
+    const querySerializer = () => {
+      const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee' })
+      if (query.nextPageToken) params.set('nextPageToken', query.nextPageToken)
+      return params.toString()
+    }
+    const { data, response } = place
+      ? await api.GET('/rest/software/1.0/sprint/{sprintId}/issue', { signal, params: { path: { sprintId: place }, query }, querySerializer })
+      : await api.GET(endpoint, { signal, params: { path: { boardId: boardId.value }, query }, querySerializer })
+    if (signal.aborted || response.status === 404) return
     if (!data?.issues) throw new Error()
-    cards.push(...data.issues)
+    cards.push(...data.issues.map((card) => ({ ...card, place })))
     if (!data.isLast && (!data.issues.length || !data.nextPageToken || nextPageToken === data.nextPageToken)) throw new Error()
     nextPageToken = data.isLast ? undefined : data.nextPageToken
   } while (!backlog.value && nextPageToken && cards.length < limit)
-  next.value = nextPageToken
-  issues.value = [...new Map(cards.map((card) => [card.id, card])).values()]
-  status.value = 'ready'
+  return { id, cards, token: nextPageToken }
 }
 
-async function more() {
-  if (loadingMore.value) return
+async function more(column: Column) {
+  const { id } = column
+  if (loadingMore.value[id]) return
   const current = signal
-  loadingMore.value = true
-  moreFailed.value = false
+  loadingMore.value[id] = true
+  moreFailed.value[id] = false
   try {
-    await readCards(current)
+    const page = await read(column, current, next.value[id])
+    if (current.aborted) return
+    if (!page) {
+      if (!column.place) return missing()
+      throw new Error()
+    }
+    next.value[id] = page.token
+    issues.value = unique(page.cards)
   } catch {
     if (current.aborted) return
-    moreFailed.value = true
+    moreFailed.value[id] = true
     // "Show more" is gone. "Try again" comes after the last issue.
-    void catchFocus(() => document.querySelector<HTMLElement>('main li:last-child a'))
+    void catchFocus(() => document.querySelector<HTMLElement>(`[data-column="${id}"] li:last-child a`))
   } finally {
-    if (!current.aborted) loadingMore.value = false
+    if (!current.aborted) loadingMore.value[id] = false
   }
+}
+
+const version = ref(0)
+const notice = ref('')
+const acting = ref(false)
+const action = ref<SprintAction>('create')
+const chosen = shallowRef<Sprint>()
+const mayManage = computed(() => can('MANAGE_SPRINTS_PERMISSION'))
+function act(what: SprintAction, sprint?: Sprint) {
+  action.value = what
+  chosen.value = sprint
+  acting.value = true
+}
+// Every list may be different now. Read them all, but leave the page as it is until then.
+let after: { notice: string; id: number } | undefined
+function acted(what: SprintAction, { id, name }: { id: number; name: string }) {
+  after = { notice: t(sprintActions[what].done, { name }), id }
+  retry.value++
 }
 
 function missing() {
@@ -158,8 +226,14 @@ watch([wanted, retry, backlog], async ([key], _, cleanup) => {
   const controller = new AbortController()
   signal = controller.signal
   cleanup(() => controller.abort())
+  const done = after
+  after = undefined
+  notice.value = done?.notice ?? ''
   try {
-    await load(key, controller.signal)
+    await load(key, controller.signal, !!done)
+    if (!done || controller.signal.aborted) return
+    await nextTick()
+    void catchFocus(() => document.querySelector<HTMLElement>(`[data-column="sprint-${done.id}"] h2`) ?? document.querySelector<HTMLElement>('main h1'))
   } catch {
     if (!controller.signal.aborted) status.value = 'failed'
   }
@@ -173,6 +247,7 @@ watch([wanted, status, title], ([key, state, title]) => {
 <template>
   <PageHeader :title="title">
     <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/columns`">{{ t('columns.title') }}</RouterLink>
+    <AppButton v-if="backlog && status === 'ready' && mayManage" @click="act('create')">{{ t('sprint.create') }}</AppButton>
   </PageHeader>
   <FormField v-if="boards.length" class="max-w-md grid-cols-1" :label="t('issue.project')">
     <SelectInput dir="auto" :model-value="wanted" :options="boards" @update:model-value="router.push({ query: { project: $event } })" />
@@ -186,15 +261,31 @@ watch([wanted, status, title], ([key, state, title]) => {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/projects">{{ t('nav.projects') }}</RouterLink>
   </EmptyState>
   <template v-else>
-    <p v-if="!backlog && next" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
+    <p v-if="!backlog && next['']" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
-    <BoardCards :key="route.meta.title + wanted" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :has-more="!!next" :can-move="can('SCHEDULE_ISSUES') && (backlog || can('TRANSITION_ISSUES'))" />
-    <template v-if="backlog && next">
-      <EmptyState v-if="moreFailed" :title="t('error.title')" :text="t('error.text')">
-        <AppButton @click="more">{{ t('error.retry') }}</AppButton>
-      </EmptyState>
-      <AppButton v-else @click="more">{{ t('activity.more') }}</AppButton>
-      <LoadingSpinner v-if="loadingMore" />
+    <EmptyState v-if="!backlog && hasSprints && !active" :title="t('sprint.none')" :text="t('sprint.noneText')">
+      <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/backlog', query: $route.query }">{{ t('nav.backlog') }}</RouterLink>
+    </EmptyState>
+    <template v-else>
+      <SprintHeader v-if="!backlog && active" :sprint="active" :actions="mayManage ? ['complete'] : []" @act="act($event, active)" />
+      <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :sprints="hasSprints" :notice="notice"
+        :has-more="backlog ? Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]])) : {}" :can-move="can('SCHEDULE_ISSUES') && (backlog || can('TRANSITION_ISSUES'))">
+        <template #header="{ column, count }">
+          <template v-for="s in sprints" :key="s.id">
+            <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" @act="act($event, s)" />
+          </template>
+        </template>
+        <template #after="{ column }">
+          <div v-if="backlog && next[column.id]" class="mt-4">
+            <EmptyState v-if="moreFailed[column.id]" :title="t('error.title')" :text="t('error.text')">
+              <AppButton @click="more(column)">{{ t('error.retry') }}</AppButton>
+            </EmptyState>
+            <AppButton v-else :aria-label="column.name ? `${t('activity.more')} · ${column.name}` : undefined" @click="more(column)">{{ t('activity.more') }}</AppButton>
+            <LoadingSpinner v-if="loadingMore[column.id]" />
+          </div>
+        </template>
+      </BoardCards>
     </template>
   </template>
+  <SprintDialog v-model:open="acting" :action="action" :sprint="chosen" :sprints="sprints" :board-id="boardId" :first="!hasSprints" @done="acted" />
 </template>

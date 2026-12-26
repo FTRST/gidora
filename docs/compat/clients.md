@@ -23,6 +23,8 @@ What works with real, unmodified API clients. CI runs
 | `issue list --watching` and `--history` | Missing |
 | `issue clone` | Copies the issue, then fails to link the copy |
 | `issue link`, `unlink`, `watch`, `worklog` | Missing |
-| `epic`, `sprint`, `release` | Missing |
+| `sprint list` | Works |
+| `sprint add`, `sprint close` | Not tested |
+| `epic`, `release` | Missing |
 
 `open` and the screens that ask questions aren't tested.

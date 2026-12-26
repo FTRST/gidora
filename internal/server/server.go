@@ -96,6 +96,7 @@ func New(c Config) (http.Handler, error) {
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
 	boardList.Routes(mux)
 	boardList.BacklogRoutes(mux)
+	boardList.SprintRoutes(mux)
 	(&metadata.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {

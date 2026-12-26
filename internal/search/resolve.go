@@ -42,7 +42,19 @@ const personLookup = `
                AND u.account_id IN (i.assignee_account_id, i.reporter_account_id))
  ORDER BY v, (u.account_id = v) DESC, (lower(u.display_name) = lower(v)) DESC, u.account_id`
 
+// Sprints of several projects can have the same name. Then all of them match,
+// but an ID wins over names.
+const sprintLookup = `
+ SELECT v, s.id, s.id::text = v FROM unnest($2::text[]) v
+ JOIN sprints s ON s.id::text = v OR lower(s.name) = lower(v)
+ WHERE s.project_id IN (SELECT visible_projects($1))`
+
+const stateLookup = "SELECT id FROM sprints WHERE state = $2::text::sprint_state AND project_id IN (SELECT visible_projects($1))"
+
+var sprintStates = map[string]string{"openSprints()": "active", "closedSprints()": "closed", "futureSprints()": "future"}
+
 type references struct {
+	sprints, sprintFunctions map[string][]int64
 	custom                   map[jql.Field]fields.Field
 	options                  map[int64][]fields.Option
 	projects, issues, people map[string]string
@@ -67,7 +79,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
 	choices := map[int64]bool{}
-	refs := references{custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
+	refs := references{sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
 		if e == nil {
@@ -77,6 +89,16 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 		collect(e.Right)
 		if f := q.Custom[e.Field]; f.Choices() && e.Values[0].Kind != jql.Empty {
 			choices[f.ID] = true
+		}
+		for _, v := range e.Values {
+			if e.Field != "sprint" || v.Kind == jql.Empty {
+				continue
+			}
+			if v.Kind == jql.Sprints {
+				refs.sprintFunctions[v.Text] = nil
+			} else {
+				refs.sprints[v.Text] = nil
+			}
 		}
 		if group := refs.forField(e.Field); group != nil {
 			for _, v := range e.Values {
@@ -105,6 +127,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 			return refs, err
 		}
 	}
+	if err := refs.findSprints(ctx, tx, viewer); err != nil {
+		return refs, err
+	}
 	var err error
 	refs.options, err = fields.Options(ctx, tx, slices.Collect(maps.Keys(choices)))
 	if err != nil {
@@ -114,8 +139,61 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 	return refs, err
 }
 
+func (refs references) findSprints(ctx context.Context, tx pgx.Tx, viewer string) error {
+	for name := range refs.sprintFunctions {
+		rows, err := tx.Query(ctx, stateLookup, viewer, sprintStates[name])
+		if err != nil {
+			return err
+		}
+		if refs.sprintFunctions[name], err = pgx.CollectRows(rows, pgx.RowTo[int64]); err != nil {
+			return err
+		}
+	}
+	if len(refs.sprints) == 0 {
+		return nil
+	}
+	rows, err := tx.Query(ctx, sprintLookup, viewer, slices.Collect(maps.Keys(refs.sprints)))
+	if err != nil {
+		return err
+	}
+	exact := map[string]int64{}
+	var value string
+	var id int64
+	var byID bool
+	_, err = pgx.ForEachRow(rows, []any{&value, &id, &byID}, func() error {
+		refs.sprints[value] = append(refs.sprints[value], id)
+		if byID {
+			exact[value] = id
+		}
+		return nil
+	})
+	for value, id := range exact {
+		refs.sprints[value] = []int64{id}
+	}
+	return err
+}
+
+// sprints returns the IDs of all sprints that e names.
+func (b *builder) sprints(e *jql.Expr) ([]int64, error) {
+	ids := []int64{}
+	for _, v := range e.Values {
+		found := b.refs.sprints[v.Text]
+		if v.Kind == jql.Sprints {
+			found = b.refs.sprintFunctions[v.Text]
+		} else if len(found) == 0 {
+			return nil, unknown(e.Field, v)
+		}
+		ids = append(ids, found...)
+	}
+	return ids, nil
+}
+
+func unknown(field jql.Field, v jql.Value) error {
+	return httpapi.Fail(400, fmt.Sprintf("line %d, column %d: unknown or invalid value for %s", v.Pos.Line, v.Pos.Column, field))
+}
+
 func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
-	invalid := httpapi.Fail(400, fmt.Sprintf("line %d, column %d: unknown or invalid value for %s", v.Pos.Line, v.Pos.Column, field))
+	invalid := unknown(field, v)
 	if v.Kind == jql.CurrentUser {
 		return b.viewer, nil
 	}

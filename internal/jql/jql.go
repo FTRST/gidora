@@ -84,4 +84,5 @@ const (
 	RelativeDate
 	Empty
 	CurrentUser
+	Sprints // openSprints(), closedSprints() or futureSprints()
 )

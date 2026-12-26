@@ -22,6 +22,7 @@
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
     "B2": ["rankIssues"],
-    "B3": ["getIssuesForBacklogJSIS", "moveIssuesToBacklogForBoard", "moveIssuesToBoard"]
+    "B3": ["getIssuesForBacklogJSIS", "moveIssuesToBacklogForBoard", "moveIssuesToBoard"],
+    "B4": ["getAllSprints", "createSprint", "getSprint", "partiallyUpdateSprint", "updateSprint", "deleteSprint", "getIssuesForSprintJSIS", "moveIssuesToSprintAndRank"]
   }
 }

@@ -24,12 +24,12 @@ type rankResult struct {
 }
 
 func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	return s.Move(w, r, u, 0, false)
+	return s.Move(w, r, u, 0, Place{})
 }
 
 // Move shares one order and transaction with ranking. A zero project ID
 // means rank only, with the project determined by the required anchor.
-func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, projectID int64, backlog bool) error {
+func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, projectID int64, place Place) error {
 	body, err := httpapi.Read[json.RawMessage](w, r)
 	if err != nil {
 		return err
@@ -75,10 +75,18 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			}
 			// A concurrent category update may leave the issue itself untouched.
 			// Force a serializable retry if this snapshot predates that change.
-			if backlog {
+			if place.Backlog {
 				if _, err := tx.Exec(ctx, `SELECT FROM statuses s JOIN workflow_statuses ws ON ws.status_id = s.id
                     JOIN projects p ON p.workflow_id = ws.workflow_id
                     WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)) FOR SHARE OF s`, project, u.AccountID); err != nil {
+					return err
+				}
+			}
+			var sprint *Sprint
+			var hasSprints bool
+			if projectID != 0 {
+				var err error
+				if sprint, hasSprints, err = place.target(ctx, tx, u, project); err != nil {
 					return err
 				}
 			}
@@ -96,13 +104,16 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 				if i.projectID != project || i.id == at.id || slices.Contains(ids, i.id) {
 					return httpapi.Fail(http.StatusBadRequest, "Choose distinct issues in the same project.")
 				}
-				if projectID != 0 && i.inBacklog != backlog {
-					if backlog && i.status.Category != metadata.ToDo {
+				if hasSprints {
+					err = setSprint(ctx, tx, u, i, sprint)
+				} else if projectID != 0 && i.inBacklog != place.Backlog {
+					if place.Backlog && i.status.Category != metadata.ToDo {
 						return httpapi.Invalid(map[string]string{"issues": "Only To Do issues can move to the backlog."})
 					}
-					if err := setBacklog(ctx, tx, u, i, backlog); err != nil {
-						return err
-					}
+					err = setBacklog(ctx, tx, u, i, place.Backlog)
+				}
+				if err != nil {
+					return err
 				}
 				ids = append(ids, i.id)
 				results = append(results, rankResult{key, http.StatusNoContent})
@@ -116,7 +127,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			if anchor == nil {
 				return nil
 			}
-			return place(ctx, tx, u, at, in.RankAfterIssue != nil, ids)
+			return insert(ctx, tx, u, at, in.RankAfterIssue != nil, ids)
 		})
 		var pg *pgconn.PgError
 		if !errors.As(err, &pg) || pg.Code != "40001" && pg.Code != "40P01" {
@@ -149,11 +160,36 @@ func setBacklog(ctx context.Context, tx pgx.Tx, u auth.User, i issue, backlog bo
 	return err
 }
 
+// setSprint moves an issue to a sprint, or to the backlog without one.
+func setSprint(ctx context.Context, tx pgx.Tx, u auth.User, i issue, to *Sprint) error {
+	var target *int64
+	if to != nil {
+		target = &to.ID
+	}
+	if target == i.sprint || target != nil && i.sprint != nil && *target == *i.sprint {
+		return nil
+	}
+	tag, err := tx.Exec(ctx, `UPDATE issues SET sprint_id = $1, in_backlog = $2, updated_at = clock_timestamp()
+		WHERE id = $3 AND project_id IN (SELECT visible_projects($4))`, target, to == nil && i.status.Category == metadata.ToDo, i.id, u.AccountID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errNotFound
+	}
+	var from *Sprint
+	if i.sprint != nil {
+		from = &Sprint{ID: *i.sprint, Name: i.sprintName}
+	}
+	_, err = Record(ctx, tx, i.id, u, sprintChange(from, to))
+	return err
+}
+
 type position struct{ id, rank int64 }
 
 // Start with the immediate neighbours. In a crowded gap include nearby
 // issues in the write, leaving room for more insertions at the same spot.
-func place(ctx context.Context, tx pgx.Tx, u auth.User, anchor issue, after bool, moving []int64) error {
+func insert(ctx context.Context, tx pgx.Tx, u auth.User, anchor issue, after bool, moving []int64) error {
 	cut := anchor.rank
 	if after {
 		cut++

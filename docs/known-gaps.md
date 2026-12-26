@@ -15,8 +15,10 @@ nothing limits repeated sign-in attempts.
   accounts. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
-- No [attachments](https://github.com/occupysaas/gidora/issues/9) or
-  [sprints](https://github.com/occupysaas/gidora/issues/13).
+- No [attachments](https://github.com/occupysaas/gidora/issues/9).
+- [Sprints](designs/b4-sprints.md) have no reports, estimates or order of their own.
+  Closed ones appear on their issues and in searches. Listing, renaming or deleting
+  them needs the API. A board shows all its issues again once every sprint is deleted.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
   of these reach them in the app and by [email](email.md), for all projects at once.

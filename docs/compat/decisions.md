@@ -244,3 +244,13 @@ from them on purpose. Newest last.
 | Custom comparisons | For choices and people allow equality, lists and empty checks. Any matching entry suffices. Negative comparisons need a value and no match, including under NOT. | Avoid duplicate results and implicit matches on missing fields. |
 | Custom sorting | Sort short text, numbers, dates, choice positions and account IDs. Refuse documents and lists. Use the usual empty and tie order. | Each sortable field has one comparable value. |
 | Search columns | Show up to five distinct fields in first mention order, including sorts. Offer sortable table headings and label values separately on phones. | Fit the existing results layout without separate settings. |
+| Sprints (B4) | A board has at most one active sprint. Starting another gives 400. Future sprints become active and active ones closed, nothing else. | One team has one current sprint, and the board needs no way to choose. |
+| Board with sprints | It shows the active sprint. Every other issue is in the backlog whatever its status, unless a closed sprint finished it. `type` is `scrum` with sprints and `kanban` without. | No issue is missing from both pages, and boards without sprints don't change. |
+| First and last sprint | Creating or deleting them rewrites no issues. `in_backlog` keeps the place on a board without sprints. | Trying sprints can be undone and fills no histories. |
+| Closing a sprint | Setting `state` to closed sends unfinished issues to the backlog. `completeSprint` can choose a future sprint and gives 409 if the counts changed. | One transaction instead of moves that can fail halfway. |
+| Moving issues to the board | `moveIssuesToBoard` puts them in the active sprint, and gives 400 without one. | The board shows nothing else. |
+| Sprint updates | PUT clears a goal and dates that it leaves out and keeps the state. Closed sprints ignore everything except name and goal. Read-only and unknown fields are ignored. | Clients send back what they read. |
+| Deleting a sprint | Possible in every state. Its issues go to the backlog. | No issue is lost with its sprint. |
+| Sprint permission | MANAGE_SPRINTS_PERMISSION covers every change to a sprint. Moving issues uses SCHEDULE_ISSUES. Roles with SCHEDULE_ISSUES got both. | Existing roles can use sprints at once. |
+| Sprints in issues | `sprint` and `closedSprints` are read-only fields. | Moves check the sprint's state and position. |
+| JQL sprints | Match an ID first, then every visible sprint with the name, ignoring case. `openSprints()` means active. The three functions work with IN and NOT IN, alone or in a list. | Names repeat across projects. |
