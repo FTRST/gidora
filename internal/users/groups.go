@@ -83,6 +83,22 @@ func (s *Service) changeGroup(r *http.Request, u auth.User, q url.Values, change
 	})
 }
 
+// changeMembers is changeGroup for who is in the group, which the identity
+// provider decides if it manages the group.
+func (s *Service) changeMembers(r *http.Request, u auth.User, change func(tx pgx.Tx, g group) error) error {
+	return s.changeGroup(r, u, r.URL.Query(), func(tx pgx.Tx, g group) error {
+		// Ask only now that the group is locked: it may just have been mapped.
+		var managed bool
+		if err := tx.QueryRow(r.Context(), "SELECT EXISTS (SELECT FROM provider_groups WHERE group_id::text = $1)", g.ID).Scan(&managed); err != nil {
+			return err
+		}
+		if managed {
+			return httpapi.Fail(http.StatusBadRequest, "The identity provider manages this group. Change who is in it there.")
+		}
+		return change(tx, g)
+	})
+}
+
 func (s *Service) groupsOf(ctx context.Context, u auth.User) ([]api.GroupName, error) {
 	rows, err := s.DB.Query(ctx, `SELECT g.id::text, g.name FROM groups g
 		WHERE g.id IN (SELECT group_id FROM group_people WHERE account_id = $1) ORDER BY lower(g.name)`, u.AccountID)
@@ -309,7 +325,7 @@ func (s *Service) addToGroup(w http.ResponseWriter, r *http.Request, u auth.User
 		return err
 	}
 	var out api.Group
-	err = s.changeGroup(r, u, r.URL.Query(), func(tx pgx.Tx, g group) error {
+	err = s.changeMembers(r, u, func(tx pgx.Tx, g group) error {
 		if in.AccountID == "" {
 			return httpapi.Fail(http.StatusBadRequest, "accountId is missing.")
 		}
@@ -331,7 +347,7 @@ func (s *Service) addToGroup(w http.ResponseWriter, r *http.Request, u auth.User
 
 func (s *Service) removeFromGroup(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	id := r.URL.Query().Get("accountId")
-	return s.changeGroup(r, u, r.URL.Query(), func(tx pgx.Tx, g group) error {
+	return s.changeMembers(r, u, func(tx pgx.Tx, g group) error {
 		if id == "" {
 			return httpapi.Fail(http.StatusBadRequest, "accountId is missing.")
 		}
@@ -349,6 +365,7 @@ func (s *Service) allGroups(w http.ResponseWriter, r *http.Request, u auth.User)
 		return err
 	}
 	rows, err := s.DB.Query(r.Context(), `SELECT g.id::text, g.name, g.built_in IS NOT NULL,
+			EXISTS (SELECT FROM provider_groups p WHERE p.group_id = g.id),
 			(SELECT count(*) FROM group_people p WHERE p.group_id = g.id),
 			(SELECT count(*) FROM project_groups p WHERE p.group_id = g.id AND p.project_id IN (SELECT visible_projects($1)))
 		FROM groups g ORDER BY lower(g.name)`, u.AccountID)
@@ -356,7 +373,7 @@ func (s *Service) allGroups(w http.ResponseWriter, r *http.Request, u auth.User)
 		return err
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (g api.ManagedGroup, err error) {
-		return g, row.Scan(&g.GroupId, &g.Name, &g.BuiltIn, &g.Members, &g.Projects)
+		return g, row.Scan(&g.GroupId, &g.Name, &g.BuiltIn, &g.Managed, &g.Members, &g.Projects)
 	})
 	if err != nil {
 		return err

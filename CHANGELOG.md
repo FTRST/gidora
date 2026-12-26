@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Groups from the identity provider can fill groups in Gidora and decide who is a
+  server administrator, updated at each sign-in. Sessions from the provider then end
+  after 12 hours.
 - Gidora can send notifications and password links [by email](docs/email.md), in
   each person's language. Every notification email has a link that stops them.
 - Workflows can limit who can make a move, by project role or to the assignee and

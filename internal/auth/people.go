@@ -68,8 +68,8 @@ func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) er
 	if !access.Administer.Allows(u.Administrator, nil) {
 		return adminOnly
 	}
-	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('account administration'))"); err != nil {
+	return s.begin(ctx, func(tx pgx.Tx) error {
+		if err := lockAdministration(ctx, tx); err != nil {
 			return err
 		}
 		var allowed bool

@@ -2563,6 +2563,7 @@ export interface components {
             builtIn: boolean;
             members: number;
             projects: number;
+            managed: boolean;
         };
         NestedResponse: {
             errorCollection?: components["schemas"]["ErrorCollection"];
@@ -3044,6 +3045,10 @@ export interface components {
         ProjectRoleUser: {
             readonly accountId?: string;
         };
+        ProviderGroup: {
+            providerGroup: string;
+            groupId: string;
+        };
         Resolution: {
             description?: string;
             id?: string;
@@ -3184,6 +3189,8 @@ export interface components {
         SignInChange: {
             passwords: boolean;
             accountDomains: string[];
+            groups?: components["schemas"]["ProviderGroup"][];
+            administratorGroups?: string[];
         };
         SignInDetails: {
             email: string;
@@ -3194,6 +3201,8 @@ export interface components {
             accountDomains: string[];
             provider: string;
             viaProvider: boolean;
+            groups: components["schemas"]["ProviderGroup"][];
+            administratorGroups: string[];
         };
         SimpleLink: {
             href?: string;

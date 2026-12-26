@@ -12,11 +12,14 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import ManagedBy from './ManagedBy.vue'
+import { providerName } from './provider'
 
 const { t } = useI18n()
 const route = useRoute()
 const groupId = computed(() => String(route.params.id))
 const group = ref<Schemas['ManagedGroup']>()
+const provider = ref('')
 const members = ref<Schemas['UserDetails'][]>([])
 const hasMore = ref(false)
 const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
@@ -38,11 +41,13 @@ async function load(more = false) {
   const id = groupId.value
   if (!more) status.value = 'loading'
   try {
-    const [all, page] = await Promise.all([
+    const [all, page, name] = await Promise.all([
       api.GET('/rest/gidora/1/group'),
       api.GET('/rest/api/3/group/member', { params: { query: { groupId: id, includeInactiveUsers: true, startAt: more ? members.value.length : 0, maxResults: 50 } } }),
+      providerName(),
     ])
     if (mine !== latest) return
+    provider.value = name
     group.value = all.data?.find((g) => g.groupId === id)
     if (page.response.status === 404 || all.data && !group.value) status.value = 'missing'
     else if (!group.value || !page.data?.values) status.value = 'failed'
@@ -112,6 +117,10 @@ const add = () => change(person.value, found.value.find((p) => p.user.accountId 
   <LoadingSpinner v-else-if="!group" />
   <div v-else class="max-w-3xl">
     <p v-if="group.builtIn" class="mb-4 max-w-prose">{{ t('groups.builtIn') }}</p>
+    <div v-else-if="group.managed" class="mb-4 max-w-prose wrap-anywhere">
+      <ManagedBy class="font-bold" :provider="provider" />
+      <p>{{ t('groups.managedText') }}</p>
+    </div>
     <form v-else id="group-person" class="mb-6" novalidate @submit.prevent="add">
       <FormField :label="t('people.find')"><TextInput v-model="query" type="search" dir="auto" autocomplete="off" /></FormField>
       <FormField :label="t('members.person')" :error="error === 'groups.choose' ? t(error) : ''"><SelectInput v-model="person" dir="auto" :options="options" /></FormField>
@@ -124,7 +133,7 @@ const add = () => change(person.value, found.value.find((p) => p.user.accountId 
     <ul v-else ref="list">
       <li v-for="m in members" :key="m.accountId" class="flex flex-wrap items-center gap-2 border-t border-hair py-2 wrap-anywhere">
         <p class="min-w-0 grow"><bdi :id="`member-${m.accountId}`">{{ m.displayName }}</bdi> · <bdi>{{ m.emailAddress }}</bdi><template v-if="!m.active"> · {{ t('people.inactive') }}</template></p>
-        <AppButton v-if="!group.builtIn" :aria-describedby="`member-${m.accountId}`" @click="change(m.accountId ?? '', m.displayName ?? '', false)">{{ t('groups.removePerson') }}</AppButton>
+        <AppButton v-if="!group.builtIn && !group.managed" :aria-describedby="`member-${m.accountId}`" @click="change(m.accountId ?? '', m.displayName ?? '', false)">{{ t('groups.removePerson') }}</AppButton>
       </li>
     </ul>
     <AppButton v-if="hasMore" @click="showMore(() => list, () => load(true))">{{ t('activity.more') }}</AppButton>

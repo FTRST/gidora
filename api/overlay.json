@@ -447,7 +447,9 @@
         "passwords",
         "accountDomains",
         "provider",
-        "viaProvider"
+        "viaProvider",
+        "groups",
+        "administratorGroups"
       ],
       "properties": {
         "passwords": {
@@ -464,6 +466,18 @@
         },
         "viaProvider": {
           "type": "boolean"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ProviderGroup"
+          }
+        },
+        "administratorGroups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -478,6 +492,18 @@
           "type": "boolean"
         },
         "accountDomains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ProviderGroup"
+          }
+        },
+        "administratorGroups": {
           "type": "array",
           "items": {
             "type": "string"
@@ -568,7 +594,8 @@
         "groupId",
         "members",
         "name",
-        "projects"
+        "projects",
+        "managed"
       ],
       "properties": {
         "groupId": {
@@ -585,6 +612,9 @@
         },
         "projects": {
           "type": "integer"
+        },
+        "managed": {
+          "type": "boolean"
         }
       }
     },
@@ -595,6 +625,21 @@
       ],
       "properties": {
         "name": {
+          "type": "string"
+        }
+      }
+    },
+    "ProviderGroup": {
+      "type": "object",
+      "required": [
+        "providerGroup",
+        "groupId"
+      ],
+      "properties": {
+        "providerGroup": {
+          "type": "string"
+        },
+        "groupId": {
           "type": "string"
         }
       }

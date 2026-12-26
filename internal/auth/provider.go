@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,10 @@ import (
 // OIDCConfig is empty when the site only accepts passwords.
 type OIDCConfig struct {
 	Issuer, ClientID, ClientSecret, Name string
+	// GroupsClaim names the claim with someone's groups, "groups" if it's empty.
+	GroupsClaim string
+	// Scopes are asked for on top of the usual ones, separated by spaces.
+	Scopes string
 }
 
 func secureEndpoint(raw string) bool {
@@ -87,11 +92,17 @@ func (o *openID) discover(ctx context.Context) (*provider, error) {
 	if o.config.ClientSecret == "" {
 		endpoint.AuthStyle = oauth2.AuthStyleInParams
 	}
+	scopes := []string{oidc.ScopeOpenID, "email", "profile"}
+	for _, scope := range strings.Fields(o.config.Scopes) {
+		if !slices.Contains(scopes, scope) {
+			scopes = append(scopes, scope)
+		}
+	}
 	o.provider = &provider{
 		client: oauth2.Config{
 			ClientID: o.config.ClientID, ClientSecret: o.config.ClientSecret,
 			Endpoint: endpoint, RedirectURL: o.redirect,
-			Scopes: []string{oidc.ScopeOpenID, "email", "profile"},
+			Scopes: scopes,
 		},
 		verifier: p.VerifierContext(oidc.ClientContext(context.Background(), providerHTTP), &oidc.Config{ClientID: o.config.ClientID, SupportedSigningAlgs: algorithms}),
 	}
@@ -101,9 +112,10 @@ func (o *openID) discover(ctx context.Context) (*provider, error) {
 type identity struct {
 	issuer, subject, email, name string
 	verified                     bool
+	groups                       []string // nil if the provider didn't say
 }
 
-func (p *provider) verify(ctx context.Context, raw, issuer, nonce string) (*identity, error) {
+func (p *provider) verify(ctx context.Context, raw, issuer, nonce, groupsClaim string) (*identity, error) {
 	token, err := p.verifier.Verify(ctx, raw)
 	if err != nil {
 		return nil, err
@@ -119,5 +131,5 @@ func (p *provider) verify(ctx context.Context, raw, issuer, nonce string) (*iden
 	}
 	email, _ := claims["email"].(string)
 	name, _ := claims["name"].(string)
-	return &identity{issuer: issuer, subject: token.Subject, email: email, name: name, verified: claims["email_verified"] == true}, nil
+	return &identity{issuer: issuer, subject: token.Subject, email: email, name: name, verified: claims["email_verified"] == true, groups: groupNames(claims[groupsClaim])}, nil
 }

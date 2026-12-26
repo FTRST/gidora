@@ -2666,6 +2666,7 @@ type ListWrapperCallbackGroupName = map[string]any
 type ManagedGroup struct {
 	BuiltIn  bool   `json:"builtIn"`
 	GroupId  string `json:"groupId"`
+	Managed  bool   `json:"managed"`
 	Members  int    `json:"members"`
 	Name     string `json:"name"`
 	Projects int    `json:"projects"`
@@ -3144,6 +3145,12 @@ type ProjectRoleUser struct {
 	AccountId *string `json:"accountId,omitempty"`
 }
 
+// ProviderGroup defines model for ProviderGroup.
+type ProviderGroup struct {
+	GroupId       string `json:"groupId"`
+	ProviderGroup string `json:"providerGroup"`
+}
+
 // Resolution defines model for Resolution.
 type Resolution struct {
 	Description *string `json:"description,omitempty"`
@@ -3295,8 +3302,10 @@ type SharePermissionType string
 
 // SignInChange defines model for SignInChange.
 type SignInChange struct {
-	AccountDomains []string `json:"accountDomains"`
-	Passwords      bool     `json:"passwords"`
+	AccountDomains      []string         `json:"accountDomains"`
+	AdministratorGroups *[]string        `json:"administratorGroups,omitempty"`
+	Groups              *[]ProviderGroup `json:"groups,omitempty"`
+	Passwords           bool             `json:"passwords"`
 }
 
 // SignInDetails defines model for SignInDetails.
@@ -3307,10 +3316,12 @@ type SignInDetails struct {
 
 // SignInSettings defines model for SignInSettings.
 type SignInSettings struct {
-	AccountDomains []string `json:"accountDomains"`
-	Passwords      bool     `json:"passwords"`
-	Provider       string   `json:"provider"`
-	ViaProvider    bool     `json:"viaProvider"`
+	AccountDomains      []string        `json:"accountDomains"`
+	AdministratorGroups []string        `json:"administratorGroups"`
+	Groups              []ProviderGroup `json:"groups"`
+	Passwords           bool            `json:"passwords"`
+	Provider            string          `json:"provider"`
+	ViaProvider         bool            `json:"viaProvider"`
 }
 
 // SimpleLink defines model for SimpleLink.

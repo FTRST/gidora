@@ -1,0 +1,224 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/httpapi"
+)
+
+const (
+	// How long someone keeps what the provider has taken away, at most.
+	groupSessionLife = 12 * time.Hour
+
+	maxClaimedGroups     = 1000
+	maxProviderGroupName = 255
+	maxGroupMappings     = 500
+	maxAdminGroups       = 100
+)
+
+func validProviderGroup(name string) bool {
+	return strings.TrimSpace(name) != "" && utf8.RuneCountInString(name) <= maxProviderGroupName && !strings.ContainsRune(name, 0)
+}
+
+// groupNames reads the claim with someone's groups. It returns nil if the claim
+// can't be used, which is not the same as being in no group. Names that no
+// mapping can have are left out.
+func groupNames(claim any) []string {
+	var all []any
+	switch claim := claim.(type) {
+	case string:
+		all = []any{claim}
+	case []any:
+		all = claim
+	default:
+		return nil
+	}
+	if len(all) > maxClaimedGroups {
+		return nil
+	}
+	names := []string{}
+	for _, v := range all {
+		name, ok := v.(string)
+		if !ok {
+			return nil
+		}
+		if validProviderGroup(name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// lockAdministration makes changes to accounts wait for each other. Take it
+// before any other lock.
+func lockAdministration(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('account administration'))")
+	return err
+}
+
+// begin runs change in a transaction, and again if PostgreSQL ended it to
+// resolve a deadlock. Changing several groups at once can cause one, because a
+// change in a project locks the groups of two people one after the other.
+func (s *Service) begin(ctx context.Context, change func(pgx.Tx) error) error {
+	for try := 1; ; try++ {
+		err := pgx.BeginFunc(ctx, s.DB, change)
+		var pg *pgconn.PgError
+		if try == 3 || !errors.As(err, &pg) || pg.Code != "40P01" {
+			return err
+		}
+	}
+}
+
+// followGroups gives the person who is signing in the groups and the
+// administrator rights that the provider says, and returns how long the session
+// may last. The caller holds lockAdministration and the person's row.
+func (o *openID) followGroups(ctx context.Context, tx pgx.Tx, id string, person *identity) (time.Duration, error) {
+	var mapped bool
+	var admins []string
+	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM provider_groups), administrator_groups FROM sign_in_settings").Scan(&mapped, &admins)
+	if err != nil {
+		return 0, err
+	}
+	if !mapped && len(admins) == 0 {
+		return sessionLife, nil
+	}
+	if person.groups == nil {
+		slog.Warn("OpenID groups were not updated: the claim is missing or can't be used", "claim", o.config.GroupsClaim)
+		return groupSessionLife, nil
+	}
+	if len(admins) > 0 {
+		admin := slices.ContainsFunc(admins, func(name string) bool { return slices.Contains(person.groups, name) })
+		if err := o.setAdministrator(ctx, tx, id, admin); err != nil {
+			return 0, err
+		}
+	}
+
+	// Whoever changes a project with a role from one of these groups finishes first.
+	rows, err := tx.Query(ctx, `SELECT g.id::text FROM groups g
+		WHERE g.id IN (SELECT group_id FROM provider_groups)
+			AND EXISTS (SELECT FROM group_members m WHERE m.group_id = g.id AND m.account_id = $1)
+				<> EXISTS (SELECT FROM provider_groups p WHERE p.group_id = g.id AND p.provider_group = ANY($2))
+		ORDER BY g.id FOR UPDATE`, id, person.groups)
+	if err != nil {
+		return 0, err
+	}
+	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(changed) == 0 {
+		return groupSessionLife, err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM group_members WHERE account_id = $1 AND group_id::text = ANY($2)
+		AND group_id NOT IN (SELECT group_id FROM provider_groups WHERE provider_group = ANY($3))`, id, changed, person.groups); err != nil {
+		return 0, err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO group_members (group_id, account_id)
+		SELECT DISTINCT group_id, $1::text FROM provider_groups WHERE group_id::text = ANY($2) AND provider_group = ANY($3)
+		ON CONFLICT DO NOTHING`, id, changed, person.groups)
+	return groupSessionLife, err
+}
+
+// setAdministrator never takes the rights from the last active administrator
+// who can sign in.
+func (o *openID) setAdministrator(ctx context.Context, tx pgx.Tx, id string, admin bool) error {
+	if !admin {
+		var last bool
+		if err := tx.QueryRow(ctx, `SELECT u.administrator AND NOT EXISTS (
+				SELECT FROM users other CROSS JOIN sign_in_settings s
+				WHERE other.account_id <> u.account_id AND other.active AND other.administrator
+					AND (s.passwords AND other.password_hash <> ''
+						OR EXISTS (SELECT FROM oidc_links l WHERE l.account_id = other.account_id AND l.issuer = $2)))
+			FROM users u WHERE u.account_id = $1`, id, o.config.Issuer).Scan(&last); err != nil {
+			return err
+		}
+		if last {
+			slog.Warn("The last administrator who can sign in is in no administrator group at the provider, and stays an administrator")
+			return nil
+		}
+	}
+	_, err := tx.Exec(ctx, "UPDATE users SET administrator = $2 WHERE account_id = $1 AND administrator <> $2", id, admin)
+	return err
+}
+
+// mapGroups saves the parts of the settings about groups that were sent.
+// The caller holds lockAdministration.
+func mapGroups(ctx context.Context, tx pgx.Tx, in api.SignInChange) error {
+	if in.Groups != nil {
+		names, ids := []string{}, []string{}
+		for _, m := range *in.Groups {
+			names, ids = append(names, m.ProviderGroup), append(ids, m.GroupId)
+		}
+		// Wait for changes by hand to these groups. Later ones are refused.
+		found, err := tx.Exec(ctx, "SELECT FROM groups WHERE id::text = ANY($1) AND built_in IS NULL ORDER BY id FOR UPDATE", ids)
+		if err != nil {
+			return err
+		}
+		slices.Sort(ids)
+		if int(found.RowsAffected()) != len(slices.Compact(ids)) {
+			return httpapi.Invalid(map[string]string{"groups": "Choose groups that exist and aren't built in."})
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM provider_groups"); err != nil {
+			return err
+		}
+		for _, m := range *in.Groups {
+			if _, err := tx.Exec(ctx, `INSERT INTO provider_groups (provider_group, group_id)
+				SELECT $1::text, id FROM groups WHERE id::text = $2 ON CONFLICT DO NOTHING`, m.ProviderGroup, m.GroupId); err != nil {
+				return err
+			}
+		}
+	}
+	if in.AdministratorGroups != nil {
+		admins := append([]string{}, *in.AdministratorGroups...)
+		slices.Sort(admins)
+		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET administrator_groups = $1", slices.Compact(admins)); err != nil {
+			return err
+		}
+	}
+	// Sessions that began before must not outlast the ones that begin now.
+	_, err := tx.Exec(ctx, `UPDATE sessions SET expires_at = least(expires_at, $1) WHERE issuer IS NOT NULL
+		AND (EXISTS (SELECT FROM provider_groups) OR EXISTS (SELECT FROM sign_in_settings WHERE administrator_groups <> '{}'))`,
+		time.Now().Add(groupSessionLife))
+	return err
+}
+
+func checkGroups(in api.SignInChange) error {
+	if in.Groups != nil {
+		if len(*in.Groups) > maxGroupMappings {
+			return httpapi.Invalid(map[string]string{"groups": "Enter at most 500 groups."})
+		}
+		for _, m := range *in.Groups {
+			if !validProviderGroup(m.ProviderGroup) {
+				return httpapi.Invalid(map[string]string{"groups": "Enter the provider's group with 1 to 255 characters."})
+			}
+		}
+	}
+	if in.AdministratorGroups != nil {
+		if len(*in.AdministratorGroups) > maxAdminGroups {
+			return httpapi.Invalid(map[string]string{"administratorGroups": "Enter at most 100 groups."})
+		}
+		if slices.ContainsFunc(*in.AdministratorGroups, func(name string) bool { return !validProviderGroup(name) }) {
+			return httpapi.Invalid(map[string]string{"administratorGroups": "Enter groups with 1 to 255 characters."})
+		}
+	}
+	return nil
+}
+
+func readGroupMappings(ctx context.Context, db interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}) ([]api.ProviderGroup, error) {
+	rows, err := db.Query(ctx, `SELECT p.provider_group, g.id::text FROM provider_groups p JOIN groups g ON g.id = p.group_id
+		ORDER BY lower(p.provider_group), p.provider_group, lower(g.name)`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (m api.ProviderGroup, err error) {
+		return m, row.Scan(&m.ProviderGroup, &m.GroupId)
+	})
+}

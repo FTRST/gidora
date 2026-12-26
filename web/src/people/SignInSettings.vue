@@ -1,39 +1,65 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
-import { focusError } from '../app/focus'
+import { catchFocus, focusError } from '../app/focus'
 import { useUnsaved } from '../app/unsaved'
 import AppButton from '../ui/AppButton.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import EmptyState from '../ui/EmptyState.vue'
+import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
+import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
+import TextInput from '../ui/TextInput.vue'
 
 const { t } = useI18n()
 const path = '/rest/gidora/1/sign-in-settings'
 const saved = ref<Schemas['SignInSettings']>()
 const domains = ref('')
+type Mapping = { key: number; name: string; group: string }
+const mappings = ref<Mapping[]>([])
+const admins = ref('')
+const groups = ref<Schemas['ManagedGroup'][]>([])
+let lastKey = 0
 const passwords = ref(true)
 const failed = ref(false)
 const busy = ref(false)
 const message = ref('')
-const wrong = ref(false)
+const wrong = ref('')
+const tried = ref(false)
 const text = (settings: Schemas['SignInSettings']) => settings.accountDomains.join('\n')
-useUnsaved(() => !!saved.value && (domains.value !== text(saved.value) || passwords.value !== saved.value.passwords))
+const rows = (settings: Schemas['SignInSettings']) => settings.groups.map((m) => [m.providerGroup, m.groupId])
+useUnsaved(() => !!saved.value && (domains.value !== text(saved.value) || passwords.value !== saved.value.passwords
+  || admins.value !== saved.value.administratorGroups.join('\n')
+  || JSON.stringify(mappings.value.map((m) => [m.name, m.group])) !== JSON.stringify(rows(saved.value))))
+const choices = computed(() => [
+  { value: '', label: t('groups.chooseGroup') },
+  ...groups.value.filter((g) => !g.builtIn).map((g) => ({ value: g.groupId, label: g.name })),
+])
+// Without a provider, this page is still the way to give the groups back.
+const usable = computed(() => !!saved.value && (!!saved.value.provider || !saved.value.passwords || !!saved.value.groups.length || !!saved.value.administratorGroups.length))
+// An entry without anything in it is left out.
+const blank = (m: Mapping) => !m.name.trim() && !m.group
+const nameWrong = (m: Mapping) => !blank(m) && (!m.name.trim() || [...m.name.trim()].length > 255)
+const groupWrong = (m: Mapping) => !blank(m) && !m.group
 // Only someone who came through the provider knows that it works.
 const locked = computed(() => !!saved.value?.passwords && !saved.value.viaProvider)
 
 async function load() {
   failed.value = false
   try {
-    const { data } = await api.GET(path)
-    if (data) {
+    const [{ data }, all] = await Promise.all([api.GET(path), api.GET('/rest/gidora/1/group')])
+    if (data && all.data) {
+      groups.value = all.data
       saved.value = data
       domains.value = text(data)
       passwords.value = data.passwords
+      mappings.value = rows(data).map(([name = '', group = '']) => ({ key: ++lastKey, name, group }))
+      admins.value = data.administratorGroups.join('\n')
     } else failed.value = true
   } catch {
     failed.value = true
@@ -41,19 +67,44 @@ async function load() {
 }
 onMounted(load)
 
+async function add() {
+  mappings.value.push({ key: ++lastKey, name: '', group: '' })
+  await nextTick()
+  document.querySelector<HTMLElement>(`[data-mapping="${lastKey}"] input`)?.focus()
+}
+function remove(key: number) {
+  mappings.value = mappings.value.filter((m) => m.key !== key)
+  void catchFocus(() => document.querySelector('#mappings > button'))
+}
+
 async function save() {
   if (busy.value) return
+  wrong.value = message.value = ''
+  mappings.value = mappings.value.filter((m) => !blank(m))
+  tried.value = true
+  if (mappings.value.some((m) => nameWrong(m) || groupWrong(m))) return focusError('#sign-in-settings')
   busy.value = true
-  wrong.value = false
-  message.value = ''
   try {
-    const { response } = await api.PUT(path, { body: { passwords: passwords.value, accountDomains: domains.value.split(/[\s,;]+/).filter(Boolean) } })
+    const { response, error } = await api.PUT(path, { body: {
+      passwords: passwords.value,
+      accountDomains: domains.value.split(/[\s,;]+/).filter(Boolean),
+      groups: mappings.value.map((m) => ({ providerGroup: m.name.trim(), groupId: m.group })),
+      administratorGroups: admins.value.split('\n').map((name) => name.trim()).filter(Boolean),
+    } })
     if (response.ok) {
+      tried.value = false
       await load()
       message.value = 'signIn.saved'
+      // Without a provider, the form goes away with the last entry.
+      void catchFocus(() => document.querySelector('main h1'))
     } else if (response.status === 400) {
-      wrong.value = true
-      void focusError('#sign-in-settings')
+      const { errors = {} } = (error ?? {}) as { errors?: Record<string, string> }
+      // A group may have been deleted since the page was opened.
+      if ('groups' in errors) message.value = 'signIn.groupsWrong'
+      else {
+        wrong.value = 'administratorGroups' in errors ? 'admins' : 'domains'
+        void focusError('#sign-in-settings')
+      }
     } else message.value = response.status === 409 ? 'signIn.allowFirst' : 'issue.saveFailed'
   } catch {
     message.value = 'issue.saveFailed'
@@ -67,12 +118,30 @@ async function save() {
   <PageHeader :title="t('signIn.settings')" />
   <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
   <LoadingSpinner v-else-if="!saved" />
-  <EmptyState v-else-if="!saved.provider && saved.passwords" :title="t('signIn.noProvider')" :text="t('signIn.noProviderText')" />
-  <form v-else id="sign-in-settings" class="max-w-xl" novalidate @submit.prevent="save">
-    <FormField :label="t('signIn.domains')" :hint="t('signIn.domainsHint')" :error="wrong ? t('signIn.domainsWrong') : ''">
+  <EmptyState v-else-if="!usable" :title="t('signIn.noProvider')" :text="t('signIn.noProviderText')" />
+  <form v-else id="sign-in-settings" class="max-w-xl wrap-anywhere" novalidate @submit.prevent="save">
+    <FormField :label="t('signIn.domains')" :hint="t('signIn.domainsHint')" :error="wrong === 'domains' ? t('signIn.domainsWrong') : ''">
       <TextArea v-model="domains" />
     </FormField>
     <CheckBox v-model="passwords" :disabled="locked" :label="t('signIn.allow')" :hint="t(locked ? 'signIn.allowFirst' : 'signIn.allowHint')" />
+    <section id="mappings" class="my-6">
+      <h2 class="mb-3 text-lg">{{ t('signIn.groups') }}</h2>
+      <p class="mb-4">{{ t('signIn.groupsAbout') }}</p>
+      <p v-if="choices.length === 1" class="mb-4"><RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/groups">{{ t('groups.add') }}</RouterLink></p>
+      <FormRow v-for="(m, i) in mappings" :key="m.key" :data-mapping="m.key" class="border-t border-hair pt-3">
+        <FormField :label="t('signIn.providerGroup')" :error="tried && nameWrong(m) ? t('groups.nameWrong') : ''">
+          <TextInput v-model="m.name" dir="auto" autocomplete="off" />
+        </FormField>
+        <FormField :label="t('signIn.ownGroup')" :error="tried && groupWrong(m) ? t('groups.chooseGroup') : ''">
+          <SelectInput v-model="m.group" dir="auto" :options="choices" />
+        </FormField>
+        <FormActions><AppButton :aria-label="`${t('signIn.unmap')}, ${m.name || i + 1}`" @click="remove(m.key)">{{ t('signIn.unmap') }}</AppButton></FormActions>
+      </FormRow>
+      <AppButton @click="add">{{ t('signIn.map') }}</AppButton>
+    </section>
+    <FormField :label="t('signIn.admins')" :hint="t('signIn.adminsHint')" :error="wrong === 'admins' ? t('signIn.adminsWrong') : ''">
+      <TextArea v-model="admins" />
+    </FormField>
     <AppButton type="submit" variant="primary" class="mt-3">{{ t('action.save') }}</AppButton>
     <p role="status" class="mt-2">{{ message && t(message) }}</p>
   </form>

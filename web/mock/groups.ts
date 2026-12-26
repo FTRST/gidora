@@ -18,6 +18,12 @@ function editable(state: State, query: URLSearchParams) {
   if (g.builtIn) throw new ApiError(400, 'This group is built in and cannot be changed.')
   return g
 }
+const managed = (state: State, g: { groupId: string }) => state.signInSettings.groups.some((m) => m.groupId === g.groupId)
+function byHand(state: State, query: URLSearchParams) {
+  const g = editable(state, query)
+  if (managed(state, g)) throw new ApiError(400, 'The identity provider manages this group. Change who is in it there.')
+  return g
+}
 function named(state: State, value: unknown, self?: object) {
   const name = typeof value === 'string' ? value.trim() : ''
   if (!name || [...name].length > 255) throw new ApiError(400, '', { name: 'Use a name of 1 to 255 characters.' })
@@ -45,17 +51,18 @@ export const groupHandlers = {
   removeGroup: ({ state, query }) => {
     const g = editable(state, query)
     state.groups.splice(state.groups.indexOf(g), 1)
+    state.signInSettings.groups = state.signInSettings.groups.filter((m) => m.groupId !== g.groupId)
     for (const key of state.projectGroups.keys()) if (key.endsWith(`/${g.groupId}`)) state.projectGroups.delete(key)
     return undefined
   },
   addUserToGroup: ({ state, view, query, body }) => {
-    const g = editable(state, query)
+    const g = byHand(state, query)
     if (!state.users.some((u) => u.accountId === body.accountId)) throw notFound('The person')
     g.members.add(body.accountId!)
     return view.group(g)
   },
   removeUserFromGroup: ({ state, query }) => {
-    if (!editable(state, query).members.delete(query.get('accountId') ?? '')) throw notFound('The person')
+    if (!byHand(state, query).members.delete(query.get('accountId') ?? '')) throw notFound('The person')
     return undefined
   },
   getUserGroups: ({ state, view, query }) => {
@@ -67,7 +74,7 @@ export const groupHandlers = {
   getManagedGroups: ({ state }) => {
     check(state)
     return sorted(state).map((g) => ({
-      groupId: g.groupId, name: g.name, builtIn: g.builtIn,
+      groupId: g.groupId, name: g.name, builtIn: g.builtIn, managed: managed(state, g),
       members: state.users.filter((u) => inGroup(state, g, u.accountId)).length,
       projects: [...state.projectGroups.keys()].filter((key) => key.endsWith(`/${g.groupId}`)).length,
     }))

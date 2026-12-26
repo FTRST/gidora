@@ -41,6 +41,9 @@ func (s *Service) OIDCRoutes(mux *http.ServeMux, origin string, c OIDCConfig) er
 		if c.Name == "" {
 			c.Name = "single sign-on"
 		}
+		if c.GroupsClaim == "" {
+			c.GroupsClaim = "groups"
+		}
 	}
 	o := &openID{accounts: s, config: c, redirect: origin + callbackPath}
 	mux.HandleFunc("GET "+oidcPath, httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
@@ -165,12 +168,21 @@ func (o *openID) callback(w http.ResponseWriter, r *http.Request) error {
 		return oidcFailure(w, r, "refused", "code exchange")
 	}
 	raw, _ := tokens.Extra("id_token").(string)
-	person, err := p.verify(ctx, raw, o.config.Issuer, nonce)
+	person, err := p.verify(ctx, raw, o.config.Issuer, nonce, o.config.GroupsClaim)
 	if err != nil {
 		return oidcFailure(w, r, "refused", "ID token")
 	}
-	err = o.accounts.startSession(w, r, person.issuer, func(tx pgx.Tx) (string, error) {
-		return linkedAccount(ctx, tx, person)
+	err = o.accounts.startSession(w, r, person.issuer, func(tx pgx.Tx) (string, time.Duration, error) {
+		// Another administrator may be signing in and losing the rights too.
+		if err := lockAdministration(ctx, tx); err != nil {
+			return "", 0, err
+		}
+		id, err := linkedAccount(ctx, tx, person)
+		if err != nil {
+			return "", 0, err
+		}
+		life, err := o.followGroups(ctx, tx, id, person)
+		return id, life, err
 	})
 	switch err {
 	case nil:
@@ -192,9 +204,10 @@ var (
 func linkedAccount(ctx context.Context, tx pgx.Tx, person *identity) (string, error) {
 	var id string
 	var active bool
-	// Lock users first, as when removing a link.
+	// Lock users first, as when removing a link. The lock allows changing the
+	// row, and lets others who hold a group refer to the account meanwhile.
 	err := tx.QueryRow(ctx, `SELECT account_id, active FROM users JOIN oidc_links USING (account_id)
-		WHERE issuer = $1 AND subject = $2 FOR SHARE`, person.issuer, person.subject).Scan(&id, &active)
+		WHERE issuer = $1 AND subject = $2 FOR NO KEY UPDATE`, person.issuer, person.subject).Scan(&id, &active)
 	if err == nil && !active {
 		return "", errInactive
 	}
@@ -210,7 +223,7 @@ func linkedAccount(ctx context.Context, tx pgx.Tx, person *identity) (string, er
 	}
 	// users_email is unique on lower(email). Both ends of the link are unique too.
 	find := func() error {
-		return tx.QueryRow(ctx, "SELECT account_id, active FROM users WHERE lower(email) = lower($1) FOR UPDATE", person.email).Scan(&id, &active)
+		return tx.QueryRow(ctx, "SELECT account_id, active FROM users WHERE lower(email) = lower($1) FOR NO KEY UPDATE", person.email).Scan(&id, &active)
 	}
 	err = find()
 	if err == pgx.ErrNoRows {

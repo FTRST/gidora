@@ -76,17 +76,17 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 		return httpapi.Fail(http.StatusUnauthorized, "The email address or password is wrong.")
 	}
 
-	err = s.startSession(w, r, "", func(tx pgx.Tx) (string, error) {
+	err = s.startSession(w, r, "", func(tx pgx.Tx) (string, time.Duration, error) {
 		if err := passwordsAllowed(r.Context(), tx); err != nil {
-			return "", err
+			return "", 0, err
 		}
 		// Recheck the hash under lock in case a reset raced sign-in.
 		var id string
 		err := tx.QueryRow(r.Context(), "SELECT account_id FROM users WHERE account_id = $1 AND active AND password_hash = $2 FOR SHARE", user.AccountID, hash).Scan(&id)
 		if err == pgx.ErrNoRows {
-			return "", errSignIn
+			return "", 0, errSignIn
 		}
-		return id, err
+		return id, sessionLife, err
 	})
 	if err != nil {
 		return err
@@ -94,25 +94,28 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 	return s.session(w, r, user)
 }
 
-// identify locks an active account until its session is saved. issuer is empty
-// after signing in with a password.
-func (s *Service) startSession(w http.ResponseWriter, r *http.Request, issuer string, identify func(pgx.Tx) (string, error)) error {
+// identify locks an active account until its session is saved, and says how long
+// that may last. It can run again after a deadlock. issuer is empty after
+// signing in with a password.
+func (s *Service) startSession(w http.ResponseWriter, r *http.Request, issuer string, identify func(pgx.Tx) (string, time.Duration, error)) error {
 	ctx := r.Context()
 	secret := newSecret()
-	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		id, err := identify(tx)
+	var life time.Duration
+	err := s.begin(ctx, func(tx pgx.Tx) error {
+		id, lasts, err := identify(tx)
 		if err != nil {
 			return err
 		}
+		life = lasts
 		batch := &pgx.Batch{}
 		batch.Queue("DELETE FROM sessions WHERE expires_at < now()")
-		batch.Queue("INSERT INTO sessions (token_hash, account_id, expires_at, issuer) VALUES ($1, $2, $3, nullif($4, ''))", hashSecret(secret), id, time.Now().Add(sessionLife), issuer)
+		batch.Queue("INSERT INTO sessions (token_hash, account_id, expires_at, issuer) VALUES ($1, $2, $3, nullif($4, ''))", hashSecret(secret), id, time.Now().Add(life), issuer)
 		return tx.SendBatch(ctx, batch).Close()
 	})
 	if err != nil {
 		return err
 	}
-	s.setCookie(w, r, secret, int(sessionLife.Seconds()))
+	s.setCookie(w, r, secret, int(life.Seconds()))
 	return nil
 }
 

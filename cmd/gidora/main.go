@@ -51,6 +51,8 @@ Settings, from the environment:
   GIDORA_OIDC_CLIENT_ID      registered client ID
   GIDORA_OIDC_CLIENT_SECRET  leave empty for a public client
   GIDORA_OIDC_NAME           button label, single sign-on by default
+  GIDORA_OIDC_GROUPS_CLAIM   claim in the ID token with someone's groups, groups by default
+  GIDORA_OIDC_SCOPES         more scopes to ask for, separated by spaces
   GIDORA_SMTP_ADDR           mail server, such as smtp.example.com:587, for sending email
   GIDORA_SMTP_FROM           sender, such as Gidora <gidora@example.com>
   GIDORA_SMTP_USERNAME       leave empty if the server needs no sign-in
@@ -144,6 +146,8 @@ func run(ctx context.Context, ready func(address string)) error {
 			ClientID:     os.Getenv("GIDORA_OIDC_CLIENT_ID"),
 			ClientSecret: os.Getenv("GIDORA_OIDC_CLIENT_SECRET"),
 			Name:         os.Getenv("GIDORA_OIDC_NAME"),
+			GroupsClaim:  os.Getenv("GIDORA_OIDC_GROUPS_CLAIM"),
+			Scopes:       os.Getenv("GIDORA_OIDC_SCOPES"),
 		},
 	})
 	if err != nil {

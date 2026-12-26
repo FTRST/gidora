@@ -124,6 +124,11 @@ func (p *fakeIssuer) token(nonce, scenario string) string {
 		"iat": now.Unix(), "exp": now.Add(time.Minute).Unix(),
 		"email": "NOAM@example.com", "email_verified": true,
 	}
+	if more, ok := strings.CutPrefix(scenario, "claims="); ok {
+		if err := json.Unmarshal([]byte(more), &claims); err != nil {
+			panic(err)
+		}
+	}
 	alg := "RS256"
 	switch scenario {
 	case "nonce", "aud", "iss", "azp":
