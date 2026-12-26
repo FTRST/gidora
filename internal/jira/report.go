@@ -25,6 +25,7 @@ type report struct {
 	order     []Status
 	members   map[string]bool
 	importing bool
+	fileLimit int64
 	estimate  int
 	people    people
 	kinds     map[string]string
@@ -118,12 +119,22 @@ func (r *report) issue(i Issue) error {
 	if f.Comment == nil {
 		r.add(changes, "Issues without comment information", 1, key)
 	}
-	later := comes
-	if r.importing {
-		later = behind
+	if !r.importing {
+		for _, file := range f.Attachment {
+			if r.fileLimit == 0 {
+				break
+			}
+			if file.Size == nil || *file.Size < 0 {
+				return invalid
+			}
+			if *file.Size > r.fileLimit {
+				r.add(behind, "Files too large", 1, key)
+			} else {
+				r.add(comes, "Files (contents unchecked)", 1, key)
+			}
+		}
+		r.add(comes, "Watches (identities unchecked)", f.Watches.WatchCount, key)
 	}
-	r.add(later, "Files (J4, contents unchecked)", len(f.Attachment), key)
-	r.add(later, "Watches (J4, identities unchecked)", f.Watches.WatchCount, key)
 	r.add(behind, "Links between issues", len(f.IssueLinks), key)
 	r.add(behind, "Component references", len(f.Components), key)
 	r.add(behind, "Version references", len(f.Versions)+len(f.FixVersions), key)
@@ -193,7 +204,7 @@ func (r *report) history(key string, h History) {
 			r.people.add(Person{AccountID: item.To, DisplayName: item.ToString})
 		}
 		switch field {
-		case "summary", "description", "issuetype", "priority", "status", "resolution", "labels", "duedate", "security", "assignee", "reporter":
+		case "Attachment", "attachment", "summary", "description", "issuetype", "priority", "status", "resolution", "labels", "duedate", "security", "assignee", "reporter":
 		default:
 			if r.kinds[field] == "" {
 				r.add(behind, "Unsupported history items", 1, key)
