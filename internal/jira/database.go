@@ -76,7 +76,7 @@ func (r *report) compare(ctx context.Context, key string, d comparison) error {
 			s := r.statuses[id]
 			for _, local := range d.statuses {
 				if strings.EqualFold(local.Name, s.Name) && local.Category != category(s) {
-					r.notes = append(r.notes, "Gidora status with a different category: "+local.Name)
+					r.notes = append(r.notes, note{"category", []string{local.Name}})
 				}
 			}
 		}
@@ -96,7 +96,7 @@ func (r *report) compare(ctx context.Context, key string, d comparison) error {
 				return err
 			}
 			if found {
-				r.notes = append(r.notes, "Gidora existing account: "+id)
+				r.notes = append(r.notes, note{"existing", []string{id}})
 			}
 		}
 	}

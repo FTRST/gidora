@@ -112,7 +112,7 @@ test('replace the start with a new status and retry a failed shared edit', async
   await dialog.getByLabel('Status name').fill(status + ' revised')
   await dialog.getByLabel('Category').selectOption({ label: 'Done' })
   await dialog.getByRole('button', { name: 'Apply' }).click()
-  await page.route('**/rest/api/3/statuses', route => route.fulfill({ status: 400, json: {} }), { times: 1 })
+  await page.route('**/rest/gidora/1/statuses', route => route.fulfill({ status: 400, json: {} }), { times: 1 })
   await save.click()
   await expect(page.getByText(/Shared status changes failed/)).toBeVisible()
   await save.click()

@@ -23,6 +23,9 @@ type Sprint struct {
 
 const sprintColumns = "s.id, s.project_id, p.board_id, s.state::text, s.name, s.goal, s.start_at, s.end_at, s.completed_at"
 
+// SprintOrder sorts the sprints s of a project.
+const SprintOrder = "coalesce(s.position, s.id), s.id"
+
 // ReadSprints returns the sprints that viewer can see. rest continues the WHERE
 // clause, and its own arguments start at $2.
 func ReadSprints(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) ([]Sprint, error) {
@@ -87,10 +90,11 @@ type Place struct {
 	Backlog bool
 }
 
-// finishedEarlier is true for a finished issue that a closed sprint finished.
-// It needs the names i and st of List.
-const finishedEarlier = `(st.category = 'done' AND EXISTS (
-	SELECT 1 FROM sprint_issues m WHERE m.issue_id = i.id AND m.finished))`
+// leftOut is true for a finished issue that the backlog of a board with sprints
+// leaves out: one that a closed sprint finished, or any if the project says so.
+// It needs the names i, p and st of List.
+const leftOut = `(st.category = 'done' AND (p.backlog_without_finished OR EXISTS (
+	SELECT 1 FROM sprint_issues m WHERE m.issue_id = i.id AND m.finished)))`
 
 // filter returns the condition for the issues of a place. Its argument is $6.
 func (p Place) filter(ctx context.Context, db metadata.Querier, viewer auth.User, project int64) (string, any, error) {
@@ -105,7 +109,7 @@ func (p Place) filter(ctx context.Context, db metadata.Querier, viewer auth.User
 	case len(sprints) == 0:
 		return " AND i.in_backlog = $6", p.Backlog, nil
 	case p.Backlog:
-		return " AND i.sprint_id IS NULL AND $6 AND NOT " + finishedEarlier, true, nil
+		return " AND i.sprint_id IS NULL AND $6 AND NOT " + leftOut, true, nil
 	case sprints[0].State != api.Active:
 		return " AND $6", false, nil
 	}

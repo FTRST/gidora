@@ -196,13 +196,27 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
 }
 
 type Operations = 'getProjectWorkflow' | 'setProjectWorkflow' | 'createStatuses' | 'updateStatuses' | 'deleteStatusesById' | 'getStatusesById' |
-  'search' | 'searchWorkflows' | 'readWorkflows' | 'createWorkflows' | 'updateWorkflows' | 'deleteInactiveWorkflow'
+  'saveStatuses' | 'renameWorkflow' | 'search' | 'searchWorkflows' | 'readWorkflows' | 'createWorkflows' | 'updateWorkflows' | 'deleteInactiveWorkflow'
 
 export function workflowHandlers(project: (s: State, key: unknown) => { id: string }, record: RecordChange): Pick<Handlers, Operations> {
   function ids(q: URLSearchParams) {
     const out = q.getAll('id').flatMap((v) => v.split(','))
     if (!out.length || out.includes('')) throw new ApiError(400, 'Supply status IDs.')
     return out
+  }
+  function changeStatuses(s: State, list: S['StatusUpdate'][]) {
+    if (!list?.length || new Set(list.map((x) => x.id)).size !== list.length) throw new ApiError(400, 'Send distinct statuses.')
+    for (const x of list) {
+      if (!x.id) throw new ApiError(400, 'Supply an ID.')
+      status(s, x, x.id)
+      for (const i of s.issues.filter((i) => i.statusId === x.id && i.inBacklog && categoryOf(s, x.id).key !== 'new')) {
+        const before = { ...i }
+        i.inBacklog = false
+        i.updated = new Date().toISOString()
+        record(s, i, before)
+      }
+    }
+    return undefined
   }
   return {
     getProjectWorkflow: ({ state, params }) => {
@@ -212,6 +226,7 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     setProjectWorkflow: ({ state, params, body }) => {
       const p = project(state, params.projectIdOrKey).id
       return write(state, (s) => {
+        if (body.seenWorkflowId != null && body.seenWorkflowId !== flowOf(s, p).id) throw new ApiError(409, 'The workflow changed.')
         remap(s, p, flow(s, body.workflowId), body.statusMappings ?? [], record)
         s.assignments.set(p, body.workflowId)
         return undefined
@@ -224,18 +239,28 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     }),
     updateStatuses: ({ state, body }) => write(state, (s) => {
       check(body)
-      if (!body.statuses?.length || new Set(body.statuses.map((x) => x.id)).size !== body.statuses.length) throw new ApiError(400, 'Send distinct statuses.')
-      for (const x of body.statuses) {
-        if (!x.id) throw new ApiError(400, 'Supply an ID.')
-        status(s, x, x.id)
-        for (const i of s.issues.filter((i) => i.statusId === x.id && i.inBacklog && categoryOf(s, x.id).key !== 'new')) {
-          const before = { ...i }
-          i.inBacklog = false
-          i.updated = new Date().toISOString()
-          record(s, i, before)
-        }
+      return changeStatuses(s, body.statuses)
+    }),
+    saveStatuses: ({ state, body }) => write(state, (s) => {
+      for (const { id, seen } of body.statuses) {
+        if (!seen?.statusCategory) throw new ApiError(400, 'Send each status as you saw it.')
+        const old = lookup(s, id)
+        if (!old) throw notFound('The status')
+        const now = present(old)
+        if (seen.name !== now.name || seen.description !== now.description || seen.statusCategory !== now.statusCategory) throw new ApiError(409, 'A status changed.')
       }
-      return undefined
+      return changeStatuses(s, body.statuses)
+    }),
+    renameWorkflow: ({ state, params, body }) => write(state, (s) => {
+      const f = flow(s, params.id!)
+      const name = body.name.trim()
+      if (!name || [...name].length > 255) throw new ApiError(400, '', { name: 'Use 1 to 255 characters.' })
+      if (!body.version) throw new ApiError(400, '', { version: 'Send the version that you read.' })
+      if (body.version !== f.version.versionNumber) throw new ApiError(409, 'The workflow changed.')
+      if (s.workflows.some((x) => x !== f && x.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, '', { name: 'Another workflow uses this name.' })
+      f.name = name
+      f.version.versionNumber++
+      return { name, version: f.version.versionNumber }
     }),
     deleteStatusesById: ({ state, query }) => write(state, (s) => {
       for (const id of ids(query)) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api, type Schemas } from '../api/client'
@@ -29,11 +29,14 @@ const columns = ref<Draft[]>([])
 const places = ref<Record<string, string>>({})
 const statuses = ref<Schemas['StatusDetails'][]>([])
 const automatic = ref(false)
+let seen: Schemas['BoardColumnsSeen'] | undefined
 const original = ref('')
 const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
 const busy = ref(false)
 const tried = ref(false)
 const message = ref('')
+const conflict = computed(() => message.value === 'columns.conflict')
+const reloadButton = useTemplateRef('reloadButton')
 let made = 0
 
 const body = computed(() => columns.value.map((c) => ({
@@ -55,6 +58,7 @@ function problem(column: Draft) {
 
 async function load() {
   status.value = 'loading'
+  message.value = ''
   const wanted = project.value
   try {
     const { data, response } = await api.GET(path, { params: { path: { projectIdOrKey: wanted } } })
@@ -63,6 +67,7 @@ async function load() {
       status.value = response.status === 404 ? 'missing' : 'failed'
       return
     }
+    seen = { automatic: data.automatic, columns: data.columns }
     automatic.value = data.automatic
     statuses.value = data.statuses
     columns.value = data.columns.map((c) => ({ key: String(++made), name: c.name }))
@@ -96,18 +101,26 @@ function remove(index: number) {
   void catchFocus(() => nameField(columns.value[Math.min(index, columns.value.length - 1)]!.key))
 }
 
+async function reload() {
+  await load()
+  void catchFocus(() => document.querySelector('main h1'))
+}
+
 async function save(reset = false) {
-  if (busy.value) return
+  if (busy.value || conflict.value) return
   message.value = ''
   tried.value = !reset
   if (!reset && columns.value.some(problem)) return focusError('#board-columns')
   busy.value = true
   try {
-    const { response } = await api.PUT(path, { params: { path: { projectIdOrKey: project.value } }, body: { columns: reset ? [] : body.value } })
+    const { response } = await api.PUT(path, { params: { path: { projectIdOrKey: project.value } }, body: { columns: reset ? [] : body.value, seen } })
     if (response.ok) {
       await load()
       message.value = 'columns.saved'
       void catchFocus(() => document.querySelector('main h1'))
+    } else if (response.status === 409) {
+      message.value = 'columns.conflict'
+      void catchFocus(() => reloadButton.value?.$el)
     } else message.value = response.status === 400 ? 'columns.stale' : 'issue.saveFailed'
   } catch {
     message.value = 'issue.saveFailed'
@@ -147,10 +160,11 @@ async function save(reset = false) {
       <SelectInput v-model="places[s.id!]" dir="auto" :options="options" />
     </FormField>
     <p role="status" class="mb-3 font-bold">{{ left.length ? t('columns.left') : '' }}</p>
-    <div class="flex flex-wrap gap-2">
+    <div v-if="!conflict" class="flex flex-wrap gap-2">
       <AppButton type="submit" variant="primary">{{ t('action.save') }}</AppButton>
       <AppButton v-if="!automatic" @click="save(true)">{{ t('columns.reset') }}</AppButton>
     </div>
     <p role="alert" class="mt-2">{{ message && t(message) }}</p>
+    <AppButton v-if="conflict" ref="reloadButton" class="mt-2" @click="reload">{{ t('workflow.reload') }}</AppButton>
   </form>
 </template>

@@ -18,6 +18,9 @@ import (
 )
 
 type Client struct {
+	progress  func(key string, count, estimate int) error
+	reported  func(*report)
+	checked   people
 	FileLimit int64
 	// Only the in-memory test site replaces the direct file transport.
 	FileTransport http.RoundTripper
@@ -67,9 +70,10 @@ const boards = "/rest/agile/1.0/board"
 var reads = regexp.MustCompile(`^/rest/(api/3/(serverInfo|myself|project/search|project/[A-Z][A-Z0-9_]*(/statuses|/roledetails|/role/[0-9]+)?|field|search/jql|issue/[A-Z][A-Z0-9_]*-[0-9]+/(comment|watchers))|agile/1\.0/board(/[0-9]+/sprint)?)$`)
 
 var (
-	denied  = errors.New("Jira denied access. Ask a Jira administrator for permission")
-	missing = errors.New("Jira could not find this resource. Check the site, project key and browse permission")
-	invalid = errors.New("unexpected Jira response. Check the Jira Cloud address and try again")
+	credentials = errors.New("check your Jira email address and API token")
+	denied      = errors.New("Jira denied access. Ask a Jira administrator for permission")
+	missing     = errors.New("Jira could not find this resource. Check the site, project key and browse permission")
+	invalid     = errors.New("unexpected Jira response. Check the Jira Cloud address and try again")
 )
 
 func (c *Client) read(ctx context.Context, path string, q url.Values, body, out any) error {
@@ -138,7 +142,7 @@ func decode(res *http.Response, out any) error {
 	code := res.StatusCode
 	switch {
 	case code == 401:
-		return errors.New("check your Jira email address and API token")
+		return credentials
 	case code == 403:
 		return denied
 	case code == 404:

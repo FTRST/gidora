@@ -2,7 +2,6 @@ package jira
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -79,7 +78,7 @@ func (p *importProject) workflow(ctx context.Context, tx pgx.Tx, in []Status) er
  ON CONFLICT(site,kind,jira_id) DO UPDATE SET local_id=excluded.local_id`, p.site, s.ID, saved[s.ID])
 		}
 		if _, seen := p.mapped[s.ID]; !seen && !strings.EqualFold(st.Name, s.Name) {
-			p.notes = append(p.notes, fmt.Sprintf("Imported status %s as %s.", s.Name, st.Name))
+			p.notes = append(p.notes, note{"renamed", []string{s.Name, st.Name}})
 		}
 		p.mapped[s.ID] = st
 		if !slices.Contains(current, st) {

@@ -5,6 +5,7 @@ import { api, type Schemas } from '../api/client'
 import { focusError } from '../app/focus'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
+import CheckBox from '../ui/CheckBox.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
@@ -14,15 +15,16 @@ import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import { endOf, sprintActions, startOf, suggestedEnd, toDay, type Sprint, type SprintAction } from './sprints'
 
-// Every action on a sprint. `sprints` are the active and future ones.
-const props = defineProps<{ action: SprintAction; sprint?: Sprint; sprints: Sprint[]; boardId: number; first: boolean }>()
-const emit = defineEmits<{ done: [action: SprintAction, sprint: { id: number; name: string }] }>()
+// Every action on a sprint. `sprints` are the active and future ones, and
+// `withoutFinished` says whether the backlog leaves out finished issues.
+const props = defineProps<{ action: SprintAction; sprint?: Sprint; sprints: Sprint[]; project: string; boardId: number; first: boolean; withoutFinished: boolean }>()
+const emit = defineEmits<{ done: [action: SprintAction, sprint: { id: number; name: string; goal: string }] }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const form = useId()
 
-type Draft = { name: string; goal: string; start: string; end: string; moveTo: string }
-const blank: Draft = { name: '', goal: '', start: '', end: '', moveTo: '' }
+type Draft = { name: string; goal: string; start: string; end: string; moveTo: string; leaveOut: boolean }
+const blank: Draft = { name: '', goal: '', start: '', end: '', moveTo: '', leaveOut: false }
 const draft = ref({ ...blank })
 const initial = ref({ ...blank })
 const errors = ref<Partial<Record<keyof Draft, string>>>({})
@@ -32,6 +34,7 @@ const counts = ref<Schemas['SprintCounts']>()
 const countsFailed = ref(false)
 
 const editing = computed(() => props.action === 'create' || props.action === 'edit')
+const closed = computed(() => props.sprint?.state === 'closed')
 const blocked = computed(() => props.action === 'start' && props.sprints.some((s) => s.state === 'active'))
 const dirty = computed(() => (Object.keys(blank) as (keyof Draft)[]).some((key) => draft.value[key] !== initial.value[key]))
 const ready = computed(() => !blocked.value && (props.action !== 'complete' || !!counts.value))
@@ -46,7 +49,7 @@ watch(open, (now) => {
   const s = props.sprint
   initial.value = {
     ...blank, name: s?.name ?? '', goal: s?.goal ?? '', start: toDay(s?.startDate),
-    end: props.action === 'start' ? suggestedEnd(s?.endDate) : toDay(s?.endDate),
+    end: props.action === 'start' ? suggestedEnd(s?.endDate) : toDay(s?.endDate), leaveOut: props.withoutFinished,
   }
   draft.value = { ...initial.value }
   errors.value = {}
@@ -76,8 +79,11 @@ function check() {
     if ([...goal.trim()].length > 1000) found.goal = t('sprint.goalInvalid')
     if (props.sprint?.state === 'active' && !start) found.start = t('sprint.dateMissing')
   }
-  if (!end && (props.action === 'start' || props.sprint?.state === 'active')) found.end = t('sprint.dateMissing')
-  else if (end && (props.action === 'start' ? new Date(endOf(end)) <= new Date() : start > end)) found.end = t('sprint.datesInvalid')
+  // The dates of a closed sprint are fixed, and the form doesn't have them.
+  if (!closed.value) {
+    if (!end && (props.action === 'start' || props.sprint?.state === 'active')) found.end = t('sprint.dateMissing')
+    else if (end && (props.action === 'start' ? new Date(endOf(end)) <= new Date() : start > end)) found.end = t('sprint.datesInvalid')
+  }
   errors.value = found
   return !Object.keys(found).length
 }
@@ -96,6 +102,11 @@ function changes() {
 
 async function send(): Promise<{ response: Response; data?: unknown }> {
   if (props.action === 'create') {
+    if (props.first) {
+      // It has no effect without a sprint, so it does no harm if creating one fails.
+      const saved = await api.PUT('/rest/gidora/1/project/{projectIdOrKey}/backlog-settings', { params: { path: { projectIdOrKey: props.project } }, body: { withoutFinished: draft.value.leaveOut } })
+      if (!saved.response.ok) return saved
+    }
     return api.POST('/rest/agile/1.0/sprint', { body: { ...changes(), name: draft.value.name.trim(), originBoardId: props.boardId } })
   }
   const params = { path: { sprintId: props.sprint!.id } }
@@ -116,9 +127,9 @@ async function submit() {
   try {
     const { response, data } = await send()
     if (response.ok) {
-      const name = editing.value ? draft.value.name.trim() : props.sprint!.name
+      const { name, goal } = editing.value ? draft.value : props.sprint!
       open.value = false
-      emit('done', props.action, { id: props.sprint?.id ?? (data as Sprint).id, name })
+      emit('done', props.action, { id: props.sprint?.id ?? (data as Sprint).id, name: name.trim(), goal: goal.trim() })
     } else if (response.status === 409 && props.action === 'complete') {
       failure.value = t('sprint.changed')
       await count()
@@ -140,16 +151,17 @@ async function submit() {
         <p v-if="action === 'create' && first" class="mb-4 max-w-prose border-s-4 border-rule ps-3">{{ t('sprint.first') }}</p>
         <FormField :label="t('sprint.name')" :error="errors.name"><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></FormField>
         <FormField :label="t('sprint.goal')" :error="errors.goal"><TextArea v-model="draft.goal" /></FormField>
-        <FormRow>
+        <FormRow v-if="!closed">
           <FormField :label="t('sprint.starts')" :error="errors.start"><TextInput v-model="draft.start" type="date" /></FormField>
           <FormField :label="t('sprint.ends')" :error="errors.end"><TextInput v-model="draft.end" type="date" /></FormField>
         </FormRow>
+        <CheckBox v-if="action === 'create' && first" v-model="draft.leaveOut" :label="t('backlog.leaveOut')" />
       </template>
       <template v-else-if="action === 'start'">
         <p class="mb-4 max-w-prose">{{ t('sprint.startsNow') }}</p>
         <FormField :label="t('sprint.ends')" :error="errors.end"><TextInput v-model="draft.end" type="date" /></FormField>
       </template>
-      <p v-else-if="action === 'delete'" class="max-w-prose">{{ t('sprint.deleteText') }}</p>
+      <p v-else-if="action === 'delete'" class="max-w-prose">{{ t(closed ? 'sprint.deleteClosedText' : 'sprint.deleteText') }} {{ !closed && withoutFinished ? t('sprint.deleteLeftOut') : '' }}</p>
       <template v-else>
         <EmptyState v-if="countsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="count">{{ t('error.retry') }}</AppButton></EmptyState>
         <LoadingSpinner v-else-if="!counts" />
