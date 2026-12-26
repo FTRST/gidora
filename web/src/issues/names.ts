@@ -6,6 +6,7 @@ const keys = {
   role: new Map([['Administrator', 'name.administrator'], ['Member', 'name.member'], ['Viewer', 'name.viewer']]),
   type: new Map([['Task', 'name.task'], ['Bug', 'name.bug'], ['Story', 'name.story']]),
   status: new Map([['To Do', 'name.toDo'], ['In Progress', 'name.inProgress'], ['Done', 'name.done']]),
+  resolution: new Map([['Done', 'name.done']]),
   priority: new Map([['Highest', 'name.highest'], ['High', 'name.high'], ['Medium', 'name.medium'], ['Low', 'name.low'], ['Lowest', 'name.lowest']]),
 }
 export type Kind = keyof typeof keys

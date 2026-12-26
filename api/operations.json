@@ -21,7 +21,8 @@
     "P6": ["getAllPermissionSchemes", "createPermissionScheme", "getPermissionScheme", "updatePermissionScheme", "deletePermissionScheme", "getPermissionSchemeGrants", "createPermissionGrant", "getPermissionSchemeGrant", "deletePermissionSchemeEntity", "getAssignedPermissionScheme", "assignPermissionScheme"],
     "P7": ["getIssueSecuritySchemes", "createIssueSecurityScheme", "getIssueSecurityScheme", "deleteSecurityScheme", "getSecurityLevelMembers", "getProjectIssueSecurityScheme", "getSecurityLevelsForProject", "getIssueSecurityLevel"],
     "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"],
-    "P8": ["restore"]
+    "P8": ["restore"],
+    "F9": ["getColumns", "setColumns", "resetColumns"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

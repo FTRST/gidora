@@ -128,6 +128,12 @@ function filterOf({ state, params }: Any) {
   if (!f) throw notFound('The filter')
   return f
 }
+/** These operations say 400, not 404, when a filter is missing. */
+function filterWithColumns(c: Any) {
+  const f = c.state.filters.find((x) => x.owner === c.state.me && x.id === c.params.id)
+  if (!f) throw new ApiError(400, 'Filter not found.')
+  return f
+}
 function boardOf({ state, params }: Any) {
   const b = state.boards.find((x) => String(x.id) === params.boardId)
   if (!b || !can(state, 'BROWSE_PROJECTS', b.projectId)) throw notFound('The board')
@@ -453,6 +459,10 @@ const emailing = (state: State) => {
   admin(state)
   if (!state.emails.server) throw new ApiError(409, 'Email isn’t set up.')
 }
+
+const columnNames = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) => new Map([
+  ['issuekey', 'Key'], ...[...editableFields(view), ...readOnlyFields].map((f) => [f.key, f.name] as const), ...activeFields(state).map((f) => [f.id, f.name] as const),
+])
 
 export const handlers: Handlers = {
   getJiraRun: ({ state }) => { admin(state); return jira(state) },
@@ -951,6 +961,25 @@ export const handlers: Handlers = {
   deleteFilter: (c) => {
     const filter = filterOf(c)
     c.state.filters = c.state.filters.filter((f) => f !== filter)
+    return undefined
+  },
+  getColumns: (c) => {
+    const { columns } = filterWithColumns(c)
+    if (!columns) throw new ApiError(404, 'This filter has no columns of its own.')
+    const names = columnNames(c)
+    return columns.filter((id) => names.has(id)).map((id) => ({ label: names.get(id)!, value: id }))
+  },
+  setColumns: (c) => {
+    const filter = filterWithColumns(c)
+    const columns = c.body?.columns ?? []
+    const names = columnNames(c)
+    if (!Array.isArray(columns) || columns.some((id) => !names.has(id)) || new Set(columns).size !== columns.length ||
+        columns.filter((id) => id !== 'issuekey' && id !== 'summary').length > 10) throw new ApiError(400, '', { columns: 'Choose up to 10 different fields.' })
+    filter.columns = columns
+    return {}
+  },
+  resetColumns: (c) => {
+    delete filterWithColumns(c).columns
     return undefined
   },
   getMyFilters: ({ state, view }) => myFilters(state).map(view.filter),

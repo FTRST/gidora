@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Choose the columns of search results](docs/designs/f9-search-columns.md) and their order.
+  Links keep them, and so can saved filters.
 - [Choose the permission scheme for new projects](docs/designs/p9-scheme-choices.md)
   and grant issue permissions to people named in custom fields.
 - [Move your own board cards](docs/designs/p10-move-own-cards.md) when a permission scheme lets you change their status.

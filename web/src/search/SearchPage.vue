@@ -14,6 +14,8 @@ import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import TextInput from '../ui/TextInput.vue'
+import ColumnChooser from './ColumnChooser.vue'
+import { catalogue, lastChoice, read, rememberChoice, resolve, standard } from './columns'
 import Filters from './Filters.vue'
 import Results from './Results.vue'
 import SimpleSearch from './SimpleSearch.vue'
@@ -39,10 +41,36 @@ const sortedBy = ref('')
 const dirty = computed(() => draft.value !== jql.value)
 useUnsaved(() => dirty.value)
 
+const fields = shallowRef<Schemas['FieldDetails'][]>([])
+const all = computed(() => catalogue(fields.value, t))
+const known = (ids: string[]) => resolve(ids, all.value).map((c) => c.id)
+// The address wins over the filter's own columns, then the last choice in this browser.
+const inAddress = computed(() => read(route.query.columns))
+const saved = shallowRef<string[]>()
+const last = shallowRef(lastChoice())
+const chosen = computed(() => {
+  const ids = inAddress.value ?? saved.value ?? last.value
+  return ids && known(ids)
+})
+const usual = computed(() => known(standard(tree.value ?? {})))
+const columns = computed(() => resolve(chosen.value ?? usual.value, all.value))
+const same = (a: string[], b?: string[]) => !!b && a.join() === known(b).join()
+const rearranged = computed(() => !!inAddress.value && !same(known(inAddress.value), saved.value))
+
+function choose(ids: string[]) {
+  const plain = same(ids, usual.value)
+  last.value = plain ? undefined : ids
+  rememberChoice(last.value)
+  const shown = saved.value ? same(ids, saved.value) : plain
+  void router.push({ query: { ...route.query, columns: shown ? undefined : ids.join() } })
+}
+
 const asking = ref(false)
 let answer: ((discard: boolean) => void) | undefined
 onBeforeRouteUpdate((to) => {
-  if (!dirty.value || (to.query.filter === route.query.filter && (to.query.jql ?? current.value?.jql ?? '') === draft.value)) return
+  // Changing only the columns keeps an unfinished query.
+  const text = String(to.query.jql ?? current.value?.jql ?? '')
+  if (!dirty.value || (to.query.filter === route.query.filter && [draft.value, jql.value].includes(text))) return
   return confirmDiscard()
 })
 function confirmDiscard() {
@@ -65,7 +93,7 @@ function apply(text: string) {
     retry.value++
     return
   }
-  void router.push({ query: { filter: id.value || undefined, jql: text === current.value?.jql ? undefined : text } })
+  void router.push({ query: { filter: id.value || undefined, jql: text === current.value?.jql ? undefined : text, columns: route.query.columns } })
 }
 
 // The form would go away while a query is checked, and the focus with it.
@@ -85,7 +113,9 @@ function change(next: Controls) {
   apply(pending)
 }
 
-watch([jql, retry, id], async ([text], _, cleanup) => {
+// A filter's query is only known once the filters are there.
+const ready = computed(() => !id.value || !!current.value)
+watch([jql, retry, id, ready], async ([text, , filter], [, , before], cleanup) => {
   const controller = new AbortController()
   cleanup(() => controller.abort())
   if (pending !== text) values.value = undefined
@@ -94,13 +124,21 @@ watch([jql, retry, id], async ([text], _, cleanup) => {
   failed.value = false
   error.value = ''
   tree.value = undefined
+  if (filter !== before) saved.value = undefined
+  if (!ready.value) return
   try {
+    const { signal } = controller
+    const [result, list, own] = await Promise.all([
+      text ? api.POST('/rest/api/3/jql/parse', { signal, params: { query: { validation: 'strict' } }, body: { queries: [text] } }) : undefined,
+      api.GET('/rest/api/3/field', { signal }),
+      id.value ? api.GET('/rest/api/3/filter/{id}/columns', { signal, params: { path: { id: Number(id.value) } } }) : undefined,
+    ])
+    if (signal.aborted) return
+    if (!list.data || (own && !own.data && own.response.status !== 404)) throw new Error()
+    fields.value = list.data
+    saved.value = own?.data?.map((c) => c.value!)
     let parsed: Schemas['JqlQuery'] = {}
-    if (text) {
-      const result = await api.POST('/rest/api/3/jql/parse', {
-        signal: controller.signal, params: { query: { validation: 'strict' } }, body: { queries: [text] },
-      })
-      if (controller.signal.aborted) return
+    if (result) {
       if (result.response.status === 400) {
         error.value = result.error?.errorMessages?.[0] ?? t('issue.refused')
         values.value = undefined
@@ -135,7 +173,7 @@ async function clear() {
       <AppButton variant="danger" @click="reply(true)">{{ t('dialog.discard') }}</AppButton>
     </template>
   </AppDialog>
-  <Filters v-model="filters" :current="current" :jql="jql" :valid="!!tree && draft === jql" />
+  <Filters v-model="filters" v-model:saved="saved" :current="current" :columns="chosen" :rearranged="rearranged" :jql="jql" :valid="!!tree && draft === jql" />
   <EmptyState v-if="id && filters && !current" :title="t('filter.missing')">
     <RouterLink class="inline-flex min-h-11 items-center text-accent underline" to="/search">{{ t('search.clear') }}</RouterLink>
   </EmptyState>
@@ -143,6 +181,7 @@ async function clear() {
     <div class="mb-4 flex flex-wrap gap-2">
       <AppButton v-if="values" :disabled="dirty" @click="advanced = !advanced">{{ t(advanced ? 'search.simple' : 'search.jql') }}</AppButton>
       <AppButton @click="clear">{{ t('search.clear') }}</AppButton>
+      <ColumnChooser v-if="fields.length" :all="all" :shown="columns.map((c) => c.id)" :standard="usual" :in-filter="!!current" @choose="choose" />
     </div>
     <SimpleSearch v-if="values && !advanced" :values="values" @change="change" />
     <form v-else-if="advanced || tree || error" @submit.prevent="submit">
@@ -157,7 +196,7 @@ async function clear() {
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')">
       <AppButton @click="retry++">{{ t('error.retry') }}</AppButton>
     </EmptyState>
-    <Results v-else-if="tree" :key="jql" :jql="jql" :tree="tree" :sorted-by="sortedBy" @apply="sort" />
+    <Results v-else-if="tree" :key="jql + '\n' + columns.map((c) => c.id)" :jql="jql" :columns="columns" :tree="tree" :sorted-by="sortedBy" @apply="sort" />
     <LoadingSpinner v-else-if="!error" />
   </template>
 </template>

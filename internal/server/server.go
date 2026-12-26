@@ -105,7 +105,7 @@ func New(c Config) (http.Handler, error) {
 	search.Routes(mux, issueList)
 	fields.Routes(mux, accounts, issues.SystemFields)
 	fields.ScreenRoutes(mux, accounts)
-	filters.Routes(mux, accounts)
+	filters.Routes(mux, accounts, issues.SystemFields)
 	notifications.Routes(mux, accounts)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
