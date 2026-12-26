@@ -2,7 +2,8 @@
 
 Issue: [#68](https://github.com/occupysaas/gidora/issues/68)
 
-**Waiting for the maintainer's agreement.** Nothing is built yet.
+The maintainer agreed to both decisions on 26 December 2026. The steps are in the
+[plan](../superpowers/plans/2026-12-26-statuses-in-database.md).
 
 ## Why
 
@@ -19,7 +20,7 @@ database works everywhere.
 
 ## Decision 1: who owns a status
 
-| | Whole server (proposed) | Each project |
+| | Whole server | Each project |
 |---|---|---|
 | Sharing a workflow between projects | Works as it is | Needs copies of its statuses |
 | `status = Review` in a search over several projects | One status | Many with the same name |
@@ -27,7 +28,7 @@ database works everywhere.
 | Who can change them (S2) | Server administrators only | Project administrators too |
 | Who can see the names | Everyone who is signed in | Members of the project |
 
-**Proposed: the whole server.** Each project will still choose which statuses it
+**The whole server.** Each project will still choose which statuses it
 uses, through its workflow. The cost is that a name such as "Legal hold" is
 visible to every signed-in person. S3 should say so where a status is added.
 
@@ -37,7 +38,7 @@ Names are unique, ignoring case, because searches and API clients use them.
 
 | | |
 |---|---|
-| **Translate the built-in names, show others as written (proposed)** | As now. A team writes "In Prüfung" once and everyone sees that. |
+| **Translate the built-in names, show others as written** | As now. A team writes "In Prüfung" once and everyone sees that. |
 | Let administrators enter a name for each language | More to fill in, and most would stay empty. The API has one name per status, so clients couldn't show the others. Can be added later. |
 
 A status is translated when its name is exactly To Do, In Progress or Done.
@@ -80,6 +81,7 @@ the small table. A cache would go stale when there is more than one server.
 | Category list in the API | categories in use | always the three |
 | Demo | finds statuses by name | the first status in the wanted category, so renaming doesn't break it |
 | Backlog page | one list for status 1 | one list for whatever the server returns |
+| Board on a wide screen | three columns wide | as many as there are, scrolling sideways when they don't fit |
 | Move dialog | offers the backlog for status 1 | asks for the category, which a card must keep after a move |
 | Mock server | has categories, checks status 1 | checks the category |
 
@@ -88,7 +90,7 @@ there about statuses are updated.
 
 ## Approaches
 
-1. **A table that everything reads (proposed).** One place to look, and S2 only
+1. **A table that everything reads.** One place to look, and S2 only
    adds operations. It touches most packages, once.
 2. **Keep the three in the code and add a table for extra ones.** A smaller change
    now, but every query and list has to combine two sources for good.
