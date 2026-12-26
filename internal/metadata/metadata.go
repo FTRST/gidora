@@ -1,5 +1,5 @@
 // Package metadata lists the issue types, statuses, priorities and resolutions.
-// They are the same in every project for now. Only statuses are in the database.
+// Each project's workflow selects from the shared statuses.
 package metadata
 
 import (

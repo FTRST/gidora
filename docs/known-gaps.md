@@ -16,16 +16,18 @@ nothing limits repeated sign-in attempts.
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - [Notifications](designs/n2-notification-events.md) are available through the API.
   The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
-  mentions and email come later. Administrators can manage other people's watches only through the API.
-  An administrator passes on the links for new accounts and forgotten passwords.
-- Every project has the same three statuses, and anyone who can edit can choose
-  any of them. A [workflow editor](https://github.com/occupysaas/gidora/issues/33)
-  comes later.
+  mentions and email come later.
+- Administrators can manage other people's watches only through the API.
+- There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
+- Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
+  comes later. Each status has its own board column.
 - Three fixed roles: Administrator, Member and Viewer.
   Clients can check [named permissions](designs/p3-named-permissions.md).
   [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
-- No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
-  or links between issues.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
+  and filled in through the API only. They apply everywhere and JQL cannot
+  search them yet.
+- No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Changes by other
@@ -55,6 +57,9 @@ Messages about mistakes in JQL, and some other messages from the server, are onl
 in English.
 
 ## API
+
+- Each project uses one global workflow for all issue types. Changes apply
+  immediately. There are no drafts, conditions, rules or transition screens.
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

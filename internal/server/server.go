@@ -15,6 +15,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/boards"
 	"github.com/occupysaas/gidora/internal/comments"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/filters"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
@@ -23,6 +24,7 @@ import (
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/users"
+	"github.com/occupysaas/gidora/internal/workflows"
 )
 
 // Config is what the server needs.
@@ -64,6 +66,7 @@ func New(c Config) (http.Handler, error) {
 	})
 	accounts := &auth.Service{DB: c.DB, Origin: origin}
 	accounts.Routes(mux)
+	workflows.Routes(mux, accounts)
 	if err := accounts.OIDCRoutes(mux, c.URL, c.OIDC); err != nil {
 		return nil, err
 	}
@@ -80,6 +83,7 @@ func New(c Config) (http.Handler, error) {
 	mux.HandleFunc("GET /rest/api/3/mypermissions", accounts.Require(perms.mine))
 	mux.HandleFunc("POST /rest/api/3/permissions/check", accounts.Require(perms.bulk))
 	search.Routes(mux, issueList)
+	fields.Routes(mux, accounts, issues.SystemFields)
 	filters.Routes(mux, accounts)
 	notifications.Routes(mux, accounts)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)

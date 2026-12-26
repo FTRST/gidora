@@ -1,15 +1,17 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
+import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
-import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
+import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { notificationHandlers, notify } from './notifications.ts'
 import { mockSearch, parse } from './jql.ts'
 import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
+import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
 
 export interface Context<Id extends OperationId> {
@@ -145,7 +147,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   const read: Record<string, (i: MockIssue) => string> = {
     summary: (i) => i.summary,
     issuetype: (i) => nameOf(issueTypes, i.typeId),
-    status: (i) => nameOf(statuses, i.statusId),
+    status: (i) => nameOf(state.statuses, i.statusId),
     location: (i) => i.inBacklog ? 'Backlog' : 'Board',
     priority: (i) => nameOf(priorities, i.priorityId),
     reporter: (i) => state.users.find((u) => u.accountId === i.reporter)?.displayName ?? '',
@@ -156,17 +158,23 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   const items = Object.entries(read).map(([field, text]) => ({ field, from: text(before), to: text(issue) })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
+  items.push(...customChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
-  if (before.statusId !== issue.statusId || before.assignee !== issue.assignee) {
-    notify(state, issue, {
-      assignee: before.assignee !== issue.assignee ? issue.assignee : null,
-      status: before.statusId !== issue.statusId,
-      changeId: issue.changes.at(-1)?.id,
-    })
-  }
 }
-function applyFields(state: State, issue: MockIssue, input: Record<string, unknown>, creating = false) {
-  const before = { ...issue }
+/** Tells people about an edit. Changing a workflow stays quiet. */
+function announce(state: State, issue: MockIssue, before: MockIssue) {
+  const assignee = before.assignee !== issue.assignee ? issue.assignee : null
+  notify(state, issue, { assignee, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
+}
+function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false) {
+  const issue = { ...before }
+  input = { ...input }
+  for (const [key, ops] of Object.entries(update ?? {})) {
+    if (!key.startsWith('customfield_')) continue
+    if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
+    input[key] = ops[0].set
+  }
+  setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
   if ('watches' in input) throw new ApiError(400, '', { watches: 'This field cannot be set.' })
   if ('reporter' in input) {
     const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
@@ -202,13 +210,9 @@ function applyFields(state: State, issue: MockIssue, input: Record<string, unkno
   }
   if ('duedate' in input) issue.duedate = (input.duedate as string | null) || null
   issue.updated = now()
-  if (creating) {
-    autoWatch(state, issue, issue.reporter)
-    autoWatch(state, issue, issue.assignee)
-    notify(state, issue, { assignee: issue.assignee })
-  } else {
-    record(state, issue, before)
-  }
+  record(state, issue, before)
+  if (!creating) announce(state, issue, before)
+  Object.assign(before, issue)
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
   const next = accountId ? state.users.find((u) => u.accountId === accountId && u.active) : undefined
@@ -251,7 +255,7 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
     throw new ApiError(400, 'Choose distinct issues in the same project.')
   }
   if (!moved.length) throw notFound('The issue')
-  if (backlog && moved.some((i) => categoryOf(i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
+  if (backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 'SCHEDULE_ISSUES')
   if (anchor) place(state, moved, anchor, !!before)
   for (const issue of moved) {
@@ -364,6 +368,7 @@ const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) 
 
 export const handlers: Handlers = {
   ...notificationHandlers,
+  ...workflowHandlers(findProject, record),
   // As on a server without an OpenID Connect provider.
   getOidc: () => ({ enabled: false }),
   startOidc: () => redirect('/sign-in?error=oidc-unavailable'),
@@ -530,11 +535,14 @@ export const handlers: Handlers = {
     const last = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map((i) => Number(i.key.split('-')[1])))
     const time = now()
     const issue: MockIssue = {
-      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: statuses.find((s) => categoryOf(s.id).key === 'new')!.id, priorityId: '3',
+      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
       inBacklog: false, notifications: [], comments: [], changes: [], watches: new Map(),
     }
-    applyFields(state, issue, { summary: '', ...input }, true)
+    applyFields(state, issue, { summary: '', ...input }, body.update, true)
+    autoWatch(state, issue, issue.reporter)
+    issue.changes = []
+    notify(state, issue, { assignee: issue.assignee })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
@@ -567,9 +575,8 @@ export const handlers: Handlers = {
       }
     }
     requireAccess(c.state, issue.projectId, Object.keys(input).length === 1 && 'assignee' in input ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES')
-    const next = { ...issue }
-    applyFields(c.state, next, input)
-    Object.assign(issue, next)
+    applyFields(c.state, issue, input, c.body.update)
+    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: issue.inBacklog } })
     return undefined
   },
   deleteIssue: (c) => {
@@ -584,11 +591,12 @@ export const handlers: Handlers = {
     const before = { ...issue }
     assign(c.state, issue, c.body.accountId ?? null)
     record(c.state, issue, before)
+    announce(c.state, issue, before)
     return undefined
   },
   getEditIssueMeta: (c) => {
     issueOf(c)
-    return { fields: Object.fromEntries(editableFields(c.view).map((f) => [f.key, f])) }
+    return { fields: Object.fromEntries([...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
     projectOf(c)
@@ -598,7 +606,7 @@ export const handlers: Handlers = {
   getCreateIssueMetaIssueTypeId: (c) => {
     projectOf(c)
     if (!issueTypes.some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
-    const { values, startAt, maxResults, total } = page(c.query, editableFields(c.view).map((f) => ({ ...f, fieldId: f.key })))
+    const { values, startAt, maxResults, total } = page(c.query, [...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => ({ ...f, fieldId: f.key })))
     return { fields: values, startAt, maxResults, total }
   },
 
@@ -636,7 +644,13 @@ export const handlers: Handlers = {
     issue.updated = now()
     return undefined
   },
-  getChangeLogs: (c) => page(c.query, issueOf(c).changes.map(c.view.change)),
+  getChangeLogs: (c) => {
+    const ids = new Set(activeFields(c.state).map((f) => f.id))
+    const changes = issueOf(c).changes.map((entry) => ({
+      ...entry, items: entry.items.filter((x) => !x.field.startsWith('customfield_') || ids.has(x.field)),
+    }))
+    return page(c.query, changes.filter((x) => x.items.length).map(c.view.change))
+  },
 
   getTransitions: (c) => {
     const issue = issueOf(c)
@@ -647,9 +661,9 @@ export const handlers: Handlers = {
       }
     }
     return {
-      transitions: statuses
-        .filter((s) => s.id !== issue.statusId && (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
-        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.id), hasScreen: false, isGlobal: true, isInitial: false, isAvailable: true, isConditional: false, ...(c.query.has('expand') && { fields: {} }) })),
+      transitions: offered(c.state, issue)
+        .filter((s) => (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
+        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: false, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: false, ...(c.query.has('expand') && { fields: {} }) })),
     }
   },
   doTransition: (c) => {
@@ -659,14 +673,15 @@ export const handlers: Handlers = {
       || (c.query.size && (c.query.size !== 1 || !['true', 'false'].includes(c.query.get('preferFieldAssociatedErrors') ?? '')))) {
       throw new ApiError(400, '', { transition: 'Send only a transition with its ID.' })
     }
-    const next = statuses.find((s) => s.id === c.body.transition?.id && s.id !== issue.statusId)
+    const next = offered(c.state, issue).find((s) => s.id === c.body.transition?.id)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
     requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES')
     const before = { ...issue }
-    issue.statusId = next.id
+    issue.statusId = next.toStatusReference
     issue.inBacklog = false
     issue.updated = now()
     record(c.state, issue, before)
+    announce(c.state, issue, before)
     return undefined
   },
 
@@ -735,17 +750,22 @@ export const handlers: Handlers = {
     return c.view.filter(filter)
   },
 
-  getFields: ({ view }) =>
-    [...editableFields(view), ...readOnlyFields].map((f) => ({
-      id: f.key, key: f.key, name: f.name, custom: false, navigable: true, orderable: 'operations' in f, searchable: true, clauseNames: [f.key], schema: f.schema,
+  ...fieldHandlers((view) => [...editableFields(view), ...readOnlyFields].map((f) => ({
+    id: f.key, key: f.key, name: f.name, schema: f.schema,
+  }))),
+  getFields: ({ view, state }) => [
+    ...[...editableFields(view), ...readOnlyFields].map((f) => ({
+      id: f.key, key: f.key, name: f.name, custom: false, navigable: true, schema: f.schema,
     })),
+    ...activeFields(state).map(details),
+  ],
   getIssueAllTypes: ({ view }) => issueTypes.map((t) => view.issueType(t.id)),
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
   searchResolutions: ({ view, query }) => page(query, resolutions.map((r) => ({ ...r, self: `${view.api}/resolution/${r.id}`, default: r.id === '1' }))),
-  getStatuses: ({ view }) => statuses.map((s) => view.status(s.id)),
+  getStatuses: ({ state, view }) => state.statuses.map((s) => view.status(s.id)),
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
-    projectOf(c)
+    const statuses = columns(c.state, projectOf(c).id)
     return issueTypes.map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
   },
   getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.flatMap((i) => i.labels))].sort()),
@@ -852,7 +872,7 @@ export const handlers: Handlers = {
     const { id, self, name, type, location } = c.view.board(boardOf(c))
     return {
       id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
-      columnConfig: { constraintType: 'none', columns: statuses.map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
+      columnConfig: { constraintType: 'none', columns: columns(c.state, boardOf(c).projectId).map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
     }
   },
   getIssuesForBoardJSIS: (c) => {

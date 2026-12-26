@@ -1,0 +1,273 @@
+import type { components } from '../src/api/schema'
+import type { MockChange, MockIssue, State } from './data.ts'
+import { ApiError, notFound } from './errors.ts'
+import type { Handlers } from './handlers.ts'
+import type { Views } from './views.ts'
+
+type S = components['schemas']
+type Option = S['CustomFieldContextOption']
+export interface MockField {
+  id: string
+  name: string
+  description: string
+  kind: string
+  context: string
+  trashed: boolean
+  options: Option[]
+}
+
+const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:'
+const types: Record<string, string> = {
+  textfield: 'string', textarea: 'string', float: 'number', datepicker: 'date',
+  select: 'option', multiselect: 'option', userpicker: 'user', multiuserpicker: 'user',
+}
+const multiple = (f: MockField) => f.kind.startsWith('multi')
+export const activeFields = (state: State) => state.fields.filter((f) => !f.trashed)
+export function details(f: MockField) {
+  const type = types[f.kind]!
+  const schema = { custom: prefix + f.kind, customId: Number(f.context), ...(multiple(f) ? { type: 'array', items: type } : { type }) }
+  return { id: f.id, key: f.id, name: f.name, custom: true, navigable: true, schema }
+}
+const choice = (api: string, o: Option) => ({ id: o.id, value: o.value, self: api + '/customFieldOption/' + o.id })
+export function customMeta(state: State, api: string) {
+  return activeFields(state).map((f) => ({
+    key: f.id, name: f.name, required: false, operations: ['set'], hasDefaultValue: false, schema: details(f).schema,
+    ...(types[f.kind] === 'option' && { allowedValues: f.options.filter((o) => !o.disabled).map((o) => choice(api, o)) }),
+  }))
+}
+
+function invalid(field: string): never {
+  throw new ApiError(400, '', { [field]: 'Enter a valid value.' })
+}
+function name(text: string, key = 'name') {
+  if (typeof text !== 'string' || !text.trim() || [...text.trim()].length > 255 || text.includes('\0')) invalid(key)
+  return text.trim()
+}
+function check(options: Option[]) {
+  if (options.length > 1000 || new Set(options.map((o) => o.value.toLowerCase())).size !== options.length ||
+      options.some((o) => typeof o.disabled !== 'boolean')) invalid('options')
+}
+function field(state: State, id?: string, trash = false) {
+  if (!state.admins.has(state.me)) throw new ApiError(403, 'Only server administrators can manage custom fields.')
+  const f = state.fields.find((x) => x.id === id && (trash || !x.trashed))
+  if (!f) throw notFound('The field')
+  return f
+}
+function withOptions(state: State, params: Record<string, string>) {
+  const f = field(state, params.fieldId)
+  if (params.contextId !== f.context || types[f.kind] !== 'option') throw notFound('The context')
+  return f
+}
+
+function page<T>(query: URLSearchParams, all: T[]) {
+  const number = (key: string, fallback: number) => {
+    const text = query.get(key)
+    if (text === null) return fallback
+    if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text))) invalid(key)
+    return Number(text)
+  }
+  const startAt = number('startAt', 0)
+  const maxResults = Math.min(100, number('maxResults', 50))
+  const values = all.slice(startAt, startAt + maxResults)
+  return { values, startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length }
+}
+
+export function fieldHandlers(system: (view: Views) => S['Field'][]) {
+  return {
+    createCustomField: ({ state, body }) => {
+      if (!state.admins.has(state.me)) throw new ApiError(403)
+      if (!body || (body.description != null && typeof body.description !== 'string')) invalid('description')
+      if (state.fields.length >= 200) invalid('name')
+      const kind = String(body.type).slice(prefix.length)
+      if (prefix + kind !== body.type || !Object.hasOwn(types, kind)) invalid('type')
+      const title = name(body.name)
+      const context = String(state.nextField++)
+      const f = { id: 'customfield_' + context, name: title, description: body.description ?? '', kind, context, trashed: false, options: [] }
+      state.fields.push(f)
+      return details(f)
+    },
+    updateCustomField: ({ state, params, body }) => {
+      const f = field(state, params.fieldId)
+      if (!object(body) || (body.description != null && typeof body.description !== 'string')) invalid('description')
+      if ('type' in body) invalid('type')
+      if (body.name !== undefined) f.name = name(body.name)
+      f.description = body.description ?? f.description
+      return undefined
+    },
+    trashCustomField: ({ state, params }) => {
+      const f = field(state, params.id, true)
+      if (f.trashed) invalid('id')
+      f.trashed = true
+      return {}
+    },
+    restoreCustomField: ({ state, params }) => {
+      const f = field(state, params.id, true)
+      if (!f.trashed) invalid('id')
+      f.trashed = false
+      return {}
+    },
+    deleteCustomField: ({ state, params, view }) => {
+      const f = field(state, params.id, true)
+      if (!f.trashed) invalid('id')
+      state.fields = state.fields.filter((x) => x !== f)
+      for (const i of state.issues) delete i.custom?.[f.id]
+      const now = Date.now()
+      return { id: f.id, self: view.api + '/field/' + f.id, status: 'COMPLETE', elapsedRuntime: 0, finished: now, lastUpdate: now, submitted: now, submittedBy: 0, progress: 100 }
+    },
+    getFieldsPaginated: ({ state, view, query }) => {
+      if (!state.admins.has(state.me)) throw new ApiError(403)
+      const matches = (key: string, value: string) => !query.has(key) || query.getAll(key).flatMap((s) => s.split(',')).includes(value)
+      const all = matches('type', 'system') ? system(view) : []
+      if (matches('type', 'custom')) {
+        for (const f of activeFields(state)) all.push({ id: f.id, key: f.id, description: f.description, contextsCount: 1, name: f.name, schema: details(f).schema })
+      }
+      const order = query.get('orderBy')?.trim() || 'name'
+      if (!['name', '+name', '-name'].includes(order)) invalid('orderBy')
+      return page(query, all.filter((f) => matches('id', f.id) && f.name.toLowerCase().includes(query.get('query')?.toLowerCase() ?? ''))
+        .sort((a, b) => a.name.localeCompare(b.name) * (order === '-name' ? -1 : 1)))
+    },
+    getContextsForField: ({ state, params, query }) => {
+      const f = field(state, params.fieldId)
+      const context = { id: f.context, name: f.name, description: f.description, isGlobalContext: true, isAnyIssueType: true }
+      return page(query, query.get('isGlobalContext') === 'false' || query.get('isAnyIssueType') === 'false' ||
+        (query.has('contextId') && !query.getAll('contextId').includes(f.context)) ? [] : [context])
+    },
+    getOptionsForContext: ({ state, params, query }) => page(query, withOptions(state, params).options.filter((o) =>
+      (!query.has('optionId') || query.get('optionId') === o.id) && o.value.toLowerCase().includes(query.get('query')?.toLowerCase() ?? ''))),
+    getCustomFieldOption: ({ state, params, view }) => {
+      const o = activeFields(state).flatMap((f) => f.options).find((o) => o.id === params.id)
+      if (!o) throw notFound('The choice')
+      return { self: view.api + '/customFieldOption/' + o.id, value: o.value }
+    },
+    createCustomFieldOption: ({ state, params, body }) => {
+      const f = withOptions(state, params)
+      if (!Array.isArray(body?.options) || !body.options.length) invalid('options')
+      const options = body.options.map((o) => {
+        if (!o || o.optionId !== undefined) invalid('options')
+        return { id: String(state.nextOption++), value: name(o.value, 'options'), disabled: o.disabled ?? false }
+      })
+      check([...f.options, ...options])
+      f.options.push(...options)
+      return { options }
+    },
+    updateCustomFieldOption: ({ state, params, body }) => {
+      const f = withOptions(state, params)
+      if (!Array.isArray(body?.options) || !body.options.length) invalid('options')
+      const next = structuredClone(f.options)
+      const options = body.options.map((change) => {
+        const o = next.find((x) => x.id === change?.id)
+        if (!o) invalid('options')
+        if (change.value !== undefined) o.value = name(change.value, 'options')
+        o.disabled = change.disabled ?? o.disabled
+        return o
+      })
+      if (new Set(options).size !== options.length) invalid('options')
+      check(next)
+      f.options = next
+      return { options }
+    },
+    reorderCustomFieldOptions: ({ state, params, body }) => {
+      const f = withOptions(state, params)
+      if (!body) invalid('position')
+      const { customFieldOptionIds: ids, after, position } = body
+      if (!Array.isArray(ids) || !ids.length || (after === undefined) === (position === undefined)) invalid('position')
+      const rest = f.options.filter((o) => !ids.includes(o.id))
+      const at = after !== undefined ? rest.findIndex((o) => o.id === after) + 1 : position === 'First' ? 0 : rest.length
+      if (rest.length + ids.length !== f.options.length || (after !== undefined ? !at : !['First', 'Last'].includes(position!))) invalid('position')
+      rest.splice(at, 0, ...ids.map((id) => f.options.find((o) => o.id === id)!))
+      f.options = rest
+      return undefined
+    },
+    deleteCustomFieldOption: ({ state, params }) => {
+      const f = withOptions(state, params)
+      if (!f.options.some((o) => o.id === params.optionId)) throw notFound('The choice')
+      if (state.issues.some((i) => i.custom?.[f.id]?.includes(params.optionId))) invalid('optionId')
+      f.options = f.options.filter((o) => o.id !== params.optionId)
+      return undefined
+    },
+  } satisfies Partial<Handlers>
+}
+
+const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+function documentOK(doc: unknown) {
+  let length = 0
+  function valid(nodes: unknown, depth: number): boolean {
+    return depth <= 50 && Array.isArray(nodes) && nodes.every((n) => {
+      if (!object(n) || (n.text != null && typeof n.text !== 'string') || typeof n.type !== 'string' || !n.type || (n.type === 'text' && !n.text)) return false
+      if (typeof n.text === 'string') length += [...n.text].length
+      if (n.marks !== undefined && (!Array.isArray(n.marks) || n.marks.some((m) => !m || (m.type === 'link' &&
+        /^(?!https?:|mailto:|tel:)[a-z][a-z0-9+.-]*:/i.test(m.attrs?.href ?? ''))))) return false
+      return n.content === undefined || valid(n.content, depth + 1)
+    })
+  }
+  return object(doc) && doc.type === 'doc' && doc.version === 1 && valid(doc.content, 1) && length <= 32767
+}
+
+export function setCustom(state: State, issue: MockIssue, input: Record<string, unknown>, eligible: (id: string) => boolean) {
+  const custom = { ...issue.custom }
+  for (const [key, raw] of Object.entries(input)) {
+    if (!key.startsWith('customfield_')) continue
+    const f = activeFields(state).find((x) => x.id === key)
+    if (!f) invalid(key)
+    if (raw === null || (raw === '' && f.kind === 'textfield') || (Array.isArray(raw) && !raw.length)) {
+      delete custom[key]
+      continue
+    }
+    if (multiple(f) !== Array.isArray(raw)) invalid(key)
+    const values = (Array.isArray(raw) ? raw : [raw]).map((v: unknown) => {
+      switch (types[f.kind]) {
+        case 'option': {
+          if (!object(v)) invalid(key)
+          const o = f.options.find((x) => v.id != null ? x.id === v.id : typeof v.value === 'string' && x.value.toLowerCase() === v.value.toLowerCase())
+          if (!o || (o.disabled && !custom[key]?.includes(o.id))) invalid(key)
+          return o.id
+        }
+        case 'user': {
+          const id = object(v) && (v.accountId ?? v.id)
+          if (typeof id !== 'string' || (!eligible(id) && !custom[key]?.includes(id))) invalid(key)
+          return id
+        }
+        case 'number':
+          if (typeof v !== 'number' || !Number.isFinite(v) || Number(v.toPrecision(15)) !== v) invalid(key)
+          break
+        case 'date':
+          if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v) || v.startsWith('0000') || !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) invalid(key)
+          break
+        default:
+          if (f.kind === 'textarea' ? !documentOK(v) : typeof v !== 'string' || [...v].length > 255 || v.includes('\0')) invalid(key)
+      }
+      return v
+    })
+    if (new Set(values).size !== values.length) invalid(key)
+    custom[key] = values
+  }
+  issue.custom = custom
+}
+
+export function renderCustom(state: State, issue: MockIssue, api: string, person: (id: string) => unknown) {
+  return Object.fromEntries(activeFields(state).map((f) => {
+    const list = issue.custom?.[f.id]?.map((v) => {
+      if (types[f.kind] === 'option') return choice(api, f.options.find((o) => o.id === v)!)
+      if (types[f.kind] === 'user') return person(String(v))
+      return v
+    })
+    return [f.id, list ? multiple(f) ? list : list[0] : null]
+  }))
+}
+
+export function customChanges(state: State, before: MockIssue, issue: MockIssue) {
+  const items: MockChange['items'] = []
+  for (const f of activeFields(state)) {
+    const old = before.custom?.[f.id] ?? []
+    const next = issue.custom?.[f.id] ?? []
+    if (JSON.stringify(old) === JSON.stringify(next)) continue
+    const text = (list: unknown[]) => list.map((v) => {
+      if (types[f.kind] === 'option') return f.options.find((o) => o.id === v)?.value
+      if (types[f.kind] === 'user') return state.users.find((u) => u.accountId === v)?.displayName
+      return f.kind === 'textarea' ? '' : String(v)
+    }).join(', ')
+    const ids = (list: unknown[]) => ['option', 'user'].includes(types[f.kind]!) ? list.join(', ') : ''
+    items.push({ field: f.id, name: f.name, from: text(old), to: text(next), fromId: ids(old), toId: ids(next) })
+  }
+  return items
+}

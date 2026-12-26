@@ -20,6 +20,7 @@ import (
 // that have them. The texts are what people saw at that time.
 type Change struct {
 	Field    string `json:"field"`
+	FieldID  string `json:"fieldId,omitempty"`
 	From     string `json:"from,omitempty"`
 	FromText string `json:"fromString,omitempty"`
 	To       string `json:"to,omitempty"`
@@ -30,18 +31,29 @@ type Change struct {
 // changes. Call it in the transaction that makes the changes, with the issue
 // locked, so that entries are in the order of their times.
 func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) (int64, error) {
+	ids, err := RecordAll(ctx, tx, []int64{issueID}, author, changes...)
+	if err != nil || len(ids) == 0 {
+		return 0, err
+	}
+	return ids[0], nil
+}
+
+// RecordAll adds the same entry to several issues.
+func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.User, changes ...Change) ([]int64, error) {
 	if len(changes) == 0 {
-		return 0, nil
+		return nil, nil
 	}
 	items, err := json.Marshal(changes)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	var id int64
-	err = tx.QueryRow(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
-		SELECT id, $2, clock_timestamp(), $3 FROM issues
-		WHERE id = $1 AND project_id IN (SELECT visible_projects($2)) RETURNING id`, issueID, author.AccountID, items).Scan(&id)
-	return id, err
+	rows, err := tx.Query(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
+		SELECT id, $2, clock_timestamp(), $3 FROM issues WHERE id = ANY($1) AND project_id IN (SELECT visible_projects($2)) RETURNING id`,
+		issueIDs, author.AccountID, items)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
 func (i issue) location() string {
@@ -56,7 +68,7 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	var changes []Change
 	add := func(field, from, fromText, to, toText string) {
 		if from != to || fromText != toText {
-			changes = append(changes, Change{field, from, fromText, to, toText})
+			changes = append(changes, Change{Field: field, From: from, FromText: fromText, To: to, ToText: toText})
 		}
 	}
 	choice := func(field string, list []metadata.Entry, from, to int) {
@@ -143,12 +155,18 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 		return err
 	}
 	const from = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
-		WHERE i.project_id IN (SELECT visible_projects($1)) AND c.issue_id = $2`
+		CROSS JOIN LATERAL (
+			SELECT jsonb_agg(item ORDER BY n) AS items
+			FROM jsonb_array_elements(c.items) WITH ORDINALITY AS a(item, n)
+			WHERE item->>'fieldId' IS NULL OR EXISTS (
+				SELECT 1 FROM custom_fields f WHERE NOT f.trashed AND 'customfield_' || f.id = item->>'fieldId')
+		) shown
+		WHERE i.project_id IN (SELECT visible_projects($1)) AND c.issue_id = $2 AND shown.items IS NOT NULL`
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from, u.AccountID, i.id).Scan(&total); err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, c.items"+from+" ORDER BY c.id LIMIT $3 OFFSET $4",
+	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, shown.items"+from+" ORDER BY c.id LIMIT $3 OFFSET $4",
 		u.AccountID, i.id, maxResults, startAt)
 	if err != nil {
 		return err
@@ -174,14 +192,18 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 	origin := s.Auth.Origin(r)
 	type item struct {
 		Change
-		FieldID   string `json:"fieldId"`
 		FieldType string `json:"fieldtype"`
 	}
 	values := make([]map[string]any, len(entries))
 	for n, e := range entries {
 		items := make([]item, len(e.Items))
 		for m, c := range e.Items {
-			items[m] = item{c, c.Field, "jira"}
+			kind := "custom"
+			if c.FieldID == "" {
+				c.FieldID = c.Field
+				kind = "jira"
+			}
+			items[m] = item{c, kind}
 		}
 		values[n] = map[string]any{
 			"id": strconv.FormatInt(e.ID, 10), "author": people[e.Author].API(origin, u),
