@@ -330,7 +330,7 @@
   "signIn.allowHint": "La désactivation met fin à toutes les sessions ouvertes avec un mot de passe. Les jetons d’API restent valables. Si le fournisseur tombe en panne, la commande « gidora allow-passwords » réactive les mots de passe.",
   "signIn.domains": "Domaines de messagerie donnant droit à un compte",
   "signIn.domainsHint": "Un par ligne, par exemple example.com. Toute personne ayant une adresse vérifiée dans ce domaine reçoit un compte standard à sa première connexion via le fournisseur. Laissez vide pour n’accepter que les personnes ayant déjà un compte.",
-  "signIn.domainsWrong": "Saisissez jusqu’à 100 domaines comme example.com, sans @ ni *.",
+  "signIn.domainsWrong": "Saisissez jusqu’à 100 domaines comme example.com, sans {'@'} ni *.",
   "signIn.email": "Adresse e-mail",
   "signIn.emailMissing": "Saisissez votre adresse e-mail.",
   "signIn.noProvider": "Aucun fournisseur de connexion",
