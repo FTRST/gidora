@@ -9,6 +9,8 @@ services:
     image: ghcr.io/occupysaas/gidora:${GIDORA_VERSION:-dev}
     build: .
     restart: unless-stopped
+    # Finishes requests, and an email that is being sent.
+    stop_grace_period: 50s
     depends_on:
       db:
         condition: service_healthy
