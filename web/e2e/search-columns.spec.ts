@@ -63,7 +63,7 @@ test('a link skips unknown and repeated fields, and a new query keeps the column
   await expect(names(page).filter({ hasText: 'Status' })).toHaveCount(1)
   await expect(names(page).filter({ hasText: 'Priority' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: new RegExp(key) }).filter({ visible: true }).first()).toBeVisible()
-  await button(page, 'JQL query').click()
+  // The simple search can't show a key, so the query is open already.
   const box = page.getByRole('textbox', { name: 'JQL query' })
   await box.fill('project = ' + key.split('-')[0])
   // Changing the columns keeps a query that is not finished.
