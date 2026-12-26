@@ -209,6 +209,11 @@ func deleteRole(ctx context.Context, tx pgx.Tx, viewer string, id int64, query s
 	if swap == 0 && used {
 		return httpapi.Fail(409, "Choose a replacement role.")
 	}
+	// The default role, which would take its place there, may allow more.
+	if err := access.InTrash(ctx, tx, `EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.role_id = $1)
+		OR EXISTS (SELECT 1 FROM project_groups g WHERE g.project_id = p.id AND g.role_id = $1)`, id); err != nil {
+		return err
+	}
 	if swap != 0 {
 		for _, table := range []string{"project_members", "project_groups"} {
 			if _, err := tx.Exec(ctx, `UPDATE `+table+` SET role_id = $3 WHERE role_id = $1 AND project_id IN (SELECT visible_projects($2))`, id, viewer, swap); err != nil {

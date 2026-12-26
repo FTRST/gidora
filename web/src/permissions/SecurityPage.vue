@@ -8,6 +8,8 @@ import { useUnsaved } from '../app/unsaved'
 import { pageTitle } from '../app/title'
 import { useRoleName } from '../issues/names'
 import { isName } from '../projects/rules'
+import { trashed } from '../projects/trash'
+import TrashNotice from '../projects/TrashNotice.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
@@ -46,6 +48,7 @@ const saved = ref('')
 const submitted = ref(false)
 const busy = ref(false)
 const error = ref('')
+const trash = ref('')
 const nameError = ref('')
 const deleting = ref(false)
 useUnsaved(() => status.value === 'ready' && snapshot() !== saved.value)
@@ -54,7 +57,7 @@ let latest = 0
 async function load() {
   const mine = ++latest
   status.value = 'loading'
-  error.value = nameError.value = name.value = description.value = ''
+  error.value = trash.value = nameError.value = name.value = description.value = ''
   levels.value = []
   current.value = undefined
   mapping.value = {}
@@ -148,7 +151,7 @@ async function addMember() {
 async function save() {
   if (busy.value) return
   submitted.value = true
-  error.value = ''
+  error.value = trash.value = ''
   nameError.value = isName(name.value.trim()) ? '' : 'project.nameWrong'
   if (nameError.value || levels.value.some(levelError) || removed.value.some(l => !mapping.value[l.id!])) return focusError('#security')
   busy.value = true
@@ -159,7 +162,7 @@ async function save() {
       : await api.POST(securityPath, { body: { name: name.value } })
     if (!result.response.ok) {
       if ((result.error as Schemas['ErrorCollection'] | undefined)?.errors?.name) nameError.value = 'schemes.taken'
-      else error.value = result.response.status === 409 ? 'schemes.conflict' : 'issue.saveFailed'
+      else if (!(trash.value = trashed(result.error))) error.value = result.response.status === 409 ? 'schemes.conflict' : 'issue.saveFailed'
       return focusError('#security')
     }
     saved.value = snapshot()
@@ -174,9 +177,10 @@ async function remove() {
   if (busy.value) return
   busy.value = true
   try {
-    const { response } = await api.DELETE('/rest/api/3/issuesecurityschemes/{schemeId}', { params: { path: { schemeId: String(id.value) } } })
+    const { error: problem, response } = await api.DELETE('/rest/api/3/issuesecurityschemes/{schemeId}', { params: { path: { schemeId: String(id.value) } } })
     if (!response.ok) {
-      error.value = response.status === 409 ? 'schemes.inUse' : 'issue.saveFailed'
+      trash.value = trashed(problem)
+      error.value = trash.value ? '' : response.status === 409 ? 'schemes.inUse' : 'issue.saveFailed'
       return
     }
     deleting.value = false
@@ -239,11 +243,12 @@ const refocus = () => catchFocus(() => document.querySelector<HTMLElement>('#add
         <LevelMapping v-model="mapping" :removed="removed" :choices="levels" :submitted="submitted" />
         <div class="mt-4 flex flex-wrap gap-2">
           <AppButton id="add-level" @click="addLevel">{{ t('security.add') }}</AppButton>
-          <AppButton @click="error = ''; deleting = true">{{ t('schemes.delete') }}</AppButton>
+          <AppButton @click="error = trash = ''; deleting = true">{{ t('schemes.delete') }}</AppButton>
           <AppButton type="submit" variant="primary">{{ t('action.save') }}</AppButton>
         </div>
       </template>
       <p v-if="error && !deleting" role="alert" class="text-accent">{{ t(error) }}</p>
+      <TrashNotice v-if="!deleting" :projects="trash" />
     </fieldset>
   </form>
   <AppDialog v-model:open="open" :title="t('members.add')" :dirty="!!value">
@@ -261,6 +266,7 @@ const refocus = () => catchFocus(() => document.querySelector<HTMLElement>('#add
   <AppDialog v-model:open="deleting" :title="t('schemes.delete')">
     <p><bdi>{{ current?.name }}</bdi></p>
     <p v-if="error" role="alert" class="text-accent">{{ t(error) }}</p>
+    <TrashNotice :projects="trash" />
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton variant="danger" @click="remove">{{ t('action.delete') }}</AppButton>

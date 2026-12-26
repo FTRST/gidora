@@ -112,3 +112,53 @@ func TestStatusesMigration(t *testing.T) {
 		}
 	}
 }
+
+func TestTrashMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if filepath.Base(name) >= "0037" {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run(`INSERT INTO projects (key, name, lead_account_id, deleted_at) VALUES
+		('LIVE', 'Live', 'ada', NULL), ('GONE', 'Gone', 'ada', now()), ('HALF', 'Half', 'ada', now())`)
+	// The lead of an import becomes a member only when it finishes.
+	run("INSERT INTO project_members (project_id, account_id, role_id) SELECT id, 'ada', 1 FROM projects WHERE key = 'GONE'")
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var got string
+	if err := db.QueryRow(ctx, "SELECT string_agg(key, ',') FROM projects WHERE import_unfinished").Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != "HALF" {
+		t.Errorf("unfinished = %q", got)
+	}
+}

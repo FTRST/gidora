@@ -358,6 +358,10 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 		if used {
 			return httpapi.Fail(http.StatusConflict, "First choose another permission scheme for the projects that use this one.")
 		}
+		// The default scheme, which would take its place there, may allow more.
+		if err := access.InTrash(r.Context(), tx, "p.permission_scheme_id = $1", id); err != nil {
+			return err
+		}
 		_, err := tx.Exec(r.Context(), "DELETE FROM permission_schemes WHERE id = $1", id)
 		return err
 	})

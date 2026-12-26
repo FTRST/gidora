@@ -13,6 +13,9 @@
   [custom fields and sprints](docs/designs/j3-import-fields-sprints.md), and
   [files and watchers](docs/designs/j4-import-files-watchers.md). The check
   counts files above the server limit.
+- Server administrators can restore deleted projects, or delete them for good, on the
+  new Deleted projects page. Roles, schemes, workflows and choices that a deleted
+  project still uses can no longer be deleted.
 - Rename workflows. When two people change a project's workflow, its board columns or a
   shared status at the same time, the second one is told instead of overwriting the first.
 - [Look back at closed sprints](docs/designs/b5-manage-sprints.md) with their issues,

@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { focusError } from '../app/focus'
 import { useNames } from '../issues/names'
+import { trashed } from '../projects/trash'
+import TrashNotice from '../projects/TrashNotice.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -29,6 +31,7 @@ const copy = ref('')
 const start = ref('')
 const busy = ref(false)
 const error = ref('')
+const trash = ref('')
 const nameError = ref('')
 const sources = computed(() => [{ value: '', label: t('workflow.single') }, ...props.catalog.flows.map(f => ({ value: f.id, label: f.name }))])
 const statuses = computed(() => props.catalog.choices.map(s => ({ value: s.id, label: display('status', s.name) })))
@@ -36,7 +39,7 @@ const statuses = computed(() => props.catalog.choices.map(s => ({ value: s.id, l
 function show(flow?: Flow) {
   if (busy.value) return
   deleting.value = flow
-  name.value = copy.value = error.value = nameError.value = ''
+  name.value = copy.value = trash.value = error.value = nameError.value = ''
   start.value = statuses.value[0]!.value
   open.value = true
 }
@@ -45,7 +48,7 @@ async function submit() {
   if (busy.value) return
   const value = name.value.trim()
   const source = props.catalog.flows.find(f => f.id === copy.value)
-  error.value = nameError.value = ''
+  error.value = trash.value = nameError.value = ''
   if (!deleting.value && (!value || [...value].length > 255 || props.catalog.flows.some(f => f.name.toLowerCase() === value.toLowerCase()))) {
     nameError.value = t('workflow.invalidName')
     return focusError('dialog[open]')
@@ -53,11 +56,11 @@ async function submit() {
   busy.value = true
   try {
     if (deleting.value) {
-      const { response } = await api.DELETE('/rest/api/3/workflow/{entityId}', { params: { path: { entityId: deleting.value.id } } })
+      const { error: problem, response } = await api.DELETE('/rest/api/3/workflow/{entityId}', { params: { path: { entityId: deleting.value.id } } })
       if (response.ok) {
         open.value = false
         emit('reload')
-      } else error.value = t(response.status === 409 ? 'workflow.inUse' : 'issue.saveFailed')
+      } else if (!(trash.value = trashed(problem))) error.value = t(response.status === 409 ? 'workflow.inUse' : 'issue.saveFailed')
       return
     }
     const graph = source ? definition(source) : {
@@ -107,6 +110,7 @@ async function submit() {
       <FormField v-if="!copy" :label="t('workflow.start')"><SelectInput v-model="start" :disabled="busy" dir="auto" :options="statuses" /></FormField>
     </template>
     <p role="alert" class="font-bold text-accent">{{ error }}</p>
+    <TrashNotice :projects="trash" />
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton :variant="deleting ? 'danger' : 'primary'" @click="submit">{{ t(deleting ? 'action.delete' : 'action.create') }}</AppButton>

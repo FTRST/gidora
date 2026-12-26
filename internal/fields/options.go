@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -134,6 +135,10 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		}
 		switch {
 		case r.Method == "DELETE":
+			if err := access.InTrash(ctx, tx, `EXISTS (SELECT 1 FROM custom_values v JOIN issues i ON i.id = v.issue_id
+				WHERE i.project_id = p.id AND v.field_id = $1 AND v.option_id::text = $2)`, id, r.PathValue("optionId")); err != nil {
+				return err
+			}
 			tag, err := tx.Exec(ctx, "DELETE FROM custom_options WHERE field_id = $1 AND id::text = $2", id, r.PathValue("optionId"))
 			if err == nil && tag.RowsAffected() == 0 {
 				return noOption

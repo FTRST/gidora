@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -35,7 +36,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rest/api/3/project/search", s.Auth.Require(s.search))
 	mux.HandleFunc("GET /rest/api/2/project", s.Auth.Require(s.all))
 	mux.HandleFunc("POST /rest/api/3/project", s.Auth.Require(s.create))
-	mux.HandleFunc("GET "+project, s.Auth.Require(s.get))
+	mux.HandleFunc("GET "+project, s.Auth.Require(s.Get))
 	mux.HandleFunc("PUT "+project, s.Auth.Require(s.update))
 	mux.HandleFunc("DELETE "+project, s.Auth.Require(s.remove))
 	mux.HandleFunc("GET "+project+"/statuses", s.Auth.Require(s.statuses))
@@ -50,6 +51,9 @@ type Project struct {
 	ID                          int64
 	Key, Name, Description, URL string
 	Lead                        auth.User
+	// Only projects in the trash have a time. DeletedBy is empty if unknown.
+	Deleted   *time.Time
+	DeletedBy string
 }
 
 func (p Project) api(origin string, viewer auth.User) api.Project {
@@ -64,6 +68,9 @@ func (p Project) api(origin string, viewer auth.User) api.Project {
 	if p.URL != "" {
 		out.Url = &p.URL
 	}
+	if p.Deleted != nil {
+		out.Deleted, out.DeletedDate = &yes, p.Deleted
+	}
 	return out
 }
 
@@ -77,20 +84,28 @@ func selfLink(origin string, id int64) string {
 	return fmt.Sprintf("%s/rest/api/3/project/%d", origin, id)
 }
 
-// from starts every query for projects. $1 is the viewer.
-const from = " FROM projects p JOIN users u ON u.account_id = p.lead_account_id WHERE p.id IN (SELECT visible_projects($1))"
+const (
+	tables = " FROM projects p JOIN users u ON u.account_id = p.lead_account_id WHERE "
+	// Every condition for projects starts with one of these. $1 is the viewer.
+	visible = "p.id IN (SELECT visible_projects($1))"
+	trashed = `(p.deleted_at IS NOT NULL
+		AND EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator))`
+)
 
-func (s *Service) list(ctx context.Context, rest string, args ...any) ([]Project, error) {
-	rows, err := s.DB.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, "+auth.Columns+from+rest, args...)
+func (s *Service) list(ctx context.Context, where string, args ...any) ([]Project, error) {
+	rows, err := s.DB.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), "+
+		auth.Columns+tables+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Project, err error) {
 		l := &p.Lead
-		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active)
+		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active)
 		return p, err
 	})
 }
+
+var notFound = httpapi.Fail(http.StatusNotFound, "The project was not found.")
 
 // Find returns the project with this ID or key, also a key it had before. A
 // project that u can't see is not found, so nobody learns that it exists.
@@ -99,12 +114,12 @@ func (s *Service) Find(ctx context.Context, u auth.User, idOrKey string) (Projec
 	if err != nil {
 		id = 0 // no project has it
 	}
-	found, err := s.list(ctx, " AND (p.id = project_with_key($2) OR p.id = $3)", u.AccountID, idOrKey, id)
+	found, err := s.list(ctx, visible+" AND (p.id = project_with_key($2) OR p.id = $3)", u.AccountID, idOrKey, id)
 	if err != nil {
 		return Project{}, err
 	}
 	if len(found) == 0 {
-		return Project{}, httpapi.Fail(http.StatusNotFound, "The project was not found.")
+		return Project{}, notFound
 	}
 	return found[0], nil
 }
@@ -114,7 +129,8 @@ func (s *Service) find(r *http.Request, u auth.User) (Project, error) {
 	return s.Find(r.Context(), u, r.PathValue("projectIdOrKey"))
 }
 
-func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
+// Get answers with the project that r names.
+func (s *Service) Get(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	p, err := s.find(r, u)
 	if err != nil {
 		return err
@@ -125,7 +141,7 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error
 
 // Visible returns every project that u can see, by key. With keys, only those.
 func (s *Service) Visible(ctx context.Context, u auth.User, keys []string) ([]Project, error) {
-	return s.list(ctx, ` AND (cardinality($2::text[]) = 0 OR p.id IN (SELECT project_with_key(k) FROM unnest($2::text[]) k))
+	return s.list(ctx, visible+` AND (cardinality($2::text[]) = 0 OR p.id IN (SELECT project_with_key(k) FROM unnest($2::text[]) k))
 		ORDER BY p.key`, u.AccountID, append([]string{}, keys...))
 }
 
@@ -171,7 +187,8 @@ var orders = map[string]string{
 	"key":  "p.key",
 	"name": "lower(p.name)",
 	// Sorting by owner means by the key of the lead, which is the account ID here.
-	"owner": "p.lead_account_id",
+	"owner":       "p.lead_account_id",
+	"deletedDate": "p.deleted_at",
 }
 
 func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -189,7 +206,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 	order, ok := orders[name]
 	if !ok {
-		return httpapi.Fail(http.StatusBadRequest, "orderBy can be key, name or owner.")
+		return httpapi.Fail(http.StatusBadRequest, "orderBy can be key, name, owner or deletedDate.")
 	}
 	if q.Has("propertyQuery") {
 		return httpapi.Fail(http.StatusBadRequest, "propertyQuery is not supported.")
@@ -205,9 +222,9 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if len(ids) > 50 || len(keys) > 50 {
 		return httpapi.Fail(http.StatusBadRequest, "At most 50 values are allowed for id and for keys.")
 	}
-	// Every project is live, of type software, and without a category.
+	live, deleted := !q.Has("status") || slices.Contains(q["status"], "live"), slices.Contains(q["status"], "deleted")
+	// Every project is of type software, and without a category.
 	none := q.Has("categoryId") ||
-		q.Has("status") && !slices.Contains(q["status"], "live") ||
 		q.Has("typeKey") && !slices.Contains(strings.Split(q.Get("typeKey"), ","), "software")
 	var need access.Permission
 	switch q.Get("action") {
@@ -220,17 +237,25 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return httpapi.Fail(http.StatusBadRequest, "action can be view, browse, edit or create.")
 	}
 
-	where := ` AND ($8 = '' OR EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)
+	where := `($9 AND ` + visible + ` OR $10 AND ` + trashed + `) AND ($8 = '' OR EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)
 		OR EXISTS (SELECT 1 FROM project_permissions g
 			WHERE g.project_id = p.id AND g.account_id = $1 AND g.permission = $8))
 		AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
 		AND (NOT $4 OR p.id = ANY($5)) AND (NOT $6 OR p.key = ANY($7))`
-	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, need}
+	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, need, live, deleted}
 	var total int64
-	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from+where, args...).Scan(&total); err != nil {
+	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+tables+where, args...).Scan(&total); err != nil {
 		return err
 	}
-	found, err := s.list(r.Context(), where+" ORDER BY "+order+" "+direction+", p.id LIMIT $9 OFFSET $10", append(args, maxResults, startAt)...)
+	found, err := s.list(r.Context(), where+" ORDER BY "+order+" "+direction+", p.id LIMIT $11 OFFSET $12", append(args, maxResults, startAt)...)
+	if err != nil {
+		return err
+	}
+	deleters := []string{}
+	for _, p := range found {
+		deleters = append(deleters, p.DeletedBy)
+	}
+	people, err := s.Auth.Users(r.Context(), deleters)
 	if err != nil {
 		return err
 	}
@@ -238,6 +263,9 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	values := make([]api.Project, len(found))
 	for i, p := range found {
 		values[i] = p.api(origin, u)
+		if person, ok := people[p.DeletedBy]; ok {
+			values[i].DeletedBy = new(person.API(origin, u))
+		}
 	}
 	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
 	httpapi.JSON(w, http.StatusOK, api.PageBeanProject{
@@ -340,7 +368,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	r.SetPathValue("projectIdOrKey", strconv.FormatInt(p.ID, 10)) // the key may have changed
-	return s.get(w, r, u)
+	return s.Get(w, r, u)
 }
 
 // TakeKey makes sure that no other project had this key, and remembers the one
@@ -404,13 +432,17 @@ func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *st
 }
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	undo := r.URL.Query().Get("enableUndo")
 	p, err := s.find(r, u)
+	if undo == "false" && errors.Is(err, notFound) && u.Administrator {
+		return s.purge(w, r, u)
+	}
 	if err != nil {
 		return err
 	}
-	sql := `WITH freed AS (DELETE FROM former_project_keys WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2)))
-		UPDATE projects SET deleted_at = now() WHERE id = $1`
-	switch r.URL.Query().Get("enableUndo") {
+	sql := `WITH freed AS (DELETE FROM former_project_keys WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2)) RETURNING key)
+		UPDATE projects SET deleted_at = now(), deleted_by = $2, trashed_keys = ARRAY(SELECT key FROM freed) WHERE id = $1`
+	switch undo {
 	case "", "true":
 	case "false":
 		sql = "DELETE FROM projects WHERE id = $1"
@@ -426,6 +458,20 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 	})
 	if err != nil {
 		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// purge deletes a project in the trash for good. It takes only the ID, because
+// several projects in the trash can have had the same key.
+func (s *Service) purge(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	done, err := s.DB.Exec(r.Context(), "DELETE FROM projects p WHERE p.id::text = $2 AND "+trashed, u.AccountID, r.PathValue("projectIdOrKey"))
+	if err != nil {
+		return err
+	}
+	if done.RowsAffected() == 0 {
+		return notFound
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil

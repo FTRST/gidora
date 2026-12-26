@@ -1080,6 +1080,66 @@
         }
       }
     },
+    "ProjectRestoration": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "StatusReplacement": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "issues"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "issues": {
+          "type": "integer"
+        }
+      }
+    },
+    "RestoredProject": {
+      "type": "object",
+      "required": [
+        "id",
+        "key",
+        "lostKeys",
+        "statuses",
+        "leftBacklog"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "lostKeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusReplacement"
+          }
+        },
+        "leftBacklog": {
+          "type": "integer"
+        }
+      }
+    },
     "JiraFinding": {
       "type": "object",
       "required": [
@@ -3068,6 +3128,49 @@
             }
           }
         }
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/restore": {
+      "post": {
+        "operationId": "restoreProject",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRestoration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoredProject"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P8"
       }
     },
     "/rest/gidora/1/jira-import": {
