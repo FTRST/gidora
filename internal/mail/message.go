@@ -23,6 +23,9 @@ type Message struct {
 	Text    Phrase
 	// Title is a line that people wrote, such as an issue's summary.
 	Title string
+	// Groups are what a summary is about. More says what it leaves out.
+	Groups []Group
+	More   Phrase
 	// Link is where the button leads.
 	Link   string
 	Button Phrase
@@ -34,6 +37,18 @@ type Message struct {
 	ID, Thread string
 }
 
+// Group is a project in a summary.
+type Group struct {
+	Title  string
+	Issues []Issue
+}
+
+// Issue is an issue in a summary, with what happened to it.
+type Issue struct {
+	Title, Link string
+	Lines       []Phrase
+}
+
 var page = template.Must(template.New("").Parse(`<!DOCTYPE html>
 <html lang="{{.Language}}" dir="{{.Direction}}">
 <head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>{{.Subject}}</title></head>
@@ -41,6 +56,20 @@ var page = template.Must(template.New("").Parse(`<!DOCTYPE html>
 <p>{{.Text}}</p>
 {{- with .Title}}
 <p style="font-size:18px;font-weight:bold"><bdi>{{.}}</bdi></p>
+{{- end}}
+{{- range .Groups}}
+<h2 style="margin:32px 0 0;font-size:18px"><bdi>{{.Title}}</bdi></h2>
+{{- range .Issues}}
+<p style="margin:16px 0 0;font-weight:bold"><a href="{{.Link}}"><bdi>{{.Title}}</bdi></a></p>
+<ul style="margin:4px 0 0">
+{{- range .Lines}}
+<li>{{.}}</li>
+{{- end}}
+</ul>
+{{- end}}
+{{- end}}
+{{- with .More}}
+<p>{{.}}</p>
 {{- end}}
 {{- with .Link}}
 <p><a href="{{.}}" style="display:inline-block;padding:12px 20px;background:#a50e13;color:#ffffff;font-weight:bold;text-decoration:none">{{$.Button}}</a></p>
@@ -89,6 +118,19 @@ func (s *Sender) build(m Message, now time.Time) ([]byte, error) {
 		if m.Title != "" {
 			blocks = append(blocks, clean(m.Title))
 		}
+		for _, g := range m.Groups {
+			blocks = append(blocks, clean(g.Title))
+			for _, i := range g.Issues {
+				lines := []string{clean(i.Title)}
+				for _, line := range i.Lines {
+					lines = append(lines, "- "+line.text(m.Language))
+				}
+				blocks = append(blocks, strings.Join(append(lines, i.Link), "\n"))
+			}
+		}
+		if m.More.Key != "" {
+			blocks = append(blocks, m.More.text(m.Language))
+		}
 		if m.Link != "" {
 			blocks = append(blocks, m.Button.text(m.Language)+"\n"+m.Link)
 		}
@@ -107,6 +149,22 @@ func (s *Sender) build(m Message, now time.Time) ([]byte, error) {
 				"Language": m.Language, "Direction": direction(m.Language), "Subject": subject,
 				"Text": template.HTML(m.Text.html(m.Language)), "Title": clean(m.Title),
 				"Link": m.Link, "Button": m.Button.text(m.Language), "Stop": m.Stop, "StopLabel": stop.text(m.Language),
+			}
+			var groups []map[string]any
+			for _, g := range m.Groups {
+				var issues []map[string]any
+				for _, i := range g.Issues {
+					var lines []template.HTML
+					for _, line := range i.Lines {
+						lines = append(lines, template.HTML(line.html(m.Language)))
+					}
+					issues = append(issues, map[string]any{"Title": clean(i.Title), "Link": i.Link, "Lines": lines})
+				}
+				groups = append(groups, map[string]any{"Title": clean(g.Title), "Issues": issues})
+			}
+			view["Groups"] = groups
+			if m.More.Key != "" {
+				view["More"] = template.HTML(m.More.html(m.Language))
 			}
 			if m.Note.Key != "" {
 				view["Note"] = template.HTML(m.Note.html(m.Language))

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Quieter notifications](docs/designs/n7-quiet-notifications.md): get one email a day
+  instead of one for each event, choose quiet hours and your time zone, and choose
+  something else for single projects. Everything stays as it was until you change it.
 - [Pictures in descriptions and comments](docs/designs/w5-pictures.md): paste, drop or
   choose them while writing, and describe them for people who can't see them. The files
   of an issue have previews. An API client can only refer to files of the same issue.

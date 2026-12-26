@@ -31,7 +31,7 @@ export function views(state: State, origin: string) {
     displayName: u.displayName,
     emailAddress: state.admins.has(state.me) || state.me === u.accountId ? u.emailAddress : undefined,
     active: u.active,
-    timeZone: 'UTC',
+    timeZone: (state.admins.has(state.me) || state.me === u.accountId) && state.schedules.get(u.accountId)?.timeZone || 'UTC',
     avatarUrls,
   })
   const userDetails = (u: MockUser): S['UserDetails'] => ({
@@ -41,7 +41,7 @@ export function views(state: State, origin: string) {
     displayName: u.displayName,
     emailAddress: state.admins.has(state.me) || state.me === u.accountId ? u.emailAddress : undefined,
     active: u.active,
-    timeZone: 'UTC',
+    timeZone: (state.admins.has(state.me) || state.me === u.accountId) && state.schedules.get(u.accountId)?.timeZone || 'UTC',
     avatarUrls,
   })
   const findUser = (id: string | null) => state.users.find((u) => u.accountId === id)

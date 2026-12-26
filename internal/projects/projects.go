@@ -100,7 +100,7 @@ func (s *Service) list(ctx context.Context, where string, args ...any) ([]Projec
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Project, err error) {
 		l := &p.Lead
-		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active)
+		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
 		return p, err
 	})
 }

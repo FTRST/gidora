@@ -31,11 +31,17 @@ yourself a test message. If it fails, the page shows what the server said.
 - **Notifications** that nobody has read within a minute, in the language that
   the person last chose in Gidora. If the mail server doesn't work, Gidora keeps
   trying for a day.
+- **A daily summary** instead, for people who choose it, at a time they choose. It has
+  everything unread of the last day that they can still see, up to 50 events and
+  the number of older ones. Without anything to say there is no email.
 - **Password links**, when an administrator chooses **Send by email** after adding
   a person or resetting a password.
 
-People can choose events or turn off notifications by email on their account page, or with the
-link in every email. The demo's made-up people get no email.
+On their account page, people choose events, also for single projects, and when emails
+arrive: at once or once a day, in which time zone, and quiet hours in which nothing is
+sent. What waited comes as one summary when the quiet hours end. They can turn off all of
+this email there, or with the link in every email, which also stops the summary.
+Password links are always sent right away. The demo's made-up people get no email.
 
 The log has the reasons for failed emails. It can contain the mail server's
 answer, which may include an address.

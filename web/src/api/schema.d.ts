@@ -1764,6 +1764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/email-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEmailSchedule"];
+        put: operations["setEmailSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/email-stop/{token}": {
         parameters: {
             query?: never;
@@ -1933,6 +1949,38 @@ export interface paths {
         };
         get: operations["getNotificationSettings"];
         put: operations["setNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/notification-settings/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectNotificationSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/notification-settings/project/{projectIdOrKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setProjectNotificationSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2922,6 +2970,13 @@ export interface components {
             id?: string;
             /** Format: int64 */
             versionNumber?: number;
+        };
+        EmailSchedule: {
+            /** @description An IANA name such as Europe/Berlin. */
+            timeZone: string;
+            /** @description When the daily summary goes out. Left out for emails at once. */
+            daily?: string;
+            quiet?: components["schemas"]["QuietHours"];
         };
         /** @description Both are empty if email isn't set up. */
         EmailSettings: {
@@ -4147,6 +4202,22 @@ export interface components {
             timeZone?: string;
             groups: components["schemas"]["ProjectGroup"][];
         };
+        ProjectNotificationChoices: {
+            /** @enum {string} */
+            assignment?: "general" | "all" | "app" | "none";
+            /** @enum {string} */
+            mention?: "general" | "all" | "app" | "none";
+            /** @enum {string} */
+            status?: "general" | "all" | "app" | "none";
+            /** @enum {string} */
+            comment?: "general" | "all" | "app" | "none";
+        };
+        ProjectNotificationSettings: {
+            id: string;
+            key: string;
+            name: string;
+            choices: components["schemas"]["ProjectNotificationChoices"];
+        };
         ProjectPermissions: {
             readonly canEdit?: boolean;
         };
@@ -4179,6 +4250,13 @@ export interface components {
         ProviderGroup: {
             providerGroup: string;
             groupId: string;
+        };
+        QuietHours: {
+            from: string;
+            /** @description On the next day if it is before from. */
+            to: string;
+            /** @description The days on which the quiet hours start. */
+            days: ("monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday")[];
         };
         ReorderIssueResolutionsRequest: {
             after?: string;
@@ -12854,6 +12932,69 @@ export interface operations {
             };
         };
     };
+    getEmailSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSchedule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setEmailSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailSchedule"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     stopEmails: {
         parameters: {
             query?: never;
@@ -13380,6 +13521,78 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectNotificationSettings"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setProjectNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectNotificationChoices"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

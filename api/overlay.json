@@ -1688,6 +1688,128 @@
           "nullable": true
         }
       }
+    },
+    "QuietHours": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "days"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[03]0$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[03]0$",
+          "description": "On the next day if it is before from."
+        },
+        "days": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The days on which the quiet hours start.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday",
+              "sunday"
+            ]
+          }
+        }
+      }
+    },
+    "EmailSchedule": {
+      "type": "object",
+      "required": [
+        "timeZone"
+      ],
+      "properties": {
+        "timeZone": {
+          "type": "string",
+          "description": "An IANA name such as Europe/Berlin."
+        },
+        "daily": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[03]0$",
+          "description": "When the daily summary goes out. Left out for emails at once."
+        },
+        "quiet": {
+          "$ref": "#/components/schemas/QuietHours"
+        }
+      }
+    },
+    "ProjectNotificationChoices": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assignment": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "mention": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "comment": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        }
+      }
+    },
+    "ProjectNotificationSettings": {
+      "type": "object",
+      "required": [
+        "id",
+        "key",
+        "name",
+        "choices"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "choices": {
+          "$ref": "#/components/schemas/ProjectNotificationChoices"
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -3788,6 +3910,100 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "B7"
+      }
+    },
+    "/rest/gidora/1/email-schedule": {
+      "get": {
+        "operationId": "getEmailSchedule",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSchedule"
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N7"
+      },
+      "put": {
+        "operationId": "setEmailSchedule",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailSchedule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N7"
+      }
+    },
+    "/rest/gidora/1/notification-settings/project": {
+      "get": {
+        "operationId": "getProjectNotificationSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectNotificationSettings"
+                  }
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N7"
+      }
+    },
+    "/rest/gidora/1/notification-settings/project/{projectIdOrKey}": {
+      "put": {
+        "operationId": "setProjectNotificationSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectNotificationChoices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N7"
       }
     }
   }

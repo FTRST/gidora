@@ -38,10 +38,11 @@ type User struct {
 	DisplayName   string
 	Administrator bool
 	Active        bool
+	TimeZone      string
 }
 
-// API returns u in the API's format. The email address is only for u and for
-// administrators.
+// API returns u in the API's format. The email address and the time zone are
+// only for u and for administrators. Others get UTC.
 func (u User) API(origin string, viewer User) api.User {
 	accountType, zone := api.UserAccountType("atlassian"), "UTC"
 	self := origin + "/rest/api/3/user?accountId=" + url.QueryEscape(u.AccountID)
@@ -51,6 +52,7 @@ func (u User) API(origin string, viewer User) api.User {
 	}
 	if u.AccountID == viewer.AccountID || viewer.Administrator {
 		out.EmailAddress = &u.Email
+		out.TimeZone = &u.TimeZone
 	}
 	return out
 }
@@ -112,12 +114,12 @@ func (s *Service) userByToken(ctx context.Context, email, token string) (User, b
 }
 
 // Columns are the columns of users, as u, that ScanUser reads.
-const Columns = "u.account_id, u.email, u.display_name, u.administrator, u.active"
+const Columns = "u.account_id, u.email, u.display_name, u.administrator, u.active, u.time_zone"
 
 // ScanUser reads a row of Columns.
 func ScanUser(row pgx.CollectableRow) (User, error) {
 	var u User
-	err := row.Scan(&u.AccountID, &u.Email, &u.DisplayName, &u.Administrator, &u.Active)
+	err := row.Scan(&u.AccountID, &u.Email, &u.DisplayName, &u.Administrator, &u.Active, &u.TimeZone)
 	return u, err
 }
 

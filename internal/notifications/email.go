@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -29,6 +31,8 @@ type Emails struct {
 	Mail *mail.Sender
 	// Site is the public address without a final slash.
 	Site string
+	// Now is the clock, or nil for that of the database.
+	Now func() time.Time
 }
 
 // Run sends emails until ctx ends. It finishes the one that it is sending.
@@ -55,18 +59,24 @@ func (e Emails) Run(ctx context.Context) {
 // work, so that one failure doesn't become one for each email.
 func (e Emails) SendDue(ctx context.Context) error {
 	for ctx.Err() == nil {
-		id, attempts, err := e.claim(ctx)
+		b, err := e.claim(ctx)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
+		if len(b.ids) == 0 {
+			continue // it isn't time yet
+		}
 		// From here on stopping would leave it unclear what was sent.
 		whole := context.WithoutCancel(ctx)
-		message, err := e.message(whole, id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			continue // read, or no longer theirs to see
+		message, err := e.message(whole, b)
+		if errors.Is(err, pgx.ErrNoRows) { // read, or no longer theirs to see
+			if err := e.release(whole, b, false); err != nil {
+				return err
+			}
+			continue
 		}
 		if err == nil {
 			err = e.Mail.Send(whole, message)
@@ -74,72 +84,228 @@ func (e Emails) SendDue(ctx context.Context) error {
 		switch {
 		case err == nil:
 		case errors.Is(err, mail.ErrRefused), errors.Is(err, mail.ErrUnsure):
-			slog.Warn("an email won't be tried again", "notification", id, "error", err)
+			slog.Warn("an email won't be tried again", "notification", b.ids[0], "notifications", len(b.ids), "error", err)
 		default:
-			_, failed := e.DB.Exec(whole, `UPDATE notifications
-				SET email_at = now() + least(interval '1 minute' * power(5, $2::int - 1), interval '4 hours')
-				WHERE id = $1 AND email_at IS NULL`, id, attempts)
+			failed := e.release(whole, b, true)
 			if failed != nil || !errors.Is(err, mail.ErrLater) {
 				return errors.Join(err, failed)
 			}
-			slog.Warn("an email will be tried again", "notification", id, "error", err)
+			slog.Warn("an email will be tried again", "notification", b.ids[0], "notifications", len(b.ids), "error", err)
 		}
 	}
 	return ctx.Err()
 }
 
-// claim takes one email. Clearing the time first means that nothing is sent
-// twice, even if this process ends or another one runs.
-func (e Emails) claim(ctx context.Context) (id int64, attempts int, err error) {
+// batch is what one email is about.
+type batch struct {
+	recipient string
+	ids       []int64
+	attempts  int
+	now       time.Time
+	// summary says that these waited for each other. last is when the summary
+	// before this one went out.
+	summary bool
+	last    *time.Time
+}
+
+// claim takes what one email is about. Clearing the times first means that
+// nothing is sent twice, even if this process ends or another one runs. If the
+// person wants the email later, it changes the times and returns no IDs.
+func (e Emails) claim(ctx context.Context) (b batch, err error) {
 	// Stopping between the update and its answer would lose the email.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
-	err = e.DB.QueryRow(ctx, `UPDATE notifications SET email_at = NULL, email_attempts = email_attempts + 1
-		WHERE id = (SELECT id FROM notifications WHERE email_at <= now() ORDER BY email_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-		RETURNING id, email_attempts`).Scan(&id, &attempts)
-	return id, attempts, err
+	err = pgx.BeginFunc(ctx, e.DB, func(tx pgx.Tx) error {
+		b = batch{}
+		if e.Now != nil {
+			b.now = e.Now().Truncate(time.Microsecond)
+		} else if err := tx.QueryRow(ctx, "SELECT now()").Scan(&b.now); err != nil {
+			return err
+		}
+		// With the person locked, no other sender decides about them, and their
+		// settings stay as they are.
+		var s settings
+		if err := tx.QueryRow(ctx, `SELECT u.account_id, u.email_summary_at, `+scheduleColumns+`
+			FROM notifications n JOIN users u ON u.account_id = n.recipient
+			WHERE n.email_at <= $1 ORDER BY n.email_at LIMIT 1 FOR NO KEY UPDATE OF u SKIP LOCKED`, b.now).
+			Scan(append([]any{&b.recipient, &b.last}, s.fields()...)...); err != nil {
+			return err
+		}
+		var oldest *time.Time
+		var held bool
+		if err := tx.QueryRow(ctx, `SELECT min(created_at), coalesce(bool_or(email_held_until IS NOT NULL), false)
+			FROM notifications WHERE recipient = $1 AND email_at <= $2`, b.recipient, b.now).Scan(&oldest, &held); err != nil {
+			return err
+		}
+		if oldest == nil {
+			return nil // another sender was faster
+		}
+		var last time.Time
+		if b.last != nil {
+			last = *b.last
+		}
+		if at := s.schedule().when(*oldest, last, b.now); at.After(b.now) {
+			// What was tried already has only a day from its first promised time.
+			_, err := tx.Exec(ctx, `UPDATE notifications SET email_at = $3,
+					email_held_until = CASE WHEN email_attempts > 0 THEN coalesce(email_held_until, $3) ELSE $3 END
+				WHERE recipient = $1 AND email_at <= $2`, b.recipient, b.now, at)
+			return err
+		}
+		b.summary = held || s.Daily != nil
+		rows, err := tx.Query(ctx, `UPDATE notifications SET email_at = NULL, email_attempts = email_attempts + 1
+			WHERE recipient = $1 AND email_at IS NOT NULL AND CASE WHEN $2 THEN $3 OR email_held_until IS NOT NULL
+				ELSE id = (SELECT id FROM notifications WHERE recipient = $1 AND email_at <= $4 ORDER BY email_at, id LIMIT 1) END
+			RETURNING id, email_attempts`, b.recipient, b.summary, s.Daily != nil, b.now)
+		if err != nil {
+			return err
+		}
+		var id int64
+		var attempts int
+		_, err = pgx.ForEachRow(rows, []any{&id, &attempts}, func() error {
+			b.ids = append(b.ids, id)
+			b.attempts = max(b.attempts, attempts)
+			return nil
+		})
+		if err != nil || !b.summary {
+			return err
+		}
+		_, err = tx.Exec(ctx, "UPDATE users SET email_summary_at = $2 WHERE account_id = $1", b.recipient, b.now)
+		return err
+	})
+	return b, err
+}
+
+// release undoes a claim that sent nothing. With again, it will be tried again
+// after a pause.
+func (e Emails) release(ctx context.Context, b batch, again bool) error {
+	return pgx.BeginFunc(ctx, e.DB, func(tx pgx.Tx) error {
+		if b.summary {
+			if _, err := tx.Exec(ctx, `UPDATE users SET email_summary_at = $3
+				WHERE account_id = $1 AND email_summary_at = $2`, b.recipient, b.now, b.last); err != nil {
+				return err
+			}
+		}
+		if !again {
+			return nil
+		}
+		_, err := tx.Exec(ctx, `UPDATE notifications
+			SET email_at = $3::timestamptz + least(interval '1 minute' * power(5, $2::int - 1), interval '4 hours')
+			WHERE id = ANY($1) AND email_at IS NULL`, b.ids, b.attempts, b.now)
+		return err
+	})
 }
 
 var statusNames = map[string]string{"To Do": "name.toDo", "In Progress": "name.inProgress", "Done": "name.done"}
 
-func (e Emails) message(ctx context.Context, id int64) (mail.Message, error) {
+// mostShown is how many events a summary has. It counts the older ones.
+const mostShown = 50
+
+type event struct {
+	id, project, issue    int64
+	kind, actor, from, to string
+	key, summary, name    string
+	created               time.Time
+}
+
+func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 	var m mail.Message
-	var kind, actor, key, summary, from, to, stop string
-	var issue int64
-	var created time.Time
-	err := e.DB.QueryRow(ctx, `SELECT u.email, coalesce(u.language, ''), u.email_stop, n.kind, a.display_name, n.created_at,
-			i.id, p.key || '-' || i.number, i.summary,
+	var stop string
+	var total int
+	rows, err := e.DB.Query(ctx, `SELECT u.email, coalesce(u.language, ''), u.email_stop, count(*) OVER (),
+			n.id, n.kind, a.display_name, n.created_at,
+			i.id, p.key || '-' || i.number, i.summary, p.id, p.name,
 			coalesce(status.item->>'fromString', ''), coalesce(status.item->>'toString', '')
 		FROM notifications n JOIN users u ON u.account_id = n.recipient
 		JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
 		JOIN users a ON a.account_id = n.actor
 		LEFT JOIN issue_changes c ON c.id = n.change_id AND c.issue_id = i.id AND n.kind = 'status'
 		LEFT JOIN LATERAL jsonb_array_elements(c.items) status(item) ON status.item->>'field' = 'status'
-		WHERE n.id = $1 AND n.read_at IS NULL AND n.created_at > now() - `+emailLife+`
-			AND NOT EXISTS (SELECT 1 FROM notification_settings s WHERE s.account_id = n.recipient AND s.kind = n.kind)
-			AND u.active AND u.email_notifications AND `+access.VisibleIssue("i", "n.recipient")+`
-			AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND `+access.VisibleComment("c", "i", "n.recipient")+`))`, id).
-		Scan(&m.To, &m.Language, &stop, &kind, &actor, &created, &issue, &key, &summary, &from, &to)
+		WHERE n.id = ANY($1) AND n.recipient = $2 AND n.read_at IS NULL
+			AND coalesce(n.email_held_until, n.created_at) > $3::timestamptz - `+emailLife+`
+			AND `+choice("$2", "i.project_id", "n.kind")+` = 'all'
+			AND u.active AND u.email_notifications AND `+access.VisibleIssue("i", "$2")+`
+			AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND `+access.VisibleComment("c", "i", "$2")+`))
+		ORDER BY n.created_at DESC, n.id DESC LIMIT $4`, b.ids, b.recipient, b.now, mostShown)
 	if err != nil {
 		return m, err
 	}
+	events, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (v event, err error) {
+		err = row.Scan(&m.To, &m.Language, &stop, &total, &v.id, &v.kind, &v.actor, &v.created,
+			&v.issue, &v.key, &v.summary, &v.project, &v.name, &v.from, &v.to)
+		return v, err
+	})
+	if err != nil {
+		return m, err
+	}
+	if len(events) == 0 {
+		return m, pgx.ErrNoRows
+	}
+	m.Note = mail.Phrase{Key: "email.why", Values: map[string]string{"site": e.Site}}
+	m.Stop = e.Site + "/email/stop/" + url.PathEscape(stop)
+	first := events[0]
+	if total == 1 {
+		m.Subject = "[" + first.key + "] " + first.summary
+		m.Title = first.key + " " + first.summary
+		m.Text = first.text(m.Language)
+		m.Link = e.link(first)
+		m.Button = mail.Phrase{Key: "email.open"}
+		// A mention that is added later is a new message about the same comment.
+		m.ID = fmt.Sprintf("notification-%d-%d", first.id, first.created.UnixMicro())
+		m.Thread = fmt.Sprintf("issue-%d", first.issue)
+		return m, nil
+	}
+	m.Text = mail.Phrase{Key: "email.summary", Values: map[string]string{"count": strconv.Itoa(total)}}
+	m.Groups = e.groups(events, m.Language)
+	if rest := total - len(events); rest > 0 {
+		m.More = mail.Phrase{Key: "email.older", Values: map[string]string{"count": strconv.Itoa(rest)}}
+	}
+	m.Link = e.Site + "/notifications?unread=true"
+	m.Button = mail.Phrase{Key: "email.openAll"}
+	m.ID = fmt.Sprintf("summary-%d-%d", first.id, first.created.UnixMicro())
+	return m, nil
+}
+
+func (e Emails) link(v event) string { return e.Site + "/browse/" + url.PathEscape(v.key) }
+
+func (v event) text(language string) mail.Phrase {
 	name := func(status string) string {
 		if known := statusNames[status]; known != "" {
-			return mail.Translate(m.Language, known)
+			return mail.Translate(language, known)
 		}
 		return status
 	}
-	m.Subject = "[" + key + "] " + summary
-	m.Title = key + " " + summary
-	m.Text = mail.Phrase{Key: "notification." + kind, Values: map[string]string{"actor": actor, "from": name(from), "to": name(to)}}
-	m.Link = e.Site + "/browse/" + url.PathEscape(key)
-	m.Button = mail.Phrase{Key: "email.open"}
-	m.Note = mail.Phrase{Key: "email.why", Values: map[string]string{"site": e.Site}}
-	m.Stop = e.Site + "/email/stop/" + url.PathEscape(stop)
-	// A mention that is added later is a new message about the same comment.
-	m.ID = fmt.Sprintf("notification-%d-%d", id, created.UnixMicro())
-	m.Thread = fmt.Sprintf("issue-%d", issue)
-	return m, nil
+	return mail.Phrase{Key: "notification." + v.kind, Values: map[string]string{"actor": v.actor, "from": name(v.from), "to": name(v.to)}}
+}
+
+// groups puts events, which start with the newest, in their issues and
+// projects. In each of these the newest comes last.
+func (e Emails) groups(events []event, language string) []mail.Group {
+	var out []mail.Group
+	projects, issues := map[int64]int{}, map[int64]int{}
+	for _, v := range events {
+		p, ok := projects[v.project]
+		if !ok {
+			p = len(out)
+			projects[v.project] = p
+			out = append(out, mail.Group{Title: v.name})
+		}
+		i, ok := issues[v.issue]
+		if !ok {
+			i = len(out[p].Issues)
+			issues[v.issue] = i
+			out[p].Issues = append(out[p].Issues, mail.Issue{Title: v.key + " " + v.summary, Link: e.link(v)})
+		}
+		issue := &out[p].Issues[i]
+		issue.Lines = append(issue.Lines, v.text(language))
+	}
+	slices.Reverse(out)
+	for _, g := range out {
+		slices.Reverse(g.Issues)
+		for _, i := range g.Issues {
+			slices.Reverse(i.Lines)
+		}
+	}
+	return out
 }
 
 func (s service) emailRoutes(mux *http.ServeMux) {

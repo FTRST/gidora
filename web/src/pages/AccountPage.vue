@@ -2,9 +2,11 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import EmailSchedule from '../account/EmailSchedule.vue'
 import NotificationSettings from '../account/NotificationSettings.vue'
 import OidcLink from '../account/OidcLink.vue'
 import PersonalSwitch from '../account/PersonalSwitch.vue'
+import ProjectNotifications from '../account/ProjectNotifications.vue'
 import ApiTokens from '../account/ApiTokens.vue'
 import PasswordForm from '../people/PasswordForm.vue'
 import { useSessionStore } from '../stores/session'
@@ -47,7 +49,9 @@ async function signOut() {
     </div>
     <PersonalSwitch path="/rest/gidora/1/auto-watch" :words="{ title: 'watch.auto', text: 'watch.explanation', on: 'watch.enable', off: 'watch.disable' }" />
     <NotificationSettings />
+    <ProjectNotifications />
     <PersonalSwitch v-if="session.email" path="/rest/gidora/1/email-notifications" :words="{ title: 'email.notifications', text: 'email.explanation', on: 'email.enable', off: 'email.disable' }" />
+    <EmailSchedule v-if="session.email" />
     <OidcLink :passwords />
     <PasswordForm v-if="passwords" />
     <ApiTokens />

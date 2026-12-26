@@ -22,10 +22,14 @@ func TestCommentVisibilitySQL(t *testing.T) {
 		"../jira/content.go":    {"INSERT INTO comments("}, // Before anyone can see the project.
 		"../notifications/email.go": {
 			"UPDATE notifications SET email_at = NULL WHERE email_at < now()", // Too late to send.
+			"FOR NO KEY UPDATE OF u SKIP LOCKED",                              // Whose turn it is.
+			"SELECT min(created_at)",                                          // When to send.
+			"UPDATE notifications SET email_at = $3,",                         // Send later.
 			"SET email_at = NULL, email_attempts = email_attempts + 1",        // message checks what this takes,
-			"SET email_at = now() + ",                                         // and again when this tries later.
+			"SET email_at = $3::timestamptz + least(",                         // and again when this tries later.
 		},
-		"../notifications/notifications.go": {"WHERE n.created_at < `+cutoff"}, // Expired ones.
+		"../notifications/when.go":          {"SET email_at = least(email_at, now()"}, // Decide again when to send.
+		"../notifications/notifications.go": {"WHERE n.created_at < `+cutoff"},        // Expired ones.
 	}
 	names, err := filepath.Glob("../*/*.go")
 	if err != nil {

@@ -9,6 +9,8 @@ export function useDates() {
   const { locale } = useI18n()
   const day = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
   const calendarDay = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }))
+  const clock = computed(() => new Intl.DateTimeFormat(locale.value, { timeStyle: 'short', timeZone: 'UTC' }))
+  const weekday = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'long', timeZone: 'UTC' }))
   const time = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
   return {
     /** The day of a moment, where the reader is. */
@@ -22,6 +24,10 @@ export function useDates() {
         second: date.getSeconds() ? '2-digit' : undefined, timeZoneName: 'short',
       }).format(date)
     },
+    /** A time without a day, such as 08:30. */
+    formatClock: (text: string) => clock.value.format(new Date(`2024-01-01T${text}:00Z`)),
+    /** The name of a day, from Monday, which is 0. */
+    formatWeekday: (day: number) => weekday.value.format(new Date(Date.UTC(2024, 0, 1 + day))),
     /** A day without a time, such as a due date. It's the same everywhere. */
     formatDate: (text: string) => calendarDay.value.format(new Date(`${text}T00:00:00Z`)),
   }

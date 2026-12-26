@@ -27,7 +27,10 @@ nothing limits repeated sign-in attempts.
   has files. It cannot match file names, types or contents.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
-  of these reach them in the app and by [email](email.md), for all projects at once.
+  of these reach them in the app and by [email](email.md), in general and for single projects.
+  [Emails](designs/n7-quiet-notifications.md) can come once a day and pause in quiet hours,
+  which are the same on each chosen day. If Gidora doesn't run for a day, it drops the
+  emails that were due. The time zone someone chooses only counts for emails.
 - [Issue security](designs/p7-issue-security.md) leaves gaps in issue numbers.
   It covers whole issues. Fields have no separate restrictions.
 - [Comments for a role or group](designs/p11-private-comments.md) don't change the

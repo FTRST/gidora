@@ -200,3 +200,31 @@ func TestTexts(t *testing.T) {
 		}
 	}
 }
+
+func TestSummary(t *testing.T) {
+	t.Parallel()
+	server := mailtest.New(t)
+	line := Phrase{Key: "notification.comment", Values: map[string]string{"actor": "<i>Ada</i>"}}
+	if err := sender(t, server.Addr).Send(t.Context(), Message{
+		To: "mei@example.com", Language: "he", Text: Phrase{Key: "email.summary", Values: map[string]string{"count": "9"}},
+		Groups: []Group{
+			{Title: "Shop <b>\r\nBcc: x", Issues: []Issue{{Title: "SHOP-1 <script>", Link: "https://gidora.example.com/browse/SHOP-1", Lines: []Phrase{line, line}}}},
+			{Title: "Demo", Issues: []Issue{{Title: "DEMO-1", Link: "https://gidora.example.com/browse/DEMO-1", Lines: []Phrase{line}}}},
+		},
+		More: Phrase{Key: "email.older", Values: map[string]string{"count": "6"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	header, text, page := read(t, server.Messages()[0].Data)
+	if header.Get("Bcc") != "" || strings.Count(text, "\n- ") != 3 || strings.Count(page, "<li>") != 3 || !strings.Contains(text, "\u20686\u2069") {
+		t.Errorf("text = %q, page = %q", text, page)
+	}
+	for _, want := range []string{"Shop &lt;b&gt;", "SHOP-1 &lt;script&gt;", `href="https://gidora.example.com/browse/SHOP-1"`, "<bdi>&lt;i&gt;Ada&lt;/i&gt;</bdi>", `dir="rtl"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("no %q in %q", want, page)
+		}
+	}
+	if strings.Index(text, "SHOP-1") > strings.Index(text, "DEMO-1") {
+		t.Error("the order changed")
+	}
+}
