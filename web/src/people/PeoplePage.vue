@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
+import { focusError, showMore } from '../app/focus'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
@@ -24,20 +25,21 @@ watch(typed, (q) => {
   if (q !== query.value) void router.replace({ query: q ? { q } : {} })
 })
 const found = ref<Schemas['Person'][]>()
-const more = ref(false)
+const hasMore = ref(false)
+const list = useTemplateRef<HTMLElement>('list')
 const failed = ref(false)
 let latest = 0
 
-async function load(append = false) {
+async function load(more = false) {
   const mine = ++latest
   failed.value = false
-  const previous = append ? found.value ?? [] : []
-  found.value = undefined
+  if (!more) found.value = undefined
+  const previous = found.value ?? []
   try {
     const { data } = await api.GET(path, { params: { query: { query: query.value, startAt: previous.length, maxResults: 21 } } })
     if (mine !== latest) return
     if (data) {
-      more.value = data.length > 20
+      hasMore.value = data.length > 20
       found.value = previous.concat(data.slice(0, 20))
     } else failed.value = true
   } catch {
@@ -76,7 +78,7 @@ async function submit() {
   const person = chosen.value
   if (!person && !name.value.trim()) {
     error.value = 'people.nameError'
-    return
+    return focusError('#person')
   }
   const accountId = person?.user.accountId ?? ''
   const params = { path: { accountId } }
@@ -101,10 +103,13 @@ async function submit() {
       const { response } = await api.PUT('/rest/gidora/1/people/{accountId}', { params, body })
       if (response.ok) {
         open.value = false
+        // Changed in place, so the list stays and the button keeps the focus.
+        if (body.active !== undefined) person.user = { ...person.user, active: body.active }
+        else person.administrator = body.administrator
         if (session.user?.accountId === accountId) {
           await session.load()
           if (!session.administrator) await router.replace('/')
-        } else void load()
+        }
       } else error.value = response.status === 400 ? 'people.last' : 'issue.saveFailed'
     }
   } catch {
@@ -112,6 +117,7 @@ async function submit() {
   } finally {
     busy.value = false
   }
+  if (error.value) void focusError('#person')
 }
 </script>
 
@@ -123,20 +129,20 @@ async function submit() {
     <FormField :label="t('people.find')">
       <TextInput type="search" dir="auto" v-model="typed" />
     </FormField>
-    <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load()">{{ t('error.retry') }}</AppButton></EmptyState>
-    <LoadingSpinner v-else-if="!found" />
-    <EmptyState v-else-if="!found.length" :title="t('people.empty')" />
-    <ul v-else>
+    <ul v-if="found?.length" ref="list">
       <li v-for="p in found" :key="p.user.accountId" class="border-t border-hair py-4 wrap-anywhere">
-        <p class="font-bold"><bdi>{{ p.user.displayName }}</bdi> · {{ t(p.administrator ? 'people.admin' : 'people.user') }} · {{ t(p.user.active ? 'people.active' : 'people.inactive') }}</p>
-        <p><bdi>{{ p.user.emailAddress }}</bdi></p>
+        <p class="font-bold"><bdi :id="`person-${p.user.accountId}`">{{ p.user.displayName }}</bdi> · {{ t(p.administrator ? 'people.admin' : 'people.user') }} · {{ t(p.user.active ? 'people.active' : 'people.inactive') }}</p>
+        <p><bdi :id="`email-${p.user.accountId}`">{{ p.user.emailAddress }}</bdi></p>
         <div class="mt-2 flex flex-wrap gap-2">
-          <AppButton v-for="key in [p.user.active ? 'people.deactivate' : 'people.activate', p.administrator ? 'people.demote' : 'people.promote']" :key="key" @click="start(key, p)">{{ t(key) }}</AppButton>
-          <AppButton v-if="p.user.active" @click="start('people.reset', p)">{{ t('people.reset') }}</AppButton>
+          <AppButton v-for="(key, n) in [p.user.active ? 'people.deactivate' : 'people.activate', p.administrator ? 'people.demote' : 'people.promote']" :key="n" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start(key, p)">{{ t(key) }}</AppButton>
+          <AppButton v-if="p.user.active" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('people.reset', p)">{{ t('people.reset') }}</AppButton>
         </div>
       </li>
     </ul>
-    <AppButton v-if="found && more" @click="load(true)">{{ t('project.more') }}</AppButton>
+    <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load(!!found)">{{ t('error.retry') }}</AppButton></EmptyState>
+    <LoadingSpinner v-else-if="!found" />
+    <EmptyState v-else-if="!found.length" :title="t('people.empty')" />
+    <AppButton v-else-if="hasMore" @click="showMore(() => list, () => load(true))">{{ t('activity.more') }}</AppButton>
   </div>
   <AppDialog v-model:open="open" :title="link ? t('people.link') : action && t(action)" :dirty="dirty">
     <FormField v-if="link" :label="t('people.link')" :hint="t('people.linkHint')"><TextInput data-password-link :model-value="link" readonly dir="ltr" @focus="($event.target as HTMLInputElement).select()" /></FormField>
@@ -153,7 +159,7 @@ async function submit() {
       <AppButton v-if="link" @click="open = false">{{ t('action.close') }}</AppButton>
       <template v-else>
         <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
-        <AppButton type="submit" form="person" :disabled="busy" variant="primary">{{ action && t(action) }}</AppButton>
+        <AppButton type="submit" form="person" variant="primary">{{ action && t(action) }}</AppButton>
       </template>
     </template>
   </AppDialog>

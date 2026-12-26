@@ -77,8 +77,8 @@
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
-  /* A page heading takes focus after navigation only so it is announced. */
-  h1[tabindex='-1']:focus {
+  /* A heading takes focus, such as after navigation, only so it is announced. */
+  :is(h1, h2)[tabindex='-1']:focus {
     outline: none;
   }
   h1,
@@ -91,5 +91,16 @@
   :lang(he):is(h1, h2),
   :lang(he) :is(h1, h2) {
     letter-spacing: 0;
+  }
+}
+
+/* Forced colors take away backgrounds, so say again what is chosen. */
+@media (forced-colors: active) {
+  nav a[aria-current='page'],
+  button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
   }
 }

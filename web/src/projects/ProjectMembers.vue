@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
+import { catchFocus, focusError } from '../app/focus'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
@@ -28,6 +29,10 @@ const busy = ref(false)
 const error = ref('')
 const dirty = computed(() => !!(entered.value || selected.value || role.value !== (chosen.value?.role ?? 'Member')))
 const title = computed(() => t(removing.value ? 'members.remove' : chosen.value ? 'members.change' : 'members.add'))
+
+const section = useTemplateRef<HTMLElement>('section')
+// The buttons of someone who was removed are gone.
+watch(() => props.members, () => catchFocus(() => section.value?.querySelector('button')))
 
 let latest = 0
 async function start(member?: Member, remove = false) {
@@ -66,7 +71,7 @@ async function save() {
   const accountId = chosen.value?.accountId ?? (selected.value || entered.value.trim())
   if (!accountId || (!chosen.value && props.members.some(m => m.accountId === accountId))) {
     error.value = 'members.invalid'
-    return
+    return focusError('#member')
   }
   busy.value = true
   const path = { projectIdOrKey: props.project, accountId }
@@ -82,19 +87,20 @@ async function save() {
   } finally {
     busy.value = false
   }
+  if (error.value) void focusError('#member')
 }
 </script>
 
 <template>
-  <section class="min-w-0">
+  <section ref="section" class="min-w-0">
     <h2 class="mb-3 text-lg">{{ t('members.title') }}</h2>
     <AppButton v-if="manage" @click="start()">{{ t('members.add') }}</AppButton>
     <ul class="mt-3">
       <li v-for="m in members" :key="m.accountId" class="flex flex-wrap items-center gap-2 border-t border-hair py-2">
-        <p class="min-w-0 grow wrap-anywhere"><bdi>{{ m.displayName }}</bdi> · {{ name(m.role) }} <span v-if="!m.active">{{ t('people.inactive') }}</span></p>
+        <p class="min-w-0 grow wrap-anywhere"><bdi :id="`member-${m.accountId}`">{{ m.displayName }}</bdi> · {{ name(m.role) }} <span v-if="!m.active">{{ t('people.inactive') }}</span></p>
         <template v-if="manage && m.accountId !== lead">
-          <AppButton @click="start(m)">{{ t('members.change') }}</AppButton>
-          <AppButton @click="start(m, true)">{{ t('members.remove') }}</AppButton>
+          <AppButton :aria-describedby="`member-${m.accountId}`" @click="start(m)">{{ t('members.change') }}</AppButton>
+          <AppButton :aria-describedby="`member-${m.accountId}`" @click="start(m, true)">{{ t('members.remove') }}</AppButton>
         </template>
       </li>
     </ul>
@@ -111,7 +117,7 @@ async function save() {
       </form>
       <template #footer="{ close }">
         <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
-        <AppButton type="submit" form="member" :disabled="busy || loading" :variant="removing ? 'danger' : 'primary'">{{ title }}</AppButton>
+        <AppButton type="submit" form="member" :disabled="loading" :variant="removing ? 'danger' : 'primary'">{{ title }}</AppButton>
       </template>
     </AppDialog>
   </section>

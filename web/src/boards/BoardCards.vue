@@ -148,12 +148,12 @@ function click(event: MouseEvent) {
         <h2 class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
           {{ name(column.name) }} <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>
         </h2>
-        <EmptyState v-if="!column.cards.length" :title="t('board.empty')" />
+        <EmptyState v-if="!column.cards.length" quiet :title="t('board.empty')" />
         <ul v-else class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"
             :class="{ 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="start($event, card)">
-            <span v-if="before === card" class="absolute inset-x-0 -top-2 h-1 bg-accent"></span>
+            <span v-if="before === card" class="absolute inset-x-0 -top-2 border-t-4 border-accent"></span>
             <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 gap-2 p-3 wrap-anywhere">
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
               <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
@@ -168,7 +168,7 @@ function click(event: MouseEvent) {
             </AppButton>
           </li>
         </ul>
-        <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 h-1 bg-accent"></div>
+        <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 border-t-4 border-accent"></div>
       </section>
     </div>
   </div>

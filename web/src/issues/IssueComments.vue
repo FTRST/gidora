@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
+import { showMore } from '../app/focus'
 import type { Doc } from '../richtext/doc'
 import RichText from '../richtext/RichText'
 import { toEditor } from '../richtext/schema'
@@ -132,7 +133,7 @@ async function remove() {
     <EmptyState v-if="failed" class="mb-4" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load()">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!items" />
     <p v-else-if="items.length === 0" class="mb-4 text-muted">{{ t('comment.none') }}</p>
-    <AppButton v-else-if="items.length < total" class="mb-4" @click="load()">{{ t('activity.more') }}</AppButton>
+    <AppButton v-else-if="items.length < total" class="mb-4" @click="showMore(() => root?.querySelector('ul'), load)">{{ t('activity.more') }}</AppButton>
 
     <CommentForm v-if="adding" :action="t('comment.add')" :save="add" @close="stopAdding" />
     <div v-else-if="writes"><AppButton data-add @click="adding = true">{{ t('comment.add') }}</AppButton></div>
