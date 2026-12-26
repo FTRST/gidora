@@ -21,7 +21,7 @@ export const navigation = [
   { path: '/projects', meta: { title: 'nav.projects' }, component: () => import('./projects/ProjectsPage.vue') },
   { path: '/board', meta: { title: 'nav.board' }, component: () => import('./boards/BoardPage.vue') },
   { path: '/backlog', meta: { title: 'nav.backlog' }, component: PlannedPage }, // B3
-  { path: '/search', meta: { title: 'nav.search' }, component: PlannedPage }, // Q3
+  { path: '/search', meta: { title: 'nav.search' }, component: () => import('./search/SearchPage.vue') },
 ]
 
 export const router = createRouter({

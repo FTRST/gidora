@@ -114,10 +114,7 @@ export function views(state: State, origin: string) {
     owner: person(f.owner) ?? undefined,
     favourite: f.favourite,
     favouritedCount: f.favourite ? 1 : 0,
-    searchUrl: `${api}/search/jql?jql=${encodeURIComponent(f.jql)}`,
     viewUrl: `${origin}/search?filter=${f.id}`,
-    sharePermissions: [],
-    editPermissions: [],
   })
   const board = (b: MockBoard) => {
     const p = state.projects.find((x) => x.id === b.projectId)!

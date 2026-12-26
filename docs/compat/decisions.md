@@ -78,3 +78,8 @@ from them on purpose. Newest last.
 | JQL dates | Use UTC, midnight for dates alone, and discard time for due dates. Relative dates use the first page's clock and must fit a Go duration. | Keep page boundaries consistent until user time zones exist. |
 | JQL parse | Parse 1 to 100 queries. Syntax errors return 400 with a position. Check values by default, give warnings for `warn` and skip lookups for `none`. Report `!~` as `~=` in the tree. | Bound batch work and use the contract's operator spelling. |
 | Search limits | A statement taking over five seconds returns 503. | Keep hard searches from holding the database. |
+| Filters | Only the owner can read or change a filter, even for administrators and with overrides. Others get 404. Reject share and edit permissions, shared users and subscriptions. | Sharing is out of scope. |
+| Creating filters | Trim names, unique per owner ignoring case, 1 to 255 characters. Limit each owner to 500 filters. Accept a favourite flag. | Keep personal lists small enough to read in one request. |
+| Saving filters | Require a name. Missing JQL and description start empty. Keep omitted values on update. Check syntax only. | A missing value must not prevent renaming a saved search. |
+| Listing filters | Always include JQL and owner. Ignore expansions and includeFavourites. Sort by name then ID. | Every favourite belongs to the viewer. |
+| Filter search | Match names and owner display names ignoring case, names exactly unless substring matching is requested. Shared group and project searches return nothing. Default 50, maximum 100 per page. | Private filters have no shares. |

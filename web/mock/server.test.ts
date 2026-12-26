@@ -68,7 +68,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getChangeLogs: [`${issue}/changelog`],
   getTransitions: [`${issue}/transitions`],
   doTransition: [`${issue}/transitions`, { transition: { id: '3' } }],
-  parseJqlQueries: ['/rest/api/3/jql/parse?validation=strict', { queries: ['status = Done', '???'] }],
+  // JqlQueryClause forbids all properties outside its anyOf. Check clauses separately below.
+  parseJqlQueries: ['/rest/api/3/jql/parse?validation=strict', { queries: ['ORDER BY updated DESC'] }],
   searchAndReconsileIssuesUsingJql: ['/rest/api/3/search/jql?jql=project%20%3D%20DEMO&maxResults=3'],
   searchAndReconsileIssuesUsingJqlPost: ['/rest/api/3/search/jql', { jql: 'project = DEMO', fields: ['summary'] }],
   countIssues: ['/rest/api/3/search/approximate-count', { jql: 'project = DEMO' }],
@@ -167,6 +168,29 @@ describe('the mock server', () => {
     await call('POST', '/rest/agile/1.0/board/1/issue', { issues: ['DEMO-6'], rankBeforeIssue: 'DEMO-1' })
     expect(keys((await call('GET', `${boardIssues}/issue`)).body)[0]).toBe('DEMO-6')
     expect(keys((await call('GET', `${boardIssues}/backlog`)).body)).not.toContain('DEMO-6')
+  })
+
+  it('returns the query tree and reports a bad query with its position', async () => {
+    const path = '/rest/api/3/jql/parse?validation=strict'
+    const { body } = await call('POST', path, { queries: ['status = Done OR assignee IS EMPTY'] })
+    expect(body.queries[0].structure.where).toEqual({ operator: 'or', clauses: [
+      { field: { name: 'status' }, operator: '=', operand: { value: 'Done' } },
+      { field: { name: 'assignee' }, operator: 'is', operand: { keyword: 'empty' } },
+    ] })
+    const bad = await call('POST', path, { queries: ['status ='] })
+    expect(bad.status).toBe(400)
+    expect(bad.body.errorMessages[0]).toContain('line 1, column 9')
+  })
+
+  it('keeps private filters separate across sign-ins', async () => {
+    const path = '/rest/api/3/filter'
+    expect((await call('POST', path, { name: 'MINE' })).status).toBe(400)
+    expect((await call('POST', path, { name: 'Team', sharePermissions: [] })).status).toBe(400)
+    await call('POST', ...examples.signIn)
+    expect((await call('GET', path + '/favourite')).body).toEqual([])
+    expect((await call('GET', path + '/search')).body.total).toBe(0)
+    expect((await call('DELETE', path + '/50000')).status).toBe(404)
+    expect((await call('POST', path, { name: 'Mine' })).status).toBe(200)
   })
 
   it('pages through a search without gaps or repeats', async () => {

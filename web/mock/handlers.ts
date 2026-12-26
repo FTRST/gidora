@@ -6,7 +6,7 @@ import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
 import { groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
-import { mockSearch } from './jql.ts'
+import { mockSearch, parse } from './jql.ts'
 import type { Views } from './views.ts'
 
 export interface Context<Id extends OperationId> {
@@ -29,6 +29,7 @@ function page<T>(query: URLSearchParams, all: T[]) {
   return { startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length, values }
 }
 function tokenPage(all: MockIssue[], token: string | null | undefined, max: number | string | null | undefined) {
+  if (token && !/^\d+$/.test(token)) throw new ApiError(400, 'Invalid page token.')
   const start = Number(token) || 0
   const size = Math.min(100, Math.max(1, Number(max) || 50))
   const next = start + size
@@ -59,7 +60,7 @@ function commentOf(c: Any) {
   return found
 }
 function filterOf({ state, params }: Any) {
-  const f = state.filters.find((x) => x.id === params.id)
+  const f = state.filters.find((x) => x.owner === state.me && x.id === params.id)
   if (!f) throw notFound('The filter')
   return f
 }
@@ -75,9 +76,7 @@ function userOf(state: State, accountId: string | null | undefined) {
 }
 
 function search(state: State, jql: string | null | undefined) {
-  const found = mockSearch(state, jql ?? '')
-  if (!found) throw new ApiError(400, 'The mock server does not understand this search.')
-  return found
+  return mockSearch(state, jql ?? '')
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
@@ -192,9 +191,55 @@ const readOnlyFields = [
 ]
 
 function saveFilter(state: State, filter: MockFilter, body: components['schemas']['Filter']) {
-  if (!body.name?.trim()) throw new ApiError(400, '', { name: 'Enter a name.' })
-  search(state, body.jql)
-  Object.assign(filter, { name: body.name.trim(), description: body.description ?? '', jql: body.jql ?? '' })
+  if (!body || typeof body.name !== 'string' || (body.jql != null && typeof body.jql !== 'string') ||
+      (body.description != null && typeof body.description !== 'string') || (body.favourite != null && typeof body.favourite !== 'boolean')) {
+    throw new ApiError(400, 'Invalid filter.')
+  }
+  for (const key of ['sharePermissions', 'editPermissions', 'sharedUsers', 'subscriptions']) {
+    if (Object.hasOwn(body, key)) throw new ApiError(400, '', { [key]: 'Filters are private.' })
+  }
+  const name = body.name?.trim()
+  const own = state.filters.filter((f) => f.owner === state.me)
+  if (!name || [...name].length > 255 || own.some((f) => f !== filter && f.name.toLowerCase() === name.toLowerCase())) {
+    throw new ApiError(400, '', { name: 'Choose a different name.' })
+  }
+  if (!own.includes(filter) && own.length >= 500) throw new ApiError(400, '', { filter: 'Too many filters.' })
+  if (body.jql != null) {
+    try {
+      parse(body.jql)
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+      throw new ApiError(400, '', { jql: error.message })
+    }
+  }
+  Object.assign(filter, { name, description: body.description ?? filter.description, jql: body.jql ?? filter.jql, favourite: body.favourite ?? filter.favourite })
+}
+
+function myFilters(state: State, query = new URLSearchParams()) {
+  for (const field of ['startAt', 'maxResults']) {
+    if (query.has(field) && !/^\d+$/.test(query.get(field)!)) throw new ApiError(400, 'Invalid page.')
+  }
+  const sort = query.get('orderBy') || 'name'
+  const key = sort.replace(/^[+-]/, '')
+  const ids = query.getAll('id').flatMap((id) => id.split(','))
+  const sub = query.get('isSubstringMatch') ?? 'false'
+  if (!['name', 'id', 'owner', 'description', 'is_shared', 'is_favourite', 'favourite_count'].includes(key) ||
+      !['true', 'false'].includes(sub) || ids.some((id) => !/^\d+$/.test(id))) throw new ApiError(400, 'Invalid filter search.')
+  const name = query.get('filterName')?.toLowerCase()
+  const owner = query.get('owner')?.toLowerCase()
+  const account = query.get('accountId')
+  if (['groupId', 'groupname', 'projectId'].some((k) => query.has(k)) || (account && account !== state.me) ||
+      (owner && owner !== userOf(state, state.me).displayName.toLowerCase())) return []
+  const value = (f: MockFilter) => {
+    if (key === 'id') return Number(f.id)
+    if (key === 'name' || key === 'description') return f[key].toLowerCase()
+    return key === 'is_favourite' || key === 'favourite_count' ? Number(f.favourite) : 0
+  }
+  return state.filters.filter((f) => f.owner === state.me && (!ids.length || ids.includes(f.id)) &&
+    (!name || (sub === 'true' ? matches(name, f.name) : f.name.toLowerCase() === name))).sort((a, b) => {
+    const x = value(a), y = value(b)
+    return x === y ? Number(a.id) - Number(b.id) : (x < y ? -1 : 1) * (sort.startsWith('-') ? -1 : 1)
+  })
 }
 
 const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) =>
@@ -393,9 +438,20 @@ export const handlers: Handlers = {
     return undefined
   },
 
-  parseJqlQueries: ({ state, body }) => ({
-    queries: body.queries.map((query) => (mockSearch(state, query) ? { query } : { query, errors: ['The mock server does not understand this search.'] })),
-  }),
+  parseJqlQueries: ({ body, state, query }) => {
+    if (!body.queries?.length || body.queries.length > 100 || body.queries.includes('')) throw new ApiError(400, 'Invalid queries.')
+    const validation = query.get('validation') ?? 'strict'
+    if (!['strict', 'none', 'warn'].includes(validation)) throw new ApiError(400, 'Invalid validation mode.')
+    return { queries: body.queries.map((query) => {
+      if (validation === 'none') return { query, structure: parse(query) }
+      try {
+        return { query, structure: parse(query, state) }
+      } catch (error) {
+        if (validation !== 'warn' || !(error instanceof ApiError)) throw error
+        return { query, structure: parse(query), warnings: [error.message] }
+      }
+    }) }
+  },
   searchAndReconsileIssuesUsingJql: ({ state, view, query }) => {
     const { issues, ...rest } = tokenPage(search(state, query.get('jql')), query.get('nextPageToken'), query.get('maxResults'))
     const fields = list(query, 'fields')
@@ -408,7 +464,7 @@ export const handlers: Handlers = {
   countIssues: ({ state, body }) => ({ count: search(state, body.jql).length }),
 
   createFilter: ({ state, view, body }) => {
-    const filter: MockFilter = { id: newId(state), name: '', description: '', jql: '', owner: state.me, favourite: body.favourite ?? false }
+    const filter: MockFilter = { id: newId(state), name: '', description: '', jql: '', owner: state.me, favourite: false }
     saveFilter(state, filter, body)
     state.filters.push(filter)
     return view.filter(filter)
@@ -424,10 +480,18 @@ export const handlers: Handlers = {
     c.state.filters = c.state.filters.filter((f) => f !== filter)
     return undefined
   },
-  getMyFilters: ({ state, view }) => state.filters.filter((f) => f.owner === state.me).map(view.filter),
-  getFavouriteFilters: ({ state, view }) => state.filters.filter((f) => f.favourite).map(view.filter),
-  getFiltersPaginated: ({ state, view, query }) =>
-    page(query, state.filters.filter((f) => matches(query.get('filterName'), f.name)).map((f) => ({ id: f.id, name: f.name, self: `${view.api}/filter/${f.id}` }))),
+  getMyFilters: ({ state, view }) => myFilters(state).map(view.filter),
+  getFavouriteFilters: ({ state, view }) => myFilters(state).filter((f) => f.favourite).map(view.filter),
+  getFiltersPaginated: ({ state, view, query }) => {
+    const all = myFilters(state, query)
+    const startAt = Number(query.get('startAt'))
+    const maxResults = Math.min(100, Number(query.get('maxResults') ?? 50))
+    const values = all.slice(startAt, startAt + maxResults).map((f) => {
+      const { id, name, description, jql, owner, favourite, favouritedCount, self, viewUrl } = view.filter(f)
+      return { id, name, description, jql, owner, favourite, favouritedCount, self, viewUrl }
+    })
+    return { startAt, maxResults, values, total: all.length, isLast: startAt + values.length >= all.length }
+  },
   setFavouriteForFilter: (c) => {
     const filter = filterOf(c)
     filter.favourite = true
