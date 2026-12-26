@@ -38,6 +38,7 @@ test('choose who can make a move with the keyboard, save it and copy it', async 
   // Closing asks first, and then nothing has changed.
   await page.keyboard.press('Escape')
   await dialog.getByRole('button', { name: /Discard/ }).click()
+  await expect(dialog).toBeHidden()
   await expect(done.getByRole('listitem')).toContainText('The reporter')
   await done.getByRole('button', { name: 'Edit move' }).press('Enter')
   for (const box of [viewer, assignee, reporter]) await box.press('Space')

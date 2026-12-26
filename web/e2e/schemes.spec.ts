@@ -84,8 +84,9 @@ test('a project uses another scheme and says why someone has a permission', asyn
   await open(page, `/projects/${key}`)
   const main = page.locator('main')
   const ask = async () => {
-    await main.getByLabel('Find by name or email').fill(person.displayName)
-    await main.getByLabel('Person', { exact: true }).selectOption(person.accountId)
+    const form = main.locator('#access')
+    await form.getByLabel('Find by name or email').fill(person.displayName)
+    await form.getByLabel('Person', { exact: true }).selectOption(person.accountId)
     await main.getByRole('button', { name: 'Show permissions' }).click()
   }
   await ask()
