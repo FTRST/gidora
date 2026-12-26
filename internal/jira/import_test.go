@@ -284,3 +284,32 @@ func TestImportFieldLimits(t *testing.T) {
 		t.Error("missing field warnings")
 	}
 }
+
+// A comment that Jira limits comes over only with a role or group of the same name.
+func TestImportLimitedComments(t *testing.T) {
+	ctx := t.Context()
+	db := storetest.New(t)
+	if _, err := db.Exec(ctx, `INSERT INTO users(account_id,email,display_name,password_hash,administrator)
+ VALUES('admin','ada@example.com','Ada Bello','',true)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, "INSERT INTO roles(name,description) VALUES('MEMBERS','')"); err != nil {
+		t.Fatal(err)
+	}
+	c := fake(t, &jiratest.Site{})
+	var out strings.Builder
+	if err := c.Import(ctx, []string{"SHOP"}, "", "", db, &out); err != nil {
+		t.Fatal(err)
+	}
+	var open, limited, others int
+	if err := db.QueryRow(ctx, `SELECT count(*) FILTER(WHERE c.visibility IS NULL),count(*) FILTER(WHERE r.name='MEMBERS' AND c.visibility='role'),
+ count(*) FILTER(WHERE c.visibility IS NOT NULL AND r.id IS NULL) FROM comments c LEFT JOIN roles r ON r.id=c.role_id`).Scan(&open, &limited, &others); err != nil {
+		t.Fatal(err)
+	}
+	if open != 1 || limited != 1 || others != 0 {
+		t.Errorf("%d open, %d limited and %d other comments", open, limited, others)
+	}
+	if text := out.String(); !strings.Contains(text, "role or group with the same name") || strings.Contains(text, "Restricted comments") {
+		t.Errorf("wrong report: %s", text)
+	}
+}

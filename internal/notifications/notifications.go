@@ -53,6 +53,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 		JOIN users u USING (account_id)
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
 			AND u.active AND u.account_id <> $1 AND `+access.VisibleIssue("i", "u.account_id")+`
+			AND (NOT candidates.about_comment OR EXISTS (SELECT 1 FROM comments c WHERE c.id = $6 AND `+access.VisibleComment("c", "i", "u.account_id")+`))
 			AND NOT EXISTS (SELECT 1 FROM notification_settings s
 				WHERE s.account_id = u.account_id AND s.kind = candidates.kind AND s.choice = 'none')
 		ORDER BY u.account_id, candidates.rank
@@ -72,6 +73,16 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 	return err
 }
 
+// Forget deletes the messages, and the emails that wait, about a comment for
+// everyone who can't see it. Run it before and after a change of who can: then
+// nobody gets old messages as news when they can see the comment again.
+func Forget(ctx context.Context, tx pgx.Tx, actor string, commentID int64) error {
+	_, err := tx.Exec(ctx, `DELETE FROM notifications n USING comments c, issues i
+		WHERE n.comment_id = $1 AND c.id = n.comment_id AND i.id = c.issue_id AND `+access.VisibleIssue("i", "$2")+`
+			AND NOT `+access.VisibleComment("c", "i", "n.recipient"), commentID, actor)
+	return err
+}
+
 type service struct{ *auth.Service }
 
 func Routes(mux *http.ServeMux, accounts *auth.Service) {
@@ -86,7 +97,8 @@ func Routes(mux *http.ServeMux, accounts *auth.Service) {
 }
 
 var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
-	AND ` + access.VisibleIssue("i", "$1") + ` AND i.id = n.issue_id`
+	AND ` + access.VisibleIssue("i", "$1") + ` AND i.id = n.issue_id
+	AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND ` + access.VisibleComment("c", "i", "$1") + `))`
 
 type item struct {
 	SecurityLevel *string         `json:"securityLevel,omitempty"`

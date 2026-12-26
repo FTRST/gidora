@@ -48,13 +48,15 @@ func (s *Service) setAutoWatch(w http.ResponseWriter, r *http.Request, u auth.Us
 }
 
 // AutoWatch runs in the transaction that caused the watch. An explicit stop wins.
-func AutoWatch(ctx context.Context, tx pgx.Tx, viewer auth.User, issueID int64, accounts ...string) error {
+// With a comment, not 0, only people who can see the comment start to watch.
+func AutoWatch(ctx context.Context, tx pgx.Tx, viewer auth.User, issueID, commentID int64, accounts ...string) error {
 	_, err := tx.Exec(ctx, `INSERT INTO issue_watchers (issue_id, account_id, watching)
 		SELECT i.id, u.account_id, true FROM issues i CROSS JOIN users u
 		WHERE i.id = $1 AND i.project_id IN (SELECT visible_projects($2))
 		  AND u.account_id = ANY($3) AND u.active AND u.auto_watch
 		  AND `+access.VisibleIssue("i", "u.account_id")+`
-		ON CONFLICT DO NOTHING`, issueID, viewer.AccountID, accounts)
+		  AND ($4::bigint = 0 OR EXISTS (SELECT 1 FROM comments c WHERE c.id = $4 AND `+access.VisibleComment("c", "i", "u.account_id")+`))
+		ON CONFLICT DO NOTHING`, issueID, viewer.AccountID, accounts, commentID)
 	return err
 }
 
@@ -150,5 +152,5 @@ func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before iss
 	if len(accounts) == 0 {
 		return nil
 	}
-	return AutoWatch(ctx, tx, u, i.id, accounts...)
+	return AutoWatch(ctx, tx, u, i.id, 0, accounts...)
 }

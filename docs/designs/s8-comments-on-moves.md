@@ -56,7 +56,8 @@ longer mean unfinished. That request gets 400.
 The documented body is `update.comment` with one `add`. **Every move accepts it**,
 also one without a screen, because the same person could add the same comment a
 moment later. It needs the permission to comment, checked under the locks of the
-move. Several comments, `edit`, `remove` and a limited visibility get 400.
+move. Several comments, `edit` and `remove` get 400. A limited visibility did too, until
+[P11](p11-private-comments.md) added it.
 
 In the app a comment is offered in each dialog that a move opens. A move without
 a dialog stays one click.

@@ -196,9 +196,10 @@ func Find(r *http.Request, db metadata.Querier, viewer auth.User) (Ref, error) {
 	return Ref{ID: i.id, ProjectID: i.projectID}, err
 }
 
-// FindToChange locks the issue, and refuses viewers who can't change it.
-func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User, need access.Permission) (Ref, error) {
-	i, grants, err := writable(r, tx, viewer, need)
+// FindToChange locks the issue, and refuses viewers who can't change it. It also
+// locks those of groups, by name or ID, that the viewer is in.
+func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User, need access.Permission, groups ...string) (Ref, error) {
+	i, grants, err := writable(r, tx, viewer, need, groups...)
 	return Ref{i.id, i.projectID, grants}, err
 }
 
@@ -565,11 +566,16 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		} else if len(in.Fields)+len(in.Update) == 1 && in.assigns() {
 			need = access.AssignIssues
 		}
-		before, grants, err := writable(r, tx, u, need)
+		var groups []string
+		if in.comment != nil {
+			groups = in.comment.Visibility.Groups()
+		}
+		before, grants, err := writable(r, tx, u, need, groups...)
 		if err != nil {
 			return err
 		}
 		i := before
+		var limits Limits
 		if in.transition != "" {
 			all, err := available(r.Context(), tx, u, before, false)
 			if err != nil {
@@ -590,8 +596,13 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 				return httpapi.Invalid(map[string]string{"reporter": "You cannot change the reporter."})
 			}
 			in.canComment = grants.Can(access.AddComments)
-			if in.comment != nil && !in.canComment {
-				return httpapi.Invalid(map[string]string{"comment": "You cannot comment on this issue."})
+			if in.comment != nil {
+				if !in.canComment {
+					return httpapi.Invalid(map[string]string{"comment": "You cannot comment on this issue."})
+				}
+				if limits, err = in.comment.Visibility.Limits(r.Context(), tx, u, i.projectID, "comment"); err != nil {
+					return err
+				}
 			}
 			i.status = all[n].target
 			i.inBacklog = false
@@ -620,9 +631,9 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
-		var comment Comment
+		var commentID int64
 		if in.comment != nil {
-			if comment, err = AddComment(r.Context(), tx, u, i.id, in.comment); err != nil {
+			if commentID, err = AddComment(r.Context(), tx, u, i.id, in.comment.Body, limits); err != nil {
 				return err
 			}
 		}
@@ -647,9 +658,10 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err := i.autoWatch(r.Context(), tx, u, before); err != nil {
 			return err
 		}
-		inComment := Mentioned(in.comment, nil)
+		var inComment []string
 		if in.comment != nil {
-			if err := AutoWatch(r.Context(), tx, u, i.id, append(inComment, u.AccountID)...); err != nil {
+			inComment = Mentioned(in.comment.Body, nil)
+			if err := AutoWatch(r.Context(), tx, u, i.id, commentID, append(inComment, u.AccountID)...); err != nil {
 				return err
 			}
 		}
@@ -662,7 +674,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return err
 		}
 		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Mentioned: Mentioned(i.description, before.description),
-			CommentID: comment.ID, InComment: inComment}
+			CommentID: commentID, InComment: inComment}
 		if deref(i.assignee) != deref(before.assignee) {
 			event.Assignee = deref(i.assignee)
 		}
@@ -670,12 +682,12 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	})
 }
 
-func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission) (issue, access.Grants, error) {
+func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission, groups ...string) (issue, access.Grants, error) {
 	i, err := find(r, tx, u)
 	if err != nil {
 		return issue{}, access.Grants{}, err
 	}
-	grants, err := access.RequireOnIssue(r.Context(), tx, u.AccountID, i.projectID, i.id, need)
+	grants, err := access.RequireOnIssue(r.Context(), tx, u.AccountID, i.projectID, i.id, need, groups...)
 	if err != nil {
 		return issue{}, access.Grants{}, err
 	}

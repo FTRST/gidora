@@ -9,9 +9,9 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockComment, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesIssue, canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
-import { mentioned, notificationHandlers, notify } from './notifications.ts'
+import { forget, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
@@ -23,7 +23,7 @@ import { jira } from './jira.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
-import type { Views } from './views.ts'
+import { readers, type Views } from './views.ts'
 
 export interface Context<Id extends OperationId> {
   state: State
@@ -115,8 +115,9 @@ function changeWatcher(c: Any, id: unknown, watching: boolean) {
   return undefined
 }
 function commentOf(c: Any) {
-  const found = issueOf(c).comments.find((x) => x.id === c.params.id)
-  if (!found) throw notFound('The comment')
+  const issue = issueOf(c)
+  const found = issue.comments.find((x) => x.id === c.params.id)
+  if (!found || !seesComment(c.state, issue, found)) throw notFound('The comment')
   return found
 }
 function fileOf({ state, params }: Any) {
@@ -199,7 +200,7 @@ function announce(state: State, issue: MockIssue, before: MockIssue, comment?: M
   notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
     commentId: comment?.id, inComment: mentioned(comment?.body) })
 }
-function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false, move?: Flow['transitions'][number], comment?: Doc) {
+function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false, move?: Flow['transitions'][number], comment?: NewComment) {
   const issue = { ...before }
   const screenId = move?.transitionScreen?.parameters.screenId
   if (move) {
@@ -278,7 +279,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     issue.duedate = date || null
   }
   if ((creating || 'security' in input) && !seesIssue(state, issue)) throw new ApiError(400, '', { security: 'Choose a level you belong to.' })
-  if (!move || screenId) checkScreen(state, issue, before, input, creating, screenId, comment)
+  if (!move || screenId) checkScreen(state, issue, before, input, creating, screenId, comment?.body)
   if ('resolution' in input) {
     if (categoryOf(state, issue.statusId).key !== 'done') throw new ApiError(400, '', { resolution: 'This move does not finish the issue.' })
     issue.resolutionId = choose(input.resolution, state.resolutions, 'resolution', '')
@@ -290,10 +291,10 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   Object.assign(before, issue)
 }
 /** The caller tells people about it. */
-function addComment(state: State, issue: MockIssue, body: Doc) {
+function addComment(state: State, issue: MockIssue, { body, limit }: NewComment) {
   const time = now()
-  const comment = { id: newId(state), author: state.me, body, created: time, updated: time }
-  for (const id of [state.me, ...mentioned(body)]) autoWatch(state, issue, id)
+  const comment: MockComment = { id: newId(state), author: state.me, body, created: time, updated: time, limit: limit ?? undefined }
+  for (const id of [state.me, ...mentioned(body)]) if (seesComment(state, issue, comment, id)) autoWatch(state, issue, id)
   issue.comments = [...issue.comments, comment]
   return comment
 }
@@ -870,29 +871,38 @@ export const handlers: Handlers = {
   },
   getComments: (c) => {
     const issue = issueOf(c)
-    const { values, startAt, maxResults, total } = page(c.query, (c.query.get('orderBy') === '-created' ? issue.comments.toReversed() : issue.comments).map((x) => c.view.comment(issue, x)))
+    const seen = issue.comments.filter((x) => seesComment(c.state, issue, x))
+    const { values, startAt, maxResults, total } = page(c.query, (c.query.get('orderBy') === '-created' ? seen.toReversed() : seen).map((x) => c.view.comment(issue, x)))
     return { comments: values, startAt, maxResults, total }
   },
   addComment: (c) => {
     const issue = issueOf(c)
     requireAccess(c.state, issue.projectId, 'ADD_COMMENTS', issue)
-    const comment = addComment(c.state, issue, commentBody(c.body))
+    const comment = addComment(c.state, issue, newComment(c.state, issue, c.body))
     notify(c.state, issue, { commentId: comment.id, inComment: mentioned(comment.body) })
-    issue.updated = comment.created
+    if (!comment.limit) issue.updated = comment.created
     return c.view.comment(issue, comment)
   },
   getComment: (c) => c.view.comment(issueOf(c), commentOf(c)),
   updateComment: (c) => {
+    const issue = issueOf(c)
     const comment = commentOf(c)
-    requireAccess(c.state, issueOf(c).projectId, 'EDIT_OWN_COMMENTS', issueOf(c))
+    requireAccess(c.state, issue.projectId, 'EDIT_OWN_COMMENTS', issue)
     if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
-    const body = commentBody(c.body)
+    const { body, limit } = newComment(c.state, issue, c.body, comment)
     const people = mentioned(body, comment.body)
+    const open = !comment.limit || limit === null
     comment.body = body
-    for (const id of people) autoWatch(c.state, issueOf(c), id)
-    if (people.length) notify(c.state, issueOf(c), { commentId: comment.id, inComment: people, edited: true })
-    comment.updated = issueOf(c).updated = now()
-    return c.view.comment(issueOf(c), comment)
+    if (limit !== undefined) {
+      forget(c.state, issue, comment.id)
+      comment.limit = limit ?? undefined
+      forget(c.state, issue, comment.id)
+    }
+    for (const id of people) if (seesComment(c.state, issue, comment, id)) autoWatch(c.state, issue, id)
+    if (people.length) notify(c.state, issue, { commentId: comment.id, inComment: people, edited: true })
+    comment.updated = now()
+    if (open) issue.updated = comment.updated
+    return c.view.comment(issue, comment)
   },
   deleteComment: (c) => {
     const issue = issueOf(c)
@@ -900,9 +910,10 @@ export const handlers: Handlers = {
     if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId, c.state.me, issue)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS', issue)
     issue.comments = issue.comments.filter((x) => x !== comment)
     issue.notifications = issue.notifications.filter((n) => n.commentId !== comment.id)
-    issue.updated = now()
+    if (!comment.limit) issue.updated = now()
     return undefined
   },
+  getCommentVisibilityChoices: (c) => choices(c.state, issueOf(c)).map((limit) => readers(c.state, limit)),
   getChangeLogs: (c) => {
     const ids = new Set(activeFields(c.state).map((f) => f.id))
     const changes = issueOf(c).changes.map((entry) => ({
@@ -1261,15 +1272,39 @@ function commentBody({ body, ...rest }: { body?: unknown }): Doc {
   return body as unknown as Doc
 }
 
+type NewComment = { body: Doc; limit?: MockComment['limit'] | null }
+/** What the viewer can limit a comment to. */
+const choices = (state: State, issue: MockIssue) => [
+  ...new Map(rolesOf(state, issue.projectId, state.me).map((r) => [r.id, { type: 'role' as const, value: String(r.id) }])).values(),
+  ...groupsOf(state, state.me).map((g) => ({ type: 'group' as const, value: g.groupId })),
+]
+/** Reads a comment. Its limit is null for everyone, and undefined when nothing changes. */
+function newComment(state: State, issue: MockIssue, { visibility, ...rest }: { body?: unknown; visibility?: unknown }, before?: MockComment): NewComment {
+  const body = commentBody(rest)
+  if (visibility === undefined) return { body }
+  if (visibility === null) return { body, limit: null }
+  const refuse = (message: string) => new ApiError(400, '', { visibility: message })
+  if (!isObject(visibility) || !['role', 'group'].includes(String(visibility.type)) || Object.keys(visibility).some((k) => !['type', 'value', 'identifier'].includes(k))) throw refuse('Send a type with a value or an identifier.')
+  const same = (limit: NonNullable<MockComment['limit']>) => {
+    const has = readers(state, limit)
+    const equal = (sent: unknown, own?: string | null) => !sent || String(sent).toLowerCase() === own?.toLowerCase()
+    return has.type === visibility.type && equal(visibility.value, has.value) && equal(visibility.identifier, has.identifier) && (!!(visibility.value || visibility.identifier) || !has.value)
+  }
+  if (before?.limit && same(before.limit)) return { body }
+  const limit = choices(state, issue).find(same)
+  if (!limit) throw refuse('Choose a role that you have or a group that you are in.')
+  return { body, limit }
+}
+
 function commentOnMove(state: State, issue: MockIssue, operations: { add?: unknown }[]) {
   const refuse = (comment: string) => new ApiError(400, '', { comment })
   const add = Array.isArray(operations) && operations.length === 1 && operations[0]?.add
   if (!isObject(add)) throw refuse('Add one comment.')
   if (!can(state, 'ADD_COMMENTS', issue.projectId, state.me, issue)) throw refuse('You cannot comment on this issue.')
   try {
-    return commentBody(add)
+    return newComment(state, issue, add)
   } catch {
-    throw refuse('Enter a comment.')
+    throw refuse('Check the comment and who can read it.')
   }
 }
 

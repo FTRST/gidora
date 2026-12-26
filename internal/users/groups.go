@@ -301,8 +301,8 @@ func (s *Service) renameGroup(w http.ResponseWriter, r *http.Request, u auth.Use
 func (s *Service) deleteGroup(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
 	return s.changeGroup(r, u, q, func(tx pgx.Tx, g group) error {
-		// Only comments and work logs limited to a group would move to the
-		// other one, and there are none. Still notice a mistake.
+		// Comments limited to the group don't move to the other one, because its
+		// members would see what wasn't written for them. Still notice a mistake.
 		if swap := (url.Values{"groupId": {q.Get("swapGroupId")}, "groupname": {q.Get("swapGroup")}}); swap.Get("groupId")+swap.Get("groupname") != "" {
 			other, err := chosenGroup(r.Context(), tx, swap, "")
 			if err != nil {
@@ -320,7 +320,8 @@ func (s *Service) deleteGroup(w http.ResponseWriter, r *http.Request, u auth.Use
 		if len(flows) > 0 {
 			return httpapi.Fail(http.StatusConflict, "First remove the group from the moves of these workflows: "+strings.Join(flows, ", ")+".")
 		}
-		// Its roles in projects and its permissions in schemes go with it.
+		// Its roles in projects and its permissions in schemes go with it. Comments
+		// limited to it are left to their authors. Nobody is told that there are any.
 		_, err = tx.Exec(r.Context(), "DELETE FROM groups WHERE id::text = $1", g.ID)
 		return err
 	})

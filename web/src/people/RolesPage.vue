@@ -180,6 +180,7 @@ async function save() {
         <template v-if="removing">
           <p class="mb-3"><bdi class="font-bold">{{ label(original) }}</bdi> · {{ t('roles.count', { count: original.members }) }}</p>
           <p v-if="original.schemes" class="mb-3">{{ t('schemes.loses', { count: original.schemes }) }}</p>
+          <p class="mb-3">{{ t('comment.deleteReaders') }}</p>
           <FormField v-if="original.members" :label="t('roles.replace')" :error="error === 'roles.choose' ? t(error) : ''">
             <SelectInput v-model="swap" dir="auto" :options="replacements" />
           </FormField>
