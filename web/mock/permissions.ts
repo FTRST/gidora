@@ -34,17 +34,7 @@ function permission(key: string) {
 export function can(state: State, key: Permission, project = '', id = state.me) {
   const admin = state.admins.has(id)
   if (global(key)) return admin || key === 'USER_PICKER'
-  const role = roleOf(state, project, id)?.id
-  const member = role === 1 || role === 2
-  switch (key) {
-    case 'BROWSE_PROJECTS': return admin || !!role
-    case 'ASSIGNABLE_USER': return member
-    case 'MODIFY_REPORTER': return admin
-    case 'ADMINISTER_PROJECTS':
-    case 'MANAGE_WATCHERS':
-    case 'DELETE_ALL_COMMENTS': return admin || role === 1
-    default: return admin || member
-  }
+  return (admin && key !== 'ASSIGNABLE_USER') || !!roleOf(state, project, id)?.permissions.includes(key)
 }
 
 export function requireAccess(state: State, project: string, key: Permission = 'ADMINISTER_PROJECTS') {

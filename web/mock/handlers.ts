@@ -5,8 +5,9 @@ import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
-import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
+import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, statusCategories, statuses } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { roleHandlers } from './roles.ts'
 import { mockSearch, parse } from './jql.ts'
 import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import type { Views } from './views.ts'
@@ -44,7 +45,7 @@ const list = (query: URLSearchParams, name: string) => query.getAll(name).flatMa
 function setRole(state: State, project: string, id: string, role: number) {
   userOf(state, id)
   if (findProject(state, project).leadAccountId === id && role !== 1) throw new ApiError(400, 'The lead must be an administrator.')
-  for (const r of roles) state.roleMembers.delete(`${project}/${r.id}/${id}`)
+  for (const r of state.roles) state.roleMembers.delete(`${project}/${r.id}/${id}`)
   state.roleMembers.add(`${project}/${role}/${id}`)
 }
 function admin(state: State) {
@@ -430,7 +431,7 @@ export const handlers: Handlers = {
     const { id } = projectOf(c)
     requireAccess(c.state, id)
     const account = c.params.accountId!
-    const role = c.query.has('role') ? roles.find((r) => r.name === c.query.get('role')) : roleOf(c.state, id, account) ?? roles[1]
+    const role = c.query.has('role') ? c.state.roles.find((r) => r.name === c.query.get('role')) : roleOf(c.state, id, account) ?? c.state.roles.find(r => r.default)
     if (!role) throw new ApiError(400, 'Choose a role.')
     setRole(c.state, id, account, role.id)
     return undefined
@@ -615,7 +616,7 @@ export const handlers: Handlers = {
   deleteComment: (c) => {
     const issue = issueOf(c)
     const comment = commentOf(c)
-    requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS')
+    if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS')
     issue.comments = issue.comments.filter((x) => x !== comment)
     issue.updated = now()
     return undefined
@@ -774,10 +775,10 @@ export const handlers: Handlers = {
     if (body.password !== undefined || !body.products) throw new ApiError(400, 'Send products and omit password.')
     return view.user(addUser(state, body.displayName ?? 'User', body.emailAddress))
   },
-  getAllProjectRoles: ({ view }) => roles.map((r) => ({ ...r, self: `${view.api}/role/${r.id}` })),
+  ...roleHandlers,
   getProjectRoles: (c) => {
     const { id } = projectOf(c)
-    return Object.fromEntries(roles.map((r) => [r.name, `${c.view.api}/project/${id}/role/${r.id}`]))
+    return Object.fromEntries(c.state.roles.map((r) => [r.name, `${c.view.api}/project/${id}/role/${r.id}`]))
   },
   getProjectRole: (c) => c.view.role(projectOf(c).id, Number(c.params.id)),
   addActorUsers: (c) => {

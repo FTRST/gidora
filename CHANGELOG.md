@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Server administrators can define project roles, choose their permissions and set a default for new members.
 - Clients can list and check permissions for projects and issues. The three roles keep their existing access.
 - Watch issues, see who watches them and find yours with `watcher = currentUser()`.
   You can turn off automatic watching on your account page.

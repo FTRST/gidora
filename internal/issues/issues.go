@@ -181,18 +181,19 @@ func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrK
 // Ref is what other packages need to know about an issue.
 type Ref struct {
 	ID, ProjectID int64
+	Grants        access.Grants // set by FindToChange
 }
 
 // Find is find for other packages.
 func Find(r *http.Request, db metadata.Querier, viewer auth.User) (Ref, error) {
 	i, err := find(r, db, viewer)
-	return Ref{i.id, i.projectID}, err
+	return Ref{ID: i.id, ProjectID: i.projectID}, err
 }
 
 // FindToChange locks the issue, and refuses viewers who can't change it.
 func FindToChange(r *http.Request, tx pgx.Tx, viewer auth.User, need access.Permission) (Ref, error) {
-	i, _, err := writable(r, tx, viewer, need)
-	return Ref{i.id, i.projectID}, err
+	i, grants, err := writable(r, tx, viewer, need)
+	return Ref{i.id, i.projectID, grants}, err
 }
 
 // TimeFormat is how the published examples write times, and clients depend on it.

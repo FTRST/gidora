@@ -3,6 +3,7 @@ import { api, type Schemas } from '../api/client'
 
 export function useMembers(project: () => string | undefined) {
   const members = ref<Schemas['ProjectMember'][]>()
+  const roles = ref<Schemas['ProjectRole'][]>([])
   const failed = ref(false)
   const missing = ref(false)
   let latest = 0
@@ -16,11 +17,15 @@ export function useMembers(project: () => string | undefined) {
     failed.value = missing.value = false
     if (!projectIdOrKey) return
     try {
-      const { data, response } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey } } })
+      const [{ data, response }, list] = await Promise.all([
+        api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey } } }),
+        api.GET('/rest/api/3/role'),
+      ])
       if (request !== latest) return
       missing.value = response.status === 404
+      roles.value = list.data ?? []
       members.value = data
-      failed.value = !data
+      failed.value = !data || !roles.value.length
     } catch {
       if (request !== latest) return
       members.value = undefined
@@ -28,5 +33,5 @@ export function useMembers(project: () => string | undefined) {
     }
   }
   watch(project, loadMembers, { immediate: true })
-  return { members, failed, missing, loadMembers }
+  return { roles, members, failed, missing, loadMembers }
 }

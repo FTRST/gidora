@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -24,13 +25,13 @@ import (
 // Reasons to leave a database alone.
 var (
 	ErrNotEmpty = errors.New("the demo needs an empty database, and this one already has accounts")
-	ErrLoaded   = errors.New("this database already has the demo. To start it over, run gidora demo -reset. That deletes everything in it")
+	ErrLoaded   = errors.New("this database already has the demo. To start it over, run gidora demo -reset. That replaces the accounts and projects but keeps roles")
 	ErrNotDemo  = errors.New("this database wasn't filled by gidora demo, so it can't be reset")
 	ErrOthers   = errors.New("this database has accounts that the demo didn't add, so it can't be reset")
 )
 
 // Load adds the demo to an empty database. With reset, it first deletes
-// everything from a database that has only the demo's accounts. Everyone in
+// accounts and projects from a database with only demo accounts. Everyone in
 // the demo gets the same password.
 func Load(ctx context.Context, db *pgxpool.Pool, password string, reset bool) error {
 	if err := prepare(ctx, db, reset); err != nil {
@@ -69,8 +70,7 @@ func prepare(ctx context.Context, db *pgxpool.Pool, reset bool) error {
 			return ErrOthers
 		}
 		if reset {
-			// All content belongs to somebody, so this empties every table that
-			// has any, including tables that later migrations add.
+			// Roles and statuses have no account references and survive a reset.
 			if _, err := tx.Exec(ctx, "TRUNCATE users, demo_accounts RESTART IDENTITY CASCADE"); err != nil {
 				return err
 			}
@@ -106,6 +106,14 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 		}
 		clients[p.Email] = c
 	}
+	// The default role may no longer allow the actions in the demo.
+	var role string
+	if err := db.QueryRow(ctx, `SELECT r.name FROM roles r JOIN role_permissions g ON g.role_id = r.id
+		GROUP BY r.id HAVING array_agg(g.permission) @> ARRAY['CREATE_ISSUES', 'EDIT_ISSUES',
+			'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES']
+		ORDER BY count(*), r.position LIMIT 1`).Scan(&role); err != nil {
+		return err
+	}
 	for _, p := range projects {
 		admin := clients[ada]
 		if err := admin.send(ctx, "POST", "/rest/api/3/project", object{
@@ -114,7 +122,7 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 			return err
 		}
 		for _, member := range p.members {
-			if err := admin.send(ctx, "PUT", "/rest/gidora/1/project/"+p.key+"/member/"+ids[member], nil, nil); err != nil {
+			if err := admin.send(ctx, "PUT", "/rest/gidora/1/project/"+p.key+"/member/"+ids[member]+"?role="+url.QueryEscape(role), nil, nil); err != nil {
 				return err
 			}
 		}

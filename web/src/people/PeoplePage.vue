@@ -123,6 +123,7 @@ async function submit() {
 
 <template>
   <PageHeader :title="t('people.title')">
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/roles">{{ t('roles.title') }}</RouterLink>
     <AppButton @click="start('people.add')">{{ t('people.add') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">

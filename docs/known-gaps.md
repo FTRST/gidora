@@ -15,14 +15,13 @@ nothing limits repeated sign-in attempts.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - Watching an issue sends no [notifications](https://github.com/occupysaas/gidora/issues/36)
-  or emails yet. Administrators can manage other people's watches only through the API.
+  or emails yet. Managing other people's watches requires the API.
   An administrator passes on the links for new accounts and forgotten passwords.
-- Every project has the same three statuses, and anyone who can edit can choose
+- Every project has the same three statuses, and anyone with permission to change status can choose
   any of them. A [workflow editor](https://github.com/occupysaas/gidora/issues/33)
   comes later.
-- Three fixed roles: Administrator, Member and Viewer.
-  Clients can check [named permissions](designs/p3-named-permissions.md).
-  [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
+- [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
+  Each member has one role per project. Groups cannot hold roles yet.
 - No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
   or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).

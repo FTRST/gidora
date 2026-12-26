@@ -947,16 +947,16 @@ func (e GetFiltersPaginatedParamsOrderBy) Valid() bool {
 
 // Defines values for DeleteIssueParamsDeleteSubtasks.
 const (
-	False DeleteIssueParamsDeleteSubtasks = "false"
-	True  DeleteIssueParamsDeleteSubtasks = "true"
+	DeleteIssueParamsDeleteSubtasksFalse DeleteIssueParamsDeleteSubtasks = "false"
+	DeleteIssueParamsDeleteSubtasksTrue  DeleteIssueParamsDeleteSubtasks = "true"
 )
 
 // Valid indicates whether the value is a known member of the DeleteIssueParamsDeleteSubtasks enum.
 func (e DeleteIssueParamsDeleteSubtasks) Valid() bool {
 	switch e {
-	case False:
+	case DeleteIssueParamsDeleteSubtasksFalse:
 		return true
-	case True:
+	case DeleteIssueParamsDeleteSubtasksTrue:
 		return true
 	default:
 		return false
@@ -1128,6 +1128,21 @@ func (e SearchProjectsParamsStatus) Valid() bool {
 	case Deleted:
 		return true
 	case Live:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetRolePermissionsJSONBodyDefault.
+const (
+	SetRolePermissionsJSONBodyDefaultTrue SetRolePermissionsJSONBodyDefault = true
+)
+
+// Valid indicates whether the value is a known member of the SetRolePermissionsJSONBodyDefault enum.
+func (e SetRolePermissionsJSONBodyDefault) Valid() bool {
+	switch e {
+	case SetRolePermissionsJSONBodyDefaultTrue:
 		return true
 	default:
 		return false
@@ -2211,6 +2226,19 @@ type RoleActor struct {
 // RoleActorType defines model for RoleActor.Type.
 type RoleActorType string
 
+// RoleDetails defines model for RoleDetails.
+type RoleDetails struct {
+	Admin       bool     `json:"admin"`
+	Default     bool     `json:"default"`
+	Description string   `json:"description"`
+	Id          int64    `json:"id"`
+	Members     int64    `json:"members"`
+	Name        string   `json:"name"`
+	Permissions []string `json:"permissions"`
+	Self        string   `json:"self"`
+	Version     int64    `json:"version"`
+}
+
 // Scope defines model for Scope.
 type Scope struct {
 	Project              *ProjectDetails `json:"project,omitempty"`
@@ -3279,6 +3307,18 @@ type AddProjectMemberParams struct {
 	Role *string `form:"role,omitempty" json:"role,omitempty"`
 }
 
+// SetRolePermissionsJSONBody defines body for SetRolePermissions for application/json ContentType.
+type SetRolePermissionsJSONBody struct {
+	Default     *SetRolePermissionsJSONBodyDefault `json:"default,omitempty"`
+	Description *string                            `json:"description,omitempty"`
+	Name        *string                            `json:"name,omitempty"`
+	Permissions []string                           `json:"permissions"`
+	Version     int64                              `json:"version"`
+}
+
+// SetRolePermissionsJSONBodyDefault defines model for SetRolePermissionsJSONBody.Default.
+type SetRolePermissionsJSONBodyDefault bool
+
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
 	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
@@ -3387,6 +3427,9 @@ type InvitePersonJSONRequestBody = Invitation
 
 // ChangeAccountJSONRequestBody defines body for ChangeAccount for application/json ContentType.
 type ChangeAccountJSONRequestBody = AccountChange
+
+// SetRolePermissionsJSONRequestBody defines body for SetRolePermissions for application/json ContentType.
+type SetRolePermissionsJSONRequestBody SetRolePermissionsJSONBody
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails

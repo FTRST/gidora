@@ -62,8 +62,9 @@ Then open <http://127.0.0.1:8080>. Only your computer can reach it. If the port 
 taken, put another one in front, as in `GIDORA_PORT=9000 docker compose up -d`.
 
 - `docker compose run --rm gidora demo -reset` starts the demo over, with a new
-  password. It deletes everything in the database, also what you added. It
-  refuses if the database has other accounts than the demo's.
+  password. It deletes accounts, projects and their contents, including your
+  changes. Roles and statuses survive. It refuses if the database has accounts
+  other than the demo's.
 - `docker compose down` stops everything and keeps the data.
   `docker compose down -v` deletes the data too.
 

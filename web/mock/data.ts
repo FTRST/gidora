@@ -108,11 +108,16 @@ export const resolutions = [
   { id: '1', name: 'Done', description: 'The work is finished.' },
   { id: '2', name: 'Won’t do', description: 'The work will not happen.' },
 ]
-export const roles = [
-  { id: 1, name: 'Administrator', description: 'Can change the project.' },
-  { id: 2, name: 'Member', description: 'Can create and edit issues.' },
-  { id: 3, name: 'Viewer', description: 'Can read issues.' },
-]
+const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
+  'SCHEDULE_ISSUES', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS']
+export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS']
+function initialRoles() {
+  return [
+    { id: 1, name: 'Administrator', admin: true, default: false, permissions: [...projectPermissions] },
+    { id: 2, name: 'Member', admin: false, default: true, permissions: [...member] },
+    { id: 3, name: 'Viewer', admin: false, default: false, permissions: ['BROWSE_PROJECTS'] },
+  ].map(role => ({ ...role, description: '', version: 1 }))
+}
 export const groups = [
   { groupId: 'group-everyone', name: 'everyone' },
   { groupId: 'group-admins', name: 'administrators' },
@@ -192,12 +197,12 @@ export function seed() {
     { id: '1', name: 'Build server', created: '2026-11-02T09:30:00.000Z', lastUsed: '2026-12-01T08:00:00.000Z' },
     { id: '2', name: 'סקריפט לדוחות', created: '2026-11-20T09:30:00.000Z', lastUsed: null },
   ]
-  return { autoWatch: new Map<string, boolean>(), admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
+  return { roles: initialRoles(), autoWatch: new Map<string, boolean>(), admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers }
 }
 export type State = ReturnType<typeof seed>
 
 export function roleOf(state: State, project: string, id: string) {
-  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
+  return state.roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
 }
 
 export function visibleUsers(state: State) {
