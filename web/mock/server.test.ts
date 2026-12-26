@@ -114,6 +114,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   trashCustomField: [extra + '/trash'],
   restoreCustomField: [extra + '/restore'],
   deleteCustomField: [extra],
+  getFieldUsage: ['/rest/gidora/1/field/customfield_10001/usage'],
+  getTrashedFieldsPaginated: [field + '/search/trashed'],
   getFieldsPaginated: [field + '/search'],
   getContextsForField: [extra + '/context'],
   getOptionsForContext: [options],
@@ -195,7 +197,7 @@ describe('the contract', () => {
       if (id === 'deleteInactiveWorkflow') examples[id][0] = '/rest/api/3/workflow/' + flow.id
       else examples[id][1] = { workflows: [{ id: flow.id, version: flow.version, ...simple }] }
     }
-    if (examples[id][0].startsWith(extra) || id === 'getCustomFieldOption') {
+    if (examples[id][0].startsWith(extra) || id === 'getFieldUsage' || id === 'getCustomFieldOption') {
       await call('POST', field, definition)
       await call('POST', options, { options: [{ value: 'Red' }] })
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')

@@ -13,7 +13,8 @@
     "S2": ["createStatuses", "updateStatuses", "deleteStatusesById", "getStatusesById", "search", "searchWorkflows", "readWorkflows", "createWorkflows", "updateWorkflows", "deleteInactiveWorkflow"],
     "F1": ["createCustomField", "updateCustomField", "trashCustomField", "restoreCustomField", "deleteCustomField", "getFieldsPaginated", "getContextsForField", "getOptionsForContext", "createCustomFieldOption", "updateCustomFieldOption", "reorderCustomFieldOptions", "deleteCustomFieldOption", "getCustomFieldOption"],
     "P3": ["getAllPermissions", "getBulkPermissions"],
-    "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"]
+    "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"],
+    "F2": ["getTrashedFieldsPaginated"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

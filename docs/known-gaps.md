@@ -27,8 +27,8 @@ nothing limits repeated sign-in attempts.
   Clients can check [named permissions](designs/p3-named-permissions.md).
   [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
-  and filled in through the API only. They apply everywhere and JQL cannot
-  search them yet.
+  from the account page. Filling them in still requires the API. They apply
+  everywhere and JQL cannot search them yet.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.

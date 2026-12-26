@@ -52,10 +52,14 @@ func (f Field) Details() api.FieldDetails {
 
 // List locks only the requested fields when called from an issue save.
 func List(ctx context.Context, db metadata.Querier, lockKeys []string) ([]Field, error) {
-	query := "SELECT id, name, description, kind FROM custom_fields WHERE NOT trashed"
-	var args []any
+	return list(ctx, db, lockKeys, false)
+}
+
+func list(ctx context.Context, db metadata.Querier, lockKeys []string, trashed bool) ([]Field, error) {
+	query := "SELECT id, name, description, kind FROM custom_fields WHERE trashed = $1"
+	args := []any{trashed}
 	if lockKeys != nil {
-		query += " AND 'customfield_' || id = ANY($1) ORDER BY id FOR SHARE"
+		query += " AND 'customfield_' || id = ANY($2) ORDER BY id FOR SHARE"
 		args = append(args, lockKeys)
 	} else {
 		query += " ORDER BY id"
@@ -85,8 +89,11 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []ap
 			return h(w, r, u)
 		}))
 	}
+	admin("GET /rest/gidora/1/field/{fieldId}/usage", s.usage)
 	admin("POST "+base, s.create)
-	admin("GET "+base+"/search", s.search)
+	for path, trashed := range map[string]bool{"/search": false, "/search/trashed": true} {
+		admin("GET "+base+path, func(w http.ResponseWriter, r *http.Request, _ auth.User) error { return s.search(w, r, trashed) })
+	}
 	admin("PUT "+one, s.change)
 	admin("POST "+one+"/trash", s.change)
 	admin("POST "+one+"/restore", s.change)
@@ -223,12 +230,29 @@ func page[T any](w http.ResponseWriter, r *http.Request, origin string, all []T)
 	return nil
 }
 
-func (s service) search(w http.ResponseWriter, r *http.Request, _ auth.User) error {
-	all, err := List(r.Context(), s.DB, nil)
+func (s service) usage(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	var count int64
+	err := s.DB.QueryRow(r.Context(), `SELECT (
+		SELECT count(DISTINCT v.issue_id) FROM custom_values v
+		JOIN issues i ON i.id = v.issue_id
+		WHERE v.field_id = f.id AND i.project_id IN (SELECT visible_projects($1))
+	) FROM custom_fields f WHERE 'customfield_' || f.id = $2`, u.AccountID, r.PathValue("fieldId")).Scan(&count)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return missing
+	}
 	if err != nil {
 		return err
 	}
+	httpapi.JSON(w, 200, map[string]int64{"count": count})
+	return nil
+}
+
+func (s service) search(w http.ResponseWriter, r *http.Request, trashed bool) error {
 	q := r.URL.Query()
+	all, err := list(r.Context(), s.DB, nil, trashed)
+	if err != nil {
+		return err
+	}
 	out := []api.Field{}
 	match := func(k, v string) bool {
 		return !q.Has(k) || slices.Contains(strings.Split(strings.Join(q[k], ","), ","), v)
@@ -238,8 +262,10 @@ func (s service) search(w http.ResponseWriter, r *http.Request, _ auth.User) err
 			out = append(out, f)
 		}
 	}
-	for _, f := range s.system(s.Origin(r)) {
-		add("system", api.Field{Id: *f.Id, Key: f.Key, Name: *f.Name, Schema: *f.Schema})
+	if !trashed {
+		for _, f := range s.system(s.Origin(r)) {
+			add("system", api.Field{Id: *f.Id, Key: f.Key, Name: *f.Name, Schema: *f.Schema})
+		}
 	}
 	for _, f := range all {
 		add("custom", api.Field{Id: f.Key(), Key: new(f.Key()), Name: f.Name, Description: &f.Description, Schema: f.Schema(), ContextsCount: new(int64(1))})

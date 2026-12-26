@@ -181,3 +181,8 @@ from them on purpose. Newest last.
 | Notification count | Count unread events up to 100. | Bound the work for the header. |
 | Notification reads | PUT accepts a read boolean. POST accepts a positive string ID in through and marks visible events up to and including that event. Both return 204 on repeats. | Leave later arrivals unread and allow retries. |
 | Notification retention | Hide all events after 90 days. Each delivery removes up to 100 expired rows from projects visible to the actor. | Limit cleanup work without a scheduled job. |
+| Custom field names | Show one name in every language alongside the field ID. Translate the eight field types. | The API stores one name and allows duplicates. |
+| Field search | `getFieldsPaginated` lists active fields and `getTrashedFieldsPaginated` those in the trash, both with the same filters. | An administrator can find and restore fields trashed by someone else. |
+| Field usage | Gidora’s `getFieldUsage` lets server administrators count distinct issues with a value in visible projects, even for a trashed field. | Multiple choices on an issue count once. Deleted projects stay hidden. |
+| Removing fields | Fetch usage when the dialog opens. Require the exact name for permanent deletion in the browser. | Give a recent count before either removal and guard against accidental data loss without changing the API for deletion. |
+| Managing choices | Move by one place in the full order, including disabled choices. Offer to disable a choice if deletion fails because it is in use. | Keep the same order for touch and keyboard users and preserve old values. |
