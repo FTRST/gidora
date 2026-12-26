@@ -1,6 +1,8 @@
 -- Adjacent runs of marked text can be parts of the same word.
+-- PostgreSQL builds, analyzes and restores indexes without a search path, so the
+-- function brings the one that finds itself.
 CREATE FUNCTION issue_plain_text(node jsonb) RETURNS text
-LANGUAGE sql IMMUTABLE STRICT AS $$
+LANGUAGE sql IMMUTABLE STRICT SET search_path FROM CURRENT AS $$
     SELECT CASE WHEN node->>'type' = 'text' THEN node->>'text'
         ELSE coalesce((
             SELECT string_agg(issue_plain_text(child), '' ORDER BY n)
@@ -19,10 +21,10 @@ LANGUAGE sql IMMUTABLE STRICT AS $$
 $$;
 
 -- A single long word can exceed the size of a GIN entry.
+-- This form of body finds issue_words now, not when an index is built.
 CREATE FUNCTION issue_word_prefixes(value text) RETURNS text[]
-LANGUAGE sql IMMUTABLE STRICT AS $$
-    SELECT ARRAY(SELECT left(word, 128) FROM unnest(issue_words(value)) word)
-$$;
+LANGUAGE sql IMMUTABLE STRICT
+RETURN ARRAY(SELECT left(word, 128) FROM unnest(issue_words(value)) word);
 
 CREATE INDEX issues_text ON issues USING gin
     (issue_word_prefixes(summary || ' ' || coalesce(description_text, '')));
