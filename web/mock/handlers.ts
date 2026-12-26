@@ -21,6 +21,7 @@ import { reference, suggestions } from './suggestions.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
+import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
@@ -535,6 +536,7 @@ export const handlers: Handlers = {
   },
   ...notificationHandlers,
   ...workflowHandlers(findProject, record),
+  ...draftHandlers(record),
   getOidc: ({ state }) => ({ enabled: !!state.provider, passwords: state.signInSettings.passwords, ...(state.provider && { name: state.provider }) }),
   getSignInSettings: ({ state }) => {
     admin(state)

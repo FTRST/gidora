@@ -44,7 +44,8 @@ nothing limits repeated sign-in attempts.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
   separately after the graph. When two people change the same thing, the second one
-  [has to reload](designs/s6-workflow-names.md) and enter their changes again.
+  [has to reload](designs/s6-workflow-names.md) and enter their changes again, or can keep
+  them as a [draft](designs/s10-workflow-diagram.md).
 - An import from Jira that hasn't finished can't be resumed after someone changes the
   statuses or moves of its workflow.
 - A project has one board. Only saved columns can have
@@ -107,7 +108,9 @@ in English.
   operations.
 
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no server drafts. A move can restrict
+  immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
+  A workflow has one draft, which only the web app and our own operations know. Nothing compares
+  it with the published workflow. The diagram is only for server administrators. A move can restrict
   [who can make it](designs/s7-more-move-rules.md) and
   [ask for fields](designs/f6-fields-on-transitions.md), a
   [comment and a resolution](designs/s8-comments-on-moves.md), and

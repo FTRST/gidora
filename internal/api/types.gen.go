@@ -1683,6 +1683,60 @@ func (e VisibilityType) Valid() bool {
 	}
 }
 
+// Defines values for WorkflowDraftProblemType.
+const (
+	Action        WorkflowDraftProblemType = "action"
+	Rule          WorkflowDraftProblemType = "rule"
+	Screen        WorkflowDraftProblemType = "screen"
+	StatusChanged WorkflowDraftProblemType = "statusChanged"
+	StatusDeleted WorkflowDraftProblemType = "statusDeleted"
+	StatusName    WorkflowDraftProblemType = "statusName"
+	Unreachable   WorkflowDraftProblemType = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowDraftProblemType enum.
+func (e WorkflowDraftProblemType) Valid() bool {
+	switch e {
+	case Action:
+		return true
+	case Rule:
+		return true
+	case Screen:
+		return true
+	case StatusChanged:
+		return true
+	case StatusDeleted:
+		return true
+	case StatusName:
+		return true
+	case Unreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowDraftStatusStatusCategory.
+const (
+	WorkflowDraftStatusStatusCategoryDONE       WorkflowDraftStatusStatusCategory = "DONE"
+	WorkflowDraftStatusStatusCategoryINPROGRESS WorkflowDraftStatusStatusCategory = "IN_PROGRESS"
+	WorkflowDraftStatusStatusCategoryTODO       WorkflowDraftStatusStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowDraftStatusStatusCategory enum.
+func (e WorkflowDraftStatusStatusCategory) Valid() bool {
+	switch e {
+	case WorkflowDraftStatusStatusCategoryDONE:
+		return true
+	case WorkflowDraftStatusStatusCategoryINPROGRESS:
+		return true
+	case WorkflowDraftStatusStatusCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkflowScopeType.
 const (
 	WorkflowScopeTypeGLOBAL  WorkflowScopeType = "GLOBAL"
@@ -5150,6 +5204,63 @@ type WorkflowCreateResponse struct {
 	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
 }
 
+// WorkflowDraft defines model for WorkflowDraft.
+type WorkflowDraft struct {
+	BaseVersion int64     `json:"baseVersion"`
+	ChangedAt   time.Time `json:"changedAt"`
+	ChangedBy   struct {
+		AccountId   string `json:"accountId"`
+		DisplayName string `json:"displayName"`
+	} `json:"changedBy"`
+	Description    string                 `json:"description"`
+	Problems       []WorkflowDraftProblem `json:"problems"`
+	Revision       string                 `json:"revision"`
+	StatusMappings []StatusMigration      `json:"statusMappings"`
+	Statuses       []WorkflowDraftStatus  `json:"statuses"`
+	Transitions    []WorkflowTransitions  `json:"transitions"`
+	WorkflowId     string                 `json:"workflowId"`
+}
+
+// WorkflowDraftChange revision is the draft that was read, or missing for a new one. baseVersion is the version of the workflow that the draft would replace. An existing draft keeps it if it's missing.
+type WorkflowDraftChange struct {
+	BaseVersion    *int64                `json:"baseVersion,omitempty"`
+	Description    *string               `json:"description,omitempty"`
+	Revision       *string               `json:"revision,omitempty"`
+	StatusMappings *[]StatusMigration    `json:"statusMappings,omitempty"`
+	Statuses       []WorkflowDraftStatus `json:"statuses"`
+	Transitions    []WorkflowTransitions `json:"transitions"`
+}
+
+// WorkflowDraftProblem Something to repair before publishing. id is the screen, role, group, person or field that a move names.
+type WorkflowDraftProblem struct {
+	Id              *string                  `json:"id,omitempty"`
+	StatusReference *string                  `json:"statusReference,omitempty"`
+	TransitionId    *string                  `json:"transitionId,omitempty"`
+	Type            WorkflowDraftProblemType `json:"type"`
+}
+
+// WorkflowDraftProblemType defines model for WorkflowDraftProblem.Type.
+type WorkflowDraftProblemType string
+
+// WorkflowDraftRevision defines model for WorkflowDraftRevision.
+type WorkflowDraftRevision struct {
+	Revision string `json:"revision"`
+}
+
+// WorkflowDraftStatus A status in a draft. seen is the shared status as it was read. Without it, the status is new and statusReference is only a name inside the draft.
+type WorkflowDraftStatus struct {
+	Description *string `json:"description,omitempty"`
+	Name        string  `json:"name"`
+
+	// Seen A status as it was read.
+	Seen            *StatusSeen                       `json:"seen,omitempty"`
+	StatusCategory  WorkflowDraftStatusStatusCategory `json:"statusCategory"`
+	StatusReference string                            `json:"statusReference"`
+}
+
+// WorkflowDraftStatusStatusCategory defines model for WorkflowDraftStatus.StatusCategory.
+type WorkflowDraftStatusStatusCategory string
+
 // WorkflowLayout defines model for WorkflowLayout.
 type WorkflowLayout struct {
 	X *float64 `json:"x,omitempty"`
@@ -6102,6 +6213,11 @@ type SetRoleDetailsJSONBody struct {
 // SetRoleDetailsJSONBodyDefault defines model for SetRoleDetailsJSONBody.Default.
 type SetRoleDetailsJSONBodyDefault bool
 
+// DiscardWorkflowDraftParams defines parameters for DiscardWorkflowDraft.
+type DiscardWorkflowDraftParams struct {
+	Revision string `form:"revision" json:"revision"`
+}
+
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
 	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
@@ -6383,6 +6499,12 @@ type SaveStatusesJSONRequestBody = StatusEdits
 
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken
+
+// SaveWorkflowDraftJSONRequestBody defines body for SaveWorkflowDraft for application/json ContentType.
+type SaveWorkflowDraftJSONRequestBody = WorkflowDraftChange
+
+// PublishWorkflowDraftJSONRequestBody defines body for PublishWorkflowDraft for application/json ContentType.
+type PublishWorkflowDraftJSONRequestBody = WorkflowDraftRevision
 
 // RenameWorkflowJSONRequestBody defines body for RenameWorkflow for application/json ContentType.
 type RenameWorkflowJSONRequestBody = WorkflowName

@@ -8,7 +8,7 @@ import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
-import type { Status } from './graph'
+import { isNew, type Status } from './graph'
 
 const props = defineProps<{ choices: Status[]; statuses: Status[] }>()
 const emit = defineEmits<{ apply: [status: Status] }>()
@@ -39,7 +39,12 @@ function show(status?: Status) {
 }
 defineExpose({ show })
 
-let local = 0
+/** A draft can already have new statuses from another day. */
+function reference() {
+  let n = 1
+  while (props.statuses.some(s => s.id === 'new-' + n)) n++
+  return 'new-' + n
+}
 function apply() {
   const existing = available.value.find(s => s.id === selected.value)
   const value = original.value && name.value.trim() === before.value ? original.value.name : name.value.trim()
@@ -49,7 +54,7 @@ function apply() {
     return focusError('dialog[open]')
   }
   emit('apply', existing ? { ...existing } : {
-    ...original.value, id: original.value?.id ?? 'new-' + ++local, name: value, statusCategory: category.value,
+    ...original.value, id: original.value?.id ?? reference(), name: value, statusCategory: category.value,
   })
   open.value = false
 }
@@ -59,7 +64,7 @@ function apply() {
   <AppDialog v-model:open="open" :dirty="dirty" :title="t(original ? 'workflow.editStatus' : 'workflow.addStatus')">
     <FormField v-if="!original && available.length" :label="t('issue.status')"><SelectInput v-model="selected" dir="auto" :options="options" /></FormField>
     <template v-if="!selected">
-      <p v-if="original && !original.id.startsWith('new-')" class="mb-3">{{ t('workflow.shared') }}</p>
+      <p v-if="original && !isNew(original.id)" class="mb-3">{{ t('workflow.shared') }}</p>
       <FormField :label="t('workflow.statusName')" :error="error"><TextInput v-model="name" dir="auto" /></FormField>
       <FormField :label="t('workflow.category')"><SelectInput :model-value="category" @update:model-value="category = $event as Status['statusCategory']" :options="categories" /></FormField>
     </template>

@@ -8,14 +8,13 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/issues"
-	"github.com/occupysaas/gidora/internal/metadata"
 )
 
 // Repair makes the issues of a project that comes back from the trash fit its
 // workflow and the categories of today. It returns the statuses it replaced and
 // how many other issues left the backlog. Call LockChanges first.
 func Repair(ctx context.Context, tx pgx.Tx, u auth.User, project int64) ([]api.StatusReplacement, int, error) {
-	c := catalog{ctx: ctx, tx: tx, user: u, projects: map[string]string{}, statuses: map[string]metadata.Status{}}
+	c := newCatalog(ctx, tx, u)
 	if err := c.load(false); err != nil {
 		return nil, 0, err
 	}

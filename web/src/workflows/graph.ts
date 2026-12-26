@@ -33,15 +33,22 @@ export function graph(f: Schemas['JiraWorkflow'], statuses: Status[]): Flow {
       if (!status) throw new Error()
       return { ...status }
     }),
-    moves: f.transitions!.map(m => ({
-      id: m.id!, name: m.name!, description: m.description, type: m.type!, toStatusReference: m.toStatusReference!,
-      links: (m.links ?? []).map(l => ({ fromStatusReference: l!.fromStatusReference! })),
-      screenId: m.transitionScreen?.parameters?.screenId,
-      conditions: readGroup(m.conditions),
-      actions: readActions(m.actions),
-    })),
+    moves: moves(f.transitions!),
   }
 }
+
+export function moves(transitions: Schemas['WorkflowTransitions'][]): Move[] {
+  return transitions.map(m => ({
+    id: m.id!, name: m.name!, description: m.description, type: m.type!, toStatusReference: m.toStatusReference!,
+    links: (m.links ?? []).map(l => ({ fromStatusReference: l!.fromStatusReference! })),
+    screenId: m.transitionScreen?.parameters?.screenId,
+    conditions: readGroup(m.conditions),
+    actions: readActions(m.actions),
+  }))
+}
+
+/** Shared statuses have numbers. A new one has a reference until it's saved. */
+export const isNew = (id: string) => !/^\d+$/.test(id)
 
 export function definition(f: Flow) {
   return {

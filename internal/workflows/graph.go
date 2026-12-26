@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -86,7 +85,41 @@ type moveInput struct {
 	Actions    json.RawMessage `json:"actions"`
 }
 
-func (c *catalog) save(r *http.Request) (any, error) {
+// loadNames reads what moves can name. The locks keep it from being deleted
+// meanwhile. Groups come before roles, like in access.
+func (c *catalog) loadNames() error {
+	c.named = map[string][]string{}
+	for _, table := range []struct{ parameter, name string }{{rules.Groups, "groups"}, {rules.Roles, "roles"}} {
+		rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM "+table.name+" t ORDER BY t.id FOR SHARE")
+		if err != nil {
+			return err
+		}
+		if c.named[table.parameter], err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			return err
+		}
+	}
+	if _, err := fields.LockScreens(c.ctx, c.tx); err != nil {
+		return err
+	}
+	rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM screens")
+	if err != nil {
+		return err
+	}
+	c.screens, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	return err
+}
+
+// miss stops saving a workflow with err. While a draft is checked it notes the
+// problem instead and goes on.
+func (c *catalog) miss(p api.WorkflowDraftProblem, err error) error {
+	if c.problems == nil {
+		return err
+	}
+	*c.problems = append(*c.problems, p)
+	return nil
+}
+
+func (c *catalog) save(create bool) (any, error) {
 	// Both operations share the graph fields. The create request adds a name.
 	type definition api.WorkflowUpdate
 	var in struct {
@@ -100,32 +133,14 @@ func (c *catalog) save(r *http.Request) (any, error) {
 	if json.Unmarshal(c.body, &in) != nil || len(in.Workflows) == 0 {
 		return nil, bad("Send workflows.")
 	}
-	// The locks keep what conditions name from being deleted meanwhile. Groups come
-	// before roles, like in access.
-	c.named = map[string][]string{}
-	for _, table := range []struct{ parameter, name string }{{rules.Groups, "groups"}, {rules.Roles, "roles"}} {
-		rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM "+table.name+" t ORDER BY t.id FOR SHARE")
-		if err != nil {
-			return nil, err
-		}
-		if c.named[table.parameter], err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
-			return nil, err
-		}
-	}
-	if _, err := fields.LockScreens(c.ctx, c.tx); err != nil {
-		return nil, err
-	}
-	rows, err := c.tx.Query(c.ctx, "SELECT id::text FROM screens")
-	if err != nil {
-		return nil, err
-	}
-	if c.screens, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+	if err := c.loadNames(); err != nil {
 		return nil, err
 	}
 	aliases := map[string]string{}
 	for _, s := range in.Statuses {
 		id := value(s.Id)
 		if id == "" {
+			var err error
 			id, err = c.storeStatus("", s.Name, value(s.Description), string(s.StatusCategory))
 			if err != nil {
 				return nil, err
@@ -143,7 +158,6 @@ func (c *catalog) save(r *http.Request) (any, error) {
 		}
 		return ref
 	}
-	create := strings.HasSuffix(r.URL.Path, "/create")
 	out := []api.JiraWorkflow{}
 	for _, input := range in.Workflows {
 		f := api.JiraWorkflow{Scope: scope(), IsEditable: ptr(true), Name: ptr(strings.TrimSpace(input.Name)), Description: ptr(value(input.Description))}
@@ -279,8 +293,13 @@ func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) st
 		}
 		if rule := m.TransitionScreen; rule != nil {
 			params := value(rule.Parameters)
-			if kind == "INITIAL" || strings.ContainsRune(value(rule.Id), 0) || rule.RuleKey != "system:transition-screen" || len(params) != 1 || !slices.Contains(c.screens, params["screenId"]) {
+			if kind == "INITIAL" || strings.ContainsRune(value(rule.Id), 0) || rule.RuleKey != "system:transition-screen" || len(params) != 1 {
 				return nil, bad("Choose an existing screen for a non-initial move.")
+			}
+			if screen := params["screenId"]; !slices.Contains(c.screens, screen) {
+				if err := c.miss(api.WorkflowDraftProblem{Type: "screen", TransitionId: &id, Id: &screen}, bad("Choose an existing screen for a non-initial move.")); err != nil {
+					return nil, err
+				}
 			}
 		}
 		group, err := rules.Parse(t.Conditions)
@@ -291,7 +310,7 @@ func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) st
 			if kind == "INITIAL" {
 				return nil, bad("The initial transition can't have conditions.")
 			}
-			if err := c.checkNames(group); err != nil {
+			if err := c.checkNames(id, group); err != nil {
 				return nil, err
 			}
 			m.Conditions = conditions(*group)
@@ -301,7 +320,7 @@ func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) st
 			return nil, err
 		}
 		if len(actions) > 0 {
-			if err := c.checkActions(name, actions); err != nil {
+			if err := c.checkActions(id, name, actions); err != nil {
 				return nil, err
 			}
 			list := []*api.WorkflowRuleConfiguration{}
@@ -326,14 +345,16 @@ func (c *catalog) graph(input []moveInput, ids []string, resolve func(string) st
 	}
 	for _, id := range ids {
 		if !reached[id] {
-			return nil, bad("Unreachable status: " + c.statuses[id].Name + ".")
+			if err := c.miss(api.WorkflowDraftProblem{Type: "unreachable", StatusReference: &id}, bad("Unreachable status: "+c.statuses[id].Name+".")); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return moves, nil
 }
 
 // checkNames refuses a condition with a role, group or person that doesn't exist.
-func (c *catalog) checkNames(g *rules.Group) error {
+func (c *catalog) checkNames(move string, g *rules.Group) error {
 	people, err := c.tx.Query(c.ctx, "SELECT account_id FROM users WHERE account_id = ANY($1)", append([]string{}, g.Names(rules.Accounts)...))
 	if err != nil {
 		return err
@@ -345,7 +366,9 @@ func (c *catalog) checkNames(g *rules.Group) error {
 	for _, parameter := range []string{rules.Roles, rules.Groups, rules.Accounts} {
 		for _, id := range g.Names(parameter) {
 			if !slices.Contains(c.named[parameter], id) {
-				return bad(fmt.Sprintf("Conditions of a move: %q in %s doesn't exist.", id, parameter))
+				if err := c.miss(api.WorkflowDraftProblem{Type: "rule", TransitionId: &move, Id: &id}, bad(fmt.Sprintf("Conditions of a move: %q in %s doesn't exist.", id, parameter))); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -355,7 +378,7 @@ func (c *catalog) checkNames(g *rules.Group) error {
 // checkActions refuses an action that could never work. One that has only become
 // stale, such as for a field in the trash, stays, so that it can't keep people
 // from saving something else.
-func (c *catalog) checkActions(move string, actions []rules.Action) error {
+func (c *catalog) checkActions(id, move string, actions []rules.Action) error {
 	keys := []string{}
 	for _, a := range actions {
 		if a.Key == rules.UpdateField {
@@ -367,21 +390,31 @@ func (c *catalog) checkActions(move string, actions []rules.Action) error {
 	if err != nil {
 		return err
 	}
-	people := []string{}
-	for _, a := range actions {
+	refuse := func(a rules.Action, err error) error {
+		p := api.WorkflowDraftProblem{Type: "action", TransitionId: &id}
+		if field := a.Parameters["field"]; field != "" {
+			p.Id = &field
+		}
+		return c.miss(p, err)
+	}
+	people := make([][]string, len(actions))
+	for n, a := range actions {
 		if a.Key == rules.ChangeAssignee {
-			if id := a.Parameters["accountId"]; id != "" {
-				people = append(people, id)
+			if person := a.Parameters["accountId"]; person != "" {
+				people[n] = []string{person}
 			}
 			continue
 		}
 		named, message := issues.CheckAction(a, custom, options)
 		if message != "" {
-			return rules.BadAction(move, "%s: %s", a.Parameters["field"], message)
+			if err := refuse(a, rules.BadAction(move, "%s: %s", a.Parameters["field"], message)); err != nil {
+				return err
+			}
+			continue
 		}
-		people = append(people, named...)
+		people[n] = named
 	}
-	rows, err := c.tx.Query(c.ctx, "SELECT account_id FROM users WHERE account_id = ANY($1)", people)
+	rows, err := c.tx.Query(c.ctx, "SELECT account_id FROM users WHERE account_id = ANY($1)", slices.Concat([]string{}, slices.Concat(people...)))
 	if err != nil {
 		return err
 	}
@@ -389,9 +422,13 @@ func (c *catalog) checkActions(move string, actions []rules.Action) error {
 	if err != nil {
 		return err
 	}
-	for _, id := range people {
-		if !slices.Contains(known, id) {
-			return rules.BadAction(move, "the person %q doesn't exist.", id)
+	for n, a := range actions {
+		for _, person := range people[n] {
+			if !slices.Contains(known, person) {
+				if err := refuse(a, rules.BadAction(move, "the person %q doesn't exist.", person)); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	return nil

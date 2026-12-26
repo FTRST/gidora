@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Workflow diagram and drafts](docs/designs/s10-workflow-diagram.md): see a workflow as a
+  picture, also by keyboard, and prepare changes as a draft that server administrators
+  share. Issues follow the published workflow until someone publishes the draft.
 - [Quieter notifications](docs/designs/n7-quiet-notifications.md): get one email a day
   instead of one for each event, choose quiet hours and your time zone, and choose
   something else for single projects. Everything stays as it was until you change it.

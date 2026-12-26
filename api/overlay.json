@@ -1810,6 +1810,189 @@
           "$ref": "#/components/schemas/ProjectNotificationChoices"
         }
       }
+    },
+    "WorkflowDraftStatus": {
+      "type": "object",
+      "description": "A status in a draft. seen is the shared status as it was read. Without it, the status is new and statusReference is only a name inside the draft.",
+      "required": [
+        "statusReference",
+        "name",
+        "statusCategory"
+      ],
+      "properties": {
+        "statusReference": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statusCategory": {
+          "type": "string",
+          "enum": [
+            "TODO",
+            "IN_PROGRESS",
+            "DONE"
+          ]
+        },
+        "seen": {
+          "$ref": "#/components/schemas/StatusSeen"
+        }
+      }
+    },
+    "WorkflowDraftChange": {
+      "type": "object",
+      "description": "revision is the draft that was read, or missing for a new one. baseVersion is the version of the workflow that the draft would replace. An existing draft keeps it if it's missing.",
+      "required": [
+        "statuses",
+        "transitions"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string"
+        },
+        "baseVersion": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowDraftStatus"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowTransitions"
+          }
+        },
+        "statusMappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusMigration"
+          }
+        }
+      }
+    },
+    "WorkflowDraftProblem": {
+      "type": "object",
+      "description": "Something to repair before publishing. id is the screen, role, group, person or field that a move names.",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "statusDeleted",
+            "statusName",
+            "statusChanged",
+            "unreachable",
+            "screen",
+            "rule",
+            "action"
+          ]
+        },
+        "statusReference": {
+          "type": "string"
+        },
+        "transitionId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "WorkflowDraft": {
+      "type": "object",
+      "required": [
+        "workflowId",
+        "revision",
+        "baseVersion",
+        "changedBy",
+        "changedAt",
+        "description",
+        "statuses",
+        "transitions",
+        "statusMappings",
+        "problems"
+      ],
+      "properties": {
+        "workflowId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "baseVersion": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "changedBy": {
+          "type": "object",
+          "required": [
+            "accountId",
+            "displayName"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            }
+          }
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowDraftStatus"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowTransitions"
+          }
+        },
+        "statusMappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusMigration"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowDraftProblem"
+          }
+        }
+      }
+    },
+    "WorkflowDraftRevision": {
+      "type": "object",
+      "required": [
+        "revision"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string"
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -4004,6 +4187,138 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N7"
+      }
+    },
+    "/rest/gidora/1/workflow-drafts": {
+      "get": {
+        "operationId": "getWorkflowDrafts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowDraft"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/draft": {
+      "put": {
+        "operationId": "saveWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDraftChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDraft"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      },
+      "delete": {
+        "operationId": "discardWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/draft/publish": {
+      "post": {
+        "operationId": "publishWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDraftRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
       }
     }
   }

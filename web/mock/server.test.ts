@@ -175,6 +175,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteStatusesById: ['/rest/api/3/statuses?id=99'],
   getStatusesById: ['/rest/api/3/statuses?id=1'],
   search: ['/rest/api/3/statuses/search'],
+  getWorkflowDrafts: ['/rest/gidora/1/workflow-drafts'],
+  saveWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`, {}],
+  discardWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`],
+  publishWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft/publish`, {}],
   searchWorkflows: ['/rest/api/3/workflows/search'],
   readWorkflows: ['/rest/api/3/workflows', { workflowNames: ['Default'] }],
   createWorkflows: ['/rest/api/3/workflows/create', { workflows: [{ name: 'New', ...simple }] }],
@@ -306,6 +310,18 @@ describe('the contract', () => {
       const flow = created.body.workflows[0]
       if (id === 'deleteInactiveWorkflow') examples[id][0] = '/rest/api/3/workflow/' + flow.id
       else examples[id][1] = { workflows: [{ id: flow.id, version: flow.version, ...simple }] }
+    }
+    if (id.endsWith('WorkflowDraft') || id === 'getWorkflowDrafts') {
+      const flow = (await call('POST', ...examples.createWorkflows)).body.workflows[0]
+      const seen = { name: 'To Do', description: '', statusCategory: 'TODO' }
+      const body = { baseVersion: 1, transitions: flow.transitions, statuses: [{ statusReference: flow.statuses[0].statusReference, ...seen, seen }] }
+      const draft = `/rest/gidora/1/workflow/${flow.id}/draft`
+      if (id === 'saveWorkflowDraft') examples[id] = [draft, body]
+      else {
+        const { revision } = (await call('PUT', draft, body)).body
+        if (id === 'discardWorkflowDraft') examples[id][0] = `${draft}?revision=${revision}`
+        if (id === 'publishWorkflowDraft') examples[id] = [draft + '/publish', { revision }]
+      }
     }
     if (examples[id][0].startsWith(extra) || id === 'getFieldUsage' || id === 'getCustomFieldOption') {
       await call('POST', field, definition)
