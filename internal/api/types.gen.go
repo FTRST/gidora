@@ -1680,6 +1680,21 @@ func (e SearchProjectsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for SetRolePermissionsJSONBodyDefault.
+const (
+	SetRolePermissionsJSONBodyDefaultTrue SetRolePermissionsJSONBodyDefault = true
+)
+
+// Valid indicates whether the value is a known member of the SetRolePermissionsJSONBodyDefault enum.
+func (e SetRolePermissionsJSONBodyDefault) Valid() bool {
+	switch e {
+	case SetRolePermissionsJSONBodyDefaultTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // AccountChange defines model for AccountChange.
 type AccountChange struct {
 	Active        *bool `json:"active,omitempty"`
@@ -1882,6 +1897,12 @@ type CreateProjectDetailsProjectTemplateKey string
 
 // CreateProjectDetailsProjectTypeKey defines model for CreateProjectDetails.ProjectTypeKey.
 type CreateProjectDetailsProjectTypeKey string
+
+// CreateUpdateRoleRequestBean defines model for CreateUpdateRoleRequestBean.
+type CreateUpdateRoleRequestBean struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
 
 // CreatedApiToken defines model for CreatedApiToken.
 type CreatedApiToken struct {
@@ -3034,6 +3055,19 @@ type RoleActor struct {
 // RoleActorType defines model for RoleActor.Type.
 type RoleActorType string
 
+// RoleDetails defines model for RoleDetails.
+type RoleDetails struct {
+	Admin       bool     `json:"admin"`
+	Default     bool     `json:"default"`
+	Description string   `json:"description"`
+	Id          int64    `json:"id"`
+	Members     int64    `json:"members"`
+	Name        string   `json:"name"`
+	Permissions []string `json:"permissions"`
+	Self        string   `json:"self"`
+	Version     int64    `json:"version"`
+}
+
 // Scope defines model for Scope.
 type Scope struct {
 	Project              *ProjectDetails `json:"project,omitempty"`
@@ -3121,10 +3155,24 @@ type SharePermission struct {
 // SharePermissionType defines model for SharePermission.Type.
 type SharePermissionType string
 
+// SignInChange defines model for SignInChange.
+type SignInChange struct {
+	AccountDomains []string `json:"accountDomains"`
+	Passwords      bool     `json:"passwords"`
+}
+
 // SignInDetails defines model for SignInDetails.
 type SignInDetails struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+}
+
+// SignInSettings defines model for SignInSettings.
+type SignInSettings struct {
+	AccountDomains []string `json:"accountDomains"`
+	Passwords      bool     `json:"passwords"`
+	Provider       string   `json:"provider"`
+	ViaProvider    bool     `json:"viaProvider"`
 }
 
 // SimpleLink defines model for SimpleLink.
@@ -4319,6 +4367,11 @@ type SearchResolutionsParams struct {
 	OnlyDefault *bool     `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
 }
 
+// DeleteProjectRoleParams defines parameters for DeleteProjectRole.
+type DeleteProjectRoleParams struct {
+	Swap *int64 `form:"swap,omitempty" json:"swap,omitempty"`
+}
+
 // SearchAndReconsileIssuesUsingJqlParams defines parameters for SearchAndReconsileIssuesUsingJql.
 type SearchAndReconsileIssuesUsingJqlParams struct {
 	Jql                     *string   `form:"jql,omitempty" json:"jql,omitempty"`
@@ -4471,6 +4524,18 @@ type SetProjectWorkflowJSONBody struct {
 	WorkflowId     openapi_types.UUID `json:"workflowId"`
 }
 
+// SetRolePermissionsJSONBody defines body for SetRolePermissions for application/json ContentType.
+type SetRolePermissionsJSONBody struct {
+	Default     *SetRolePermissionsJSONBodyDefault `json:"default,omitempty"`
+	Description *string                            `json:"description,omitempty"`
+	Name        *string                            `json:"name,omitempty"`
+	Permissions []string                           `json:"permissions"`
+	Version     int64                              `json:"version"`
+}
+
+// SetRolePermissionsJSONBodyDefault defines model for SetRolePermissionsJSONBody.Default.
+type SetRolePermissionsJSONBodyDefault bool
+
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
 	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
@@ -4562,6 +4627,15 @@ type UpdateProjectJSONRequestBody = UpdateProjectDetails
 // AddActorUsersJSONRequestBody defines body for AddActorUsers for application/json ContentType.
 type AddActorUsersJSONRequestBody = ActorsMap
 
+// CreateProjectRoleJSONRequestBody defines body for CreateProjectRole for application/json ContentType.
+type CreateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
+// PartialUpdateProjectRoleJSONRequestBody defines body for PartialUpdateProjectRole for application/json ContentType.
+type PartialUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
+// FullyUpdateProjectRoleJSONRequestBody defines body for FullyUpdateProjectRole for application/json ContentType.
+type FullyUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
 // CountIssuesJSONRequestBody defines body for CountIssues for application/json ContentType.
 type CountIssuesJSONRequestBody = JQLCountRequestBean
 
@@ -4613,8 +4687,14 @@ type ChangeAccountJSONRequestBody = AccountChange
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody
 
+// SetRolePermissionsJSONRequestBody defines body for SetRolePermissions for application/json ContentType.
+type SetRolePermissionsJSONRequestBody SetRolePermissionsJSONBody
+
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails
+
+// ChangeSignInSettingsJSONRequestBody defines body for ChangeSignInSettings for application/json ContentType.
+type ChangeSignInSettingsJSONRequestBody = SignInChange
 
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken

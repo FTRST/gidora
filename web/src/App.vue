@@ -6,6 +6,7 @@ import NavLinks from './app/NavLinks.vue'
 import { pageTitle } from './app/title'
 import { hasUnsaved } from './app/unsaved'
 import { languages, type Locale } from './i18n'
+import NotificationBell from './notifications/NotificationBell.vue'
 import { useLocaleStore } from './stores/locale'
 import { useSessionStore } from './stores/session'
 import { themes, useThemeStore } from './stores/theme'
@@ -83,16 +84,17 @@ router.afterEach(async (to, from, failure) => {
   <div class="flex min-h-dvh flex-col">
     <!-- Not through the address, which may hold a password link's secret. -->
     <a href="#main" class="sr-only z-20 bg-bg font-bold text-accent focus:not-sr-only focus:absolute focus:p-3" @click.prevent="skip">{{ t('nav.skip') }}</a>
-    <header class="flex min-h-16 items-center gap-2 border-b-4 border-rule bg-black px-2 text-white sm:px-4">
+    <header class="flex min-h-16 items-center gap-2 max-[26rem]:gap-0 border-b-4 border-rule bg-black px-2 text-white sm:px-4">
       <IconButton v-if="signedIn" class="lg:hidden" icon="menu" :label="t('nav.open')" @click="menuOpen = true" />
-      <RouterLink to="/" class="px-2 text-xl font-bold tracking-wide" dir="ltr" translate="no">GID<span class="text-brand">ORA</span></RouterLink>
-      <div class="ms-auto flex items-center gap-1">
+      <RouterLink to="/" class="px-2 text-xl leading-11 font-bold tracking-wide max-[26rem]:px-0 max-[26rem]:text-sm" dir="ltr" translate="no">GID<span class="text-brand">ORA</span></RouterLink>
+      <div class="ms-auto flex items-center gap-1 max-[26rem]:gap-0">
         <template v-if="signedIn">
           <AppButton class="me-2 max-sm:hidden" variant="primary" @click="create">{{ t('issue.create') }}</AppButton>
           <IconButton class="max-[23rem]:hidden sm:hidden" icon="plus" :label="t('issue.create')" @click="create" />
         </template>
-        <ChoiceMenu v-model="theme.theme" icon="theme" :label="t('theme.label')" :options="themeOptions" />
+        <ChoiceMenu class="max-[26rem]:[&_[role=menu]]:-end-8" v-model="theme.theme" icon="theme" :label="t('theme.label')" :options="themeOptions" />
         <ChoiceMenu v-model="language" icon="globe" :label="t('language.label')" :options="languageOptions" />
+        <NotificationBell v-if="signedIn" />
         <IconButton v-if="signedIn" to="/account" icon="account" :label="t('account.title')" />
       </div>
     </header>

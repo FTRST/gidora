@@ -40,13 +40,10 @@ func TestOIDCSettings(t *testing.T) {
 			t.Error("accepted invalid settings")
 		}
 	}
-	h, err := New(Config{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, httptest.NewRequest("GET", oidcPath, nil))
-	equal(t, "off", strings.TrimSpace(w.Body.String()), `{"enabled":false}`)
+	off := newSite(t).anonymous().want(200, "GET", oidcPath, "")
+	equal(t, "off", off.at("enabled"), false)
+	equal(t, "passwords", off.at("passwords"), true)
+	equal(t, "nothing else", len(off.body.(map[string]any)), 2)
 }
 
 type fakeIssuer struct {
@@ -155,6 +152,14 @@ func (p *fakeIssuer) token(nonce, scenario string) string {
 		delete(claims, "email_verified")
 	case "second":
 		claims["sub"] = "two"
+	case "new":
+		claims["sub"], claims["email"], claims["name"] = "new", "Rosa@Example.com", " Rosa\nMartín "
+	case "new-unverified":
+		claims["sub"], claims["email"], claims["email_verified"] = "new", "rosa@example.com", false
+	case "new-subdomain":
+		claims["sub"], claims["email"] = "sub", "rosa@mail.example.com"
+	case "new-nameless":
+		claims["sub"], claims["email"] = "nameless", "kim@example.com"
 	}
 	encode := func(v any) string { b, _ := json.Marshal(v); return base64.RawURLEncoding.EncodeToString(b) }
 	data := encode(map[string]string{"alg": alg}) + "." + encode(claims)

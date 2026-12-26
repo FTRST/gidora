@@ -10,12 +10,16 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [OpenID Connect](designs/l2-openid-pages.md) supports one provider and existing
-  accounts. Signing in for the first time links the account. An older invitation
+- [Single sign-on](single-sign-on.md) supports one provider. Roles and groups don't
+  come from it, and it doesn't deactivate accounts. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
+- [Notifications](designs/n3-notification-list.md) cover assignments, status
+  changes and new comments. Preferences, mentions and email come later.
+- [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
+  Each member has one role per project. Groups cannot hold roles yet.
 - [Notifications](designs/n2-notification-events.md) are available through the API.
   The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
   mentions and email come later.
@@ -27,6 +31,8 @@ nothing limits repeated sign-in attempts.
 - Three fixed roles: Administrator, Member and Viewer.
   Clients can check [named permissions](designs/p3-named-permissions.md).
   [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
+- Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
+  comes later. Each status has its own board column.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
   and filled in through the API only. They apply everywhere and JQL cannot
   search them yet.

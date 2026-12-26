@@ -35,6 +35,7 @@ const usage = `Usage:
   gidora                                         run the server
   gidora add-user -email ADDRESS -name NAME [-admin]
                                                  add an account; asks for the password
+  gidora allow-passwords                         let people sign in with passwords again
   gidora demo [-reset] [-ask-password]           fill an empty database with made-up content;
                                                  -reset starts a demo over
   gidora version                                 print the version
@@ -59,6 +60,8 @@ func main() {
 		err = run(ctx, func(string) {})
 	case args[0] == "add-user":
 		err = addUser(ctx, args[1:], os.Stdin, os.Stdout)
+	case args[0] == "allow-passwords" && len(args) == 1:
+		err = allowPasswords(ctx, os.Stdout)
 	case args[0] == "demo":
 		err = loadDemo(ctx, args[1:], os.Stdin, os.Stdout)
 	case args[0] == "version":
@@ -181,10 +184,24 @@ func addUser(ctx context.Context, args []string, in *os.File, out io.Writer) err
 	return err
 }
 
+// allowPasswords undoes the setting that only lets people in through a provider.
+func allowPasswords(ctx context.Context, out io.Writer) error {
+	db, err := openStore(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := auth.AllowPasswords(ctx, db); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, "People can sign in with a password again. To add an administrator with one, use gidora add-user -admin.")
+	return err
+}
+
 // loadDemo fills the database with made-up content and prints how to sign in.
 func loadDemo(ctx context.Context, args []string, in *os.File, out io.Writer) error {
 	flags := flag.NewFlagSet("demo", flag.ContinueOnError)
-	reset := flags.Bool("reset", false, "delete everything in a demo database and load the demo again")
+	reset := flags.Bool("reset", false, "replace demo accounts and projects, keeping roles and statuses")
 	ask := flags.Bool("ask-password", false, "ask for the password of the demo accounts, or read it from standard input, instead of making one up")
 	if err := flags.Parse(args); err != nil {
 		return err

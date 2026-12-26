@@ -18,8 +18,8 @@ in the same track. GitHub shows the same on each issue as "Blocked by".
 | S: [Statuses and workflows](https://github.com/occupysaas/gidora/issues/33) | S3, S4 | statuses, transitions, the workflow editor |
 | P: [Projects and people](https://github.com/occupysaas/gidora/issues/34) | P5 | named permissions, roles, groups, schemes |
 | F: [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35) | F2, F3, F4 | fields that administrators add, and forms |
-| N: [Notifications](https://github.com/occupysaas/gidora/issues/36) | N3, N4, N5 | watching, mentions, messages in the app and by email |
-| L: [Single sign-on](https://github.com/occupysaas/gidora/issues/42) | L3, L4 | signing in through an identity provider |
+| N: [Notifications](https://github.com/occupysaas/gidora/issues/36) | N4, N5 | watching, mentions, messages in the app and by email |
+| L: [Single sign-on](https://github.com/occupysaas/gidora/issues/42) | none | signing in through an identity provider |
 
 | Item | Size | Needs | Issue |
 |---|---|---|---|

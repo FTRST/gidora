@@ -6,6 +6,7 @@ const paths = {
   theme: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18M12 7l5 0M12 12h9M12 17h5',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'M5 5l14 14M19 5L5 19',
+  bell: 'M5 15V10a7 7 0 0 1 14 0v5l2 3H3zM10 21h4',
   account: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4 3-6 8-6s8 2 8 6',
   edit: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',
   plus: 'M12 5v14M5 12h14',

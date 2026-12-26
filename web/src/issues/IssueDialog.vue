@@ -35,6 +35,7 @@ type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
 const before = ref<Draft>({ ...empty })
 const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [] })
+const canAssign = ref(false)
 const keys = ref<Record<string, string>>({})
 const errors = ref<Partial<Record<Field, string>>>({})
 const problem = ref('')
@@ -99,20 +100,28 @@ async function load() {
 async function loadChoices(project: string) {
   const mine = ++latest
   const f = props.issue?.fields
-  const [named, members] = await Promise.all([f ? forIssue(props.issue!.key) : forProject(project), people(project, f?.assignee)])
+  canAssign.value = false
+  const [named, members, allowed] = await Promise.all([
+    f ? forIssue(props.issue!.key) : forProject(project),
+    people(project, f?.assignee),
+    props.issue ? props.issue.canAssign : api.GET('/rest/api/3/mypermissions', {
+      params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES' } },
+    }).then(({ data }) => data?.permissions?.ASSIGN_ISSUES?.havePermission).catch(() => undefined),
+  ])
   if (mine !== latest) return
-  if (!named || !members) {
+  if (!named || !members || allowed === undefined) {
     loadFailed.value = true
     return
   }
   loadFailed.value = false
   lists.value.issuetype = named.issuetype
   lists.value.priority = named.priority
+  canAssign.value = allowed
   lists.value.assignee = members
   const has = (field: 'issuetype' | 'priority' | 'assignee') => lists.value[field].some((o) => o.value === draft.value[field])
   if (!has('issuetype')) suggest('issuetype', named.issuetype[0]?.value ?? '')
   if (!has('priority')) suggest('priority', named.usual || (named.priority[0]?.value ?? ''))
-  if (!has('assignee')) suggest('assignee', '')
+  if ((!f && !allowed) || !has('assignee')) suggest('assignee', '')
 }
 watch(() => draft.value.project, (project) => {
   if (open.value && project && !props.issue) void loadChoices(project)
@@ -176,7 +185,7 @@ async function submit() {
 }
 async function create() {
   // Left out when empty, except what every issue has.
-  const given = fields.filter((f) => draft.value[f])
+  const given = fields.filter((f) => draft.value[f] && (f !== 'assignee' || canAssign.value))
   try {
     const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given) as Fields } })
     if (data?.key) {
@@ -208,7 +217,7 @@ async function create() {
       <p v-if="locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
       <FormField v-else :label="t('issue.description')" :error="errors.description"><RichTextEditor v-model="draft.description" /></FormField>
       <FormRow>
-        <FormField v-if="!issue || issue.canAssign" :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
+        <FormField v-if="canAssign" :label="t('issue.assignee')" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
         <FormField :label="t('issue.priority')" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
       </FormRow>
       <FormRow>

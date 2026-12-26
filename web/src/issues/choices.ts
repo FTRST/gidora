@@ -55,9 +55,13 @@ export function useChoices() {
    * after leaving the project. */
   async function people(projectIdOrKey: string, current?: Schemas['User'] | null) {
     try {
-      const { data } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey } } })
-      const others = data?.filter((user) => user.active && user.role !== 'Viewer' && user.accountId !== current?.accountId).map(person)
-      return others && [nobody(), ...(current ? [person(current)] : []), ...others]
+      const options = [nobody(), ...(current ? [person(current)] : [])]
+      for (let startAt = 0; ; startAt += 100) {
+        const { data } = await api.GET('/rest/api/3/user/assignable/search', { params: { query: { project: projectIdOrKey, startAt, maxResults: 100 } } })
+        if (!data) return
+        options.push(...data.filter(user => user.accountId !== current?.accountId).map(person))
+        if (data.length < 100) return options
+      }
     } catch {
       return
     }
