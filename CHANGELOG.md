@@ -8,6 +8,9 @@
   projects, people, workflows, issues, comments, history,
   [files and watchers](docs/designs/j4-import-files-watchers.md). The check
   counts files above the server limit.
+- [Look back at closed sprints](docs/designs/b5-manage-sprints.md) with their issues,
+  put planned ones in order, and leave finished issues out of the backlog. Deleting a
+  closed sprint now needs the permission to administer the project, also in the API.
 
 ## 0.2.0-rc.1
 

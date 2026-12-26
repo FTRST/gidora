@@ -1076,6 +1076,65 @@
           }
         }
       }
+    },
+    "ClosedSprint": {
+      "type": "object",
+      "required": [
+        "sprint",
+        "counts"
+      ],
+      "properties": {
+        "sprint": {
+          "$ref": "#/components/schemas/Sprint"
+        },
+        "counts": {
+          "$ref": "#/components/schemas/SprintCounts"
+        }
+      }
+    },
+    "ClosedSprints": {
+      "type": "object",
+      "required": [
+        "values",
+        "startAt",
+        "maxResults",
+        "total",
+        "isLast"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ClosedSprint"
+          }
+        },
+        "startAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "maxResults": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "isLast": {
+          "type": "boolean"
+        }
+      }
+    },
+    "BacklogSettings": {
+      "type": "object",
+      "required": [
+        "withoutFinished"
+      ],
+      "properties": {
+        "withoutFinished": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -2711,6 +2770,115 @@
             }
           }
         }
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
+      "get": {
+        "operationId": "getClosedSprints",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedSprints"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/backlog-settings": {
+      "get": {
+        "operationId": "getBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      },
+      "put": {
+        "operationId": "setBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacklogSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
       }
     }
   }

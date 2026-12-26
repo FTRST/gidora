@@ -292,7 +292,7 @@ func TestSprintCompletion(t *testing.T) {
 	equal(t, "reopened", p.keys(p.backlog), "DEMO-1, DEMO-4, DEMO-5")
 	mei.want(204, "POST", issuePath+"/DEMO-1/transitions", moveTo("3"))
 	equal(t, "finished again", p.keys(p.backlog), "DEMO-4, DEMO-5")
-	mei.want(204, "DELETE", sprintPath+"/"+id, "")
+	ada.want(204, "DELETE", sprintPath+"/"+id, "")
 	equal(t, "its sprint is gone", p.keys(p.backlog), "DEMO-1, DEMO-4, DEMO-5")
 
 	// API clients close a sprint by its state.

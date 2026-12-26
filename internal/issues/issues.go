@@ -58,7 +58,7 @@ type issue struct {
 	hasSprints                         bool // whether the board has any
 	sprint                             *int64
 	sprintName                         string
-	finishedEarlier                    bool // in a sprint that is closed now
+	leftOut                            bool // of a backlog below sprints
 	number                             int
 	projectKey, projectName            string
 	typeID, priorityID                 int
@@ -103,7 +103,7 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, reques
 // and its own arguments start at $2.
 func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, EXISTS (SELECT 1 FROM sprints s WHERE s.project_id = i.project_id), i.sprint_id,
-			coalesce((SELECT s.name FROM sprints s WHERE s.id = i.sprint_id), ''), `+finishedEarlier+`, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
+			coalesce((SELECT s.name FROM sprints s WHERE s.id = i.sprint_id), ''), `+leftOut+`, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
 			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id),coalesce(l.id::text,''),coalesce(l.name,''),coalesce(l.description,'')
 		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id LEFT JOIN security_levels l ON l.id=i.level_id
 		WHERE `+access.VisibleIssue("i", "$1")+` `+rest, append([]any{viewer.AccountID}, args...)...)
@@ -111,7 +111,7 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
-		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.hasSprints, &i.sprint, &i.sprintName, &i.finishedEarlier, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
+		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.hasSprints, &i.sprint, &i.sprintName, &i.leftOut, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.priorityID,
 			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers, &i.level, &i.levelName, &i.levelDescription)
 		return i, err
 	})
@@ -387,7 +387,7 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, i i
 	if err != nil {
 		return err
 	}
-	out[0]["properties"] = map[string]any{"inBacklog": i.location() == "Backlog", "screen": screen}
+	out[0]["properties"] = map[string]any{"inBacklog": i.location() == "Backlog", "listed": i.location() != "", "screen": screen}
 	httpapi.JSON(w, http.StatusOK, out[0])
 	return nil
 }

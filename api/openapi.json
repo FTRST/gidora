@@ -1570,6 +1570,55 @@
         "x-gidora-item": "B4"
       }
     },
+    "/rest/agile/1.0/sprint/{sprintId}/swap": {
+      "post": {
+        "operationId": "swapSprint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sprintId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "sprintToSwapWith": {
+                    "format": "int64",
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (swapSprint)",
+        "x-gidora-item": "B5"
+      }
+    },
     "/rest/api/3/attachment/content/{id}": {
       "get": {
         "operationId": "getAttachmentContent",
@@ -9693,6 +9742,83 @@
         }
       }
     },
+    "/rest/gidora/1/project/{projectIdOrKey}/backlog-settings": {
+      "get": {
+        "operationId": "getBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      },
+      "put": {
+        "operationId": "setBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacklogSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      }
+    },
     "/rest/gidora/1/project/{projectIdOrKey}/board-columns": {
       "get": {
         "operationId": "getBoardColumns",
@@ -9768,6 +9894,60 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S4"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
+      "get": {
+        "operationId": "getClosedSprints",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedSprints"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/group": {
@@ -11216,6 +11396,17 @@
         },
         "type": "object"
       },
+      "BacklogSettings": {
+        "type": "object",
+        "required": [
+          "withoutFinished"
+        ],
+        "properties": {
+          "withoutFinished": {
+            "type": "boolean"
+          }
+        }
+      },
       "BoardColumn": {
         "type": "object",
         "required": [
@@ -11479,6 +11670,54 @@
           }
         },
         "type": "object"
+      },
+      "ClosedSprint": {
+        "type": "object",
+        "required": [
+          "sprint",
+          "counts"
+        ],
+        "properties": {
+          "sprint": {
+            "$ref": "#/components/schemas/Sprint"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/SprintCounts"
+          }
+        }
+      },
+      "ClosedSprints": {
+        "type": "object",
+        "required": [
+          "values",
+          "startAt",
+          "maxResults",
+          "total",
+          "isLast"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosedSprint"
+            }
+          },
+          "startAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxResults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "isLast": {
+            "type": "boolean"
+          }
+        }
       },
       "Comment": {
         "additionalProperties": true,
