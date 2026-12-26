@@ -58,6 +58,7 @@ func New(c Config) (http.Handler, error) {
 	projectList.Routes(mux)
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
+	issueList.MoveRoutes(mux)
 	(&boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r)))

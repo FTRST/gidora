@@ -15,7 +15,7 @@ export interface Context<Id extends OperationId> {
   query: URLSearchParams
   body: RequestBody<Id>
 }
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends 'rankIssues' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -44,11 +44,15 @@ function findProject(state: State, idOrKey: unknown) {
 const keyTaken = (state: State, key: unknown, except?: string) =>
   state.projects.some((p) => p.id !== except && (p.key === key || p.formerKeys?.includes(String(key))))
 const projectOf = ({ state, params }: Any) => findProject(state, params.projectIdOrKey)
+function findIssue(state: State, value: string) {
+  const key = value.toUpperCase()
+  const match = /^([A-Z][A-Z0-9]*)-(\d{1,9})$/.exec(key)
+  if (!match) return state.issues.find((i) => i.id === key)
+  const project = state.projects.find((p) => p.key === match[1] || p.formerKeys?.includes(match[1]!))
+  return state.issues.find((i) => i.key === `${project?.key}-${Number(match[2])}`)
+}
 function issueOf({ state, params }: Any) {
-  const [projectKey, number] = String(params.issueIdOrKey).split('-')
-  const moved = number && state.projects.find((p) => p.formerKeys?.includes(projectKey!))
-  if (moved) params.issueIdOrKey = `${moved.key}-${number}`
-  const i = state.issues.find((x) => x.id === params.issueIdOrKey || x.key === params.issueIdOrKey)
+  const i = findIssue(state, String(params.issueIdOrKey))
   if (!i) throw notFound('The issue')
   return i
 }
@@ -125,40 +129,64 @@ function assign(state: State, issue: MockIssue, accountId: string | null) {
   issue.assignee = next?.accountId ?? null
   issue.updated = now()
 }
-/** Moves issues next to another one. The order of state.issues is the rank. */
-function rank(state: State, keys: string[] = [], before?: string, after?: string) {
-  const find = (key: string) => state.issues.find((i) => i.key === key || i.id === key)
-  const moving = keys.map((key) => {
-    const issue = find(key)
-    if (!issue) throw notFound('The issue')
-    return issue
-  })
+const step = 1_000_000_000
+const rankOf = (i: MockIssue) => i.rank ?? Number(i.key.split('-')[1]) * step
+
+function rank(state: State, keys: string[] = [], before?: string, after?: string, partial = false) {
+  const moving: MockIssue[] = []
+  for (const key of keys) {
+    const issue = findIssue(state, key)
+    if (issue) moving.push(issue)
+    else if (!partial) throw notFound('The issue')
+  }
   const target = before ?? after
   if (!target) return moving
-  const anchor = find(target)
-  if (!anchor || moving.includes(anchor)) throw new ApiError(400, 'Choose another issue to rank against.')
+  const anchor = findIssue(state, target)
+  if (!anchor || !moving.length) throw notFound('The issue')
+  if (moving.includes(anchor) || new Set(moving).size !== moving.length || moving.some((i) => i.projectId !== anchor.projectId)) {
+    throw new ApiError(400, 'Choose distinct issues in the same project.')
+  }
   const rest = state.issues.filter((i) => !moving.includes(i))
   rest.splice(rest.indexOf(anchor) + (before ? 0 : 1), 0, ...moving)
+  const project = rest.filter((i) => i.projectId === anchor.projectId)
+  const at = project.indexOf(moving[0]!)
+  const low = at ? rankOf(project[at - 1]!) : 0
+  const next = project[at + moving.length]
+  const high = next ? rankOf(next) : low + step
+  const gap = Math.floor((high - low) / (moving.length + 1))
+  if (gap) moving.forEach((i, n) => { i.rank = low + gap * (n + 1) })
+  else project.forEach((i, n) => { i.rank = (n + 1) * step })
   state.issues = rest
   return moving
 }
+
+function rankIssues({ state, body, query }: Context<'rankIssues'>) {
+  const { issues, rankBeforeIssue: before, rankAfterIssue: after } = body ?? {}
+  if (query.size || !Array.isArray(issues) || !issues.length || issues.length > 50 || Object.keys(body).length !== 2
+    || [...issues, before ?? after].some((key) => typeof key !== 'string' || !key)) {
+    throw new ApiError(400, 'Send 1 to 50 issues and either rankBeforeIssue or rankAfterIssue.')
+  }
+  const moved = rank(state, issues, before, after, true)
+  if (moved.length === issues.length) return undefined
+  const entries = issues.map((issue) => ({ issue, status: findIssue(state, issue) ? 204 : 404 }))
+  return Response.json({ entries }, { status: 207 })
+}
+
 function boardIssues(c: Any) {
   const board = boardOf(c)
   if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
   if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
   const token = c.query.get('nextPageToken')
   const max = c.query.get('maxResults')
-  for (const value of [token, max]) {
-    if (value !== null && (!/^\d+$/.test(value) || Number(value) < 1)) throw new ApiError(400, 'Use a positive whole number.')
-  }
+  if (max !== null && (!/^\d+$/.test(max) || Number(max) < 1)) throw new ApiError(400, 'Use a positive whole number.')
+  if (token !== null && (c.query.getAll('nextPageToken').length !== 1 || !/^[1-9]\d{0,18}\.[1-9]\d{0,18}$/.test(token)
+    || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
+  const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const number = (i: MockIssue) => Number(i.key.split('-')[1])
-  const all = c.state.issues.filter((i) => i.projectId === board.projectId)
-  // The mock also lets later items rank issues explicitly.
-  const after = all.findIndex((i) => number(i) === Number(token))
-  const found = after >= 0 ? all.slice(after + 1) : all.filter((i) => number(i) > Number(token))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
-  return { issues, isLast: found.length <= size, ...(found.length > size && { nextPageToken: String(number(issues[size - 1]!)) }) }
+  const last = issues.at(-1)
+  return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
@@ -299,6 +327,7 @@ export const handlers: Handlers = {
     }
     applyFields(state, issue, { summary: '', ...input })
     issue.changes = []
+    issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
   },
@@ -360,16 +389,26 @@ export const handlers: Handlers = {
 
   getTransitions: (c) => {
     const issue = issueOf(c)
+    for (const [key, value] of c.query) {
+      if (c.query.getAll(key).length !== 1 || !(key === 'transitionId' || (key === 'expand' && value === 'transitions.fields')
+        || (['skipRemoteOnlyCondition', 'sortByOpsBarAndStatus', 'includeUnavailableTransitions'].includes(key) && ['true', 'false'].includes(value)))) {
+        throw new ApiError(400, 'Unsupported transition query.')
+      }
+    }
     return {
       transitions: statuses
-        .filter((s) => s.id !== issue.statusId)
-        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.id), hasScreen: false, isGlobal: true, isInitial: false, isAvailable: true, isConditional: false })),
+        .filter((s) => s.id !== issue.statusId && (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
+        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.id), hasScreen: false, isGlobal: true, isInitial: false, isAvailable: true, isConditional: false, ...(c.query.has('expand') && { fields: {} }) })),
     }
   },
   doTransition: (c) => {
     const issue = issueOf(c)
+    if (!c.body?.transition || Object.keys(c.body).length !== 1 || Object.keys(c.body.transition).length !== 1
+      || (c.query.size && (c.query.size !== 1 || !['true', 'false'].includes(c.query.get('preferFieldAssociatedErrors') ?? '')))) {
+      throw new ApiError(400, '', { transition: 'Send only a transition with its ID.' })
+    }
     const next = statuses.find((s) => s.id === c.body.transition?.id && s.id !== issue.statusId)
-    if (!next) throw new ApiError(400, 'This status change is not available.')
+    if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
     change(c.state, issue, 'status', statuses.find((s) => s.id === issue.statusId)!.name, next.name)
     issue.statusId = next.id
     issue.updated = now()
@@ -529,10 +568,7 @@ export const handlers: Handlers = {
     const { issues, ...rest } = tokenPage(found, c.query.get('nextPageToken'), c.query.get('maxResults'))
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
-  rankIssues: ({ state, body }) => {
-    rank(state, body.issues, body.rankBeforeIssue, body.rankAfterIssue)
-    return undefined
-  },
+  rankIssues,
   moveIssuesToBacklogForBoard: (c) => {
     boardOf(c)
     for (const i of rank(c.state, c.body.issues, c.body.rankBeforeIssue, c.body.rankAfterIssue)) i.inBacklog = true

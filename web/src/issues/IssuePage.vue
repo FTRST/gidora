@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api/client'
 import { useDates } from '../app/dates'
 import { pageTitle } from '../app/title'
 import RichText from '../richtext/RichText'
@@ -27,7 +28,7 @@ const name = useNames()
 const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, load, save } = useIssue(() => String(route.params.key))
+const { status, id, fields, load, save, saveStatus } = useIssue(() => String(route.params.key))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
@@ -83,6 +84,19 @@ type Listed = 'issuetype' | 'priority'
 const startListed = (field: Listed) => startChoosing(field, option(fields.value[field]), async () => (await forIssue(id.value))?.[field])
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
+function startStatus() {
+  const current = option(fields.value.status)
+  return startChoosing('status', current, async () => {
+    try {
+      const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey: id.value } } })
+      if (data?.transitions) return [current, ...data.transitions.map(option)]
+    } catch {
+      return
+    }
+  })
+}
+const storeStatus = async () => await saveStatus(draft.value.status!) ? undefined : t('issue.saveFailed')
+
 function startAssignee() {
   const current = fields.value.assignee
   return startChoosing('assignee', current ? person(current) : nobody(), () => people(fields.value.project?.id ?? '', current))
@@ -111,7 +125,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     </div>
 
     <div class="issue-first grid content-start gap-3">
-      <InlineEdit :label="t('issue.status')"><StatusTag v-if="fields.status" :status="fields.status" /></InlineEdit>
+      <InlineEdit :label="t('issue.status')" :hint="choiceHint('status')" :save="storeStatus" @start="startStatus">
+        <StatusTag v-if="fields.status" :status="fields.status" />
+        <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /></template>
+      </InlineEdit>
       <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="saveAssignee" @start="startAssignee()">
         <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
         <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
