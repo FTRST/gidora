@@ -12,6 +12,7 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
 )
 
 const rankStep int64 = 1_000_000_000
@@ -22,37 +23,53 @@ type rankResult struct {
 }
 
 func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	return s.Move(w, r, u, 0, false)
+}
+
+// Move shares one order and transaction with ranking. A zero project ID
+// means rank only, with the project determined by the required anchor.
+func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, projectID int64, backlog bool) error {
 	body, err := httpapi.Read[json.RawMessage](w, r)
 	if err != nil {
 		return err
 	}
 	var in api.RankIssuesJSONBody
 	var fields map[string]json.RawMessage
-	if r.URL.RawQuery != "" || json.Unmarshal(body, &fields) != nil || len(fields) != 2 || fields["issues"] == nil ||
-		fields["rankBeforeIssue"] == nil && fields["rankAfterIssue"] == nil || json.Unmarshal(body, &in) != nil ||
-		in.Issues == nil || len(*in.Issues) < 1 || len(*in.Issues) > 50 || (in.RankBeforeIssue == nil) == (in.RankAfterIssue == nil) {
-		return httpapi.Fail(http.StatusBadRequest, "Send 1 to 50 issues and either rankBeforeIssue or rankAfterIssue.")
+	if r.URL.RawQuery != "" || json.Unmarshal(body, &fields) != nil || json.Unmarshal(body, &in) != nil ||
+		fields["issues"] == nil || in.Issues == nil || len(*in.Issues) < 1 || len(*in.Issues) > 50 || slices.Contains(*in.Issues, "") {
+		return httpapi.Fail(http.StatusBadRequest, "Send 1 to 50 nonempty issue IDs or keys.")
 	}
 	anchor := in.RankBeforeIssue
 	if anchor == nil {
 		anchor = in.RankAfterIssue
 	}
-	if *anchor == "" || slices.Contains(*in.Issues, "") {
-		return httpapi.Fail(http.StatusBadRequest, "Use nonempty issue IDs or keys.")
+	onlyMove := projectID != 0 && len(fields) == 1
+	ranked := len(fields) == 2 && (fields["rankBeforeIssue"] != nil || fields["rankAfterIssue"] != nil)
+	if !onlyMove && (!ranked || anchor == nil || *anchor == "") {
+		return httpapi.Fail(http.StatusBadRequest, "Use either rankBeforeIssue or rankAfterIssue for ranking.")
 	}
 	ctx := r.Context()
 	var results []rankResult
 	// Retry the entire read and write on a serialization failure or deadlock.
 	for {
 		err = pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
-			at, err := findNamed(ctx, tx, u, *anchor, false)
-			if err != nil {
-				return err
+			var at issue
+			project := projectID
+			if anchor != nil {
+				var err error
+				at, err = findNamed(ctx, tx, u, *anchor, false)
+				if err != nil {
+					return err
+				}
+				if project != 0 && project != at.projectID {
+					return httpapi.Fail(http.StatusBadRequest, "Choose an anchor in this project.")
+				}
+				project = at.projectID
 			}
 			ids := []int64{}
 			results = nil
 			for _, key := range *in.Issues {
-				i, err := findNamed(ctx, tx, u, key, false)
+				i, err := findNamed(ctx, tx, u, key, projectID != 0)
 				if errors.Is(err, errNotFound) {
 					results = append(results, rankResult{key, http.StatusNotFound})
 					continue
@@ -60,8 +77,16 @@ func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) erro
 				if err != nil {
 					return err
 				}
-				if i.projectID != at.projectID || i.id == at.id || slices.Contains(ids, i.id) {
+				if i.projectID != project || i.id == at.id || slices.Contains(ids, i.id) {
 					return httpapi.Fail(http.StatusBadRequest, "Choose distinct issues in the same project.")
+				}
+				if projectID != 0 && i.inBacklog != backlog {
+					if backlog && i.statusID != metadata.StatusToDo {
+						return httpapi.Invalid(map[string]string{"issues": "Only To Do issues can move to the backlog."})
+					}
+					if err := setBacklog(ctx, tx, u, i, backlog); err != nil {
+						return err
+					}
 				}
 				ids = append(ids, i.id)
 				results = append(results, rankResult{key, http.StatusNoContent})
@@ -71,6 +96,9 @@ func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) erro
 			}
 			if len(ids) == len(results) {
 				results = nil
+			}
+			if anchor == nil {
+				return nil
 			}
 			return place(ctx, tx, u, at, in.RankAfterIssue != nil, ids)
 		})
@@ -88,6 +116,20 @@ func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		w.WriteHeader(http.StatusNoContent)
 	}
 	return nil
+}
+
+func setBacklog(ctx context.Context, tx pgx.Tx, u auth.User, i issue, backlog bool) error {
+	tag, err := tx.Exec(ctx, `UPDATE issues SET in_backlog = $1, updated_at = clock_timestamp()
+		WHERE id = $2 AND project_id IN (SELECT visible_projects($3))`, backlog, i.id, u.AccountID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errNotFound
+	}
+	from := i.location()
+	i.inBacklog = backlog
+	return Record(ctx, tx, i.id, u, Change{Field: "location", FromText: from, ToText: i.location()})
 }
 
 type position struct{ id, rank int64 }

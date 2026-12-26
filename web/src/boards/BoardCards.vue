@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
@@ -7,22 +7,43 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import { useDrag } from './drag'
 import { inColumn, useMoves, type Card, type Column, type Move } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[] }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; hasMore: boolean }>()
 const { t } = useI18n()
 const name = useNames()
 const board = useTemplateRef<HTMLElement>('board')
 const active = ref(props.columns[0]!.id)
-const { cards, submit, message, error } = useMoves(props.issues, focus)
+const { cards, append, submit, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus)
 const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
 
-async function focus({ card }: Move) {
-  const group = groups.value.find((g) => g.cards.some((c) => c.id === card.id))
-  if (!group) return
-  active.value = group.id
+watch(() => props.issues, (page) => {
+  const first = append(page)
+  if (first) void focusCard(first)
+})
+
+async function focusCard(card?: Card) {
   await nextTick()
-  board.value?.querySelector<HTMLElement>(`[data-card="${CSS.escape(card.id!)}"] a`)?.focus()
+  const link = card && board.value?.querySelector<HTMLElement>(`[data-card="${CSS.escape(card.id!)}"] a`)
+  const target = link ?? board.value
+  target?.focus()
+}
+
+function focus(move: Move) {
+  const group = groups.value.find((g) => g.cards.some((c) => c.id === move.card.id))
+  if (group) {
+    active.value = group.id
+    void focusCard(move.card)
+  } else if (move.transfer) {
+    const remaining = groups.value.find((g) => g.id === move.column.id)?.cards
+    void focusCard(remaining?.[move.index] ?? remaining?.at(-1))
+  }
+}
+
+function transfer(card: Card) {
+  const group = groups.value.find((g) => g.cards.some((c) => c.id === card.id))
+  if (group) submit({ card, column: group, index: group.cards.findIndex((c) => c.id === card.id), transfer: true })
 }
 
 const open = ref(false)
@@ -30,6 +51,11 @@ const selected = shallowRef<Card>()
 const target = ref('')
 const position = ref('top')
 const same = computed(() => target.value === selected.value?.fields?.status?.id)
+const destinations = computed(() => {
+  const options = props.columns.map((c) => ({ value: c.id, label: name(c.name) }))
+  if (selected.value?.fields?.status?.id === '1') options.push({ value: 'backlog', label: t('nav.backlog') })
+  return options
+})
 const positions = computed(() => [
   { value: 'top', label: t('board.top') },
   ...(same.value ? [{ value: 'up', label: t('board.up') }, { value: 'down', label: t('board.down') }] : []),
@@ -45,6 +71,11 @@ function choose(card: Card) {
 
 async function apply() {
   const card = selected.value!
+  if (target.value === 'backlog') {
+    open.value = false
+    await nextTick()
+    return transfer(card)
+  }
   const column = groups.value.find((g) => g.id === target.value)!
   const current = column.cards.findIndex((c) => c.id === card.id)
   const last = column.cards.length - Number(current >= 0)
@@ -55,106 +86,36 @@ async function apply() {
   submit({ card, column, index })
 }
 
-let press: { id: number; card: Card; x: number; y: number } | undefined
-const dragging = ref(false)
-const drop = shallowRef<Move>()
-const before = computed(() => {
-  const move = drop.value
-  if (!move) return
-  return inColumn(cards.value, move.column).filter((c) => c.id !== move.card.id)[move.index]
-})
-let suppressClick = false
-let frame = 0
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-
-function start(event: PointerEvent, card: Card) {
-  if (!event.isPrimary || event.button !== 0) return
-  suppressClick = false
-  const control = (event.target as Element).closest('a, button')
-  if (!control || (event.pointerType !== 'mouse' && control.tagName === 'A')) return
-  control.setPointerCapture(event.pointerId)
-  press = { id: event.pointerId, card, x: event.clientX, y: event.clientY }
-}
-
-function destination(card: Card, x: number, y: number) {
-  const section = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-column]')
-  const column = groups.value.find((g) => g.id === section?.dataset.column)
-  if (!section || !column) return
-  let index = 0
-  for (const item of section.querySelectorAll<HTMLElement>('[data-card]')) {
-    if (item.dataset.card === card.id) continue
-    const rect = item.getBoundingClientRect()
-    if (y < rect.top + rect.height / 2) break
-    index++
-  }
-  return { card, column, index }
-}
-
-function track(event: PointerEvent) {
-  if (!press || press.id !== event.pointerId) return
-  const { card, x, y } = press
-  const { clientX, clientY } = event
-  if (!dragging.value && Math.hypot(x - clientX, y - clientY) < 6) return
-  dragging.value = suppressClick = true
-  cancelAnimationFrame(frame)
-  function update() {
-    const next = destination(card, clientX, clientY)
-    if (next?.column.id !== drop.value?.column.id || next?.index !== drop.value?.index) drop.value = next
-    const step = clientY < 40 ? -12 : clientY > innerHeight - 40 ? 12 : 0
-    if (step) {
-      window.scrollBy({ top: step, behavior: 'instant' })
-      if (!reducedMotion.matches) frame = requestAnimationFrame(update)
-    }
-  }
-  update()
-}
-
-function finish(event: PointerEvent) {
-  if (press?.id !== event.pointerId) return
-  const move = dragging.value && destination(press.card, event.clientX, event.clientY)
-  cancel()
-  if (move) submit(move)
-}
-
-function cancel() {
-  cancelAnimationFrame(frame)
-  press = undefined
-  dragging.value = false
-  drop.value = undefined
-}
-onUnmounted(cancel)
-
-function click(event: MouseEvent) {
-  if (suppressClick && event.detail) {
-    event.preventDefault()
-    event.stopPropagation()
-  }
-  suppressClick = false
-}
+const { press, dragging, drop, before, start, track, finish, cancel, click } = useDrag(cards, groups, submit)
 </script>
 
 <template>
-  <div ref="board" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @click.capture="click">
+  <div ref="board" tabindex="-1" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @click.capture="click">
     <p role="status" class="sr-only">{{ message }}</p>
     <p role="alert" class="sticky top-0 z-10 bg-bg font-bold text-accent wrap-anywhere">{{ error }}</p>
-    <div class="mb-4 flex flex-wrap gap-2 md:hidden">
+    <p v-if="!backlog && !cards.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
+    <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
         class="grow aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
         @click="active = column.id">{{ name(column.name) }} ({{ column.cards.length }})</AppButton>
     </div>
-    <div class="grid gap-4 md:grid-cols-3">
+    <div class="grid gap-4" :class="{ 'md:grid-cols-3': !backlog }">
       <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': column.id !== active }" class="min-w-0 pb-6">
-        <h2 class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
+        <h2 v-if="!backlog" class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
           {{ name(column.name) }} <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>
         </h2>
-        <EmptyState v-if="!column.cards.length" :title="t('board.empty')" />
-        <ul v-else class="grid gap-3">
+        <EmptyState v-else-if="!cards.length && !hasMore" :title="t('backlog.empty')" :text="t('backlog.start')">
+          <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
+        </EmptyState>
+        <EmptyState v-if="!backlog && !column.cards.length" :title="t('board.empty')" />
+        <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"
-            :class="{ 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="start($event, card)">
+            :class="{ 'flex flex-wrap items-center': backlog, 'opacity-50': dragging && press?.card.id === card.id }" @pointerdown="start($event, card)">
             <span v-if="before === card" class="absolute inset-x-0 -top-2 h-1 bg-accent"></span>
-            <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 gap-2 p-3 wrap-anywhere">
+            <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid min-h-11 min-w-0 items-center gap-2 p-3 wrap-anywhere"
+              :class="{ 'grow basis-96 lg:grid-cols-[7rem_2fr_1fr_1fr]': backlog }">
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
               <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
               <span class="flex flex-wrap gap-2 text-sm">
@@ -163,20 +124,25 @@ function click(event: MouseEvent) {
               </span>
               <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
             </RouterLink>
-            <AppButton class="mx-3 mb-3 touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
-              {{ t('board.move') }}
-            </AppButton>
+            <div class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
+              <AppButton data-drag class="touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
+                {{ t('board.move') }}
+              </AppButton>
+              <AppButton v-if="backlog" :aria-label="t('backlog.moveCard', { key: card.key })" @click="transfer(card)">
+                {{ t('backlog.toBoard') }}
+              </AppButton>
+            </div>
           </li>
-        </ul>
+        </ol>
         <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 h-1 bg-accent"></div>
       </section>
     </div>
   </div>
   <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="!same || position !== 'top'">
-    <FormField :label="t('issue.status')">
-      <SelectInput v-model="target" :options="columns.map((c) => ({ value: c.id, label: name(c.name) }))" @update:model-value="position = 'top'" />
+    <FormField v-if="!backlog" :label="t('issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
+      <SelectInput v-model="target" :options="destinations" @update:model-value="position = 'top'" />
     </FormField>
-    <FormField :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
+    <FormField v-if="target !== 'backlog'" :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton variant="primary" @click="apply">{{ t('board.move') }}</AppButton>

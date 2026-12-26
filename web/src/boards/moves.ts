@@ -7,7 +7,7 @@ import { transition } from '../issues/useIssue'
 
 export type Card = Schemas['SoftwareIssueBean']
 export type Column = { name: string; id: string }
-export type Move = { card: Card; column: Column; index: number }
+export type Move = { card: Card; column: Column; index: number; transfer?: boolean }
 
 export function inColumn(cards: Card[], column: Column) {
   return cards.filter((card) => card.fields?.status?.id === column.id)
@@ -16,6 +16,7 @@ export function inColumn(cards: Card[], column: Column) {
 // Keep the project order too. A transition alone leaves the rank unchanged.
 function place(cards: Card[], move: Move) {
   const { column, index } = move
+  if (move.transfer) return { changed: false, saved: cards, ordered: cards.filter((c) => c.id !== move.card.id) }
   const from = cards.findIndex((card) => card.id === move.card.id)
   const card = cards[from]!
   const changed = card.fields?.status?.id !== column.id
@@ -35,7 +36,7 @@ function place(cards: Card[], move: Move) {
   return { changed, saved, ordered, rank }
 }
 
-export function useMoves(initial: Card[], focus: (move: Move) => void) {
+export function useMoves(initial: Card[], boardId: number, backlog: boolean, focus: (move: Move) => void) {
   const { t } = useI18n()
   const name = useNames()
   const saved = shallowRef(initial)
@@ -45,7 +46,16 @@ export function useMoves(initial: Card[], focus: (move: Move) => void) {
   const error = ref('')
   useUnsaved(() => queue.value.length > 0)
 
+  const seen = new Set(initial.map((c) => c.id))
+  function append(page: Card[]) {
+    const added = page.filter((c) => !seen.has(c.id))
+    for (const card of added) seen.add(card.id)
+    saved.value = saved.value.concat(added)
+    return added[0]
+  }
+
   function submit(move: Move) {
+    if (!cards.value.some((c) => c.id === move.card.id)) return
     error.value = message.value = ''
     queue.value = [...queue.value, move]
     focus(move)
@@ -55,6 +65,7 @@ export function useMoves(initial: Card[], focus: (move: Move) => void) {
   async function send() {
     while (queue.value.length) {
       const move = queue.value[0]!
+      const count = saved.value.length
       const { changed, saved: transitioned, ordered, rank } = place(saved.value, move)
       const id = move.card.id!
       const key = move.card.key
@@ -62,7 +73,12 @@ export function useMoves(initial: Card[], focus: (move: Move) => void) {
       let partial = false
       let code = 0
       try {
-        if (changed) {
+        if (move.transfer) {
+          const endpoint = backlog ? '/rest/agile/1.0/board/{boardId}/issue' : '/rest/agile/1.0/backlog/{boardId}/issue'
+          const { response } = await api.POST(endpoint, { params: { path: { boardId } }, body: { issues: [id] } })
+          code = response.status
+          if (code !== 204) throw new Error()
+        } else if (changed) {
           code = await transition(id, move.column.id)
           if (code !== 204) throw new Error()
           partial = true
@@ -73,13 +89,17 @@ export function useMoves(initial: Card[], focus: (move: Move) => void) {
           code = response.status
           if (code !== 204) throw new Error()
         }
-        saved.value = ordered
+        // Show more may have appended rows while this request was in flight.
+        saved.value = ordered.concat(saved.value.slice(count))
         const position = inColumn(ordered, move.column).findIndex((c) => c.id === id) + 1
-        message.value = t('board.moved', { key, status: name(move.column.name), position })
+        if (move.transfer) message.value = t(backlog ? 'backlog.sentToBoard' : 'backlog.sentToBacklog', { key })
+        else if (backlog) message.value = t('backlog.reordered', { key, position })
+        else message.value = t('board.moved', { key, status: name(move.column.name), position })
       } catch {
         failed = true
         if (partial) saved.value = transitioned
         const reason = code === 404 ? t('issue.notFoundText') : code === 403 || code === 401 ? t('board.denied')
+          : code === 400 && move.transfer && !backlog ? t('backlog.onlyToDo')
           : code === 400 || code === 409 ? t('board.stale') : t('error.text')
         error.value = partial ? t('board.partial', { key, reason }) : t('board.failed', { key, reason })
       }
@@ -87,5 +107,5 @@ export function useMoves(initial: Card[], focus: (move: Move) => void) {
       if (failed && !queue.value.length) focus(move)
     }
   }
-  return { cards, submit, message, error }
+  return { cards, append, submit, message, error }
 }

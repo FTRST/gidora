@@ -29,7 +29,7 @@ const name = useNames()
 const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
+const { status, id, fields, inBacklog, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
@@ -115,8 +115,12 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 
   <article v-else :key="id" class="issue-layout">
     <div class="issue-main min-w-0">
-      <div class="mb-2 flex items-center gap-4">
+      <div class="mb-2 flex flex-wrap items-center gap-x-4">
         <p class="min-w-0 grow font-bold text-muted"><bdi>{{ id }}</bdi></p>
+        <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline"
+          :to="{ path: inBacklog ? '/backlog' : '/board', query: { project: fields.project?.key } }">
+          {{ t(inBacklog ? 'backlog.inBacklog' : 'backlog.onBoard') }}
+        </RouterLink>
         <AppButton @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
       </div>
       <InlineEdit :label="t('issue.summary')" :save="saveSummary" @start="draft.summary = fields.summary ?? ''">

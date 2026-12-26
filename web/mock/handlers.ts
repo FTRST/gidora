@@ -16,7 +16,8 @@ export interface Context<Id extends OperationId> {
   query: URLSearchParams
   body: RequestBody<Id>
 }
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends 'rankIssues' ? Response : never) }
+type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard'
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -99,6 +100,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     summary: (i) => i.summary,
     issuetype: (i) => nameOf(issueTypes, i.typeId),
     status: (i) => nameOf(statuses, i.statusId),
+    location: (i) => i.inBacklog ? 'Backlog' : 'Board',
     priority: (i) => nameOf(priorities, i.priorityId),
     assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
     labels: (i) => i.labels.join(' '),
@@ -141,20 +143,7 @@ function assign(state: State, issue: MockIssue, accountId: string | null) {
 const step = 1_000_000_000
 const rankOf = (i: MockIssue) => i.rank ?? Number(i.key.split('-')[1]) * step
 
-function rank(state: State, keys: string[] = [], before?: string, after?: string, partial = false) {
-  const moving: MockIssue[] = []
-  for (const key of keys) {
-    const issue = findIssue(state, key)
-    if (issue) moving.push(issue)
-    else if (!partial) throw notFound('The issue')
-  }
-  const target = before ?? after
-  if (!target) return moving
-  const anchor = findIssue(state, target)
-  if (!anchor || !moving.length) throw notFound('The issue')
-  if (moving.includes(anchor) || new Set(moving).size !== moving.length || moving.some((i) => i.projectId !== anchor.projectId)) {
-    throw new ApiError(400, 'Choose distinct issues in the same project.')
-  }
+function place(state: State, moving: MockIssue[], anchor: MockIssue, before: boolean) {
   const rest = state.issues.filter((i) => !moving.includes(i))
   rest.splice(rest.indexOf(anchor) + (before ? 0 : 1), 0, ...moving)
   const project = rest.filter((i) => i.projectId === anchor.projectId)
@@ -166,22 +155,41 @@ function rank(state: State, keys: string[] = [], before?: string, after?: string
   if (gap) moving.forEach((i, n) => { i.rank = low + gap * (n + 1) })
   else project.forEach((i, n) => { i.rank = (n + 1) * step })
   state.issues = rest
-  return moving
 }
 
-function rankIssues({ state, body, query }: Context<'rankIssues'>) {
+function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
+  const { state, body, query } = c
+  const board = backlog === undefined ? undefined : boardOf(c)
   const { issues, rankBeforeIssue: before, rankAfterIssue: after } = body ?? {}
-  if (query.size || !Array.isArray(issues) || !issues.length || issues.length > 50 || Object.keys(body).length !== 2
-    || [...issues, before ?? after].some((key) => typeof key !== 'string' || !key)) {
-    throw new ApiError(400, 'Send 1 to 50 issues and either rankBeforeIssue or rankAfterIssue.')
+  const target = before ?? after
+  const ranked = target !== undefined
+  if (query.size || !Array.isArray(issues) || !issues.length || issues.length > 50 || Object.keys(body).length !== (ranked ? 2 : 1)
+    || (!board && !ranked) || (ranked && (typeof target !== 'string' || !target)) || issues.some((key) => typeof key !== 'string' || !key)) {
+    throw new ApiError(400, 'Send 1 to 50 issues and at most one anchor.')
   }
-  const moved = rank(state, issues, before, after, true)
+  const anchor = target ? findIssue(state, target) : undefined
+  if (ranked && !anchor) throw notFound('The issue')
+  const moved = issues.map((key) => findIssue(state, key)).filter((i): i is MockIssue => !!i)
+  const project = board?.projectId ?? anchor?.projectId
+  if ((anchor && (anchor.projectId !== project || moved.includes(anchor))) || new Set(moved).size !== moved.length || moved.some((i) => i.projectId !== project)) {
+    throw new ApiError(400, 'Choose distinct issues in the same project.')
+  }
+  if (!moved.length) throw notFound('The issue')
+  if (backlog && moved.some((i) => i.statusId !== '1')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
+  if (anchor) place(state, moved, anchor, !!before)
+  for (const issue of moved) {
+    if (backlog === undefined || issue.inBacklog === backlog) continue
+    const old = { ...issue }
+    issue.inBacklog = backlog
+    issue.updated = now()
+    record(state, issue, old)
+  }
   if (moved.length === issues.length) return undefined
   const entries = issues.map((issue) => ({ issue, status: findIssue(state, issue) ? 204 : 404 }))
   return Response.json({ entries }, { status: 207 })
 }
 
-function boardIssues(c: Any) {
+function boardIssues(c: Any, backlog: boolean) {
   const board = boardOf(c)
   if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
   if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
@@ -192,7 +200,7 @@ function boardIssues(c: Any) {
     || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
   const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const found = c.state.issues.filter((i) => i.projectId === board.projectId && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && i.inBacklog === backlog && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
   const last = issues.at(-1)
   return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
@@ -340,7 +348,10 @@ export const handlers: Handlers = {
     state.issues.push(issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
   },
-  getIssue: (c) => c.view.issue(issueOf(c), list(c.query, 'fields')),
+  getIssue: (c) => {
+    const issue = issueOf(c)
+    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog } }
+  },
   editIssue: (c) => {
     applyFields(c.state, issueOf(c), c.body.fields)
     return undefined
@@ -428,6 +439,7 @@ export const handlers: Handlers = {
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
     const before = { ...issue }
     issue.statusId = next.id
+    issue.inBacklog = false
     issue.updated = now()
     record(c.state, issue, before)
     return undefined
@@ -578,27 +590,16 @@ export const handlers: Handlers = {
     }
   },
   getIssuesForBoardJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c)
+    const { issues, ...rest } = boardIssues(c, false)
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   getIssuesForBacklogJSIS: (c) => {
-    const board = boardOf(c)
-    const matches = new Set(search(c.state, c.query.get('jql')))
-    const found = c.state.issues.filter((i) => matches.has(i) && i.projectId === board.projectId && i.inBacklog)
-    const { issues, ...rest } = tokenPage(found, c.query.get('nextPageToken'), c.query.get('maxResults'))
+    const { issues, ...rest } = boardIssues(c, true)
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   rankIssues,
-  moveIssuesToBacklogForBoard: (c) => {
-    boardOf(c)
-    for (const i of rank(c.state, c.body.issues, c.body.rankBeforeIssue, c.body.rankAfterIssue)) i.inBacklog = true
-    return undefined
-  },
-  moveIssuesToBoard: (c) => {
-    boardOf(c)
-    for (const i of rank(c.state, c.body.issues, c.body.rankBeforeIssue, c.body.rankAfterIssue)) i.inBacklog = false
-    return undefined
-  },
+  moveIssuesToBacklogForBoard: (c) => rankIssues(c, true),
+  moveIssuesToBoard: (c) => rankIssues(c, false),
 }
 
 function commentBody({ body, ...rest }: { body?: unknown }): Doc {

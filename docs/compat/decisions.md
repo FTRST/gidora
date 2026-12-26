@@ -83,3 +83,9 @@ from them on purpose. Newest last.
 | JQL dates | Use UTC, midnight for dates alone, and discard time for due dates. Relative dates use the first page's clock and must fit a Go duration. | Keep page boundaries consistent until user time zones exist. |
 | JQL parse | Parse 1 to 100 queries. Syntax errors return 400 with a position. Check values by default, give warnings for `warn` and skip lookups for `none`. Report `!~` as `~=` in the tree. | Bound batch work and use the contract's operator spelling. |
 | Search limits | A statement taking over five seconds returns 503. | Keep hard searches from holding the database. |
+| `createIssue` | Existing and new issues start on the board. | The contract specifies no Kanban default. Keep the current workflow. |
+| `getIssue` | Include the read-only boolean `properties.inBacklog`. | Show the location without scanning the backlog or adding a form field. |
+| Board and backlog reads | Split the project order by location. Both use B2 tokens, limits, fields and query restrictions. | Each issue appears in one list. |
+| Board and backlog moves | Anyone who can edit may move issues. Only To Do issues may enter the backlog. Refuse the whole batch with 400 for other statuses. | Keep active and finished work visible. |
+| Board and backlog moves | Keep rank unless given a B2 anchor in the same project. Apply B2 validation and mixed 207 results. Hidden and missing boards or issues give 404 even for the board move. | One project order and one privacy rule. |
+| Moves and transitions | A status change puts the issue on the board. A real location change updates the issue and records `location` (Board or Backlog) alongside any status change. | Preserve status on moves and keep one history entry per save. |

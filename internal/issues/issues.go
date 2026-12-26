@@ -50,6 +50,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 
 type issue struct {
 	id, projectID, rank             int64
+	inBacklog                       bool
 	number                          int
 	projectKey, projectName, leadID string
 	typeID, statusID, priorityID    int
@@ -94,7 +95,7 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields
 // List returns the issues that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $2.
 func List(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) (Page, error) {
-	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.project_id, i.number, p.key, p.name, p.lead_account_id, i.type_id, i.status_id, i.priority_id,
+	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, i.project_id, i.number, p.key, p.name, p.lead_account_id, i.type_id, i.status_id, i.priority_id,
 			i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
 		FROM issues i JOIN projects p ON p.id = i.project_id
 		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
@@ -102,14 +103,14 @@ func List(ctx context.Context, db querier, viewer auth.User, rest string, args .
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
-		err = row.Scan(&i.id, &i.rank, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.leadID, &i.typeID, &i.statusID, &i.priorityID,
+		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.leadID, &i.typeID, &i.statusID, &i.priorityID,
 			&i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
 		return i, err
 	})
 }
 
 // ProjectPage resumes after the last rank and ID, even if that issue was deleted.
-func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64, size int32) ([]map[string]any, string, error) {
+func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64, size int32, backlog bool) ([]map[string]any, string, error) {
 	var rank, id int64
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
@@ -124,7 +125,7 @@ func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64
 			return nil, "", httpapi.Fail(http.StatusBadRequest, "Use the nextPageToken from the previous page.")
 		}
 	}
-	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4) ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1)
+	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND i.in_backlog = $3 AND (i.rank, i.id) > ($4, $5) ORDER BY i.rank, i.id LIMIT $6", projectID, backlog, rank, id, size+1)
 	if err != nil {
 		return nil, "", err
 	}
@@ -301,6 +302,7 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, i i
 	if err != nil {
 		return err
 	}
+	out[0]["properties"] = map[string]bool{"inBacklog": i.inBacklog}
 	httpapi.JSON(w, http.StatusOK, out[0])
 	return nil
 }
@@ -429,6 +431,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 				return httpapi.Invalid(map[string]string{"transition": "Choose an available transition."})
 			}
 			i.statusID = target.ID
+			i.inBacklog = false
 		}
 		i.labels = slices.Clone(before.labels)
 		errs := i.apply(in)
@@ -441,9 +444,9 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return err
 		}
 		err = tx.QueryRow(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
-				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, updated_at = clock_timestamp()
-			WHERE id = $1 AND project_id IN (SELECT visible_projects($11)) RETURNING updated_at`,
-			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.statusID, u.AccountID).Scan(&i.updated)
+				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, in_backlog = $11, updated_at = clock_timestamp()
+			WHERE id = $1 AND project_id IN (SELECT visible_projects($12)) RETURNING updated_at`,
+			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.statusID, i.inBacklog, u.AccountID).Scan(&i.updated)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
