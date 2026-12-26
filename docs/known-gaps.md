@@ -21,7 +21,8 @@ nothing limits repeated sign-in attempts.
   any of them. A [workflow editor](https://github.com/occupysaas/gidora/issues/33)
   comes later.
 - Three fixed roles: Administrator, Member and Viewer.
-  [Detailed permissions](https://github.com/occupysaas/gidora/issues/34) come later.
+  Clients can check [named permissions](designs/p3-named-permissions.md).
+  [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
 - No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
   or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).

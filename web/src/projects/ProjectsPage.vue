@@ -4,19 +4,20 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
 import { showMore } from '../app/focus'
-import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import TextInput from '../ui/TextInput.vue'
+import { usePermissions } from './permissions'
 import ProjectDialog from './ProjectDialog.vue'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const session = useSessionStore()
+const { can, failed: permissionsFailed, loadPermissions } = usePermissions('permissions', () => 'CREATE_PROJECT')
+const canCreate = computed(() => can('CREATE_PROJECT'))
 const creating = ref(false)
 
 // The text to look for is in the address, so a link shows the same list.
@@ -59,9 +60,10 @@ watch(query, (text) => {
 
 <template>
   <PageHeader :title="t('nav.projects')">
-    <AppButton v-if="session.administrator" @click="creating = true">{{ t('project.create') }}</AppButton>
+    <AppButton v-if="canCreate" @click="creating = true">{{ t('project.create') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">
+    <EmptyState v-if="permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
     <FormField :label="t('project.find')"><TextInput v-model="typed" type="search" dir="auto" autocomplete="off" /></FormField>
     <ul v-if="found?.length" ref="list" class="border-t border-hair">
       <li v-for="project in found" :key="project.id" class="border-b border-hair">
@@ -77,8 +79,8 @@ watch(query, (text) => {
     <EmptyState v-if="failed" class="mt-4" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load(!!found)">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!found" />
     <EmptyState v-else-if="found.length === 0 && query" :title="t('project.noMatch')" />
-    <EmptyState v-else-if="found.length === 0" :title="t('project.none')" :text="session.administrator ? t('project.noneAdmin') : t('project.noneMember')">
-      <AppButton v-if="session.administrator" variant="primary" @click="creating = true">{{ t('project.create') }}</AppButton>
+    <EmptyState v-else-if="found.length === 0" :title="t('project.none')" :text="canCreate ? t('project.noneAdmin') : t('project.noneMember')">
+      <AppButton v-if="canCreate" variant="primary" @click="creating = true">{{ t('project.create') }}</AppButton>
     </EmptyState>
     <AppButton v-else-if="found.length < total" class="mt-4" @click="showMore(() => list, () => load(true))">{{ t('project.more') }}</AppButton>
   </div>

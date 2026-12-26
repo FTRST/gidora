@@ -107,9 +107,9 @@ func (s *Service) changeWatcher(w http.ResponseWriter, r *http.Request, u auth.U
 	if !utf8.ValidString(id) || strings.TrimSpace(id) == "" || utf8.RuneCountInString(id) > 128 || strings.ContainsRune(id, 0) {
 		return httpapi.Invalid(map[string]string{"accountId": "Send one account ID."})
 	}
-	need := access.Viewer
+	need := access.BrowseProjects
 	if id != u.AccountID {
-		need = access.Administrator
+		need = access.ManageWatchers
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
 		if _, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need); err != nil {

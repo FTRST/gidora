@@ -111,6 +111,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   findGroups: ['/rest/api/3/groups/picker?query=every'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=everyone'],
+  getAllPermissions: ['/rest/api/3/permissions'],
+  getBulkPermissions: ['/rest/api/3/permissions/check', { globalPermissions: ['USER_PICKER'], projectPermissions: [{ projects: [10000], issues: [20000], permissions: ['EDIT_ISSUES'] }] }],
   getMyPermissions: ['/rest/api/3/mypermissions?permissions=EDIT_ISSUES,BROWSE_PROJECTS'],
   createUser: ['/rest/api/3/user', { emailAddress: 'new@example.com', products: [] }],
   getAllProjectRoles: ['/rest/api/3/role'],
@@ -154,6 +156,15 @@ describe('the contract', () => {
 
 describe('the mock server', () => {
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
+
+  it('checks membership separately from administration and skips missing IDs', async () => {
+    const path = '/rest/api/3/permissions/check'
+    const check = { accountId: 'user-mei', projectPermissions: [{ permissions: ['ASSIGNABLE_USER', 'ADMINISTER_PROJECTS'], projects: [10000, 99999], issues: [20000] }] }
+    expect((await call('POST', path, check)).body.projectPermissions).toEqual([{ permission: 'ASSIGNABLE_USER', projects: [10000], issues: [20000] }])
+    await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei?role=Viewer')
+    expect((await call('POST', path, check)).body.projectPermissions).toEqual([])
+    expect((await call('GET', '/rest/api/3/mypermissions?issueKey=DEMO-1&permissions=UNKNOWN')).status).toBe(400)
+  })
 
   it('keeps what was created, edited and moved', async () => {
     const created = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: 'First' } })

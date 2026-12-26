@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Clients can list and check permissions for projects and issues. The three roles keep their existing access.
 - Watch issues, see who watches them and find yours with `watcher = currentUser()`.
   You can turn off automatic watching on your account page.
 - The server supports OpenID Connect sign-in for existing accounts.
