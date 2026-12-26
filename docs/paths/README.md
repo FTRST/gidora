@@ -10,6 +10,8 @@ are open.
 
 ## Next
 
+### Jira import
+
 Track J is the [Jira import](https://github.com/occupysaas/gidora/issues/39), and has
 [one design](../designs/jira-import.md) for all of it. Only the "Needs" column
 decides the order: an item can be claimed when everything it needs has merged. GitHub
@@ -23,6 +25,38 @@ shows the same on each issue as "Blocked by".
 | [J4 Import files and watchers](j4-import-files-watchers.md) | Medium | J2 |  | [#129](https://github.com/occupysaas/gidora/issues/129) |
 | [J5 Page to run an import](j5-import-page.md) | Large | J2 |  | [#130](https://github.com/occupysaas/gidora/issues/130) |
 | [J6 Try it with a real Jira, and a guide](j6-import-check-guide.md) | Small | J3, J4 | maintainer-only | [#131](https://github.com/occupysaas/gidora/issues/131) |
+
+### Improvements to finished areas
+
+What the areas under [After 0.1.0](#after-010) left open. The same rules apply: only
+"Needs" decides the order.
+
+| Item | Size | Needs | Issue |
+|---|---|---|---|
+| [S6 Rename workflows, and safe saves](s6-workflow-names.md) | Small | nothing | [#133](https://github.com/occupysaas/gidora/issues/133) |
+| [S7 More rules for who can make a move](s7-more-move-rules.md) | Medium | nothing | [#134](https://github.com/occupysaas/gidora/issues/134) |
+| [S8 Comment and resolution during a move](s8-comments-on-moves.md) | Medium | nothing | [#135](https://github.com/occupysaas/gidora/issues/135) |
+| [S9 Actions after a move](s9-actions-after-moves.md) | Medium | nothing | [#136](https://github.com/occupysaas/gidora/issues/136) |
+| [S10 Workflow diagram and drafts](s10-workflow-diagram.md) | Large | S6 | [#137](https://github.com/occupysaas/gidora/issues/137) |
+| [S11 Limits for board columns](s11-column-limits.md) | Small | nothing | [#138](https://github.com/occupysaas/gidora/issues/138) |
+| [S12 Several boards for a project](s12-several-boards.md) | Large | S11 | [#139](https://github.com/occupysaas/gidora/issues/139) |
+| [P8 Restore projects from the trash](p8-restore-projects.md) | Medium | nothing | [#140](https://github.com/occupysaas/gidora/issues/140) |
+| [P9 More choices for permission schemes](p9-scheme-choices.md) | Small | nothing | [#141](https://github.com/occupysaas/gidora/issues/141) |
+| [P10 Move your own cards on the board](p10-move-own-cards.md) | Small | nothing | [#142](https://github.com/occupysaas/gidora/issues/142) |
+| [P11 Comments for a role or group only](p11-private-comments.md) | Large | nothing | [#143](https://github.com/occupysaas/gidora/issues/143) |
+| [P12 Search by group with membersOf()](p12-members-in-search.md) | Small | nothing | [#144](https://github.com/occupysaas/gidora/issues/144) |
+| [P13 Speed with large projects](p13-large-projects.md) | Medium | nothing | [#145](https://github.com/occupysaas/gidora/issues/145) |
+| [F7 Fields with a date and a time](f7-date-time-fields.md) | Medium | nothing | [#146](https://github.com/occupysaas/gidora/issues/146) |
+| [F8 Different choices for each project](f8-field-contexts.md) | Large | nothing | [#147](https://github.com/occupysaas/gidora/issues/147) |
+| [F9 Choose the columns of search results](f9-search-columns.md) | Medium | nothing | [#148](https://github.com/occupysaas/gidora/issues/148) |
+| [F10 Suggestions while typing JQL](f10-jql-suggestions.md) | Medium | nothing | [#149](https://github.com/occupysaas/gidora/issues/149) |
+| [N7 Daily summary, quiet hours and settings for a project](n7-quiet-notifications.md) | Large | nothing | [#150](https://github.com/occupysaas/gidora/issues/150) |
+| [N8 More for email](n8-email-choices.md) | Medium | nothing | [#151](https://github.com/occupysaas/gidora/issues/151) |
+| [N9 Notifications while the app is open, and on devices](n9-live-notifications.md) | Medium | nothing | [#152](https://github.com/occupysaas/gidora/issues/152) |
+| [N10 Mention groups, and mentions in custom fields](n10-more-mentions.md) | Medium | nothing | [#153](https://github.com/occupysaas/gidora/issues/153) |
+| [L6 Several sign-in providers](l6-several-providers.md) | Medium | nothing | [#154](https://github.com/occupysaas/gidora/issues/154) |
+| [L7 Create and deactivate accounts from the provider](l7-deactivate-from-provider.md) | Large | nothing | [#155](https://github.com/occupysaas/gidora/issues/155) |
+| [L8 Groups and signing out with more providers](l8-provider-groups-signout.md) | Medium | nothing | [#156](https://github.com/occupysaas/gidora/issues/156) |
 
 ## After 0.1.0
 
