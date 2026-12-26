@@ -597,6 +597,46 @@
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/field/{fieldId}/usage": {
+      "get": {
+        "operationId": "getFieldUsage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "count"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F2"
+      }
+    },
     "/rest/gidora/1/auto-watch": {
       "get": {
         "operationId": "getAutoWatch",

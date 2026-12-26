@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Server administrators can manage custom fields and choices from their account
+  page and see how many issues use a field before removing it.
 - Type `@` in a description or comment to mention someone who can see the issue.
   They get a notification and start watching.
 - View and edit custom fields on issues and fill them in when creating an issue.

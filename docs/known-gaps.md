@@ -26,9 +26,8 @@ nothing limits repeated sign-in attempts.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
   It saves shared status edits separately after the graph.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
-- [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
-  through the API only. They apply everywhere and JQL cannot
-  search them yet.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) apply to every
+  project, and JQL cannot search them yet.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.

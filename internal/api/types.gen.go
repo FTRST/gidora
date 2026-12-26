@@ -1419,6 +1419,54 @@ func (e GetFieldsPaginatedParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for GetTrashedFieldsPaginatedParamsExpand.
+const (
+	GetTrashedFieldsPaginatedParamsExpandMinusName                GetTrashedFieldsPaginatedParamsExpand = "-name"
+	GetTrashedFieldsPaginatedParamsExpandMinusPlannedDeletionDate GetTrashedFieldsPaginatedParamsExpand = "-plannedDeletionDate"
+	GetTrashedFieldsPaginatedParamsExpandMinusProjectsCount       GetTrashedFieldsPaginatedParamsExpand = "-projectsCount"
+	GetTrashedFieldsPaginatedParamsExpandMinusTrashDate           GetTrashedFieldsPaginatedParamsExpand = "-trashDate"
+	GetTrashedFieldsPaginatedParamsExpandName                     GetTrashedFieldsPaginatedParamsExpand = "name"
+	GetTrashedFieldsPaginatedParamsExpandPlannedDeletionDate      GetTrashedFieldsPaginatedParamsExpand = "plannedDeletionDate"
+	GetTrashedFieldsPaginatedParamsExpandPlusName                 GetTrashedFieldsPaginatedParamsExpand = "+name"
+	GetTrashedFieldsPaginatedParamsExpandPlusPlannedDeletionDate  GetTrashedFieldsPaginatedParamsExpand = "+plannedDeletionDate"
+	GetTrashedFieldsPaginatedParamsExpandPlusProjectsCount        GetTrashedFieldsPaginatedParamsExpand = "+projectsCount"
+	GetTrashedFieldsPaginatedParamsExpandPlusTrashDate            GetTrashedFieldsPaginatedParamsExpand = "+trashDate"
+	GetTrashedFieldsPaginatedParamsExpandProjectsCount            GetTrashedFieldsPaginatedParamsExpand = "projectsCount"
+	GetTrashedFieldsPaginatedParamsExpandTrashDate                GetTrashedFieldsPaginatedParamsExpand = "trashDate"
+)
+
+// Valid indicates whether the value is a known member of the GetTrashedFieldsPaginatedParamsExpand enum.
+func (e GetTrashedFieldsPaginatedParamsExpand) Valid() bool {
+	switch e {
+	case GetTrashedFieldsPaginatedParamsExpandMinusName:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandMinusPlannedDeletionDate:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandMinusProjectsCount:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandMinusTrashDate:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandName:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandPlannedDeletionDate:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandPlusName:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandPlusPlannedDeletionDate:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandPlusProjectsCount:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandPlusTrashDate:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandProjectsCount:
+		return true
+	case GetTrashedFieldsPaginatedParamsExpandTrashDate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetFiltersPaginatedParamsOrderBy.
 const (
 	GetFiltersPaginatedParamsOrderByDescription         GetFiltersPaginatedParamsOrderBy = "description"
@@ -4129,6 +4177,19 @@ type GetFieldsPaginatedParamsType string
 
 // GetFieldsPaginatedParamsOrderBy defines parameters for GetFieldsPaginated.
 type GetFieldsPaginatedParamsOrderBy string
+
+// GetTrashedFieldsPaginatedParams defines parameters for GetTrashedFieldsPaginated.
+type GetTrashedFieldsPaginatedParams struct {
+	StartAt    *int64                                 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32                                 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id         *[]string                              `form:"id,omitempty" json:"id,omitempty"`
+	Query      *string                                `form:"query,omitempty" json:"query,omitempty"`
+	Expand     *GetTrashedFieldsPaginatedParamsExpand `form:"expand,omitempty" json:"expand,omitempty"`
+	OrderBy    *string                                `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+}
+
+// GetTrashedFieldsPaginatedParamsExpand defines parameters for GetTrashedFieldsPaginated.
+type GetTrashedFieldsPaginatedParamsExpand string
 
 // GetContextsForFieldParams defines parameters for GetContextsForField.
 type GetContextsForFieldParams struct {

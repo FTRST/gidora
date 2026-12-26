@@ -2,6 +2,7 @@ import type { components } from '../src/api/schema'
 import type { MockChange, MockIssue, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
+import { can } from './permissions.ts'
 import type { Views } from './views.ts'
 
 type S = components['schemas']
@@ -44,7 +45,8 @@ function name(text: string, key = 'name') {
   return text.trim()
 }
 function check(options: Option[]) {
-  if (options.length > 1000 || new Set(options.map((o) => o.value.toLowerCase())).size !== options.length ||
+  if (options.length > 1000) throw new ApiError(400, 'A field can have at most 1000 choices.')
+  if (new Set(options.map((o) => o.value.toLowerCase())).size !== options.length ||
       options.some((o) => typeof o.disabled !== 'boolean')) invalid('options')
 }
 function field(state: State, id?: string, trash = false) {
@@ -73,11 +75,23 @@ function page<T>(query: URLSearchParams, all: T[]) {
 }
 
 export function fieldHandlers(system: (view: Views) => S['Field'][]) {
+  const search = (trashed: boolean) => ({ state, view, query }: { state: State; view: Views; query: URLSearchParams }) => {
+    if (!state.admins.has(state.me)) throw new ApiError(403)
+    const matches = (key: string, value: string) => !query.has(key) || query.getAll(key).flatMap((s) => s.split(',')).includes(value)
+    const all = !trashed && matches('type', 'system') ? system(view) : []
+    if (matches('type', 'custom')) {
+      for (const f of state.fields.filter((x) => x.trashed === trashed)) all.push({ id: f.id, key: f.id, description: f.description, contextsCount: 1, name: f.name, schema: details(f).schema })
+    }
+    const order = query.get('orderBy')?.trim() || 'name'
+    if (!['name', '+name', '-name'].includes(order)) invalid('orderBy')
+    return page(query, all.filter((f) => matches('id', f.id) && f.name.toLowerCase().includes(query.get('query')?.toLowerCase() ?? ''))
+      .sort((a, b) => a.name.localeCompare(b.name) * (order === '-name' ? -1 : 1)))
+  }
   return {
     createCustomField: ({ state, body }) => {
       if (!state.admins.has(state.me)) throw new ApiError(403)
       if (!body || (body.description != null && typeof body.description !== 'string')) invalid('description')
-      if (state.fields.length >= 200) invalid('name')
+      if (state.fields.length >= 200) throw new ApiError(400, 'There can be at most 200 fields.')
       const kind = String(body.type).slice(prefix.length)
       if (prefix + kind !== body.type || !Object.hasOwn(types, kind)) invalid('type')
       const title = name(body.name)
@@ -114,18 +128,12 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
       const now = Date.now()
       return { id: f.id, self: view.api + '/field/' + f.id, status: 'COMPLETE', elapsedRuntime: 0, finished: now, lastUpdate: now, submitted: now, submittedBy: 0, progress: 100 }
     },
-    getFieldsPaginated: ({ state, view, query }) => {
-      if (!state.admins.has(state.me)) throw new ApiError(403)
-      const matches = (key: string, value: string) => !query.has(key) || query.getAll(key).flatMap((s) => s.split(',')).includes(value)
-      const all = matches('type', 'system') ? system(view) : []
-      if (matches('type', 'custom')) {
-        for (const f of activeFields(state)) all.push({ id: f.id, key: f.id, description: f.description, contextsCount: 1, name: f.name, schema: details(f).schema })
-      }
-      const order = query.get('orderBy')?.trim() || 'name'
-      if (!['name', '+name', '-name'].includes(order)) invalid('orderBy')
-      return page(query, all.filter((f) => matches('id', f.id) && f.name.toLowerCase().includes(query.get('query')?.toLowerCase() ?? ''))
-        .sort((a, b) => a.name.localeCompare(b.name) * (order === '-name' ? -1 : 1)))
+    getFieldUsage: ({ state, params }) => {
+      const f = field(state, params.fieldId, true)
+      return { count: state.issues.filter((i) => i.custom?.[f.id]?.length && can(state, 'BROWSE_PROJECTS', i.projectId)).length }
     },
+    getFieldsPaginated: search(false),
+    getTrashedFieldsPaginated: search(true),
     getContextsForField: ({ state, params, query }) => {
       const f = field(state, params.fieldId)
       const context = { id: f.context, name: f.name, description: f.description, isGlobalContext: true, isAnyIssueType: true }
@@ -181,7 +189,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     deleteCustomFieldOption: ({ state, params }) => {
       const f = withOptions(state, params)
       if (!f.options.some((o) => o.id === params.optionId)) throw notFound('The choice')
-      if (state.issues.some((i) => i.custom?.[f.id]?.includes(params.optionId))) invalid('optionId')
+      if (state.issues.some((i) => i.custom?.[f.id]?.includes(params.optionId))) throw new ApiError(400, 'This choice is in use. Disable it instead.')
       f.options = f.options.filter((o) => o.id !== params.optionId)
       return undefined
     },
