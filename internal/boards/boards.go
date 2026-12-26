@@ -2,6 +2,7 @@
 package boards
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -48,23 +49,26 @@ func (s *Service) move(backlog bool) func(http.ResponseWriter, *http.Request, au
 		if err != nil {
 			return err
 		}
-		return s.Issues.Move(w, r, u, b.ProjectID, backlog)
+		return s.Issues.Move(w, r, u, b.ProjectID, issues.Place{Backlog: backlog})
 	}
 }
 
 type board struct {
 	ID, ProjectID int64
 	Key, Name     string
+	Type          string
 }
 
 func (b board) api(origin string) map[string]any {
 	return map[string]any{
-		"id": b.ID, "self": fmt.Sprintf("%s%s/%d", origin, path, b.ID), "name": b.Name, "type": "kanban",
+		"id": b.ID, "self": fmt.Sprintf("%s%s/%d", origin, path, b.ID), "name": b.Name, "type": b.Type,
 		"location": map[string]any{"projectId": b.ProjectID, "projectKey": b.Key, "projectName": b.Name, "projectTypeKey": "software", "name": b.Name, "displayName": b.Name + " (" + b.Key + ")"},
 	}
 }
 
-const columns = "SELECT board_id, id, key, name"
+// A board changes its type with its first and last sprint.
+const boardType = "CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = projects.id) THEN 'scrum' ELSE 'kanban' END"
+const columns = "SELECT board_id, id, key, name, " + boardType
 const from = " FROM projects WHERE id IN (SELECT visible_projects($1))"
 
 func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -94,18 +98,19 @@ func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error
 	filter := q.Get("projectKeyOrId")
 	location := q.Get("projectLocation")
 	types := strings.Split(strings.Join(q["projectTypeLocation"], ","), ",")
-	none := q.Has("filterId") || q.Has("type") && q.Get("type") != "kanban"
+	none := q.Has("filterId")
 	otherLocation := q.Has("accountIdLocation") || q.Has("projectTypeLocation") && !slices.Contains(types, "software")
 	negate := q.Get("negateLocationFiltering") == "true" && (location != "" || q.Has("accountIdLocation") || q.Has("projectTypeLocation"))
 	const where = ` AND NOT $2 AND strpos(lower(name), lower($3)) > 0
 		AND ($4 = '' OR id::text = $4 OR id = project_with_key($4))
-		AND ((NOT $5 AND ($6 = '' OR id::text = $6 OR id = coalesce(project_with_key($6), 0))) <> $7)`
-	args := []any{u.AccountID, none, q.Get("name"), filter, otherLocation, location, negate}
+		AND ((NOT $5 AND ($6 = '' OR id::text = $6 OR id = coalesce(project_with_key($6), 0))) <> $7)
+		AND ($8 = '' OR $8 = ` + boardType + `)`
+	args := []any{u.AccountID, none, q.Get("name"), filter, otherLocation, location, negate, q.Get("type")}
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from+where, args...).Scan(&total); err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), columns+from+where+" ORDER BY lower(name) "+direction+", board_id LIMIT $8 OFFSET $9", append(args, size, start)...)
+	rows, err := s.DB.Query(r.Context(), columns+from+where+" ORDER BY lower(name) "+direction+", board_id LIMIT $9 OFFSET $10", append(args, size, start)...)
 	if err != nil {
 		return err
 	}
@@ -121,16 +126,21 @@ func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error
 	return nil
 }
 
+var missingBoard = httpapi.Fail(http.StatusNotFound, "The board was not found.")
+
 func (s *Service) find(r *http.Request, u auth.User) (board, error) {
-	var b board
-	missing := httpapi.Fail(http.StatusNotFound, "The board was not found.")
 	id, err := strconv.ParseInt(r.PathValue("boardId"), 10, 64)
 	if err != nil {
-		return b, missing
+		return board{}, missingBoard
 	}
-	err = s.DB.QueryRow(r.Context(), columns+from+" AND board_id = $2", u.AccountID, id).Scan(&b.ID, &b.ProjectID, &b.Key, &b.Name)
+	return s.byID(r.Context(), u, id)
+}
+
+func (s *Service) byID(ctx context.Context, u auth.User, id int64) (board, error) {
+	var b board
+	err := s.DB.QueryRow(ctx, columns+from+" AND board_id = $2", u.AccountID, id).Scan(&b.ID, &b.ProjectID, &b.Key, &b.Name, &b.Type)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return b, missing
+		return b, missingBoard
 	}
 	return b, err
 }
@@ -183,29 +193,33 @@ func (s *Service) cards(backlog bool) func(http.ResponseWriter, *http.Request, a
 		if err != nil {
 			return err
 		}
-		q := r.URL.Query()
-		if q.Has("startAt") {
-			return httpapi.Fail(http.StatusBadRequest, "Use nextPageToken instead of startAt for board issues.")
-		}
-		if q.Has("jql") {
-			return httpapi.Fail(http.StatusBadRequest, "Board issues cannot be filtered with jql yet. Remove the jql parameter.")
-		}
-		_, size, err := httpapi.Page(q, 50, 100)
-		if err != nil {
-			return err
-		}
-		if size == 0 {
-			return httpapi.Fail(http.StatusBadRequest, "maxResults must be positive.")
-		}
-		items, next, err := s.Issues.ProjectPage(r, u, b.ProjectID, size, backlog)
-		if err != nil {
-			return err
-		}
-		out := map[string]any{"issues": items, "isLast": next == ""}
-		if next != "" {
-			out["nextPageToken"] = next
-		}
-		httpapi.JSON(w, http.StatusOK, out)
-		return nil
+		return s.page(w, r, u, b.ProjectID, issues.Place{Backlog: backlog})
 	}
+}
+
+func (s *Service) page(w http.ResponseWriter, r *http.Request, u auth.User, project int64, place issues.Place) error {
+	q := r.URL.Query()
+	if q.Has("startAt") {
+		return httpapi.Fail(http.StatusBadRequest, "Use nextPageToken instead of startAt for board issues.")
+	}
+	if q.Has("jql") {
+		return httpapi.Fail(http.StatusBadRequest, "Board issues cannot be filtered with jql yet. Remove the jql parameter.")
+	}
+	_, size, err := httpapi.Page(q, 50, 100)
+	if err != nil {
+		return err
+	}
+	if size == 0 {
+		return httpapi.Fail(http.StatusBadRequest, "maxResults must be positive.")
+	}
+	items, next, err := s.Issues.ProjectPage(r, u, project, size, place)
+	if err != nil {
+		return err
+	}
+	out := map[string]any{"issues": items, "isLast": next == ""}
+	if next != "" {
+		out["nextPageToken"] = next
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+	return nil
 }

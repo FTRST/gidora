@@ -38,12 +38,16 @@ const boardIssues = '/rest/software/1.0/board/1'
 const spare = '00000000-0000-4000-8000-000000000002'
 const simple = { statuses: [{ statusReference: '1' }], transitions: [{ type: 'INITIAL', id: '0', name: 'Start', toStatusReference: '1' }] }
 const field = '/rest/api/3/field'
+const scheme = '/rest/api/3/permissionscheme/1'
 const file = '/rest/api/3/attachment/58002'
 const form = new FormData()
 form.append('file', new File(['Hello'], 'hello.txt', { type: 'text/plain' }))
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
+const sprint = '/rest/agile/1.0/sprint/60000'
+const ownSprint = '/rest/gidora/1/sprint/60000'
+const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getScreens: ['/rest/gidora/1/screens'],
@@ -194,8 +198,20 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   partialUpdateProjectRole: ['/rest/api/3/role/2', { description: 'A team' }],
   fullyUpdateProjectRole: ['/rest/api/3/role/2', { name: 'Team' }],
   deleteProjectRole: ['/rest/api/3/role/3'],
-  getRolePermissions: ['/rest/gidora/1/role/3/permissions'],
-  setRolePermissions: ['/rest/gidora/1/role/3/permissions', { version: 1, permissions: ['BROWSE_PROJECTS', 'ADD_COMMENTS'] }],
+  getRoleDetails: ['/rest/gidora/1/role/3'],
+  setRoleDetails: ['/rest/gidora/1/role/3', { version: 1, default: true }],
+  getAllPermissionSchemes: ['/rest/api/3/permissionscheme?expand=permissions'],
+  createPermissionScheme: ['/rest/api/3/permissionscheme', { name: 'Open' }],
+  getPermissionScheme: [scheme + '?expand=permissions'],
+  updatePermissionScheme: [scheme, { name: 'Usual', version: 1 }],
+  deletePermissionScheme: ['/rest/api/3/permissionscheme/60000'],
+  getPermissionSchemeGrants: [scheme + '/permission'],
+  createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
+  getPermissionSchemeGrant: [scheme + '/permission/1'],
+  deletePermissionSchemeEntity: [scheme + '/permission/15'],
+  getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
+  assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
+  getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
   getAllProjectRoles: ['/rest/api/3/role'],
   getProjectRoles: ['/rest/api/3/project/DEMO/role'],
   getProjectRole: ['/rest/api/3/project/DEMO/role/2'],
@@ -211,6 +227,16 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   rankIssues: ['/rest/agile/1.0/issue/rank', { issues: ['DEMO-3'], rankBeforeIssue: 'DEMO-1' }],
   moveIssuesToBacklogForBoard: ['/rest/agile/1.0/backlog/1/issue', { issues: ['DEMO-2'] }],
   moveIssuesToBoard: [`${board}/issue`, { issues: ['DEMO-6'] }],
+  getAllSprints: [`${board}/sprint?state=active,future`],
+  createSprint: ['/rest/agile/1.0/sprint', { name: 'Week 1', originBoardId: 1 }],
+  getSprint: [sprint],
+  partiallyUpdateSprint: [sprint, { goal: 'Faster search' }],
+  updateSprint: [sprint, { name: 'Week 2' }],
+  deleteSprint: [sprint],
+  getIssuesForSprintJSIS: ['/rest/software/1.0/sprint/60000/issue'],
+  moveIssuesToSprintAndRank: [`${sprint}/issue`, { issues: ['DEMO-1'] }],
+  getSprintCounts: [`${ownSprint}/counts`],
+  completeSprint: [`${ownSprint}/complete`, { finished: 0, unfinished: 0 }],
 }
 
 describe('the contract', () => {
@@ -243,6 +269,9 @@ describe('the contract', () => {
       await call('POST', options, { options: [{ value: 'Red' }] })
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
     }
+    if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
+    if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
+    if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
@@ -269,6 +298,39 @@ describe('the mock server', () => {
     await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei?role=Viewer')
     expect((await call('POST', path, check)).body.projectPermissions).toEqual([])
     expect((await call('GET', '/rest/api/3/mypermissions?issueKey=DEMO-1&permissions=UNKNOWN')).status).toBe(400)
+  })
+
+  it('follows permission schemes as the server does', async () => {
+    const grants = scheme + '/permission'
+    const add = (permission: string, holder: object) => call('POST', grants, { permission, holder })
+    const signIn = (email: string) => call('POST', '/rest/gidora/1/session', { email, password: 'any' })
+    expect((await add('BROWSE_PROJECTS', { type: 'reporter' })).status).toBe(400)
+    expect((await add('EDIT_ISSUES', { type: 'anyone' })).status).toBe(400)
+    expect((await call('DELETE', grants + '/1')).status).toBe(400)
+    const saved = await call('PUT', scheme + '?expand=permissions', { name: 'Default', version: 1, permissions: [
+      { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
+      { permission: 'EDIT_ISSUES', holder: { type: 'assignee' } },
+    ] })
+    expect(saved.body.permissions).toHaveLength(20)
+    expect((await call('PUT', scheme, { name: 'Default', version: 1 })).status).toBe(409)
+
+    await signIn('mei@example.com')
+    const assigned = (await call('POST', '/rest/api/3/search/jql', { jql: 'assignee = currentUser()', fields: ['summary'] })).body.issues[0].key
+    const others = (await call('POST', '/rest/api/3/search/jql', { jql: 'assignee != currentUser()', fields: ['summary'] })).body.issues[0].key
+    for (const [key, status] of [[assigned, 204], [others, 403]] as const) {
+      expect((await call('PUT', '/rest/api/3/issue/' + key, { fields: { summary: 'New' } })).status).toBe(status)
+      const mine = await call('GET', '/rest/api/3/mypermissions?permissions=EDIT_ISSUES&issueKey=' + key)
+      expect(mine.body.permissions.EDIT_ISSUES.havePermission).toBe(status === 204)
+    }
+    expect((await call('GET', scheme)).status).toBe(404)
+    expect((await call('GET', '/rest/api/3/project/DEMO/permissionscheme')).status).toBe(403)
+
+    // Without the permission to browse, a role doesn't show the project.
+    await signIn('ada@example.com')
+    await call('PUT', scheme, { name: 'Default', permissions: [{ permission: 'EDIT_ISSUES', holder: { type: 'projectRole', value: '2' } }] })
+    expect((await call('GET', '/rest/gidora/1/project/DEMO/access?accountId=user-mei')).body.permissions).toEqual([])
+    await signIn('mei@example.com')
+    expect((await call('GET', '/rest/api/3/project/DEMO')).status).toBe(404)
   })
 
   it('keeps what was created, edited and moved', async () => {
@@ -299,6 +361,46 @@ describe('the mock server', () => {
     await call('POST', '/rest/agile/1.0/board/1/issue', { issues: ['DEMO-6'], rankBeforeIssue: 'DEMO-1' })
     expect(keys((await call('GET', `${boardIssues}/issue`)).body)[0]).toBe('DEMO-6')
     expect(keys((await call('GET', `${boardIssues}/backlog`)).body)).not.toContain('DEMO-6')
+  })
+
+  it('keeps every issue on one page while sprints start, end and are deleted', async () => {
+    const at = async (path: string) => keys((await call('GET', `/rest/software/1.0/${path}?maxResults=100`)).body)
+    const cards = await at('board/1/issue')
+    const all = [...cards, ...await at('board/1/backlog')].sort()
+    await call('POST', ...examples.createSprint)
+    expect(await at('board/1/issue')).toEqual([])
+    expect((await at('board/1/backlog')).sort()).toEqual(all)
+    expect((await call('GET', board)).body.type).toBe('scrum')
+
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1', 'DEMO-2'] })
+    expect((await call('POST', sprint, { state: 'active' })).body.errors.endDate).toBeTruthy()
+    await call('POST', sprint, { state: 'active', ...dates })
+    expect((await at('board/1/issue')).sort()).toEqual(['DEMO-1', 'DEMO-2'])
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '3' } })
+    await call('POST', '/rest/api/3/issue/DEMO-2/transitions', { transition: { id: '2' } })
+    expect((await call('POST', `${ownSprint}/complete`, { finished: 0, unfinished: 2 })).status).toBe(409)
+    expect((await call('POST', `${ownSprint}/complete`, { finished: 1, unfinished: 1, moveTo: null })).status).toBe(204)
+    expect((await at('board/1/backlog')).sort()).toEqual(all.filter((key) => key !== 'DEMO-1'))
+    expect((await at('sprint/60000/issue')).sort()).toEqual(['DEMO-1', 'DEMO-2'])
+    expect((await call('POST', `${sprint}/issue`, { issues: ['DEMO-3'] })).status).toBe(400)
+
+    await call('POST', '/rest/api/3/issue/DEMO-1/transitions', { transition: { id: '1' } })
+    expect((await at('board/1/backlog')).sort()).toEqual(all)
+    await call('DELETE', sprint)
+    expect((await call('GET', board)).body.type).toBe('kanban')
+    expect([...await at('board/1/issue'), ...await at('board/1/backlog')].sort()).toEqual(all)
+  })
+
+  it('finds issues by their sprint', async () => {
+    const find = (jql: string) => call('POST', '/rest/api/3/search/jql', { jql, fields: ['summary'] })
+    await call('POST', ...examples.createSprint)
+    await call('POST', `${sprint}/issue`, { issues: ['DEMO-1'] })
+    for (const jql of ['sprint = "week 1"', 'sprint = 60000', 'sprint in futureSprints()', 'sprint in (openSprints(), 60000)', 'sprint is not empty']) {
+      expect(keys((await find(jql)).body), jql).toEqual(['DEMO-1'])
+    }
+    expect(keys((await find('sprint in openSprints()')).body)).toEqual([])
+    expect((await find('sprint = Missing')).status).toBe(400)
+    expect((await find('sprint = openSprints()')).status).toBe(400)
   })
 
   it('returns the query tree and reports a bad query with its position', async () => {

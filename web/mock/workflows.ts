@@ -32,7 +32,7 @@ function meets(s: State, i: MockIssue, condition?: Condition) {
     || rolesOf(s, i.projectId, s.me).some((r) => who.includes(String(r.id)))
 }
 export const named = (c?: Condition) => Object.values(c?.conditions[0]?.parameters ?? {}).flatMap((v) => v.split(','))
-export const offered = (s: State, i: MockIssue) => !can(s, 'TRANSITION_ISSUES', i.projectId) ? [] : flowOf(s, i.projectId).transitions.filter((t) =>
+export const offered = (s: State, i: MockIssue) => !can(s, 'TRANSITION_ISSUES', i.projectId, s.me, i) ? [] : flowOf(s, i.projectId).transitions.filter((t) =>
   meets(s, i, t.conditions) && t.toStatusReference !== i.statusId && (t.type === 'GLOBAL' || t.links?.some((l) => l.fromStatusReference === i.statusId)))
 function details(s: State, flows: Flow[]) {
   const ids = new Set(flows.flatMap((f) => f.statuses.map((x) => x.statusReference)))

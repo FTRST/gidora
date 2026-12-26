@@ -17,6 +17,8 @@ var readOnlyFields = []struct{ key, name, kind string }{
 	{"created", "Created", "datetime"},
 	{"updated", "Updated", "datetime"},
 	{"watches", "Watchers", "watches"},
+	{"sprint", "Sprint", "sprint"},
+	{"closedSprints", "Closed sprints", "sprints"},
 	{"attachment", "Attachments", "array"},
 }
 

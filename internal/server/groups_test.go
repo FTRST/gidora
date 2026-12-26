@@ -123,7 +123,7 @@ func TestGroupRoles(t *testing.T) {
 	// Deleting a role counts and moves its groups too.
 	extra := fmt.Sprint(ada.want(200, "POST", restPath+"/role", `{"name":"Guest"}`).at("id"))
 	ada.want(200, "POST", demoRoles+"/"+extra, give)
-	equal(t, "used", ada.want(200, "GET", "/rest/gidora/1/role/"+extra+"/permissions", "").at("members"), 1.0)
+	equal(t, "used", ada.want(200, "GET", "/rest/gidora/1/role/"+extra, "").at("members"), 1.0)
 	ada.want(409, "DELETE", restPath+"/role/"+extra, "")
 	ada.want(204, "DELETE", restPath+"/role/"+extra+"?swap=3", "")
 	equal(t, "moved", mei.want(200, "GET", "/rest/gidora/1/project/DEMO/group", "").at(0, "role"), "Viewer")

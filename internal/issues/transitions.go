@@ -162,8 +162,10 @@ func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, i
 	// Read the current status and the moves in one snapshot, even on GET.
 	rows, err := db.Query(ctx, `SELECT t->>'id', t->>'name', t->>'type' = 'GLOBAL', NULLIF(t->'conditions', 'null') IS NOT NULL,
         coalesce(t #>> '{transitionScreen,parameters,screenId}', ''),
-        ($7 OR EXISTS (SELECT 1 FROM project_roles r JOIN role_permissions g USING (role_id)
-          WHERE r.project_id = p.id AND r.account_id = $2 AND g.permission = $8)),
+        ($7 OR EXISTS (SELECT 1 FROM project_permissions g
+          WHERE g.project_id = p.id AND g.account_id = $2 AND g.permission = $8)
+          OR EXISTS (SELECT 1 FROM issue_permissions g
+            WHERE g.issue_id = i.id AND g.account_id = $2 AND g.permission = $8)),
         s.id, s.name, s.description, s.category::text
     FROM projects p JOIN workflows w ON w.id = p.workflow_id
     LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3
@@ -175,8 +177,10 @@ func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, i
         ELSE s.id <> i.status_id AND (t->>'type' = 'GLOBAL'
           OR t->'links' @> jsonb_build_array(jsonb_build_object('fromStatusReference', i.status_id::text)))
         END
-      AND ($4 OR $5 OR EXISTS (SELECT 1 FROM project_roles r JOIN role_permissions g USING (role_id)
-        WHERE r.project_id = p.id AND r.account_id = $2 AND g.permission = $6))
+      AND ($4 OR $5 OR EXISTS (SELECT 1 FROM project_permissions g
+        WHERE g.project_id = p.id AND g.account_id = $2 AND g.permission = $6)
+        OR EXISTS (SELECT 1 FROM issue_permissions g
+          WHERE g.issue_id = i.id AND g.account_id = $2 AND g.permission = $6))
       AND (NULLIF(t->'conditions', 'null') IS NULL
         OR i.assignee_account_id = $2 AND 'allow-assignee' = ANY(string_to_array(who->>'accountIds', ','))
         OR i.reporter_account_id = $2 AND 'allow-reporter' = ANY(string_to_array(who->>'accountIds', ','))

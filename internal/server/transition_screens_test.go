@@ -48,7 +48,7 @@ func TestTransitionScreens(t *testing.T) {
 	n.want(404, "GET", expand, "")
 	n.want(404, "POST", path, moveTo("42"))
 	role := fmt.Sprint(a.want(200, "POST", restPath+"/role", `{"name":"Release"}`).at("id"))
-	a.want(200, "PUT", "/rest/gidora/1/role/"+role+"/permissions", `{"version":1,"permissions":["BROWSE_PROJECTS","TRANSITION_ISSUES","ASSIGNABLE_USER"]}`)
+	allow(a, role, "BROWSE_PROJECTS", "TRANSITION_ISSUES", "ASSIGNABLE_USER")
 	a.want(204, "PUT", demoMembers+"/"+site.mei+"?role=Release", "")
 	meta := m.want(200, "GET", expand, "")
 	equal(t, "screen", meta.at("transitions", 0, "hasScreen"), true)
@@ -64,6 +64,8 @@ func TestTransitionScreens(t *testing.T) {
 		t.Fatal("missing assignment error")
 	}
 	a.want(204, "PUT", issue+"/assignee", `{"accountId":"`+site.mei+`"}`)
+	give(a, "ASSIGN_ISSUES", "assignee", "")
+	equal(t, "the assignee may assign", len(m.want(200, "GET", expand, "").at("transitions", 0, "fields").(map[string]any)), 3)
 	m.want(400, "POST", path, start+`,"update":{"labels":[{"set":[],"add":"ready"}]}}`)
 	m.want(400, "POST", path, start+`,"fields":{"labels":[]},"update":{"labels":[{"add":"ready"}]}}`)
 	const labels = `,"update":{"labels":[{"add":"ready"}]}`

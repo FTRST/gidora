@@ -4,10 +4,14 @@
 
 - Workflows can ask for fields during a status change. The board, issue page
   and API save the fields and status together.
-
+- Permission schemes decide who can do what in the projects that use them. They can
+  allow something to roles, groups, single people, the project lead, the reporter and
+  the assignee. Project settings say why someone has a permission.
+- Plan work in sprints: create them on the backlog page, fill them, start one and
+  complete it. The board then shows the active sprint. Search with `sprint` in JQL.
+  Boards without sprints stay as they are.
 - Server administrators can choose the order, visibility and requirements of
   issue fields by project and issue type in Account under Screens.
-
 - Attach files to issues. They are stored in the database, and each can have up to
   25 MiB unless `GIDORA_ATTACHMENT_MB` says otherwise. Roles get three new
   permissions, which follow those for comments.
@@ -37,7 +41,7 @@
   `gidora allow-passwords` turns them back on.
 - A [guide](docs/single-sign-on.md) to single sign-on, checked in CI against zeroauthy.
 - Open the bell to see notifications, follow changes and mark them as read or unread.
-- Server administrators can define project roles, choose their permissions and set a default for new members.
+- Server administrators can define project roles and set a default for new members.
 - Sign in with your OpenID Connect provider and manage the link in your account.
   Administrators can remove another person’s link in People.
 - The API lists assignments, status changes and new comments for each person

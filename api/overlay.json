@@ -70,6 +70,20 @@
           "type": "string",
           "nullable": true
         },
+        "sprint": {
+          "nullable": true,
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sprint"
+            }
+          ]
+        },
+        "closedSprints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Sprint"
+          }
+        },
         "attachment": {
           "type": "array",
           "items": {
@@ -338,7 +352,7 @@
       "type": "object",
       "required": [
         "version",
-        "permissions",
+        "schemes",
         "name",
         "description",
         "default",
@@ -352,12 +366,9 @@
           "type": "integer",
           "format": "int64"
         },
-        "permissions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
+        "schemes": {
+          "type": "integer",
+          "format": "int64"
         },
         "name": {
           "type": "string"
@@ -601,7 +612,8 @@
         "members",
         "name",
         "projects",
-        "managed"
+        "managed",
+        "schemes"
       ],
       "properties": {
         "groupId": {
@@ -621,6 +633,9 @@
         },
         "managed": {
           "type": "boolean"
+        },
+        "schemes": {
+          "type": "integer"
         }
       }
     },
@@ -663,6 +678,189 @@
         },
         "from": {
           "type": "string"
+        }
+      }
+    },
+    "AccessReason": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "administrator",
+            "projectRole",
+            "group",
+            "user",
+            "projectLead",
+            "reporter",
+            "assignee"
+          ]
+        },
+        "role": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        }
+      }
+    },
+    "ProjectAccess": {
+      "type": "object",
+      "required": [
+        "accountId",
+        "permissions"
+      ],
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "permission",
+              "reasons"
+            ],
+            "properties": {
+              "permission": {
+                "type": "string"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AccessReason"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "NotificationSettings": {
+      "type": "object",
+      "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
+      "properties": {
+        "assignment": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "mention": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "comment": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        }
+      }
+    },
+    "Sprint": {
+      "type": "object",
+      "required": [
+        "id",
+        "self",
+        "state",
+        "name",
+        "goal",
+        "originBoardId"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "self": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "future",
+            "active",
+            "closed"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "goal": {
+          "type": "string"
+        },
+        "startDate": {
+          "type": "string"
+        },
+        "endDate": {
+          "type": "string"
+        },
+        "completeDate": {
+          "type": "string"
+        },
+        "originBoardId": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "SprintCounts": {
+      "type": "object",
+      "required": [
+        "finished",
+        "unfinished"
+      ],
+      "properties": {
+        "finished": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unfinished": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SprintCompletion": {
+      "type": "object",
+      "required": [
+        "finished",
+        "unfinished"
+      ],
+      "properties": {
+        "finished": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unfinished": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moveTo": {
+          "type": "integer",
+          "format": "int64",
+          "nullable": true
         }
       }
     },
@@ -796,44 +994,6 @@
         },
         "issueTypeId": {
           "type": "string"
-        }
-      }
-    },
-    "NotificationSettings": {
-      "type": "object",
-      "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
-      "properties": {
-        "assignment": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
-        },
-        "mention": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
-        },
-        "comment": {
-          "type": "string",
-          "enum": [
-            "all",
-            "app",
-            "none"
-          ]
         }
       }
     }
@@ -1470,9 +1630,9 @@
         "x-gidora-item": "L1"
       }
     },
-    "/rest/gidora/1/role/{id}/permissions": {
+    "/rest/gidora/1/role/{id}": {
       "get": {
-        "operationId": "getRolePermissions",
+        "operationId": "getRoleDetails",
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P4",
         "parameters": [
@@ -1502,7 +1662,7 @@
         }
       },
       "put": {
-        "operationId": "setRolePermissions",
+        "operationId": "setRoleDetails",
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P4",
         "parameters": [
@@ -1547,20 +1707,12 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "version",
-                  "permissions"
+                  "version"
                 ],
                 "properties": {
                   "version": {
                     "type": "integer",
                     "format": "int64"
-                  },
-                  "permissions": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "uniqueItems": true
                   },
                   "name": {
                     "type": "string"
@@ -2253,6 +2405,152 @@
         "x-gidora-item": "N5"
       }
     },
+    "/rest/gidora/1/project/{projectIdOrKey}/access": {
+      "get": {
+        "operationId": "getProjectAccess",
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P6",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectAccess"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        }
+      }
+    },
+    "/rest/gidora/1/notification-settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N6"
+      },
+      "put": {
+        "operationId": "setNotificationSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N6"
+      }
+    },
+    "/rest/gidora/1/sprint/{sprintId}/counts": {
+      "get": {
+        "operationId": "getSprintCounts",
+        "parameters": [
+          {
+            "name": "sprintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintCounts"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B4"
+      }
+    },
+    "/rest/gidora/1/sprint/{sprintId}/complete": {
+      "post": {
+        "operationId": "completeSprint",
+        "parameters": [
+          {
+            "name": "sprintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprintCompletion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B4"
+      }
+    },
     "/rest/gidora/1/screens": {
       "get": {
         "operationId": "getScreens",
@@ -2294,45 +2592,6 @@
             }
           }
         }
-      }
-    },
-    "/rest/gidora/1/notification-settings": {
-      "get": {
-        "operationId": "getNotificationSettings",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotificationSettings"
-                }
-              }
-            }
-          },
-          "401": {}
-        },
-        "x-source": "Gidora's own operation",
-        "x-gidora-item": "N6"
-      },
-      "put": {
-        "operationId": "setNotificationSettings",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotificationSettings"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {},
-          "400": {},
-          "401": {}
-        },
-        "x-source": "Gidora's own operation",
-        "x-gidora-item": "N6"
       }
     }
   }

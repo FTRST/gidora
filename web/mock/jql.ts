@@ -21,6 +21,15 @@ function personId(state: State, value: string) {
     users.find((u) => (state.me === u.accountId || state.admins.has(state.me)) && same(u.emailAddress))?.accountId
 }
 
+const sprintStates: Record<string, string> = { opensprints: 'active', closedsprints: 'closed', futuresprints: 'future' }
+/** Several sprints can have the same name. An ID wins over names. */
+function sprintIds(state: State, value: string, isFunction = false) {
+  const visible = state.sprints.filter((s) => canWatch(state, s.projectId, state.me))
+  const found = isFunction ? visible.filter((s) => s.state === sprintStates[value.toLowerCase()])
+    : visible.filter((s) => String(s.id) === value)
+  return (found.length || isFunction ? found : visible.filter((s) => s.name.toLowerCase() === value.toLowerCase())).map((s) => String(s.id))
+}
+
 const reference = (f: MockField) => 'cf[' + f.context + ']'
 export const catalog = (state: State) => new Map(activeFields(state).map(f => [reference(f), f]))
 const choice = (f: MockField, value: string) => f.options.find(o => o.id === value) ??
@@ -92,6 +101,13 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (!person(field, f) || !accept(')')) invalid()
       return { function: 'currentUser', arguments: [] }
     }
+    const states = tokens[at + 1]?.[0] === '(' && field === 'sprint' && sprintStates[peek() ?? '']
+    if (states) {
+      const name = tokens[at]![0].toLowerCase()
+      at += 2
+      if (!accept(')')) invalid()
+      return { function: name.replace('sprints', 'Sprints'), arguments: [] }
+    }
     if (/^(and|or|not|order|by|asc|desc|in|is|was|changed|empty|null)$/i.test(peek() ?? '')) invalid()
     const raw = peek() ?? ''
     if (!/^["']/.test(raw) && /[;[\]{}?*%#$^]/.test(raw)) invalid()
@@ -112,6 +128,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (field === 'project' && !state.projects.some((p) => canWatch(state, p.id, state.me) && [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(equal))) invalid()
       if (field === 'key' && !state.issues.some((i) => canWatch(state, i.projectId, state.me) && (equal(i.key) || equal(i.id)))) invalid()
       if (person(field, f) && !personId(state, value)) invalid()
+      if (field === 'sprint' && !sprintIds(state, value).length) invalid()
       const choices = field === 'type' ? issueTypes : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
     }
@@ -127,7 +144,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description'].includes(f.name)
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'sprint'].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -138,6 +155,10 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     const negative = accept('not')
     if (accept('in')) {
       if (words) invalid()
+      // A function can take the place of a list.
+      if (f.name === 'sprint' && sprintStates[peek() ?? ''] && tokens[at + 1]?.[0] === '(') {
+        return { field: f, operator: negative ? 'not in' : 'in', operand: { values: [operand(f.name)] } }
+      }
       if (!accept('(')) invalid()
       const values = [operand(f.name)]
       while (accept(',')) {
@@ -154,6 +175,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     at++
     const value = nullable && (op === '=' || op === '!=') && (accept('empty') || accept('null'))
       ? { keyword: 'empty' as const } : operand(f.name)
+    if (f.name === 'sprint' && 'function' in value) invalid('Use this function with IN or NOT IN.')
     return { field: f, operator: (op === '!~' ? '~=' : op) as Schemas['FieldValueClause']['operator'], operand: value }
   }
   function expression(depth: number): Clause {
@@ -209,8 +231,9 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
     if ('keyword' in node.operand) return (empty === (op === 'is' || op === '=')) !== negated
     if (f && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
-    const wanted = values.map((v) => {
-      if ('function' in v) return state.me
+    const wanted = values.flatMap((v) => {
+      if ('function' in v) return sprintStates[v.function.toLowerCase()] ? sprintIds(state, v.function, true) : state.me
+      if (node.field.name === 'sprint' && 'value' in v) return sprintIds(state, v.value)
       if (!('value' in v)) return 'empty'
       if (f?.kind.endsWith('select')) return choice(f, v.value)!.id
       if (f?.kind === 'datepicker') return day(v.value, now)!
@@ -278,6 +301,7 @@ const fields = {
   reporter: ((_, i) => [i.reporter]) as Values,
   watcher: watcherIds,
   labels: ((_, i) => i.labels) as Values,
+  sprint: ((s, i) => s.sprints.filter((x) => x.id === i.sprintId || x.issues.has(i.id)).map((x) => String(x.id))) as Values,
   key: ((_, i) => [i.key, i.id]) as Values,
   created: ((_, i) => [i.created]) as Values,
   updated: ((_, i) => [i.updated]) as Values,

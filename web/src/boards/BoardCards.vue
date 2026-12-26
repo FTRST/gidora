@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TransitionDialog from '../issues/TransitionDialog.vue'
 import { useNames } from '../issues/names'
@@ -11,14 +11,19 @@ import SelectInput from '../ui/SelectInput.vue'
 import { useDrag } from './drag'
 import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; hasMore: boolean; canMove: boolean }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; sprints: boolean; hasMore: Record<string, boolean>; canMove: boolean; notice?: string }>()
+defineSlots<{ header?(props: { column: Column; count: string }): unknown; after?(props: { column: Column }): unknown }>()
 const { t } = useI18n()
 const name = useNames()
 const board = useTemplateRef<HTMLElement>('board')
 const lists = useTemplateRef<HTMLElement>('lists')
+// The backlog page has a section for each sprint, one below the other.
+const sections = computed(() => props.backlog && props.sprints)
 const active = ref(props.columns[0]!.id)
 const moveDialog = useTemplateRef('moveDialog')
-const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus, (key, fields, move) => moveDialog.value!.show(key, fields, move))
+const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, props.sprints, focus, (key, fields, move) => moveDialog.value!.show(key, fields, move))
+// Say what just happened to the sprint. A status is only read out when it changes.
+onMounted(() => requestAnimationFrame(() => (message.value ||= props.notice ?? '')))
 const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
 // These issues exist, so say where they are.
 const hidden = computed(() => props.backlog ? [] : cards.value.filter((card) => !props.columns.some((c) => holds(c, card))))
@@ -47,6 +52,9 @@ function focus(move: Move) {
   }
 }
 
+// A list that isn't complete shows a plus.
+const count = (column: Column) => String(inColumn(cards.value, column).length) + (props.hasMore[column.id] ? '+' : '')
+
 function transfer(card: Card) {
   const group = home(card)
   if (group) submit({ card, column: group, index: group.cards.findIndex((c) => c.id === card.id), transfer: true })
@@ -57,13 +65,14 @@ const selected = shallowRef<Card>()
 const target = ref('')
 const position = ref('top')
 const home = (card: Card) => groups.value.find((g) => g.cards.some((c) => c.id === card.id))
-const same = computed(() => !!selected.value && target.value === selected.value.fields?.status?.id)
+const same = computed(() => !!selected.value && target.value === (sections.value ? home(selected.value)?.id : selected.value.fields?.status?.id))
 const destinations = computed(() => {
+  if (sections.value) return props.columns.map((c) => ({ value: c.id, label: c.name }))
   const options = props.columns.flatMap((c) => c.statuses.map((s) => {
     const [status, column] = [name('status', s.name), name('status', c.name)]
     return { value: s.id!, label: status === column ? status : `\u2068${status}\u2069 · \u2068${column}\u2069` }
   }))
-  if (selected.value?.fields?.status?.statusCategory?.key === 'new') options.push({ value: 'backlog', label: t('nav.backlog') })
+  if (props.sprints || selected.value?.fields?.status?.statusCategory?.key === 'new') options.push({ value: 'backlog', label: t('nav.backlog') })
   return options
 })
 const positions = computed(() => [
@@ -74,7 +83,7 @@ const positions = computed(() => [
 
 function choose(card: Card) {
   selected.value = card
-  target.value = card.fields?.status?.id ?? ''
+  target.value = (sections.value ? home(card)?.id : card.fields?.status?.id) ?? ''
   position.value = 'top'
   open.value = true
 }
@@ -86,7 +95,7 @@ async function apply() {
     await nextTick()
     return transfer(card)
   }
-  const column = props.backlog ? groups.value[0]! : groups.value.find((g) => g.statuses.some((s) => s.id === target.value))!
+  const column = sections.value ? groups.value.find((g) => g.id === target.value)! : props.backlog ? groups.value[0]! : groups.value.find((g) => g.statuses.some((s) => s.id === target.value))!
   const status = column.statuses.find((s) => s.id === target.value)
   const current = column.cards.findIndex((c) => c.id === card.id)
   const last = column.cards.length - Number(current >= 0)
@@ -104,7 +113,7 @@ const possible = shallowRef<Status[]>([])
 const answer = ref('')
 async function dropped(move: Move) {
   const card = cards.value.find((c) => c.id === move.card.id)
-  if (!card || !move.column.id || holds(move.column, card) || move.column.statuses.length === 1) return submit(move)
+  if (!card || !move.column.id || move.column.place !== undefined || holds(move.column, card) || move.column.statuses.length === 1) return submit(move)
   if (!move.column.statuses.length) {
     error.value = t('board.failed', { key: card.key, reason: t('board.noStatus') })
     return
@@ -134,7 +143,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       {{ t('board.hidden', { count: hidden.length }) }}
       <template v-for="(status, i) in hiddenIn" :key="status">{{ i ? ' · ' : '' }}<bdi>{{ status }}</bdi></template>
     </p>
-    <p v-if="!backlog && !cards.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
+    <p v-if="!backlog && !cards.length" class="mb-4 text-muted">{{ t(sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
     <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
@@ -142,14 +151,15 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
         @click="active = column.id"><bdi>{{ name('status', column.name) }}</bdi> ({{ column.cards.length }})</AppButton>
     </div>
     <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">
-      <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': column.id !== active }" class="min-w-0 pb-6">
-        <h2 v-if="!backlog" class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
-          <bdi class="min-w-0 wrap-anywhere">{{ name('status', column.name) }}</bdi> <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>
+      <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': !sections && column.id !== active }" class="min-w-0 pb-6">
+        <slot v-if="column.place" name="header" :column="column" :count="count(column)" />
+        <h2 v-else-if="!backlog || sections" tabindex="-1" class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
+          <bdi class="min-w-0 wrap-anywhere">{{ sections ? column.name : name('status', column.name) }}</bdi> <span class="rounded bg-tag px-2">{{ count(column) }}</span>
         </h2>
-        <EmptyState v-else-if="!cards.length && !hasMore" :title="t('backlog.empty')" :text="t('backlog.start')">
+        <EmptyState v-else-if="!cards.length && !hasMore[column.id]" :title="t('backlog.empty')" :text="t('backlog.start')">
           <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
         </EmptyState>
-        <EmptyState v-if="!backlog && !column.cards.length" quiet :title="t('board.empty')" />
+        <EmptyState v-if="(!backlog || sections) && !column.cards.length" quiet :title="t(!sections ? 'board.empty' : column.place ? 'sprint.empty' : 'backlog.empty')" />
         <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"
@@ -160,7 +170,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
               <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
               <span class="flex flex-wrap gap-2 text-sm">
-                <span v-if="column.statuses.length > 1" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
+                <span v-if="column.statuses.length > 1 || sections" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name('type', card.fields?.issuetype?.name) }}</span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name('priority', card.fields?.priority?.name) }}</span>
               </span>
@@ -170,20 +180,21 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               <AppButton data-drag class="touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
                 {{ t('board.move') }}
               </AppButton>
-              <AppButton v-if="backlog" :aria-label="t('backlog.moveCard', { key: card.key })" @click="transfer(card)">
+              <AppButton v-if="backlog && !sprints" :aria-label="t('backlog.moveCard', { key: card.key })" @click="transfer(card)">
                 {{ t('backlog.toBoard') }}
               </AppButton>
             </div>
           </li>
         </ol>
         <div v-if="drop?.column.id === column.id && !before" class="mt-1 -mb-2 border-t-4 border-accent"></div>
+        <slot name="after" :column="column" />
       </section>
     </div>
   </div>
   <TransitionDialog ref="moveDialog" />
   <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="!same || position !== 'top'">
-    <FormField v-if="!backlog" :label="t('issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
-      <SelectInput v-model="target" :options="destinations" @update:model-value="position = 'top'" />
+    <FormField v-if="!backlog || sections" :label="t(sections ? 'sprint.place' : 'issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
+      <SelectInput v-model="target" :dir="sections ? 'auto' : undefined" :options="destinations" @update:model-value="position = 'top'" />
     </FormField>
     <FormField v-if="target !== 'backlog'" :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
     <template #footer="{ close }">

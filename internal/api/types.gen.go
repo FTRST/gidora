@@ -12,6 +12,39 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AccessReasonType.
+const (
+	AccessReasonTypeAdministrator AccessReasonType = "administrator"
+	AccessReasonTypeAssignee      AccessReasonType = "assignee"
+	AccessReasonTypeGroup         AccessReasonType = "group"
+	AccessReasonTypeProjectLead   AccessReasonType = "projectLead"
+	AccessReasonTypeProjectRole   AccessReasonType = "projectRole"
+	AccessReasonTypeReporter      AccessReasonType = "reporter"
+	AccessReasonTypeUser          AccessReasonType = "user"
+)
+
+// Valid indicates whether the value is a known member of the AccessReasonType enum.
+func (e AccessReasonType) Valid() bool {
+	switch e {
+	case AccessReasonTypeAdministrator:
+		return true
+	case AccessReasonTypeAssignee:
+		return true
+	case AccessReasonTypeGroup:
+		return true
+	case AccessReasonTypeProjectLead:
+		return true
+	case AccessReasonTypeProjectRole:
+		return true
+	case AccessReasonTypeReporter:
+		return true
+	case AccessReasonTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalConfigurationActive.
 const (
 	ApprovalConfigurationActiveFalse ApprovalConfigurationActive = "false"
@@ -53,16 +86,16 @@ func (e ApprovalConfigurationConditionType) Valid() bool {
 
 // Defines values for ApprovalConfigurationExclude.
 const (
-	Assignee ApprovalConfigurationExclude = "assignee"
-	Reporter ApprovalConfigurationExclude = "reporter"
+	ApprovalConfigurationExcludeAssignee ApprovalConfigurationExclude = "assignee"
+	ApprovalConfigurationExcludeReporter ApprovalConfigurationExclude = "reporter"
 )
 
 // Valid indicates whether the value is a known member of the ApprovalConfigurationExclude enum.
 func (e ApprovalConfigurationExclude) Valid() bool {
 	switch e {
-	case Assignee:
+	case ApprovalConfigurationExcludeAssignee:
 		return true
-	case Reporter:
+	case ApprovalConfigurationExcludeReporter:
 		return true
 	default:
 		return false
@@ -1071,6 +1104,27 @@ func (e SoftwareIssueBeanTransitionsToScopeType) Valid() bool {
 	}
 }
 
+// Defines values for SprintState.
+const (
+	Active SprintState = "active"
+	Closed SprintState = "closed"
+	Future SprintState = "future"
+)
+
+// Valid indicates whether the value is a known member of the SprintState enum.
+func (e SprintState) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case Closed:
+		return true
+	case Future:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusCreateStatusCategory.
 const (
 	StatusCreateStatusCategoryDONE       StatusCreateStatusCategory = "DONE"
@@ -1839,20 +1893,30 @@ func (e SearchProjectsParamsStatus) Valid() bool {
 	}
 }
 
-// Defines values for SetRolePermissionsJSONBodyDefault.
+// Defines values for SetRoleDetailsJSONBodyDefault.
 const (
-	SetRolePermissionsJSONBodyDefaultTrue SetRolePermissionsJSONBodyDefault = true
+	SetRoleDetailsJSONBodyDefaultTrue SetRoleDetailsJSONBodyDefault = true
 )
 
-// Valid indicates whether the value is a known member of the SetRolePermissionsJSONBodyDefault enum.
-func (e SetRolePermissionsJSONBodyDefault) Valid() bool {
+// Valid indicates whether the value is a known member of the SetRoleDetailsJSONBodyDefault enum.
+func (e SetRoleDetailsJSONBodyDefault) Valid() bool {
 	switch e {
-	case SetRolePermissionsJSONBodyDefaultTrue:
+	case SetRoleDetailsJSONBodyDefaultTrue:
 		return true
 	default:
 		return false
 	}
 }
+
+// AccessReason defines model for AccessReason.
+type AccessReason struct {
+	Group *string          `json:"group,omitempty"`
+	Role  *string          `json:"role,omitempty"`
+	Type  AccessReasonType `json:"type"`
+}
+
+// AccessReasonType defines model for AccessReason.Type.
+type AccessReasonType string
 
 // AccountChange defines model for AccountChange.
 type AccountChange struct {
@@ -2522,6 +2586,11 @@ type HistoryMetadataParticipant struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// IdBean defines model for IdBean.
+type IdBean struct {
+	Id int64 `json:"id"`
+}
+
 // IncludedFields defines model for IncludedFields.
 type IncludedFields struct {
 	ActuallyIncluded *[]string `json:"actuallyIncluded,omitempty"`
@@ -2559,6 +2628,7 @@ type IssueBean struct {
 type IssueFields struct {
 	Assignee             *User             `json:"assignee"`
 	Attachment           *[]Attachment     `json:"attachment,omitempty"`
+	ClosedSprints        *[]Sprint         `json:"closedSprints,omitempty"`
 	Created              *string           `json:"created,omitempty"`
 	Description          *RichTextDocument `json:"description"`
 	Duedate              *string           `json:"duedate"`
@@ -2568,6 +2638,7 @@ type IssueFields struct {
 	Project              *Project          `json:"project,omitempty"`
 	Reporter             *User             `json:"reporter"`
 	Resolution           *Resolution       `json:"resolution"`
+	Sprint               *Sprint           `json:"sprint"`
 	Status               *StatusDetails    `json:"status,omitempty"`
 	Summary              *string           `json:"summary,omitempty"`
 	Updated              *string           `json:"updated,omitempty"`
@@ -2829,6 +2900,7 @@ type ManagedGroup struct {
 	Members  int    `json:"members"`
 	Name     string `json:"name"`
 	Projects int    `json:"projects"`
+	Schemes  int    `json:"schemes"`
 }
 
 // MultipartFile defines model for MultipartFile.
@@ -3123,6 +3195,46 @@ type PasswordReset struct {
 	Token    string `json:"token"`
 }
 
+// PermissionGrant defines model for PermissionGrant.
+type PermissionGrant struct {
+	Holder               *PermissionHolder `json:"holder,omitempty"`
+	Id                   *int64            `json:"id,omitempty"`
+	Permission           *string           `json:"permission,omitempty"`
+	Self                 *string           `json:"self,omitempty"`
+	AdditionalProperties map[string]any    `json:"-"`
+}
+
+// PermissionGrants defines model for PermissionGrants.
+type PermissionGrants struct {
+	Expand      *string            `json:"expand,omitempty"`
+	Permissions *[]PermissionGrant `json:"permissions,omitempty"`
+}
+
+// PermissionHolder defines model for PermissionHolder.
+type PermissionHolder struct {
+	Expand    *string `json:"expand,omitempty"`
+	Parameter *string `json:"parameter,omitempty"`
+	Type      string  `json:"type"`
+	Value     *string `json:"value,omitempty"`
+}
+
+// PermissionScheme defines model for PermissionScheme.
+type PermissionScheme struct {
+	Description          *string            `json:"description,omitempty"`
+	Expand               *string            `json:"expand,omitempty"`
+	Id                   *int64             `json:"id,omitempty"`
+	Name                 string             `json:"name"`
+	Permissions          *[]PermissionGrant `json:"permissions,omitempty"`
+	Scope                *Scope             `json:"scope,omitempty"`
+	Self                 *string            `json:"self,omitempty"`
+	AdditionalProperties map[string]any     `json:"-"`
+}
+
+// PermissionSchemes defines model for PermissionSchemes.
+type PermissionSchemes struct {
+	PermissionSchemes *[]PermissionScheme `json:"permissionSchemes,omitempty"`
+}
+
 // Permissions defines model for Permissions.
 type Permissions struct {
 	Permissions *map[string]UserPermission `json:"permissions,omitempty"`
@@ -3195,6 +3307,15 @@ type ProjectProjectTypeKey string
 
 // ProjectStyle defines model for Project.Style.
 type ProjectStyle string
+
+// ProjectAccess defines model for ProjectAccess.
+type ProjectAccess struct {
+	AccountId   string `json:"accountId"`
+	Permissions []struct {
+		Permission string         `json:"permission"`
+		Reasons    []AccessReason `json:"reasons"`
+	} `json:"permissions"`
+}
 
 // ProjectAndIssueTypePair defines model for ProjectAndIssueTypePair.
 type ProjectAndIssueTypePair struct {
@@ -3400,15 +3521,15 @@ type RoleActorType string
 
 // RoleDetails defines model for RoleDetails.
 type RoleDetails struct {
-	Admin       bool     `json:"admin"`
-	Default     bool     `json:"default"`
-	Description string   `json:"description"`
-	Id          int64    `json:"id"`
-	Members     int64    `json:"members"`
-	Name        string   `json:"name"`
-	Permissions []string `json:"permissions"`
-	Self        string   `json:"self"`
-	Version     int64    `json:"version"`
+	Admin       bool   `json:"admin"`
+	Default     bool   `json:"default"`
+	Description string `json:"description"`
+	Id          int64  `json:"id"`
+	Members     int64  `json:"members"`
+	Name        string `json:"name"`
+	Schemes     int64  `json:"schemes"`
+	Self        string `json:"self"`
+	Version     int64  `json:"version"`
 }
 
 // Scope defines model for Scope.
@@ -3855,6 +3976,35 @@ type SoftwareLinkGroup struct {
 	} `json:"links,omitempty"`
 	StyleClass *string `json:"styleClass,omitempty"`
 	Weight     *int32  `json:"weight,omitempty"`
+}
+
+// Sprint defines model for Sprint.
+type Sprint struct {
+	CompleteDate  *string     `json:"completeDate,omitempty"`
+	EndDate       *string     `json:"endDate,omitempty"`
+	Goal          string      `json:"goal"`
+	Id            int64       `json:"id"`
+	Name          string      `json:"name"`
+	OriginBoardId int64       `json:"originBoardId"`
+	Self          string      `json:"self"`
+	StartDate     *string     `json:"startDate,omitempty"`
+	State         SprintState `json:"state"`
+}
+
+// SprintState defines model for Sprint.State.
+type SprintState string
+
+// SprintCompletion defines model for SprintCompletion.
+type SprintCompletion struct {
+	Finished   int    `json:"finished"`
+	MoveTo     *int64 `json:"moveTo"`
+	Unfinished int    `json:"unfinished"`
+}
+
+// SprintCounts defines model for SprintCounts.
+type SprintCounts struct {
+	Finished   int `json:"finished"`
+	Unfinished int `json:"unfinished"`
 }
 
 // StatusCategory defines model for StatusCategory.
@@ -4407,8 +4557,60 @@ type MoveIssuesToBoardJSONBody struct {
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
 }
 
+// GetAllSprintsParams defines parameters for GetAllSprints.
+type GetAllSprintsParams struct {
+	StartAt    *int64          `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32          `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	State      *map[string]any `form:"state,omitempty" json:"state,omitempty"`
+}
+
 // RankIssuesJSONBody defines body for RankIssues for application/json ContentType.
 type RankIssuesJSONBody struct {
+	Issues            *[]string `json:"issues,omitempty"`
+	RankAfterIssue    *string   `json:"rankAfterIssue,omitempty"`
+	RankBeforeIssue   *string   `json:"rankBeforeIssue,omitempty"`
+	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
+}
+
+// CreateSprintJSONBody defines body for CreateSprint for application/json ContentType.
+type CreateSprintJSONBody struct {
+	EndDate       *string `json:"endDate,omitempty"`
+	Goal          *string `json:"goal,omitempty"`
+	Name          *string `json:"name,omitempty"`
+	OriginBoardId *int64  `json:"originBoardId,omitempty"`
+	StartDate     *string `json:"startDate,omitempty"`
+}
+
+// PartiallyUpdateSprintJSONBody defines body for PartiallyUpdateSprint for application/json ContentType.
+type PartiallyUpdateSprintJSONBody struct {
+	CompleteDate  *string `json:"completeDate,omitempty"`
+	CreatedDate   *string `json:"createdDate,omitempty"`
+	EndDate       *string `json:"endDate,omitempty"`
+	Goal          *string `json:"goal,omitempty"`
+	Id            *int64  `json:"id,omitempty"`
+	Name          *string `json:"name,omitempty"`
+	OriginBoardId *int64  `json:"originBoardId,omitempty"`
+	Self          *string `json:"self,omitempty"`
+	StartDate     *string `json:"startDate,omitempty"`
+	State         *string `json:"state,omitempty"`
+}
+
+// UpdateSprintJSONBody defines body for UpdateSprint for application/json ContentType.
+type UpdateSprintJSONBody struct {
+	CompleteDate  *string `json:"completeDate,omitempty"`
+	CreatedDate   *string `json:"createdDate,omitempty"`
+	EndDate       *string `json:"endDate,omitempty"`
+	Goal          *string `json:"goal,omitempty"`
+	Id            *int64  `json:"id,omitempty"`
+	Name          *string `json:"name,omitempty"`
+	OriginBoardId *int64  `json:"originBoardId,omitempty"`
+	Self          *string `json:"self,omitempty"`
+	StartDate     *string `json:"startDate,omitempty"`
+	State         *string `json:"state,omitempty"`
+}
+
+// MoveIssuesToSprintAndRankJSONBody defines body for MoveIssuesToSprintAndRank for application/json ContentType.
+type MoveIssuesToSprintAndRankJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
 	RankAfterIssue    *string   `json:"rankAfterIssue,omitempty"`
 	RankBeforeIssue   *string   `json:"rankBeforeIssue,omitempty"`
@@ -4724,6 +4926,41 @@ type GetCurrentUserParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetAllPermissionSchemesParams defines parameters for GetAllPermissionSchemes.
+type GetAllPermissionSchemesParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// CreatePermissionSchemeParams defines parameters for CreatePermissionScheme.
+type CreatePermissionSchemeParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetPermissionSchemeParams defines parameters for GetPermissionScheme.
+type GetPermissionSchemeParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// UpdatePermissionSchemeParams defines parameters for UpdatePermissionScheme.
+type UpdatePermissionSchemeParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetPermissionSchemeGrantsParams defines parameters for GetPermissionSchemeGrants.
+type GetPermissionSchemeGrantsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// CreatePermissionGrantParams defines parameters for CreatePermissionGrant.
+type CreatePermissionGrantParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetPermissionSchemeGrantParams defines parameters for GetPermissionSchemeGrant.
+type GetPermissionSchemeGrantParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // SearchPrioritiesParams defines parameters for SearchPriorities.
 type SearchPrioritiesParams struct {
 	StartAt      *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -4788,6 +5025,16 @@ type DeleteActorParams struct {
 // GetProjectRoleParams defines parameters for GetProjectRole.
 type GetProjectRoleParams struct {
 	ExcludeInactiveUsers *bool `form:"excludeInactiveUsers,omitempty" json:"excludeInactiveUsers,omitempty"`
+}
+
+// GetAssignedPermissionSchemeParams defines parameters for GetAssignedPermissionScheme.
+type GetAssignedPermissionSchemeParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// AssignPermissionSchemeParams defines parameters for AssignPermissionScheme.
+type AssignPermissionSchemeParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
 // SearchResolutionsParams defines parameters for SearchResolutions.
@@ -4972,6 +5219,11 @@ type ListPeopleParams struct {
 	MaxResults *int    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
+// GetProjectAccessParams defines parameters for GetProjectAccess.
+type GetProjectAccessParams struct {
+	AccountId string `form:"accountId" json:"accountId"`
+}
+
 // GetProjectMembersParams defines parameters for GetProjectMembers.
 type GetProjectMembersParams struct {
 	Mine *bool `form:"mine,omitempty" json:"mine,omitempty"`
@@ -4988,17 +5240,16 @@ type SetProjectWorkflowJSONBody struct {
 	WorkflowId     openapi_types.UUID `json:"workflowId"`
 }
 
-// SetRolePermissionsJSONBody defines body for SetRolePermissions for application/json ContentType.
-type SetRolePermissionsJSONBody struct {
-	Default     *SetRolePermissionsJSONBodyDefault `json:"default,omitempty"`
-	Description *string                            `json:"description,omitempty"`
-	Name        *string                            `json:"name,omitempty"`
-	Permissions []string                           `json:"permissions"`
-	Version     int64                              `json:"version"`
+// SetRoleDetailsJSONBody defines body for SetRoleDetails for application/json ContentType.
+type SetRoleDetailsJSONBody struct {
+	Default     *SetRoleDetailsJSONBodyDefault `json:"default,omitempty"`
+	Description *string                        `json:"description,omitempty"`
+	Name        *string                        `json:"name,omitempty"`
+	Version     int64                          `json:"version"`
 }
 
-// SetRolePermissionsJSONBodyDefault defines model for SetRolePermissionsJSONBody.Default.
-type SetRolePermissionsJSONBodyDefault bool
+// SetRoleDetailsJSONBodyDefault defines model for SetRoleDetailsJSONBody.Default.
+type SetRoleDetailsJSONBodyDefault bool
 
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
@@ -5022,6 +5273,17 @@ type GetIssuesForBoardJSISParams struct {
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetIssuesForSprintJSISParams defines parameters for GetIssuesForSprintJSIS.
+type GetIssuesForSprintJSISParams struct {
+	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults      *int32            `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ReconcileIssues *[]int64          `form:"reconcileIssues,omitempty" json:"reconcileIssues,omitempty"`
+	Jql             *string           `form:"jql,omitempty" json:"jql,omitempty"`
+	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
+	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
+	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONRequestBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONRequestBody MoveIssuesToBacklogForBoardJSONBody
 
@@ -5033,6 +5295,18 @@ type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
 
 // RankIssuesJSONRequestBody defines body for RankIssues for application/json ContentType.
 type RankIssuesJSONRequestBody RankIssuesJSONBody
+
+// CreateSprintJSONRequestBody defines body for CreateSprint for application/json ContentType.
+type CreateSprintJSONRequestBody CreateSprintJSONBody
+
+// PartiallyUpdateSprintJSONRequestBody defines body for PartiallyUpdateSprint for application/json ContentType.
+type PartiallyUpdateSprintJSONRequestBody PartiallyUpdateSprintJSONBody
+
+// UpdateSprintJSONRequestBody defines body for UpdateSprint for application/json ContentType.
+type UpdateSprintJSONRequestBody UpdateSprintJSONBody
+
+// MoveIssuesToSprintAndRankJSONRequestBody defines body for MoveIssuesToSprintAndRank for application/json ContentType.
+type MoveIssuesToSprintAndRankJSONRequestBody MoveIssuesToSprintAndRankJSONBody
 
 // CreateCustomFieldJSONRequestBody defines body for CreateCustomField for application/json ContentType.
 type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean
@@ -5091,6 +5365,15 @@ type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
 // GetBulkPermissionsJSONRequestBody defines body for GetBulkPermissions for application/json ContentType.
 type GetBulkPermissionsJSONRequestBody = BulkPermissionsRequestBean
 
+// CreatePermissionSchemeJSONRequestBody defines body for CreatePermissionScheme for application/json ContentType.
+type CreatePermissionSchemeJSONRequestBody = PermissionScheme
+
+// UpdatePermissionSchemeJSONRequestBody defines body for UpdatePermissionScheme for application/json ContentType.
+type UpdatePermissionSchemeJSONRequestBody = PermissionScheme
+
+// CreatePermissionGrantJSONRequestBody defines body for CreatePermissionGrant for application/json ContentType.
+type CreatePermissionGrantJSONRequestBody = PermissionGrant
+
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProjectDetails
 
@@ -5099,6 +5382,9 @@ type UpdateProjectJSONRequestBody = UpdateProjectDetails
 
 // AddActorUsersJSONRequestBody defines body for AddActorUsers for application/json ContentType.
 type AddActorUsersJSONRequestBody = ActorsMap
+
+// AssignPermissionSchemeJSONRequestBody defines body for AssignPermissionScheme for application/json ContentType.
+type AssignPermissionSchemeJSONRequestBody = IdBean
 
 // CreateProjectRoleJSONRequestBody defines body for CreateProjectRole for application/json ContentType.
 type CreateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
@@ -5178,8 +5464,8 @@ type SetBoardColumnsJSONRequestBody = BoardColumnsChange
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody
 
-// SetRolePermissionsJSONRequestBody defines body for SetRolePermissions for application/json ContentType.
-type SetRolePermissionsJSONRequestBody SetRolePermissionsJSONBody
+// SetRoleDetailsJSONRequestBody defines body for SetRoleDetails for application/json ContentType.
+type SetRoleDetailsJSONRequestBody SetRoleDetailsJSONBody
 
 // ChangeScreensJSONRequestBody defines body for ChangeScreens for application/json ContentType.
 type ChangeScreensJSONRequestBody = ScreenChange
@@ -5189,6 +5475,9 @@ type SignInJSONRequestBody = SignInDetails
 
 // ChangeSignInSettingsJSONRequestBody defines body for ChangeSignInSettings for application/json ContentType.
 type ChangeSignInSettingsJSONRequestBody = SignInChange
+
+// CompleteSprintJSONRequestBody defines body for CompleteSprint for application/json ContentType.
+type CompleteSprintJSONRequestBody = SprintCompletion
 
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken
@@ -6178,6 +6467,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "attachment")
 	}
 
+	if raw, found := object["closedSprints"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ClosedSprints)
+		if err != nil {
+			return fmt.Errorf("error reading 'closedSprints': %w", err)
+		}
+		delete(object, "closedSprints")
+	}
+
 	if raw, found := object["created"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Created)
 		if err != nil {
@@ -6250,6 +6547,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "resolution")
 	}
 
+	if raw, found := object["sprint"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Sprint)
+		if err != nil {
+			return fmt.Errorf("error reading 'sprint': %w", err)
+		}
+		delete(object, "sprint")
+	}
+
 	if raw, found := object["status"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Status)
 		if err != nil {
@@ -6315,6 +6620,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.ClosedSprints != nil {
+		object["closedSprints"], err = runtime.JSONMarshal(a.ClosedSprints)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'closedSprints': %w", err)
+		}
+	}
+
 	if a.Created != nil {
 		object["created"], err = runtime.JSONMarshal(a.Created)
 		if err != nil {
@@ -6375,6 +6687,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["resolution"], err = runtime.JSONMarshal(a.Resolution)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'resolution': %w", err)
+		}
+	}
+
+	if a.Sprint != nil {
+		object["sprint"], err = runtime.JSONMarshal(a.Sprint)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'sprint': %w", err)
 		}
 	}
 
@@ -7357,6 +7676,275 @@ func (a PageOfCreateMetaIssueTypes) MarshalJSON() ([]byte, error) {
 		object["total"], err = runtime.JSONMarshal(a.Total)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'total': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for PermissionGrant. Returns the specified
+// element and whether it was found
+func (a PermissionGrant) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for PermissionGrant
+func (a *PermissionGrant) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for PermissionGrant to handle AdditionalProperties
+func (a *PermissionGrant) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["holder"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Holder)
+		if err != nil {
+			return fmt.Errorf("error reading 'holder': %w", err)
+		}
+		delete(object, "holder")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["permission"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Permission)
+		if err != nil {
+			return fmt.Errorf("error reading 'permission': %w", err)
+		}
+		delete(object, "permission")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for PermissionGrant to handle AdditionalProperties
+func (a PermissionGrant) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Holder != nil {
+		object["holder"], err = runtime.JSONMarshal(a.Holder)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'holder': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	if a.Permission != nil {
+		object["permission"], err = runtime.JSONMarshal(a.Permission)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'permission': %w", err)
+		}
+	}
+
+	if a.Self != nil {
+		object["self"], err = runtime.JSONMarshal(a.Self)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'self': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for PermissionScheme. Returns the specified
+// element and whether it was found
+func (a PermissionScheme) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for PermissionScheme
+func (a *PermissionScheme) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for PermissionScheme to handle AdditionalProperties
+func (a *PermissionScheme) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["expand"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Expand)
+		if err != nil {
+			return fmt.Errorf("error reading 'expand': %w", err)
+		}
+		delete(object, "expand")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["permissions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Permissions)
+		if err != nil {
+			return fmt.Errorf("error reading 'permissions': %w", err)
+		}
+		delete(object, "permissions")
+	}
+
+	if raw, found := object["scope"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Scope)
+		if err != nil {
+			return fmt.Errorf("error reading 'scope': %w", err)
+		}
+		delete(object, "scope")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for PermissionScheme to handle AdditionalProperties
+func (a PermissionScheme) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Expand != nil {
+		object["expand"], err = runtime.JSONMarshal(a.Expand)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'expand': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	if a.Permissions != nil {
+		object["permissions"], err = runtime.JSONMarshal(a.Permissions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'permissions': %w", err)
+		}
+	}
+
+	if a.Scope != nil {
+		object["scope"], err = runtime.JSONMarshal(a.Scope)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'scope': %w", err)
+		}
+	}
+
+	if a.Self != nil {
+		object["self"], err = runtime.JSONMarshal(a.Self)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'self': %w", err)
 		}
 	}
 

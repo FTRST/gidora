@@ -35,6 +35,7 @@ const labels: Record<string, string> = {
   issuetype: 'issue.type',
   status: 'issue.status',
   location: 'backlog.location',
+  sprint: 'sprint.title',
   priority: 'issue.priority',
   assignee: 'issue.assignee',
   labels: 'issue.labels',

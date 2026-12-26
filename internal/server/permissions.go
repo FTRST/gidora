@@ -55,7 +55,7 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if len(q) > 1 {
 		return invalid
 	}
-	var project int64
+	var at issues.Ref // an ID of 0 means none
 	for name, values := range q {
 		if len(values) != 1 || values[0] == "" {
 			return invalid
@@ -66,9 +66,9 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 			if err != nil {
 				return err
 			}
-			project = p.ID
+			at.ProjectID = p.ID
 		case "issueId", "issueKey":
-			project, err = s.ProjectOf(r.Context(), u, values[0])
+			at, err = s.Named(r.Context(), u, values[0])
 			if err != nil {
 				return err
 			}
@@ -77,8 +77,8 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 		}
 	}
 	var grants []string
-	if project != 0 || slices.ContainsFunc(keys, func(p access.Permission) bool { return !p.Global() }) {
-		grants, err = s.grants(r, u, project)
+	if at.ProjectID != 0 || slices.ContainsFunc(keys, func(p access.Permission) bool { return !p.Global() }) {
+		grants, err = s.grants(r, u, at)
 		if err != nil {
 			return err
 		}
@@ -97,12 +97,15 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 	return nil
 }
 
-func (s permissions) grants(r *http.Request, u auth.User, project int64) ([]string, error) {
+func (s permissions) grants(r *http.Request, u auth.User, at issues.Ref) ([]string, error) {
 	// Without a context, a single project granting a permission is enough.
 	rows, err := s.DB.Query(r.Context(), `SELECT DISTINCT coalesce(g.permission, '') FROM visible_projects($1) AS p(id)
-		LEFT JOIN project_roles m ON m.project_id = p.id AND m.account_id = $1
-		LEFT JOIN role_permissions g USING (role_id)
-		WHERE $2::bigint = 0 OR p.id = $2`, u.AccountID, project)
+		LEFT JOIN LATERAL (
+			SELECT permission FROM project_permissions WHERE project_id = p.id AND account_id = $1
+			UNION ALL
+			SELECT permission FROM issue_permissions WHERE issue_id = $3 AND project_id = p.id AND account_id = $1
+		) g ON true
+		WHERE $2::bigint = 0 OR p.id = $2`, u.AccountID, at.ProjectID, at.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +113,7 @@ func (s permissions) grants(r *http.Request, u auth.User, project int64) ([]stri
 	if err != nil {
 		return nil, err
 	}
-	if project != 0 && len(grants) == 0 {
+	if at.ProjectID != 0 && len(grants) == 0 {
 		return nil, httpapi.Fail(404, "The project was not found.")
 	}
 	return grants, nil
@@ -195,8 +198,9 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	// Resolve all requested IDs together. A hidden ID is absent just like a missing one.
 	rows, err := s.DB.Query(r.Context(), `SELECT x.id, x.issue, ARRAY(
-			SELECT permission FROM project_roles m JOIN role_permissions USING (role_id)
-			WHERE m.project_id = x.project_id AND m.account_id = $2)
+			SELECT permission FROM project_permissions g WHERE g.project_id = x.project_id AND g.account_id = $2
+			UNION
+			SELECT permission FROM issue_permissions g WHERE x.issue AND g.issue_id = x.id AND g.account_id = $2)
 		FROM (
 			SELECT id, false AS issue, id AS project_id FROM projects WHERE id = ANY($3)
 			UNION ALL

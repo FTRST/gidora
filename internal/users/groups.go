@@ -312,6 +312,7 @@ func (s *Service) deleteGroup(w http.ResponseWriter, r *http.Request, u auth.Use
 				return httpapi.Fail(http.StatusBadRequest, "Choose another group to swap with.")
 			}
 		}
+		// Its roles in projects and its permissions in schemes go with it.
 		_, err := tx.Exec(r.Context(), "DELETE FROM groups WHERE id::text = $1", g.ID)
 		return err
 	})
@@ -367,13 +368,14 @@ func (s *Service) allGroups(w http.ResponseWriter, r *http.Request, u auth.User)
 	rows, err := s.DB.Query(r.Context(), `SELECT g.id::text, g.name, g.built_in IS NOT NULL,
 			EXISTS (SELECT FROM provider_groups p WHERE p.group_id = g.id),
 			(SELECT count(*) FROM group_people p WHERE p.group_id = g.id),
-			(SELECT count(*) FROM project_groups p WHERE p.group_id = g.id AND p.project_id IN (SELECT visible_projects($1)))
+			(SELECT count(*) FROM project_groups p WHERE p.group_id = g.id AND p.project_id IN (SELECT visible_projects($1))),
+			(SELECT count(DISTINCT scheme_id) FROM permission_grants p WHERE p.group_id = g.id)
 		FROM groups g ORDER BY lower(g.name)`, u.AccountID)
 	if err != nil {
 		return err
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (g api.ManagedGroup, err error) {
-		return g, row.Scan(&g.GroupId, &g.Name, &g.BuiltIn, &g.Managed, &g.Members, &g.Projects)
+		return g, row.Scan(&g.GroupId, &g.Name, &g.BuiltIn, &g.Managed, &g.Members, &g.Projects, &g.Schemes)
 	})
 	if err != nil {
 		return err
