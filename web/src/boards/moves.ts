@@ -164,6 +164,14 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, spr
             // The card may now have a different assignee or priority.
             const card = transitioned.find(c => c.id === id)!
             const fresh = await api.GET('/rest/api/3/issue/{issueIdOrKey}', { params }).catch(() => undefined)
+            if (fresh?.response.status === 404) {
+              // The fields it asked for can end our access, as a new assignee does.
+              saved.value = saved.value.filter(c => c.id !== id)
+              queue.value = queue.value.slice(1).filter(m => m.card.id !== id)
+              message.value = t('security.lost')
+              focus(move)
+              continue
+            }
             if (fresh?.data?.fields) card.fields = fresh.data.fields
             else error.value = t('board.refreshFailed', { key })
           } else {

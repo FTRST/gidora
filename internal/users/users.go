@@ -128,20 +128,27 @@ func (s *Service) find(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	return s.reply(w, r, u, matching, q.Get("query"), q.Get("accountId"), u.Administrator)
 }
 
+// An assignee can gain access by taking the issue. Mentions need access now.
+var afterAssignment = ` AND ($8::bigint=0 OR EXISTS (SELECT 1 FROM issues i
+	CROSS JOIN LATERAL (SELECT i.project_id,i.level_id,i.reporter_account_id,u.account_id AS assignee_account_id) candidate
+	WHERE i.id=$8 AND ` + access.VisibleIssue("i", "$1") + " AND " + access.VisibleIssue("candidate", "u.account_id") + "))"
+
+var issueReader = " AND ($8::bigint=0 OR EXISTS (SELECT 1 FROM issues i WHERE i.id=$8 AND " + access.VisibleIssue("i", "$1") + " AND " + access.VisibleIssue("i", "u.account_id") + "))"
+
 func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
 	issue := q.Get("issueKey")
 	if issue == "" {
 		issue = q.Get("issueId")
 	}
-	var projectID int64
+	var projectID, issueID int64
 	switch {
 	case issue != "":
-		id, err := s.Issues.ProjectOf(r.Context(), u, issue)
+		id, err := s.Issues.Named(r.Context(), u, issue)
 		if err != nil {
 			return err
 		}
-		projectID = id
+		projectID, issueID = id.ProjectID, id.ID
 	case q.Get("project") != "":
 		project, err := s.Projects.Find(r.Context(), u, q.Get("project"))
 		if err != nil {
@@ -151,21 +158,21 @@ func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "Send project, issueKey or issueId.")
 	}
-	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7, $1))",
-		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
+	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT assignable_users($7, $1))"+afterAssignment,
+		q.Get("query"), q.Get("accountId"), u.Administrator, projectID, issueID)
 }
 
 // findViewers finds people who can see an issue, for mentions.
 func (s *Service) findViewers(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
-	var projectID int64
+	var projectID, issueID int64
 	switch {
 	case q.Get("issueKey") != "":
-		id, err := s.Issues.ProjectOf(r.Context(), u, q.Get("issueKey"))
+		id, err := s.Issues.Named(r.Context(), u, q.Get("issueKey"))
 		if err != nil {
 			return err
 		}
-		projectID = id
+		projectID, issueID = id.ProjectID, id.ID
 	case q.Get("projectKey") != "":
 		project, err := s.Projects.Find(r.Context(), u, q.Get("projectKey"))
 		if err != nil {
@@ -175,8 +182,8 @@ func (s *Service) findViewers(w http.ResponseWriter, r *http.Request, u auth.Use
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "Send issueKey or projectKey.")
 	}
-	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT project_viewers($7))",
-		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
+	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT project_viewers($7))"+issueReader,
+		q.Get("query"), q.Get("accountId"), u.Administrator, projectID, issueID)
 }
 
 // bulk returns the people with these account IDs, without those that u can't see.

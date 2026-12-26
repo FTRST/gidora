@@ -1,7 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import type { Context, Handlers } from './handlers.ts'
 import type { MockBoard, MockIssue, MockSprint, State } from './data.ts'
-import { categoryOf } from './data.ts'
+import { seesIssue, categoryOf } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can, requireAccess } from './permissions.ts'
 import type { OperationId } from './contract.ts'
@@ -87,7 +87,7 @@ function apply(state: State, sprint: MockSprint, body: Body, full: boolean): Moc
 
 const issuesOf = (state: State, sprint: MockSprint) => state.issues.filter((i) => i.sprintId === sprint.id)
 function counts(state: State, sprint: MockSprint) {
-  const all = issuesOf(state, sprint)
+  const all = issuesOf(state, sprint).filter(i => seesIssue(state, i))
   const finished = all.filter((i) => done(state, i)).length
   return { finished, unfinished: all.length - finished }
 }

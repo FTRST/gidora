@@ -7,7 +7,8 @@ import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockFile, MockFilter, MockIssue, State } from './data.ts'
-import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
+import { levelInfo, securityHandlers } from './security.ts'
+import { securityOf, seesIssue, canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
@@ -92,7 +93,7 @@ function findIssue(state: State, value: string) {
   const match = /^([A-Z][A-Z0-9]*)-(\d{1,9})$/.exec(key)
   const project = match && state.projects.find((p) => p.key === match[1] || p.formerKeys?.includes(match[1]!))
   const found = state.issues.find((i) => (match ? i.key === `${project?.key}-${Number(match[2])}` : i.id === key))
-  return found && can(state, 'BROWSE_PROJECTS', found.projectId) ? found : undefined
+  return found && seesIssue(state, found) ? found : undefined
 }
 function issueOf({ state, params }: Any) {
   const i = findIssue(state, String(params.issueIdOrKey))
@@ -100,13 +101,13 @@ function issueOf({ state, params }: Any) {
   return i
 }
 function autoWatch(state: State, issue: MockIssue, id: string | null) {
-  if (id && !issue.watches.has(id) && state.autoWatch.get(id) !== false && canWatch(state, issue.projectId, id)) issue.watches.set(id, true)
+  if (id && !issue.watches.has(id) && state.autoWatch.get(id) !== false && seesIssue(state, issue, id)) issue.watches.set(id, true)
 }
 function changeWatcher(c: Any, id: unknown, watching: boolean) {
   const issue = issueOf(c)
   if (typeof id !== 'string' || !id.trim() || [...id].length > 128 || id.includes('\0')) throw new ApiError(400, 'Send one account ID.')
   if (id !== c.state.me) requireAccess(c.state, issue.projectId, 'MANAGE_WATCHERS', issue)
-  if (!canWatch(c.state, issue.projectId, id)) throw new ApiError(400, '', { accountId: 'Choose someone who can see this issue.' })
+  if (!seesIssue(c.state, issue, id)) throw new ApiError(400, '', { accountId: 'Choose someone who can see this issue.' })
   issue.watches.set(id, watching)
   return undefined
 }
@@ -118,7 +119,7 @@ function commentOf(c: Any) {
 function fileOf({ state, params }: Any) {
   for (const issue of state.issues) {
     const file = issue.files.find((f) => f.id === params.id)
-    if (file && can(state, 'BROWSE_PROJECTS', issue.projectId)) return { issue, file }
+    if (file && seesIssue(state, issue)) return { issue, file }
   }
   throw notFound('The attachment')
 }
@@ -156,6 +157,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   if (before.reporter !== issue.reporter) autoWatch(state, issue, issue.reporter)
   const nameOf = (list: { id: string; name: string }[], id: string) => list.find((x) => x.id === id)!.name
   const read: Record<string, (i: MockIssue) => string> = {
+    security: i => securityOf(state, i.projectId)?.levels.find(l => l.id === i.level)?.name ?? '',
     summary: (i) => i.summary,
     issuetype: (i) => nameOf(issueTypes, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
@@ -169,6 +171,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   }
   const items = Object.entries(read).map(([field, text]) => ({
     field, from: text(before), to: text(issue),
+    ...(field === 'security' && { fromId: before.level, toId: issue.level }),
     ...(field === 'sprint' && { fromId: String(before.sprintId ?? ''), toId: String(issue.sprintId ?? '') }),
   })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
@@ -197,7 +200,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   input = { ...input }
   for (const [key, ops] of Object.entries(update ?? {})) {
     if (move && (!Array.isArray(ops) || !ops.length || ops.some(op => !isObject(op) || Object.keys(op).length !== 1))) throw new ApiError(400, '', { [key]: 'Invalid update.' })
-    if (!key.startsWith('customfield_')) {
+    if (key !== 'security' && !key.startsWith('customfield_')) {
       if (key in input || !Array.isArray(ops)) throw new ApiError(400, '', { [key]: 'Use one update.' })
       for (const op of ops) {
         if (!isObject(op)) throw new ApiError(400, '', { [key]: 'Invalid update.' })
@@ -235,6 +238,13 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
   if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
+  const levels = securityOf(state, issue.projectId)?.levels ?? []
+  if ('security' in input) {
+    requireAccess(state, issue.projectId, 'SET_ISSUE_SECURITY', creating ? undefined : before)
+    const value = input.security
+    issue.level = value === null ? undefined : String(isObject(value) && value.id)
+    if (value !== null && !levels.some(l => l.id === issue.level)) throw new ApiError(400, '', { security: 'Choose a level.' })
+  } else if (creating) issue.level = levels.find(l => l.isDefault)?.id
   if ('assignee' in input) {
     requireAccess(state, issue.projectId, 'ASSIGN_ISSUES', creating ? undefined : before)
     const person = input.assignee
@@ -253,6 +263,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
       !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) throw new ApiError(400, '', { duedate: 'Use a date.' })
     issue.duedate = date || null
   }
+  if ((creating || 'security' in input) && !seesIssue(state, issue)) throw new ApiError(400, '', { security: 'Choose a level you belong to.' })
   if (!move || screenId) checkScreen(state, issue, before, input, creating, screenId)
   issue.updated = now()
   record(state, issue, before)
@@ -260,6 +271,8 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   Object.assign(before, issue)
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
+  if (issue.assignee === accountId) return
+  if (accountId && !seesIssue(state, { ...issue, assignee: accountId }, accountId)) throw new ApiError(400, '', { assignee: 'Choose someone who can see the issue.' })
   const next = accountId ? state.users.find((u) => u.accountId === accountId && u.active) : undefined
   if (accountId && (!next || !can(state, 'ASSIGNABLE_USER', issue.projectId, accountId))) throw new ApiError(400, '', { assignee: 'Choose someone who can be assigned.' })
   issue.assignee = next?.accountId ?? null
@@ -332,7 +345,7 @@ function boardIssues(c: Any, place: Place) {
     || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
   const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const found = c.state.issues.filter((i) => i.projectId === board.projectId && isIn(c.state, i, place) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && seesIssue(c.state, i) && isIn(c.state, i, place) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
   const last = issues.at(-1)
   return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
@@ -351,6 +364,7 @@ function editableFields(view: Views) {
   ]
 }
 const readOnlyFields = [
+  { key: 'security', name: 'Security level', schema: schema('securitylevel', 'security') },
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
@@ -369,7 +383,13 @@ function form(state: State, view: Views, project: string, type: string, mode: 'c
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') }]
   const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
   const rest = screen(state, project, type, screenId).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
-  return (screenId ? rest : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+  const fields = (screenId ? rest : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+  const levels = securityOf(state, project)?.levels
+  if (screenId || !levels?.length || !can(state, 'SET_ISSUE_SECURITY', project, state.me, issue)) return fields
+  const choices = levels.filter(l => seesIssue(state, { projectId: project, reporter: issue?.reporter ?? state.me, assignee: issue?.assignee ?? null, level: l.id }))
+  const def = !issue && choices.find(l => l.isDefault)
+  return [...fields, { key: 'security', name: 'Security level', schema: schema('securitylevel', 'security'), required: false,
+    operations: ['set'], allowedValues: choices.map(l => levelInfo(view.api, l)), hasDefaultValue: !issue && levels.some(l => l.isDefault), defaultValue: def ? levelInfo(view.api, def) : undefined }]
 }
 
 function saveFilter(state: State, filter: MockFilter, body: components['schemas']['Filter']) {
@@ -728,7 +748,7 @@ export const handlers: Handlers = {
     const keys = Object.keys({ ...input, ...c.body.update })
     requireAccess(c.state, issue.projectId, keys.length === 1 && keys[0] === 'assignee' ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES', issue)
     applyFields(c.state, issue, input, c.body.update)
-    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } })
+    if (seesIssue(c.state, issue) && c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } })
     return undefined
   },
   deleteIssue: (c) => {
@@ -748,7 +768,7 @@ export const handlers: Handlers = {
   },
   getEditIssueMeta: (c) => {
     const i = issueOf(c)
-    return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit').map((f) => [f.key, f])) }
+    return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit', undefined, i).map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
     projectOf(c)
@@ -956,7 +976,7 @@ export const handlers: Handlers = {
     const statuses = columns(c.state, projectOf(c).id)
     return issueTypes.map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
   },
-  getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.flatMap((i) => i.labels))].sort()),
+  getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => seesIssue(state, i)).flatMap((i) => i.labels))].sort()),
 
   getUser: ({ state, view, query }) => {
     const person = visibleUsers(state).find((u) => u.accountId === query.get('accountId'))
@@ -966,15 +986,17 @@ export const handlers: Handlers = {
   findUsers: ({ state, view, query }) => page(query, people(state, query)).values.map(view.user),
   findAssignableUsers: ({ state, view, query }) => {
     const issueIdOrKey = query.get('issueKey') || query.get('issueId')
-    const project = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }).projectId : findProject(state, query.get('project')).id
-    const found = people(state, query).filter((u) => can(state, 'ASSIGNABLE_USER', project, u.accountId))
+    const issue = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }) : undefined
+    const project = issue?.projectId ?? findProject(state, query.get('project')).id
+    const found = people(state, query).filter((u) => can(state, 'ASSIGNABLE_USER', project, u.accountId) && (!issue || seesIssue(state, { ...issue, assignee: u.accountId }, u.accountId)))
     return page(query, found).values.map(view.user)
   },
   findUsersWithBrowsePermission: ({ state, view, query }) => {
     const issueIdOrKey = query.get('issueKey')
     if (!issueIdOrKey && !query.get('projectKey')) throw new ApiError(400, 'Send issueKey or projectKey.')
-    const project = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }).projectId : findProject(state, query.get('projectKey')).id
-    return page(query, people(state, query).filter((u) => canWatch(state, project, u.accountId))).values.map(view.user)
+    const issue = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }) : undefined
+    const project = issue?.projectId ?? findProject(state, query.get('projectKey')).id
+    return page(query, people(state, query).filter((u) => issue ? seesIssue(state, issue, u.accountId) : canWatch(state, project, u.accountId))).values.map(view.user)
   },
   bulkGetUsers: ({ state, view, query }) => {
     const ids = query.getAll('accountId')
@@ -1012,6 +1034,7 @@ export const handlers: Handlers = {
   },
   ...roleHandlers,
   ...schemeHandlers,
+  ...securityHandlers,
   getProjectRoles: (c) => {
     const { id } = projectOf(c)
     return Object.fromEntries(c.state.roles.map((r) => [r.name, `${c.view.api}/project/${id}/role/${r.id}`]))

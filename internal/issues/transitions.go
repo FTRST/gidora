@@ -168,7 +168,7 @@ func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, i
             WHERE g.issue_id = i.id AND g.account_id = $2 AND g.permission = $8)),
         s.id, s.name, s.description, s.category::text
     FROM projects p JOIN workflows w ON w.id = p.workflow_id
-    LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3
+    LEFT JOIN issues i ON i.project_id = p.id AND i.id = $3 AND `+access.VisibleIssue("i", "$2")+`
     CROSS JOIN LATERAL jsonb_array_elements(w.transitions) WITH ORDINALITY AS moves(t,n)
     CROSS JOIN LATERAL (SELECT t #> '{conditions,conditions,0,parameters}' AS who) AS rule
     JOIN statuses s ON s.id = (t->>'toStatusReference')::integer

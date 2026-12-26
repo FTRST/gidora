@@ -1,9 +1,9 @@
 import type { components } from '../src/api/schema'
 import { visibleField } from './screens.ts'
+import { seesIssue } from './data.ts'
 import type { MockChange, MockIssue, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
-import { can } from './permissions.ts'
 import type { Views } from './views.ts'
 
 type S = components['schemas']
@@ -137,7 +137,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     },
     getFieldUsage: ({ state, params }) => {
       const f = field(state, params.fieldId, true)
-      return { count: state.issues.filter((i) => i.custom?.[f.id]?.length && can(state, 'BROWSE_PROJECTS', i.projectId)).length }
+      return { count: state.issues.filter((i) => i.custom?.[f.id]?.length && seesIssue(state, i)).length }
     },
     getFieldsPaginated: search(false),
     getTrashedFieldsPaginated: search(true),

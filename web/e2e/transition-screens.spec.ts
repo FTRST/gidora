@@ -76,6 +76,29 @@ test('dragging waits for the screen and discarding leaves the card in place', as
   await expect(from).toContainText(key)
 })
 
+for (const from of ['board', 'issue'] as const) {
+  test(`says when a move from the ${from} ends access`, async ({ page }) => {
+    const { key, project } = await setup(page)
+    await open(page, from === 'board' ? '/board?project=' + project : '/browse/' + key)
+    const dialog = page.getByRole('dialog')
+    const main = page.getByRole('main')
+    if (from === 'board') {
+      await page.getByRole('button', { name: 'Move ' + key, exact: true }).press('Enter')
+      await dialog.getByLabel('Status').selectOption({ label: 'Done' })
+      await dialog.getByRole('button', { name: 'Move', exact: true }).press('Enter')
+    } else {
+      await main.getByRole('button', { name: 'Edit: Status' }).click()
+      await main.getByRole('combobox', { name: 'Status' }).selectOption('42')
+      await main.getByRole('button', { name: 'Save', exact: true }).click()
+    }
+    await expect(dialog.getByLabel('Labels *')).toHaveValue('old')
+    await page.route(/\/rest\/api\/3\/issue\/[^/?]+(\?.*)?$/, route => route.fulfill({ status: 404, json: {} }))
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(main.getByText('Changes saved. You can no longer see this issue.')).toBeVisible()
+    await expect(page.getByRole('link', { name: new RegExp(key) })).toHaveCount(0)
+  })
+}
+
 test('a move can drop its screen in the workflow editor', async ({ page }) => {
   const { workflowId, screenId } = await setup(page)
   await open(page, '/workflows/' + workflowId)

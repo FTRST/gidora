@@ -2147,6 +2147,14 @@ type ConditionGroupUpdate struct {
 // ConditionGroupUpdateOperation defines model for ConditionGroupUpdate.Operation.
 type ConditionGroupUpdateOperation string
 
+// CreateIssueSecuritySchemeDetails defines model for CreateIssueSecuritySchemeDetails.
+type CreateIssueSecuritySchemeDetails struct {
+	Description          *string                    `json:"description,omitempty"`
+	Levels               *[]SecuritySchemeLevelBean `json:"levels,omitempty"`
+	Name                 *string                    `json:"name,omitempty"`
+	AdditionalProperties map[string]any             `json:"-"`
+}
+
 // CreateProjectDetails defines model for CreateProjectDetails.
 type CreateProjectDetails struct {
 	AssigneeType             *CreateProjectDetailsAssigneeType       `json:"assigneeType,omitempty"`
@@ -2495,15 +2503,16 @@ type GidoraNotification struct {
 		AccountId   string `json:"accountId"`
 		DisplayName string `json:"displayName"`
 	} `json:"actor"`
-	CommentId  *string                `json:"commentId,omitempty"`
-	Created    time.Time              `json:"created"`
-	FromStatus *string                `json:"fromStatus,omitempty"`
-	Id         string                 `json:"id"`
-	IssueKey   string                 `json:"issueKey"`
-	Kind       GidoraNotificationKind `json:"kind"`
-	Read       bool                   `json:"read"`
-	Summary    string                 `json:"summary"`
-	ToStatus   *string                `json:"toStatus,omitempty"`
+	CommentId     *string                `json:"commentId,omitempty"`
+	Created       time.Time              `json:"created"`
+	FromStatus    *string                `json:"fromStatus,omitempty"`
+	Id            string                 `json:"id"`
+	IssueKey      string                 `json:"issueKey"`
+	Kind          GidoraNotificationKind `json:"kind"`
+	Read          bool                   `json:"read"`
+	SecurityLevel *string                `json:"securityLevel,omitempty"`
+	Summary       string                 `json:"summary"`
+	ToStatus      *string                `json:"toStatus,omitempty"`
 }
 
 // GidoraNotificationKind defines model for GidoraNotification.Kind.
@@ -2638,6 +2647,7 @@ type IssueFields struct {
 	Project              *Project          `json:"project,omitempty"`
 	Reporter             *User             `json:"reporter"`
 	Resolution           *Resolution       `json:"resolution"`
+	Security             *SecurityLevel    `json:"security"`
 	Sprint               *Sprint           `json:"sprint"`
 	Status               *StatusDetails    `json:"status,omitempty"`
 	Summary              *string           `json:"summary,omitempty"`
@@ -2660,6 +2670,19 @@ type IssueScreenField struct {
 	Key      string `json:"key"`
 	Page     bool   `json:"page"`
 	Required bool   `json:"required"`
+}
+
+// IssueSecurityChange defines model for IssueSecurityChange.
+type IssueSecurityChange struct {
+	Description   *string            `json:"description,omitempty"`
+	Levels        *[]LevelChange     `json:"levels,omitempty"`
+	Mapping       *map[string]string `json:"mapping,omitempty"`
+	Name          *string            `json:"name,omitempty"`
+	Previous      *int64             `json:"previous,omitempty"`
+	Project       *string            `json:"project,omitempty"`
+	SchemeId      int64              `json:"schemeId"`
+	TargetVersion *int64             `json:"targetVersion,omitempty"`
+	Version       int64              `json:"version"`
 }
 
 // IssueTransition defines model for IssueTransition.
@@ -2869,6 +2892,15 @@ type KeywordOperand struct {
 // KeywordOperandKeyword defines model for KeywordOperand.Keyword.
 type KeywordOperandKeyword string
 
+// LevelChange defines model for LevelChange.
+type LevelChange struct {
+	Description *string             `json:"description,omitempty"`
+	Id          *string             `json:"id,omitempty"`
+	IsDefault   *bool               `json:"isDefault,omitempty"`
+	Members     *[]PermissionHolder `json:"members,omitempty"`
+	Name        *string             `json:"name,omitempty"`
+}
+
 // LimitExceededResponseBean defines model for LimitExceededResponseBean.
 type LimitExceededResponseBean struct {
 	CurrentCount    *int32  `json:"current_count,omitempty"`
@@ -3073,6 +3105,17 @@ type PageBeanResolutionJsonBean struct {
 	StartAt    *int64                `json:"startAt,omitempty"`
 	Total      *int64                `json:"total,omitempty"`
 	Values     *[]ResolutionJsonBean `json:"values,omitempty"`
+}
+
+// PageBeanSecurityLevelMember defines model for PageBeanSecurityLevelMember.
+type PageBeanSecurityLevelMember struct {
+	IsLast     *bool                  `json:"isLast,omitempty"`
+	MaxResults *int32                 `json:"maxResults,omitempty"`
+	NextPage   *string                `json:"nextPage,omitempty"`
+	Self       *string                `json:"self,omitempty"`
+	StartAt    *int64                 `json:"startAt,omitempty"`
+	Total      *int64                 `json:"total,omitempty"`
+	Values     *[]SecurityLevelMember `json:"values,omitempty"`
 }
 
 // PageBeanString defines model for PageBeanString.
@@ -3397,6 +3440,11 @@ type ProjectInsight struct {
 	TotalIssueCount     *int64     `json:"totalIssueCount,omitempty"`
 }
 
+// ProjectIssueSecurityLevels defines model for ProjectIssueSecurityLevels.
+type ProjectIssueSecurityLevels struct {
+	Levels *[]SecurityLevel `json:"levels,omitempty"`
+}
+
 // ProjectLandingPageInfo defines model for ProjectLandingPageInfo.
 type ProjectLandingPageInfo struct {
 	Attributes    *map[string]string `json:"attributes,omitempty"`
@@ -3606,6 +3654,63 @@ type SearchWarningLimitDetails struct {
 	Arguments *string `json:"arguments,omitempty"`
 	Clause    *string `json:"clause,omitempty"`
 	Limit     *int64  `json:"limit,omitempty"`
+}
+
+// SecurityLevel defines model for SecurityLevel.
+type SecurityLevel struct {
+	Description           *string `json:"description,omitempty"`
+	Id                    *string `json:"id,omitempty"`
+	IsDefault             *bool   `json:"isDefault,omitempty"`
+	IssueSecuritySchemeId *string `json:"issueSecuritySchemeId,omitempty"`
+	Name                  *string `json:"name,omitempty"`
+	Self                  *string `json:"self,omitempty"`
+}
+
+// SecurityLevelMember defines model for SecurityLevelMember.
+type SecurityLevelMember struct {
+	Holder                *PermissionHolder `json:"holder,omitempty"`
+	Id                    *string           `json:"id,omitempty"`
+	IssueSecurityLevelId  *string           `json:"issueSecurityLevelId,omitempty"`
+	IssueSecuritySchemeId *string           `json:"issueSecuritySchemeId,omitempty"`
+	Managed               *bool             `json:"managed,omitempty"`
+	AdditionalProperties  map[string]any    `json:"-"`
+}
+
+// SecurityScheme defines model for SecurityScheme.
+type SecurityScheme struct {
+	DefaultSecurityLevelId *int64                 `json:"defaultSecurityLevelId,omitempty"`
+	Description            *string                `json:"description,omitempty"`
+	Id                     *int64                 `json:"id,omitempty"`
+	Levels                 *[]SecurityLevel       `json:"levels,omitempty"`
+	Members                *[]SecurityLevelMember `json:"members,omitempty"`
+	Name                   *string                `json:"name,omitempty"`
+	Self                   *string                `json:"self,omitempty"`
+	Version                *int64                 `json:"version,omitempty"`
+}
+
+// SecuritySchemeId defines model for SecuritySchemeId.
+type SecuritySchemeId struct {
+	Id                   *string        `json:"id,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// SecuritySchemeLevelBean defines model for SecuritySchemeLevelBean.
+type SecuritySchemeLevelBean struct {
+	Description *string                          `json:"description,omitempty"`
+	IsDefault   *bool                            `json:"isDefault,omitempty"`
+	Members     *[]SecuritySchemeLevelMemberBean `json:"members,omitempty"`
+	Name        *string                          `json:"name,omitempty"`
+}
+
+// SecuritySchemeLevelMemberBean defines model for SecuritySchemeLevelMemberBean.
+type SecuritySchemeLevelMemberBean struct {
+	Parameter *string `json:"parameter,omitempty"`
+	Type      *string `json:"type,omitempty"`
+}
+
+// SecuritySchemes defines model for SecuritySchemes.
+type SecuritySchemes struct {
+	IssueSecuritySchemes *[]SecurityScheme `json:"issueSecuritySchemes,omitempty"`
 }
 
 // ServerInformation defines model for ServerInformation.
@@ -4893,6 +4998,16 @@ type RemoveWatcherParams struct {
 // AddWatcherJSONBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONBody = string
 
+// GetSecurityLevelMembersParams defines parameters for GetSecurityLevelMembers.
+type GetSecurityLevelMembersParams struct {
+	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id         *[]string `form:"id,omitempty" json:"id,omitempty"`
+	SchemeId   *[]string `form:"schemeId,omitempty" json:"schemeId,omitempty"`
+	LevelId    *[]string `form:"levelId,omitempty" json:"levelId,omitempty"`
+	Expand     *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // ParseJqlQueriesParams defines parameters for ParseJqlQueries.
 type ParseJqlQueriesParams struct {
 	Validation ParseJqlQueriesParamsValidation `form:"validation" json:"validation"`
@@ -5359,6 +5474,9 @@ type DoTransitionJSONRequestBody = IssueUpdateDetails
 // AddWatcherJSONRequestBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONRequestBody = AddWatcherJSONBody
 
+// CreateIssueSecuritySchemeJSONRequestBody defines body for CreateIssueSecurityScheme for application/json ContentType.
+type CreateIssueSecuritySchemeJSONRequestBody = CreateIssueSecuritySchemeDetails
+
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
 
@@ -5469,6 +5587,9 @@ type SetRoleDetailsJSONRequestBody SetRoleDetailsJSONBody
 
 // ChangeScreensJSONRequestBody defines body for ChangeScreens for application/json ContentType.
 type ChangeScreensJSONRequestBody = ScreenChange
+
+// SaveIssueSecurityJSONRequestBody defines body for SaveIssueSecurity for application/json ContentType.
+type SaveIssueSecurityJSONRequestBody = IssueSecurityChange
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails
@@ -5956,6 +6077,102 @@ func (a Comment) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'visibility': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for CreateIssueSecuritySchemeDetails. Returns the specified
+// element and whether it was found
+func (a CreateIssueSecuritySchemeDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for CreateIssueSecuritySchemeDetails
+func (a *CreateIssueSecuritySchemeDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for CreateIssueSecuritySchemeDetails to handle AdditionalProperties
+func (a *CreateIssueSecuritySchemeDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["levels"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Levels)
+		if err != nil {
+			return fmt.Errorf("error reading 'levels': %w", err)
+		}
+		delete(object, "levels")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for CreateIssueSecuritySchemeDetails to handle AdditionalProperties
+func (a CreateIssueSecuritySchemeDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Levels != nil {
+		object["levels"], err = runtime.JSONMarshal(a.Levels)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'levels': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -6547,6 +6764,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "resolution")
 	}
 
+	if raw, found := object["security"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Security)
+		if err != nil {
+			return fmt.Errorf("error reading 'security': %w", err)
+		}
+		delete(object, "security")
+	}
+
 	if raw, found := object["sprint"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Sprint)
 		if err != nil {
@@ -6687,6 +6912,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["resolution"], err = runtime.JSONMarshal(a.Resolution)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'resolution': %w", err)
+		}
+	}
+
+	if a.Security != nil {
+		object["security"], err = runtime.JSONMarshal(a.Security)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'security': %w", err)
 		}
 	}
 
@@ -8311,6 +8543,192 @@ func (a Scope) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'type': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for SecurityLevelMember. Returns the specified
+// element and whether it was found
+func (a SecurityLevelMember) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for SecurityLevelMember
+func (a *SecurityLevelMember) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for SecurityLevelMember to handle AdditionalProperties
+func (a *SecurityLevelMember) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["holder"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Holder)
+		if err != nil {
+			return fmt.Errorf("error reading 'holder': %w", err)
+		}
+		delete(object, "holder")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["issueSecurityLevelId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueSecurityLevelId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueSecurityLevelId': %w", err)
+		}
+		delete(object, "issueSecurityLevelId")
+	}
+
+	if raw, found := object["issueSecuritySchemeId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueSecuritySchemeId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueSecuritySchemeId': %w", err)
+		}
+		delete(object, "issueSecuritySchemeId")
+	}
+
+	if raw, found := object["managed"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Managed)
+		if err != nil {
+			return fmt.Errorf("error reading 'managed': %w", err)
+		}
+		delete(object, "managed")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for SecurityLevelMember to handle AdditionalProperties
+func (a SecurityLevelMember) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["holder"], err = runtime.JSONMarshal(a.Holder)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'holder': %w", err)
+	}
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	object["issueSecurityLevelId"], err = runtime.JSONMarshal(a.IssueSecurityLevelId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'issueSecurityLevelId': %w", err)
+	}
+
+	object["issueSecuritySchemeId"], err = runtime.JSONMarshal(a.IssueSecuritySchemeId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'issueSecuritySchemeId': %w", err)
+	}
+
+	if a.Managed != nil {
+		object["managed"], err = runtime.JSONMarshal(a.Managed)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'managed': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for SecuritySchemeId. Returns the specified
+// element and whether it was found
+func (a SecuritySchemeId) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for SecuritySchemeId
+func (a *SecuritySchemeId) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for SecuritySchemeId to handle AdditionalProperties
+func (a *SecuritySchemeId) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for SecuritySchemeId to handle AdditionalProperties
+func (a SecuritySchemeId) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {

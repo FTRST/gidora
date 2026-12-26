@@ -328,9 +328,9 @@ func (s *Service) sprintIssues(w http.ResponseWriter, r *http.Request, u auth.Us
 	return s.page(w, r, u, sprint.ProjectID, issues.Place{Sprint: sprint.ID})
 }
 
-const countSprint = `SELECT count(*) FILTER (WHERE st.category = 'done'), count(*) FILTER (WHERE st.category <> 'done')
+var countSprint = `SELECT count(*) FILTER (WHERE st.category = 'done'), count(*) FILTER (WHERE st.category <> 'done')
 	FROM issues i JOIN statuses st ON st.id = i.status_id
-	WHERE i.sprint_id = $1 AND i.project_id IN (SELECT visible_projects($2))`
+	WHERE i.sprint_id = $1 AND ` + access.VisibleIssue("i", "$2")
 
 func (s *Service) sprintCounts(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	sprint, err := s.findSprint(r, u)

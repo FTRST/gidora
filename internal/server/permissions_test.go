@@ -77,6 +77,7 @@ func TestNamedPermissions(t *testing.T) {
 				{"CREATE_ATTACHMENTS", write, "POST", filesPath, form("b.txt", "text/plain", "b"), 200},
 				{"DELETE_OWN_ATTACHMENTS", write, "DELETE", ownFile, "", 204},
 				{"DELETE_ALL_ATTACHMENTS", manage, "DELETE", theirFile, "", 204},
+				{"SET_ISSUE_SECURITY", manage, "PUT", one, `{"fields":{"security":null}}`, 204},
 				{"MANAGE_WATCHERS", manage, "POST", one + "/watchers", `"` + s.ada + `"`, 204},
 				{"ADMINISTER_PROJECTS", manage, "PUT", project, `{"name":"Changed"}`, 200},
 				{"DELETE_ISSUES", write, "DELETE", one, "", 204},

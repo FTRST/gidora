@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import { catchFocus, showMore } from '../app/focus'
+import SecurityTag from '../issues/SecurityTag.vue'
 import { useNames } from '../issues/names'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
@@ -180,6 +181,7 @@ async function open(event: MouseEvent, entry: Entry) {
           <div class="min-w-0 grow basis-80">
             <RouterLink :id="`notification-${entry.first.id}`" :to="destination(entry)" :class="{ 'font-bold': !entry.first.read }" class="flex min-h-11 flex-wrap items-center gap-x-2 text-accent hover:underline" @click.capture="open($event, entry)" @auxclick.middle="open($event, entry)">
               <bdi>{{ entry.first.issueKey }}</bdi><bdi>{{ entry.first.summary }}</bdi>
+              <SecurityTag :name="entry.first.securityLevel" />
             </RouterLink>
             <p v-for="row in entry.events" :key="row.id">
               <i18n-t :keypath="`notification.${row.kind}`">

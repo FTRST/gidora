@@ -89,6 +89,14 @@
           "items": {
             "$ref": "#/components/schemas/Attachment"
           }
+        },
+        "security": {
+          "nullable": true,
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SecurityLevel"
+            }
+          ]
         }
       }
     },
@@ -411,6 +419,9 @@
           "type": "string"
         },
         "issueKey": {
+          "type": "string"
+        },
+        "securityLevel": {
           "type": "string"
         },
         "summary": {
@@ -995,6 +1006,89 @@
         "issueTypeId": {
           "type": "string"
         }
+      }
+    },
+    "LevelChange": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PermissionHolder"
+          }
+        }
+      }
+    },
+    "IssueSecurityChange": {
+      "type": "object",
+      "required": [
+        "version",
+        "schemeId"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "schemeId": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "project": {
+          "type": "string"
+        },
+        "targetVersion": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "previous": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/LevelChange"
+          }
+        },
+        "mapping": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "securitySchemeProperties": {
+    "version": {
+      "type": "integer",
+      "format": "int64",
+      "readOnly": true
+    },
+    "members": {
+      "type": "array",
+      "readOnly": true,
+      "items": {
+        "$ref": "#/components/schemas/SecurityLevelMember"
       }
     }
   },
@@ -2588,6 +2682,31 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ScreenChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/security": {
+      "put": {
+        "operationId": "saveIssueSecurity",
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P7",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSecurityChange"
               }
             }
           }

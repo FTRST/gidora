@@ -105,7 +105,7 @@ func (s permissions) grants(r *http.Request, u auth.User, at issues.Ref) ([]stri
 			UNION ALL
 			SELECT permission FROM issue_permissions WHERE issue_id = $3 AND project_id = p.id AND account_id = $1
 		) g ON true
-		WHERE $2::bigint = 0 OR p.id = $2`, u.AccountID, at.ProjectID, at.ID)
+		WHERE ($2::bigint = 0 OR p.id = $2) AND ($3::bigint=0 OR EXISTS (SELECT 1 FROM issues i WHERE i.id=$3 AND `+access.VisibleIssue("i", "$1")+`))`, u.AccountID, at.ProjectID, at.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +204,7 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 		FROM (
 			SELECT id, false AS issue, id AS project_id FROM projects WHERE id = ANY($3)
 			UNION ALL
-			SELECT id, true, project_id FROM issues WHERE id = ANY($4)
+			SELECT id, true, project_id FROM issues WHERE id = ANY($4) AND `+access.VisibleIssue("issues", "$1")+` AND `+access.VisibleIssue("issues", "$2")+`
 		) x
 		WHERE x.project_id IN (SELECT visible_projects($1)) AND x.project_id IN (SELECT visible_projects($2))`, viewer, u.AccountID, projects, issues)
 	if err != nil {

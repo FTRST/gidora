@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -64,7 +65,7 @@ func sprintsOf(ctx context.Context, db metadata.Querier, viewer auth.User, found
 	rows, err := db.Query(ctx, "SELECT i.id, "+sprintColumns+` FROM issues i JOIN projects p ON p.id = i.project_id
 		JOIN sprints s ON s.project_id = i.project_id AND (s.id = i.sprint_id
 			OR EXISTS (SELECT 1 FROM sprint_issues m WHERE m.issue_id = i.id AND m.sprint_id = s.id))
-		WHERE i.project_id IN (SELECT visible_projects($1)) AND i.id = ANY($2) ORDER BY s.completed_at, s.id`, viewer.AccountID, ids)
+		WHERE `+access.VisibleIssue("i", "$1")+` AND i.id = ANY($2) ORDER BY s.completed_at, s.id`, viewer.AccountID, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -95,8 +96,7 @@ const finishedEarlier = `(st.category = 'done' AND EXISTS (
 func (p Place) filter(ctx context.Context, db metadata.Querier, viewer auth.User, project int64) (string, any, error) {
 	if p.Sprint != 0 {
 		// Only one of the two has rows, depending on whether it's closed.
-		return ` AND i.id IN (SELECT id FROM issues WHERE project_id = $2 AND sprint_id = $6
-			UNION ALL SELECT issue_id FROM sprint_issues WHERE sprint_id = $6)`, p.Sprint, nil
+		return ` AND (i.sprint_id = $6 OR i.id IN (SELECT issue_id FROM sprint_issues WHERE sprint_id = $6))`, p.Sprint, nil
 	}
 	sprints, err := ReadSprints(ctx, db, viewer, "AND s.project_id = $2 ORDER BY s.state = 'active' DESC LIMIT 1", project)
 	switch {

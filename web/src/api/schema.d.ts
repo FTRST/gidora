@@ -772,6 +772,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/issuesecurityschemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueSecuritySchemes"];
+        put?: never;
+        post: operations["createIssueSecurityScheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuesecurityschemes/level/member": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSecurityLevelMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuesecurityschemes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueSecurityScheme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuesecurityschemes/{schemeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSecurityScheme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/issuetype": {
         parameters: {
             query?: never;
@@ -1060,6 +1124,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/project/{projectKeyOrId}/issuesecuritylevelscheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectIssueSecurityScheme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/project/{projectKeyOrId}/permissionscheme": {
         parameters: {
             query?: never;
@@ -1069,6 +1149,22 @@ export interface paths {
         };
         get: operations["getAssignedPermissionScheme"];
         put: operations["assignPermissionScheme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/project/{projectKeyOrId}/securitylevel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSecurityLevelsForProject"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1150,6 +1246,22 @@ export interface paths {
         get: operations["searchAndReconsileIssuesUsingJql"];
         put?: never;
         post: operations["searchAndReconsileIssuesUsingJqlPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/securitylevel/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueSecurityLevel"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1940,6 +2052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveIssueSecurity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/session": {
         parameters: {
             query?: never;
@@ -2284,6 +2412,13 @@ export interface components {
             /** @enum {string} */
             operation: "ANY" | "ALL";
         } | null;
+        CreateIssueSecuritySchemeDetails: {
+            description?: string;
+            levels?: components["schemas"]["SecuritySchemeLevelBean"][];
+            name: string;
+        } & {
+            [key: string]: unknown;
+        };
         CreateProjectDetails: {
             /** @enum {string} */
             assigneeType?: "PROJECT_LEAD" | "UNASSIGNED";
@@ -2587,6 +2722,7 @@ export interface components {
         GidoraNotification: {
             id: string;
             issueKey: string;
+            securityLevel?: string;
             summary: string;
             /** @enum {string} */
             kind: "assignment" | "status" | "comment" | "mention";
@@ -2727,6 +2863,7 @@ export interface components {
             sprint?: components["schemas"]["Sprint"] | null;
             closedSprints?: components["schemas"]["Sprint"][];
             attachment?: components["schemas"]["Attachment"][];
+            security?: components["schemas"]["SecurityLevel"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -2741,6 +2878,23 @@ export interface components {
             edit: boolean;
             page: boolean;
             required: boolean;
+        };
+        IssueSecurityChange: {
+            /** Format: int64 */
+            version: number;
+            /** Format: int64 */
+            schemeId: number;
+            project?: string;
+            /** Format: int64 */
+            targetVersion?: number;
+            /** Format: int64 */
+            previous?: number;
+            name?: string;
+            description?: string;
+            levels?: components["schemas"]["LevelChange"][];
+            mapping?: {
+                [key: string]: string;
+            };
         };
         IssueTransition: {
             readonly expand?: string;
@@ -2906,6 +3060,13 @@ export interface components {
         KeywordOperand: {
             /** @enum {string} */
             keyword: "empty";
+        };
+        LevelChange: {
+            id?: string;
+            name?: string;
+            description?: string;
+            isDefault?: boolean;
+            members?: components["schemas"]["PermissionHolder"][];
         };
         LimitExceededResponseBean: {
             /** Format: int32 */
@@ -3112,6 +3273,20 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["ResolutionJsonBean"][];
+        };
+        PageBeanSecurityLevelMember: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["SecurityLevelMember"][];
         };
         PageBeanString: {
             readonly isLast?: boolean;
@@ -3424,6 +3599,9 @@ export interface components {
             /** Format: int64 */
             readonly totalIssueCount?: number;
         };
+        ProjectIssueSecurityLevels: {
+            readonly levels: components["schemas"]["SecurityLevel"][];
+        };
         ProjectLandingPageInfo: {
             attributes?: {
                 [key: string]: string;
@@ -3615,6 +3793,54 @@ export interface components {
             readonly clause?: string;
             /** Format: int64 */
             readonly limit?: number;
+        };
+        SecurityLevel: {
+            readonly description?: string;
+            readonly id?: string;
+            readonly isDefault?: boolean;
+            readonly issueSecuritySchemeId?: string;
+            readonly name?: string;
+            readonly self?: string;
+        };
+        SecurityLevelMember: {
+            readonly holder: components["schemas"]["PermissionHolder"];
+            readonly id: string;
+            readonly issueSecurityLevelId: string;
+            readonly issueSecuritySchemeId: string;
+            managed?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        SecurityScheme: {
+            /** Format: int64 */
+            readonly defaultSecurityLevelId?: number;
+            readonly description?: string;
+            /** Format: int64 */
+            readonly id?: number;
+            levels?: components["schemas"]["SecurityLevel"][];
+            readonly name?: string;
+            readonly self?: string;
+            /** Format: int64 */
+            readonly version?: number;
+            readonly members?: components["schemas"]["SecurityLevelMember"][];
+        };
+        SecuritySchemeId: {
+            readonly id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        SecuritySchemeLevelBean: {
+            description?: string;
+            isDefault?: boolean;
+            members?: components["schemas"]["SecuritySchemeLevelMemberBean"][];
+            name: string;
+        };
+        SecuritySchemeLevelMemberBean: {
+            parameter?: string;
+            type: string;
+        };
+        SecuritySchemes: {
+            readonly issueSecuritySchemes?: components["schemas"]["SecurityScheme"][];
         };
         ServerInformation: {
             baseUrl?: string;
@@ -8162,6 +8388,244 @@ export interface operations {
             };
         };
     };
+    getIssueSecuritySchemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySchemes"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createIssueSecurityScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateIssueSecuritySchemeDetails"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySchemeId"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitExceededResponseBean"];
+                };
+            };
+        };
+    };
+    getSecurityLevelMembers: {
+        parameters: {
+            query?: {
+                startAt?: string;
+                maxResults?: string;
+                id?: string[];
+                schemeId?: string[];
+                levelId?: string[];
+                expand?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanSecurityLevelMember"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getIssueSecurityScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScheme"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteSecurityScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schemeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
     getIssueAllTypes: {
         parameters: {
             query?: never;
@@ -9292,6 +9756,56 @@ export interface operations {
             };
         };
     };
+    getProjectIssueSecurityScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectKeyOrId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getAssignedPermissionScheme: {
         parameters: {
             query?: {
@@ -9376,6 +9890,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSecurityLevelsForProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectKeyOrId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectIssueSecurityLevels"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -9828,6 +10371,42 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueSecurityLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityLevel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12434,6 +13013,63 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScreenChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveIssueSecurity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueSecurityChange"];
             };
         };
         responses: {

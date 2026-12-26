@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/fields"
@@ -82,7 +83,7 @@ func readValues(ctx context.Context, db metadata.Querier, viewer string, issues,
 		FROM custom_values v JOIN issues i ON i.id = v.issue_id
 		JOIN custom_fields f ON f.id = v.field_id AND NOT f.trashed
 		LEFT JOIN custom_options o ON o.id = v.option_id LEFT JOIN users u ON u.account_id = v.account_id
-		WHERE i.project_id IN (SELECT visible_projects($1)) AND v.issue_id = ANY($2) AND v.field_id = ANY($3)
+		WHERE `+access.VisibleIssue("i", "$1")+` AND v.issue_id = ANY($2) AND v.field_id = ANY($3)
 		ORDER BY v.issue_id, v.field_id, v.position`, viewer, issues, ids)
 	if err != nil {
 		return nil, err
@@ -412,7 +413,7 @@ func (i issue) saveCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 		change.To, change.ToText = historyText(after)
 		changes = append(changes, change)
 		_, err = tx.Exec(ctx, `DELETE FROM custom_values v USING issues i WHERE i.id = v.issue_id AND i.id = $1
-			AND v.field_id = $2 AND i.project_id IN (SELECT visible_projects($3))`, i.id, f.ID, u.AccountID)
+			AND v.field_id = $2 AND `+access.VisibleIssue("i", "$3"), i.id, f.ID, u.AccountID)
 		if err != nil {
 			return nil, err
 		}
@@ -423,7 +424,7 @@ func (i issue) saveCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 			SELECT i.id, $2, a.n, a.v->>'short_text', (a.v->>'amount')::numeric, (a.v->>'day')::date,
 			(a.v->>'option_id')::bigint, a.v->>'account_id', a.v->'document'
 			FROM issues i CROSS JOIN jsonb_array_elements($4::jsonb) WITH ORDINALITY AS a(v, n)
-			WHERE i.id = $1 AND i.project_id IN (SELECT visible_projects($3))`, i.id, f.ID, u.AccountID, after)
+			WHERE i.id = $1 AND `+access.VisibleIssue("i", "$3"), i.id, f.ID, u.AccountID, after)
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) && strings.HasPrefix(pg.Code, "22") {
 			return nil, httpapi.Invalid(map[string]string{f.Key(): "Enter a value that can be stored."})

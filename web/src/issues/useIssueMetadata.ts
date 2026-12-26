@@ -26,7 +26,7 @@ export function useIssueMetadata(key: () => string, fields: Ref<Fields>, canEdit
       lookupFailed.value = !result
     })
   }
-  watch([key, () => fields.value.issuetype?.id, () => JSON.stringify(screen.value)], () => {
+  watch([key, () => fields.value.assignee?.accountId, () => fields.value.reporter?.accountId, () => fields.value.security?.id, () => fields.value.issuetype?.id, () => JSON.stringify(screen.value)], () => {
     metadata.value = undefined
     peopleFailed.value = false
     members.value = []
@@ -44,7 +44,7 @@ export function useIssueMetadata(key: () => string, fields: Ref<Fields>, canEdit
     const request = pending
     peopleFailed.value = false
     if (!canEdit.value || !custom.value.some(peopleField)) return
-    const list = await people(fields.value.project?.id ?? '')
+    const list = await people(fields.value.project?.id ?? '', null, issue)
     if (issue !== key() || request !== pending || !canEdit.value) return
     if (list) members.value = list.filter(o => o.value)
     else peopleFailed.value = true

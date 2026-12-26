@@ -30,6 +30,7 @@ type input struct {
 // setters change one field of an issue. The message they return is shown
 // beside the field.
 var setters = map[string]func(i *issue, value json.RawMessage) string{
+	"security": setSecurity,
 	"summary": func(i *issue, value json.RawMessage) string {
 		var text string
 		if json.Unmarshal(value, &text) != nil {
@@ -186,7 +187,7 @@ func (i *issue) apply(in input, custom map[string]json.RawMessage) map[string]st
 			errs[name] = "Change a field in fields or in update, not in both."
 			continue
 		}
-		if strings.HasPrefix(name, "customfield_") && (len(operations) != 1 || len(operations[0]) != 1) {
+		if (name == "security" || strings.HasPrefix(name, "customfield_")) && (len(operations) != 1 || len(operations[0]) != 1) {
 			errs[name] = "Use one set operation."
 			continue
 		}

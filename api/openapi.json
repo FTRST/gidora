@@ -4946,6 +4946,292 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/api/3/issuesecurityschemes": {
+      "get": {
+        "operationId": "getIssueSecuritySchemes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySchemes"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueSecuritySchemes)",
+        "x-gidora-item": "P7"
+      },
+      "post": {
+        "operationId": "createIssueSecurityScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIssueSecuritySchemeDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySchemeId"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitExceededResponseBean"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueSecurityScheme)",
+        "x-gidora-item": "P7"
+      }
+    },
+    "/rest/api/3/issuesecurityschemes/level/member": {
+      "get": {
+        "operationId": "getSecurityLevelMembers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": "0",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": "50",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "schemeId",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "levelId",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanSecurityLevelMember"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSecurityLevelMembers)",
+        "x-gidora-item": "P7"
+      }
+    },
+    "/rest/api/3/issuesecurityschemes/{id}": {
+      "get": {
+        "operationId": "getIssueSecurityScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueSecurityScheme)",
+        "x-gidora-item": "P7"
+      }
+    },
+    "/rest/api/3/issuesecurityschemes/{schemeId}": {
+      "delete": {
+        "operationId": "deleteSecurityScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteSecurityScheme)",
+        "x-gidora-item": "P7"
+      }
+    },
     "/rest/api/3/issuetype": {
       "get": {
         "operationId": "getIssueAllTypes",
@@ -6427,6 +6713,47 @@
         "x-gidora-item": "A1"
       }
     },
+    "/rest/api/3/project/{projectKeyOrId}/issuesecuritylevelscheme": {
+      "get": {
+        "operationId": "getProjectIssueSecurityScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectKeyOrId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectIssueSecurityScheme)",
+        "x-gidora-item": "P7"
+      }
+    },
     "/rest/api/3/project/{projectKeyOrId}/permissionscheme": {
       "get": {
         "operationId": "getAssignedPermissionScheme",
@@ -6523,6 +6850,38 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignPermissionScheme)",
         "x-gidora-item": "P6"
+      }
+    },
+    "/rest/api/3/project/{projectKeyOrId}/securitylevel": {
+      "get": {
+        "operationId": "getSecurityLevelsForProject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectKeyOrId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectIssueSecurityLevels"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSecurityLevelsForProject)",
+        "x-gidora-item": "P7"
       }
     },
     "/rest/api/3/resolution/search": {
@@ -7024,6 +7383,41 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchAndReconsileIssuesUsingJqlPost)",
         "x-gidora-item": "Q2"
+      }
+    },
+    "/rest/api/3/securitylevel/{id}": {
+      "get": {
+        "operationId": "getIssueSecurityLevel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityLevel"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueSecurityLevel)",
+        "x-gidora-item": "P7"
       }
     },
     "/rest/api/3/serverInfo": {
@@ -9811,6 +10205,43 @@
         }
       }
     },
+    "/rest/gidora/1/security": {
+      "put": {
+        "operationId": "saveIssueSecurity",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P7",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueSecurityChange"
+              }
+            }
+          }
+        }
+      }
+    },
     "/rest/gidora/1/session": {
       "get": {
         "operationId": "getSession",
@@ -11193,6 +11624,32 @@
         ],
         "type": "object"
       },
+      "CreateIssueSecuritySchemeDetails": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "maxLength": 255,
+            "type": "string",
+            "writeOnly": true
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/SecuritySchemeLevelBean"
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "name": {
+            "maxLength": 60,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "CreateProjectDetails": {
         "additionalProperties": false,
         "properties": {
@@ -12325,6 +12782,9 @@
           "issueKey": {
             "type": "string"
           },
+          "securityLevel": {
+            "type": "string"
+          },
           "summary": {
             "type": "string"
           },
@@ -12820,6 +13280,14 @@
             "items": {
               "$ref": "#/components/schemas/Attachment"
             }
+          },
+          "security": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SecurityLevel"
+              }
+            ]
           }
         }
       },
@@ -12869,6 +13337,52 @@
           },
           "required": {
             "type": "boolean"
+          }
+        }
+      },
+      "IssueSecurityChange": {
+        "type": "object",
+        "required": [
+          "version",
+          "schemeId"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "schemeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "project": {
+            "type": "string"
+          },
+          "targetVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "previous": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelChange"
+            }
+          },
+          "mapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -13498,6 +14012,29 @@
           "keyword"
         ],
         "type": "object"
+      },
+      "LevelChange": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionHolder"
+            }
+          }
+        }
       },
       "LimitExceededResponseBean": {
         "additionalProperties": false,
@@ -14144,6 +14681,48 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/ResolutionJsonBean"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanSecurityLevelMember": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityLevelMember"
             },
             "readOnly": true,
             "type": "array"
@@ -15251,6 +15830,22 @@
         },
         "type": "object"
       },
+      "ProjectIssueSecurityLevels": {
+        "additionalProperties": false,
+        "properties": {
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityLevel"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "levels"
+        ],
+        "type": "object"
+      },
       "ProjectLandingPageInfo": {
         "additionalProperties": false,
         "properties": {
@@ -15884,6 +16479,193 @@
             "format": "int64",
             "readOnly": true,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "SecurityLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "isDefault": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "issueSecuritySchemeId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SecurityLevelMember": {
+        "additionalProperties": true,
+        "properties": {
+          "holder": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PermissionHolder"
+              }
+            ],
+            "readOnly": true
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "issueSecurityLevelId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "issueSecuritySchemeId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "managed": {
+            "type": "boolean",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "holder",
+          "id",
+          "issueSecurityLevelId",
+          "issueSecuritySchemeId"
+        ],
+        "type": "object"
+      },
+      "SecurityScheme": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultSecurityLevelId": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "description": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityLevel"
+            },
+            "type": "array"
+          },
+          "name": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true
+          },
+          "members": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/SecurityLevelMember"
+            }
+          }
+        },
+        "type": "object"
+      },
+      "SecuritySchemeId": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "SecuritySchemeLevelBean": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 4000,
+            "type": "string",
+            "writeOnly": true
+          },
+          "isDefault": {
+            "type": "boolean",
+            "writeOnly": true
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/SecuritySchemeLevelMemberBean"
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "SecuritySchemeLevelMemberBean": {
+        "additionalProperties": false,
+        "properties": {
+          "parameter": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "type": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "SecuritySchemes": {
+        "additionalProperties": false,
+        "properties": {
+          "issueSecuritySchemes": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityScheme"
+            },
+            "readOnly": true,
+            "type": "array"
           }
         },
         "type": "object"

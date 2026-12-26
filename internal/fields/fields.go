@@ -252,7 +252,7 @@ func (s service) usage(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	err := s.DB.QueryRow(r.Context(), `SELECT (
 		SELECT count(DISTINCT v.issue_id) FROM custom_values v
 		JOIN issues i ON i.id = v.issue_id
-		WHERE v.field_id = f.id AND i.project_id IN (SELECT visible_projects($1))
+		WHERE v.field_id = f.id AND `+access.VisibleIssue("i", "$1")+`
 	) FROM custom_fields f WHERE 'customfield_' || f.id = $2`, u.AccountID, r.PathValue("fieldId")).Scan(&count)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return missing

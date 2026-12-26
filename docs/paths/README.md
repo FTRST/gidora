@@ -16,7 +16,7 @@ in the same track. GitHub shows the same on each issue as "Blocked by".
 | Track | Can start now | Area |
 |---|---|---|
 | S: [Statuses and workflows](https://github.com/occupysaas/gidora/issues/33) | none | statuses, transitions, the workflow editor |
-| P: [Projects and people](https://github.com/occupysaas/gidora/issues/34) | P7 | named permissions, roles, groups, schemes |
+| P: [Projects and people](https://github.com/occupysaas/gidora/issues/34) | none | named permissions, roles, groups, schemes, issue security |
 | F: [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35) | none | fields that administrators add, and forms |
 | N: [Notifications](https://github.com/occupysaas/gidora/issues/36) | none | watching, mentions, messages in the app and by email |
 | L: [Single sign-on](https://github.com/occupysaas/gidora/issues/42) | none | signing in through an identity provider |

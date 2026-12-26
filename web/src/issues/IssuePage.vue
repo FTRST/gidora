@@ -25,6 +25,7 @@ import IssueActivity from './IssueActivity.vue'
 import TransitionDialog from './TransitionDialog.vue'
 import IssueDialog from './IssueDialog.vue'
 import Watchers from './Watchers.vue'
+import SecurityTag from './SecurityTag.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
 import { useNames } from './names'
@@ -36,7 +37,7 @@ const name = useNames()
 const { option, person, nobody, people, reporters } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, screen, inBacklog, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
+const { status, id, fields, screen, inBacklog, load, refresh, save: saveFields, saveStatus } = useIssue(() => String(route.params.key))
 const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () => status.value === 'ready' ? id.value : undefined)
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
@@ -86,6 +87,19 @@ watch(status, async () => {
 const draft = ref<Record<string, string>>({})
 const choices = ref<Record<string, Option[]>>({})
 const choicesFailed = ref<Record<string, boolean>>({})
+
+async function save(changed: Partial<Fields>) {
+  const project = fields.value.project?.key
+  const errors = await saveFields(changed)
+  if (!errors) await leaveIfHidden(project)
+  return errors
+}
+/** A change can end our own access. Say so instead of "not found". */
+async function leaveIfHidden(project?: string) {
+  if (status.value !== 'missing' || !project) return
+  await nextTick()
+  await router.replace({ path: '/projects/' + project, query: { accessLost: '1' } })
+}
 
 async function store(changed: Partial<Fields>) {
   const errors = await save(changed)
@@ -146,18 +160,21 @@ async function storeStatus() {
 async function askForFields() {
   const move = draft.value.status!
   if (screened.includes(move) && await moveDialog.value?.show(id.value, fields.value, move)) {
+    const project = fields.value.project?.key
     if (!await refresh() && status.value !== 'missing') status.value = 'failed'
+    await leaveIfHidden(project)
   }
 }
 
 function startAssignee() {
   const current = fields.value.assignee
-  return startChoosing('assignee', current ? person(current) : nobody(), () => people(fields.value.project?.id ?? '', current))
+  return startChoosing('assignee', current ? person(current) : nobody(), () => people(fields.value.project?.id ?? '', current, id.value))
 }
 function startReporter() {
   const current = fields.value.reporter
   return startChoosing('reporter', current ? person(current) : nobody(), () => reporters(current))
 }
+const saveSecurity = () => store({ security: draft.value.security ? { id: draft.value.security } : null })
 const saveReporter = () => store({ reporter: { accountId: draft.value.reporter } })
 const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId: draft.value.assignee } : null })
 </script>
@@ -192,6 +209,13 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       <InlineEdit v-if="part === 'first'" :label="t('issue.status')" :hint="noMoves ? t('issue.noMoves') : choiceHint('status')" :save="can('TRANSITION_ISSUES') ? storeStatus : undefined" @start="startStatus" @saved="askForFields">
         <StatusTag v-if="fields.status" :status="fields.status" />
         <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /></template>
+      </InlineEdit>
+      <InlineEdit v-if="part === 'rest' && (fields.security || metadata?.order.includes('security'))" :label="t('issue.security')"
+        :hint="t(draft.security ? 'security.restricted' : 'security.everyone')" :save="canEdit && metadata?.order.includes('security') ? saveSecurity : undefined"
+        @start="draft.security = fields.security?.id ?? ''">
+        <SecurityTag v-if="fields.security" :name="fields.security.name" />
+        <span v-else>{{ t('security.open') }}</span>
+        <template #editor><SelectInput v-model="draft.security" :options="metadata?.security ?? []" /></template>
       </InlineEdit>
       <InlineEdit v-if="part === 'rest'" :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
         {{ name('type', fields.issuetype?.name) }}

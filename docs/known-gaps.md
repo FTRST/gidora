@@ -23,8 +23,9 @@ nothing limits repeated sign-in attempts.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
   of these reach them in the app and by [email](email.md), for all projects at once.
-- [Permission schemes](designs/p6-permission-schemes.md) can't hide single issues, and
-  new projects always start with the same one. On the board, people who may move only
+- [Issue security](designs/p7-issue-security.md) leaves gaps in issue numbers.
+  It covers whole issues. Individual comments and fields have no separate restrictions.
+- New projects always start with the same [permission scheme](designs/p6-permission-schemes.md). On the board, people who may move only
   the issues that they report or are assigned have to open the issue to move it.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Searches cannot use `membersOf()`.

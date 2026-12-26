@@ -13,6 +13,8 @@ export interface Lists {
   custom: Custom[]
   issuetype: Option[]
   priority: Option[]
+  security: Option[]
+  defaultLevel: string
   /** The priority a new issue starts with. */
   usual: string
 }
@@ -28,12 +30,17 @@ export function useChoices() {
   const nobody = (): Option => ({ value: '', label: t('issue.nobody') })
 
   function lists(fields: Schemas['FieldMetadata'][], type: Field | undefined = fields.find(f => f.key === 'issuetype')): Lists {
+    const security = fields.find(f => f.key === 'security')
+    const defaultLevel = (security?.defaultValue as Named | undefined)?.id ?? (security?.hasDefaultValue ? 'default' : '')
+    const levels = (security?.allowedValues ?? []) as Schemas['SecurityLevel'][]
     const priority = fields.find(f => f.key === 'priority')
     const all = (kind: Kind, field?: Field) => ((field?.allowedValues ?? []) as Named[]).map((v) => option(kind, v))
     return {
       order: fields.map(f => f.key).filter(k => !['project', 'issuetype', 'summary'].includes(k)),
       required: fields.filter(f => f.required).map(f => f.key),
       custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority),
+      security: [...(defaultLevel === 'default' ? [{ value: 'default', label: t('security.default') }] : []), { value: '', label: t('security.open') }, ...levels.map(l => ({ value: l.id!, label: l.name! }))],
+      defaultLevel,
       usual: (priority?.defaultValue as Named | undefined)?.id ?? '',
     }
   }
@@ -71,11 +78,11 @@ export function useChoices() {
 
   /** Who an issue can be assigned to. Whoever has it stays in the list, even
    * after leaving the project. */
-  async function people(projectIdOrKey: string, current?: Schemas['User'] | null) {
+  async function people(projectIdOrKey: string, current?: Schemas['User'] | null, issueKey?: string) {
     try {
       const options = [nobody(), ...(current ? [person(current)] : [])]
       for (let startAt = 0; ; startAt += 100) {
-        const { data } = await api.GET('/rest/api/3/user/assignable/search', { params: { query: { project: projectIdOrKey, startAt, maxResults: 100 } } })
+        const { data } = await api.GET('/rest/api/3/user/assignable/search', { params: { query: { ...(issueKey ? { issueKey } : { project: projectIdOrKey }), startAt, maxResults: 100 } } })
         if (!data) return
         options.push(...data.filter(user => user.accountId !== current?.accountId).map(person))
         if (data.length < 100) return options

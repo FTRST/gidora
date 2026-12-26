@@ -53,7 +53,7 @@ func AutoWatch(ctx context.Context, tx pgx.Tx, viewer auth.User, issueID int64, 
 		SELECT i.id, u.account_id, true FROM issues i CROSS JOIN users u
 		WHERE i.id = $1 AND i.project_id IN (SELECT visible_projects($2))
 		  AND u.account_id = ANY($3) AND u.active AND u.auto_watch
-		  AND i.project_id IN (SELECT visible_projects(u.account_id))
+		  AND `+access.VisibleIssue("i", "u.account_id")+`
 		ON CONFLICT DO NOTHING`, issueID, viewer.AccountID, accounts)
 	return err
 }
@@ -117,8 +117,8 @@ func (s *Service) changeWatcher(w http.ResponseWriter, r *http.Request, u auth.U
 		}
 		result, err := tx.Exec(r.Context(), `INSERT INTO issue_watchers (issue_id, account_id, watching)
 			SELECT i.id, u.account_id, $4::boolean FROM issues i CROSS JOIN users u
-			WHERE i.id = $1 AND i.project_id IN (SELECT visible_projects($2))
-			  AND u.account_id = $3 AND u.active AND i.project_id IN (SELECT visible_projects(u.account_id))
+			WHERE i.id = $1 AND `+access.VisibleIssue("i", "$2")+`
+			  AND u.account_id = $3 AND u.active AND `+access.VisibleIssue("i", "u.account_id")+`
 			ON CONFLICT (issue_id, account_id) DO UPDATE SET watching = excluded.watching`, i.id, u.AccountID, id, add)
 		if err != nil {
 			return err

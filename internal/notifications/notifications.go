@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -47,7 +48,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 		) candidates
 		JOIN users u USING (account_id)
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
-			AND u.active AND u.account_id <> $1 AND i.project_id IN (SELECT visible_projects(u.account_id))
+			AND u.active AND u.account_id <> $1 AND `+access.VisibleIssue("i", "u.account_id")+`
 			AND NOT EXISTS (SELECT 1 FROM notification_settings s
 				WHERE s.account_id = u.account_id AND s.kind = candidates.kind AND s.choice = 'none')
 		ORDER BY u.account_id, candidates.rank
@@ -62,7 +63,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM notifications WHERE id IN (
 		SELECT n.id FROM notifications n JOIN issues i ON i.id = n.issue_id
-		WHERE n.created_at < `+cutoff+` AND i.project_id IN (SELECT visible_projects($1))
+		WHERE n.created_at < `+cutoff+` AND `+access.VisibleIssue("i", "$1")+`
 		ORDER BY n.created_at LIMIT 100 FOR UPDATE OF n SKIP LOCKED)`, actor)
 	return err
 }
@@ -80,20 +81,21 @@ func Routes(mux *http.ServeMux, accounts *auth.Service) {
 	s.settingsRoutes(mux)
 }
 
-const visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
-	AND i.project_id IN (SELECT visible_projects($1)) AND i.id = n.issue_id`
+var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
+	AND ` + access.VisibleIssue("i", "$1") + ` AND i.id = n.issue_id`
 
 type item struct {
-	ID         string          `json:"id"`
-	IssueKey   string          `json:"issueKey"`
-	Summary    string          `json:"summary"`
-	Kind       string          `json:"kind"`
-	Actor      api.UserDetails `json:"actor"`
-	Created    time.Time       `json:"created"`
-	Read       bool            `json:"read"`
-	FromStatus *string         `json:"fromStatus,omitempty"`
-	ToStatus   *string         `json:"toStatus,omitempty"`
-	CommentID  *string         `json:"commentId,omitempty"`
+	SecurityLevel *string         `json:"securityLevel,omitempty"`
+	ID            string          `json:"id"`
+	IssueKey      string          `json:"issueKey"`
+	Summary       string          `json:"summary"`
+	Kind          string          `json:"kind"`
+	Actor         api.UserDetails `json:"actor"`
+	Created       time.Time       `json:"created"`
+	Read          bool            `json:"read"`
+	FromStatus    *string         `json:"fromStatus,omitempty"`
+	ToStatus      *string         `json:"toStatus,omitempty"`
+	CommentID     *string         `json:"commentId,omitempty"`
 }
 
 func positive(value string) (int64, bool) {
@@ -135,10 +137,11 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return bad
 		}
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, n.kind,
+	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, l.name, n.kind,
 			n.actor, a.display_name, n.created_at, n.read_at IS NOT NULL, n.comment_id::text,
 			status.item->>'fromString', status.item->>'toString'
 		FROM notifications n JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
+		LEFT JOIN security_levels l ON l.id = i.level_id
 		JOIN users a ON a.account_id = n.actor
 		LEFT JOIN issue_changes c ON c.id = n.change_id AND c.issue_id = i.id AND n.kind = 'status'
 		LEFT JOIN LATERAL jsonb_array_elements(c.items) status(item) ON status.item->>'field' = 'status'
@@ -159,7 +162,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 			break
 		}
 		var v item
-		if err := rows.Scan(&v.ID, &v.IssueKey, &v.Summary, &v.Kind, &v.Actor.AccountId, &v.Actor.DisplayName,
+		if err := rows.Scan(&v.ID, &v.IssueKey, &v.Summary, &v.SecurityLevel, &v.Kind, &v.Actor.AccountId, &v.Actor.DisplayName,
 			&v.Created, &v.Read, &v.CommentID, &v.FromStatus, &v.ToStatus); err != nil {
 			return err
 		}

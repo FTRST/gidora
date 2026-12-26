@@ -35,7 +35,7 @@ const session = useSessionStore()
 const { option, person, nobody, forProject, people, projects, reporters } = useChoices()
 const LAST = 'gidora.project'
 
-const empty = { project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', duedate: '' }
+const empty = { security: '', project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', duedate: '' }
 type Draft = typeof empty
 type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
@@ -47,6 +47,7 @@ const errors = ref<Errors>({})
 const custom = ref<InstanceType<typeof CustomFields>>()
 const order = ref<string[]>([])
 const required = ref<string[]>([])
+const securityOptions = ref<Option[]>([])
 const reporterOptions = ref<Option[]>([])
 const label = (key: string) => t(key === 'duedate' ? 'issue.dueDate' : 'issue.' + key) + (required.value.includes(key) ? ' *' : '')
 const definitions = ref<Custom[]>([])
@@ -63,7 +64,7 @@ const fields = Object.keys(empty) as Field[]
 // The project alone is quickly chosen again.
 const dirty = computed(() => open.value && (custom.value?.dirty || fields.some((f) => f !== 'project' && differs(f))))
 /** Fills in a value that the person hasn't chosen themselves. */
-function suggest(field: 'project' | 'issuetype' | 'priority' | 'assignee', value: string) {
+function suggest(field: 'project' | 'issuetype' | 'priority' | 'assignee' | 'security', value: string) {
   draft.value[field] = before.value[field] = value
 }
 
@@ -82,7 +83,7 @@ watch(open, (isOpen) => {
   const f = props.issue?.fields
   draft.value = f
     ? {
-        project: f.project?.id ?? '', issuetype: f.issuetype?.id ?? '', summary: f.summary ?? '', description: f.description ?? null,
+        security: f.security?.id ?? '', project: f.project?.id ?? '', issuetype: f.issuetype?.id ?? '', summary: f.summary ?? '', description: f.description ?? null,
         reporter: f.reporter?.accountId ?? '', assignee: f.assignee?.accountId ?? '', priority: f.priority?.id ?? '', labels: (f.labels ?? []).join(' '), duedate: f.duedate ?? '',
       }
     : { ...empty, reporter: session.user?.accountId ?? '' }
@@ -131,7 +132,7 @@ async function loadChoices(project: string) {
   const permission = props.issue ? props.issue.canAssign : api.GET('/rest/api/3/mypermissions', {
     params: { query: { projectId: project, permissions: 'ASSIGN_ISSUES' } },
   }).then(({ data }) => data?.permissions?.ASSIGN_ISSUES?.havePermission).catch(() => undefined)
-  const [list, allowed, named] = await Promise.all([people(project), permission, props.issue ? props.issue.metadata() : forProject(project, types)])
+  const [list, allowed, named] = await Promise.all([people(project, null, props.issue?.key), permission, props.issue ? props.issue.metadata() : forProject(project, types)])
   if (mine !== latest) return
   const users = named?.order.includes('reporter') ? await reporters(f?.reporter ?? session.user) : []
   if (mine !== latest) return
@@ -146,6 +147,8 @@ async function loadChoices(project: string) {
   if (f?.assignee && !list.some(o => o.value === f.assignee?.accountId)) list.push(person(f.assignee))
   if (!list.some(o => o.value === draft.value.assignee)) suggest('assignee', '')
   lists.value.assignee = list
+  securityOptions.value = named.security
+  if (!f && !differs('security')) suggest('security', named.defaultLevel)
   order.value = named.order
   required.value = named.required
   errors.value = {}
@@ -164,6 +167,7 @@ watch(() => draft.value.project, (project) => {
   if (!open.value || props.issue) return
   latest++
   order.value = []
+  suggest('security', '')
   if (project) void loadChoices(project)
   else loadingFields.value = false
 }, { flush: 'sync' })
@@ -189,7 +193,7 @@ function check(): typeof errors.value {
 function toFields(changed: Field[], extra: Fields): Partial<Fields> {
   const d = draft.value
   const all: Record<Field, unknown> = {
-    project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
+    security: d.security ? { id: d.security } : null, project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
     reporter: { accountId: d.reporter }, assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
   }
   return { ...Object.fromEntries(changed.map((f) => [f, all[f]])), ...extra }
@@ -205,8 +209,8 @@ function refused(found: Errors) {
   const known = [...fields.filter(shown), ...definitions.value.map(f => f.key)].filter((f) => found[f])
   if (props.moving && found.assignee && !shown('assignee')) problem.value = t('screens.assignment')
   else if (props.moving && found.transition) problem.value = t('board.stale')
-  else if (known.length === 0) problem.value = t('issue.saveFailed')
-  return showErrors(Object.fromEntries(known.map((f) => [f, t('issue.refused')])))
+  else if (known.length === 0) problem.value = t(found.security ? 'security.denied' : 'issue.saveFailed')
+  return showErrors(Object.fromEntries(known.map((f) => [f, t(f === 'security' ? 'security.denied' : 'issue.refused')])))
 }
 
 async function submit() {
@@ -239,7 +243,12 @@ async function submit() {
 }
 async function create(extra: Fields) {
   // Left out when empty, except what every issue has.
-  const given = fields.filter((f) => shown(f) && (f !== 'reporter' || differs(f) || required.value.includes(f)) && draft.value[f] && (f !== 'assignee' || canAssign.value))
+  const given = fields.filter(f => {
+    if (!shown(f)) return false
+    if (f === 'security') return draft.value.security !== 'default' && (!!draft.value.security || differs(f))
+    if (f === 'reporter' && !differs(f) && !required.value.includes(f)) return false
+    return draft.value[f] && (f !== 'assignee' || canAssign.value)
+  })
   try {
     const { data, error } = await api.POST('/rest/api/3/issue', { body: { fields: toFields(given, extra) as Fields } })
     if (data?.key) {
@@ -279,6 +288,9 @@ async function create(extra: Fields) {
         <FormField v-else-if="field === 'assignee' && canAssign" :label="label(field)" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
         <p v-else-if="field === 'assignee' && required.includes(field) && !issue" class="mb-4 text-accent" role="alert">{{ t('screens.assignment') }}</p>
         <FormField v-else-if="field === 'reporter'" :label="label(field)" :error="errors.reporter"><SelectInput v-model="draft.reporter" :options="reporterOptions" /></FormField>
+        <FormField v-else-if="field === 'security'" :label="label(field)" :hint="t(draft.security ? 'security.restricted' : 'security.everyone')" :error="errors.security">
+          <SelectInput v-model="draft.security" :options="securityOptions" />
+        </FormField>
         <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
         <FormField v-else-if="field === 'labels'" :label="label(field)" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
         <FormField v-else-if="field === 'duedate'" :label="label(field)" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>

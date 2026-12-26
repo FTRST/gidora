@@ -28,7 +28,7 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 		return err
 	}
 	moving := in.screen != ""
-	allowed := map[string]bool{"summary": !moving, "issuetype": !moving}
+	allowed := map[string]bool{"security": !moving, "summary": !moving, "issuetype": !moving}
 	var existing map[string]bool
 	if moving {
 		existing, err = i.existingRequired(ctx, tx, u, screen, custom)
@@ -132,12 +132,13 @@ func blankDocument(raw json.RawMessage) bool {
 	return !filled(doc)
 }
 
-func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreateMetadata, project int64, kind int, create bool) ([]api.FieldCreateMetadata, error) {
+func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreateMetadata, project int64, kind int, id int64, origin string) ([]api.FieldCreateMetadata, error) {
+	create := id == 0
 	screen, err := fields.Screen(ctx, s.DB, u.AccountID, project, kind)
 	if err != nil {
 		return nil, err
 	}
-	return formMetadata(all, screen, create, nil), nil
+	return s.securityField(ctx, u, origin, project, id, formMetadata(all, screen, create, nil))
 }
 
 func formMetadata(all []api.FieldCreateMetadata, screen []fields.ScreenField, create bool, transition *move) []api.FieldCreateMetadata {

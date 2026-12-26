@@ -29,6 +29,7 @@ export const router = createRouter({
   routes: [
     ...navigation,
     { path: '/people/roles', name: 'roles', meta: { title: 'roles.title' }, component: () => import('./people/RolesPage.vue') },
+    { path: '/people/security/:id?', name: 'security', meta: { title: 'security.title' }, component: () => import('./permissions/SecurityPage.vue') },
     { path: '/people/permissions', name: 'schemes', meta: { title: 'schemes.title' }, component: () => import('./permissions/SchemesPage.vue') },
     { path: '/people/permissions/:id', name: 'scheme', meta: { title: 'schemes.one' }, component: () => import('./permissions/SchemePage.vue') },
     { path: '/people/groups', name: 'groups', meta: { title: 'groups.title' }, component: () => import('./people/GroupsPage.vue') },
@@ -63,7 +64,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'signInSettings', 'emailSettings', 'fields', 'screens', 'choices'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'fields', 'screens', 'choices'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

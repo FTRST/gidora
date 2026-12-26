@@ -88,7 +88,7 @@ function content(n: unknown): boolean {
 export function checkScreen(state: State, issue: MockIssue, before: MockIssue, input: Record<string, unknown>, creating: boolean, screenId?: string) {
   const fields = screen(state, issue.projectId, creating ? issue.typeId : before.typeId, screenId).filter(f => creating ? f.create : f.edit)
   const allowed = new Set(fields.map(f => f.key))
-  if (!screenId) allowed.add('summary').add('issuetype')
+  if (!screenId) allowed.add('summary').add('issuetype').add('security')
   if (creating) allowed.add('project')
   const errors: Record<string, string> = {}
   for (const key of Object.keys(input)) if (!allowed.has(key)) errors[key] = 'This field is not on the form.'

@@ -218,7 +218,7 @@ var builtins = map[string]Field{
 	"summary": "summary", "description": "description", "text": "text",
 	"type": "type", "issuetype": "type", "status": "status", "statuscategory": "statusCategory",
 	"priority": "priority", "resolution": "resolution", "assignee": "assignee", "reporter": "reporter", "watcher": "watcher",
-	"labels": "labels", "sprint": "sprint", "created": "created", "createddate": "created",
+	"level": "level", "labels": "labels", "sprint": "sprint", "created": "created", "createddate": "created",
 	"updated": "updated", "updateddate": "updated", "duedate": "duedate", "due": "duedate",
 }
 
@@ -272,7 +272,7 @@ func (p *parser) operators(field Field) []Operator {
 		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
 	}
 	switch field {
-	case "priority", "resolution", "assignee", "reporter", "watcher", "labels", "duedate", "sprint":
+	case "priority", "resolution", "assignee", "reporter", "watcher", "labels", "duedate", "sprint", "level":
 		ops = append(ops, Is, IsNot)
 	}
 	return ops

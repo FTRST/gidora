@@ -5,11 +5,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/jql"
 )
 
 var columns = map[jql.Field]string{
-	"project": "i.project_id", "key": "i.id", "type": "i.type_id", "status": "i.status_id",
+	"level": "i.level_id", "project": "i.project_id", "key": "i.id", "type": "i.type_id", "status": "i.status_id",
 	"statusCategory": "(SELECT category FROM statuses WHERE id = i.status_id)",
 	"resolution":     "(SELECT category FROM statuses WHERE id = i.status_id AND category = 'done')",
 	"priority":       "(-i.priority_id)",
@@ -80,6 +81,21 @@ func (b *builder) builtin(e *jql.Expr) (string, error) {
 	if e.Op == jql.Match || e.Op == jql.NotMatch {
 		match := wordMatch(col, b.bind(e.Values[0].Text), e.Field == "text")
 		if e.Op == jql.NotMatch {
+			match = "NOT (" + match + ")"
+		}
+		return match, nil
+	}
+	if e.Field == "level" {
+		var ids []int64
+		for _, v := range e.Values {
+			matches := b.refs.levels[v.Text]
+			if len(matches) == 0 {
+				return "", unknown(e.Field, v)
+			}
+			ids = append(ids, matches...)
+		}
+		match := col + " = ANY(" + b.bind(ids) + "::bigint[])"
+		if e.Op == jql.NotEqual || e.Op == jql.NotIn {
 			match = "NOT (" + match + ")"
 		}
 		return match, nil
@@ -166,7 +182,7 @@ func (b *builder) page(sorts []jql.Sort, after int64, limit int) string {
 	rest := ""
 	if after != 0 {
 		rest = " AND EXISTS (SELECT 1 FROM issues prev WHERE prev.id = " + b.bind(after) +
-			" AND prev.project_id IN (SELECT visible_projects($1)) AND (" + strings.Join(terms, " ") + strings.Repeat(")", len(terms)+1)
+			" AND " + access.VisibleIssue("prev", "$1") + " AND (" + strings.Join(terms, " ") + strings.Repeat(")", len(terms)+1)
 	}
 	return rest + " ORDER BY " + strings.Join(order, ",") + " LIMIT " + b.bind(limit+1)
 }

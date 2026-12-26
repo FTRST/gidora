@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Limit an issue to people in a security level. Server administrators can share
+  schemes across projects and choose a default level for new issues.
 - Workflows can ask for fields during a status change. The board, issue page
   and API save the fields and status together.
 - Permission schemes decide who can do what in the projects that use them. They can

@@ -15,7 +15,7 @@ export const leadRole = '1'
  * its key here and the messages roles.KEY and roles.KEY.hint. */
 export const permissionGroups = [
   { title: 'issue.project', keys: ['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS'] },
-  { title: 'roles.issues', keys: ['CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'MANAGE_WATCHERS'] },
+  { title: 'roles.issues', keys: ['CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'MANAGE_WATCHERS', 'SET_ISSUE_SECURITY'] },
   { title: 'activity.comments', keys: ['ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'DELETE_ALL_COMMENTS'] },
   { title: 'attachment.title', keys: ['CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS', 'DELETE_ALL_ATTACHMENTS'] },
 ]

@@ -19,6 +19,7 @@ type Permission string
 const (
 	BrowseProjects       Permission = "BROWSE_PROJECTS"
 	CreateIssues         Permission = "CREATE_ISSUES"
+	SetIssueSecurity     Permission = "SET_ISSUE_SECURITY"
 	EditIssues           Permission = "EDIT_ISSUES"
 	TransitionIssues     Permission = "TRANSITION_ISSUES"
 	ScheduleIssues       Permission = "SCHEDULE_ISSUES"
@@ -52,6 +53,7 @@ type rule struct {
 var rules = map[Permission]rule{
 	BrowseProjects:       {name: "Browse projects", serverAdmin: true},
 	CreateIssues:         {name: "Create issues", serverAdmin: true},
+	SetIssueSecurity:     {name: "Set issue security", serverAdmin: true, onIssue: true},
 	EditIssues:           {name: "Edit issues", serverAdmin: true, onIssue: true},
 	TransitionIssues:     {name: "Change issue status", serverAdmin: true, onIssue: true},
 	ScheduleIssues:       {name: "Order issues and move them to or from the backlog", serverAdmin: true},
@@ -105,7 +107,7 @@ type Grants struct {
 func (g Grants) Can(p Permission) bool { return p.Allows(g.admin, g.keys) }
 
 // Require locks the project and returns the current grants and lead. It locks the
-// project, its permission scheme, the groups and then the roles of the viewer, and
+// project, its permission and security schemes, the groups and then the roles of the viewer, and
 // reads the permissions in a fresh snapshot after that, so that a change that
 // takes one away either finished before or waits.
 func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need Permission) (Grants, error) {
@@ -117,6 +119,9 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issue int64, need Permission) (Grants, error) {
 	var g Grants
 	missing := httpapi.Fail(http.StatusNotFound, "The project was not found.")
+	if issue != 0 {
+		missing = httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+	}
 	err := tx.QueryRow(ctx, `SELECT p.lead_account_id, u.administrator FROM projects p JOIN users u ON u.account_id = $2
 		WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)) AND u.active
 		FOR UPDATE OF p FOR SHARE OF u`, project, viewer).Scan(&g.Lead, &g.admin)
@@ -131,6 +136,10 @@ func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issu
 		WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)) FOR SHARE OF s`, project, viewer); err != nil {
 		return Grants{}, err
 	}
+	if _, err := tx.Exec(ctx, `SELECT FROM security_schemes s JOIN projects p ON p.security_scheme_id=s.id
+		WHERE p.id=$1 AND p.id IN (SELECT visible_projects($2)) FOR SHARE OF s`, project, viewer); err != nil {
+		return Grants{}, err
+	}
 	if err := LockRoles(ctx, tx, viewer, project, viewer); err != nil {
 		return Grants{}, err
 	}
@@ -138,7 +147,7 @@ func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issu
 			SELECT permission FROM project_permissions g WHERE g.project_id = p.id AND g.account_id = $1
 			UNION
 			SELECT permission FROM issue_permissions g WHERE g.issue_id = $3 AND g.project_id = p.id AND g.account_id = $1)
-		FROM visible_projects($1) AS p(id) WHERE p.id = $2`, viewer, project, issue).Scan(&g.keys)
+		FROM visible_projects($1) AS p(id) WHERE p.id = $2 AND ($3::bigint=0 OR EXISTS (SELECT 1 FROM issues i WHERE i.id=$3 AND i.project_id=p.id AND `+VisibleIssue("i", "$1")+`))`, viewer, project, issue).Scan(&g.keys)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Grants{}, missing
 	}
@@ -159,7 +168,9 @@ func LockRoles(ctx context.Context, tx pgx.Tx, viewer string, project int64, acc
 	if _, err := tx.Exec(ctx, `SELECT g.id FROM groups g
 		WHERE g.id IN (SELECT group_id FROM group_people WHERE account_id = $2)
 			AND (g.id IN (SELECT group_id FROM project_groups WHERE project_id = $1)
-				OR g.id IN (SELECT s.group_id FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id WHERE p.id = $1))
+				OR g.id IN (SELECT s.group_id FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id WHERE p.id = $1)
+					OR g.id IN (SELECT m.group_id FROM security_members m JOIN security_levels l ON l.id=m.level_id
+					JOIN projects p ON p.security_scheme_id=l.scheme_id WHERE p.id=$1))
 			AND $1 IN (SELECT visible_projects($3))
 		ORDER BY g.id FOR SHARE OF g`, project, account, viewer); err != nil {
 		return err

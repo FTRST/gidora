@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SecurityTag from '../issues/SecurityTag.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
@@ -51,7 +52,7 @@ async function load(more = false) {
   loading.value = true
   if (!more) issues.value = []
   try {
-    const fields = ['summary', 'issuetype', 'status', 'priority', 'assignee', 'updated', ...keys]
+    const fields = ['summary', 'issuetype', 'status', 'priority', 'assignee', 'updated', 'security', ...keys]
     const [page, count, catalog] = await Promise.all([
       api.POST('/rest/api/3/search/jql', { signal, body: { jql, fields, nextPageToken: more ? token.value : undefined, maxResults: 50 } }),
       more ? undefined : api.POST('/rest/api/3/search/approximate-count', { signal, body: { jql } }),
@@ -111,7 +112,7 @@ async function load(more = false) {
           <tr v-for="i in issues" :key="i.id" class="border-b border-hair">
             <td>{{ name('type', i.fields?.issuetype?.name) }}</td>
             <td><RouterLink data-result class="flex min-h-11 items-center font-bold text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.key }}</bdi></RouterLink></td>
-            <td><RouterLink class="flex min-h-11 items-center pe-2 text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.fields?.summary }}</bdi></RouterLink></td>
+            <td><RouterLink class="flex min-h-11 items-center pe-2 text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.fields?.summary }}</bdi></RouterLink><SecurityTag :name="i.fields?.security?.name" /></td>
             <td><bdi>{{ name('status', i.fields?.status?.name) }}</bdi></td>
             <td>{{ name('priority', i.fields?.priority?.name) }}</td>
             <td><bdi>{{ i.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></td>
@@ -126,6 +127,7 @@ async function load(more = false) {
         <li v-for="i in issues" :key="i.id" class="rounded border border-rule">
           <RouterLink data-result class="grid gap-2 p-3 [overflow-wrap:anywhere] hover:bg-accent-soft" :to="'/browse/' + i.key">
             <span class="font-bold text-accent underline"><bdi>{{ i.key }}</bdi> · <bdi>{{ i.fields?.summary }}</bdi></span>
+            <SecurityTag :name="i.fields?.security?.name" />
             <span>{{ name('type', i.fields?.issuetype?.name) }} · <bdi>{{ name('status', i.fields?.status?.name) }}</bdi> · {{ name('priority', i.fields?.priority?.name) }}</span>
             <span><bdi>{{ i.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi> · {{ i.fields?.updated && formatTime(i.fields.updated) }}</span>
           </RouterLink>

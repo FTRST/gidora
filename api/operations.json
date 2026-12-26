@@ -19,6 +19,7 @@
     "P5": ["createGroup", "removeGroup", "addUserToGroup", "removeUserFromGroup", "getUserGroups"],
     "N4": ["findUsersWithBrowsePermission", "bulkGetUsers"],
     "P6": ["getAllPermissionSchemes", "createPermissionScheme", "getPermissionScheme", "updatePermissionScheme", "deletePermissionScheme", "getPermissionSchemeGrants", "createPermissionGrant", "getPermissionSchemeGrant", "deletePermissionSchemeEntity", "getAssignedPermissionScheme", "assignPermissionScheme"],
+    "P7": ["getIssueSecuritySchemes", "createIssueSecurityScheme", "getIssueSecurityScheme", "deleteSecurityScheme", "getSecurityLevelMembers", "getProjectIssueSecurityScheme", "getSecurityLevelsForProject", "getIssueSecurityLevel"],
     "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"]
   },
   "software": {

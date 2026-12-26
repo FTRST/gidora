@@ -30,6 +30,7 @@ watch(() => props.fields.updated, () => {
 })
 
 const labels: Record<string, string> = {
+  security: 'issue.security',
   summary: 'issue.summary',
   description: 'issue.description',
   issuetype: 'issue.type',

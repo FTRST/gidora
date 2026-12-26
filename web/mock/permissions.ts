@@ -1,6 +1,6 @@
 import type { Handlers } from './handlers.ts'
 import type { MockIssue, State } from './data.ts'
-import { holds } from './data.ts'
+import { seesIssue, holds } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 
 const names = {
@@ -24,6 +24,7 @@ const names = {
   CREATE_ATTACHMENTS: 'Add files',
   DELETE_ALL_ATTACHMENTS: 'Delete any file',
   DELETE_OWN_ATTACHMENTS: 'Delete own files',
+  SET_ISSUE_SECURITY: 'Set issue security',
   MANAGE_WATCHERS: 'Manage other people’s watches',
   ADMINISTER_PROJECTS: 'Manage projects',
 }
@@ -100,6 +101,7 @@ export const getBulkPermissions: Handlers['getBulkPermissions'] = ({ state, body
           if (!Number.isSafeInteger(n) || n <= 0) throw invalid()
           const at = issue ? state.issues.find(i => i.id === String(n)) : undefined
           const project = issue ? at?.projectId : state.projects.find(p => p.id === String(n))?.id
+          if (at && (!seesIssue(state, at) || !seesIssue(state, at, id))) continue
           if (project && can(state, 'BROWSE_PROJECTS', project) && can(state, 'BROWSE_PROJECTS', project, id) && can(state, key, project, id, at) && !dest.includes(n)) dest.push(n)
         }
       }

@@ -161,7 +161,7 @@ func (f *file) Read(p []byte) (int, error) {
 	}
 	if number := f.at / pieceSize; number != f.held {
 		err := f.db.QueryRow(f.ctx, `SELECT p.data FROM attachment_pieces p JOIN attachments a ON a.id = p.attachment_id JOIN issues i ON i.id = a.issue_id
-			WHERE p.attachment_id = $1 AND p.number = $2 AND i.project_id IN (SELECT visible_projects($3))`, f.id, number, f.viewer).Scan(&f.piece)
+			WHERE p.attachment_id = $1 AND p.number = $2 AND `+access.VisibleIssue("i", "$3"), f.id, number, f.viewer).Scan(&f.piece)
 		if err != nil {
 			return 0, err
 		}
@@ -249,7 +249,8 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(r.Context(), "UPDATE attachments SET created_at = clock_timestamp() WHERE id = ANY($1) AND issue_id = $2", *ids, issue.ID); err != nil {
+		if _, err := tx.Exec(r.Context(), `UPDATE attachments a SET created_at = clock_timestamp() FROM issues i
+			WHERE a.id = ANY($1) AND a.issue_id = $2 AND i.id = a.issue_id AND `+access.VisibleIssue("i", "$3"), *ids, issue.ID, u.AccountID); err != nil {
 			return err
 		}
 		if found, err = issues.Attachments(r.Context(), tx, u, "AND a.id = ANY($2) AND a.issue_id = $3 ORDER BY a.id", *ids, issue.ID); err != nil {
@@ -285,7 +286,7 @@ func (s *Service) store(ctx context.Context, u auth.User, issueID int64, part *m
 		}
 		if number == 0 {
 			err = s.DB.QueryRow(ctx, `INSERT INTO attachments (issue_id, author_account_id, filename, mime_type)
-				SELECT i.id, $2, $3, $4 FROM issues i WHERE i.id = $1 AND i.project_id IN (SELECT visible_projects($2)) RETURNING id`,
+				SELECT i.id, $2, $3, $4 FROM issues i WHERE i.id = $1 AND `+access.VisibleIssue("i", "$2")+` RETURNING id`,
 				issueID, u.AccountID, name, typeOf(piece.Bytes(), part.Header.Get("Content-Type"))).Scan(&id)
 			if gone(err) {
 				return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
@@ -296,8 +297,9 @@ func (s *Service) store(ctx context.Context, u auth.User, issueID int64, part *m
 			*ids = append(*ids, id)
 		}
 		if n > 0 {
-			_, err := s.DB.Exec(ctx, "INSERT INTO attachment_pieces (attachment_id, number, data) VALUES ($1, $2, $3)", id, number, piece.Bytes())
-			if gone(err) {
+			tag, err := s.DB.Exec(ctx, `INSERT INTO attachment_pieces (attachment_id, number, data)
+				SELECT $1, $2, $3 FROM issues i WHERE i.id = $4 AND `+access.VisibleIssue("i", "$5"), id, number, piece.Bytes(), issueID, u.AccountID)
+			if gone(err) || err == nil && tag.RowsAffected() == 0 {
 				return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
 			}
 			if err != nil {
@@ -305,7 +307,11 @@ func (s *Service) store(ctx context.Context, u auth.User, issueID int64, part *m
 			}
 		}
 		if n < pieceSize {
-			_, err := s.DB.Exec(ctx, "UPDATE attachments SET size = $2 WHERE id = $1", id, size)
+			tag, err := s.DB.Exec(ctx, `UPDATE attachments a SET size = $2 FROM issues i
+				WHERE a.id = $1 AND i.id = a.issue_id AND `+access.VisibleIssue("i", "$3"), id, size, u.AccountID)
+			if err == nil && tag.RowsAffected() == 0 {
+				return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+			}
 			return err
 		}
 	}
@@ -322,7 +328,7 @@ func record(ctx context.Context, tx pgx.Tx, u auth.User, issue issues.Ref, chang
 		return err
 	}
 	_, err := tx.Exec(ctx, `UPDATE issues SET updated_at = clock_timestamp()
-		WHERE id = $1 AND project_id IN (SELECT visible_projects($2))`, issue.ID, u.AccountID)
+		WHERE id = $1 AND `+access.VisibleIssue("issues", "$2"), issue.ID, u.AccountID)
 	return err
 }
 
@@ -341,7 +347,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return access.Forbidden
 		}
 		done, err := tx.Exec(r.Context(), `DELETE FROM attachments WHERE id = $1 AND issue_id = $2
-			AND $3::bigint IN (SELECT visible_projects($4))`, a.ID, issue.ID, issue.ProjectID, u.AccountID)
+			AND EXISTS (SELECT 1 FROM issues i WHERE i.id=$2 AND i.project_id=$3 AND `+access.VisibleIssue("i", "$4")+`)`, a.ID, issue.ID, issue.ProjectID, u.AccountID)
 		if err != nil {
 			return err
 		}

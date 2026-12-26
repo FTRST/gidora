@@ -75,6 +75,9 @@ func prepare(ctx context.Context, db *pgxpool.Pool, reset bool) error {
 		if reset {
 			// Roles, statuses and permission schemes survive a reset. Only what a
 			// scheme grants to the accounts themselves goes with them.
+			if _, err := tx.Exec(ctx, "DELETE FROM security_members WHERE account_id IS NOT NULL"); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, "DELETE FROM permission_grants WHERE account_id IS NOT NULL"); err != nil {
 				return err
 			}

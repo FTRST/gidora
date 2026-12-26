@@ -1,6 +1,6 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
-import { canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
+import { knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
 
@@ -11,7 +11,7 @@ const people = ['assignee', 'reporter', 'watcher']
 function personId(state: State, value: string) {
   const visible = new Set(visibleUsers(state).map((u) => u.accountId))
   for (const i of state.issues) {
-    if (!canWatch(state, i.projectId, state.me)) continue
+    if (!seesIssue(state, i)) continue
     visible.add(i.reporter)
     if (i.assignee) visible.add(i.assignee)
   }
@@ -21,6 +21,15 @@ function personId(state: State, value: string) {
     users.find((u) => (state.me === u.accountId || state.admins.has(state.me)) && same(u.emailAddress))?.accountId
 }
 
+function issueKeys(state: State, issue: MockIssue) {
+  const former = state.projects.find(p => p.id === issue.projectId)?.formerKeys ?? []
+  return [issue.key, issue.id, ...former.map(k => k + '-' + issue.key.split('-')[1])]
+}
+
+function levelIds(state: State, value: string) {
+  const levels = state.projects.flatMap(p => knownLevels(state, p.id))
+  return levels.some(l => l.id === value) ? [value] : levels.filter(l => l.name.toLowerCase() === value.toLowerCase()).map(l => l.id)
+}
 const sprintStates: Record<string, string> = { opensprints: 'active', closedsprints: 'closed', futuresprints: 'future' }
 /** Several sprints can have the same name. An ID wins over names. */
 function sprintIds(state: State, value: string, isFunction = false) {
@@ -126,8 +135,9 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (f?.kind.endsWith('select') && !choice(f, value)) invalid()
       const equal = (v: string) => v.toLowerCase() === value.toLowerCase()
       if (field === 'project' && !state.projects.some((p) => canWatch(state, p.id, state.me) && [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(equal))) invalid()
-      if (field === 'key' && !state.issues.some((i) => canWatch(state, i.projectId, state.me) && (equal(i.key) || equal(i.id)))) invalid()
+      if (field === 'key' && !state.issues.some((i) => seesIssue(state, i) && issueKeys(state, i).some(equal))) invalid()
       if (person(field, f) && !personId(state, value)) invalid()
+      if (field === 'level' && !levelIds(state, value).length) invalid()
       if (field === 'sprint' && !sprintIds(state, value).length) invalid()
       const choices = field === 'type' ? issueTypes : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
@@ -144,7 +154,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'sprint'].includes(f.name)
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint'].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -229,10 +239,11 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
     const actual = read(node.field.name, i)
     const empty = !actual.length || (!f && actual[0] === 'empty')
     if ('keyword' in node.operand) return (empty === (op === 'is' || op === '=')) !== negated
-    if (f && empty) return false
+    if ((f || node.field.name === 'level') && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.flatMap((v) => {
       if ('function' in v) return sprintStates[v.function.toLowerCase()] ? sprintIds(state, v.function, true) : state.me
+      if (node.field.name === 'level' && 'value' in v) return levelIds(state, v.value)
       if (node.field.name === 'sprint' && 'value' in v) return sprintIds(state, v.value)
       if (!('value' in v)) return 'empty'
       if (f?.kind.endsWith('select')) return choice(f, v.value)!.id
@@ -257,7 +268,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
     if (op === '!=' || op === 'not in') return (!hit && !empty) !== negated
     return hit !== negated
   }
-  const found = state.issues.filter((i) => canWatch(state, i.projectId, state.me) && (!tree.where || matches(i, tree.where)))
+  const found = state.issues.filter((i) => seesIssue(state, i) && (!tree.where || matches(i, tree.where)))
   return found.sort((a, b) => {
     for (const { field, direction } of tree.orderBy?.fields ?? [{ field: { name: 'created' }, direction: 'desc' }]) {
       const sortValue = (i: MockIssue) => field.name === 'watcher' ? watcherIds(state, i).join(',') : read(field.name, i)[0]
@@ -300,9 +311,10 @@ const fields = {
   assignee: ((_, i) => [i.assignee ?? 'empty']) as Values,
   reporter: ((_, i) => [i.reporter]) as Values,
   watcher: watcherIds,
+  level: ((_, i) => i.level ? [i.level] : []) as Values,
   labels: ((_, i) => i.labels) as Values,
   sprint: ((s, i) => s.sprints.filter((x) => x.id === i.sprintId || x.issues.has(i.id)).map((x) => String(x.id))) as Values,
-  key: ((_, i) => [i.key, i.id]) as Values,
+  key: ((state, i) => issueKeys(state, i)) as Values,
   created: ((_, i) => [i.created]) as Values,
   updated: ((_, i) => [i.updated]) as Values,
   duedate: ((_, i) => (i.duedate ? [i.duedate] : [])) as Values,
