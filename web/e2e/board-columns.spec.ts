@@ -75,7 +75,7 @@ test('an administrator groups statuses, and can go back to one column each', asy
   await button('Move up, Column 2').click()
   await expect(name(1)).toHaveValue('Working')
   await button('Save').click()
-  await expect(page.getByRole('alert')).toContainText('Columns saved.')
+  await expect(page.getByText('Columns saved.')).toBeVisible()
   await page.reload()
   await expect(name(1)).toHaveValue('Working')
   await expect(page.getByLabel('In Progress').locator('option:checked')).toHaveText('Working')
