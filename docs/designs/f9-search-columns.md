@@ -31,7 +31,7 @@ occur, because filters are private (Q4). An empty list is a saved choice and
 differs from none.
 
 **Ten columns besides the key and the summary.** That is as many as the
-default could already show, and still readable without scrolling sideways. The
+default could already show. The
 server and the page have the same limit. The key and summary always appear.
 If a link or an API client leaves them out, they come first.
 
@@ -49,7 +49,9 @@ one fails, the page says so and keeps Update filter.
 like screens and choices. Dragging would need a second way for keyboards.
 Chosen fields come first, in order.
 
-**A table on wide screens and cards below that.** A card lists the chosen
+**A table on wide screens and cards below that.** With more than eight columns
+even a wide screen shows cards, because a table that never scrolls sideways
+would break words. Cards have no headings to sort by. A card lists the chosen
 fields with their names, because a bare date or person is unclear once the
 fields vary. The security level stays beside the summary, whichever columns
 are chosen, since it says who may see the issue. So the page always asks for it.
@@ -66,7 +68,7 @@ are chosen, since it says who may see the issue. So the page always asks for it.
 Check the owner, someone else, invalid, repeated and too many columns, and
 trashed, restored and deleted fields on the server. In the browser choose,
 reorder by keyboard, reload, use a link with unknown fields and save in a
-filter. Check three languages at 320 pixels and a wide screen with 12 columns.
+filter. Check three languages at 320 pixels and a wide screen with 12 fields.
 
 ## Left for later
 

@@ -51,7 +51,8 @@ nothing limits repeated sign-in attempts.
   descriptions and comments only. Text that contains something it
   can't edit is shown but can't be changed in the web app.
 - Search results show at most ten [columns](designs/f9-search-columns.md) besides the key
-  and the summary. Not every column can be sorted by its heading.
+  and the summary. With more than eight columns they are cards, without headings to sort by.
+  Not every heading can sort.
 - Saved filters are private. There are no suggestions while typing JQL.
 - Projects can be deleted through the API only. Server administrators restore them, or
   delete them for good, on the Deleted projects page.

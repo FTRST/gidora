@@ -15,6 +15,8 @@ const props = defineProps<{ jql: string; columns: Column[]; tree: Schemas['JqlQu
 const emit = defineEmits<{ apply: [jql: string, column: string] }>()
 const { t } = useI18n()
 const order = props.tree.orderBy
+// More columns would break words. Cards have room for them.
+const widest = 8
 const details = computed(() => props.columns.filter((c) => !isFixed(c.id)))
 // The level stands beside the summary, unless it has a column.
 const tagged = computed(() => !props.columns.some((c) => c.id === 'security'))
@@ -78,7 +80,7 @@ async function load(more = false) {
       <AppButton @click="load()">{{ t('error.retry') }}</AppButton>
     </EmptyState>
     <template v-else-if="issues.length">
-      <table class="hidden w-full table-fixed text-start [overflow-wrap:anywhere] xl:table">
+      <table v-if="columns.length <= widest" class="hidden w-full table-fixed text-start [overflow-wrap:anywhere] xl:table">
         <thead><tr>
           <th v-for="{ id, label, sort } in columns" :key="id" scope="col" class="pe-1 text-start" :class="id === 'summary' && (columns.length > 7 ? 'w-1/5' : 'w-1/3')"
             :aria-sort="sort && order?.fields[0]?.field.name === sort ? (order.fields[0].direction === 'desc' ? 'descending' : 'ascending') : undefined">
@@ -102,7 +104,7 @@ async function load(more = false) {
           </tr>
         </tbody>
       </table>
-      <ul class="grid gap-3 xl:hidden">
+      <ul class="grid gap-3" :class="{ 'xl:hidden': columns.length <= widest }">
         <li v-for="i in issues" :key="i.id" class="rounded border border-rule">
           <RouterLink data-result class="grid gap-2 p-3 [overflow-wrap:anywhere] hover:bg-accent-soft" :to="'/browse/' + i.key">
             <span class="font-bold text-accent underline"><bdi>{{ i.key }}</bdi> · <bdi>{{ i.fields?.summary }}</bdi></span>

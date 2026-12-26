@@ -149,7 +149,8 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.setViewportSize(isMobile ? { width: 320, height: 640 } : { width: 1280, height: 800 })
     const key = await newIssue(page.request, { summary: 'x'.repeat(255), labels: ['y'.repeat(255)], duedate: '2027-01-31' })
     await open(page, search(key) + '&columns=' + twelve, locale, theme)
-    await expect(names(page)).toHaveCount(isMobile ? 10 : 12)
+    // Too many for a table, so every width shows cards.
+    await expect(names(page)).toHaveCount(10)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
