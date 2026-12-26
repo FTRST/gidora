@@ -367,7 +367,7 @@
   "signIn.allowHint": "Ao desativar, todas as sessões iniciadas com senha são encerradas. Os tokens de API continuam funcionando. Se o provedor falhar, o comando “gidora allow-passwords” reativa as senhas.",
   "signIn.domains": "Domínios de e-mail que recebem uma conta",
   "signIn.domainsHint": "Um por linha, como example.com. Quem tem um endereço verificado no domínio recebe uma conta padrão ao entrar pela primeira vez pelo provedor. Deixe em branco para aceitar só quem já tem conta.",
-  "signIn.domainsWrong": "Digite até 100 domínios como example.com, sem @ nem *.",
+  "signIn.domainsWrong": "Digite até 100 domínios como example.com, sem {'@'} nem *.",
   "signIn.nobody": "Ninguém consegue entrar no momento. Fale com quem administra este servidor.",
   "signIn.noProvider": "Nenhum provedor de acesso",
   "signIn.noProviderText": "As pessoas entram com senha. Quem administra este servidor pode conectar um provedor com OpenID Connect.",

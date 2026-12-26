@@ -367,7 +367,7 @@
   "signIn.allowHint": "Beim Abschalten enden alle Sitzungen, die mit einem Passwort begonnen haben. API-Token funktionieren weiter. Fällt der Anbieter aus, schaltet der Befehl „gidora allow-passwords“ Passwörter wieder ein.",
   "signIn.domains": "E-Mail-Domains, die ein Konto erhalten",
   "signIn.domainsHint": "Eine pro Zeile, zum Beispiel example.com. Wer dort eine bestätigte Adresse hat, erhält bei der ersten Anmeldung über den Anbieter ein Standardkonto. Bleibt das Feld leer, kommen nur Personen mit Konto hinein.",
-  "signIn.domainsWrong": "Geben Sie bis zu 100 Domains wie example.com ein, ohne @ und *.",
+  "signIn.domainsWrong": "Geben Sie bis zu 100 Domains wie example.com ein, ohne {'@'} und *.",
   "signIn.nobody": "Zurzeit kann sich niemand anmelden. Wenden Sie sich an die Person, die diesen Server betreibt.",
   "signIn.noProvider": "Kein Anmeldeanbieter",
   "signIn.noProviderText": "Die Anmeldung erfolgt mit einem Passwort. Wer diesen Server betreibt, kann einen Anbieter mit OpenID Connect anbinden.",
