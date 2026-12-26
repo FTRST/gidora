@@ -18,6 +18,7 @@ import (
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/projects"
+	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/users"
 )
 
@@ -61,6 +62,8 @@ func New(c Config) (http.Handler, error) {
 	projectList.Routes(mux)
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
+	issueList.MoveRoutes(mux)
+	search.Routes(mux, issueList)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	(&boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}).Routes(mux)
 	(&metadata.Service{Auth: accounts}).Routes(mux)

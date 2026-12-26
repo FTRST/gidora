@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -121,12 +122,12 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 			if i.status == "" {
 				continue
 			}
-			// The API can't change a status yet. Use its transitions once it can.
 			status, ok := metadata.Find(metadata.Statuses, "", i.status)
 			if !ok {
 				return fmt.Errorf("there is no status %q", i.status)
 			}
-			if _, err := db.Exec(ctx, "UPDATE issues SET status_id = $1 WHERE id = $2::text::bigint", status.ID, created.ID); err != nil {
+			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue/"+created.ID+"/transitions",
+				object{"transition": object{"id": strconv.Itoa(status.ID)}}, nil); err != nil {
 				return err
 			}
 		}

@@ -162,20 +162,13 @@ func (s *Service) cards(w http.ResponseWriter, r *http.Request, u auth.User) err
 	if size == 0 {
 		return httpapi.Fail(http.StatusBadRequest, "maxResults must be positive.")
 	}
-	var after int64
-	if q.Has("nextPageToken") {
-		after, err = strconv.ParseInt(q.Get("nextPageToken"), 10, 32)
-		if err != nil || after <= 0 {
-			return httpapi.Fail(http.StatusBadRequest, "Use the nextPageToken from the previous page.")
-		}
-	}
-	items, next, err := s.Issues.ProjectPage(r, u, b.ProjectID, int32(after), size)
+	items, next, err := s.Issues.ProjectPage(r, u, b.ProjectID, size)
 	if err != nil {
 		return err
 	}
-	out := map[string]any{"issues": items, "isLast": next == 0}
-	if next != 0 {
-		out["nextPageToken"] = strconv.Itoa(next)
+	out := map[string]any{"issues": items, "isLast": next == ""}
+	if next != "" {
+		out["nextPageToken"] = next
 	}
 	httpapi.JSON(w, http.StatusOK, out)
 	return nil

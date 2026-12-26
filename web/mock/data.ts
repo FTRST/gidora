@@ -34,6 +34,7 @@ export interface MockChange {
   items: { field: string; from: string; to: string }[]
 }
 export interface MockIssue {
+  rank?: number
   id: string
   key: string
   projectId: string

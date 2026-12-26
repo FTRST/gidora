@@ -2,9 +2,8 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type Schemas } from '../api/client'
+import { api } from '../api/client'
 import { pageTitle } from '../app/title'
-import { useNames } from '../issues/names'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -12,20 +11,19 @@ import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import BoardCards from './BoardCards.vue'
+import type { Card, Column } from './moves'
 
 const { t } = useI18n()
-const name = useNames()
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const LAST = 'gidora.project'
 const limit = 1000
 type Board = { value: string; label: string; id: number }
-type Card = Schemas['SoftwareIssueBean']
-type Column = { name: string; cards: Card[] }
 const boards = shallowRef<Board[]>([])
 const columns = shallowRef<Column[]>([])
-const active = ref(0)
+const issues = shallowRef<Card[]>([])
 const limited = ref(false)
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
 const wanted = computed(() => String(route.query.project ?? ''))
@@ -47,7 +45,6 @@ async function list(signal: AbortSignal) {
 
 async function load(key: string, signal: AbortSignal) {
   status.value = 'loading'
-  active.value = 0
   if (!boards.value.length) {
     const all = await list(signal)
     if (signal.aborted) return
@@ -102,10 +99,10 @@ async function load(key: string, signal: AbortSignal) {
     if (!data.issues.length || !data.nextPageToken || nextPageToken === data.nextPageToken) throw new Error()
     nextPageToken = data.nextPageToken
   }
-  const shown = cards.slice(0, limit)
+  issues.value = [...new Map(cards.slice(0, limit).map((card) => [card.id, card])).values()]
   columns.value = groups.map((group) => ({
     name: group.name ?? '',
-    cards: shown.filter((card) => group.statuses?.some((s) => s.id === card.fields?.status?.id)),
+    id: group.statuses?.[0]?.id ?? '',
   }))
   status.value = 'ready'
 }
@@ -144,33 +141,8 @@ watch([wanted, status, () => t('nav.board')], ([key, state, title]) => {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/projects">{{ t('nav.projects') }}</RouterLink>
   </EmptyState>
   <template v-else>
-    <p v-if="columns.every((column) => !column.cards.length)" class="mb-4 text-muted">{{ t('board.start') }}</p>
+    <p v-if="!issues.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
     <p v-if="limited" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
-    <div class="mb-4 flex flex-wrap gap-2 md:hidden">
-      <AppButton v-for="(column, index) in columns" :key="column.name" :aria-pressed="active === index"
-        class="grow aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
-        @click="active = index">{{ name(column.name) }} ({{ column.cards.length }})</AppButton>
-    </div>
-    <div class="grid gap-4 md:grid-cols-3">
-      <section v-for="(column, index) in columns" :key="column.name" :class="{ 'max-md:hidden': index !== active }" class="min-w-0">
-        <h2 class="mb-3 flex items-center justify-between gap-2 border-b-4 border-rule py-2">
-          {{ name(column.name) }} <span class="rounded bg-tag px-2">{{ column.cards.length }}</span>
-        </h2>
-        <EmptyState v-if="!column.cards.length" :title="t('board.empty')" />
-        <ul v-else class="grid gap-3">
-          <li v-for="card in column.cards" :key="card.id">
-            <RouterLink :to="`/browse/${card.key}`" draggable="false" class="group grid gap-2 rounded border border-hair p-3 wrap-anywhere hover:border-accent">
-              <span class="font-bold text-accent group-hover:underline"><bdi>{{ card.key }}</bdi></span>
-              <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi></span>
-              <span class="flex flex-wrap gap-2 text-sm">
-                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name(card.fields?.issuetype?.name) }}</span>
-                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name(card.fields?.priority?.name) }}</span>
-              </span>
-              <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
-    </div>
+    <BoardCards :key="wanted" :issues="issues" :columns="columns" />
   </template>
 </template>

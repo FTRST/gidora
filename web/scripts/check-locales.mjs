@@ -10,8 +10,8 @@ const placeholders = (text) => (text.match(/\{[^}]*\}/g) ?? []).sort().join(' ')
 const sentence = (text) => /[.!?…][“”’»]*$/u.test(text)
 
 const sharedWords = {
-  de: ['Backlog', 'Board', 'Code', 'Details', 'Link', 'Name', 'Status', 'Story', 'Text'],
-  fr: ['Backlog', 'Bug', 'Code', 'Description', 'Type'],
+  de: ['Backlog', 'Board', 'Code', 'Details', 'Link', 'Name', 'Status', 'Story', 'Text', 'Position'],
+  fr: ['Backlog', 'Bug', 'Code', 'Description', 'Type', 'Position'],
   'pt-BR': ['Backlog', 'Link', 'Status'],
   he: [],
 }

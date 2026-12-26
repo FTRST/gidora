@@ -20,8 +20,7 @@ demo account is deleted.
 **The demo goes through the API.** Apart from the accounts, it is created by
 calling the server's own handler in the same process, signed in as the made-up
 people. So it follows the same rules as everything else, and changes to the
-tables don't break it. The one exception is the status, until the API can change
-it. Loading isn't one transaction. If it fails halfway, `-reset` repairs it.
+tables don't break it. Loading isn't one transaction. If it fails halfway, `-reset` repairs it.
 
 **One password for all demo accounts.** It is random and printed once. With
 `-ask-password` it is asked for, or read from standard input.
@@ -45,7 +44,6 @@ as a user without rights. Base images are pinned by version and digest.
 
 - E2: publishing the image, dependency notices in it, and building it in GitHub
   Actions. Until then no check covers `Dockerfile` and `compose.yaml`.
-- B2: change the status through transitions instead of SQL.
 - W3 and B1: comments and boards in the demo.
 - W4: attachments need a volume, and `-reset` must delete them if they are
   files.
