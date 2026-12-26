@@ -91,6 +91,22 @@ func list(ctx context.Context, db querier, viewer auth.User, rest string, args .
 	})
 }
 
+// ProjectPage returns issues in number order and the number to resume after,
+// or zero when this is the last page.
+func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64, after, size int32) ([]map[string]any, int, error) {
+	found, err := list(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND i.number > $3 ORDER BY i.number LIMIT $4", projectID, after, size+1)
+	if err != nil {
+		return nil, 0, err
+	}
+	next := 0
+	if len(found) > int(size) {
+		found = found[:size]
+		next = found[size-1].number
+	}
+	out, err := s.write(r, viewer, found, readFieldFilter(r.URL.Query()))
+	return out, next, err
+}
+
 var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)
 
 // find returns the issue that r names, by ID or by key in any case. A key with

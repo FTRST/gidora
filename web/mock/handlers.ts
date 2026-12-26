@@ -142,10 +142,23 @@ function rank(state: State, keys: string[] = [], before?: string, after?: string
   state.issues = rest
   return moving
 }
-function boardIssues(c: Any, inBacklog: boolean) {
+function boardIssues(c: Any) {
   const board = boardOf(c)
-  const found = search(c.state, c.query.get('jql')).filter((i) => i.projectId === board.projectId && i.inBacklog === inBacklog)
-  return tokenPage(found, c.query.get('nextPageToken'), c.query.get('maxResults'))
+  if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
+  if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
+  const token = c.query.get('nextPageToken')
+  const max = c.query.get('maxResults')
+  for (const value of [token, max]) {
+    if (value !== null && (!/^\d+$/.test(value) || Number(value) < 1)) throw new ApiError(400, 'Use a positive whole number.')
+  }
+  const size = Math.min(100, Number(max ?? 50))
+  const number = (i: MockIssue) => Number(i.key.split('-')[1])
+  const all = c.state.issues.filter((i) => i.projectId === board.projectId)
+  // The mock also lets later items rank issues explicitly.
+  const after = all.findIndex((i) => number(i) === Number(token))
+  const found = after >= 0 ? all.slice(after + 1) : all.filter((i) => number(i) > Number(token))
+  const issues = found.slice(0, size)
+  return { issues, isLast: found.length <= size, ...(found.length > size && { nextPageToken: String(number(issues[size - 1]!)) }) }
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
@@ -240,7 +253,7 @@ export const handlers: Handlers = {
     const lead = userOf(state, body.leadAccountId ?? state.me)
     const id = newId(state)
     state.projects.push({ id, key: body.key, name: body.name.trim(), description: body.description ?? '', leadAccountId: lead.accountId })
-    state.boards.push({ id: Number(newId(state)), name: `${body.name.trim()} board`, type: 'kanban', projectId: id })
+    state.boards.push({ id: Number(newId(state)), name: body.name.trim(), type: 'kanban', projectId: id })
     state.roleMembers.add(`${id}/1/${lead.accountId}`)
     return { id: Number(id), key: body.key, self: `${view.api}/project/${id}` }
   },
@@ -254,7 +267,11 @@ export const handlers: Handlers = {
       p.key = key
       for (const i of c.state.issues) if (i.projectId === p.id) i.key = i.key.replace(/^[^-]+/, key)
     }
-    if (c.body.name !== undefined) p.name = c.body.name
+    if (c.body.name !== undefined) {
+      p.name = c.body.name
+      const board = c.state.boards.find((b) => b.projectId === p.id)
+      if (board) board.name = p.name
+    }
     if (c.body.description !== undefined) p.description = c.body.description
     if (c.body.leadAccountId) p.leadAccountId = userOf(c.state, c.body.leadAccountId).accountId
     return c.view.project(p)
@@ -467,7 +484,19 @@ export const handlers: Handlers = {
 
   getAllBoards: ({ state, view, query }) => {
     const wanted = query.get('projectKeyOrId')
-    const found = state.boards.filter((b) => (!wanted || findProject(state, wanted).id === b.projectId) && matches(query.get('name'), b.name))
+    const projectId = (key: string) => state.projects.find((p) => p.key === key || p.id === key || p.formerKeys?.includes(key))?.id
+    const project = wanted && projectId(wanted)
+    const location = query.get('projectLocation')
+    const located = location && projectId(location)
+    const types = list(query, 'projectTypeLocation')
+    const other = query.has('accountIdLocation') || (!!types.length && !types.includes('software'))
+    const negate = query.get('negateLocationFiltering') === 'true' && !!(location || other || types.length)
+    const order = query.get('orderBy')?.trim() || 'name'
+    if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
+    const found = state.boards.filter((b) => (!wanted || project === b.projectId)
+      && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), b.name)
+      && (!query.has('type') || query.get('type') === b.type) && !query.has('filterId'))
+    found.sort((a, b) => (order === '-name' ? -1 : 1) * a.name.localeCompare(b.name) || a.id - b.id)
     return page(query, found.map(view.board))
   },
   createBoard: ({ state, view, body }) => {
@@ -484,18 +513,20 @@ export const handlers: Handlers = {
     return undefined
   },
   getConfiguration: (c) => {
-    const { id, self, name, type } = c.view.board(boardOf(c))
+    const { id, self, name, type, location } = c.view.board(boardOf(c))
     return {
-      id, self, name, type,
+      id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
       columnConfig: { constraintType: 'none', columns: statuses.map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
     }
   },
   getIssuesForBoardJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, false)
+    const { issues, ...rest } = boardIssues(c)
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   getIssuesForBacklogJSIS: (c) => {
-    const { issues, ...rest } = boardIssues(c, true)
+    const board = boardOf(c)
+    const found = search(c.state, c.query.get('jql')).filter((i) => i.projectId === board.projectId && i.inBacklog)
+    const { issues, ...rest } = tokenPage(found, c.query.get('nextPageToken'), c.query.get('maxResults'))
     return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   rankIssues: ({ state, body }) => {
