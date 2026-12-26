@@ -202,6 +202,7 @@ export type Condition = {
   conditions: { id: null; ruleKey: string; parameters: Record<string, string> }[]
   conditionGroups: Condition[]
 }
+export type Action = { id: string | null; ruleKey: string; parameters: Record<string, string> }
 /** A fresh copy of all the data, so that a restart or a test starts clean. */
 export type Flow = {
   id: string
@@ -209,7 +210,7 @@ export type Flow = {
   description: string
   version: { id: string; versionNumber: number }
   statuses: { statusReference: string }[]
-  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[]; conditions?: Condition; transitionScreen?: { id?: string | null; ruleKey: string; parameters: { screenId: string } } }[]
+  transitions: { id: string; name: string; type: 'GLOBAL' | 'INITIAL' | 'DIRECTED'; toStatusReference: string; links?: { fromStatusReference: string }[]; conditions?: Condition; actions?: Action[]; transitionScreen?: { id?: string | null; ruleKey: string; parameters: { screenId: string } } }[]
 }
 export const defaultFlow = '00000000-0000-4000-8000-000000000001'
 export function seed() {

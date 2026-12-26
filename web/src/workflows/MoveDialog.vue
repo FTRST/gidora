@@ -9,12 +9,14 @@ import CheckBox from '../ui/CheckBox.vue'
 import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import ActionEditor from './ActionEditor.vue'
+import type { Action, ActionNames } from './actions'
 import type { Move, Status } from './graph'
 import RuleEditor from './RuleEditor.vue'
 import { read, write, type Named } from './rules'
 
-const props = defineProps<{ statuses: Status[]; screens: { id: string; name: string }[]; named: Named }>()
-const emit = defineEmits<{ apply: [move: Move]; person: [id: string, name: string] }>()
+const props = defineProps<{ statuses: Status[]; screens: { id: string; name: string }[]; named: Named & ActionNames }>()
+const emit = defineEmits<{ apply: [move: Move]; person: [id: string, name: string]; options: [field: string, options: NonNullable<ActionNames['fields'][number]['options']>] }>()
 const { t } = useI18n()
 const display = useNames()
 const open = ref(false)
@@ -25,9 +27,13 @@ const any = ref(false)
 const sources = ref<Record<string, boolean>>({})
 const rules = ref(read())
 const kind = ref('')
+const actions = ref<Action[]>([])
+const acting = ref(false)
 const editor = useTemplateRef('editor')
+const actionEditor = useTemplateRef('actionEditor')
 const opened = ref(0)
 const changed = computed(() => JSON.stringify(rules.value) !== JSON.stringify(read(original.value?.conditions)))
+const changedActions = computed(() => JSON.stringify(actions.value) !== JSON.stringify(original.value?.actions ?? []))
 const attempted = ref(false)
 const target = computed(() => props.statuses.find(s => s.id === original.value?.toStatusReference))
 const options = computed(() => props.statuses.filter(s => s.id !== target.value?.id))
@@ -35,7 +41,7 @@ const selected = computed(() => options.value.filter(s => sources.value[s.id]))
 const invalid = computed(() => !name.value.trim() || [...name.value.trim()].length > 255)
 const initial = computed(() => original.value?.type === 'INITIAL')
 const dirty = computed(() => screenId.value !== (original.value?.screenId ?? '') || name.value !== original.value?.name || any.value !== (original.value?.type === 'GLOBAL') ||
-  changed.value || !!kind.value || options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
+  changed.value || !!kind.value || changedActions.value || acting.value || options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
 
 function show(move: Move) {
   original.value = move
@@ -45,6 +51,8 @@ function show(move: Move) {
   sources.value = Object.fromEntries(move.links.map(l => [l.fromStatusReference, true]))
   rules.value = read(move.conditions)
   kind.value = ''
+  actions.value = move.actions ?? []
+  acting.value = false
   opened.value++
   attempted.value = false
   open.value = true
@@ -53,7 +61,8 @@ defineExpose({ show })
 
 function apply() {
   attempted.value = true
-  if (editor.value?.unfinished() || invalid.value) return focusError('dialog[open]')
+  const unfinished = [editor.value?.unfinished(), actionEditor.value?.unfinished()]
+  if (unfinished.includes(true) || invalid.value) return focusError('dialog[open]')
   if (!initial.value && !any.value && !selected.value.length) return
   emit('apply', {
     ...original.value!, name: name.value.trim(),
@@ -61,6 +70,7 @@ function apply() {
     links: any.value || initial.value ? [] : selected.value.map(s => ({ fromStatusReference: s.id })),
     // Rules that nobody touched stay as they came.
     conditions: changed.value ? write(rules.value) : original.value!.conditions, screenId: screenId.value || undefined,
+    actions: actions.value.length ? actions.value : undefined,
   })
   open.value = false
 }
@@ -82,6 +92,8 @@ function apply() {
     <FormField v-if="!initial" :label="t('workflow.screen')">
       <SelectInput v-model="screenId" dir="auto" :options="[{ value: '', label: t('workflow.noScreen') }, ...screens.map(s => ({ value: s.id, label: s.name }))]" />
     </FormField>
+    <ActionEditor ref="actionEditor" :key="opened" v-model="actions" v-model:busy="acting" :names="named" :initial="initial"
+      @person="(id, name) => emit('person', id, name)" @options="(field, options) => emit('options', field, options)" />
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton variant="primary" @click="apply">{{ t('workflow.apply') }}</AppButton>

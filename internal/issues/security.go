@@ -64,15 +64,8 @@ func (i *issue) checkSecurity(ctx context.Context, tx pgx.Tx, viewer string, g a
 	if i.level == "" {
 		return nil
 	}
-	canSee := func(account string) (bool, error) {
-		var ok bool
-		err := tx.QueryRow(ctx, `SELECT `+access.VisibleIssue("candidate", "$1")+` FROM
-			(SELECT $2::bigint project_id,$3::text::bigint level_id,$4::text reporter_account_id,$5::text assignee_account_id) candidate`,
-			account, i.projectID, i.level, i.reporter, i.assignee).Scan(&ok)
-		return ok, err
-	}
 	if explicit || before.id == 0 {
-		ok, err := canSee(viewer)
+		ok, err := i.canSee(ctx, tx, viewer)
 		if err != nil {
 			return err
 		}
@@ -81,7 +74,7 @@ func (i *issue) checkSecurity(ctx context.Context, tx pgx.Tx, viewer string, g a
 		}
 	}
 	if i.assignee != nil && deref(before.assignee) != *i.assignee {
-		ok, err := canSee(*i.assignee)
+		ok, err := i.canSee(ctx, tx, *i.assignee)
 		if err != nil {
 			return err
 		}
@@ -90,6 +83,15 @@ func (i *issue) checkSecurity(ctx context.Context, tx pgx.Tx, viewer string, g a
 		}
 	}
 	return nil
+}
+
+// canSee says whether the account could see the issue with the level and the people
+// that it has here, saved or not.
+func (i issue) canSee(ctx context.Context, tx pgx.Tx, account string) (ok bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT `+access.VisibleIssue("candidate", "$1")+` FROM
+		(SELECT $2::bigint project_id,nullif($3::text,'')::bigint level_id,$4::text reporter_account_id,$5::text assignee_account_id) candidate`,
+		account, i.projectID, i.level, i.reporter, i.assignee).Scan(&ok)
+	return ok, err
 }
 
 func (s *Service) securityField(ctx context.Context, u auth.User, origin string, project, id int64, form []api.FieldCreateMetadata) ([]api.FieldCreateMetadata, error) {

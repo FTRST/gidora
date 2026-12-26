@@ -19,10 +19,14 @@ async function show(page: Page, place: 'board' | 'backlog', names: string[], loc
   }))
   const list = place === 'board' ? 'issue' : 'backlog'
   await page.route(`**/rest/software/1.0/board/*/${list}?*`, (route) => route.fulfill({ json: { issues: names.map((name, i) => card(key, i + 1, name)), isLast: true } }))
+  const cards = names.map((name, i) => card(key, i + 1, name))
+  await page.route(/\/rest\/api\/3\/issue\/\d+$/, (route) => route.fulfill({ json: cards.find((c) => c.id === route.request().url().split('/').at(-1)) }))
   const sent: string[] = []
   await page.route(/\/(rank|transitions)$/, (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { transitions: statuses.map((s) => ({ id: `move-${s.id}`, name: s.name, to: s })) } })
-    sent.push(route.request().url().split('/').at(-1)!)
+    const [id, what] = route.request().url().split('/').slice(-2)
+    sent.push(what!)
+    if (what === 'transitions') cards.find((c) => c.id === id)!.fields.status = statuses.find((s) => `move-${s.id}` === route.request().postDataJSON().transition.id)
     return route.fulfill({ status: 204 })
   })
   await open(page, `/${place}?project=${key}`, locale)

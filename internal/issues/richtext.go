@@ -79,6 +79,54 @@ func InspectDocument(raw json.RawMessage) (string, int) {
 	return "", unsafe
 }
 
+// PlainDocument turns text into a document, or null if it is blank. Blank lines
+// separate paragraphs. Wiki markup stays as it was typed.
+func PlainDocument(text string) json.RawMessage {
+	paragraphs := []any{}
+	var lines []any
+	end := func() {
+		if len(lines) > 0 {
+			paragraphs = append(paragraphs, map[string]any{"type": "paragraph", "content": lines})
+		}
+		lines = nil
+	}
+	for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		if strings.TrimSpace(line) == "" {
+			end()
+			continue
+		}
+		if len(lines) > 0 {
+			lines = append(lines, map[string]any{"type": "hardBreak"})
+		}
+		lines = append(lines, map[string]any{"type": "text", "text": line})
+	}
+	end()
+	if len(paragraphs) == 0 {
+		return json.RawMessage("null")
+	}
+	out, _ := json.Marshal(map[string]any{"type": "doc", "version": 1, "content": paragraphs})
+	return out
+}
+
+// appendDocument adds the content of one document to the end of another. It keeps
+// what it doesn't know.
+func appendDocument(doc, more json.RawMessage) json.RawMessage {
+	if len(doc) == 0 {
+		return more
+	}
+	var a map[string]json.RawMessage
+	var b struct {
+		Content []json.RawMessage `json:"content"`
+	}
+	var content []json.RawMessage
+	if json.Unmarshal(doc, &a) != nil || json.Unmarshal(a["content"], &content) != nil || json.Unmarshal(more, &b) != nil {
+		return nil // not a document, so nothing takes it
+	}
+	a["content"], _ = json.Marshal(append(content, b.Content...))
+	out, _ := json.Marshal(a)
+	return out
+}
+
 // Mentioned returns the accounts that a document mentions and before doesn't.
 func Mentioned(doc, before json.RawMessage) []string {
 	old := mentions(before)

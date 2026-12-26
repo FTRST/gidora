@@ -107,8 +107,10 @@ in English.
   immediately. There are no server drafts. A move can restrict
   [who can make it](designs/s7-more-move-rules.md) and
   [ask for fields](designs/f6-fields-on-transitions.md), a
-  [comment and a resolution](designs/s8-comments-on-moves.md). It cannot check
-  field values or run actions afterwards. Only a move can change the resolution,
+  [comment and a resolution](designs/s8-comments-on-moves.md), and
+  [change the assignee and fields afterwards](designs/s9-actions-after-moves.md). It cannot
+  check field values, copy them between fields or call other systems, and the person
+  who makes it isn't told beforehand what it changes. Only a move can change the resolution,
   and all projects share one list. The web app shows groups of rules inside other groups, but only
   the API can change them.
 

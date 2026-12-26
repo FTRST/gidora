@@ -12,7 +12,7 @@ import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
-import { failure, fields, hasChoices, kind, prefix, valid, type Field } from './fields'
+import { failure, fields, hasChoices, inMoves, kind, prefix, valid, type Field } from './fields'
 
 const { t } = useI18n()
 const lists = ref<Field[][]>()
@@ -50,6 +50,7 @@ const count = ref<number>()
 const schemes = ref(0)
 const error = ref('')
 const nameError = ref('')
+const flows = ref('')
 let busy = false
 let latest = 0
 
@@ -60,7 +61,7 @@ function start(key: Action, field?: Field) {
   name.value = editing.value ? field?.name ?? '' : ''
   description.value = field?.description ?? ''
   type.value = field ? kind(field) : 'textfield'
-  error.value = nameError.value = ''
+  error.value = nameError.value = flows.value = ''
   open.value = true
   latest++
   if (counting.value) void usage()
@@ -105,18 +106,19 @@ async function save() {
 
 async function submit() {
   if (busy || (counting.value && count.value === undefined)) return
-  nameError.value = error.value = ''
+  nameError.value = error.value = flows.value = ''
   if (editing.value && !valid(name.value)) nameError.value = 'filter.invalid'
   if (action.value === 'remove' && name.value !== chosen.value?.name) nameError.value = 'fields.mismatch'
   if (nameError.value) return focusError('#field-form')
   busy = true
   try {
-    const { response } = await save()
+    const { response, error: problem } = await save()
     if (response.ok || (action.value === 'remove' && response.status === 303)) {
       await load()
       open.value = false
       void catchFocus(() => document.getElementById(chosen.value?.id ?? '') ?? document.querySelector('main h1'))
     } else if (response.status === 400 && action.value === 'add') error.value = 'fields.limit'
+    else if ((flows.value = inMoves(problem))) error.value = 'actions.fieldInUse'
     else error.value = failure(response.status)
   } catch {
     error.value = 'issue.saveFailed'
@@ -170,7 +172,7 @@ async function submit() {
           </FormField>
         </template>
       </template>
-      <p role="alert" class="text-accent">{{ error && t(error) }}</p>
+      <p role="alert" class="text-accent">{{ error && t(error) }} <bdi>{{ flows }}</bdi></p>
     </form>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>

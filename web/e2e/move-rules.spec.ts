@@ -60,7 +60,7 @@ test('combine rules with the keyboard, with errors at the field', async ({ page 
   await expect(kind).toBeFocused()
   await expect(kind).toHaveAccessibleDescription(/Add this rule first/)
   await add.press('Enter')
-  await expect(dialog.getByRole('status')).toContainText(group.name)
+  await expect(dialog.getByRole('group', { name: 'Who can make this move' }).getByRole('status')).toContainText(group.name)
   await dialog.getByLabel('People must match').selectOption({ label: 'All of these rules' })
 
   await kind.selectOption({ label: 'People with a permission' })

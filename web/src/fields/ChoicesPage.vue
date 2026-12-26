@@ -15,7 +15,7 @@ import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import TextInput from '../ui/TextInput.vue'
-import { all, failure, fields, hasChoices, options, valid, type Choice, type Field } from './fields'
+import { choicesOf, failure, fields, hasChoices, inMoves, options, valid, type Choice, type Field } from './fields'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -30,6 +30,7 @@ const inUse = ref(false)
 const name = ref('')
 const error = ref('')
 const trash = ref('')
+const flows = ref('')
 const failedChoice = ref<Choice>()
 const nameError = ref('')
 const dirty = computed(() => !removing.value && name.value !== (chosen.value?.value ?? ''))
@@ -52,7 +53,7 @@ async function load() {
       missing.value = true
       return
     }
-    const items = await all<Choice>((startAt) => api.GET(options, { params: { path: params, query: { startAt, maxResults: 100 } } }))
+    const items = await choicesOf(params.fieldId)
     if (mine !== latest) return
     field.value = found
     choices.value = items
@@ -81,7 +82,7 @@ function start(choice?: Choice, remove = false) {
   removing.value = remove
   failedChoice.value = undefined
   name.value = choice?.value ?? ''
-  trash.value = error.value = nameError.value = ''
+  trash.value = flows.value = error.value = nameError.value = ''
   inUse.value = false
   open.value = true
 }
@@ -110,7 +111,7 @@ async function change(action: Action, choice?: Choice) {
   if (busy) return
   const mine = latest
   busy = true
-  error.value = trash.value = nameError.value = ''
+  error.value = trash.value = flows.value = nameError.value = ''
   failedChoice.value = open.value ? undefined : choice
   try {
     const { response, error: problem } = await save(action, choice)
@@ -120,6 +121,8 @@ async function change(action: Action, choice?: Choice) {
       if (mine !== latest) return
       open.value = false
       void catchFocus(() => document.getElementById('choice-' + choice?.id) ?? document.querySelector('main h1'))
+    } else if (action === 'delete' && (flows.value = inMoves(problem))) {
+      error.value = 'actions.choiceInUse'
     } else if (response.status === 400 && action === 'delete') {
       inUse.value = true
     } else if (response.status === 400 && (action === 'add' || action === 'rename')) {
@@ -180,7 +183,7 @@ function submit() {
     <form id="choice-form" class="wrap-anywhere" @submit.prevent="submit">
       <p v-if="removing"><bdi>{{ chosen?.value }}</bdi></p>
       <FormField v-else :label="t('project.name')" :error="nameError && t(nameError)"><TextInput v-model="name" dir="auto" /></FormField>
-      <p role="alert" class="text-accent">{{ error ? t(error) : inUse ? t('fields.inUse') : '' }}</p>
+      <p role="alert" class="text-accent">{{ error ? t(error) : inUse ? t('fields.inUse') : '' }} <bdi>{{ flows }}</bdi></p>
       <TrashNotice :projects="trash" />
     </form>
     <template #footer="{ close }">
