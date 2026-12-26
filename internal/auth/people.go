@@ -53,7 +53,7 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (person, error) {
 		var v User
 		var linked bool
-		err := row.Scan(&v.AccountID, &v.Email, &v.DisplayName, &v.Administrator, &v.Active, &linked)
+		err := row.Scan(&v.AccountID, &v.Email, &v.DisplayName, &v.Administrator, &v.Active, &v.TimeZone, &linked)
 		return person{api.Person{User: v.API(s.Origin(r), u), Administrator: v.Administrator}, linked}, err
 	})
 	if err != nil {
@@ -120,7 +120,7 @@ func (s *Service) createPerson(w http.ResponseWriter, r *http.Request, u User) e
 	token := newSecret()
 	err := s.administer(ctx, u, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `INSERT INTO users(email, display_name, password_hash, administrator)
-		VALUES ($1, $2, $3, $4) RETURNING account_id`, person.Email, person.DisplayName, "", person.Administrator).Scan(&person.AccountID)
+		VALUES ($1, $2, $3, $4) RETURNING account_id, time_zone`, person.Email, person.DisplayName, "", person.Administrator).Scan(&person.AccountID, &person.TimeZone)
 		if err != nil || !invite {
 			return err
 		}

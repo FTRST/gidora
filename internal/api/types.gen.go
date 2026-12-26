@@ -1098,6 +1098,135 @@ func (e ProjectDetailsProjectTypeKey) Valid() bool {
 	}
 }
 
+// Defines values for ProjectNotificationChoicesAssignment.
+const (
+	ProjectNotificationChoicesAssignmentAll     ProjectNotificationChoicesAssignment = "all"
+	ProjectNotificationChoicesAssignmentApp     ProjectNotificationChoicesAssignment = "app"
+	ProjectNotificationChoicesAssignmentGeneral ProjectNotificationChoicesAssignment = "general"
+	ProjectNotificationChoicesAssignmentNone    ProjectNotificationChoicesAssignment = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProjectNotificationChoicesAssignment enum.
+func (e ProjectNotificationChoicesAssignment) Valid() bool {
+	switch e {
+	case ProjectNotificationChoicesAssignmentAll:
+		return true
+	case ProjectNotificationChoicesAssignmentApp:
+		return true
+	case ProjectNotificationChoicesAssignmentGeneral:
+		return true
+	case ProjectNotificationChoicesAssignmentNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectNotificationChoicesComment.
+const (
+	ProjectNotificationChoicesCommentAll     ProjectNotificationChoicesComment = "all"
+	ProjectNotificationChoicesCommentApp     ProjectNotificationChoicesComment = "app"
+	ProjectNotificationChoicesCommentGeneral ProjectNotificationChoicesComment = "general"
+	ProjectNotificationChoicesCommentNone    ProjectNotificationChoicesComment = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProjectNotificationChoicesComment enum.
+func (e ProjectNotificationChoicesComment) Valid() bool {
+	switch e {
+	case ProjectNotificationChoicesCommentAll:
+		return true
+	case ProjectNotificationChoicesCommentApp:
+		return true
+	case ProjectNotificationChoicesCommentGeneral:
+		return true
+	case ProjectNotificationChoicesCommentNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectNotificationChoicesMention.
+const (
+	ProjectNotificationChoicesMentionAll     ProjectNotificationChoicesMention = "all"
+	ProjectNotificationChoicesMentionApp     ProjectNotificationChoicesMention = "app"
+	ProjectNotificationChoicesMentionGeneral ProjectNotificationChoicesMention = "general"
+	ProjectNotificationChoicesMentionNone    ProjectNotificationChoicesMention = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProjectNotificationChoicesMention enum.
+func (e ProjectNotificationChoicesMention) Valid() bool {
+	switch e {
+	case ProjectNotificationChoicesMentionAll:
+		return true
+	case ProjectNotificationChoicesMentionApp:
+		return true
+	case ProjectNotificationChoicesMentionGeneral:
+		return true
+	case ProjectNotificationChoicesMentionNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectNotificationChoicesStatus.
+const (
+	ProjectNotificationChoicesStatusAll     ProjectNotificationChoicesStatus = "all"
+	ProjectNotificationChoicesStatusApp     ProjectNotificationChoicesStatus = "app"
+	ProjectNotificationChoicesStatusGeneral ProjectNotificationChoicesStatus = "general"
+	ProjectNotificationChoicesStatusNone    ProjectNotificationChoicesStatus = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProjectNotificationChoicesStatus enum.
+func (e ProjectNotificationChoicesStatus) Valid() bool {
+	switch e {
+	case ProjectNotificationChoicesStatusAll:
+		return true
+	case ProjectNotificationChoicesStatusApp:
+		return true
+	case ProjectNotificationChoicesStatusGeneral:
+		return true
+	case ProjectNotificationChoicesStatusNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuietHoursDays.
+const (
+	Friday    QuietHoursDays = "friday"
+	Monday    QuietHoursDays = "monday"
+	Saturday  QuietHoursDays = "saturday"
+	Sunday    QuietHoursDays = "sunday"
+	Thursday  QuietHoursDays = "thursday"
+	Tuesday   QuietHoursDays = "tuesday"
+	Wednesday QuietHoursDays = "wednesday"
+)
+
+// Valid indicates whether the value is a known member of the QuietHoursDays enum.
+func (e QuietHoursDays) Valid() bool {
+	switch e {
+	case Friday:
+		return true
+	case Monday:
+		return true
+	case Saturday:
+		return true
+	case Sunday:
+		return true
+	case Thursday:
+		return true
+	case Tuesday:
+		return true
+	case Wednesday:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RichTextDocumentType.
 const (
 	Doc RichTextDocumentType = "doc"
@@ -2535,6 +2664,16 @@ type DocumentVersion struct {
 	VersionNumber *int64  `json:"versionNumber,omitempty"`
 }
 
+// EmailSchedule defines model for EmailSchedule.
+type EmailSchedule struct {
+	// Daily When the daily summary goes out. Left out for emails at once.
+	Daily *string     `json:"daily,omitempty"`
+	Quiet *QuietHours `json:"quiet,omitempty"`
+
+	// TimeZone An IANA name such as Europe/Berlin.
+	TimeZone string `json:"timeZone"`
+}
+
 // EmailSettings Both are empty if email isn't set up.
 type EmailSettings struct {
 	From   string `json:"from"`
@@ -3886,6 +4025,34 @@ type ProjectMember struct {
 	TimeZone     *string        `json:"timeZone,omitempty"`
 }
 
+// ProjectNotificationChoices defines model for ProjectNotificationChoices.
+type ProjectNotificationChoices struct {
+	Assignment *ProjectNotificationChoicesAssignment `json:"assignment,omitempty"`
+	Comment    *ProjectNotificationChoicesComment    `json:"comment,omitempty"`
+	Mention    *ProjectNotificationChoicesMention    `json:"mention,omitempty"`
+	Status     *ProjectNotificationChoicesStatus     `json:"status,omitempty"`
+}
+
+// ProjectNotificationChoicesAssignment defines model for ProjectNotificationChoices.Assignment.
+type ProjectNotificationChoicesAssignment string
+
+// ProjectNotificationChoicesComment defines model for ProjectNotificationChoices.Comment.
+type ProjectNotificationChoicesComment string
+
+// ProjectNotificationChoicesMention defines model for ProjectNotificationChoices.Mention.
+type ProjectNotificationChoicesMention string
+
+// ProjectNotificationChoicesStatus defines model for ProjectNotificationChoices.Status.
+type ProjectNotificationChoicesStatus string
+
+// ProjectNotificationSettings defines model for ProjectNotificationSettings.
+type ProjectNotificationSettings struct {
+	Choices ProjectNotificationChoices `json:"choices"`
+	Id      string                     `json:"id"`
+	Key     string                     `json:"key"`
+	Name    string                     `json:"name"`
+}
+
 // ProjectPermissions defines model for ProjectPermissions.
 type ProjectPermissions struct {
 	CanEdit *bool `json:"canEdit,omitempty"`
@@ -3928,6 +4095,19 @@ type ProviderGroup struct {
 	GroupId       string `json:"groupId"`
 	ProviderGroup string `json:"providerGroup"`
 }
+
+// QuietHours defines model for QuietHours.
+type QuietHours struct {
+	// Days The days on which the quiet hours start.
+	Days []QuietHoursDays `json:"days"`
+	From string           `json:"from"`
+
+	// To On the next day if it is before from.
+	To string `json:"to"`
+}
+
+// QuietHoursDays defines model for QuietHours.Days.
+type QuietHoursDays string
 
 // ReorderIssueResolutionsRequest defines model for ReorderIssueResolutionsRequest.
 type ReorderIssueResolutionsRequest struct {
@@ -6123,6 +6303,9 @@ type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 // SetEmailNotificationsJSONRequestBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONRequestBody = SetEmailNotificationsJSONBody
 
+// SetEmailScheduleJSONRequestBody defines body for SetEmailSchedule for application/json ContentType.
+type SetEmailScheduleJSONRequestBody = EmailSchedule
+
 // EmailPasswordLinkJSONRequestBody defines body for EmailPasswordLink for application/json ContentType.
 type EmailPasswordLinkJSONRequestBody = PasswordLink
 
@@ -6137,6 +6320,9 @@ type SetLanguageJSONRequestBody = SetLanguageJSONBody
 
 // SetNotificationSettingsJSONRequestBody defines body for SetNotificationSettings for application/json ContentType.
 type SetNotificationSettingsJSONRequestBody = NotificationSettings
+
+// SetProjectNotificationSettingsJSONRequestBody defines body for SetProjectNotificationSettings for application/json ContentType.
+type SetProjectNotificationSettingsJSONRequestBody = ProjectNotificationChoices
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody ReadNotificationsJSONBody

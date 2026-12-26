@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Quieter notifications](docs/designs/n7-quiet-notifications.md): get one email a day
+  instead of one for each event, choose quiet hours and your time zone, and choose
+  something else for single projects. Everything stays as it was until you change it.
 - [Actions after a move](docs/designs/s9-actions-after-moves.md): a move, or creating an
   issue, can also assign someone and set, extend or clear fields. Server administrators
   choose this in the workflow. Remove a field or choice from these actions before deleting it.

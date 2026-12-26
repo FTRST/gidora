@@ -52,7 +52,7 @@ const dialogs: [string, string, string][] = [
   ['move', '/board?project=PROJECT', '[data-drag]'],
   ['new filter', '/search', 'main button[aria-expanded] + button'],
   ['new person', '/people', 'main button'],
-  ['new token', '/account', 'main section h2 + button'],
+  ['new token', '/account', 'main section h2 + button:visible'],
 ]
 for (const [locale, theme] of looks) {
   for (const [name, path, opener] of dialogs) {

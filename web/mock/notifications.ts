@@ -1,5 +1,7 @@
 import { securityOf, seesComment, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { findProject } from './permissions.ts'
+import type { components } from '../src/api/schema'
 import { nodes, type Doc, type Node } from '../src/richtext/doc.ts'
 
 type Event = { assignee?: string | null; status?: boolean; changeId?: string; commentId?: string; mentioned?: string[]; inComment?: string[]; edited?: boolean }
@@ -37,7 +39,7 @@ export function notify(state: State, issue: MockIssue, event: Event) {
     const kind = [
       recipient === event.assignee && 'assignment', (inComment || event.mentioned?.includes(recipient)) && 'mention',
       watching && event.status && 'status', watching && allowed && event.commentId && !event.edited && 'comment',
-    ].find((k): k is MockNotification['kind'] => !!k && state.notify.get(recipient)?.[k] !== 'none')
+    ].find((k): k is MockNotification['kind'] => !!k && (state.projectNotify.get(`${recipient} ${issue.projectId}`)?.[k] ?? state.notify.get(recipient)?.[k]) !== 'none')
     if (!kind) continue
     const commentId = kind === 'comment' || (kind === 'mention' && inComment) ? event.commentId : undefined
     const told = event.edited && issue.notifications.find((n) => n.commentId === event.commentId && n.recipient === recipient)
@@ -78,12 +80,53 @@ const positive = (s: unknown): s is string => typeof s === 'string' && /^[1-9]\d
 const micros = (n: MockNotification) => Date.parse(n.created) * 1000
 
 const events = ['assignment', 'mention', 'status', 'comment']
+type Choice = 'all' | 'app' | 'none'
+type Schedule = components['schemas']['EmailSchedule']
+const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+
+function checkSchedule({ timeZone, daily, quiet }: Schedule) {
+  const fields: Record<string, string> = {}
+  const time = /^([01]\d|2[0-3]):[03]0$/
+  try {
+    new Intl.DateTimeFormat('en', { timeZone })
+    if (!timeZone) throw new RangeError()
+  } catch {
+    fields.timeZone = 'Send a time zone, such as Europe/Berlin.'
+  }
+  if (daily !== undefined && !time.test(daily)) fields.daily = 'Send a full or half hour, such as 08:30.'
+  if (quiet && (!time.test(quiet.from) || !time.test(quiet.to) || quiet.from === quiet.to || !quiet.days?.length
+    || new Set(quiet.days).size !== quiet.days.length || quiet.days.some((d) => !days.includes(d)))) fields.quiet = 'Send two different times and at least one day.'
+  if (Object.keys(fields).length) throw new ApiError(400, '', fields)
+}
 
 export const notificationHandlers = {
   getNotificationSettings: ({ state }: { state: State }) => ({ assignment: 'all' as const, mention: 'all' as const, status: 'all' as const, comment: 'all' as const, ...state.notify.get(state.me) }),
   setNotificationSettings({ state, body }: { state: State; body: Record<string, 'all' | 'app' | 'none'> }) {
     if (Object.entries(body).some(([kind, choice]) => !events.includes(kind) || !['all', 'app', 'none'].includes(choice))) throw new ApiError(400, 'Send all, app or none for each event.')
     state.notify.set(state.me, { ...state.notify.get(state.me), ...body })
+    return undefined
+  },
+  getProjectNotificationSettings: ({ state }: { state: State }) => state.projects.flatMap((p) => {
+    const choices = state.projectNotify.get(`${state.me} ${p.id}`)
+    try {
+      findProject(state, p.id)
+    } catch {
+      return []
+    }
+    if (!choices || !Object.keys(choices).length) return []
+    return [{ id: p.id, key: p.key, name: p.name, choices: { assignment: 'general' as const, mention: 'general' as const, status: 'general' as const, comment: 'general' as const, ...choices } }]
+  }).sort((a, b) => a.name.localeCompare(b.name)),
+  setProjectNotificationSettings({ state, params, body }: { state: State; params: Record<string, string>; body: Record<string, Choice | 'general'> }) {
+    const key = `${state.me} ${findProject(state, params.projectIdOrKey).id}`
+    if (Object.entries(body).some(([kind, choice]) => !events.includes(kind) || !['general', 'all', 'app', 'none'].includes(choice))) throw new ApiError(400, 'Send general, all, app or none for each event.')
+    const all = Object.entries({ ...state.projectNotify.get(key), ...body })
+    state.projectNotify.set(key, Object.fromEntries(all.filter((entry): entry is [string, Choice] => entry[1] !== 'general')))
+    return undefined
+  },
+  getEmailSchedule: ({ state }: { state: State }): Schedule => state.schedules.get(state.me) ?? { timeZone: 'UTC' },
+  setEmailSchedule({ state, body }: { state: State; body: Schedule }) {
+    checkSchedule(body)
+    state.schedules.set(state.me, body)
     return undefined
   },
   getNotifications({ state, query }: { state: State; query: URLSearchParams }) {

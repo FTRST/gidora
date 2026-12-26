@@ -99,7 +99,7 @@ func (s *Service) listMembers(db metadata.Querier, r *http.Request, u auth.User,
 		var person auth.User
 		var role string
 		var groups []api.ProjectGroup
-		err := row.Scan(&person.AccountID, &person.Email, &person.DisplayName, &person.Administrator, &person.Active, &role, &groups)
+		err := row.Scan(&person.AccountID, &person.Email, &person.DisplayName, &person.Administrator, &person.Active, &person.TimeZone, &role, &groups)
 		v := person.API(s.Auth.Origin(r), u)
 		return api.ProjectMember{
 			Role: role, Groups: groups, AccountId: person.AccountID, DisplayName: person.DisplayName, Active: person.Active,

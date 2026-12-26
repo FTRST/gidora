@@ -54,13 +54,12 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
 			AND u.active AND u.account_id <> $1 AND `+access.VisibleIssue("i", "u.account_id")+`
 			AND (NOT candidates.about_comment OR EXISTS (SELECT 1 FROM comments c WHERE c.id = $6 AND `+access.VisibleComment("c", "i", "u.account_id")+`))
-			AND NOT EXISTS (SELECT 1 FROM notification_settings s
-				WHERE s.account_id = u.account_id AND s.kind = candidates.kind AND s.choice = 'none')
+			AND `+choice("u.account_id", "i.project_id", "candidates.kind")+` <> 'none'
 		ORDER BY u.account_id, candidates.rank
 		-- Someone who heard about the comment is told once if an edit mentions them.
 		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL DO UPDATE
 			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL,
-				email_at = excluded.email_at, email_attempts = 0
+				email_at = excluded.email_at, email_attempts = 0, email_held_until = NULL
 			WHERE notifications.kind <> 'mention'`,
 		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited, e.InComment)
 	if err != nil || tag.RowsAffected() == 0 {
@@ -94,6 +93,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service) {
 	mux.HandleFunc("POST "+path+"/read", accounts.Require(s.readThrough))
 	s.emailRoutes(mux)
 	s.settingsRoutes(mux)
+	s.scheduleRoutes(mux)
 }
 
 var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
