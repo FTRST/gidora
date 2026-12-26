@@ -3,9 +3,9 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import en from '../src/locales/en.json'
-import de from '../src/locales/de.json'
-import he from '../src/locales/he.json'
+import en from '../src/locales/en.json' with { type: 'json' }
+import de from '../src/locales/de.json' with { type: 'json' }
+import he from '../src/locales/he.json' with { type: 'json' }
 import { open } from './helpers'
 
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
