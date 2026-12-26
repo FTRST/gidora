@@ -687,6 +687,90 @@ func (e KeywordOperandKeyword) Valid() bool {
 	}
 }
 
+// Defines values for NotificationSettingsAssignment.
+const (
+	NotificationSettingsAssignmentAll  NotificationSettingsAssignment = "all"
+	NotificationSettingsAssignmentApp  NotificationSettingsAssignment = "app"
+	NotificationSettingsAssignmentNone NotificationSettingsAssignment = "none"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSettingsAssignment enum.
+func (e NotificationSettingsAssignment) Valid() bool {
+	switch e {
+	case NotificationSettingsAssignmentAll:
+		return true
+	case NotificationSettingsAssignmentApp:
+		return true
+	case NotificationSettingsAssignmentNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationSettingsComment.
+const (
+	NotificationSettingsCommentAll  NotificationSettingsComment = "all"
+	NotificationSettingsCommentApp  NotificationSettingsComment = "app"
+	NotificationSettingsCommentNone NotificationSettingsComment = "none"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSettingsComment enum.
+func (e NotificationSettingsComment) Valid() bool {
+	switch e {
+	case NotificationSettingsCommentAll:
+		return true
+	case NotificationSettingsCommentApp:
+		return true
+	case NotificationSettingsCommentNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationSettingsMention.
+const (
+	NotificationSettingsMentionAll  NotificationSettingsMention = "all"
+	NotificationSettingsMentionApp  NotificationSettingsMention = "app"
+	NotificationSettingsMentionNone NotificationSettingsMention = "none"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSettingsMention enum.
+func (e NotificationSettingsMention) Valid() bool {
+	switch e {
+	case NotificationSettingsMentionAll:
+		return true
+	case NotificationSettingsMentionApp:
+		return true
+	case NotificationSettingsMentionNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationSettingsStatus.
+const (
+	NotificationSettingsStatusAll  NotificationSettingsStatus = "all"
+	NotificationSettingsStatusApp  NotificationSettingsStatus = "app"
+	NotificationSettingsStatusNone NotificationSettingsStatus = "none"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSettingsStatus enum.
+func (e NotificationSettingsStatus) Valid() bool {
+	switch e {
+	case NotificationSettingsStatusAll:
+		return true
+	case NotificationSettingsStatusApp:
+		return true
+	case NotificationSettingsStatusNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrderOfCustomFieldOptionsPosition.
 const (
 	First OrderOfCustomFieldOptionsPosition = "First"
@@ -1148,22 +1232,22 @@ func (e UpdateProjectDetailsAssigneeType) Valid() bool {
 
 // Defines values for UserAccountType.
 const (
-	App       UserAccountType = "app"
-	Atlassian UserAccountType = "atlassian"
-	Customer  UserAccountType = "customer"
-	Unknown   UserAccountType = "unknown"
+	UserAccountTypeApp       UserAccountType = "app"
+	UserAccountTypeAtlassian UserAccountType = "atlassian"
+	UserAccountTypeCustomer  UserAccountType = "customer"
+	UserAccountTypeUnknown   UserAccountType = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the UserAccountType enum.
 func (e UserAccountType) Valid() bool {
 	switch e {
-	case App:
+	case UserAccountTypeApp:
 		return true
-	case Atlassian:
+	case UserAccountTypeAtlassian:
 		return true
-	case Customer:
+	case UserAccountTypeCustomer:
 		return true
-	case Unknown:
+	case UserAccountTypeUnknown:
 		return true
 	default:
 		return false
@@ -1583,19 +1667,19 @@ func (e GetCommentsParamsOrderBy) Valid() bool {
 
 // Defines values for ParseJqlQueriesParamsValidation.
 const (
-	None   ParseJqlQueriesParamsValidation = "none"
-	Strict ParseJqlQueriesParamsValidation = "strict"
-	Warn   ParseJqlQueriesParamsValidation = "warn"
+	ParseJqlQueriesParamsValidationNone   ParseJqlQueriesParamsValidation = "none"
+	ParseJqlQueriesParamsValidationStrict ParseJqlQueriesParamsValidation = "strict"
+	ParseJqlQueriesParamsValidationWarn   ParseJqlQueriesParamsValidation = "warn"
 )
 
 // Valid indicates whether the value is a known member of the ParseJqlQueriesParamsValidation enum.
 func (e ParseJqlQueriesParamsValidation) Valid() bool {
 	switch e {
-	case None:
+	case ParseJqlQueriesParamsValidationNone:
 		return true
-	case Strict:
+	case ParseJqlQueriesParamsValidationStrict:
 		return true
-	case Warn:
+	case ParseJqlQueriesParamsValidationWarn:
 		return true
 	default:
 		return false
@@ -2696,6 +2780,26 @@ type NewUserDetails struct {
 	Self                 *string        `json:"self,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
 }
+
+// NotificationSettings Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.
+type NotificationSettings struct {
+	Assignment *NotificationSettingsAssignment `json:"assignment,omitempty"`
+	Comment    *NotificationSettingsComment    `json:"comment,omitempty"`
+	Mention    *NotificationSettingsMention    `json:"mention,omitempty"`
+	Status     *NotificationSettingsStatus     `json:"status,omitempty"`
+}
+
+// NotificationSettingsAssignment defines model for NotificationSettings.Assignment.
+type NotificationSettingsAssignment string
+
+// NotificationSettingsComment defines model for NotificationSettings.Comment.
+type NotificationSettingsComment string
+
+// NotificationSettingsMention defines model for NotificationSettings.Mention.
+type NotificationSettingsMention string
+
+// NotificationSettingsStatus defines model for NotificationSettings.Status.
+type NotificationSettingsStatus string
 
 // Operations defines model for Operations.
 type Operations struct {
@@ -4904,6 +5008,9 @@ type RenameGroupJSONRequestBody = GroupChange
 
 // SetLanguageJSONRequestBody defines body for SetLanguage for application/json ContentType.
 type SetLanguageJSONRequestBody = SetLanguageJSONBody
+
+// SetNotificationSettingsJSONRequestBody defines body for SetNotificationSettings for application/json ContentType.
+type SetNotificationSettingsJSONRequestBody = NotificationSettings
 
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody ReadNotificationsJSONBody

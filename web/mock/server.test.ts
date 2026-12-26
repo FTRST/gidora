@@ -43,6 +43,8 @@ const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.cust
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getNotifications: ['/rest/gidora/1/notifications'],
+  getNotificationSettings: ['/rest/gidora/1/notification-settings'],
+  setNotificationSettings: ['/rest/gidora/1/notification-settings', { status: 'app' }],
   getNotificationCount: ['/rest/gidora/1/notifications/count'],
   setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
   readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
