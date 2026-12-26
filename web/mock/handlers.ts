@@ -2,6 +2,7 @@
 // contract, so a missing handler or a wrong shape fails type checking.
 import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
 import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
+import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
@@ -1197,7 +1198,12 @@ export const handlers: Handlers = {
       counts[i.statusId] = (counts[i.statusId] ?? 0) + 1
       if (!all && can(state, 'TRANSITION_ISSUES', id, state.me, i)) ids.push(i.id)
     }
-    return { automatic: !state.boardColumns.has(id), counts, transitionIssueIds: ids.length ? ids : undefined, columns: boardColumns(state, id), statuses: columns(state, id).map((x) => view.status(x.id)) }
+    const shown = boardColumns(state, id)
+    const sums = estimates(state, id, (i) => {
+      const at = isIn(state, i, 'board') ? shown.findIndex((x) => x.statuses.includes(i.statusId)) : -1
+      return at < 0 ? undefined : String(at)
+    })
+    return { automatic: !state.boardColumns.has(id), counts, transitionIssueIds: ids.length ? ids : undefined, estimates: sums, columns: shown, statuses: columns(state, id).map((x) => view.status(x.id)) }
   },
   setBoardColumns: (c) => {
     const { state, body } = c
@@ -1225,8 +1231,10 @@ export const handlers: Handlers = {
     const { id, self, name, type, location } = c.view.board(board)
     const groups = boardColumns(c.state, board.projectId)
     const constraintType = groups.some((x) => x.min !== undefined || x.max !== undefined) ? 'issueCount' : 'none'
+    const field = estimateField(c.state, board.projectId)
+    const estimation = field ? { type: 'field', field: { fieldId: field.id, displayName: field.name } } : type === 'scrum' ? { type: 'none' } : undefined
     return {
-      id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
+      id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey }, ...(estimation && { estimation }),
       columnConfig: { constraintType, columns: groups.map((x) => ({ ...x, statuses: x.statuses.map((id) => ({ id, self: `${c.view.api}/status/${id}` })) })) },
     }
   },
@@ -1247,6 +1255,7 @@ export const handlers: Handlers = {
   moveIssuesToBoard: (c) => rankIssues(c, 'board'),
   moveIssuesToSprintAndRank: (c) => rankIssues(c, sprintOf(c)),
   ...sprintHandlers(record),
+  ...estimateHandlers(issueOf, applyFields),
 }
 
 function boardColumns(state: State, project: string): components['schemas']['BoardColumn'][] {

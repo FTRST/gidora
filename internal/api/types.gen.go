@@ -2224,6 +2224,12 @@ type AvatarUrlsBean struct {
 	N48x48 *string `json:"48x48,omitempty"`
 }
 
+// BacklogEstimates defines model for BacklogEstimates.
+type BacklogEstimates struct {
+	// Estimates Omitted while estimates are off.
+	Estimates *Estimates `json:"estimates,omitempty"`
+}
+
 // BacklogSettings defines model for BacklogSettings.
 type BacklogSettings struct {
 	WithoutFinished bool `json:"withoutFinished"`
@@ -2243,8 +2249,11 @@ type BoardColumns struct {
 	Columns   []BoardColumn `json:"columns"`
 
 	// Counts Visible board issues by status ID. Missing entries mean zero.
-	Counts   map[string]int  `json:"counts"`
-	Statuses []StatusDetails `json:"statuses"`
+	Counts map[string]int `json:"counts"`
+
+	// Estimates Omitted while estimates are off.
+	Estimates *Estimates      `json:"estimates,omitempty"`
+	Statuses  []StatusDetails `json:"statuses"`
 
 	// TransitionIssueIds Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project-wide transition permission or no matches.
 	TransitionIssueIds *[]string `json:"transitionIssueIds,omitempty"`
@@ -2543,6 +2552,42 @@ type ErrorCollection struct {
 	ErrorMessages *[]string          `json:"errorMessages,omitempty"`
 	Errors        *map[string]string `json:"errors,omitempty"`
 	Status        *int32             `json:"status,omitempty"`
+}
+
+// EstimateField defines model for EstimateField.
+type EstimateField struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// EstimateSum defines model for EstimateSum.
+type EstimateSum struct {
+	// Missing Visible issues without an estimate.
+	Missing int `json:"missing"`
+
+	// Sum An exact decimal.
+	Sum string `json:"sum"`
+}
+
+// Estimates Omitted while estimates are off.
+type Estimates struct {
+	Field EstimateField `json:"field"`
+
+	// Sums Visible issues only. The keys are the positions of the columns from 0, or on the backlog page the sprint IDs and 0 for the backlog. Missing entries mean zero.
+	Sums map[string]EstimateSum `json:"sums"`
+}
+
+// EstimationChange defines model for EstimationChange.
+type EstimationChange struct {
+	FieldId *string `json:"fieldId"`
+}
+
+// EstimationSettings defines model for EstimationSettings.
+type EstimationSettings struct {
+	FieldId *string `json:"fieldId"`
+
+	// Fields The number fields to choose from.
+	Fields []EstimateField `json:"fields"`
 }
 
 // ExpandPrioritySchemePage defines model for ExpandPrioritySchemePage.
@@ -5139,6 +5184,21 @@ type RankIssuesJSONBody struct {
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
 }
 
+// GetIssueEstimationForBoardParams defines parameters for GetIssueEstimationForBoard.
+type GetIssueEstimationForBoardParams struct {
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+}
+
+// EstimateIssueForBoardJSONBody defines body for EstimateIssueForBoard for application/json ContentType.
+type EstimateIssueForBoardJSONBody struct {
+	Value *string `json:"value,omitempty"`
+}
+
+// EstimateIssueForBoardParams defines parameters for EstimateIssueForBoard.
+type EstimateIssueForBoardParams struct {
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+}
+
 // CreateSprintJSONBody defines body for CreateSprint for application/json ContentType.
 type CreateSprintJSONBody struct {
 	EndDate       *string `json:"endDate,omitempty"`
@@ -5899,6 +5959,9 @@ type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
 // RankIssuesJSONRequestBody defines body for RankIssues for application/json ContentType.
 type RankIssuesJSONRequestBody RankIssuesJSONBody
 
+// EstimateIssueForBoardJSONRequestBody defines body for EstimateIssueForBoard for application/json ContentType.
+type EstimateIssueForBoardJSONRequestBody EstimateIssueForBoardJSONBody
+
 // CreateSprintJSONRequestBody defines body for CreateSprint for application/json ContentType.
 type CreateSprintJSONRequestBody CreateSprintJSONBody
 
@@ -6093,6 +6156,9 @@ type SetBacklogSettingsJSONRequestBody = BacklogSettings
 
 // SetBoardColumnsJSONRequestBody defines body for SetBoardColumns for application/json ContentType.
 type SetBoardColumnsJSONRequestBody = BoardColumnsChange
+
+// SetEstimationJSONRequestBody defines body for SetEstimation for application/json ContentType.
+type SetEstimationJSONRequestBody = EstimationChange
 
 // RestoreProjectJSONRequestBody defines body for RestoreProject for application/json ContentType.
 type RestoreProjectJSONRequestBody = ProjectRestoration

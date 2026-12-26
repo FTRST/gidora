@@ -114,6 +114,7 @@ func New(c Config) (http.Handler, error) {
 	boardList.Routes(mux)
 	boardList.BacklogRoutes(mux)
 	boardList.SprintRoutes(mux)
+	boardList.EstimateRoutes(mux)
 	(&metadata.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	resolutions.Routes(mux, accounts)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)

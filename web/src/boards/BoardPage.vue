@@ -16,6 +16,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import BoardCards from './BoardCards.vue'
 import SprintDialog from './SprintDialog.vue'
 import SprintHeader from './SprintHeader.vue'
+import type { EstimateField, Sums } from './estimates'
 import { openSprints, sprintActions, type Sprint, type SprintAction } from './sprints'
 import { everything, type Card, type Column } from './moves'
 
@@ -40,6 +41,9 @@ const moreFailed = ref<Record<string, boolean>>({})
 const sprints = shallowRef<Sprint[]>([])
 const hasSprints = ref(false)
 const withoutFinished = ref(false)
+const estimate = shallowRef<EstimateField>()
+// Empty when they couldn't be read again, because old ones would be wrong.
+const sums = shallowRef<Sums>()
 const active = computed(() => sprints.value.find((s) => s.state === 'active'))
 let signal: AbortSignal
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
@@ -53,20 +57,33 @@ watch(gone, (removed) => {
 const readColumns = (key: string, signal: AbortSignal) =>
   api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-columns', { signal, params: { path: { projectIdOrKey: key } } })
 
+const readEstimates = (key: string, signal: AbortSignal) =>
+  api.GET('/rest/gidora/1/project/{projectIdOrKey}/backlog-estimates', { signal, params: { path: { projectIdOrKey: key } } })
+
 let refresh = 0
 async function refreshMoves() {
   if (backlog.value) return
+  void loadPermissions()
+  await recount()
+}
+
+/** Reads what can change with a move: the sums and, on the board, which cards can move. */
+async function recount() {
   const current = signal
   const request = ++refresh
-  void loadPermissions()
+  let fresh: Sums | undefined
   try {
-    const { data, response } = await readColumns(wanted.value, current)
+    const board = backlog.value ? undefined : await readColumns(wanted.value, current)
+    const { data, response } = board ?? await readEstimates(wanted.value, current)
     if (current.aborted || refresh !== request) return
     if (response.status === 404) return missing()
-    if (data) transitionIds.value = new Set(data.transitionIssueIds)
+    if (board?.data) transitionIds.value = new Set(board.data.transitionIssueIds)
+    fresh = data?.estimates?.sums
   } catch {
     // Keep the cards, the message and queued moves. The server checks each move.
+    if (current.aborted || refresh !== request) return
   }
+  sums.value = fresh
 }
 
 async function list(signal: AbortSignal) {
@@ -116,13 +133,15 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   if (response.status === 404) return missing()
   if (!current) throw new Error()
   const planned = (current as { type?: string }).type === 'scrum'
-  const [open, settings] = await Promise.all([
+  const [open, settings, estimates] = await Promise.all([
     planned ? openSprints(board.id, signal) : [],
     backlog.value ? api.GET('/rest/gidora/1/project/{projectIdOrKey}/backlog-settings', { signal, params: { path: { projectIdOrKey: key } } }) : undefined,
+    backlog.value ? readEstimates(key, signal) : undefined,
   ])
   if (signal.aborted) return
   if (settings?.response.status === 404) return missing()
-  if (settings && !settings.data) throw new Error()
+  if (settings && !settings.data || estimates && !estimates.data) throw new Error()
+  let counted = estimates?.data?.estimates
   let lists: Column[] = [everything]
   if (backlog.value) {
     if (planned) lists = [...open, { id: 0, name: t('nav.backlog') }].map(({ id, name }) => ({ id: `sprint-${id}`, name, statuses: [], place: id }))
@@ -132,13 +151,14 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
     if (response.status === 404) return missing()
     if (!data?.columns.length) throw new Error()
     transitionIds.value = new Set(data.transitionIssueIds)
+    counted = data.estimates
     lists = data.columns.map(({ name, statuses, min, max }, index) => {
       const held = data.statuses.filter((s) => statuses.includes(s.id!))
       const total = statuses.reduce((sum, id) => sum + (data.counts[id] ?? 0), 0)
       return { id: held[0]?.id ?? `empty-${index}`, name, statuses: held, min, max, total }
     })
   }
-  const pages = await Promise.all((backlog.value ? lists : [everything]).map((column) => read(column, signal)))
+  const pages = await Promise.all((backlog.value ? lists : [everything]).map((column) => read(column, signal, undefined, counted?.field)))
   if (signal.aborted) return
   const found = pages.filter((page) => page !== undefined)
   if (found.length < pages.length) {
@@ -146,6 +166,9 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
     if (planned) throw new Error()
     return missing()
   }
+  refresh++
+  estimate.value = counted?.field
+  sums.value = counted?.sums
   hasSprints.value = planned
   sprints.value = open
   withoutFinished.value = settings?.data?.withoutFinished ?? false
@@ -160,7 +183,7 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
 const unique = (cards: Card[]) => [...new Map(cards.map((card) => [card.id, card])).values()]
 
 /** Reads the next page of a list, or nothing if it's gone. */
-async function read({ id, place }: Column, signal: AbortSignal, token?: string) {
+async function read({ id, place }: Column, signal: AbortSignal, token?: string, field = estimate.value) {
   const endpoint = backlog.value ? '/rest/software/1.0/board/{boardId}/backlog' : '/rest/software/1.0/board/{boardId}/issue'
   const cards: Card[] = []
   let nextPageToken = token
@@ -168,7 +191,7 @@ async function read({ id, place }: Column, signal: AbortSignal, token?: string) 
     const query = { nextPageToken, maxResults: Math.min(100, limit - cards.length) }
     // The contract types fields as empty objects. Send the names as a comma-separated list.
     const querySerializer = () => {
-      const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee,security' })
+      const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee,security' + (field ? `,${field.id}` : '') })
       if (query.nextPageToken) params.set('nextPageToken', query.nextPageToken)
       return params.toString()
     }
@@ -306,6 +329,7 @@ watch([wanted, status, title], ([key, state, title]) => {
 <template>
   <PageHeader :title="title">
     <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/columns`">{{ t('columns.title') }}</RouterLink>
+    <RouterLink v-if="status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/estimates`">{{ t('estimate.title') }}</RouterLink>
     <RouterLink v-if="backlog && status === 'ready' && hasSprints" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/sprints`">{{ t('sprint.closedTitle') }}</RouterLink>
     <AppButton v-if="backlog && status === 'ready' && mayManage" @click="act('create')">{{ t('sprint.create') }}</AppButton>
   </PageHeader>
@@ -335,10 +359,11 @@ watch([wanted, status, title], ([key, state, title]) => {
       <p role="alert" class="font-bold text-accent">{{ failure }}</p>
       <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :truncated="!backlog && !!next['']" :sprints="hasSprints" :notice="notice"
         :has-more="backlog ? Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]])) : {}"
-        :schedule="can('SCHEDULE_ISSUES')" :transition-all="can('TRANSITION_ISSUES')" :transition-ids="transitionIds" @refresh="refreshMoves">
-        <template #header="{ column, count }">
+        :schedule="can('SCHEDULE_ISSUES')" :transition-all="can('TRANSITION_ISSUES')" :transition-ids="transitionIds"
+        :estimate="estimate" :sums="sums" :may-estimate="backlog && !!estimate && can('EDIT_ISSUES')" @refresh="refreshMoves" @changed="estimate && recount()">
+        <template #header="{ column, count, estimate: sum }">
           <template v-for="s in sprints" :key="s.id">
-            <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" :steps="steps(s)" @act="act($event, s)" @move="move(s, $event)" />
+            <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :estimate="sum" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" :steps="steps(s)" @act="act($event, s)" @move="move(s, $event)" />
           </template>
         </template>
         <template #after="{ column }">

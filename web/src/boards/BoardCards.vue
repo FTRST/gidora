@@ -10,14 +10,17 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import { useDrag } from './drag'
+import EstimateDialog from './EstimateDialog.vue'
+import { estimateOf, useEstimates, type EstimateField, type Sums } from './estimates'
 import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; truncated: boolean; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string }>()
-const emit = defineEmits<{ refresh: [] }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; truncated: boolean; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean }>()
+const emit = defineEmits<{ refresh: []; changed: [] }>()
 const canMove = (card: Card) => props.backlog ? props.schedule : props.transitionAll || props.transitionIds.has(card.id!)
-defineSlots<{ header?(props: { column: Column; count: string }): unknown; after?(props: { column: Column }): unknown }>()
+defineSlots<{ header?(props: { column: Column; count: string; estimate?: string }): unknown; after?(props: { column: Column }): unknown }>()
 const { t } = useI18n()
 const name = useNames()
+const { show, showSum } = useEstimates()
 const board = useTemplateRef<HTMLElement>('board')
 const lists = useTemplateRef<HTMLElement>('lists')
 // The backlog page has a section for each sprint, one below the other.
@@ -27,7 +30,7 @@ const moveDialog = useTemplateRef('moveDialog')
 const { cards, append, submit: enqueue, choices, message, error } = useMoves(
   props.issues, props.boardId, props.backlog, props.sprints, focus,
   (key, fields, move) => moveDialog.value!.show(key, fields, move),
-  () => emit('refresh'),
+  () => emit('refresh'), () => emit('changed'),
 )
 function submit(move: Move) {
   if (!canMove(move.card) || (move.transfer && !props.schedule)) {
@@ -51,7 +54,8 @@ const groups = computed(() => props.columns.map((column, index) => {
     max !== undefined && t('board.maximum', { max }),
     warning,
   ].filter(Boolean).join(' · ')
-  return { ...column, cards: held, count, label, warning }
+  const estimate = props.sums && showSum(props.sums, props.backlog ? column.place ?? 0 : index)
+  return { ...column, cards: held, count, label, warning, estimate }
 }))
 // These issues exist, so say where they are.
 const hidden = computed(() => props.backlog ? [] : cards.value.filter((card) => !props.columns.some((c) => holds(c, card))))
@@ -172,6 +176,22 @@ async function answered() {
   submit({ ...waiting.value!, status: possible.value.find((s) => s.id === answer.value) })
 }
 
+// The cards keep what the page loaded.
+const estimated = ref<Record<string, number | null>>({})
+const points = (card: Card) => props.estimate && (card.id! in estimated.value ? estimated.value[card.id!] : estimateOf(card, props.estimate))
+const estimating = ref(false)
+const toEstimate = shallowRef<{ id: string; key: string; value?: number | null }>()
+function askEstimate(card: Card) {
+  toEstimate.value = { id: card.id!, key: card.key!, value: points(card) }
+  estimating.value = true
+}
+function saveEstimate(issue: { id: string; key: string }, value: number | null) {
+  estimated.value[issue.id] = value
+  error.value = ''
+  message.value = t('estimate.changed', { key: issue.key })
+  emit('changed')
+}
+
 const { press, dragging, drop, before, start, track, finish, cancel, click } = useDrag(cards, groups, lists, dropped)
 </script>
 
@@ -192,14 +212,16 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
     </div>
     <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">
       <section v-for="column in groups" :key="column.id" :data-column="column.id" :class="{ 'max-md:hidden': !sections && column.id !== active, 'outline-4 outline-accent': !schedule && drop?.column.id === column.id }" class="min-w-0 pb-6">
-        <slot v-if="column.place" name="header" :column="column" :count="column.label" />
+        <slot v-if="column.place" name="header" :column="column" :count="column.label" :estimate="column.estimate" />
         <h2 v-else-if="!backlog || sections" tabindex="-1" class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-4 border-rule py-2">
           <bdi class="min-w-0 wrap-anywhere">{{ sections ? column.name : name('status', column.name) }}</bdi>
           <span class="min-w-0 rounded px-2 text-base wrap-anywhere" :class="column.warning ? 'border-2 border-accent text-accent' : 'bg-tag'">{{ column.label }}</span>
+          <span v-if="column.estimate" class="min-w-0 basis-full text-base font-normal tracking-normal normal-case text-muted wrap-anywhere">{{ column.estimate }}</span>
         </h2>
         <EmptyState v-else-if="!cards.length && !hasMore[column.id]" :title="t('backlog.empty')" :text="t('backlog.start')">
           <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
         </EmptyState>
+        <p v-if="backlog && !sections && cards.length && column.estimate" class="mb-3 text-muted wrap-anywhere">{{ column.estimate }}</p>
         <EmptyState v-if="(!backlog || sections) && !column.count" quiet :title="t(!sections ? 'board.empty' : column.place ? 'sprint.empty' : 'backlog.empty')" />
         <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
@@ -214,17 +236,19 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
                 <span v-if="column.statuses.length > 1 || sections" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name('type', card.fields?.issuetype?.name) }}</span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name('priority', card.fields?.priority?.name) }}</span>
+                <span v-if="points(card) != null" class="min-w-0 rounded bg-tag px-2">{{ show(points(card)!) }}</span>
               </span>
               <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
             </RouterLink>
-            <div v-if="canMove(card)" class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
-              <AppButton data-drag class="touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
+            <div v-if="canMove(card) || mayEstimate" class="flex min-w-0 flex-wrap gap-2 px-3 pb-3" :class="{ 'pt-3': backlog }">
+              <AppButton v-if="canMove(card)" data-drag class="touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
                 {{ t('board.move') }}
               </AppButton>
               <span v-if="choosing === card.id" role="status">{{ t('state.loading') }}</span>
-              <AppButton v-if="backlog && !sprints" :aria-label="t('backlog.moveCard', { key: card.key })" @click="transfer(card)">
+              <AppButton v-if="backlog && !sprints && canMove(card)" :aria-label="t('backlog.moveCard', { key: card.key })" @click="transfer(card)">
                 {{ t('backlog.toBoard') }}
               </AppButton>
+              <AppButton v-if="mayEstimate" :aria-label="`${t('estimate.label')} · ${card.key}`" @click="askEstimate(card)">{{ t('estimate.label') }}</AppButton>
             </div>
           </li>
         </ol>
@@ -234,6 +258,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
     </div>
   </div>
   <TransitionDialog ref="moveDialog" />
+  <EstimateDialog v-if="estimate && mayEstimate" v-model:open="estimating" :issue="toEstimate" :field="estimate" :board-id="boardId" @saved="saveEstimate" />
   <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="target !== initial || position !== 'top'">
     <FormField v-if="!backlog || sections" :label="t(sections ? 'sprint.place' : 'issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
       <SelectInput v-model="target" :dir="sections ? 'auto' : undefined" :options="destinations" @update:model-value="position = 'top'" />
