@@ -24,7 +24,7 @@ func TestParseActions(t *testing.T) {
 	if err != nil || len(got) != 3 {
 		t.Fatal(got, err)
 	}
-	if fmt.Sprint(got[0].Parameters, got[1].Parameters, *got[2].ID, got[2].Parameters) != "map[accountId:mei type:to-selected-user] map[field:labels mode:append value:a b] 7 map[type:to-unassigned]" {
+	if fmt.Sprintf("%v %v %v %v", got[0].Parameters, got[1].Parameters, *got[2].ID, got[2].Parameters) != "map[accountId:mei type:to-selected-user] map[field:labels mode:append value:a b] 7 map[type:to-unassigned]" {
 		t.Error("read", got[0], got[1], got[2])
 	}
 	for name, bad := range map[string]string{
