@@ -25,7 +25,7 @@ test('keyboard sign-in returns to the account and removal checks the password', 
   await provider(page)
   await open(page, '/account')
   const link = page.getByRole('link', { name: 'Sign in with Example' })
-  await expect(link).toHaveAttribute('href', root + '/start?return=%2Faccount')
+  await expect(link).toHaveAttribute('href', root + '/start?provider=main&return=%2Faccount')
   await page.getByRole('button', { name: 'Sign in' }).focus()
   await page.keyboard.press('Tab')
   await expect(link).toBeFocused()
@@ -102,7 +102,7 @@ test('a failed provider round trip keeps the requested page for a retry', async 
   const link = page.getByRole('link', { name: 'Sign in with Example' })
   await link.click()
   await expect(page.getByText(/attempt expired/)).toBeVisible()
-  await expect(link).toHaveAttribute('href', root + '/start?return=%2Faccount%3Fview%3Dlinks%23top')
+  await expect(link).toHaveAttribute('href', root + '/start?provider=main&return=%2Faccount%3Fview%3Dlinks%23top')
   await link.click()
   await expect(page).toHaveURL('/account?view=links#top')
 })
@@ -119,7 +119,7 @@ test('password sign-in still works if provider settings fail', async ({ page }) 
 
 test('a linked account without a password gets instructions instead of removal', async ({ page }) => {
   await provider(page)
-  await page.route('**/oidc/link', (route) => route.fulfill({ json: { name: 'Example', linked: true, hasPassword: false } }))
+  await page.route('**/oidc/link', (route) => route.fulfill({ json: { hasPassword: false, links: [{ id: 'main', name: 'Example', linked: true, available: true }] } }))
   await open(page, root + '/start?return=/account')
   await expect(page.getByText(/You need a password/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove sign-in link' })).toHaveCount(0)
@@ -127,13 +127,13 @@ test('a linked account without a password gets instructions instead of removal',
 
 test('administrators choose who gets an account and turn passwords off', async ({ page }) => {
   await provider(page)
-  const settings = { passwords: true, accountDomains: ['example.com'], provider: 'Example', viaProvider: false, groups: [], administratorGroups: [] }
+  const settings = { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groups: [], administratorGroups: [] }
   const sent: unknown[] = []
   await asAdministrator(page)
   await page.route('**/rest/gidora/1/sign-in-settings', async (route) => {
     if (route.request().method() === 'GET') return route.fulfill({ json: settings })
     const body = route.request().postDataJSON()
-    if (body.accountDomains.includes('wrong')) return route.fulfill({ status: 400, json: { errorMessages: [], errors: {} } })
+    if (body.accountDomains.some((d: { domain: string }) => d.domain === 'wrong')) return route.fulfill({ status: 400, json: { errorMessages: [], errors: {} } })
     sent.push(body)
     Object.assign(settings, body)
     return route.fulfill({ status: 204 })
@@ -153,12 +153,12 @@ test('administrators choose who gets an account and turn passwords off', async (
   await passwords.uncheck()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
-  expect(sent).toEqual([{ passwords: false, accountDomains: ['example.com', 'example.org', 'example.net'], groups: [], administratorGroups: [] }])
+  expect(sent).toEqual([{ passwords: false, accountDomains: ['example.com', 'example.org', 'example.net'].map((domain) => ({ domain, provider: 'main' })), groupsProvider: 'main', groups: [], administratorGroups: [] }])
 })
 
 test('the sign-in page has no password form when passwords are off', async ({ page }) => {
   await provider(page)
-  let reply: object = { enabled: true, name: 'Example', passwords: false }
+  let reply: object = { providers: [{ id: 'main', name: 'Example' }], passwords: false }
   await page.route('**/1/oidc', (route) => route.fulfill({ json: reply }))
   await open(page, '/sign-in?error=oidc-refused')
   await expect(page.getByRole('link', { name: 'Sign in with Example' })).toBeVisible()
@@ -169,7 +169,7 @@ test('the sign-in page has no password form when passwords are off', async ({ pa
   await expect(page.getByText('Linked', { exact: true })).toBeVisible()
   await expect(page.getByText('Change password')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Remove sign-in link' })).toHaveCount(0)
-  reply = { enabled: false, passwords: false }
+  reply = { providers: [], passwords: false }
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByText('Nobody can sign in at the moment.')).toBeVisible()
 })
@@ -178,7 +178,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
   test(`sign-in settings fit and pass accessibility checks in ${locale}, ${theme}`, async ({ page }) => {
     await provider(page)
     await asAdministrator(page)
-    await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: ['example.com'], provider: 'Example', viaProvider: false, groups: [], administratorGroups: [] } }))
+    await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groups: [], administratorGroups: [] } }))
     await open(page, '/people/sign-in', locale, theme)
     await expect(page.getByRole('checkbox')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

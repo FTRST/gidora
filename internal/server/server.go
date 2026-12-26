@@ -43,7 +43,8 @@ type Config struct {
 	URL string
 	// Version is Gidora's own, such as 0.1.0-rc.1, or dev.
 	Version string
-	OIDC    auth.OIDCConfig
+	// OIDC lists the sign-in providers, in the order of their buttons.
+	OIDC []auth.OIDCConfig
 	// Mail is nil if email isn't set up.
 	Mail *mail.Sender
 	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.

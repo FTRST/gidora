@@ -29,51 +29,69 @@ const (
 
 func TestOIDCSettings(t *testing.T) {
 	for _, cfg := range []Config{
-		{OIDC: auth.OIDCConfig{Issuer: "https://example.org", ClientID: "app"}},
-		{URL: "https://example.org", OIDC: auth.OIDCConfig{Name: "Example"}},
-		{URL: "https://example.org", OIDC: auth.OIDCConfig{ClientID: "app"}},
-		{URL: "https://example.org", OIDC: auth.OIDCConfig{Issuer: "https://example.org"}},
-		{URL: "https://example.org", OIDC: auth.OIDCConfig{Issuer: "http://example.org", ClientID: "app"}},
-		{URL: "https://example.org", OIDC: auth.OIDCConfig{Issuer: "https://example.org?bad", ClientID: "app"}},
+		{OIDC: []auth.OIDCConfig{{Issuer: "https://example.org", ClientID: "app"}}},
+		{URL: "https://example.org", OIDC: []auth.OIDCConfig{{Name: "Example"}}},
+		{URL: "https://example.org", OIDC: []auth.OIDCConfig{{ClientID: "app"}}},
+		{URL: "https://example.org", OIDC: []auth.OIDCConfig{{Issuer: "https://example.org"}}},
+		{URL: "https://example.org", OIDC: []auth.OIDCConfig{{Issuer: "http://example.org", ClientID: "app"}}},
+		{URL: "https://example.org", OIDC: []auth.OIDCConfig{{Issuer: "https://example.org?bad", ClientID: "app"}}},
 	} {
 		if _, err := New(cfg); err == nil {
 			t.Error("accepted invalid settings")
 		}
 	}
 	off := newSite(t).anonymous().want(200, "GET", oidcPath, "")
-	equal(t, "off", off.at("enabled"), false)
+	equal(t, "off", len(off.at("providers").([]any)), 0)
 	equal(t, "passwords", off.at("passwords"), true)
 	equal(t, "nothing else", len(off.body.(map[string]any)), 2)
 }
 
 type fakeIssuer struct {
+	id          string // empty for the main provider
 	url         string
 	secret      string
 	key         *rsa.PrivateKey
 	down        atomic.Bool
+	announces   atomic.Bool // that callbacks have iss
 	discoveries atomic.Int32
 	exchanges   atomic.Int32
+	hold        chan struct{} // discovery waits until it is closed
 }
 
 func newIssuer(t *testing.T, s *site) *fakeIssuer {
+	p := fakeProvider(t, "")
+	s.serve(p)
+	return p
+}
+
+func fakeProvider(t *testing.T, id string) *fakeIssuer {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &fakeIssuer{key: key, secret: rand.Text()}
+	p := &fakeIssuer{id: id, key: key, secret: rand.Text()}
 	provider := httptest.NewUnstartedServer(p)
 	p.url = "http://" + provider.Listener.Addr().String()
 	provider.Start()
 	t.Cleanup(provider.Close)
+	return p
+}
+
+// serve starts another server for the site, with these providers.
+func (s *site) serve(providers ...*fakeIssuer) {
+	s.t.Helper()
 	srv := httptest.NewUnstartedServer(nil)
 	s.url = "http://" + srv.Listener.Addr().String()
-	srv.Config.Handler, err = New(Config{URL: s.url, DB: s.db, OIDC: auth.OIDCConfig{Issuer: p.url, ClientID: "app"}})
-	if err != nil {
-		t.Fatal(err)
+	configs := []auth.OIDCConfig{}
+	for _, p := range providers {
+		configs = append(configs, auth.OIDCConfig{ID: p.id, Issuer: p.url, ClientID: "app", Name: p.id})
+	}
+	var err error
+	if srv.Config.Handler, err = New(Config{URL: s.url, DB: s.db, OIDC: configs}); err != nil {
+		s.t.Fatal(err)
 	}
 	srv.Start()
-	t.Cleanup(srv.Close)
-	return p
+	s.t.Cleanup(srv.Close)
 }
 
 func (p *fakeIssuer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +100,9 @@ func (p *fakeIssuer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/.well-known/openid-configuration":
 		p.discoveries.Add(1)
+		if p.hold != nil {
+			<-p.hold
+		}
 		if p.down.Load() {
 			w.WriteHeader(503)
 			return
@@ -89,7 +110,8 @@ func (p *fakeIssuer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = enc.Encode(map[string]any{
 			"issuer": p.url, "authorization_endpoint": p.url + "/authorize",
 			"token_endpoint": p.url + "/token", "jwks_uri": p.url + "/keys",
-			"id_token_signing_alg_values_supported": []string{"RS256", "HS256", "none"},
+			"id_token_signing_alg_values_supported":          []string{"RS256", "HS256", "none"},
+			"authorization_response_iss_parameter_supported": p.announces.Load(),
 		})
 	case "/keys":
 		b64 := base64.RawURLEncoding.EncodeToString
@@ -207,27 +229,47 @@ func redirect(t *testing.T, c *client, path string) *http.Response {
 
 func (p *fakeIssuer) start(t *testing.T, c *client, scenario string) (string, *http.Cookie) {
 	t.Helper()
-	res := redirect(t, c, oidcPath+"/start?return="+url.QueryEscape("/projects?x=1#top"))
-	u, err := res.Location()
-	if err != nil {
-		t.Fatal(err)
+	path := oidcPath + "/start?return=" + url.QueryEscape("/projects?x=1#top")
+	if p.id != "" {
+		path += "&provider=" + p.id
 	}
-	q := u.Query()
-	equal(t, "provider", u.Scheme+"://"+u.Host+u.Path, p.url+"/authorize")
-	equal(t, "callback", q.Get("redirect_uri"), c.site.url+callback)
-	equal(t, "PKCE", q.Get("code_challenge_method"), "S256")
-	equal(t, "scopes", q.Get("scope"), "openid email profile")
-	equal(t, "flow", q.Get("response_type"), "code")
-	if q.Get("nonce") == "" || q.Get("state") == "" || len(res.Cookies()) != 1 {
-		t.Fatal("missing flow parameters")
+	res := redirect(t, c, path)
+	if len(res.Cookies()) != 1 {
+		t.Fatal("missing attempt cookie")
 	}
 	cookie := res.Cookies()[0]
 	equal(t, "cookie path", cookie.Path, callback)
 	equal(t, "lifetime", cookie.MaxAge, 600)
 	equal(t, "http only", cookie.HttpOnly, true)
 	equal(t, "same site", cookie.SameSite, http.SameSiteLaxMode)
+	return p.answer(t, c, res.Header.Get("Location"), scenario), cookie
+}
+
+func (p *fakeIssuer) callback() string {
+	if p.id == "" {
+		return callback
+	}
+	return callback + "/" + p.id
+}
+
+// answer is where the provider sends someone who came to this address.
+func (p *fakeIssuer) answer(t *testing.T, c *client, address, scenario string) string {
+	t.Helper()
+	u, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	equal(t, "provider", u.Scheme+"://"+u.Host+u.Path, p.url+"/authorize")
+	equal(t, "callback", q.Get("redirect_uri"), c.site.url+p.callback())
+	equal(t, "PKCE", q.Get("code_challenge_method"), "S256")
+	equal(t, "scopes", q.Get("scope"), "openid email profile")
+	equal(t, "flow", q.Get("response_type"), "code")
+	if q.Get("nonce") == "" || q.Get("state") == "" {
+		t.Fatal("missing flow parameters")
+	}
 	code := q.Get("nonce") + "." + q.Get("code_challenge") + "." + scenario
-	return callback + "?" + url.Values{"state": {q.Get("state")}, "code": {code}, "iss": {p.url}}.Encode(), cookie
+	return p.callback() + "?" + url.Values{"state": {q.Get("state")}, "code": {code}, "iss": {p.url}}.Encode()
 }
 
 func finishOIDC(t *testing.T, c *client, path, want string) {
@@ -247,8 +289,8 @@ func TestOIDC(t *testing.T) {
 	p := newIssuer(t, s)
 	p.down.Store(true)
 	info := s.anonymous().want(200, "GET", oidcPath, "")
-	equal(t, "enabled", info.at("enabled"), true)
-	equal(t, "name", info.at("name"), "single sign-on")
+	equal(t, "ID", info.at("providers", 0, "id"), "main")
+	equal(t, "name", info.at("providers", 0, "name"), "single sign-on")
 	equal(t, "lazy", p.discoveries.Load(), int32(0))
 	equal(t, "down", redirect(t, s.anonymous(), oidcPath+"/start").Header.Get("Location"), refused+"unavailable")
 	s.signIn("mei@example.com")
@@ -381,7 +423,7 @@ func TestOIDCConfidentialClient(t *testing.T) {
 	s.addUser("noam@example.com", "Noam Levy", false)
 	p := newIssuer(t, s)
 	const origin = "https://example.org"
-	h, err := New(Config{DB: s.db, URL: origin, OIDC: auth.OIDCConfig{Issuer: p.url, ClientID: "private", ClientSecret: p.secret, Name: "Example"}})
+	h, err := New(Config{DB: s.db, URL: origin, OIDC: []auth.OIDCConfig{{Issuer: p.url, ClientID: "private", ClientSecret: p.secret, Name: "Example"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

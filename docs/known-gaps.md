@@ -10,9 +10,9 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [Single sign-on](single-sign-on.md) supports one provider. Changes to
-  groups there arrive when someone signs in again, and it doesn't deactivate
-  accounts. An older invitation
+- [Single sign-on](single-sign-on.md) takes groups from one provider only. Changes to
+  groups there arrive when someone signs in again through it, and it doesn't deactivate
+  accounts. Nobody is told by email about a new link to their account. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - [Sprints](designs/b4-sprints.md) have no reports. A board shows

@@ -7,10 +7,11 @@ import { views } from './views.ts'
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const failure = (status: number, message: string, errors: Record<string, string> = {}) => json(status, { errorMessages: message ? [message] : [], errors })
 
-/** A mock of the whole API contract, with its own copy of the made-up data. */
-export function createMockServer(provider = '') {
+/** A mock of the whole API contract, with its own copy of the made-up data. One
+ * sign-in provider can be given by its name alone. */
+export function createMockServer(providers: string | { id: string; name: string }[] = []) {
   const state = seed()
-  state.provider = provider
+  state.providers = typeof providers !== 'string' ? providers : providers ? [{ id: 'main', name: providers }] : []
   return async function handle(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const matching = operationList.filter((o) => o.pattern.test(url.pathname))
@@ -18,7 +19,7 @@ export function createMockServer(provider = '') {
     if (!operation) return matching.length > 0 ? failure(405, 'This method is not allowed here.') : failure(404, 'There is nothing at this address.')
     if (!state.signedIn && url.pathname.startsWith('/rest/api/3/filter')) return failure(401, 'Sign in first.')
 
-    if (!state.signedIn && !['getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
+    if (!state.signedIn && !['getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'finishOidcAt', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
 
     if (url.pathname === '/rest/gidora/1/jira-import' && request.headers.has('Authorization')) return failure(403, 'administrator')
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)

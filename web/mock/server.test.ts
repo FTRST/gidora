@@ -76,15 +76,17 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
   resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
   getOidcLink: ['/rest/gidora/1/oidc/link'],
+  linkOidc: ['/rest/gidora/1/oidc/link', { provider: 'main', current: 'any' }],
   unlinkOidc: ['/rest/gidora/1/oidc/link', { current: 'any' }],
   unlinkPersonOidc: ['/rest/gidora/1/people/user-mei/oidc-link'],
   getOidc: ['/rest/gidora/1/oidc'],
   getJiraRun: ['/rest/gidora/1/jira-import'],
   changeJiraRun: ['/rest/gidora/1/jira-import', { action: 'list', site: 'https://example.atlassian.net', email: 'ada@example.com', token: crypto.randomUUID() }],
   getSignInSettings: ['/rest/gidora/1/sign-in-settings'],
-  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: ['example.com'], groups: [{ providerGroup: 'Team A', groupId: 'group-support' }], administratorGroups: ['Root'] }],
+  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], groups: [{ providerGroup: 'Team A', groupId: 'group-support' }], administratorGroups: ['Root'] }],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
+  finishOidcAt: ['/rest/gidora/1/oidc/callback/partners'],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
   signOut: ['/rest/gidora/1/session'],
@@ -296,6 +298,7 @@ describe('the contract', () => {
   })
 
   it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
       handle = createMockServer('Example')
       await call('GET', ...examples.startOidc)

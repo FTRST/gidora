@@ -30,13 +30,13 @@ func TestAccountsFromProvider(t *testing.T) {
 	s.anonymous().want(401, "GET", settingsPath, "")
 	mei := s.signIn("mei@example.com")
 	mei.want(403, "GET", settingsPath, "")
-	mei.want(403, "PUT", settingsPath, `{"passwords":true,"accountDomains":["example.com"]}`)
+	mei.want(403, "PUT", settingsPath, `{"passwords":true,"accountDomains":[{"domain":"example.com","provider":"main"}]}`)
 	for _, bad := range []string{"", "localhost", "a@example.com", "*.example.com", "exa mple.com", "[127.0.0.1]"} {
-		ada.want(400, "PUT", settingsPath, fmt.Sprintf(`{"passwords":true,"accountDomains":[%q]}`, bad))
+		ada.want(400, "PUT", settingsPath, fmt.Sprintf(`{"passwords":true,"accountDomains":[{"domain":%q,"provider":"main"}]}`, bad))
 	}
-	ada.want(204, "PUT", settingsPath, `{"passwords":true,"accountDomains":[" Example.COM ","example.com"]}`)
+	ada.want(204, "PUT", settingsPath, `{"passwords":true,"accountDomains":[{"domain":" Example.COM ","provider":"main"},{"domain":"example.com","provider":"main"}]}`)
 	domains := ada.want(200, "GET", settingsPath, "").at("accountDomains").([]any)
-	equal(t, "cleaned", fmt.Sprint(domains), "[example.com]")
+	equal(t, "cleaned", fmt.Sprint(domains), "[map[domain:example.com provider:main]]")
 
 	try("new-unverified", refused+"unverified")
 	try("new-subdomain", refused+"no-account")
@@ -57,7 +57,7 @@ func TestAccountsFromProvider(t *testing.T) {
 func TestNewAccountInTwoTabs(t *testing.T) {
 	s := newSite(t)
 	p := newIssuer(t, s)
-	s.signIn("ada@example.com").want(204, "PUT", settingsPath, `{"passwords":true,"accountDomains":["example.com"]}`)
+	s.signIn("ada@example.com").want(204, "PUT", settingsPath, `{"passwords":true,"accountDomains":[{"domain":"example.com","provider":"main"}]}`)
 	results := make(chan string, 2)
 	for range 2 {
 		c := s.anonymous()
@@ -118,7 +118,7 @@ func TestPasswordsOffWithoutProvider(t *testing.T) {
 	s := newSite(t)
 	ada := s.signIn("ada@example.com")
 	settings := ada.want(200, "GET", settingsPath, "")
-	equal(t, "provider", settings.at("provider"), "")
+	equal(t, "provider", len(settings.at("providers").([]any)), 0)
 	equal(t, "via provider", settings.at("viaProvider"), false)
 	ada.want(409, "PUT", settingsPath, `{"passwords":false,"accountDomains":[]}`)
 }
