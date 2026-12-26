@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useMembers } from '../projects/members'
 import { useDates } from '../app/dates'
 import { pageTitle } from '../app/title'
 import RichText from '../richtext/RichText'
@@ -28,6 +29,11 @@ const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
 const { status, id, fields, load, save } = useIssue(() => String(route.params.key))
+const { role, failed, missing, loadMembers } = useMembers(() => status.value === 'ready' ? fields.value.project?.id : undefined, true)
+watch(missing, (gone) => {
+  if (gone) status.value = 'missing'
+})
+const canEdit = computed(() => role.value === 'Administrator' || role.value === 'Member')
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
@@ -102,9 +108,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     <div class="issue-main min-w-0">
       <div class="mb-2 flex items-center gap-4">
         <p class="min-w-0 grow font-bold text-muted"><bdi>{{ id }}</bdi></p>
-        <AppButton @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
+        <AppButton v-if="canEdit" @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
       </div>
-      <InlineEdit :label="t('issue.summary')" :save="saveSummary" @start="draft.summary = fields.summary ?? ''">
+      <EmptyState v-if="failed" :title="t('error.title')"><AppButton @click="loadMembers">{{ t('error.retry') }}</AppButton></EmptyState>
+      <InlineEdit :label="t('issue.summary')" :save="canEdit ? saveSummary : undefined" @start="draft.summary = fields.summary ?? ''">
         <template #heading><PageHeader plain :title="fields.summary ?? ''" /></template>
         <template #editor><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></template>
       </InlineEdit>
@@ -112,19 +119,19 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 
     <div class="issue-first grid content-start gap-3">
       <InlineEdit :label="t('issue.status')"><StatusTag v-if="fields.status" :status="fields.status" /></InlineEdit>
-      <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="saveAssignee" @start="startAssignee()">
+      <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="canEdit ? saveAssignee : undefined" @start="startAssignee()">
         <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
         <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
         <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
       </InlineEdit>
-      <InlineEdit :label="t('issue.priority')" :hint="choiceHint('priority')" :save="() => saveListed('priority')" @start="startListed('priority')">
+      <InlineEdit :label="t('issue.priority')" :hint="choiceHint('priority')" :save="canEdit ? (() => saveListed('priority')) : undefined" @start="startListed('priority')">
         {{ name(fields.priority?.name) }}
         <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
       </InlineEdit>
     </div>
 
     <section class="issue-text min-w-0">
-      <InlineEdit :label="t('issue.description')" :save="editable ? saveDescription : undefined" @start="description = fields.description ?? null">
+      <InlineEdit :label="t('issue.description')" :save="canEdit && editable ? saveDescription : undefined" @start="description = fields.description ?? null">
         <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}</h2></template>
         <RichText v-if="fields.description" :doc="fields.description" />
         <p v-else class="text-muted">{{ t('issue.none') }}</p>
@@ -134,16 +141,16 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     </section>
 
     <section class="issue-rest grid content-start gap-3" :aria-label="t('issue.details')">
-      <InlineEdit :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="() => saveListed('issuetype')" @start="startListed('issuetype')">
+      <InlineEdit :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
         {{ name(fields.issuetype?.name) }}
         <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
       </InlineEdit>
-      <InlineEdit :label="t('issue.labels')" :hint="t('issue.labelsHint')" :save="saveLabels" @start="draft.labels = (fields.labels ?? []).join(' ')">
+      <InlineEdit :label="t('issue.labels')" :hint="t('issue.labelsHint')" :save="canEdit ? saveLabels : undefined" @start="draft.labels = (fields.labels ?? []).join(' ')">
         <span v-if="fields.labels?.length" class="flex flex-wrap gap-1"><bdi v-for="label in fields.labels" :key="label" class="rounded bg-tag px-2">{{ label }}</bdi></span>
         <span v-else class="text-muted">{{ t('issue.none') }}</span>
         <template #editor><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></template>
       </InlineEdit>
-      <InlineEdit :label="t('issue.dueDate')" :save="saveDueDate" @start="draft.duedate = fields.duedate ?? ''">
+      <InlineEdit :label="t('issue.dueDate')" :save="canEdit ? saveDueDate : undefined" @start="draft.duedate = fields.duedate ?? ''">
         <template v-if="fields.duedate">{{ formatDate(fields.duedate) }}</template>
         <span v-else class="text-muted">{{ t('issue.none') }}</span>
         <template #editor><TextInput v-model="draft.duedate" type="date" /></template>
@@ -153,7 +160,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
       <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
     </section>
-    <IssueDialog v-model:open="editingAll" :issue="{ key: id, fields, save }" />
+    <IssueDialog v-if="canEdit" v-model:open="editingAll" :issue="{ key: id, fields, save }" />
   </article>
 </template>
 

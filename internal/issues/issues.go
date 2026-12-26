@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -48,17 +49,17 @@ func (s *Service) Routes(mux *http.ServeMux) {
 }
 
 type issue struct {
-	id, projectID                   int64
-	number                          int
-	projectKey, projectName, leadID string
-	typeID, statusID, priorityID    int
-	summary                         string
-	description                     json.RawMessage // nil when there is none
-	assignee                        *string
-	reporter                        string
-	labels                          []string
-	due                             *time.Time
-	created, updated                time.Time
+	id, projectID                int64
+	number                       int
+	projectKey, projectName      string
+	typeID, statusID, priorityID int
+	summary                      string
+	description                  json.RawMessage // nil when there is none
+	assignee                     *string
+	reporter                     string
+	labels                       []string
+	due                          *time.Time
+	created, updated             time.Time
 }
 
 func (i issue) key() string { return fmt.Sprintf("%s-%d", i.projectKey, i.number) }
@@ -77,7 +78,7 @@ type querier interface {
 // list returns the issues that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $2.
 func list(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) ([]issue, error) {
-	rows, err := db.Query(ctx, `SELECT i.id, i.project_id, i.number, p.key, p.name, p.lead_account_id, i.type_id, i.status_id, i.priority_id,
+	rows, err := db.Query(ctx, `SELECT i.id, i.project_id, i.number, p.key, p.name, i.type_id, i.status_id, i.priority_id,
 			i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
 		FROM issues i JOIN projects p ON p.id = i.project_id
 		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
@@ -85,7 +86,7 @@ func list(ctx context.Context, db querier, viewer auth.User, rest string, args .
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
-		err = row.Scan(&i.id, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.leadID, &i.typeID, &i.statusID, &i.priorityID,
+		err = row.Scan(&i.id, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.typeID, &i.statusID, &i.priorityID,
 			&i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
 		return i, err
 	})
@@ -264,6 +265,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	project, err := s.Projects.Find(r.Context(), u, idOrKey)
 	var known *httpapi.Error
 	if errors.As(err, &known) {
+		if idOrKey != "" {
+			return err
+		}
 		errs["project"] = "Choose a project."
 	} else if err != nil {
 		return err
@@ -285,6 +289,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if _, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
+			return err
+		}
 		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u)
 		if err != nil {
 			return err
@@ -293,8 +300,8 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		// This locks the project, so two new issues can't get one number.
-		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL RETURNING last_issue_number",
-			i.projectID).Scan(&i.number)
+		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND id IN (SELECT visible_projects($2)) RETURNING last_issue_number",
+			i.projectID, u.AccountID).Scan(&i.number)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}
@@ -303,8 +310,8 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		}
 		return tx.QueryRow(r.Context(), `INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, description,
 				assignee_account_id, reporter_account_id, labels, due_date)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-			i.projectID, i.number, i.typeID, i.statusID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due).Scan(&i.id)
+			SELECT $1::bigint, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11 WHERE $1 IN (SELECT visible_projects($12)) RETURNING id`,
+			i.projectID, i.number, i.typeID, i.statusID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, u.AccountID).Scan(&i.id)
 	})
 	if err != nil {
 		return err
@@ -354,7 +361,7 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 // different fields at once from undoing each other.
 func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		before, err := find(r, tx, u, true)
+		before, err := writable(r, tx, u)
 		if err != nil {
 			return err
 		}
@@ -370,21 +377,33 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return err
 		}
 		_, err = tx.Exec(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
-				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, updated_at = now() WHERE id = $1`,
-			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due)
+				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, updated_at = now() WHERE id = $1 AND project_id IN (SELECT visible_projects($10))`,
+			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, u.AccountID)
 		return err
 	})
 }
 
-func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	i, err := find(r, s.DB, u, false)
+func writable(r *http.Request, tx pgx.Tx, u auth.User) (issue, error) {
+	i, err := find(r, tx, u, false)
 	if err != nil {
+		return issue{}, err
+	}
+	if _, err = access.Require(r.Context(), tx, u.AccountID, i.projectID, access.Member); err != nil {
+		return issue{}, err
+	}
+	return findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
+}
+
+func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		i, err := writable(r, tx, u)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(r.Context(), "DELETE FROM issues WHERE id = $1 AND project_id IN (SELECT visible_projects($2))", i.id, u.AccountID)
 		return err
-	}
-	if !u.Administrator && u.AccountID != i.leadID {
-		return httpapi.Fail(http.StatusForbidden, "Only the project lead or an administrator can delete an issue.")
-	}
-	if _, err := s.DB.Exec(r.Context(), "DELETE FROM issues WHERE id = $1", i.id); err != nil {
+	})
+	if err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
