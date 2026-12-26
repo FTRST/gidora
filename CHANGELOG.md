@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Workflows can ask for fields during a status change. The board, issue page
+  and API save the fields and status together.
+
 - Server administrators can choose the order, visibility and requirements of
   issue fields by project and issue type in Account under Screens.
 

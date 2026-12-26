@@ -566,3 +566,25 @@ it('uses the screen for both metadata and writes', async () => {
   expect((await call('PUT', issue, { fields: { labels: ['saved'] } })).status).toBe(204)
   expect((await call('GET', issue)).body.fields.labels).toEqual(['saved'])
 })
+
+it('checks the selected screen before changing status and fields together', async () => {
+  const screens = '/rest/gidora/1/screens'
+  const fields = [{ key: 'duedate', edit: true, create: false, page: false, required: true }]
+  await call('POST', screens, { version: 1, action: 'create', name: 'Release', fields })
+  const screenId = (await call('GET', screens)).body.screens[1].id
+  const transitionScreen = { ruleKey: 'system:transition-screen', parameters: { screenId } }
+  const flow = { name: 'Ship', statuses: ['1', '2', '3'].map(statusReference => ({ statusReference })), transitions: [
+    { id: '0', name: 'Start', type: 'INITIAL', toStatusReference: '1' },
+    ...['1', '2', '3'].map(id => ({ id, name: id, type: 'GLOBAL', toStatusReference: id, transitionScreen })),
+  ] }
+  const workflowId = (await call('POST', '/rest/api/3/workflows/create', { workflows: [flow] })).body.workflows[0].id
+  await call('PUT', '/rest/gidora/1/project/DEMO/workflow', { workflowId })
+  expect((await call('POST', screens, { version: 2, action: 'delete', id: screenId })).status).toBe(409)
+  const path = issue + '/transitions'
+  const move = (await call('GET', path + '?expand=transitions.fields')).body.transitions[0]
+  expect(move.fields.duedate.required).toBe(true)
+  const transition = { id: move.id }
+  expect((await call('POST', path, { transition, fields: { duedate: null } })).status).toBe(400)
+  expect((await call('POST', path, { transition, update: { duedate: [{ set: '2027-01-01' }] } })).status).toBe(204)
+  expect((await call('GET', issue)).body.fields.duedate).toBe('2027-01-01')
+})

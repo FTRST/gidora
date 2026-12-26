@@ -10,6 +10,7 @@ export type Move = {
   links: { fromStatusReference: string }[]
   /** Who may make it: IDs of roles, allow-assignee and allow-reporter. Empty means everyone. */
   who: string[]
+  screenId?: string
 }
 export type Flow = {
   id: string
@@ -31,6 +32,7 @@ export function graph(f: Schemas['JiraWorkflow'], statuses: Status[]): Flow {
     moves: f.transitions!.map(m => ({
       id: m.id!, name: m.name!, description: m.description, type: m.type!, toStatusReference: m.toStatusReference!,
       links: (m.links ?? []).map(l => ({ fromStatusReference: l!.fromStatusReference! })),
+      screenId: m.transitionScreen?.parameters?.screenId,
       who: Object.values(m.conditions?.conditions?.[0]?.parameters ?? {}).flatMap(v => v.split(',')).sort(),
     })),
   }
@@ -51,7 +53,10 @@ export function definition(f: Flow) {
   return {
     description: f.description,
     statuses: f.statuses.map(s => ({ statusReference: s.id, properties: {} })),
-    transitions: f.moves.map(({ who, ...move }) => ({ ...move, ...(who.length && { conditions: conditions(who) }) })),
+    transitions: f.moves.map(({ who, screenId, ...move }) => ({
+      ...move, ...(who.length && { conditions: conditions(who) }),
+      transitionScreen: screenId ? { ruleKey: 'system:transition-screen', parameters: { screenId } } : null,
+    })),
   }
 }
 

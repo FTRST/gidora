@@ -69,8 +69,10 @@ in English.
   operations.
 
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no server drafts or transition screens. The only rule
-  is [who can make a move](designs/s5-transition-rules.md).
+  immediately. There are no server drafts. A move can restrict
+  [who can make it](designs/s5-transition-rules.md) and
+  [ask for fields](designs/f6-fields-on-transitions.md). It cannot take
+  comments, offer resolution as a field or run actions afterwards.
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -22,11 +23,19 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 	if creating {
 		kind = i.typeID
 	}
-	screen, err := fields.Screen(ctx, tx, u.AccountID, i.projectID, kind)
+	screen, err := fields.Form(ctx, tx, u.AccountID, i.projectID, kind, in.screen)
 	if err != nil {
 		return err
 	}
-	allowed := map[string]bool{"summary": true, "issuetype": true}
+	moving := in.screen != ""
+	allowed := map[string]bool{"summary": !moving, "issuetype": !moving}
+	var existing map[string]bool
+	if moving {
+		existing, err = i.existingRequired(ctx, tx, u, screen, custom)
+		if err != nil {
+			return err
+		}
+	}
 	wrong := map[string]string{}
 	for _, f := range screen {
 		if creating && !f.Create || !creating && !f.Edit {
@@ -43,7 +52,7 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 			}
 			given = raw != nil || k == "labels" && len(ops) > 0
 		}
-		if !f.Required || !creating && !given {
+		if !f.Required || !creating && !moving && !given {
 			continue
 		}
 		empty := !given
@@ -57,10 +66,13 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 		case "description":
 			empty = blankDocument(i.description)
 		case "priority":
-			empty = empty || isNull(raw)
+			empty = !given && !moving || isNull(raw)
 		case "reporter":
-			empty = empty && u.Administrator
+			empty = empty && !moving && u.Administrator
 		default:
+			if existing[k] {
+				continue
+			}
 			raw = custom[k]
 			var text string
 			var list []json.RawMessage
@@ -84,6 +96,30 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 	return invalid(wrong)
 }
 
+// An unchanged value counts even if the choice is no longer offered.
+func (i issue) existingRequired(ctx context.Context, tx pgx.Tx, u auth.User, screen []fields.ScreenField, changed map[string]json.RawMessage) (map[string]bool, error) {
+	var ids []int64
+	for _, f := range screen {
+		if f.Edit && f.Required && f.Kind != "" && changed[f.Key] == nil {
+			id, err := strconv.ParseInt(strings.TrimPrefix(f.Key, "customfield_"), 10, 64)
+			if err != nil {
+				return nil, err
+			}
+			ids = append(ids, id)
+		}
+	}
+	rows, err := readValues(ctx, tx, u.AccountID, []int64{i.id}, ids)
+	if err != nil {
+		return nil, err
+	}
+	present := map[string]bool{}
+	for id, list := range rows[i.id] {
+		v := list[0]
+		present["customfield_"+strconv.FormatInt(id, 10)] = (v.Text == nil || strings.TrimSpace(*v.Text) != "") && (v.Document == nil || !blankDocument(v.Document))
+	}
+	return present, nil
+}
+
 func blankDocument(raw json.RawMessage) bool {
 	var doc node
 	if json.Unmarshal(raw, &doc) != nil {
@@ -101,11 +137,18 @@ func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreate
 	if err != nil {
 		return nil, err
 	}
+	return formMetadata(all, screen, create, nil), nil
+}
+
+func formMetadata(all []api.FieldCreateMetadata, screen []fields.ScreenField, create bool, transition *move) []api.FieldCreateMetadata {
 	byKey := map[string]api.FieldCreateMetadata{}
 	for _, f := range all {
 		byKey[*f.Key] = f
 	}
-	out := []api.FieldCreateMetadata{byKey["project"], byKey["issuetype"], byKey["summary"]}
+	var out []api.FieldCreateMetadata
+	if transition == nil {
+		out = []api.FieldCreateMetadata{byKey["project"], byKey["issuetype"], byKey["summary"]}
+	}
 	if create {
 		out[0].Operations = &[]string{"set"}
 	}
@@ -113,12 +156,15 @@ func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreate
 		if create && !item.Create || !create && !item.Edit {
 			continue
 		}
+		if transition != nil && item.Key == "assignee" && !transition.canAssign {
+			continue
+		}
 		if f, ok := byKey[item.Key]; ok {
 			f.Required = &item.Required
 			out = append(out, f)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // A Go map would sort the fields alphabetically on the wire.

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import TransitionDialog from '../issues/TransitionDialog.vue'
 import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
@@ -16,7 +17,8 @@ const name = useNames()
 const board = useTemplateRef<HTMLElement>('board')
 const lists = useTemplateRef<HTMLElement>('lists')
 const active = ref(props.columns[0]!.id)
-const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus)
+const moveDialog = useTemplateRef('moveDialog')
+const { cards, append, submit, choices, message, error } = useMoves(props.issues, props.boardId, props.backlog, focus, (key, fields, move) => moveDialog.value!.show(key, fields, move))
 const groups = computed(() => props.columns.map((column) => ({ ...column, cards: inColumn(cards.value, column) })))
 // These issues exist, so say where they are.
 const hidden = computed(() => props.backlog ? [] : cards.value.filter((card) => !props.columns.some((c) => holds(c, card))))
@@ -178,6 +180,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       </section>
     </div>
   </div>
+  <TransitionDialog ref="moveDialog" />
   <AppDialog v-model:open="open" :title="t('board.moveCard', { key: selected?.key })" :dirty="!same || position !== 'top'">
     <FormField v-if="!backlog" :label="t('issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
       <SelectInput v-model="target" :options="destinations" @update:model-value="position = 'top'" />

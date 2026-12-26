@@ -154,7 +154,13 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
     const ids = (input.statuses ?? []).map((x) => { check(x); return resolve(x.statusReference) })
     if (ids.some((x) => !lookup(s, x)) || new Set(ids).size !== ids.length) throw new ApiError(400, 'Invalid statuses.')
     const used = new Set<string>()
-    const transitions = (input.transitions ?? []).map(({ conditions: group, ...t }) => {
+    const transitions = (input.transitions ?? []).map(({ conditions: group, transitionScreen: sent, ...t }) => {
+      const rule = sent === undefined ? old?.transitions.find(m => m.id === t.id)?.transitionScreen : sent
+      const screenId = rule?.parameters?.screenId
+      if (rule != null && (t.type === 'INITIAL' || (rule.id != null && (typeof rule.id !== 'string' || rule.id.includes('\0'))) || rule.ruleKey !== 'system:transition-screen' ||
+        Object.keys(rule).some(k => !['ruleKey', 'parameters', 'id'].includes(k)) || Object.keys(rule.parameters ?? {}).length !== 1 ||
+        !s.screens.screens.some(screen => screen.id === screenId))) throw new ApiError(400, 'Invalid transition screen.')
+      const transitionScreen = rule && screenId ? { ...rule, parameters: { screenId } } : undefined
       check(t)
       const conditions = condition(s, group)
       if (conditions && t.type === 'INITIAL') throw new ApiError(400, 'The initial transition can’t have conditions.')
@@ -164,7 +170,7 @@ function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpdateRequ
           !t.type || !['INITIAL', 'GLOBAL', 'DIRECTED'].includes(t.type) || (t.type === 'DIRECTED') !== !!links.length ||
           new Set(links.map((l) => l.fromStatusReference)).size !== links.length || links.some((l) => !ids.includes(l.fromStatusReference))) throw new ApiError(400, 'Invalid transition.')
       used.add(t.id)
-      return { id: t.id, name: t.name.trim(), type: t.type, links, toStatusReference: target, description: t.description, conditions }
+      return { id: t.id, name: t.name.trim(), type: t.type, links, toStatusReference: target, description: t.description, conditions, transitionScreen }
     })
     if (transitions.filter((t) => t.type === 'INITIAL').length !== 1) throw new ApiError(400, 'Choose one initial transition.')
     const reached = new Set<string>()

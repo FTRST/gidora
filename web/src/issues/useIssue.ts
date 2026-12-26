@@ -15,7 +15,7 @@ export type Fields = Schemas['IssueFields']
 export type Errors = Record<string, string>
 
 // Only top-level issue fields are decimals. Leave matching keys inside rich text alone.
-function readIssue(body: string): Schemas['IssueBean'] {
+export function readIssue(body: string): Schemas['IssueBean'] {
   const decimals = new Map<object, Record<string, string>>()
   const issue: Schemas['IssueBean'] = JSON.parse(body, function (key, value, context?: { source?: string }) {
     if (key.startsWith('customfield_') && typeof value === 'number' && context?.source) {
