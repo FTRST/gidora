@@ -50,7 +50,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
   getEmailSettings: ['/rest/gidora/1/email'],
   testEmail: ['/rest/gidora/1/email/test'],
-  emailPasswordLink: ['/rest/gidora/1/email/password-link'],
+  emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
   getEmailNotifications: ['/rest/gidora/1/email-notifications'],
   setEmailNotifications: ['/rest/gidora/1/email-notifications', false],
   stopEmails: ['/rest/gidora/1/email-stop/user-mei'],
@@ -232,11 +232,14 @@ describe('the contract', () => {
       await call('POST', options, { options: [{ value: 'Red' }] })
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
     }
-    if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
+    if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
 
+    const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
+      .paths[path]![method.toLowerCase()]!.responses[String(status)]!
+    if (!content) return expect(reply.body).toBeUndefined()
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)

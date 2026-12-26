@@ -38,6 +38,8 @@ type Sender struct {
 var (
 	// ErrRefused means that the server won't take this message, now or later.
 	ErrRefused = errors.New("refused")
+	// ErrLater means that the server won't take this message now, but others.
+	ErrLater = errors.New("not now")
 	// ErrUnsure means that the message may have been sent.
 	ErrUnsure = errors.New("the connection ended before the server answered")
 )
@@ -152,10 +154,14 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 	return nil
 }
 
+// refused is for answers about one message or its recipient.
 func refused(err error) error {
 	var answer *textproto.Error
-	if errors.As(err, &answer) && answer.Code >= 500 {
+	switch {
+	case !errors.As(err, &answer) || answer.Code == 421: // it is closing down
+		return err
+	case answer.Code >= 500:
 		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
-	return err
+	return fmt.Errorf("%w: %w", ErrLater, err)
 }
