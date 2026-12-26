@@ -49,6 +49,9 @@ test('signing out, and a session that ends elsewhere, both lead to signing in', 
 
   await signIn(page)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Board')
+  // The home page asks the server for nothing that could notice first.
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home')
   await page.context().clearCookies()
   await page.getByRole('link', { name: 'Your account' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')

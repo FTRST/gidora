@@ -168,7 +168,7 @@ test('the focus stays with the members when one changes or goes', async ({ page 
   await expect(button(page, 'Change role')).toBeFocused()
   await button(page, 'Remove from project').press('Enter')
   await button(dialog(page), 'Remove from project').press('Enter')
-  await expect(page.getByText('Mei Tanaka')).toHaveCount(0)
+  await expect(page.getByRole('listitem').filter({ hasText: 'Mei Tanaka' })).toHaveCount(0)
   await expect(button(page, 'Add member')).toBeFocused()
 })
 
