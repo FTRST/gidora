@@ -19,14 +19,14 @@ import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import PersonPicker from './PersonPicker.vue'
 import SchemeGrants from './SchemeGrants.vue'
-import { canHold, holderKinds, leadRole, permissionGroups, schemePath, useHolders, usePermissionNames, type Grant, type Scheme } from './schemes'
+import { canHold, grantKinds, leadRole, permissionGroups, schemePath, useHolders, usePermissionNames, type Grant, type Scheme } from './schemes'
 
 type Action = 'schemes.edit' | 'schemes.give' | 'schemes.take'
 const { t } = useI18n()
 const route = useRoute()
 const label = usePermissionNames()
 const roleName = useRoleName()
-const { roles, loadHolders, holderName } = useHolders()
+const { roles, fields, loadHolders, holderName } = useHolders()
 const id = computed(() => Number(route.params.id) || 0)
 const scheme = ref<Scheme>()
 const grants = computed(() => scheme.value?.permissions ?? [])
@@ -38,7 +38,7 @@ async function load() {
   status.value = 'loading'
   try {
     const { data, response } = await api.GET(schemePath, { params: { path: { schemeId: id.value }, query: { expand: 'permissions' } } })
-    if (data) await loadHolders(data.permissions ?? [])
+    if (data) await loadHolders(data.permissions ?? [], true)
     if (mine !== latest) return
     scheme.value = data as Scheme | undefined
     status.value = data ? 'ready' : response.status === 404 ? 'missing' : 'failed'
@@ -61,21 +61,23 @@ const kind = ref<string>('projectRole')
 const role = ref('')
 const group = ref('')
 const person = ref('')
+const field = ref('')
 const groups = ref<Schemas['ManagedGroup'][]>()
 const checked = ref<Record<string, boolean>>({})
-const kindName: Record<typeof holderKinds[number], string> = {
-  projectRole: 'members.role', group: 'groups.group', user: 'members.person', projectLead: 'access.lead', reporter: 'workflow.reporter', assignee: 'workflow.assignee',
+const kindName: Record<typeof grantKinds[number], string> = {
+  userCustomField: 'schemes.people', projectRole: 'members.role', group: 'groups.group', user: 'members.person', projectLead: 'access.lead', reporter: 'workflow.reporter', assignee: 'workflow.assignee',
 }
-const kinds = computed(() => holderKinds.map((value) => ({ value, label: t(kindName[value]) })))
+const kinds = computed(() => grantKinds.map((value) => ({ value, label: t(kindName[value]) })))
 const roleOptions = computed(() => [{ value: '', label: t('schemes.chooseRole') },
   ...roles.value.filter((r) => String(r.id) !== leadRole).map((r) => ({ value: String(r.id), label: roleName(r) }))])
 const groupOptions = computed(() => [{ value: '', label: t('groups.chooseGroup') }, ...(groups.value ?? []).map((g) => ({ value: g.groupId, label: g.name }))])
-const holder = computed(() => ({ projectRole: role.value, group: group.value, user: person.value })[kind.value])
+const fieldOptions = computed(() => [{ value: '', label: t(fields.value.length ? 'schemes.chooseField' : 'schemes.noFields') }, ...fields.value])
+const holder = computed(() => ({ userCustomField: field.value, projectRole: role.value, group: group.value, user: person.value })[kind.value])
 const holds = (key: string) => grants.value.some((g) => g.permission === key && g.holder?.type === kind.value && (g.holder.value ?? '') === (holder.value ?? ''))
 const chosen = computed(() => Object.keys(checked.value).filter((key) => checked.value[key] && canHold(kind.value, key) && !holds(key)))
 const dirty = computed(() => action.value === 'schemes.edit' ? name.value !== scheme.value?.name || description.value !== scheme.value.description
-  : action.value === 'schemes.give' && !!(role.value || group.value || person.value || chosen.value.length))
-watch([kind, role, group, person], () => { fieldError.value = error.value = '' })
+  : action.value === 'schemes.give' && !!(role.value || group.value || person.value || field.value || chosen.value.length))
+watch([kind, role, group, person, field], () => { fieldError.value = error.value = '' })
 
 async function start(what: Action, grant?: Grant) {
   if (busy.value) return
@@ -84,7 +86,7 @@ async function start(what: Action, grant?: Grant) {
   name.value = scheme.value?.name ?? ''
   description.value = scheme.value?.description ?? ''
   kind.value = 'projectRole'
-  role.value = group.value = person.value = error.value = fieldError.value = ''
+  role.value = group.value = person.value = field.value = error.value = fieldError.value = ''
   checked.value = {}
   open.value = true
   if (what !== 'schemes.give') return
@@ -96,7 +98,7 @@ async function start(what: Action, grant?: Grant) {
   if (!groups.value) error.value = 'issue.loadChoicesFailed'
 }
 
-const missingHolder: Record<string, string> = { projectRole: 'schemes.chooseRole', group: 'groups.chooseGroup', user: 'groups.choose' }
+const missingHolder: Record<string, string> = { userCustomField: 'schemes.chooseField', projectRole: 'schemes.chooseRole', group: 'groups.chooseGroup', user: 'groups.choose' }
 async function save() {
   const now = scheme.value
   if (!now || busy.value) return
@@ -109,7 +111,8 @@ async function save() {
   } else if (action.value === 'schemes.give') {
     if (holder.value === '') fieldError.value = missingHolder[kind.value]!
     else if (!chosen.value.length) error.value = 'schemes.choosePermission'
-    body.permissions = grants.value.concat(chosen.value.map((permission) => ({ permission, holder: { type: kind.value, ...(holder.value && { value: holder.value }) } })))
+    const target = kind.value === 'userCustomField' ? { parameter: field.value } : { value: holder.value }
+    body.permissions = grants.value.concat(chosen.value.map(permission => ({ permission, holder: { type: kind.value, ...target } })))
   } else body.permissions = grants.value.filter((g) => g.id !== taken.value?.id)
   if (fieldError.value) return focusError('#scheme')
   if (error.value) return
@@ -121,8 +124,9 @@ async function save() {
       open.value = false
       void catchFocus(() => document.querySelector('main h1'))
       // The change is saved even if this can't name a new holder.
-      await loadHolders(data.permissions ?? []).catch(() => {})
+      await loadHolders(data.permissions ?? [], true).catch(() => {})
     } else if ((problem as Schemas['ErrorCollection'] | undefined)?.errors?.name) fieldError.value = 'schemes.taken'
+    else if (response.status === 400 && kind.value === 'userCustomField') fieldError.value = 'fields.conflict'
     else error.value = response.status === 409 ? 'schemes.conflict' : response.status === 404 ? 'schemes.missing' : 'issue.saveFailed'
   } catch {
     error.value = 'issue.saveFailed'
@@ -163,6 +167,9 @@ async function save() {
           <FormField :label="t('schemes.holder')"><SelectInput v-model="kind" :options="kinds" /></FormField>
           <FormField v-if="kind === 'projectRole'" :label="t('members.role')" :error="fieldError && t(fieldError)"><SelectInput v-model="role" dir="auto" :options="roleOptions" /></FormField>
           <FormField v-else-if="kind === 'group'" :label="t('groups.group')" :error="fieldError && t(fieldError)"><SelectInput v-model="group" dir="auto" :options="groupOptions" /></FormField>
+          <FormField v-else-if="kind === 'userCustomField'" :label="t('schemes.field')" :hint="t('schemes.warning')" :error="fieldError && t(fieldError)">
+            <SelectInput v-model="field" dir="auto" :options="fieldOptions" />
+          </FormField>
           <PersonPicker v-else-if="kind === 'user'" v-model="person" :error="fieldError && t(fieldError)" />
           <fieldset v-for="g in permissionGroups" :key="g.title" class="mt-4 min-w-0 border-t border-rule">
             <legend class="pe-3 text-lg font-bold">{{ t(g.title) }}</legend>

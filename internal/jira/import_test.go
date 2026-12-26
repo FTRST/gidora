@@ -60,7 +60,10 @@ func TestImportResume(t *testing.T) {
 	var want string
 	var requests int
 	for fail := 0; fail <= requests; fail++ {
-		exec(`TRUNCATE users,custom_fields,jira_ids RESTART IDENTITY CASCADE;
+		// Truncating custom_fields would also truncate all permission grants.
+		exec(`TRUNCATE users,custom_options,jira_ids RESTART IDENTITY CASCADE;
+ DELETE FROM custom_fields;
+ ALTER TABLE custom_fields ALTER COLUMN id RESTART;
  UPDATE screens SET fields=(SELECT jsonb_agg(e ORDER BY n) FROM jsonb_array_elements(fields) WITH ORDINALITY a(e,n) WHERE e->>'key' NOT LIKE 'customfield%');
  DELETE FROM workflows WHERE name<>'Default';
  DELETE FROM security_schemes;

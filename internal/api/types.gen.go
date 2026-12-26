@@ -14,13 +14,14 @@ import (
 
 // Defines values for AccessReasonType.
 const (
-	AccessReasonTypeAdministrator AccessReasonType = "administrator"
-	AccessReasonTypeAssignee      AccessReasonType = "assignee"
-	AccessReasonTypeGroup         AccessReasonType = "group"
-	AccessReasonTypeProjectLead   AccessReasonType = "projectLead"
-	AccessReasonTypeProjectRole   AccessReasonType = "projectRole"
-	AccessReasonTypeReporter      AccessReasonType = "reporter"
-	AccessReasonTypeUser          AccessReasonType = "user"
+	AccessReasonTypeAdministrator   AccessReasonType = "administrator"
+	AccessReasonTypeAssignee        AccessReasonType = "assignee"
+	AccessReasonTypeGroup           AccessReasonType = "group"
+	AccessReasonTypeProjectLead     AccessReasonType = "projectLead"
+	AccessReasonTypeProjectRole     AccessReasonType = "projectRole"
+	AccessReasonTypeReporter        AccessReasonType = "reporter"
+	AccessReasonTypeUser            AccessReasonType = "user"
+	AccessReasonTypeUserCustomField AccessReasonType = "userCustomField"
 )
 
 // Valid indicates whether the value is a known member of the AccessReasonType enum.
@@ -39,6 +40,8 @@ func (e AccessReasonType) Valid() bool {
 	case AccessReasonTypeReporter:
 		return true
 	case AccessReasonTypeUser:
+		return true
+	case AccessReasonTypeUserCustomField:
 		return true
 	default:
 		return false
@@ -1952,6 +1955,7 @@ func (e SetRoleDetailsJSONBodyDefault) Valid() bool {
 
 // AccessReason defines model for AccessReason.
 type AccessReason struct {
+	Field *string          `json:"field,omitempty"`
 	Group *string          `json:"group,omitempty"`
 	Role  *string          `json:"role,omitempty"`
 	Type  AccessReasonType `json:"type"`

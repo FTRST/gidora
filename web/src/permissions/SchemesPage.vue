@@ -24,6 +24,7 @@ const list = ref<Scheme[]>()
 const failed = ref(false)
 const open = ref(false)
 const removing = ref<Scheme>()
+const choosing = ref<Scheme>()
 const name = ref('')
 const description = ref('')
 const copy = ref('')
@@ -46,9 +47,10 @@ async function load() {
 }
 onMounted(load)
 
-function start(scheme?: Scheme) {
+function start(scheme?: Scheme, choose = false) {
   if (busy.value) return
-  removing.value = scheme
+  choosing.value = choose ? scheme : undefined
+  removing.value = choose ? undefined : scheme
   name.value = description.value = nameError.value = error.value = ''
   copy.value = usual.value
   trash.value = ''
@@ -58,12 +60,23 @@ function start(scheme?: Scheme) {
 async function save() {
   if (busy.value) return
   nameError.value = error.value = trash.value = ''
-  if (!removing.value && !isName(name.value.trim())) {
+  if (!choosing.value && !removing.value && !isName(name.value.trim())) {
     nameError.value = 'project.nameWrong'
     return focusError('#scheme')
   }
   busy.value = true
   try {
+    if (choosing.value) {
+      const { response } = await api.PUT('/rest/gidora/1/permissionscheme/{schemeId}/default', { params: { path: { schemeId: choosing.value.id } } })
+      if (!response.ok) {
+        error.value = response.status === 404 ? 'schemes.missing' : 'issue.saveFailed'
+        return
+      }
+      open.value = false
+      await load()
+      void catchFocus(() => document.querySelector('main h1'))
+      return
+    }
     if (removing.value) {
       const { error: problem, response } = await api.DELETE(schemePath, { params: { path: { schemeId: removing.value.id } } })
       if (response.ok || response.status === 404) {
@@ -114,13 +127,15 @@ async function save() {
           <p v-if="s.description" class="whitespace-pre-line"><bdi>{{ s.description }}</bdi></p>
           <p class="text-muted">{{ t('schemes.projects', { count: s.projects }) }}</p>
         </div>
+        <AppButton v-if="!s.default" :aria-describedby="`scheme-${s.id}`" @click="start(s, true)">{{ t('schemes.makeDefault') }}</AppButton>
         <AppButton v-if="!s.default && !s.projects" :aria-describedby="`scheme-${s.id}`" @click="start(s)">{{ t('action.delete') }}</AppButton>
       </li>
     </ul>
   </template>
-  <AppDialog v-model:open="open" :title="t(removing ? 'schemes.delete' : 'schemes.add')" :dirty="!removing && !!(name || description || copy !== usual)">
+  <AppDialog v-model:open="open" :title="t(choosing ? 'schemes.makeDefault' : removing ? 'schemes.delete' : 'schemes.add')" :dirty="!choosing && !removing && !!(name || description || copy !== usual)">
     <form id="scheme" novalidate @submit.prevent="save">
-      <p v-if="removing" class="wrap-anywhere"><bdi class="font-bold">{{ removing.name }}</bdi></p>
+      <p v-if="choosing" class="wrap-anywhere"><bdi class="font-bold">{{ choosing.name }}</bdi> · {{ t('schemes.future') }}</p>
+      <p v-else-if="removing" class="wrap-anywhere"><bdi class="font-bold">{{ removing.name }}</bdi></p>
       <template v-else>
         <FormField :label="t('project.name')" :error="nameError && t(nameError)"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
         <FormField :label="t('issue.description')"><TextArea v-model="description" /></FormField>
@@ -131,7 +146,7 @@ async function save() {
     </form>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
-      <AppButton type="submit" form="scheme" :variant="removing ? 'danger' : 'primary'">{{ t(removing ? 'action.delete' : 'action.create') }}</AppButton>
+      <AppButton type="submit" form="scheme" :variant="removing ? 'danger' : 'primary'">{{ t(choosing ? 'schemes.makeDefault' : removing ? 'action.delete' : 'action.create') }}</AppButton>
     </template>
   </AppDialog>
 </template>

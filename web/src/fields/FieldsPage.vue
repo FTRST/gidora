@@ -47,6 +47,7 @@ const counting = computed(() => action.value === 'trash' || action.value === 're
 const dirty = computed(() => editing.value && (name.value !== (chosen.value?.name ?? '') ||
   description.value !== (chosen.value?.description ?? '') || type.value !== (chosen.value ? kind(chosen.value) : 'textfield')))
 const count = ref<number>()
+const schemes = ref(0)
 const error = ref('')
 const nameError = ref('')
 let busy = false
@@ -72,8 +73,10 @@ async function usage() {
   try {
     const { data, response } = await api.GET('/rest/gidora/1/field/{fieldId}/usage', { params: { path: { fieldId: chosen.value!.id } } })
     if (mine !== latest) return
-    if (data && Number.isSafeInteger(data.count) && data.count >= 0) count.value = data.count
-    else error.value = response.status === 404 ? 'fields.conflict' : 'error.text'
+    if (data && Number.isSafeInteger(data.count) && data.count >= 0) {
+      count.value = data.count
+      schemes.value = data.schemes
+    } else error.value = response.status === 404 ? 'fields.conflict' : 'error.text'
   } catch {
     if (mine === latest) error.value = 'error.text'
   }
@@ -158,6 +161,7 @@ async function submit() {
         <template v-if="counting">
           <p>{{ t(action === 'remove' ? 'fields.warning' : 'fields.hidden') }}</p>
           <p role="status">{{ count === undefined ? '' : t('fields.usage', { count }) }}</p>
+          <p v-if="count !== undefined && schemes">{{ t(action === 'trash' ? 'fields.suspendGrants' : 'fields.deleteGrants', { count: schemes }) }}</p>
           <LoadingSpinner v-if="count === undefined && !error" />
           <AppButton v-if="error === 'error.text'" @click="usage">{{ t('error.retry') }}</AppButton>
           <FormField v-if="action === 'remove'" :label="t('fields.confirm')" :error="nameError && t(nameError)">

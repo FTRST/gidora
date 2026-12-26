@@ -26,8 +26,10 @@ nothing limits repeated sign-in attempts.
   of these reach them in the app and by [email](email.md), for all projects at once.
 - [Issue security](designs/p7-issue-security.md) leaves gaps in issue numbers.
   It covers whole issues. Individual comments and fields have no separate restrictions.
-- New projects always start with the same [permission scheme](designs/p6-permission-schemes.md). On the board, people who may move only
-  the issues that they report or are assigned have to open the issue to move it.
+- [Permission schemes](designs/p9-scheme-choices.md) support people fields.
+  There are no group fields. Security levels cannot use field values.
+  People who can move issues only as reporters, assignees or through a field
+  have to open the issue to move it.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
 - An administrator has to send the links for new accounts and forgotten passwords.
@@ -100,7 +102,7 @@ in English.
   stays active. [File and watcher import](designs/j4-import-files-watchers.md)
   skips files over the limit, unavailable files, files of the wrong size and
   watches Jira hides. Pictures inside text stay as they were. The check uses
-  file sizes and watch counts only. Review Default permissions and global field
+  file sizes and watch counts only. Review the default permission scheme and global field
   names and choices before importing, including choices from restricted issues.
   Database copies contain original issue data. Tests use a made-up Jira.
   The [import page](designs/j5-import-page.md) accepts only sites directly under

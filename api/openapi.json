@@ -8896,10 +8896,15 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "count"
+                    "count",
+                    "schemes"
                   ],
                   "properties": {
                     "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "schemes": {
                       "type": "integer",
                       "minimum": 0
                     }
@@ -9796,6 +9801,38 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L2"
+      }
+    },
+    "/rest/gidora/1/permissionscheme/{schemeId}/default": {
+      "put": {
+        "operationId": "setDefaultPermissionScheme",
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P9",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/access": {
@@ -11319,13 +11356,17 @@
               "user",
               "projectLead",
               "reporter",
-              "assignee"
+              "assignee",
+              "userCustomField"
             ]
           },
           "role": {
             "type": "string"
           },
           "group": {
+            "type": "string"
+          },
+          "field": {
             "type": "string"
           }
         }

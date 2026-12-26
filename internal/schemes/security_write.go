@@ -218,7 +218,9 @@ func saveLevels(ctx context.Context, tx pgx.Tx, u auth.User, scheme int64, level
 	for _, l := range levels {
 		if l.Members != nil {
 			for _, m := range *l.Members {
-				// Use the P6 resolver with a permission that accepts every kind of holder.
+				if m.Type == "userCustomField" {
+					return httpapi.Invalid(map[string]string{"levels": "A field cannot grant access to a security level."})
+				}
 				grants = append(grants, api.PermissionGrant{Permission: new(string(access.SetIssueSecurity)), Holder: &m})
 			}
 		}

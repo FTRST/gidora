@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Choose the permission scheme for new projects](docs/designs/p9-scheme-choices.md)
+  and grant issue permissions to people named in custom fields.
+
 - [Find issues with or without files](docs/designs/w7-search-files.md) in simple search or JQL.
 - [Choose a sprint](docs/designs/b6-sprint-field.md) when creating an issue or on its page.
 - Server administrators can [check and import Jira Cloud projects](docs/designs/j5-import-page.md)

@@ -217,8 +217,8 @@ func TestUnfinishedImportStaysInTrash(t *testing.T) {
 	t.Parallel()
 	s, ada, mei, _, _ := newIssueSite(t)
 	record := func(state string) {
-		s.exec(`INSERT INTO jira_imports (site, jira_id, project_id, state, started_by, workflow_id)
-			SELECT 'example.org', '1', id, $1, $2, workflow_id FROM projects`, state, s.ada)
+		s.exec(`INSERT INTO jira_imports (site, jira_id, project_id, state, started_by, workflow_id, permission_scheme_id)
+			SELECT 'example.org', '1', id, $1, $2, workflow_id, permission_scheme_id FROM projects WHERE id IN (SELECT visible_projects($2))`, state, s.ada)
 	}
 	record("done")
 	ada.want(204, "DELETE", projectPath+"/DEMO", "")

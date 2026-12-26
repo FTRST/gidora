@@ -215,6 +215,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getSecurityLevelsForProject: ['/rest/api/3/project/DEMO/securitylevel'],
   getIssueSecurityLevel: ['/rest/api/3/securitylevel/60001'],
   saveIssueSecurity: ['/rest/gidora/1/security', { project: 'DEMO', version: 0, previous: 0, schemeId: 60000 }],
+  setDefaultPermissionScheme: ['/rest/gidora/1/permissionscheme/1/default'],
   getAllPermissionSchemes: ['/rest/api/3/permissionscheme?expand=permissions'],
   createPermissionScheme: ['/rest/api/3/permissionscheme', { name: 'Open' }],
   getPermissionScheme: [scheme + '?expand=permissions'],
@@ -390,6 +391,24 @@ describe('the mock server', () => {
     await signIn('mei@example.com')
     expect((await call('GET', issue)).body.fields.security.name).toBe('Secret')
     expect((await call('POST', '/rest/api/3/search/jql', { jql: 'level = Secret' })).body.issues).toHaveLength(1)
+  })
+
+  it('checks a people field on the issue before the edit', async () => {
+    const custom = await call('POST', field, { name: 'Reviewers', type: 'com.atlassian.jira.plugin.system.customfieldtypes:multiuserpicker' })
+    const parameter = custom.body.id
+    const edit = { fields: { [parameter]: [{ accountId: 'user-mei' }] } }
+    expect((await call('PUT', issue, edit)).status).toBe(204)
+    const holder = { type: 'userCustomField', parameter }
+    expect((await call('POST', scheme + '/permission', { permission: 'BROWSE_PROJECTS', holder })).status).toBe(400)
+    const saved = await call('PUT', scheme, { name: 'Default', permissions: [
+      { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
+      { permission: 'EDIT_ISSUES', holder },
+    ] })
+    expect(saved.status).toBe(200)
+    expect((await call('GET', '/rest/gidora/1/field/' + parameter + '/usage')).body.schemes).toBe(1)
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    expect((await call('PUT', issue, { fields: { [parameter]: [] } })).status).toBe(204)
+    expect((await call('PUT', issue, edit)).status).toBe(403)
   })
 
   it('follows permission schemes as the server does', async () => {

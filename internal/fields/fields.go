@@ -262,19 +262,20 @@ func page[T any](w http.ResponseWriter, r *http.Request, origin string, all []T)
 }
 
 func (s service) usage(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	var count int64
+	var count, schemes int64
 	err := s.DB.QueryRow(r.Context(), `SELECT (
 		SELECT count(DISTINCT v.issue_id) FROM custom_values v
 		JOIN issues i ON i.id = v.issue_id
 		WHERE v.field_id = f.id AND `+access.VisibleIssue("i", "$1")+`
-	) FROM custom_fields f WHERE 'customfield_' || f.id = $2`, u.AccountID, r.PathValue("fieldId")).Scan(&count)
+	), (SELECT count(DISTINCT scheme_id) FROM permission_grants WHERE field_id = f.id)
+		FROM custom_fields f WHERE 'customfield_' || f.id = $2`, u.AccountID, r.PathValue("fieldId")).Scan(&count, &schemes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return missing
 	}
 	if err != nil {
 		return err
 	}
-	httpapi.JSON(w, 200, map[string]int64{"count": count})
+	httpapi.JSON(w, 200, map[string]int64{"count": count, "schemes": schemes})
 	return nil
 }
 

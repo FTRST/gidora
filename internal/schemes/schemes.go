@@ -23,9 +23,6 @@ import (
 	"github.com/occupysaas/gidora/internal/projects"
 )
 
-// defaultID is the scheme of new projects. It always exists.
-const defaultID int64 = 1
-
 const path = "/rest/api/3/permissionscheme"
 
 type service struct {
@@ -44,7 +41,8 @@ func Routes(mux *http.ServeMux, a *auth.Service, p *projects.Service) {
 		"GET " + grants: s.grants, "POST " + grants: s.addGrant,
 		"GET " + grant: s.grant, "DELETE " + grant: s.removeGrant,
 		"GET " + project: s.assigned, "PUT " + project: s.assign,
-		"GET /rest/gidora/1/project/{projectIdOrKey}/access": s.access,
+		"PUT /rest/gidora/1/permissionscheme/{schemeId}/default": s.setDefault,
+		"GET /rest/gidora/1/project/{projectIdOrKey}/access":     s.access,
 	} {
 		mux.HandleFunc(pattern, a.Require(handler))
 	}
@@ -73,7 +71,7 @@ func expanded(q url.Values) bool { return q.Get("expand") != "" }
 // administrators see every scheme, and others the schemes of the projects that
 // they administer.
 func (s service) read(ctx context.Context, db metadata.Querier, r *http.Request, u auth.User, id int64, grants bool) ([]api.PermissionScheme, error) {
-	rows, err := db.Query(ctx, `SELECT s.id, s.name, s.description, s.version,
+	rows, err := db.Query(ctx, `SELECT s.id, s.name, s.description, s.version, s.id = default_permission_scheme() AS chosen,
 			(SELECT count(*) FROM projects p WHERE p.permission_scheme_id = s.id AND p.id IN (SELECT visible_projects($1)))
 		FROM permission_schemes s
 		WHERE ($2::bigint = 0 OR s.id = $2) AND (
@@ -81,7 +79,7 @@ func (s service) read(ctx context.Context, db metadata.Querier, r *http.Request,
 			OR s.id IN (SELECT p.permission_scheme_id FROM projects p
 				JOIN project_permissions g ON g.project_id = p.id
 				WHERE g.account_id = $1 AND g.permission = $3 AND p.id IN (SELECT visible_projects($1))))
-		ORDER BY s.id <> $4, lower(s.name)`, u.AccountID, id, access.AdministerProjects, defaultID)
+		ORDER BY chosen DESC, lower(s.name)`, u.AccountID, id, access.AdministerProjects)
 	if err != nil {
 		return nil, err
 	}
@@ -89,9 +87,10 @@ func (s service) read(ctx context.Context, db metadata.Querier, r *http.Request,
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (v api.PermissionScheme, err error) {
 		var id, version, used int64
 		var description string
-		err = row.Scan(&id, &v.Name, &description, &version, &used)
+		var chosen bool
+		err = row.Scan(&id, &v.Name, &description, &version, &chosen, &used)
 		v.Id, v.Description, v.Self = &id, &description, new(fmt.Sprintf("%s/%d", base, id))
-		v.AdditionalProperties = map[string]any{"version": version, "projects": used, "default": id == defaultID}
+		v.AdditionalProperties = map[string]any{"version": version, "projects": used, "default": chosen}
 		return v, err
 	})
 	if err != nil || !grants {
@@ -112,7 +111,7 @@ func (s service) read(ctx context.Context, db metadata.Querier, r *http.Request,
 // readGrants returns the grants of schemes that the viewer may see.
 func (s service) readGrants(ctx context.Context, db metadata.Querier, r *http.Request, ids []int64) (map[int64][]api.PermissionGrant, error) {
 	rows, err := db.Query(ctx, `SELECT g.scheme_id, g.id, g.permission, g.holder,
-			coalesce(n.name, g.role_id::text, g.account_id), coalesce(g.group_id::text, g.role_id::text, g.account_id)
+			coalesce(n.name, g.role_id::text, g.account_id, 'customfield_' || g.field_id), coalesce(g.group_id::text, g.role_id::text, g.account_id, 'customfield_' || g.field_id)
 		FROM permission_grants g LEFT JOIN groups n ON n.id = g.group_id
 		WHERE g.scheme_id = ANY($1) ORDER BY g.id`, ids)
 	if err != nil {
@@ -340,13 +339,33 @@ func (s service) update(w http.ResponseWriter, r *http.Request, u auth.User) err
 	return nil
 }
 
+func (s service) setDefault(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	id := pathID(r, "schemeId")
+	err := s.write(r.Context(), u, func(tx pgx.Tx) error {
+		if _, err := lock(r.Context(), tx, id); err != nil {
+			return err
+		}
+		_, err := tx.Exec(r.Context(), "UPDATE permission_default SET scheme_id=$1", id)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
 func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	id := pathID(r, "schemeId")
 	err := s.write(r.Context(), u, func(tx pgx.Tx) error {
 		if _, err := lock(r.Context(), tx, id); err != nil {
 			return err
 		}
-		if id == defaultID {
+		var chosen bool
+		if err := tx.QueryRow(r.Context(), "SELECT default_permission_scheme() = $1", id).Scan(&chosen); err != nil {
+			return err
+		}
+		if chosen {
 			return httpapi.Fail(http.StatusConflict, "Keep the default permission scheme.")
 		}
 		// Whoever gives a project this scheme locks it first, so this sees every use.
@@ -358,7 +377,6 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 		if used {
 			return httpapi.Fail(http.StatusConflict, "First choose another permission scheme for the projects that use this one.")
 		}
-		// The default scheme, which would take its place there, may allow more.
 		if err := access.InTrash(r.Context(), tx, "p.permission_scheme_id = $1", id); err != nil {
 			return err
 		}
@@ -555,26 +573,27 @@ func (s service) access(w http.ResponseWriter, r *http.Request, u auth.User) err
 				}
 			}
 		}
-		// Anyone can be the reporter or the assignee of some issue.
-		rows, err := tx.Query(r.Context(), `SELECT g.permission, g.holder, r.name, n.name
-			FROM (SELECT permission, holder, role_id, group_id FROM project_permissions
+		// Explain conditional grants without revealing any issue values.
+		rows, err := tx.Query(r.Context(), `SELECT g.permission, g.holder, r.name, n.name, g.field
+			FROM (SELECT permission, holder, role_id, group_id, NULL::text AS field FROM project_permissions
 					WHERE project_id = $1 AND account_id = $2
 				UNION ALL
-				SELECT s.permission, s.holder, NULL, NULL FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id
-					WHERE p.id = $1 AND s.holder IN ('reporter', 'assignee')) g
+				SELECT s.permission, s.holder, NULL, NULL, f.name FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id
+					LEFT JOIN custom_fields f ON f.id = s.field_id
+					WHERE p.id = $1 AND (s.holder IN ('reporter', 'assignee') OR NOT f.trashed)) g
 			LEFT JOIN roles r ON r.id = g.role_id LEFT JOIN groups n ON n.id = g.group_id
 			WHERE $1 IN (SELECT visible_projects($3))
-			ORDER BY array_position(ARRAY['projectRole', 'group', 'user', 'projectLead', 'reporter', 'assignee'], g.holder),
-				n.name IS NOT NULL, lower(n.name)`, p.ID, account, u.AccountID)
+			ORDER BY array_position(ARRAY['projectRole', 'group', 'user', 'projectLead', 'reporter', 'assignee', 'userCustomField'], g.holder),
+				n.name IS NOT NULL, lower(n.name), g.field`, p.ID, account, u.AccountID)
 		if err != nil {
 			return err
 		}
 		var permission access.Permission
 		var kind api.AccessReasonType
-		var role, group *string
-		_, err = pgx.ForEachRow(rows, []any{&permission, &kind, &role, &group}, func() error {
-			reasons[permission] = append(reasons[permission], api.AccessReason{Type: kind, Role: role, Group: group})
-			role, group = nil, nil
+		var role, group, field *string
+		_, err = pgx.ForEachRow(rows, []any{&permission, &kind, &role, &group, &field}, func() error {
+			reasons[permission] = append(reasons[permission], api.AccessReason{Type: kind, Role: role, Group: group, Field: field})
+			role, group, field = nil, nil, nil
 			return nil
 		})
 		return err
