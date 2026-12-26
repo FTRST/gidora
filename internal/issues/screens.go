@@ -12,6 +12,7 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/fields"
+	"github.com/occupysaas/gidora/internal/metadata"
 )
 
 func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input, custom map[string]json.RawMessage, before issue) error {
@@ -65,6 +66,15 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 			empty = i.due == nil
 		case "description":
 			empty = blankDocument(i.description)
+		case "comment":
+			empty = in.comment == nil
+			if empty && !in.canComment {
+				wrong[k] = "This move needs a comment, and you cannot comment on this issue."
+				continue
+			}
+		case "resolution":
+			// An issue that has one keeps it. Other moves have none to ask for.
+			empty = i.status.Category == metadata.Finished && (isNull(raw) || !given && i.resolution.ID == 0)
 		case "priority":
 			empty = !given && !moving || isNull(raw)
 		case "reporter":
@@ -150,6 +160,7 @@ func formMetadata(all []api.FieldCreateMetadata, screen []fields.ScreenField, cr
 	if transition == nil {
 		out = []api.FieldCreateMetadata{byKey["project"], byKey["issuetype"], byKey["summary"]}
 	}
+	placed := false
 	if create {
 		out[0].Operations = &[]string{"set"}
 	}
@@ -160,12 +171,42 @@ func formMetadata(all []api.FieldCreateMetadata, screen []fields.ScreenField, cr
 		if transition != nil && item.Key == "assignee" && !transition.canAssign {
 			continue
 		}
+		if transition != nil && item.Key == "resolution" && transition.target.Category != metadata.Finished {
+			continue
+		}
+		if item.Key == "comment" {
+			placed = true
+			if !transition.canComment {
+				continue
+			}
+		}
 		if f, ok := byKey[item.Key]; ok {
 			f.Required = &item.Required
 			out = append(out, f)
 		}
 	}
+	// Every move takes a comment, also when its screen doesn't ask for one.
+	if transition != nil && transition.canComment && !placed {
+		out = append(out, byKey["comment"])
+	}
 	return out
+}
+
+// moveFields describes the fields that only moves have.
+func moveFields(origin string, all []metadata.Resolution) []api.FieldCreateMetadata {
+	field := func(key, name, kind string, operation string) api.FieldCreateMetadata {
+		return api.FieldCreateMetadata{FieldId: &key, Key: &key, Name: &name, Required: new(bool), HasDefaultValue: new(bool),
+			Operations: &[]string{operation}, Schema: &api.JsonTypeBean{Type: &kind, System: &key}}
+	}
+	comment, resolution := field("comment", "Comment", "comments-page", "add"), field("resolution", "Resolution", "resolution", "set")
+	allowed := make([]any, len(all))
+	for n, r := range all {
+		allowed[n] = metadata.ResolutionAPI(r.Entry, origin)
+	}
+	resolution.AllowedValues = &allowed
+	resolution.HasDefaultValue = new(true)
+	resolution.DefaultValue = metadata.ResolutionAPI(metadata.DefaultResolution(all).Entry, origin)
+	return []api.FieldCreateMetadata{comment, resolution}
 }
 
 // A Go map would sort the fields alphabetically on the wire.

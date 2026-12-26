@@ -162,7 +162,12 @@ func sharedValues(ctx context.Context, tx pgx.Tx, field jql.Field) ([]metadata.E
 	case "priority":
 		return metadata.Priorities, nil
 	case "resolution":
-		return metadata.Resolutions, nil
+		all, err := metadata.ReadResolutions(ctx, tx)
+		var out []metadata.Entry
+		for _, r := range all {
+			out = append(out, r.Entry)
+		}
+		return out, err
 	case "statusCategory":
 		var out []metadata.Entry
 		for _, c := range metadata.Categories {

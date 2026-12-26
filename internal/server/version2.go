@@ -58,12 +58,25 @@ func fromVersion2(body []byte) []byte {
 		in["fields"], _ = json.Marshal(fields)
 	}
 	var update map[string]json.RawMessage
-	var operations []map[string]json.RawMessage
-	if json.Unmarshal(in["update"], &update) == nil && json.Unmarshal(update["description"], &operations) == nil {
-		for _, operation := range operations {
-			richText(operation, "set")
+	if json.Unmarshal(in["update"], &update) == nil && update != nil {
+		rewrite := func(field string, change func(operation map[string]json.RawMessage)) {
+			var operations []map[string]json.RawMessage
+			if json.Unmarshal(update[field], &operations) != nil {
+				return
+			}
+			for _, operation := range operations {
+				change(operation)
+			}
+			update[field], _ = json.Marshal(operations)
 		}
-		update["description"], _ = json.Marshal(operations)
+		rewrite("description", func(operation map[string]json.RawMessage) { richText(operation, "set") })
+		rewrite("comment", func(operation map[string]json.RawMessage) {
+			var comment map[string]json.RawMessage
+			if json.Unmarshal(operation["add"], &comment) == nil && comment != nil {
+				richText(comment, "body")
+				operation["add"], _ = json.Marshal(comment)
+			}
+		})
 		in["update"], _ = json.Marshal(update)
 	}
 	out, _ := json.Marshal(in)

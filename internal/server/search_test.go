@@ -63,6 +63,7 @@ func TestSearchOperators(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	s.exec("INSERT INTO issue_resolutions (issue_id, resolution_id) SELECT max(id), 1 FROM issues i")
 	check := func(q string, n int) {
 		t.Helper()
 		equal(t, q, mei.want(200, "POST", countPath, searchBody(q)).at("count"), float64(n))

@@ -91,16 +91,6 @@ func (c Category) API(origin string) api.StatusCategory {
 	}
 }
 
-// Resolution returns the resolution of an issue in this category: "Done" when
-// it's finished, and none before that.
-func (c Category) Resolution(origin string) *api.Resolution {
-	if c != Finished {
-		return nil
-	}
-	e := Resolutions[0]
-	return &api.Resolution{Self: ptr(resolutionLink(origin, e)), Id: ptr(strconv.Itoa(e.ID)), Name: &e.Name, Description: &e.Description}
-}
-
 // API returns the status in the API's format.
 func (s Status) API(origin string) api.StatusDetails {
 	return api.StatusDetails{

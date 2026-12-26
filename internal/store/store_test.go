@@ -162,3 +162,63 @@ func TestTrashMigration(t *testing.T) {
 		t.Errorf("unfinished = %q", got)
 	}
 }
+
+// Finished issues keep the resolution that people see, and no issue changes.
+func TestResolutionsMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if strings.HasSuffix(name, "_resolutions.sql") {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run("INSERT INTO statuses (id, name, category, position) VALUES (9, 'Shipped', 'done', 4)")
+	run("INSERT INTO projects (key, name, lead_account_id, deleted_at) VALUES ('LIVE', 'Live', 'ada', NULL), ('GONE', 'Gone', 'ada', now())")
+	run(`INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, reporter_account_id, rank, updated_at)
+		SELECT p.id, n, 1, status, 3, 'One', 'ada', n, '2026-01-01' FROM projects p, (VALUES (1, 1), (2, 2), (3, 3), (4, 9)) v (n, status)`)
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, tc := range []struct{ sql, want string }{
+		{`SELECT string_agg(concat(p.key, i.number, r.name), ',' ORDER BY p.key DESC, i.number) FROM issues i JOIN projects p ON p.id = i.project_id
+			JOIN issue_resolutions x ON x.issue_id = i.id JOIN resolutions r ON r.id = x.resolution_id`, "LIVE3Done,LIVE4Done,GONE3Done,GONE4Done"},
+		{"SELECT count(*)::text FROM issues WHERE updated_at <> '2026-01-01'", "0"},
+		{"SELECT count(*)::text FROM issue_changes", "0"},
+		{"SELECT concat_ws(':', id, name, is_default) FROM resolutions", "1:Done:t"},
+		{"INSERT INTO resolutions (name, position) VALUES ('Duplicate', 2) RETURNING id::text", "10000"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+}

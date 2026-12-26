@@ -1,5 +1,5 @@
 import type { Schemas } from '../src/api/client'
-import { knownLevels, canWatch, seesIssue, visibleUsers, issueTypes, priorities, resolutions, statusCategories, type State } from './data.ts'
+import { knownLevels, canWatch, seesIssue, visibleUsers, issueTypes, priorities, statusCategories, type State } from './data.ts'
 import { ApiError } from './errors.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { catalog } from './jql.ts'
@@ -116,7 +116,7 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
     case 'type': return named(issueTypes)
     case 'status': return named(state.statuses)
     case 'priority': return named(priorities)
-    case 'resolution': return named(resolutions)
+    case 'resolution': return named(state.resolutions)
     case 'statusCategory': return statusCategories.map((c) => ({ name: c.name, value: c.name }))
   }
   return undefined

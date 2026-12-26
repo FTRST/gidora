@@ -14,7 +14,7 @@ import (
 var columns = map[jql.Field]string{
 	"level": "i.level_id", "project": "i.project_id", "key": "i.id", "type": "i.type_id", "status": "i.status_id",
 	"statusCategory": "(SELECT category FROM statuses WHERE id = i.status_id)",
-	"resolution":     "(SELECT category FROM statuses WHERE id = i.status_id AND category = 'done')",
+	"resolution":     "(SELECT r.resolution_id FROM issue_resolutions r WHERE r.issue_id = i.id)",
 	"priority":       "(-i.priority_id)",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
 	"watcher": "watcher_ids(i.id, i.project_id)",
@@ -27,6 +27,9 @@ var columns = map[jql.Field]string{
 // sprintOrder is the sprint column with the places of the sprints for their IDs.
 const sprintOrder = `nullif(ARRAY(SELECT coalesce(s.position, s.id) FROM sprints s
 	JOIN (SELECT i.sprint_id AS id UNION SELECT m.sprint_id FROM sprint_issues m WHERE m.issue_id = i.id) x ON x.id = s.id ORDER BY 1), '{}')`
+
+// resolutionOrder is the resolution column with places for IDs.
+const resolutionOrder = "(SELECT o.position FROM issue_resolutions r JOIN resolutions o ON o.id = r.resolution_id WHERE r.issue_id = i.id)"
 
 var comparisons = map[jql.Operator]string{
 	jql.Equal: "=", jql.NotEqual: "<>", jql.In: "IN", jql.NotIn: "NOT IN",

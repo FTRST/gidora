@@ -3,7 +3,8 @@ import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockProject, MockSprint, MockUser, State } from './data.ts'
 import { levelInfo } from './security.ts'
-import { securityOf, watcherIds, categoryOf, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
+import { presentResolution, resolutionOf } from './resolutions.ts'
+import { securityOf, watcherIds, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 import { boardType, presentSprint } from './sprints.ts'
 
@@ -89,7 +90,7 @@ export function views(state: State, origin: string) {
     issuetype: issueType(i.typeId),
     status: status(i.statusId),
     priority: priority(i.priorityId),
-    resolution: categoryOf(state, i.statusId).key === 'done' ? { self: `${api}/resolution/1`, id: '1', name: 'Done', description: 'The work is finished.' } : null,
+    resolution: presentResolution(api, resolutionOf(state, i)),
     assignee: person(i.assignee),
     reporter: person(i.reporter),
     labels: i.labels,

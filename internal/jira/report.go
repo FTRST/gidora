@@ -100,11 +100,7 @@ func (r *report) issue(i *Issue) error {
 	} else {
 		r.add(comes, "Issues keeping their priority", 1, key)
 	}
-	resolution := ""
-	if f.Status.StatusCategory.Key == metadata.Finished {
-		resolution = metadata.Resolutions[0].Name
-	}
-	if resolution != f.Resolution.Name {
+	if (category(f.Status) == metadata.Finished) != (strings.TrimSpace(f.Resolution.Name) != "") {
 		r.add(changes, "Resolutions changed to follow status", 1, key)
 	}
 	if f.Security != nil {
@@ -254,7 +250,7 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 			fmt.Fprintln(&b)
 		}
 		if section == changes {
-			fmt.Fprintln(&b, "  Resolution follows status. Unmatched accounts start inactive. Direct members get the default role. The lead administers the project.")
+			fmt.Fprintln(&b, "  Finished issues keep their resolution or get the default. Unmatched accounts start inactive. Direct members get the default role. The lead administers the project.")
 		}
 		if section == behind {
 			fmt.Fprintln(&b, "  Workflow rules, schemes, permissions, filters, dashboards and automation.")
