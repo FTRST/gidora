@@ -15,6 +15,7 @@ test('invite a viewer, set a password, change the role and revoke access', async
   await dialog.getByLabel('Email address').fill(email)
   await dialog.getByRole('button', { name: 'Add person' }).click()
   const link = await dialog.getByRole('textbox', { name: 'Password link' }).inputValue()
+  await expect(dialog.getByRole('textbox')).toHaveCount(1) // the form is gone
   expect(new URL(link).pathname).toBe('/password')
   expect(new URL(link).hash.length).toBeGreaterThan(1)
   await page.keyboard.press('Escape')

@@ -99,6 +99,10 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 		if ids[p.Email], err = auth.AddUser(ctx, db, p, password); err != nil {
 			return err
 		}
+		// Their addresses are made up.
+		if _, err := db.Exec(ctx, "UPDATE users SET email_notifications = false WHERE account_id = $1", ids[p.Email]); err != nil {
+			return err
+		}
 		c := &client{site: site}
 		if err := c.send(ctx, "POST", "/rest/gidora/1/session", object{"email": p.Email, "password": password}, nil); err != nil {
 			return err

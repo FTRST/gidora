@@ -11,6 +11,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SendEmail from './SendEmail.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 
@@ -57,6 +58,7 @@ const name = ref('')
 const email = ref('')
 const level = ref('user')
 const link = ref('')
+const address = computed(() => chosen.value?.user.emailAddress ?? email.value)
 const busy = ref(false)
 const error = ref('')
 const chosen = ref<Person>()
@@ -139,6 +141,7 @@ async function submit() {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/groups">{{ t('groups.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/roles">{{ t('roles.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/sign-in">{{ t('signIn.settings') }}</RouterLink>
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/email">{{ t('email.title') }}</RouterLink>
     <AppButton @click="start('people.add')">{{ t('people.add') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">
@@ -162,7 +165,10 @@ async function submit() {
     <AppButton v-else-if="hasMore" @click="showMore(() => list, () => load(true))">{{ t('activity.more') }}</AppButton>
   </div>
   <AppDialog v-model:open="open" :title="link ? t('people.link') : action && t(action)" :dirty="dirty">
-    <FormField v-if="link" :label="t('people.link')" :hint="t('people.linkHint')"><TextInput data-password-link :model-value="link" readonly dir="ltr" @focus="($event.target as HTMLInputElement).select()" /></FormField>
+    <template v-if="link">
+      <FormField :label="t('people.link')" :hint="t('people.linkHint')"><TextInput data-password-link :model-value="link" readonly dir="ltr" @focus="($event.target as HTMLInputElement).select()" /></FormField>
+      <SendEmail v-if="session.email" class="mt-3" :address :token="link.split('#')[1]!" />
+    </template>
     <form v-else id="person" novalidate @submit.prevent="submit">
       <p v-if="chosen" class="wrap-anywhere"><bdi>{{ chosen.user.displayName }}</bdi> · <bdi>{{ chosen.user.emailAddress }}</bdi></p>
       <template v-else>

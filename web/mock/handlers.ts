@@ -371,9 +371,45 @@ function myFilters(state: State, query = new URLSearchParams()) {
 const redirect = (Location: string) => new Response(null, { status: 302, headers: { Location } })
 
 const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) =>
-  state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)) } : { signedIn: false, administrator: false }
+  state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)), language: state.languages.get(state.me) ?? '', email: !!state.emails.server } : { signedIn: false, administrator: false }
+
+const emailing = (state: State) => {
+  admin(state)
+  if (!state.emails.server) throw new ApiError(409, 'Email isn’t set up.')
+}
 
 export const handlers: Handlers = {
+  getEmailSettings: ({ state }) => {
+    admin(state)
+    return state.emails
+  },
+  testEmail: ({ state }) => {
+    emailing(state)
+    return undefined
+  },
+  emailPasswordLink: ({ state, body }) => {
+    emailing(state)
+    if (![...state.links.values()].some((l) => l.hash === hash(body.token) && l.until > Date.now())) throw notFound('The password link')
+    return undefined
+  },
+  getEmailNotifications: ({ state }) => !state.noEmails.has(state.me),
+  setEmailNotifications: ({ state, body }) => {
+    if (typeof body !== 'boolean') throw new ApiError(400, 'Send true or false.')
+    if (body) state.noEmails.delete(state.me)
+    else state.noEmails.add(state.me)
+    return undefined
+  },
+  // The account ID is the secret here.
+  stopEmails: ({ state, params }) => {
+    if (!state.users.some((u) => u.accountId === params.token)) throw notFound('The link')
+    state.noEmails.add(params.token!)
+    return undefined
+  },
+  setLanguage: ({ state, body }) => {
+    if (!['de', 'en', 'fr', 'he', 'pt-BR'].includes(body)) throw new ApiError(400, 'Send a language such as en or pt-BR.')
+    state.languages.set(state.me, body)
+    return undefined
+  },
   ...notificationHandlers,
   ...workflowHandlers(findProject, record),
   getOidc: ({ state }) => ({ enabled: !!state.provider, passwords: state.signInSettings.passwords, ...(state.provider && { name: state.provider }) }),

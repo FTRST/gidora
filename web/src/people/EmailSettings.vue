@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { api, type Schemas } from '../api/client'
+import { useSessionStore } from '../stores/session'
+import AppButton from '../ui/AppButton.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import PageHeader from '../ui/PageHeader.vue'
+import SendEmail from './SendEmail.vue'
+
+const { t } = useI18n()
+const session = useSessionStore()
+const settings = ref<Schemas['EmailSettings']>()
+const failed = ref(false)
+
+async function load() {
+  failed.value = false
+  try {
+    settings.value = (await api.GET('/rest/gidora/1/email')).data
+    failed.value = !settings.value
+  } catch {
+    failed.value = true
+  }
+}
+onMounted(load)
+</script>
+
+<template>
+  <PageHeader :title="t('email.title')" />
+  <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
+  <LoadingSpinner v-else-if="!settings" />
+  <EmptyState v-else-if="!settings.server" :title="t('email.off')" :text="t('email.offText')" />
+  <div v-else class="grid max-w-xl gap-4 wrap-anywhere">
+    <dl class="grid gap-3">
+      <div><dt class="font-bold">{{ t('email.server') }}</dt><dd><bdi>{{ settings.server }}</bdi></dd></div>
+      <div><dt class="font-bold">{{ t('email.from') }}</dt><dd><bdi>{{ settings.from }}</bdi></dd></div>
+    </dl>
+    <p class="text-muted">{{ t('email.fixed') }}</p>
+    <SendEmail :address="session.user?.emailAddress ?? ''" />
+  </div>
+</template>

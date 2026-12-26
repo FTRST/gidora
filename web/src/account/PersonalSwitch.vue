@@ -5,8 +5,12 @@ import { api } from '../api/client'
 import AppButton from '../ui/AppButton.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 
+const { path, words } = defineProps<{
+  path: '/rest/gidora/1/auto-watch' | '/rest/gidora/1/email-notifications'
+  /** Message keys. */
+  words: { title: string; text: string; on: string; off: string }
+}>()
 const { t } = useI18n()
-const path = '/rest/gidora/1/auto-watch'
 const enabled = ref<boolean>()
 const failed = ref(false)
 const busy = ref(false)
@@ -35,11 +39,11 @@ onMounted(update)
 
 <template>
   <section class="grid min-w-0 justify-items-start gap-3 wrap-anywhere">
-    <h2 class="text-lg">{{ t('watch.auto') }}</h2>
-    <p>{{ t('watch.explanation') }}</p>
+    <h2 class="text-lg">{{ t(words.title) }}</h2>
+    <p>{{ t(words.text) }}</p>
     <LoadingSpinner v-if="enabled === undefined && !failed" />
     <AppButton v-else class="max-w-full" :aria-busy="busy" @click="update">
-      {{ failed ? t('error.retry') : t(enabled ? 'watch.disable' : 'watch.enable') }}
+      {{ failed ? t('error.retry') : t(enabled ? words.off : words.on) }}
     </AppButton>
     <p v-if="failed" role="alert" class="font-bold text-accent">{{ t('error.text') }}</p>
   </section>

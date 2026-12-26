@@ -52,7 +52,8 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 			AND u.active AND u.account_id <> $1 AND i.project_id IN (SELECT visible_projects(u.account_id))
 		-- Someone who heard about the comment is told once if an edit mentions them.
 		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL DO UPDATE
-			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL
+			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL,
+				email_at = excluded.email_at, email_attempts = 0
 			WHERE notifications.kind <> 'mention'`,
 		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited)
 	if err != nil || tag.RowsAffected() == 0 {
@@ -74,6 +75,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service) {
 	mux.HandleFunc("GET "+path+"/count", accounts.Require(s.count))
 	mux.HandleFunc("PUT "+path+"/{id}", accounts.Require(s.setRead))
 	mux.HandleFunc("POST "+path+"/read", accounts.Require(s.readThrough))
+	s.emailRoutes(mux)
 }
 
 const visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
