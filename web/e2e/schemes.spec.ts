@@ -108,7 +108,7 @@ test('a project uses another scheme and says why someone has a permission', asyn
   await page.goto('/people/permissions')
   const item = page.getByRole('listitem').filter({ hasText: name })
   await expect(item).toContainText('Projects using this scheme: 1')
-  await expect(item.getByRole('button')).toHaveCount(0)
+  await expect(item.getByRole('button', { name: 'Delete' })).toHaveCount(0)
 })
 
 test('a missing scheme and a failure say so', async ({ page }) => {

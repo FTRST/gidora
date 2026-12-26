@@ -61,6 +61,7 @@ function save(state: State, body: Pick<Change, 'name' | 'description' | 'levels'
     const saved = old?.levels.find(x => x.id === l.id)
     const name = (l.name ?? saved?.name)?.trim()
     if (!name || [...name].length > 80 || (l.id !== undefined && !saved)) throw bad()
+    if (l.members?.some(m => m.type === 'userCustomField')) throw bad()
     const members = l.members?.map(holder => ({ ...check(state, { holder, permission: 'SET_ISSUE_SECURITY' }), id: state.nextId++ })) ?? saved?.members ?? []
     if (new Set(members.map(m => m.type + '/' + m.value)).size !== members.length) throw bad()
     return { id: saved?.id ?? String(state.nextId++), name, description: l.description ?? saved?.description ?? '',

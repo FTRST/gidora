@@ -77,9 +77,9 @@ func (p *importProject) start(ctx context.Context, tx pgx.Tx) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `WITH created AS (UPDATE projects SET workflow_id=$1::text::uuid WHERE id=$2 AND id IN (SELECT visible_projects($3)) RETURNING id)
- INSERT INTO jira_imports(site,jira_id,project_id,started_by,workflow_id,workflow_version)
- SELECT $4,$5,id,$3,$1::text::uuid,0 FROM created`, flow, p.id, p.admin, p.site, p.project.ID)
+	_, err = tx.Exec(ctx, `WITH created AS (UPDATE projects SET workflow_id=$1::text::uuid WHERE id=$2 AND id IN (SELECT visible_projects($3)) RETURNING id,permission_scheme_id)
+ INSERT INTO jira_imports(site,jira_id,project_id,started_by,workflow_id,workflow_version,permission_scheme_id)
+ SELECT $4,$5,id,$3,$1::text::uuid,0,permission_scheme_id FROM created`, flow, p.id, p.admin, p.site, p.project.ID)
 	if err != nil {
 		return err
 	}
@@ -112,7 +112,7 @@ func (p *importProject) write(ctx context.Context, fn func(context.Context, pgx.
  LEFT JOIN security_schemes s ON s.id=p.security_scheme_id
  LEFT JOIN security_levels l ON l.scheme_id=s.id AND l.id=j.level_id
  WHERE j.project_id=$1 AND p.id IN (SELECT visible_projects($2)) AND p.key=$3 AND j.state='running'
- AND p.permission_scheme_id=1 AND p.workflow_id=j.workflow_id
+ AND p.permission_scheme_id=j.permission_scheme_id AND p.workflow_id=j.workflow_id
  AND ((j.level_id IS NULL AND s.id IS NULL) OR (l.id IS NOT NULL AND s.version=1)) FOR SHARE OF w`, p.id, p.admin, p.project.Key).Scan(&p.level)
 		if err != nil {
 			return changed
@@ -196,7 +196,7 @@ func (p *importProject) finish(ctx context.Context, tx pgx.Tx) error {
 		return err
 	}
 	var made, total int
-	err = tx.QueryRow(ctx, `WITH published AS (UPDATE projects SET lead_account_id=$1,permission_scheme_id=DEFAULT
+	err = tx.QueryRow(ctx, `WITH published AS (UPDATE projects SET lead_account_id=$1
  WHERE id=$2 AND id IN (SELECT visible_projects($3)) RETURNING id)
  UPDATE jira_imports j SET state='done',finished_at=now() WHERE project_id IN (SELECT id FROM published)
  RETURNING accounts_created,(SELECT count(*) FROM jira_ids m WHERE m.project_id=j.project_id AND kind='issue')`, lead, p.id, p.admin).Scan(&made, &total)

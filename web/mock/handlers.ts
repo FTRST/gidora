@@ -669,6 +669,7 @@ export const handlers: Handlers = {
     if (Object.keys(errors).length > 0) throw new ApiError(400, '', errors)
     const lead = userOf(state, body.leadAccountId ?? state.me)
     const id = newId(state)
+    state.projectSchemes.set(id, state.defaultScheme)
     state.projects.push({ id, key: body.key, name: body.name.trim(), description: body.description ?? '', leadAccountId: lead.accountId })
     state.boards.push({ id: Number(newId(state)), name: body.name.trim(), type: 'kanban', projectId: id })
     state.roleMembers.add(`${id}/1/${lead.accountId}`)

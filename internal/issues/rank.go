@@ -61,7 +61,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			project := projectID
 			if anchor != nil {
 				var err error
-				at, err = findNamed(ctx, tx, u, *anchor, false)
+				at, err = findNamed(ctx, tx, u, *anchor)
 				if err != nil {
 					return err
 				}
@@ -96,7 +96,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			ids := []int64{}
 			results = nil
 			for _, key := range *in.Issues {
-				i, err := findNamed(ctx, tx, u, key, false)
+				i, err := findNamed(ctx, tx, u, key)
 				if errors.Is(err, errNotFound) {
 					results = append(results, rankResult{key, http.StatusNotFound})
 					continue

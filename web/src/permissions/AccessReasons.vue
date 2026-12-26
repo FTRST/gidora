@@ -37,6 +37,7 @@ function text(r: Reason) {
     case 'user': return t('access.user')
     case 'projectLead': return t('access.lead')
     case 'reporter': return t('access.reporter')
+    case 'userCustomField': return t('access.field', { field: isolate(r.field) })
     case 'assignee': return t('access.assignee')
   }
 }

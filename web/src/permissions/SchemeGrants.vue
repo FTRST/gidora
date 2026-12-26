@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IconButton from '../ui/IconButton.vue'
-import { holderKinds, leadRole, permissionGroups, usePermissionNames, type Grant } from './schemes'
+import { grantKinds, leadRole, permissionGroups, usePermissionNames, type Grant } from './schemes'
 
 // Who holds each permission. With `editable`, each holder can lose it.
 const props = defineProps<{ grants: Grant[]; holderName: (g: Grant) => string; heading: 'h2' | 'h3'; editable?: boolean }>()
@@ -10,7 +10,7 @@ const emit = defineEmits<{ take: [Grant] }>()
 const { t } = useI18n()
 const label = usePermissionNames()
 const always = (g: Grant) => g.holder?.type === 'projectRole' && g.holder.value === leadRole
-const order = (g: Grant) => holderKinds.findIndex((kind) => kind === g.holder?.type)
+const order = (g: Grant) => grantKinds.findIndex((kind) => kind === g.holder?.type)
 const groups = computed(() => permissionGroups.map(({ title, keys }) => ({
   title,
   permissions: keys.map((key) => ({

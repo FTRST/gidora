@@ -19,10 +19,11 @@ export const permissionGroups = [
   { title: 'activity.comments', keys: ['ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'DELETE_ALL_COMMENTS'] },
   { title: 'attachment.title', keys: ['CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS', 'DELETE_ALL_ATTACHMENTS'] },
 ]
-/** Not about an existing issue, so its reporter and assignee can't have them. */
+/** Permissions that apply without an existing issue. */
 const general = ['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS', 'CREATE_ISSUES', 'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGNABLE_USER']
 export const holderKinds = ['projectRole', 'group', 'user', 'projectLead', 'reporter', 'assignee'] as const
-export const canHold = (kind: string, key: string) => !['reporter', 'assignee'].includes(kind) || !general.includes(key)
+export const grantKinds = [...holderKinds, 'userCustomField'] as const
+export const canHold = (kind: string, key: string) => !['reporter', 'assignee', 'userCustomField'].includes(kind) || !general.includes(key)
 
 export function usePermissionNames() {
   const { t, te } = useI18n()
@@ -42,7 +43,14 @@ export function useHolders() {
   const roles = ref<Schemas['ProjectRole'][]>([])
   const people = ref<Record<string, string>>({})
 
-  async function loadHolders(grants: Grant[]) {
+  const fields = ref<{ value: string; label: string }[]>([])
+  async function loadHolders(grants: Grant[], editing = false) {
+    if (editing || grants.some(g => g.holder?.type === 'userCustomField')) {
+      const { data } = await api.GET('/rest/api/3/field')
+      if (!data) throw new Error('The fields could not be read.')
+      fields.value = data.flatMap(f => f.id && f.custom && (f.schema?.type === 'user' || f.schema?.items === 'user')
+        ? [{ value: f.id, label: isolate(f.name) + ' (' + f.id + ')' }] : [])
+    }
     const ids = [...new Set(grants.flatMap((g) => g.holder?.type === 'user' && g.holder.value ? [g.holder.value] : []))]
     const { data } = await api.GET('/rest/api/3/role')
     if (!data) throw new Error('The roles could not be read.')
@@ -63,11 +71,15 @@ export function useHolders() {
       case 'group': return t('access.group', { group: isolate(holder.parameter) })
       // The ID of someone that the reader can't see.
       case 'user': return isolate(people.value[value] || value)
+      case 'userCustomField': {
+        const field = fields.value.find(f => f.value === value)
+        return field ? t('access.field', { field: field.label }) : t('schemes.suspended', { field: isolate(value) })
+      }
       case 'projectLead': return t('access.lead')
       case 'reporter': return t('workflow.reporter')
       case 'assignee': return t('workflow.assignee')
     }
     return holder?.type ?? ''
   }
-  return { roles, loadHolders, holderName }
+  return { roles, fields, loadHolders, holderName }
 }

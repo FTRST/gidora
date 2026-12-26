@@ -5,6 +5,8 @@ import type { State } from './data'
 import { ApiError } from './errors.ts'
 
 type Run = Schemas['JiraRun']
+const imports = new WeakMap<State, number>()
+export const importingWith = (state: State) => imports.get(state)
 const runs = new WeakMap<State, Run>()
 const idle = (): Run => ({ id: '', step: 'idle', site: '', email: '', problem: '', projects: [], people: [] })
 
@@ -19,12 +21,16 @@ export function jira(state: State, body?: Schemas['JiraAction']): Run {
         p.findings = [{ group: 'comes', code: 'keys', count: 2, args: [p.key + '-1', p.key + '-3'] }]
       }
     } else if (run.step === 'importing') {
+      const scheme = imports.get(state)
+      if (!scheme) throw new ApiError(409)
+      imports.delete(state)
       run.step = 'done'
       for (const p of run.projects) {
         p.done = true
         p.issues = 2
         p.files = 1
         const id = String(state.nextId++)
+        state.projectSchemes.set(id, scheme)
         state.projects.push({ id, key: p.key, name: p.name, description: '', leadAccountId: state.me })
         state.roleMembers.add(`${id}/1/${state.me}`)
       }
@@ -48,6 +54,7 @@ export function jira(state: State, body?: Schemas['JiraAction']): Run {
     Object.assign(run, { id: randomUUID(), site, email, projects: chosen, step: 'checking' })
     runs.set(state, run)
   } else if (action === 'discard' && ['checked', 'paused', 'done'].includes(run.step)) {
+    imports.delete(state)
     runs.delete(state)
     return idle()
   } else if (action === 'stop' && ['checking', 'importing'].includes(run.step)) run.step = 'paused'
@@ -61,6 +68,7 @@ export function jira(state: State, body?: Schemas['JiraAction']): Run {
     if (action === 'match') return { ...run, people: [{ ...run.people[0]!, email: address, match: match?.displayName ?? '' }] }
     run.id = randomUUID()
     run.people = []
+    imports.set(state, state.defaultScheme)
     run.step = 'importing'
     for (const p of run.projects) p.issues = 0
   } else throw conflict

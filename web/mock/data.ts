@@ -282,7 +282,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], withoutFinished: new Set<string>(), screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), projectSchemes: new Map<string, number>(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, components['schemas']['BoardColumn'][]>() }
+  return { trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], withoutFinished: new Set<string>(), screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), defaultScheme: 1, projectSchemes: new Map(projects.map(p => [p.id, 1])), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, components['schemas']['BoardColumn'][]>() }
 }
 export type State = ReturnType<typeof seed>
 
@@ -312,10 +312,10 @@ export function visibleUsers(state: State) {
     state.projects.some((p) => canWatch(state, p.id, state.me) && holds(state, 'BROWSE_PROJECTS', p.id, u.accountId)))
 }
 
-type Reason = { permission: string; type: 'projectRole' | 'group' | 'user' | 'projectLead' | 'reporter' | 'assignee'; role?: string; group?: string }
-/** What the project's scheme grants someone, once for each reason. With an issue, also as its reporter or assignee. */
+type Reason = { permission: string; type: 'projectRole' | 'group' | 'user' | 'projectLead' | 'reporter' | 'assignee' | 'userCustomField'; role?: string; group?: string }
+/** What the project's scheme grants someone, once for each reason. */
 export function grantReasons(state: State, project: string, id: string, issue?: MockIssue): Reason[] {
-  const scheme = state.schemes.find((s) => s.id === (state.projectSchemes.get(project) ?? 1))
+  const scheme = state.schemes.find((s) => s.id === state.projectSchemes.get(project))
   const direct = roleOf(state, project, id)
   const through = projectGroups(state, project).filter((x) => inGroup(state, x.group, id))
   return (scheme?.grants ?? []).flatMap(({ permission, type, value }): Reason[] => {
@@ -327,6 +327,7 @@ export function grantReasons(state: State, project: string, id: string, issue?: 
       case 'group': return groupsOf(state, id).filter((g) => g.groupId === value).map((g) => ({ permission, type, group: g.name }) as const)
       case 'user': return value === id ? [{ permission, type }] : []
       case 'projectLead': return state.projects.some((p) => p.id === project && p.leadAccountId === id) ? [{ permission, type }] : []
+      case 'userCustomField': return value && issue?.custom?.[value]?.includes(id) && state.fields.some(f => f.id === value && !f.trashed) ? [{ permission, type }] : []
       case 'reporter': return issue?.reporter === id ? [{ permission, type }] : []
       case 'assignee': return issue?.assignee === id ? [{ permission, type }] : []
     }

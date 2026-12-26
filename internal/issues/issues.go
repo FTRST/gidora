@@ -154,12 +154,12 @@ func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64
 var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)
 
 // find returns the issue that r names, by ID or by key in any case. A key with
-// the project's former key works too. With lock, the issue stays unchanged until the transaction ends.
+// the project's former key works too.
 func find(r *http.Request, db metadata.Querier, viewer auth.User) (issue, error) {
-	return findNamed(r.Context(), db, viewer, r.PathValue("issueIdOrKey"), false)
+	return findNamed(r.Context(), db, viewer, r.PathValue("issueIdOrKey"))
 }
 
-func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrKey string, lock bool) (issue, error) {
+func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrKey string) (issue, error) {
 	rest, args := "AND i.id = $2", []any(nil)
 	if parts := keyPattern.FindStringSubmatch(strings.ToUpper(idOrKey)); parts != nil {
 		number, _ := strconv.Atoi(parts[2])
@@ -170,19 +170,6 @@ func findNamed(ctx context.Context, db metadata.Querier, viewer auth.User, idOrK
 		return issue{}, errNotFound
 	}
 	found, err := List(ctx, db, viewer, rest, args...)
-	if err == nil && lock && len(found) > 0 {
-		// Lock before reading. A query that also joins the status would lose
-		// the issue if the change it waited for gave it another one.
-		id := found[0].id
-		var rows pgx.Rows
-		if rows, err = db.Query(ctx, "SELECT FROM issues WHERE id = $1 AND "+access.VisibleIssue("issues", "$2")+" FOR UPDATE", id, viewer.AccountID); err == nil {
-			rows.Close()
-			err = rows.Err()
-		}
-		if err == nil {
-			found, err = List(ctx, db, viewer, "AND i.id = $2", id)
-		}
-	}
 	if err != nil {
 		return issue{}, err
 	}
@@ -222,7 +209,7 @@ func (s *Service) ProjectOf(ctx context.Context, viewer auth.User, idOrKey strin
 
 // Named returns the issue with this ID or key, if viewer can see it.
 func (s *Service) Named(ctx context.Context, viewer auth.User, idOrKey string) (Ref, error) {
-	i, err := findNamed(ctx, s.DB, viewer, idOrKey, false)
+	i, err := findNamed(ctx, s.DB, viewer, idOrKey)
 	return Ref{ID: i.id, ProjectID: i.projectID}, err
 }
 
@@ -659,7 +646,8 @@ func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission) (
 	if err := lockWorkflow(r.Context(), tx, u, i.projectID); err != nil {
 		return issue{}, access.Grants{}, err
 	}
-	i, err = findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10), true)
+	// Read the issue again after RequireOnIssue has locked it.
+	i, err = findNamed(r.Context(), tx, u, strconv.FormatInt(i.id, 10))
 	return i, grants, err
 }
 

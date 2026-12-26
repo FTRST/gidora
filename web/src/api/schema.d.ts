@@ -1972,6 +1972,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/permissionscheme/{schemeId}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setDefaultPermissionScheme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/access": {
         parameters: {
             query?: never;
@@ -2346,9 +2362,10 @@ export interface components {
     schemas: {
         AccessReason: {
             /** @enum {string} */
-            type: "administrator" | "projectRole" | "group" | "user" | "projectLead" | "reporter" | "assignee";
+            type: "administrator" | "projectRole" | "group" | "user" | "projectLead" | "reporter" | "assignee" | "userCustomField";
             role?: string;
             group?: string;
+            field?: string;
         };
         AccountChange: {
             administrator?: boolean;
@@ -11974,6 +11991,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         count: number;
+                        schemes: number;
                     };
                 };
             };
@@ -12879,6 +12897,47 @@ export interface operations {
             header?: never;
             path: {
                 accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setDefaultPermissionScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schemeId: number;
             };
             cookie?: never;
         };

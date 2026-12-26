@@ -88,7 +88,7 @@ func (p Permission) Name() string     { return rules[p].name }
 func (p Permission) Global() bool     { return rules[p].global }
 func (p Permission) Assignable() bool { return p.Name() != "" && !p.Global() && p != ModifyReporter }
 
-// OnIssue says whether the reporter or the assignee of an issue can have p.
+// OnIssue says whether a holder on an existing issue can have p.
 func (p Permission) OnIssue() bool { return rules[p].onIssue }
 
 func (p Permission) Allows(serverAdmin bool, keys []string) bool {
@@ -114,8 +114,7 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 	return RequireOnIssue(ctx, tx, viewer, project, 0, need)
 }
 
-// RequireOnIssue is Require with what the reporter and the assignee of the issue
-// may do. Every change to an issue locks its project, so they stay the same.
+// RequireOnIssue also checks grants that depend on the issue before the change.
 func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issue int64, need Permission) (Grants, error) {
 	var g Grants
 	missing := httpapi.Fail(http.StatusNotFound, "The project was not found.")
@@ -142,6 +141,19 @@ func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issu
 	}
 	if err := LockRoles(ctx, tx, viewer, project, viewer); err != nil {
 		return Grants{}, err
+	}
+	if issue != 0 {
+		// Trash, restore and deletion of fields all update the screen revision.
+		if _, err := tx.Exec(ctx, "SELECT FROM screen_revision FOR SHARE"); err != nil {
+			return Grants{}, err
+		}
+		tag, err := tx.Exec(ctx, `SELECT FROM issues i WHERE i.id = $1 AND i.project_id = $2 AND `+VisibleIssue("i", "$3")+" FOR UPDATE", issue, project, viewer)
+		if err != nil {
+			return Grants{}, err
+		}
+		if tag.RowsAffected() == 0 {
+			return Grants{}, missing
+		}
 	}
 	err = tx.QueryRow(ctx, `SELECT ARRAY(
 			SELECT permission FROM project_permissions g WHERE g.project_id = p.id AND g.account_id = $1
