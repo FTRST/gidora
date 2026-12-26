@@ -1,0 +1,434 @@
+// Package issues stores issues and answers the issue operations.
+package issues
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"net/http"
+	"net/url"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/projects"
+)
+
+// Service answers the issue operations.
+type Service struct {
+	DB       *pgxpool.Pool
+	Auth     *auth.Service
+	Projects *projects.Service
+}
+
+// Routes adds the issue operations.
+func (s *Service) Routes(mux *http.ServeMux) {
+	const one = "/rest/api/3/issue/{issueIdOrKey}"
+	const meta = "/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes"
+	mux.HandleFunc("POST /rest/api/3/issue", s.Auth.Require(s.create))
+	mux.HandleFunc("GET "+one, s.Auth.Require(s.get))
+	mux.HandleFunc("PUT "+one, s.Auth.Require(s.edit))
+	mux.HandleFunc("DELETE "+one, s.Auth.Require(s.remove))
+	mux.HandleFunc("PUT "+one+"/assignee", s.Auth.Require(s.assign))
+	mux.HandleFunc("GET "+one+"/editmeta", s.Auth.Require(s.editMeta))
+	mux.HandleFunc("GET "+meta, s.Auth.Require(s.createMetaTypes))
+	mux.HandleFunc("GET "+meta+"/{issueTypeId}", s.Auth.Require(s.createMetaFields))
+}
+
+type issue struct {
+	id, projectID                   int64
+	number                          int
+	projectKey, projectName, leadID string
+	typeID, statusID, priorityID    int
+	summary                         string
+	description                     json.RawMessage // nil when there is none
+	assignee                        *string
+	reporter                        string
+	labels                          []string
+	due                             *time.Time
+	created, updated                time.Time
+}
+
+func (i issue) key() string { return fmt.Sprintf("%s-%d", i.projectKey, i.number) }
+
+func selfLink(origin string, id int64) string {
+	return fmt.Sprintf("%s/rest/api/3/issue/%d", origin, id)
+}
+
+var errNotFound = httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+
+// querier is a database pool or a transaction.
+type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// list returns the issues that viewer can see. rest continues the WHERE clause,
+// and its own arguments start at $2.
+func list(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) ([]issue, error) {
+	rows, err := db.Query(ctx, `SELECT i.id, i.project_id, i.number, p.key, p.name, p.lead_account_id, i.type_id, i.status_id, i.priority_id,
+			i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
+		FROM issues i JOIN projects p ON p.id = i.project_id
+		WHERE i.project_id IN (SELECT visible_projects($1)) `+rest, append([]any{viewer.AccountID}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
+		err = row.Scan(&i.id, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.leadID, &i.typeID, &i.statusID, &i.priorityID,
+			&i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated)
+		return i, err
+	})
+}
+
+var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)
+
+// find returns the issue that r names, by ID or by key in any case. With lock,
+// it stays unchanged until the transaction ends.
+func find(r *http.Request, db querier, viewer auth.User, lock bool) (issue, error) {
+	idOrKey := r.PathValue("issueIdOrKey")
+	rest, args := "AND i.id = $2", []any(nil)
+	if parts := keyPattern.FindStringSubmatch(strings.ToUpper(idOrKey)); parts != nil {
+		number, _ := strconv.Atoi(parts[2])
+		rest, args = "AND p.key = $2 AND i.number = $3", []any{parts[1], number}
+	} else if id, err := strconv.ParseInt(idOrKey, 10, 64); err == nil {
+		args = []any{id}
+	} else {
+		return issue{}, errNotFound
+	}
+	if lock {
+		rest += " FOR UPDATE OF i"
+	}
+	found, err := list(r.Context(), db, viewer, rest, args...)
+	if err != nil {
+		return issue{}, err
+	}
+	if len(found) == 0 {
+		return issue{}, errNotFound
+	}
+	return found[0], nil
+}
+
+// The published examples write times like this, and clients depend on it.
+const timeFormat = "2006-01-02T15:04:05.000-0700"
+
+// write returns issues in the API's format, with only the wanted fields.
+func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted fieldFilter) ([]map[string]any, error) {
+	ids := map[string]bool{}
+	for _, i := range found {
+		ids[i.reporter] = true
+		if i.assignee != nil {
+			ids[*i.assignee] = true
+		}
+	}
+	people, err := s.Auth.Users(r.Context(), slices.Collect(maps.Keys(ids)))
+	if err != nil {
+		return nil, err
+	}
+	origin := s.Auth.Origin(r)
+	person := func(id string) *api.User {
+		user := people[id].API(origin, viewer)
+		return &user
+	}
+	out := make([]map[string]any, len(found))
+	for n, i := range found {
+		created, updated := i.created.UTC().Format(timeFormat), i.updated.UTC().Format(timeFormat)
+		project := projects.Link(origin, i.projectID, i.projectKey, i.projectName)
+		kind := metadata.TypeAPI(metadata.ByID(metadata.Types, i.typeID), origin)
+		status := metadata.StatusAPI(metadata.ByID(metadata.Statuses, i.statusID), origin)
+		priority := metadata.PriorityAPI(metadata.ByID(metadata.Priorities, i.priorityID), origin)
+		fields := api.IssueFields{
+			Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
+			Resolution: metadata.ResolutionAPI(i.statusID, origin), Reporter: person(i.reporter), Labels: &i.labels,
+			Created: &created, Updated: &updated,
+		}
+		if i.assignee != nil {
+			fields.Assignee = person(*i.assignee)
+		}
+		if i.due != nil {
+			day := i.due.Format(time.DateOnly)
+			fields.Duedate = &day
+		}
+		if i.description != nil {
+			fields.Description = &api.RichTextDocument{}
+			if err := json.Unmarshal(i.description, fields.Description); err != nil {
+				return nil, err
+			}
+		}
+		picked, err := wanted.pick(fields)
+		if err != nil {
+			return nil, err
+		}
+		out[n] = map[string]any{"id": strconv.FormatInt(i.id, 10), "key": i.key(), "self": selfLink(origin, i.id), "fields": picked}
+	}
+	return out, nil
+}
+
+// fieldFilter is the fields parameter: names, *all or *navigable, and names
+// after a minus to leave out.
+type fieldFilter struct {
+	all            bool
+	include, leave map[string]bool
+}
+
+func readFieldFilter(q url.Values) fieldFilter {
+	f := fieldFilter{include: map[string]bool{}, leave: map[string]bool{}}
+	for _, name := range strings.Split(strings.Join(q["fields"], ","), ",") {
+		name = strings.TrimSpace(name)
+		if left, ok := strings.CutPrefix(name, "-"); ok {
+			f.leave[left] = true
+		} else if strings.HasPrefix(name, "*") {
+			f.all = true
+		} else if name != "" {
+			f.include[name] = true
+		}
+	}
+	f.all = f.all || len(f.include) == 0
+	return f
+}
+
+func (f fieldFilter) pick(fields api.IssueFields) (map[string]json.RawMessage, error) {
+	data, err := json.Marshal(fields)
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]json.RawMessage
+	if err := json.Unmarshal(data, &out); err != nil {
+		return nil, err
+	}
+	// The generated code leaves these out when they are empty. The contract
+	// has them as null, so clients can tell "nobody" from "not asked for".
+	for _, name := range []string{"assignee", "description", "duedate", "resolution"} {
+		if out[name] == nil {
+			out[name] = json.RawMessage("null")
+		}
+	}
+	maps.DeleteFunc(out, func(name string, _ json.RawMessage) bool {
+		return f.leave[name] || !f.all && !f.include[name]
+	})
+	return out, nil
+}
+
+func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	i, err := find(r, s.DB, u, false)
+	if err != nil {
+		return err
+	}
+	return s.reply(w, r, u, i)
+}
+
+func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, i issue) error {
+	out, err := s.write(r, u, []issue{i}, readFieldFilter(r.URL.Query()))
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, out[0])
+	return nil
+}
+
+func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	in, err := httpapi.Read[input](w, r)
+	if err != nil {
+		return err
+	}
+	var ref struct {
+		ID  json.RawMessage `json:"id"`
+		Key string          `json:"key"`
+	}
+	_ = json.Unmarshal(in.Fields["project"], &ref) // a bad value finds no project
+	idOrKey := strings.Trim(string(ref.ID), `"`)
+	if idOrKey == "" {
+		idOrKey = ref.Key
+	}
+	errs := map[string]string{}
+	project, err := s.Projects.Find(r.Context(), u, idOrKey)
+	var known *httpapi.Error
+	if errors.As(err, &known) {
+		errs["project"] = "Choose a project."
+	} else if err != nil {
+		return err
+	}
+	delete(in.Fields, "project")
+
+	i := issue{
+		projectID: project.ID, projectKey: project.Key,
+		statusID: metadata.StatusToDo, priorityID: metadata.PriorityMedium, reporter: u.AccountID, labels: []string{},
+	}
+	maps.Copy(errs, i.apply(in))
+	if i.summary == "" && errs["summary"] == "" {
+		errs["summary"] = "Enter a summary."
+	}
+	if i.typeID == 0 && errs["issuetype"] == "" {
+		errs["issuetype"] = "Choose an issue type."
+	}
+	if err := invalid(errs); err != nil {
+		return err
+	}
+	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		wrong, err := i.checkPeople(r.Context(), tx, issue{reporter: u.AccountID}, u)
+		if err != nil {
+			return err
+		}
+		if err := invalid(wrong); err != nil {
+			return err
+		}
+		// This locks the project, so two new issues can't get one number.
+		err = tx.QueryRow(r.Context(), "UPDATE projects SET last_issue_number = last_issue_number + 1 WHERE id = $1 AND deleted_at IS NULL RETURNING last_issue_number",
+			i.projectID).Scan(&i.number)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
+		}
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(r.Context(), `INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, description,
+				assignee_account_id, reporter_account_id, labels, due_date)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+			i.projectID, i.number, i.typeID, i.statusID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due).Scan(&i.id)
+	})
+	if err != nil {
+		return err
+	}
+	id, key, self := strconv.FormatInt(i.id, 10), i.key(), selfLink(s.Auth.Origin(r), i.id)
+	httpapi.JSON(w, http.StatusCreated, api.CreatedIssue{Id: &id, Key: &key, Self: &self})
+	return nil
+}
+
+func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	in, err := httpapi.Read[input](w, r)
+	if err != nil {
+		return err
+	}
+	if err := s.change(r, u, in); err != nil {
+		return err
+	}
+	if r.URL.Query().Get("returnIssue") == "true" {
+		r.URL.RawQuery = "" // the documented parameters don't include fields
+		return s.get(w, r, u)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	body, err := httpapi.Read[map[string]json.RawMessage](w, r)
+	if err != nil {
+		return err
+	}
+	accountID, ok := body["accountId"]
+	if !ok {
+		return httpapi.Fail(http.StatusBadRequest, "accountId is missing. Use null to assign nobody.")
+	}
+	value := json.RawMessage("null")
+	if !isNull(accountID) {
+		value = json.RawMessage(`{"accountId":` + string(accountID) + `}`)
+	}
+	if err := s.change(r, u, input{Fields: map[string]json.RawMessage{"assignee": value}}); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// change edits the issue that r names. The lock keeps two people who change
+// different fields at once from undoing each other.
+func (s *Service) change(r *http.Request, u auth.User, in input) error {
+	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		before, err := find(r, tx, u, true)
+		if err != nil {
+			return err
+		}
+		i := before
+		i.labels = slices.Clone(before.labels)
+		errs := i.apply(in)
+		wrong, err := i.checkPeople(r.Context(), tx, before, u)
+		if err != nil {
+			return err
+		}
+		maps.Copy(errs, wrong)
+		if err := invalid(errs); err != nil {
+			return err
+		}
+		_, err = tx.Exec(r.Context(), `UPDATE issues SET type_id = $2, priority_id = $3, summary = $4, description = $5,
+				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, updated_at = now() WHERE id = $1`,
+			i.id, i.typeID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due)
+		return err
+	})
+}
+
+func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	i, err := find(r, s.DB, u, false)
+	if err != nil {
+		return err
+	}
+	if !u.Administrator && u.AccountID != i.leadID {
+		return httpapi.Fail(http.StatusForbidden, "Only the project lead or an administrator can delete an issue.")
+	}
+	if _, err := s.DB.Exec(r.Context(), "DELETE FROM issues WHERE id = $1", i.id); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	if _, err := find(r, s.DB, u, false); err != nil {
+		return err
+	}
+	fields := map[string]api.FieldMetadata{}
+	for _, f := range fieldInfo(s.Auth.Origin(r), u) {
+		fields[*f.Key] = api.FieldMetadata{
+			Key: f.Key, Name: f.Name, Required: f.Required, HasDefaultValue: f.HasDefaultValue, DefaultValue: f.DefaultValue,
+			Operations: f.Operations, Schema: f.Schema, AllowedValues: f.AllowedValues,
+		}
+	}
+	httpapi.JSON(w, http.StatusOK, api.IssueUpdateMetadata{Fields: &fields})
+	return nil
+}
+
+// window returns the part of all that the page parameters ask for.
+func window[T any](q url.Values, all []T) (part []T, startAt int64, maxResults int32, total int64, err error) {
+	startAt, maxResults, err = httpapi.Page(q, 50, 200)
+	total = int64(len(all))
+	from := min(startAt, total)
+	return all[from:min(from+int64(maxResults), total)], startAt, maxResults, total, err
+}
+
+func (s *Service) createMetaTypes(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	if _, err := s.Projects.Find(r.Context(), u, r.PathValue("projectIdOrKey")); err != nil {
+		return err
+	}
+	var all []api.IssueTypeIssueCreateMetadata
+	for _, t := range metadata.TypesAPI(s.Auth.Origin(r)) {
+		all = append(all, api.IssueTypeIssueCreateMetadata{Self: t.Self, Id: t.Id, Name: t.Name, Description: t.Description, Subtask: t.Subtask, HierarchyLevel: t.HierarchyLevel})
+	}
+	part, startAt, maxResults, total, err := window(r.URL.Query(), all)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, api.PageOfCreateMetaIssueTypes{IssueTypes: &part, StartAt: &startAt, MaxResults: &maxResults, Total: &total})
+	return nil
+}
+
+func (s *Service) createMetaFields(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	if _, err := s.Projects.Find(r.Context(), u, r.PathValue("projectIdOrKey")); err != nil {
+		return err
+	}
+	if _, ok := metadata.Find(metadata.Types, r.PathValue("issueTypeId"), ""); !ok {
+		return httpapi.Fail(http.StatusNotFound, "The issue type was not found.")
+	}
+	part, startAt, maxResults, total, err := window(r.URL.Query(), fieldInfo(s.Auth.Origin(r), u))
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, api.PageOfCreateMetaIssueTypeWithField{Fields: &part, StartAt: &startAt, MaxResults: &maxResults, Total: &total})
+	return nil
+}

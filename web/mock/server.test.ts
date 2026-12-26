@@ -140,7 +140,7 @@ describe('the mock server', () => {
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
 
   it('keeps what was created, edited and moved', async () => {
-    const created = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, summary: 'First' } })
+    const created = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: 'First' } })
     expect(created.body.key).toBe('DEMO-11')
     const path = '/rest/api/3/issue/DEMO-11'
     await call('PUT', path, { fields: { summary: 'Second', priority: { name: 'High' } } })
@@ -171,7 +171,7 @@ describe('the mock server', () => {
   })
 
   it('reports errors beside their fields', async () => {
-    const empty = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, summary: ' ' } })
+    const empty = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: ' ' } })
     expect(empty.status).toBe(400)
     expect(empty.body.errors.summary).toBeTruthy()
   })

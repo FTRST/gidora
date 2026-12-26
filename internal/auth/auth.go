@@ -129,6 +129,20 @@ func (s *Service) one(ctx context.Context, sql string, args ...any) (User, bool,
 	return user, err == nil, err
 }
 
+// Users returns the accounts with these IDs, by ID.
+func (s *Service) Users(ctx context.Context, ids []string) (map[string]User, error) {
+	rows, err := s.DB.Query(ctx, "SELECT "+Columns+" FROM users u WHERE u.account_id = ANY($1)", ids)
+	if err != nil {
+		return nil, err
+	}
+	users, err := pgx.CollectRows(rows, ScanUser)
+	out := make(map[string]User, len(users))
+	for _, u := range users {
+		out[u.AccountID] = u
+	}
+	return out, err
+}
+
 // ErrEmailTaken means that an account already has the email address.
 var ErrEmailTaken = errors.New("another account uses this email address")
 

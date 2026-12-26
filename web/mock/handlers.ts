@@ -260,6 +260,7 @@ export const handlers: Handlers = {
     const input = body.fields ?? {}
     if (!isObject(input.project)) throw new ApiError(400, '', { project: 'Choose a project.' })
     const project = findProject(state, input.project.id ?? input.project.key)
+    if (!input.issuetype) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
     const last = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map((i) => Number(i.key.split('-')[1])))
     const time = now()
     const issue: MockIssue = {
