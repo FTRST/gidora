@@ -183,7 +183,7 @@ export function seed() {
     { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
     { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false },
   ]
-  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: `${p.name} board`, type: 'kanban', projectId: p.id }))
+  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: p.name, type: 'kanban', projectId: p.id }))
   /** Project ID, role ID and account ID, joined with a slash. */
   const roleMembers = new Set(projects.flatMap((p) => [`${p.id}/1/${p.leadAccountId}`, ...users.filter((u) => u.active).map((u) => `${p.id}/2/${u.accountId}`)]))
   const tokens: MockToken[] = [

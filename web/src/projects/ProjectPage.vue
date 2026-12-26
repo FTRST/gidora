@@ -113,6 +113,7 @@ const ifAllowed = <T,>(save: T) => (session.administrator ? save : undefined)
       <template #heading><PageHeader plain :title="project.name ?? ''" /></template>
       <template #editor><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></template>
     </InlineEdit>
+    <RouterLink class="inline-flex min-h-11 items-center justify-self-start font-bold text-accent underline" :to="{ path: '/board', query: { project: project.key } }">{{ t('nav.board') }}</RouterLink>
     <InlineEdit :label="t('project.key')" :hint="t('project.keyChangeHint')" :save="ifAllowed(saveKey)" @start="draft.key = project.key ?? ''" @saved="followKey">
       <bdi class="font-bold">{{ project.key }}</bdi>
       <template #editor><TextInput v-model="draft.key" dir="ltr" autocomplete="off" autocapitalize="characters" class="uppercase" /></template>

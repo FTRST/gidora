@@ -126,7 +126,7 @@ export function views(state: State, origin: string) {
       self: `${origin}/rest/agile/1.0/board/${b.id}`,
       name: b.name,
       type: b.type,
-      location: { projectId: Number(p.id), projectKey: p.key, projectName: p.name, displayName: `${p.name} (${p.key})`, name: p.name },
+      location: { projectTypeKey: 'software', projectId: Number(p.id), projectKey: p.key, projectName: p.name, displayName: `${p.name} (${p.key})`, name: p.name },
     }
   }
   const role = (projectId: string, id: number): S['ProjectRole'] => {
