@@ -14,7 +14,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import BoardCards from './BoardCards.vue'
-import type { Card, Column } from './moves'
+import { everything, type Card, type Column } from './moves'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -82,18 +82,21 @@ async function load(key: string, signal: AbortSignal) {
   next.value = undefined
   loadingMore.value = moreFailed.value = false
   if (backlog.value) {
-    columns.value = [{ name: 'To Do', id: '1' }]
+    columns.value = [everything]
   } else {
     const path = { boardId: board.id }
-    const config = await api.GET('/rest/agile/1.0/board/{boardId}/configuration', { signal, params: { path } })
+    const [config, statuses] = await Promise.all([
+      api.GET('/rest/agile/1.0/board/{boardId}/configuration', { signal, params: { path } }),
+      api.GET('/rest/api/3/status', { signal }),
+    ])
     if (signal.aborted) return
     if (config.response.status === 404) return missing()
     const groups = config.data?.columnConfig?.columns
-    if (!groups?.length) throw new Error()
-    columns.value = groups.map((group) => ({
-      name: group.name ?? '',
-      id: group.statuses?.[0]?.id ?? '',
-    }))
+    if (!groups?.length || !statuses.data) throw new Error()
+    columns.value = groups.map((group) => {
+      const id = group.statuses?.[0]?.id ?? ''
+      return { id, name: group.name ?? '', category: statuses.data.find((s) => s.id === id)?.statusCategory }
+    })
   }
   await readCards(signal)
 }

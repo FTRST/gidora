@@ -88,15 +88,15 @@ async function startChoosing(field: string, current: Option, fetchAll: () => Pro
 const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loadChoicesFailed') : undefined)
 
 type Listed = 'issuetype' | 'priority'
-const startListed = (field: Listed) => startChoosing(field, option(fields.value[field]), async () => (await forIssue(id.value))?.[field])
+const startListed = (field: Listed) => startChoosing(field, option(field === 'issuetype' ? 'type' : field, fields.value[field]), async () => (await forIssue(id.value))?.[field])
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
 function startStatus() {
-  const current = option(fields.value.status)
+  const current = option('status', fields.value.status)
   return startChoosing('status', current, async () => {
     try {
       const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey: id.value } } })
-      if (data?.transitions) return [current, ...data.transitions.map(option)]
+      if (data?.transitions) return [current, ...data.transitions.map((s) => option('status', s))]
     } catch {
       return
     }
@@ -147,7 +147,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
       </InlineEdit>
       <InlineEdit :label="t('issue.priority')" :hint="choiceHint('priority')" :save="canEdit ? (() => saveListed('priority')) : undefined" @start="startListed('priority')">
-        {{ name(fields.priority?.name) }}
+        {{ name('priority', fields.priority?.name) }}
         <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
       </InlineEdit>
     </div>
@@ -165,7 +165,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 
     <section class="issue-rest grid content-start gap-3" :aria-label="t('issue.details')">
       <InlineEdit :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
-        {{ name(fields.issuetype?.name) }}
+        {{ name('type', fields.issuetype?.name) }}
         <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
       </InlineEdit>
       <InlineEdit :label="t('issue.labels')" :hint="t('issue.labelsHint')" :save="canEdit ? saveLabels : undefined" @start="draft.labels = (fields.labels ?? []).join(' ')">

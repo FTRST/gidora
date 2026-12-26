@@ -1,25 +1,20 @@
 import { useI18n } from 'vue-i18n'
 
-// The built-in types, statuses and priorities, by the name the server gives.
-const keys: Record<string, string> = {
-  Administrator: 'name.administrator',
-  Member: 'name.member',
-  Viewer: 'name.viewer',
-  Task: 'name.task',
-  Bug: 'name.bug',
-  Story: 'name.story',
-  'To Do': 'name.toDo',
-  'In Progress': 'name.inProgress',
-  Done: 'name.done',
-  Highest: 'name.highest',
-  High: 'name.high',
-  Medium: 'name.medium',
-  Low: 'name.low',
-  Lowest: 'name.lowest',
+// The built-in names, by what they name. People can give a status the name of
+// a priority, and that must not be translated.
+const keys = {
+  role: new Map([['Administrator', 'name.administrator'], ['Member', 'name.member'], ['Viewer', 'name.viewer']]),
+  type: new Map([['Task', 'name.task'], ['Bug', 'name.bug'], ['Story', 'name.story']]),
+  status: new Map([['To Do', 'name.toDo'], ['In Progress', 'name.inProgress'], ['Done', 'name.done']]),
+  priority: new Map([['Highest', 'name.highest'], ['High', 'name.high'], ['Medium', 'name.medium'], ['Low', 'name.low'], ['Lowest', 'name.lowest']]),
 }
+export type Kind = keyof typeof keys
 
 /** Translates built-in names. Names that people chose stay as they are. */
 export function useNames() {
   const { t } = useI18n()
-  return (name = '') => (keys[name] ? t(keys[name]) : name)
+  return (kind: Kind, name = '') => {
+    const key = keys[kind].get(name)
+    return key ? t(key) : name
+  }
 }

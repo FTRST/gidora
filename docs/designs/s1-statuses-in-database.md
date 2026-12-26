@@ -121,3 +121,15 @@ One pull request, in commits that each build:
 3. Search, boards, project statuses and demo.
 4. The web app and the mock server.
 5. Documents.
+
+## Left for later
+
+For S2, which lets people change statuses:
+
+- What happens to backlog issues when their status changes category.
+- Always keeping a status in the To Do category, because new issues need one.
+- Limits on names. A name that is only a number is confusing, because a search
+  takes it as an ID first.
+- An index on `issues.status_id`, if deleting a status is slow.
+
+For S4: which statuses share a column.

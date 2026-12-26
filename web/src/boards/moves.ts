@@ -6,11 +6,13 @@ import { useNames } from '../issues/names'
 import { transition } from '../issues/useIssue'
 
 export type Card = Schemas['SoftwareIssueBean']
-export type Column = { name: string; id: string }
+export type Column = { id: string; name: string; category?: Schemas['StatusCategory'] }
+/** The backlog's only list. It has issues of every To Do status. */
+export const everything: Column = { id: '', name: '' }
 export type Move = { card: Card; column: Column; index: number; transfer?: boolean }
 
 export function inColumn(cards: Card[], column: Column) {
-  return cards.filter((card) => card.fields?.status?.id === column.id)
+  return column.id ? cards.filter((card) => card.fields?.status?.id === column.id) : cards
 }
 
 // Keep the project order too. A transition alone leaves the rank unchanged.
@@ -19,9 +21,9 @@ function place(cards: Card[], move: Move) {
   if (move.transfer) return { changed: false, saved: cards, ordered: cards.filter((c) => c.id !== move.card.id) }
   const from = cards.findIndex((card) => card.id === move.card.id)
   const card = cards[from]!
-  const changed = card.fields?.status?.id !== column.id
+  const changed = !!column.id && card.fields?.status?.id !== column.id
   if (!changed && inColumn(cards, column).indexOf(card) === index) return { changed, saved: cards, ordered: cards }
-  const status = { id: column.id, name: column.name }
+  const status = { id: column.id, name: column.name, statusCategory: column.category }
   const saved = cards.slice()
   if (changed) saved[from] = { ...card, fields: { ...card.fields, status } }
   const ordered = saved.slice()
@@ -94,7 +96,7 @@ export function useMoves(initial: Card[], boardId: number, backlog: boolean, foc
         const position = inColumn(ordered, move.column).findIndex((c) => c.id === id) + 1
         if (move.transfer) message.value = t(backlog ? 'backlog.sentToBoard' : 'backlog.sentToBacklog', { key })
         else if (backlog) message.value = t('backlog.reordered', { key, position })
-        else message.value = t('board.moved', { key, status: name(move.column.name), position })
+        else message.value = t('board.moved', { key, status: name('status', move.column.name), position })
       } catch {
         failed = true
         if (partial) saved.value = transitioned

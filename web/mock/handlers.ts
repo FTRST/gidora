@@ -5,7 +5,7 @@ import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
-import { groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
+import { categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mockSearch, parse } from './jql.ts'
 import type { Views } from './views.ts'
@@ -217,7 +217,7 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
     throw new ApiError(400, 'Choose distinct issues in the same project.')
   }
   if (!moved.length) throw notFound('The issue')
-  if (backlog && moved.some((i) => i.statusId !== '1')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
+  if (backlog && moved.some((i) => categoryOf(i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 2)
   if (anchor) place(state, moved, anchor, !!before)
   for (const issue of moved) {
@@ -488,7 +488,7 @@ export const handlers: Handlers = {
     const last = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map((i) => Number(i.key.split('-')[1])))
     const time = now()
     const issue: MockIssue = {
-      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: '1', priorityId: '3',
+      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: statuses.find((s) => categoryOf(s.id).key === 'new')!.id, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
       inBacklog: false, comments: [], changes: [],
     }

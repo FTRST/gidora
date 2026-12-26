@@ -70,7 +70,7 @@ watch(open, (isOpen) => {
   locked.value = toEditor(draft.value.description) === null
   const loading = { value: '', label: t('state.loading') }
   lists.value = f
-    ? { project: [], issuetype: [option(f.issuetype)], priority: [option(f.priority)], assignee: [f.assignee ? person(f.assignee) : nobody()] }
+    ? { project: [], issuetype: [option('type', f.issuetype)], priority: [option('priority', f.priority)], assignee: [f.assignee ? person(f.assignee) : nobody()] }
     : { project: [loading], issuetype: [loading], priority: [loading], assignee: [nobody()] }
   void load()
 }, { immediate: true })

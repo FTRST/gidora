@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Statuses are in the database, ready for a workflow editor. Upgrading keeps every
+  issue's status. There are still three.
+- The board can have more than three columns.
+
 ## 0.1.0
 
 The first preview, made for feedback on the interface. It isn't ready for real
