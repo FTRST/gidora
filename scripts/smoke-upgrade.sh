@@ -120,7 +120,7 @@ echo "Add what the demo doesn't have"
 id() { api "$1" GET /rest/api/3/myself | jq -r .accountId; }
 invited=$(api you POST /rest/gidora/1/people '{"email":"invited@example.com","name":"Invited","administrator":false}' | jq -r .token)
 api you POST /rest/gidora/1/people '{"email":"gone@example.com","name":"Gone","administrator":false}' >/dev/null
-gone=$(api you GET '/rest/gidora/1/people?query=gone@' | jq -r '.[0].accountId')
+gone=$(api you GET '/rest/gidora/1/people?query=gone@' | jq -r '.[0].user.accountId')
 api you PUT "/rest/gidora/1/project/BIKE/member/$gone?role=Administrator"
 api you PUT "/rest/api/3/issue/BIKE-1/assignee" "$(jq -n --arg id "$gone" '{accountId: $id}')"
 api you PUT "/rest/gidora/1/people/$gone" '{"active":false}'
