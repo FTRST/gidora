@@ -115,7 +115,7 @@ test('unfinished issues can go to the next sprint, and finished ones stay', asyn
   await expect(page).toHaveURL(`/backlog?project=${key}`)
 })
 
-test('edits and deletes a sprint, and the board is as before', async ({ page }) => {
+test('edits and deletes a sprint, whose issues go to the backlog', async ({ page }) => {
   const { key, board } = await project(page)
   await sprint(page, board, 'Week 1', [`${key}-1`])
   await open(page, `/backlog?project=${key}`)
@@ -132,9 +132,11 @@ test('edits and deletes a sprint, and the board is as before', async ({ page }) 
   await button(page, 'Delete sprint · First week').click()
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
   await said(page, 'Deleted the sprint First week.')
-  await page.goto(`/board?project=${key}`)
   await expect(card(page, `${key}-1`)).toBeVisible()
+  // Without sprints the others are on the board again.
+  await page.goto(`/board?project=${key}`)
   await expect(card(page, `${key}-2`)).toBeVisible()
+  await expect(card(page, `${key}-1`)).toHaveCount(0)
 })
 
 test('says why a sprint can’t start or be saved', async ({ page }) => {

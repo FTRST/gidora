@@ -267,7 +267,18 @@ describe('the contract', () => {
     const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
       .paths[path]![method.toLowerCase()]!.responses[String(status)]!
     if (!content) return expect(reply.body).toBeUndefined()
-    const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
+    const type = 'application/json'
+    if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
+      // The specification doesn't say what sprints look like. The overlay does.
+      expect(path).toContain('sprint')
+      for (const item of reply.body.values ?? [reply.body]) {
+        const validate = ajv.compile({ $ref: 'contract#/components/schemas/Sprint' })
+        validate(item)
+        expect(validate.errors ?? []).toEqual([])
+      }
+      return
+    }
+    const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', type, 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)
     expect(validate.errors ?? []).toEqual([])
