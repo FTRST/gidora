@@ -8,10 +8,26 @@ Gidora is not affiliated with, endorsed by, or derived from Atlassian.
 
 ## Status
 
-You can sign in, and the API can manage projects and issues. Most pages are
-still to come. The first goal is 0.1.0, an early preview made for feedback on
-the user interface. The [roadmap](docs/paths/README.md) lists the work and who
-can take it.
+0.1.0 is an early preview, made for
+[feedback on the interface](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
+It has projects, issues, comments, a board, a backlog and search. **Don't use it
+for sensitive data or expose it to the internet.** The
+[known gaps](docs/known-gaps.md) say what is missing, and the
+[roadmap](docs/paths/README.md) who can build it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img src="docs/images/board-light.png" alt="The board of a bike shop's project, with cards in the columns To Do, In Progress and Done">
+</picture>
+
+<details>
+<summary>More screenshots</summary>
+
+![An issue with formatted text, comments and its details at the side](docs/images/issue.png)
+![Search results in a table, with controls for project, type, status and person](docs/images/search.png)
+![The backlog of a library's project in Hebrew, laid out from right to left](docs/images/backlog-hebrew.png)
+
+</details>
 
 ## Built with
 

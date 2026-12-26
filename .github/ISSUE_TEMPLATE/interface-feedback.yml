@@ -1,0 +1,46 @@
+name: Feedback on the interface
+description: Something that was confusing, slow, ugly or missing. Or something that worked well.
+title: "Feedback: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Any language is fine. Please look at the [known gaps](https://github.com/occupysaas/gidora/blob/main/docs/known-gaps.md) first.
+
+        Everyone may read this. Leave out passwords, real people's data and addresses of live sites.
+        To follow [our clean-room rules](https://github.com/occupysaas/gidora/blob/main/CLEAN_ROOM.md), don't attach pictures or code of Jira.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What did you want to do?
+      placeholder: Move three issues from the backlog to the board.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what would have been better?
+      description: Screenshots of Gidora with demo data help a lot.
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where?
+      options: [Board, Backlog, Issue page, Creating or editing an issue, Search and filters, Projects, People and accounts, Sign-in, Everywhere, Somewhere else]
+    validations:
+      required: true
+  - type: dropdown
+    id: weight
+    attributes:
+      label: How much does it matter to you?
+      options: [I couldn't do it, I could do it but it was annoying, It's a small thing, I liked it]
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Version, browser, computer or phone, language and theme. Say if you use a keyboard only, a screen reader or zoom.
+      placeholder: 0.1.0, Firefox on Android, German, dark

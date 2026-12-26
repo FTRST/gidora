@@ -114,10 +114,29 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 				return err
 			}
 		}
+		var boards struct{ Values []struct{ ID int } }
+		if err := admin.send(ctx, "GET", "/rest/agile/1.0/board?projectKeyOrId="+p.key, nil, &boards); err != nil {
+			return err
+		}
+		if len(boards.Values) == 0 {
+			return fmt.Errorf("%s has no board", p.key)
+		}
+		backlog := fmt.Sprintf("/rest/agile/1.0/backlog/%d/issue", boards.Values[0].ID)
 		for _, i := range p.issues {
 			var created struct{ ID string }
 			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue", object{"fields": i.fields(p.key, ids)}, &created); err != nil {
 				return fmt.Errorf("%q: %w", i.summary, err)
+			}
+			for _, said := range i.comments {
+				body := object{"body": object{"type": "doc", "version": 1, "content": said.text}}
+				if err := clients[said.author].send(ctx, "POST", "/rest/api/3/issue/"+created.ID+"/comment", body, nil); err != nil {
+					return fmt.Errorf("%q: %w", i.summary, err)
+				}
+			}
+			if i.backlog {
+				if err := clients[i.reporter].send(ctx, "POST", backlog, object{"issues": []string{created.ID}}, nil); err != nil {
+					return fmt.Errorf("%q: %w", i.summary, err)
+				}
 			}
 			if i.status == "" {
 				continue

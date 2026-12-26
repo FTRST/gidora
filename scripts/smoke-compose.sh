@@ -43,6 +43,18 @@ second=$(demo -reset)
 [ "$(sign_in "$first")" = 401 ]
 [ "$(sign_in "$second")" = 200 ]
 
+echo "Add an account, which the demo then leaves alone"
+printf 'correct horse battery\n' |
+	docker compose run --rm -T gidora add-user -email you@example.com -name "Your name" -admin
+if demo -reset; then echo "The demo deleted someone's account"; exit 1; fi
+[ "$(sign_in "$second")" = 200 ]
+
+echo "Stopping keeps the data"
+docker compose down
+docker compose up -d
+curl -sS --fail --retry 60 --retry-delay 2 --retry-all-errors "$site/healthz"
+[ "$(sign_in "$second")" = 200 ]
+
 echo "The image has its licences"
 docker compose cp gidora:/licenses "$work/"
 for file in LICENSE NOTICE THIRD-PARTY-LICENSES.txt; do [ -s "$work/licenses/$file" ]; done

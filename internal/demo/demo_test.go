@@ -58,6 +58,11 @@ func TestLoad(t *testing.T) {
 			t.Errorf("%s-1 = %+v", p.key, first.Fields)
 		}
 	}
+	for from, want := range map[string]int{"comments": 8, "issues WHERE in_backlog": 6} {
+		if n := count(t, db, from); n != want {
+			t.Errorf("%d %s, want %d", n, from, want)
+		}
+	}
 	// Projects stay private in the demo too.
 	outsider, err := signIn(t, db, greta, password)
 	if err != nil {

@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.1.0
+
+The first preview, made for feedback on the interface. It isn't ready for real
+work: see the [known gaps](docs/known-gaps.md) and the
+[security policy](SECURITY.md).
+
+- **Projects** with three roles: Administrator, Member and Viewer. A project is
+  only visible to its members and to server administrators.
+- **Issues** with rich text, comments and a history of changes.
+- **A board** with drag and drop, which also works by keyboard and on a phone.
+- **A backlog** for each project.
+- **Search** with simple controls or JQL, and private saved filters.
+- **People:** invitations and password resets by link, without email.
+- **Five languages:** English, German, French, Brazilian Portuguese and Hebrew,
+  with right-to-left layouts. Light and dark themes.
+- **A REST API** that follows part of the Jira Cloud REST API, checked with
+  [jira-cli](docs/compat/clients.md).
+- **Demo data** and a Docker Compose file to try it out.

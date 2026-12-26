@@ -38,6 +38,13 @@ type issue struct {
 	due                int // days from today, or 0 for no due date
 	labels             []string
 	text               []object
+	backlog            bool
+	comments           []comment
+}
+
+type comment struct {
+	author string
+	text   []object
 }
 
 // The rest builds rich text in the format of the API.

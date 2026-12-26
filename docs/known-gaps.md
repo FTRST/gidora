@@ -1,0 +1,57 @@
+# Known gaps
+
+What the 0.1.0 preview doesn't do yet. If something here matters to you, add a
+👍 to its issue, or open one. Missing from this list? That is worth
+[reporting](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
+
+**Don't use it for sensitive data or expose it to the internet.** There has been
+no [security review](https://github.com/occupysaas/gidora/issues/43), and
+nothing limits repeated sign-in attempts.
+
+## In the web app
+
+- No [attachments](https://github.com/occupysaas/gidora/issues/9) or
+  [sprints](https://github.com/occupysaas/gidora/issues/13).
+- No [notifications](https://github.com/occupysaas/gidora/issues/36) or emails.
+  An administrator passes on the links for new accounts and forgotten passwords.
+- Every project has the same three statuses, and anyone who can edit can choose
+  any of them. A [workflow editor](https://github.com/occupysaas/gidora/issues/33)
+  comes later.
+- Three fixed roles: Administrator, Member and Viewer.
+  [Detailed permissions](https://github.com/occupysaas/gidora/issues/34) come later.
+- No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
+  or links between issues.
+- No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
+  The home page is almost empty.
+- The board shows at most 1,000 issues and has no filters. Changes by other
+  people appear after reloading.
+- The text editor has no tables or mentions. Text that contains something it
+  can't edit is shown but can't be changed in the web app.
+- Saved filters are private. There are no suggestions while typing JQL.
+- Projects can be deleted through the API only.
+- Dates in searches count in UTC.
+
+## Languages
+
+German, French, Brazilian Portuguese and Hebrew were translated and reviewed by
+AI. No native speaker has checked them yet, so corrections are very welcome.
+Messages about mistakes in JQL, and some other messages from the server, are only
+in English.
+
+## API
+
+- Gidora has a small part of the Jira Cloud REST API.
+  [`api/operations.json`](../api/operations.json) lists the operations, and
+  [the decisions](compat/decisions.md) say where they differ.
+  [The rest](https://github.com/occupysaas/gidora/issues/41) comes later.
+- One client has been tested, [jira-cli](compat/clients.md).
+- No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40),
+  [import](https://github.com/occupysaas/gidora/issues/39) or
+  [single sign-on](https://github.com/occupysaas/gidora/issues/42).
+
+## Running it
+
+- The programs for macOS and Windows aren't signed, so these systems warn about
+  them. They are built automatically, but nobody has tried them yet.
+- Upgrading from one preview to the next should work, but isn't promised. Make a
+  copy of the database first.

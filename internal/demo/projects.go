@@ -6,7 +6,11 @@ var projects = []project{
 		lead: mei, members: []string{noam, greta, caio},
 		issues: []issue{
 			{
-				kind: "Story", summary: "Customers can book a repair online", status: "In Progress", priority: "High",
+				kind: "Story", comments: []comment{
+					{caio, []object{p(text("Should people be able to book for the same day?"))}},
+					{greta, []object{p(text("Not at first. The workshop needs a day to order parts, so I’ll start with "), strong("tomorrow"), text(" as the earliest day."))}},
+				},
+				summary: "Customers can book a repair online", status: "In Progress", priority: "High",
 				reporter: mei, assignee: greta, due: 9, labels: []string{"booking", "website"},
 				text: []object{
 					p(text("Today people call us to book a repair, and "), strong("half of the calls come while the shop is closed"), text(".")),
@@ -17,7 +21,10 @@ var projects = []project{
 				},
 			},
 			{
-				kind: "Bug", summary: "The total is wrong with two vouchers in the cart", priority: "Highest",
+				kind: "Bug", comments: []comment{
+					{noam, []object{p(text("Found it. The discount is added again each time the cart is opened."))}},
+				},
+				summary: "The total is wrong with two vouchers in the cart", priority: "Highest",
 				reporter: greta, assignee: noam, due: 2, labels: []string{"cart"},
 				text: []object{
 					steps("Put a helmet in the cart.", "Add the voucher SPRING, then the voucher HELMET.", "Look at the total."),
@@ -41,7 +48,7 @@ var projects = []project{
 				reporter: mei, assignee: caio, labels: []string{"content"},
 				text: []object{p(text("Without people in them, so that we don't have to ask everyone for permission."))},
 			},
-			{kind: "Story", summary: "Show which bikes are in stock", priority: "Low", reporter: caio},
+			{kind: "Story", summary: "Show which bikes are in stock", backlog: true, priority: "Low", reporter: caio},
 		},
 	},
 	{
@@ -57,7 +64,10 @@ var projects = []project{
 				},
 			},
 			{
-				kind: "Bug", summary: "Die Regentonne läuft am unteren Ventil aus", priority: "Highest",
+				kind: "Bug", comments: []comment{
+					{greta, []object{p(text("Ich habe noch eine passende Dichtung im Keller und bringe sie am Samstag mit."))}},
+				},
+				summary: "Die Regentonne läuft am unteren Ventil aus", priority: "Highest",
 				reporter: mei, assignee: greta, due: 1, labels: []string{"wasser"},
 				text: []object{
 					p(text("Über Nacht war die halbe Tonne leer. Ich habe vorerst einen Eimer daruntergestellt.")),
@@ -65,7 +75,7 @@ var projects = []project{
 				},
 			},
 			{
-				kind: "Story", summary: "Mitglieder tragen sich selbst in den Gießplan ein",
+				kind: "Story", summary: "Mitglieder tragen sich selbst in den Gießplan ein", backlog: true,
 				reporter: elodie, labels: []string{"gießplan"},
 				text: []object{
 					p(text("Bisher hängt der Plan am Schuppen, und wer im Urlaub ist, kann ihn nicht sehen.")),
@@ -77,7 +87,7 @@ var projects = []project{
 				kind: "Task", summary: "Haftpflichtversicherungsbescheinigung für das Sommerfest anfordern", status: "Done",
 				reporter: greta, assignee: mei, labels: []string{"sommerfest"},
 			},
-			{kind: "Task", summary: "Saatgut für das Frühjahr bestellen", priority: "Low", reporter: mei, assignee: elodie, due: 40},
+			{kind: "Task", summary: "Saatgut für das Frühjahr bestellen", backlog: true, priority: "Low", reporter: mei, assignee: elodie, due: 40},
 		},
 	},
 	{
@@ -85,7 +95,11 @@ var projects = []project{
 		lead: elodie, members: []string{greta, caio, noam},
 		issues: []issue{
 			{
-				kind: "Task", summary: "Demander l’autorisation de fermer la rue", status: "In Progress", priority: "Highest",
+				kind: "Task", comments: []comment{
+					{caio, []object{p(text("J’ai le plan de la rue. Il manque encore l’attestation d’assurance."))}},
+					{elodie, []object{p(text("Merci, je l’ai demandée ce matin."))}},
+				},
+				summary: "Demander l’autorisation de fermer la rue", status: "In Progress", priority: "Highest",
 				reporter: elodie, assignee: elodie, due: 4, labels: []string{"mairie"},
 				text: []object{
 					p(text("La mairie demande le dossier complet "), strong("au moins deux mois avant la fête"), text(".")),
@@ -107,7 +121,7 @@ var projects = []project{
 				text: []object{p(text("Il est écrit "), strike("samedi 12"), text(" au lieu de "), strong("samedi 19"), text("."))},
 			},
 			{kind: "Task", summary: "Emprunter vingt tables et une sonorisation", reporter: elodie, assignee: greta, due: 25, labels: []string{"matériel"}},
-			{kind: "Task", summary: "Prévoir une solution en cas de pluie", priority: "Low", reporter: greta},
+			{kind: "Task", summary: "Prévoir une solution en cas de pluie", backlog: true, priority: "Low", reporter: greta},
 		},
 	},
 	{
@@ -124,7 +138,10 @@ var projects = []project{
 				},
 			},
 			{
-				kind: "Bug", summary: "A impressora da cozinha corta os acentos", priority: "High",
+				kind: "Bug", comments: []comment{
+					{caio, []object{p(text("O problema some quando a impressora usa UTF-8. Vou testar amanhã com um pedido de verdade."))}},
+				},
+				summary: "A impressora da cozinha corta os acentos", priority: "High",
 				reporter: elodie, assignee: caio, due: 3, labels: []string{"cozinha"},
 				text: []object{
 					p(text("O pedido sai assim:")),
@@ -137,7 +154,7 @@ var projects = []project{
 				kind: "Task", summary: "Definir os preços do cardápio de inverno", reporter: mei, assignee: caio, due: -1, labels: []string{"cardápio"},
 				text: []object{steps("Calcular o custo de cada prato.", "Comparar com o cardápio atual.", "Combinar os preços com a equipe.")},
 			},
-			{kind: "Task", summary: "Plantar flores na entrada", priority: "Lowest", reporter: elodie},
+			{kind: "Task", summary: "Plantar flores na entrada", backlog: true, priority: "Lowest", reporter: elodie},
 		},
 	},
 	{
@@ -154,7 +171,10 @@ var projects = []project{
 				},
 			},
 			{
-				kind: "Bug", summary: "החיפוש מציג שגיאה 500 כשמקלידים שם באנגלית, למשל Alice", priority: "Highest",
+				kind: "Bug", comments: []comment{
+					{noam, []object{p(text("הצלחתי לשחזר את התקלה. היא מופיעה רק כשהשם מתחיל באות גדולה."))}},
+				},
+				summary: "החיפוש מציג שגיאה 500 כשמקלידים שם באנגלית, למשל Alice", priority: "Highest",
 				reporter: mei, assignee: noam, due: 1, labels: []string{"חיפוש", "search"},
 				text: []object{
 					steps("פותחים את דף החיפוש.", "מקלידים Alice ולוחצים על Enter.", "במקום תוצאות מופיעה הודעת שגיאה."),
@@ -166,7 +186,7 @@ var projects = []project{
 				text: []object{p(text("הפרטים נמצאים "), link("בדף האירוע", "https://example.com/reading-night"), text("."))},
 			},
 			{kind: "Task", summary: "סידור המדפים באגף הילדים", status: "Done", reporter: greta, assignee: noam},
-			{kind: "Task", summary: "בחירת שעות פתיחה לחודשי הקיץ", priority: "Low", reporter: noam},
+			{kind: "Task", summary: "בחירת שעות פתיחה לחודשי הקיץ", backlog: true, priority: "Low", reporter: noam},
 		},
 	},
 }
