@@ -29,17 +29,19 @@ type Change struct {
 // Record adds an entry to the issue's history, or nothing if there are no
 // changes. Call it in the transaction that makes the changes, with the issue
 // locked, so that entries are in the order of their times.
-func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) error {
+func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) (int64, error) {
 	if len(changes) == 0 {
-		return nil
+		return 0, nil
 	}
 	items, err := json.Marshal(changes)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	_, err = tx.Exec(ctx, "INSERT INTO issue_changes (issue_id, author_account_id, created_at, items) VALUES ($1, $2, clock_timestamp(), $3)",
-		issueID, author.AccountID, items)
-	return err
+	var id int64
+	err = tx.QueryRow(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
+		SELECT id, $2, clock_timestamp(), $3 FROM issues
+		WHERE id = $1 AND project_id IN (SELECT visible_projects($2)) RETURNING id`, issueID, author.AccountID, items).Scan(&id)
+	return id, err
 }
 
 func (i issue) location() string {

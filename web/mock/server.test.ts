@@ -36,6 +36,10 @@ const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getNotifications: ['/rest/gidora/1/notifications'],
+  getNotificationCount: ['/rest/gidora/1/notifications/count'],
+  setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
+  readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
   listPeople: ['/rest/gidora/1/people'],
   invitePerson: ['/rest/gidora/1/people', { name: 'Noam Levy', email: 'invite@example.com', administrator: false }],
   changeAccount: ['/rest/gidora/1/people/user-mei', { administrator: true }],
@@ -301,4 +305,41 @@ it('keeps a stop after commenting and uses the same watchers in search', async (
   expect((await search()).body.issues).toHaveLength(0)
   await call('POST', `${issue}/watchers`, 'user-ada')
   expect((await search()).body.issues).toHaveLength(1)
+})
+
+describe('notifications', () => {
+  const path = '/rest/gidora/1/notifications'
+  it('checks access on delivery and again when reading', async () => {
+    const member = '/rest/gidora/1/project/DEMO/member/user-mei'
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    await call('PUT', issue + '/assignee', { accountId: 'user-mei' })
+    const { id } = (await call('GET', issue + '/transitions')).body.transitions[0]
+    await call('POST', issue + '/transitions', { transition: { id } })
+    await call('DELETE', member)
+    await call('POST', issue + '/comment', { body: doc('Hidden') })
+    await as('mei')
+    expect((await call('GET', path + '/count')).body.count).toBe(0)
+    await as('ada')
+    await call('PUT', member + '?role=Viewer')
+    await as('mei')
+    const { values } = (await call('GET', path)).body
+    expect(values.map((n: { kind: string }) => n.kind)).toEqual(['status', 'assignment'])
+    expect((await call('PUT', path + '/' + values[0].id, { read: true })).status).toBe(204)
+    expect((await call('GET', path + '/count')).body.count).toBe(1)
+  })
+
+  it('keeps later arrivals unread and removes deleted comments', async () => {
+    const page = (await call('GET', path + '?maxResults=1')).body
+    const through = page.values[0].id
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    expect((await call('PUT', path + '/' + through, { read: true })).status).toBe(404)
+    const comment = (await call('POST', issue + '/comment', { body: doc('New') })).body
+    await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+    expect((await call('POST', path + '/read', { through })).status).toBe(204)
+    expect((await call('GET', path + '/count')).body.count).toBe(1)
+    expect((await call('GET', path + '?unread=true')).body.values[0].commentId).toBe(comment.id)
+    expect((await call('GET', path + '?cursor=' + page.nextCursor)).body.values).toHaveLength(2)
+    await call('DELETE', issue + '/comment/' + comment.id)
+    expect((await call('GET', path + '/count')).body.count).toBe(0)
+  })
 })

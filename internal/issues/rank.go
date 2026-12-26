@@ -133,7 +133,8 @@ func setBacklog(ctx context.Context, tx pgx.Tx, u auth.User, i issue, backlog bo
 	}
 	from := i.location()
 	i.inBacklog = backlog
-	return Record(ctx, tx, i.id, u, Change{Field: "location", FromText: from, ToText: i.location()})
+	_, err = Record(ctx, tx, i.id, u, Change{Field: "location", FromText: from, ToText: i.location()})
+	return err
 }
 
 type position struct{ id, rank int64 }

@@ -14,8 +14,9 @@ nothing limits repeated sign-in attempts.
   accounts. The [sign-in button and linked accounts](https://github.com/occupysaas/gidora/issues/91) come later.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
-- Watching an issue sends no [notifications](https://github.com/occupysaas/gidora/issues/36)
-  or emails yet. Administrators can manage other people's watches only through the API.
+- [Notifications](designs/n2-notification-events.md) are available through the API.
+  The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
+  mentions and email come later. Administrators can manage other people's watches only through the API.
   An administrator passes on the links for new accounts and forgotten passwords.
 - Every project has the same three statuses, and anyone who can edit can choose
   any of them. A [workflow editor](https://github.com/occupysaas/gidora/issues/33)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The API lists assignments, status changes and new comments for each person
+  and lets them mark notifications as read or unread.
 - Clients can list and check permissions for projects and issues. The three roles keep their existing access.
 - Watch issues, see who watches them and find yours with `watcher = currentUser()`.
   You can turn off automatic watching on your account page.

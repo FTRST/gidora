@@ -342,6 +342,27 @@ func (e FoundGroupUsageType) Valid() bool {
 	}
 }
 
+// Defines values for GidoraNotificationKind.
+const (
+	GidoraNotificationKindAssignment GidoraNotificationKind = "assignment"
+	GidoraNotificationKindComment    GidoraNotificationKind = "comment"
+	GidoraNotificationKindStatus     GidoraNotificationKind = "status"
+)
+
+// Valid indicates whether the value is a known member of the GidoraNotificationKind enum.
+func (e GidoraNotificationKind) Valid() bool {
+	switch e {
+	case GidoraNotificationKindAssignment:
+		return true
+	case GidoraNotificationKindComment:
+		return true
+	case GidoraNotificationKindStatus:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GroupLabelType.
 const (
 	ADMIN    GroupLabelType = "ADMIN"
@@ -1490,6 +1511,26 @@ type FunctionOperand struct {
 	EncodedOperand *string  `json:"encodedOperand,omitempty"`
 	Function       string   `json:"function"`
 }
+
+// GidoraNotification defines model for GidoraNotification.
+type GidoraNotification struct {
+	Actor struct {
+		AccountId   string `json:"accountId"`
+		DisplayName string `json:"displayName"`
+	} `json:"actor"`
+	CommentId  *string                `json:"commentId,omitempty"`
+	Created    time.Time              `json:"created"`
+	FromStatus *string                `json:"fromStatus,omitempty"`
+	Id         string                 `json:"id"`
+	IssueKey   string                 `json:"issueKey"`
+	Kind       GidoraNotificationKind `json:"kind"`
+	Read       bool                   `json:"read"`
+	Summary    string                 `json:"summary"`
+	ToStatus   *string                `json:"toStatus,omitempty"`
+}
+
+// GidoraNotificationKind defines model for GidoraNotification.Kind.
+type GidoraNotificationKind string
 
 // GroupDetails defines model for GroupDetails.
 type GroupDetails struct {
@@ -3236,6 +3277,24 @@ type GetAllUsersParams struct {
 // SetAutoWatchJSONBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONBody = bool
 
+// GetNotificationsParams defines parameters for GetNotifications.
+type GetNotificationsParams struct {
+	Cursor     *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	MaxResults *int    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Unread     *bool   `form:"unread,omitempty" json:"unread,omitempty"`
+}
+
+// ReadNotificationsJSONBody defines body for ReadNotifications for application/json ContentType.
+type ReadNotificationsJSONBody struct {
+	// Through Mark this notification and older ones as read.
+	Through string `json:"through"`
+}
+
+// SetNotificationReadJSONBody defines body for SetNotificationRead for application/json ContentType.
+type SetNotificationReadJSONBody struct {
+	Read bool `json:"read"`
+}
+
 // FinishOidcParams defines parameters for FinishOidc.
 type FinishOidcParams struct {
 	State            *string `form:"state,omitempty" json:"state,omitempty"`
@@ -3355,6 +3414,12 @@ type CreateUserJSONRequestBody = NewUserDetails
 
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
+
+// ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
+type ReadNotificationsJSONRequestBody ReadNotificationsJSONBody
+
+// SetNotificationReadJSONRequestBody defines body for SetNotificationRead for application/json ContentType.
+type SetNotificationReadJSONRequestBody SetNotificationReadJSONBody
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset
