@@ -41,6 +41,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+one, s.Auth.Require(s.remove))
 	mux.HandleFunc("PUT "+one+"/assignee", s.Auth.Require(s.assign))
 	mux.HandleFunc("GET "+one+"/editmeta", s.Auth.Require(s.editMeta))
+	mux.HandleFunc("GET "+one+"/changelog", s.Auth.Require(s.history))
+	mux.HandleFunc("GET /rest/api/3/field", s.Auth.Require(s.fields))
+	mux.HandleFunc("GET /rest/api/3/label", s.Auth.Require(s.labels))
 	mux.HandleFunc("GET "+meta, s.Auth.Require(s.createMetaTypes))
 	mux.HandleFunc("GET "+meta+"/{issueTypeId}", s.Auth.Require(s.createMetaFields))
 }
@@ -72,9 +75,25 @@ type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// list returns the issues that viewer can see. rest continues the WHERE clause,
+// Page holds a batch of visible issues for rendering after the read transaction ends.
+type Page []issue
+
+func (p Page) ID(index int) int64 { return p[index].id }
+
+func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, fields []string) ([]map[string]any, error) {
+	if len(fields) == 0 {
+		out := make([]map[string]any, len(page))
+		for n, i := range page {
+			out[n] = map[string]any{"id": strconv.FormatInt(i.id, 10)}
+		}
+		return out, nil
+	}
+	return s.write(r, viewer, page, readFieldFilter(url.Values{"fields": fields}))
+}
+
+// List returns the issues that viewer can see. rest continues the WHERE clause,
 // and its own arguments start at $2.
-func list(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) ([]issue, error) {
+func List(ctx context.Context, db querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.project_id, i.number, p.key, p.name, p.lead_account_id, i.type_id, i.status_id, i.priority_id,
 			i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at
 		FROM issues i JOIN projects p ON p.id = i.project_id
@@ -105,7 +124,7 @@ func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64
 			return nil, "", httpapi.Fail(http.StatusBadRequest, "Use the nextPageToken from the previous page.")
 		}
 	}
-	found, err := list(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4) ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1)
+	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4) ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1)
 	if err != nil {
 		return nil, "", err
 	}
@@ -124,10 +143,10 @@ var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)
 // find returns the issue that r names, by ID or by key in any case. A key with
 // the project's former key works too. With lock, the issue stays unchanged until the transaction ends.
 func find(r *http.Request, db querier, viewer auth.User, lock bool) (issue, error) {
-	return lookup(r.Context(), db, viewer, r.PathValue("issueIdOrKey"), lock)
+	return findNamed(r.Context(), db, viewer, r.PathValue("issueIdOrKey"), lock)
 }
 
-func lookup(ctx context.Context, db querier, viewer auth.User, idOrKey string, lock bool) (issue, error) {
+func findNamed(ctx context.Context, db querier, viewer auth.User, idOrKey string, lock bool) (issue, error) {
 	rest, args := "AND i.id = $2", []any(nil)
 	if parts := keyPattern.FindStringSubmatch(strings.ToUpper(idOrKey)); parts != nil {
 		number, _ := strconv.Atoi(parts[2])
@@ -140,7 +159,7 @@ func lookup(ctx context.Context, db querier, viewer auth.User, idOrKey string, l
 	if lock {
 		rest += " FOR UPDATE OF i"
 	}
-	found, err := list(ctx, db, viewer, rest, args...)
+	found, err := List(ctx, db, viewer, rest, args...)
 	if err != nil {
 		return issue{}, err
 	}
@@ -150,8 +169,27 @@ func lookup(ctx context.Context, db querier, viewer auth.User, idOrKey string, l
 	return found[0], nil
 }
 
-// The published examples write times like this, and clients depend on it.
-const timeFormat = "2006-01-02T15:04:05.000-0700"
+// Ref is what other packages need to know about an issue.
+type Ref struct {
+	ID     int64
+	LeadID string // the lead of its project
+}
+
+// Find is find for other packages.
+func Find(r *http.Request, db querier, viewer auth.User, lock bool) (Ref, error) {
+	i, err := find(r, db, viewer, lock)
+	return Ref{i.id, i.leadID}, err
+}
+
+// TimeFormat is how the published examples write times, and clients depend on it.
+const TimeFormat = "2006-01-02T15:04:05.000-0700"
+
+// ProjectOf returns the ID of the project of the issue with this ID or key, if
+// viewer can see it.
+func (s *Service) ProjectOf(ctx context.Context, viewer auth.User, idOrKey string) (int64, error) {
+	i, err := findNamed(ctx, s.DB, viewer, idOrKey, false)
+	return i.projectID, err
+}
 
 // write returns issues in the API's format, with only the wanted fields.
 func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted fieldFilter) ([]map[string]any, error) {
@@ -173,7 +211,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 	}
 	out := make([]map[string]any, len(found))
 	for n, i := range found {
-		created, updated := i.created.UTC().Format(timeFormat), i.updated.UTC().Format(timeFormat)
+		created, updated := i.created.UTC().Format(TimeFormat), i.updated.UTC().Format(TimeFormat)
 		project := projects.Link(origin, i.projectID, i.projectKey, i.projectName)
 		kind := metadata.TypeAPI(metadata.ByID(metadata.Types, i.typeID), origin)
 		status := metadata.StatusAPI(metadata.ByID(metadata.Statuses, i.statusID), origin)
@@ -409,7 +447,14 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		changes, err := i.changesFrom(r.Context(), tx, before)
+		if err != nil {
+			return err
+		}
+		return Record(r.Context(), tx, i.id, u, changes...)
 	})
 }
 
@@ -446,9 +491,10 @@ func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) 
 // window returns the part of all that the page parameters ask for.
 func window[T any](q url.Values, all []T) (part []T, startAt int64, maxResults int32, total int64, err error) {
 	startAt, maxResults, err = httpapi.Page(q, 50, 200)
-	total = int64(len(all))
-	from := min(startAt, total)
-	return all[from:min(from+int64(maxResults), total)], startAt, maxResults, total, err
+	if err != nil {
+		return nil, 0, 0, 0, err
+	}
+	return httpapi.Slice(all, startAt, maxResults), startAt, maxResults, int64(len(all)), nil
 }
 
 func (s *Service) createMetaTypes(w http.ResponseWriter, r *http.Request, u auth.User) error {

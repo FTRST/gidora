@@ -65,14 +65,26 @@ func (s *Service) transition(w http.ResponseWriter, r *http.Request, u auth.User
 	if err != nil {
 		return err
 	}
-	var target map[string]string
+	invalid := httpapi.Invalid(map[string]string{"transition": "Send only a transition with its ID."})
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	prefer := q.Get("preferFieldAssociatedErrors")
-	if err != nil || len(q) > 0 && (len(q) != 1 || len(q["preferFieldAssociatedErrors"]) != 1 || prefer != "true" && prefer != "false") ||
-		len(body) != 1 || json.Unmarshal(body["transition"], &target) != nil || len(target) != 1 || target["id"] == "" {
-		return httpapi.Invalid(map[string]string{"transition": "Send only a transition with its ID."})
+	if err != nil || len(q) > 0 && (len(q) != 1 || len(q["preferFieldAssociatedErrors"]) != 1 || prefer != "true" && prefer != "false") {
+		return invalid
 	}
-	if err := s.change(r, u, input{transition: target["id"]}); err != nil {
+	var target struct {
+		ID string `json:"id"` // clients also send its name and more
+	}
+	if json.Unmarshal(body["transition"], &target) != nil || target.ID == "" {
+		return invalid
+	}
+	// Some clients always send these. Anything in them would be lost.
+	for name, value := range body {
+		var edits map[string]json.RawMessage
+		if name != "transition" && (name != "fields" && name != "update" || json.Unmarshal(value, &edits) != nil || len(edits) > 0) {
+			return invalid
+		}
+	}
+	if err := s.change(r, u, input{transition: target.ID}); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

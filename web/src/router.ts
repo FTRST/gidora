@@ -36,7 +36,8 @@ export const router = createRouter({
     { path: '/components', meta: { title: 'components.title', public: true }, component: () => import('./pages/ComponentsPage.vue') },
     { path: '/:path(.*)*', meta: { title: 'notFound.title' }, component: NotFoundPage },
   ],
-  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+  // Choosing something on a page, such as a view, doesn't move it.
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
 })
 
 /** The page to open after signing in: the `to` in the address, if it is one of ours. */

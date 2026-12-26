@@ -15,7 +15,7 @@ test('opens a project board, switches projects and remembers the choice', async 
   if (isMobile) {
     await page.getByRole('button', { name: 'Done (0)' }).click()
     await expect(card).toBeHidden()
-    await expect(page.getByText('No issues in this column')).toBeVisible()
+    await expect(page.getByText('No issues in this column').filter({ visible: true })).toBeVisible()
     await page.getByRole('button', { name: 'To Do (1)' }).click()
     await expect(card).toBeVisible()
   } else {

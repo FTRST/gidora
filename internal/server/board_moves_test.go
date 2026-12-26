@@ -31,7 +31,7 @@ func TestIssueTransitions(t *testing.T) {
 	equal(t, "filtered", len(filtered.at("transitions").([]any)), 1)
 	equal(t, "fields", len(filtered.at("transitions", 0, "fields").(map[string]any)), 0)
 	for _, body := range []string{`{}`, `{"transition":{"id":"0"}}`, `{"transition":{"id":"1"}}`,
-		`{"transition":{"id":"3","name":"Done"}}`, `{"transition":{"id":"3"},"fields":{}}`, `{"transition":{"id":"3"},"update":{}}`} {
+		`{"transition":{"id":"3"},"fields":{"summary":"x"}}`, `{"transition":{"id":"3"},"update":{"labels":[]}}`, `{"transition":{"id":"3"},"other":{}}`} {
 		mei.want(400, "POST", path, body)
 	}
 	mei.want(400, "POST", path+"?extra=true", done)
@@ -41,7 +41,11 @@ func TestIssueTransitions(t *testing.T) {
 	equal(t, "status", got.at("fields", "status", "name"), "Done")
 	equal(t, "resolution", got.at("fields", "resolution", "name"), "Done")
 	mei.want(400, "POST", path, done)
-	ada.want(204, "POST", issuePath+"/"+id+"/transitions", `{"transition":{"id":"2"}}`)
+	ada.want(204, "POST", issuePath+"/"+id+"/transitions", `{"transition":{"id":"2","name":"In Progress"},"fields":{},"update":null}`)
+	log := mei.want(200, "GET", issue+"/changelog", "")
+	equal(t, "entries", log.at("total"), 2.0)
+	equal(t, "from", log.at("values", 0, "items", 0, "fromString"), "To Do")
+	equal(t, "to", log.at("values", 1, "items", 0, "toString"), "In Progress")
 	equal(t, "reopened", mei.want(200, "GET", issue, "").at("fields", "resolution"), nil)
 }
 

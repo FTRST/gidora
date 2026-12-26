@@ -149,7 +149,18 @@ describe('the mock server', () => {
     const { fields } = (await call('GET', path)).body
     expect([fields.summary, fields.priority.name, fields.status.name]).toEqual(['Second', 'High', 'In Progress'])
     const history = (await call('GET', `${path}/changelog`)).body.values
-    expect(history.map((h: { items: { field: string }[] }) => h.items[0]!.field)).toEqual(['status', 'priority', 'summary'])
+    expect(history.map((h: { items: { field: string }[] }) => h.items.map((i) => i.field))).toEqual([['summary', 'priority'], ['status']])
+  })
+
+  it('lets only the author edit a comment, and refuses what it can’t store', async () => {
+    const comments = '/rest/api/3/issue/DEMO-3/comment'
+    expect((await call('PUT', `${comments}/30002`, { body: doc('Not mine') })).status).toBe(403)
+    expect((await call('POST', comments, { body: doc(' ') })).body.errors.body).toBeTruthy()
+    expect((await call('POST', comments, { body: doc('x'), visibility: { type: 'role', value: 'x' } })).body.errors.visibility).toBeTruthy()
+    const added = await call('POST', comments, { body: doc('Mine') })
+    const list = async (query = '') => (await call('GET', comments + query)).body.comments.map((c: { id: string }) => c.id)
+    expect(await list()).toEqual(['30002', added.body.id])
+    expect(await list('?orderBy=-created')).toEqual([added.body.id, '30002'])
   })
 
   it('moves issues between the board and the backlog, and ranks them', async () => {
@@ -177,7 +188,7 @@ describe('the mock server', () => {
   it('rejects extra edits during a transition', async () => {
     const path = '/rest/api/3/issue/DEMO-1/transitions'
     const body = { transition: { id: '3' } }
-    expect((await call('POST', path, { ...body, fields: {} })).status).toBe(400)
+    expect((await call('POST', path, { ...body, fields: { summary: 'x' } })).status).toBe(400)
     expect((await call('GET', path + '?transitionId=3')).body.transitions).toHaveLength(1)
     expect((await call('POST', path, body)).status).toBe(204)
     expect((await call('GET', path + '?transitionId=3')).body.transitions).toEqual([])
@@ -187,7 +198,7 @@ describe('the mock server', () => {
     const seen: string[] = []
     let token = ''
     do {
-      const { body } = await call('GET', `/rest/api/3/search/jql?jql=project%3DDEMO&maxResults=4${token && `&nextPageToken=${token}`}`)
+      const { body } = await call('GET', `/rest/api/3/search/jql?jql=project%3DDEMO&fields=key&maxResults=4${token && `&nextPageToken=${token}`}`)
       seen.push(...keys(body))
       token = body.nextPageToken ?? ''
     } while (token)

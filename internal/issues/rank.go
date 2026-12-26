@@ -45,14 +45,14 @@ func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	// Retry the entire read and write on a serialization failure or deadlock.
 	for {
 		err = pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
-			at, err := lookup(ctx, tx, u, *anchor, false)
+			at, err := findNamed(ctx, tx, u, *anchor, false)
 			if err != nil {
 				return err
 			}
 			ids := []int64{}
 			results = nil
 			for _, key := range *in.Issues {
-				i, err := lookup(ctx, tx, u, key, false)
+				i, err := findNamed(ctx, tx, u, key, false)
 				if errors.Is(err, errNotFound) {
 					results = append(results, rankResult{key, http.StatusNotFound})
 					continue

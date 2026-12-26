@@ -73,5 +73,5 @@ export function useIssue(key: () => string) {
     return true
   }
 
-  return { status, id, fields, load, save, saveStatus }
+  return { status, id, fields, load, refresh, save, saveStatus }
 }

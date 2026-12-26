@@ -16,6 +16,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import IssueActivity from './IssueActivity.vue'
 import IssueDialog from './IssueDialog.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
@@ -28,14 +29,14 @@ const name = useNames()
 const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, load, save, saveStatus } = useIssue(() => String(route.params.key))
+const { status, id, fields, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
 
 // An old link can have a key from before the project's key changed.
 watch([status, id], () => {
-  if (status.value === 'ready' && id.value !== route.params.key) void router.replace(`/browse/${id.value}`)
+  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query })
 })
 watch([status, id, () => fields.value.summary, () => route.path], () => {
   pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''
@@ -148,6 +149,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
         <template #editor><RichTextEditor v-model="description" /></template>
       </InlineEdit>
+      <IssueActivity class="issue-activity" :issue="id" :fields="fields" @changed="refresh" />
     </section>
 
     <section class="issue-rest grid content-start gap-3" :aria-label="t('issue.details')">
@@ -175,14 +177,26 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 </template>
 
 <style>
-/* On a phone: summary, main details, description, the rest. On a wide window
-   the details are a column at the end. */
+/* On a phone: summary, main details, description, the rest, activity. On a wide
+   window the details are a column at the end. */
 .issue-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem 2.5rem;
 }
+@media (width < 64rem) {
+  .issue-text {
+    display: contents;
+  }
+  .issue-activity {
+    order: 1;
+    min-width: 0;
+  }
+}
 @media (width >= 64rem) {
+  .issue-activity {
+    margin-block-start: 2.5rem;
+  }
   .issue-layout {
     grid-template-columns: minmax(0, 1fr) 17rem;
     grid-template-rows: auto auto 1fr;
