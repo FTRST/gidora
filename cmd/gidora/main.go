@@ -4,6 +4,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
 	"errors"
 	"flag"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/demo"
 	"github.com/occupysaas/gidora/internal/server"
 	"github.com/occupysaas/gidora/internal/store"
 	"github.com/occupysaas/gidora/web"
@@ -30,6 +32,8 @@ const usage = `Usage:
   gidora                                         run the server
   gidora add-user -email ADDRESS -name NAME [-admin]
                                                  add an account; asks for the password
+  gidora demo [-reset] [-ask-password]           fill an empty database with made-up content;
+                                                 -reset starts a demo over
 
 Settings, from the environment:
   GIDORA_DATABASE_URL   the PostgreSQL database, required
@@ -46,6 +50,8 @@ func main() {
 		err = run(ctx, func(string) {})
 	case args[0] == "add-user":
 		err = addUser(ctx, args[1:], os.Stdin, os.Stdout)
+	case args[0] == "demo":
+		err = loadDemo(ctx, args[1:], os.Stdin, os.Stdout)
 	case args[0] == "help":
 		fmt.Print(usage)
 	default:
@@ -153,6 +159,47 @@ func addUser(ctx context.Context, args []string, in *os.File, out io.Writer) err
 		return err
 	}
 	_, err = fmt.Fprintf(out, "Added %s with account ID %s\n", u.Email, id)
+	return err
+}
+
+// loadDemo fills the database with made-up content and prints how to sign in.
+func loadDemo(ctx context.Context, args []string, in *os.File, out io.Writer) error {
+	flags := flag.NewFlagSet("demo", flag.ContinueOnError)
+	reset := flags.Bool("reset", false, "delete everything in a demo database and load the demo again")
+	ask := flags.Bool("ask-password", false, "ask for the password of the demo accounts, or read it from standard input, instead of making one up")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() > 0 {
+		return fmt.Errorf("gidora demo doesn't know %q", flags.Arg(0))
+	}
+	password := rand.Text()
+	if *ask {
+		var err error
+		if password, err = readPassword(in, out); err != nil {
+			return fmt.Errorf("read the password: %w", err)
+		}
+	}
+	db, err := openStore(ctx)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := demo.Load(ctx, db, password, *reset); err != nil {
+		return err
+	}
+	text := "The demo is ready. You can sign in as:\n"
+	for _, u := range demo.People() {
+		text += "  " + u.Email
+		if u.Administrator {
+			text += " (administrator)"
+		}
+		text += "\n"
+	}
+	if !*ask {
+		text += "The password for all of them, shown only now: " + password + "\n"
+	}
+	_, err = io.WriteString(out, text)
 	return err
 }
 

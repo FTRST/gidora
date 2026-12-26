@@ -1,0 +1,12 @@
+# Only what the Dockerfile needs.
+*
+!api/openapi.json
+!cmd/
+!internal/
+!web/
+!go.mod
+!go.sum
+web/node_modules/
+web/dist/
+web/e2e/
+**/.env*

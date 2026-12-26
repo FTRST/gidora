@@ -1,0 +1,79 @@
+package demo
+
+import "github.com/occupysaas/gidora/internal/auth"
+
+const (
+	ada    = "ada@example.com"
+	mei    = "mei@example.com"
+	noam   = "noam@example.com"
+	greta  = "greta@example.com"
+	elodie = "elodie@example.com"
+	caio   = "caio@example.com"
+)
+
+// Everyone and everything here is invented.
+var people = []auth.User{
+	{Email: ada, DisplayName: "Ada Bello", Administrator: true},
+	{Email: mei, DisplayName: "Mei Tanaka"},
+	{Email: noam, DisplayName: "נועם לוי"},
+	{Email: greta, DisplayName: "Greta Lindner"},
+	{Email: elodie, DisplayName: "Élodie Marchand"},
+	{Email: caio, DisplayName: "Caio Nogueira"},
+}
+
+// People returns the accounts that Load adds.
+func People() []auth.User { return people }
+
+type project struct {
+	key, name, description, lead string
+	members                      []string
+	issues                       []issue
+}
+
+// issue is a To Do of medium priority unless it says otherwise.
+type issue struct {
+	kind, summary      string
+	status, priority   string
+	reporter, assignee string
+	due                int // days from today, or 0 for no due date
+	labels             []string
+	text               []object
+}
+
+// The rest builds rich text in the format of the API.
+type object map[string]any
+
+func text(s string) object   { return object{"type": "text", "text": s} }
+func strong(s string) object { return marked(s, object{"type": "strong"}) }
+func em(s string) object     { return marked(s, object{"type": "em"}) }
+func strike(s string) object { return marked(s, object{"type": "strike"}) }
+func code(s string) object   { return marked(s, object{"type": "code"}) }
+func link(s, href string) object {
+	return marked(s, object{"type": "link", "attrs": object{"href": href}})
+}
+
+func marked(s string, mark object) object {
+	return object{"type": "text", "text": s, "marks": []object{mark}}
+}
+
+func p(content ...object) object     { return object{"type": "paragraph", "content": content} }
+func quote(content ...object) object { return object{"type": "blockquote", "content": content} }
+
+func heading(s string) object {
+	return object{"type": "heading", "attrs": object{"level": 2}, "content": []object{text(s)}}
+}
+
+func codeBlock(s string) object {
+	return object{"type": "codeBlock", "content": []object{text(s)}}
+}
+
+func bullets(lines ...string) object { return list("bulletList", lines) }
+func steps(lines ...string) object   { return list("orderedList", lines) }
+
+func list(kind string, lines []string) object {
+	items := make([]object, len(lines))
+	for i, line := range lines {
+		items[i] = object{"type": "listItem", "content": []object{p(text(line))}}
+	}
+	return object{"type": kind, "content": items}
+}
