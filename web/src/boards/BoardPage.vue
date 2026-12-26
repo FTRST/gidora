@@ -38,6 +38,7 @@ const loadingMore = ref<Record<string, boolean>>({})
 const moreFailed = ref<Record<string, boolean>>({})
 const sprints = shallowRef<Sprint[]>([])
 const hasSprints = ref(false)
+const withoutFinished = ref(false)
 const active = computed(() => sprints.value.find((s) => s.state === 'active'))
 let signal: AbortSignal
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
@@ -110,8 +111,13 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   if (response.status === 404) return missing()
   if (!current) throw new Error()
   const planned = (current as { type?: string }).type === 'scrum'
-  const open = planned ? await openSprints(board.id, signal) : []
+  const [open, settings] = await Promise.all([
+    planned ? openSprints(board.id, signal) : [],
+    backlog.value ? api.GET('/rest/gidora/1/project/{projectIdOrKey}/backlog-settings', { signal, params: { path: { projectIdOrKey: key } } }) : undefined,
+  ])
   if (signal.aborted) return
+  if (settings?.response.status === 404) return missing()
+  if (settings && !settings.data) throw new Error()
   let lists: Column[] = [everything]
   if (backlog.value) {
     if (planned) lists = [...open, { id: 0, name: t('nav.backlog') }].map(({ id, name }) => ({ id: `sprint-${id}`, name, statuses: [], place: id }))
@@ -139,6 +145,7 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   }
   hasSprints.value = planned
   sprints.value = open
+  withoutFinished.value = settings?.data?.withoutFinished ?? false
   columns.value = lists
   next.value = Object.fromEntries(found.map((page) => [page.id, page.token]))
   loadingMore.value = {}
@@ -211,10 +218,54 @@ function act(what: SprintAction, sprint?: Sprint) {
   acting.value = true
 }
 // Every list may be different now. Read them all, but leave the page as it is until then.
-let after: { notice: string; id: number } | undefined
+let after: { notice: string; id: number; step?: number } | undefined
 function acted(what: SprintAction, { id, name }: { id: number; name: string }) {
   after = { notice: t(sprintActions[what].done, { name }), id }
   retry.value++
+}
+
+// Changes without a dialog. The page is busy until it shows the result, so that
+// a second click can't act on the old order.
+const busy = ref(false)
+const failure = ref('')
+async function change(send: () => Promise<{ response: Response }>, done: typeof after) {
+  if (busy.value) return
+  const current = signal
+  busy.value = true
+  failure.value = ''
+  let code = 0
+  try {
+    code = (await send()).response.status
+  } catch {
+    // Reported below.
+  }
+  if (current.aborted) return
+  if (code === 204) {
+    after = done
+    retry.value++
+    return
+  }
+  busy.value = false
+  failure.value = t(code === 403 ? 'sprint.denied' : code >= 400 && code < 500 ? 'sprint.failed' : 'error.text')
+}
+const showFinished = (show: boolean) => change(
+  () => api.PUT('/rest/gidora/1/project/{projectIdOrKey}/backlog-settings', { params: { path: { projectIdOrKey: wanted.value } }, body: { withoutFinished: !show } }),
+  { notice: t(show ? 'backlog.finishedShown' : 'backlog.finishedHidden'), id: 0 },
+)
+
+/** The sprint that s swaps places with when it goes one step up or down. */
+function neighbour(s: Sprint, step: number) {
+  const other = sprints.value[sprints.value.indexOf(s) + step]
+  return s.state === 'future' && other?.state === 'future' ? other : undefined
+}
+const steps = (s: Sprint) => ([-1, 1] as const).filter((step) => mayManage.value && neighbour(s, step))
+function move(s: Sprint, step: number) {
+  const other = neighbour(s, step)
+  if (!other) return
+  void change(
+    () => api.POST('/rest/agile/1.0/sprint/{sprintId}/swap', { params: { path: { sprintId: s.id } }, body: { sprintToSwapWith: other.id } }),
+    { notice: t(step < 0 ? 'sprint.movedUp' : 'sprint.movedDown', { name: s.name }), id: s.id, step },
+  )
 }
 
 function missing() {
@@ -229,13 +280,18 @@ watch([wanted, retry, backlog], async ([key], _, cleanup) => {
   const done = after
   after = undefined
   notice.value = done?.notice ?? ''
+  failure.value = ''
   try {
     await load(key, controller.signal, !!done)
     if (!done || controller.signal.aborted) return
     await nextTick()
-    void catchFocus(() => document.querySelector<HTMLElement>(`[data-column="sprint-${done.id}"] h2`) ?? document.querySelector<HTMLElement>('main h1'))
+    // At the first or last place, the button that was used is gone.
+    const section = `[data-column="sprint-${done.id}"]`
+    void catchFocus(() => document.querySelector<HTMLElement>(`${section} [data-step="${done.step}"]`) ?? document.querySelector<HTMLElement>(`${section} h2`) ?? document.querySelector<HTMLElement>('main h1'))
   } catch {
     if (!controller.signal.aborted) status.value = 'failed'
+  } finally {
+    if (!controller.signal.aborted) busy.value = false
   }
 }, { immediate: true })
 
@@ -247,6 +303,7 @@ watch([wanted, status, title], ([key, state, title]) => {
 <template>
   <PageHeader :title="title">
     <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/columns`">{{ t('columns.title') }}</RouterLink>
+    <RouterLink v-if="backlog && status === 'ready' && hasSprints" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/sprints`">{{ t('sprint.closedTitle') }}</RouterLink>
     <AppButton v-if="backlog && status === 'ready' && mayManage" @click="act('create')">{{ t('sprint.create') }}</AppButton>
   </PageHeader>
   <FormField v-if="boards.length" class="max-w-md grid-cols-1" :label="t('issue.project')">
@@ -268,11 +325,16 @@ watch([wanted, status, title], ([key, state, title]) => {
     </EmptyState>
     <template v-else>
       <SprintHeader v-if="!backlog && active" :sprint="active" :actions="mayManage ? ['complete'] : []" @act="act($event, active)" />
+      <div v-if="backlog && hasSprints && (withoutFinished || mayManage)" class="mb-4 flex flex-wrap items-center gap-3">
+        <p v-if="withoutFinished" class="max-w-prose">{{ t('backlog.leftOut') }}</p>
+        <AppButton v-if="mayManage" @click="showFinished(withoutFinished)">{{ t(withoutFinished ? 'backlog.showFinished' : 'backlog.leaveOut') }}</AppButton>
+      </div>
+      <p role="alert" class="font-bold text-accent">{{ failure }}</p>
       <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :sprints="hasSprints" :notice="notice"
         :has-more="backlog ? Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]])) : {}" :can-move="can('SCHEDULE_ISSUES') && (backlog || can('TRANSITION_ISSUES'))">
         <template #header="{ column, count }">
           <template v-for="s in sprints" :key="s.id">
-            <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" @act="act($event, s)" />
+            <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" :steps="steps(s)" @act="act($event, s)" @move="move(s, $event)" />
           </template>
         </template>
         <template #after="{ column }">
@@ -287,5 +349,5 @@ watch([wanted, status, title], ([key, state, title]) => {
       </BoardCards>
     </template>
   </template>
-  <SprintDialog v-model:open="acting" :action="action" :sprint="chosen" :sprints="sprints" :board-id="boardId" :first="!hasSprints" @done="acted" />
+  <SprintDialog v-model:open="acting" :action="action" :sprint="chosen" :sprints="sprints" :project="wanted" :board-id="boardId" :first="!hasSprints" :without-finished="withoutFinished" @done="acted" />
 </template>

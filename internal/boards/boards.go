@@ -166,7 +166,7 @@ func (s *Service) configuration(w http.ResponseWriter, r *http.Request, u auth.U
 	if err != nil {
 		return err
 	}
-	chosen, err := s.chosen(r.Context(), b.ProjectID, u.AccountID)
+	chosen, err := readChosen(r.Context(), s.DB, b.ProjectID, u.AccountID)
 	if err != nil {
 		return err
 	}

@@ -593,6 +593,9 @@
           "items": {
             "$ref": "#/components/schemas/BoardColumn"
           }
+        },
+        "seen": {
+          "$ref": "#/components/schemas/BoardColumnsSeen"
         }
       }
     },
@@ -1074,6 +1077,171 @@
           "additionalProperties": {
             "type": "string"
           }
+        }
+      }
+    },
+    "BoardColumnsSeen": {
+      "type": "object",
+      "description": "The columns as they were read.",
+      "required": [
+        "automatic",
+        "columns"
+      ],
+      "properties": {
+        "automatic": {
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/BoardColumn"
+          }
+        }
+      }
+    },
+    "WorkflowName": {
+      "type": "object",
+      "description": "A workflow's name and version. Send the version that was read.",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "StatusSeen": {
+      "type": "object",
+      "description": "A status as it was read.",
+      "required": [
+        "name",
+        "description",
+        "statusCategory"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statusCategory": {
+          "type": "string",
+          "enum": [
+            "TODO",
+            "IN_PROGRESS",
+            "DONE"
+          ]
+        }
+      }
+    },
+    "StatusEdit": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "statusCategory",
+        "seen"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statusCategory": {
+          "type": "string",
+          "enum": [
+            "TODO",
+            "IN_PROGRESS",
+            "DONE"
+          ]
+        },
+        "seen": {
+          "$ref": "#/components/schemas/StatusSeen"
+        }
+      }
+    },
+    "StatusEdits": {
+      "type": "object",
+      "required": [
+        "statuses"
+      ],
+      "properties": {
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusEdit"
+          }
+        }
+      }
+    },
+    "ClosedSprint": {
+      "type": "object",
+      "required": [
+        "sprint",
+        "counts"
+      ],
+      "properties": {
+        "sprint": {
+          "$ref": "#/components/schemas/Sprint"
+        },
+        "counts": {
+          "$ref": "#/components/schemas/SprintCounts"
+        }
+      }
+    },
+    "ClosedSprints": {
+      "type": "object",
+      "required": [
+        "values",
+        "startAt",
+        "maxResults",
+        "total",
+        "isLast"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ClosedSprint"
+          }
+        },
+        "startAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "maxResults": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "isLast": {
+          "type": "boolean"
+        }
+      }
+    },
+    "BacklogSettings": {
+      "type": "object",
+      "required": [
+        "withoutFinished"
+      ],
+      "properties": {
+        "withoutFinished": {
+          "type": "boolean"
         }
       }
     }
@@ -1987,6 +2155,10 @@
                     "items": {
                       "$ref": "#/components/schemas/StatusMigration"
                     }
+                  },
+                  "seenWorkflowId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 }
               }
@@ -1996,7 +2168,12 @@
         "responses": {
           "204": {
             "description": "Workflow assigned"
-          }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
         }
       }
     },
@@ -2261,7 +2438,8 @@
           "400": {},
           "401": {},
           "403": {},
-          "404": {}
+          "404": {},
+          "409": {}
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S4"
@@ -2711,6 +2889,183 @@
             }
           }
         }
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/name": {
+      "put": {
+        "operationId": "renameWorkflow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowName"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S6"
+      }
+    },
+    "/rest/gidora/1/statuses": {
+      "put": {
+        "operationId": "saveStatuses",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusEdits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S6"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
+      "get": {
+        "operationId": "getClosedSprints",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedSprints"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/backlog-settings": {
+      "get": {
+        "operationId": "getBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacklogSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
+      },
+      "put": {
+        "operationId": "setBacklogSettings",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BacklogSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "B5"
       }
     }
   }

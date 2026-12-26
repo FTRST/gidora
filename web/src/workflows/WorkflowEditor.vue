@@ -3,6 +3,7 @@ import { computed, ref, toRaw, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
+import { pageTitle } from '../app/title'
 import { useUnsaved } from '../app/unsaved'
 import { useNames, useRoleName } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
@@ -10,6 +11,7 @@ import PageHeader from '../ui/PageHeader.vue'
 import { statusList } from './catalog'
 import { definition, destinations, graph, migrations, missingNames, nextMove, reachable, type Flow, type Move, type Status } from './graph'
 import MoveDialog from './MoveDialog.vue'
+import RenameDialog from './RenameDialog.vue'
 import Replacements from './Replacements.vue'
 import StatusDialog from './StatusDialog.vue'
 
@@ -26,10 +28,12 @@ const people = computed(() => [
 const category = { TODO: 'name.toDo', IN_PROGRESS: 'name.inProgress', DONE: 'name.done' }
 const base = ref(props.flow)
 const draft = ref(structuredClone(toRaw(props.flow)))
+/** Statuses as the person saw them. A shared edit that isn't saved yet is compared with these. */
 const choices = ref([...props.choices])
 remember(props.flow.statuses)
 const statusDialog = useTemplateRef('statusDialog')
 const moveDialog = useTemplateRef('moveDialog')
+const renameDialog = useTemplateRef('renameDialog')
 const initial = computed(() => draft.value.moves.find(m => m.type === 'INITIAL')!)
 const reached = computed(() => reachable(draft.value))
 const rows = computed(() => draft.value.statuses.map(s => ({
@@ -43,7 +47,7 @@ const attempted = ref(false)
 const dirty = computed(() => JSON.stringify(base.value) !== JSON.stringify(draft.value))
 useUnsaved(() => dirty.value)
 const busy = ref(false)
-const conflict = ref(false)
+const conflict = ref<'' | 'workflow.conflict' | 'workflow.statusConflict'>('')
 const saved = ref(false)
 const reloadButton = useTemplateRef('reloadButton')
 const error = ref('')
@@ -103,6 +107,18 @@ function remember(statuses: Status[]) {
   }
 }
 
+function renamed(name: string, versionNumber: number) {
+  // The draft goes on from the new version.
+  for (const f of [base.value, draft.value]) Object.assign(f, { name, version: { ...f.version, versionNumber } })
+  pageTitle.value = name
+  saved.value = true
+}
+
+function stop(reason: typeof conflict.value) {
+  conflict.value = reason
+  void catchFocus(() => reloadButton.value?.$el)
+}
+
 async function save() {
   if (busy.value || !dirty.value || conflict.value) return
   attempted.value = true
@@ -125,11 +141,7 @@ async function save() {
     const { data, response, error: reason } = await api.POST('/rest/api/3/workflows/update', { body: {
       statuses, workflows: [{ id: f.id, version: f.version, ...definition(f), defaultStatusMappings: migrations(removed.value, targets.value) }],
     } })
-    if (response.status === 409) {
-      conflict.value = true
-      void catchFocus(() => reloadButton.value?.$el)
-      return
-    }
+    if (response.status === 409) return stop('workflow.conflict')
     if (!data?.workflows?.[0] || !data.statuses) {
       names.value = missingNames(reason) ?? ''
       error.value = t(names.value ? 'workflow.missing' : 'issue.saveFailed')
@@ -139,22 +151,19 @@ async function save() {
     // pending shared edits in the draft if the second request fails.
     published = true
     const actual = statusList(data.statuses)
-    // Carry forward fields we didn't edit if another workflow changed them.
-    for (const s of changed) {
-      const old = choices.value.find(x => x.id === s.id)!
-      const current = actual.find(x => x.id === s.id)!
-      if (s.name === old.name) s.name = current.name
-      if (s.statusCategory === old.statusCategory) s.statusCategory = current.statusCategory
-      s.description = current.description
-    }
-    remember(actual)
+    remember(actual.filter(s => !changed.some(x => x.id === s.id)))
     base.value = graph(data.workflows[0], actual)
     draft.value = structuredClone(toRaw(base.value))
     targets.value = {}
     attempted.value = false
     if (changed.length) {
       for (const s of changed) applyStatus(s)
-      const result = await api.PUT('/rest/api/3/statuses', { body: { statuses: changed } })
+      const statuses = changed.map(s => {
+        const { name, description = '', statusCategory } = choices.value.find(x => x.id === s.id)!
+        return { ...s, seen: { name, description, statusCategory } }
+      })
+      const result = await api.PUT('/rest/gidora/1/statuses', { body: { statuses } })
+      if (result.response.status === 409) return stop('workflow.statusConflict')
       if (!result.response.ok) throw new Error()
       remember(changed)
       base.value = structuredClone(toRaw(draft.value))
@@ -171,7 +180,7 @@ async function save() {
 <template>
   <article class="max-w-3xl wrap-anywhere">
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/workflows">{{ t('workflow.title') }}</RouterLink>
-    <PageHeader plain :title="flow.name" />
+    <PageHeader plain :title="base.name"><AppButton @click="renameDialog?.show()">{{ t('workflow.rename') }}</AppButton></PageHeader>
     <div :inert="busy">
       <ol class="list-decimal divide-y divide-hair ps-6">
         <li v-for="({ status: s, out, incoming }, i) in rows" :key="s.id" class="py-4">
@@ -215,11 +224,12 @@ async function save() {
       <Replacements v-model="targets" :removed="removed" :choices="draft.statuses" :attempted="attempted" />
     </div>
     <p class="mb-2 font-bold">{{ t('workflow.usage', { total: count }) }}</p>
-    <p v-if="conflict" role="alert" class="text-accent">{{ t('workflow.conflict') }}</p>
+    <p v-if="conflict" role="alert" class="text-accent">{{ t(conflict) }}</p>
     <p v-if="error" role="alert" class="text-accent">{{ error }} <bdi>{{ names }}</bdi></p>
     <p role="status">{{ saved && !dirty ? t('workflow.saved') : '' }}</p>
     <AppButton v-if="conflict" ref="reloadButton" @click="$emit('reload')">{{ t('workflow.reload') }}</AppButton>
     <AppButton v-else variant="primary" :aria-disabled="!dirty || busy" @click="save">{{ t('action.save') }}</AppButton>
+    <RenameDialog ref="renameDialog" v-model:busy="busy" :flow="base" :conflict="conflict" @renamed="renamed" @conflict="stop('workflow.conflict')" @reload="$emit('reload')" />
     <StatusDialog ref="statusDialog" :choices="choices" :statuses="draft.statuses" @apply="applyStatus" />
     <MoveDialog ref="moveDialog" :statuses="draft.statuses" :people="people" :screens="screens" @apply="applyMove" />
   </article>

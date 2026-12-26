@@ -3,7 +3,7 @@ import type { Context, Handlers } from './handlers.ts'
 import type { MockBoard, MockIssue, MockSprint, State } from './data.ts'
 import { seesIssue, categoryOf } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
-import { can, requireAccess } from './permissions.ts'
+import { can, findProject, requireAccess } from './permissions.ts'
 import type { OperationId } from './contract.ts'
 
 type Request = Pick<Context<OperationId>, 'state' | 'params'>
@@ -12,6 +12,7 @@ export type Place = 'board' | 'backlog' | MockSprint
 
 export const hasSprints = (state: State, project: string) => state.sprints.some((s) => s.projectId === project)
 export const activeSprint = (state: State, project: string) => state.sprints.find((s) => s.projectId === project && s.state === 'active')
+export const placeOf = (s: MockSprint) => s.position ?? s.id
 const done = (state: State, i: MockIssue) => categoryOf(state, i.statusId).key === 'done'
 
 export const boardType = (state: State, board: MockBoard) => hasSprints(state, board.projectId) ? 'scrum' : board.type
@@ -21,8 +22,10 @@ export function isIn(state: State, i: MockIssue, place: Place) {
   if (typeof place === 'object') return i.projectId === place.projectId && (i.sprintId === place.id || place.issues.has(i.id))
   if (!hasSprints(state, i.projectId)) return i.inBacklog === (place === 'backlog')
   if (place === 'board') return !!i.sprintId && i.sprintId === activeSprint(state, i.projectId)?.id
-  return !i.sprintId && !(done(state, i) && state.sprints.some((s) => s.issues.get(i.id)))
+  return !i.sprintId && !(done(state, i) && (state.withoutFinished.has(i.projectId) || state.sprints.some((s) => s.issues.get(i.id))))
 }
+/** Whether the board or the backlog page can show the issue. */
+export const isListed = (state: State, i: MockIssue) => !hasSprints(state, i.projectId) || !!i.sprintId || isIn(state, i, 'backlog')
 
 /** Moves an issue on a board with sprints. */
 export function setSprint(state: State, issue: MockIssue, to: MockSprint | undefined, record: Record_) {
@@ -87,6 +90,11 @@ function apply(state: State, sprint: MockSprint, body: Body, full: boolean): Moc
 
 const issuesOf = (state: State, sprint: MockSprint) => state.issues.filter((i) => i.sprintId === sprint.id)
 function counts(state: State, sprint: MockSprint) {
+  if (sprint.state === 'closed') {
+    const had = state.issues.filter((i) => sprint.issues.has(i.id) && seesIssue(state, i))
+    const finished = had.filter((i) => sprint.issues.get(i.id)).length
+    return { finished, unfinished: had.length - finished }
+  }
   const all = issuesOf(state, sprint).filter(i => seesIssue(state, i))
   const finished = all.filter((i) => done(state, i)).length
   return { finished, unfinished: all.length - finished }
@@ -126,7 +134,7 @@ export function sprintHandlers(record: Record_) {
       const states = c.query.getAll('state').flatMap((v) => v.split(',')).filter(Boolean)
       if (states.some((s) => !order.includes(s))) throw new ApiError(400, 'state must be future, active or closed.')
       const all = c.state.sprints.filter((s) => s.projectId === board.projectId && (!states.length || states.includes(s.state)))
-        .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.id - b.id)
+        .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || placeOf(a) - placeOf(b))
       const startAt = Number(c.query.get('startAt') ?? 0), maxResults = Math.min(100, Number(c.query.get('maxResults') ?? 50))
       const values = all.slice(startAt, startAt + maxResults)
       return { startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length, values: values.map(c.view.sprint) }
@@ -148,8 +156,39 @@ export function sprintHandlers(record: Record_) {
     deleteSprint: (c) => {
       const sprint = sprintOf(c)
       requireAccess(c.state, sprint.projectId, 'MANAGE_SPRINTS_PERMISSION')
+      if (sprint.state === 'closed') requireAccess(c.state, sprint.projectId, 'ADMINISTER_PROJECTS')
       for (const i of issuesOf(c.state, sprint)) setSprint(c.state, i, undefined, record)
       c.state.sprints = c.state.sprints.filter((s) => s !== sprint)
+      return undefined
+    },
+    swapSprint: (c) => {
+      const { state } = c
+      const sprint = sprintOf(c)
+      const id = (c.body as Body).sprintToSwapWith
+      if (!Number.isInteger(id)) throw new ApiError(400, '', { sprintToSwapWith: 'Choose a sprint.' })
+      requireAccess(state, sprint.projectId, 'MANAGE_SPRINTS_PERMISSION')
+      const other = sprintOf({ state, params: { sprintId: String(id) } })
+      if (other.projectId !== sprint.projectId || sprint.state !== 'future' || other.state !== 'future') {
+        throw new ApiError(400, '', { sprintToSwapWith: 'Only future sprints of the same board can swap places.' })
+      }
+      ;[sprint.position, other.position] = [placeOf(other), placeOf(sprint)]
+      return undefined
+    },
+    getClosedSprints: (c) => {
+      const { id } = findProject(c.state, c.params.projectIdOrKey)
+      const all = c.state.sprints.filter((s) => s.projectId === id && s.state === 'closed')
+        .sort((a, b) => b.completeDate!.localeCompare(a.completeDate!) || b.id - a.id)
+      const startAt = Number(c.query.get('startAt') ?? 0), maxResults = Math.min(100, Number(c.query.get('maxResults') ?? 20))
+      const values = all.slice(startAt, startAt + maxResults).map((s) => ({ sprint: c.view.sprint(s), counts: counts(c.state, s) }))
+      return { startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length, values }
+    },
+    getBacklogSettings: ({ state, params }) => ({ withoutFinished: state.withoutFinished.has(findProject(state, params.projectIdOrKey).id) }),
+    setBacklogSettings: ({ state, params, body }) => {
+      if (typeof body?.withoutFinished !== 'boolean') throw new ApiError(400, '', { withoutFinished: 'Send true or false.' })
+      const { id } = findProject(state, params.projectIdOrKey)
+      requireAccess(state, id, 'MANAGE_SPRINTS_PERMISSION')
+      if (body.withoutFinished) state.withoutFinished.add(id)
+      else state.withoutFinished.delete(id)
       return undefined
     },
     getSprintCounts: (c) => counts(c.state, sprintOf(c)),
