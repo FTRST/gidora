@@ -1,5 +1,6 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
+import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
@@ -37,9 +38,51 @@ function tokenPage(all: MockIssue[], token: string | null | undefined, max: numb
 const matches = (text: string | null, ...values: string[]) => values.some((v) => v.toLowerCase().includes((text ?? '').toLowerCase()))
 const list = (query: URLSearchParams, name: string) => query.getAll(name).flatMap((v) => v.split(',')).filter(Boolean)
 
+function roleOf(state: State, project: string, id: string) {
+  return roles.find((r) => state.roleMembers.has(`${project}/${r.id}/${id}`))
+}
+function access(state: State, project: string) {
+  return state.admins.has(state.me) ? 1 : roleOf(state, project, state.me)?.id
+}
+function requireAccess(state: State, project: string, level = 1) {
+  const role = access(state, project)
+  if (!role) throw notFound('The project')
+  if (role > level) throw new ApiError(403, 'Your project role does not allow this change.')
+}
+function setRole(state: State, project: string, id: string, role: number) {
+  userOf(state, id)
+  if (findProject(state, project).leadAccountId === id && role !== 1) throw new ApiError(400, 'The lead must be an administrator.')
+  for (const r of roles) state.roleMembers.delete(`${project}/${r.id}/${id}`)
+  state.roleMembers.add(`${project}/${role}/${id}`)
+}
+function admin(state: State) {
+  if (!state.admins.has(state.me)) throw new ApiError(403, 'Only administrators can manage accounts.')
+}
+const hash = (text: string) => createHash('sha256').update(text).digest('hex')
+function link(state: State, id: string) {
+  if (!userOf(state, id).active) throw notFound('The person')
+  const token = randomUUID()
+  state.links.set(id, { hash: hash(token), until: Date.now() + 7 * 86400000 })
+  return { token }
+}
+function setPassword(state: State, id: string, password: string) {
+  if ([...password].length < 12 || [...password].length > 128) throw new ApiError(400, 'Use 12 to 128 characters.')
+  state.passwords.set(id, hash(password))
+  state.links.delete(id)
+}
+function addUser(state: State, displayName: string, emailAddress: string) {
+  admin(state)
+  emailAddress = emailAddress.trim().toLowerCase()
+  if (!displayName.trim() || !/^\S+@\S+$/.test(emailAddress) || state.users.some((u) => u.emailAddress === emailAddress)) throw new ApiError(400, 'Check the name and email address.')
+  const user = { accountId: `user-${newId(state)}`, displayName, emailAddress, active: true }
+  state.users.push(user)
+  state.passwords.set(user.accountId, '')
+  return user
+}
+
 function findProject(state: State, idOrKey: unknown) {
   const p = state.projects.find((x) => x.id === String(idOrKey) || x.key === String(idOrKey) || x.formerKeys?.includes(String(idOrKey)))
-  if (!p) throw notFound('The project')
+  if (!p || !access(state, p.id)) throw notFound('The project')
   return p
 }
 const keyTaken = (state: State, key: unknown, except?: string) =>
@@ -48,9 +91,9 @@ const projectOf = ({ state, params }: Any) => findProject(state, params.projectI
 function findIssue(state: State, value: string) {
   const key = value.toUpperCase()
   const match = /^([A-Z][A-Z0-9]*)-(\d{1,9})$/.exec(key)
-  if (!match) return state.issues.find((i) => i.id === key)
-  const project = state.projects.find((p) => p.key === match[1] || p.formerKeys?.includes(match[1]!))
-  return state.issues.find((i) => i.key === `${project?.key}-${Number(match[2])}`)
+  const project = match && state.projects.find((p) => p.key === match[1] || p.formerKeys?.includes(match[1]!))
+  const found = state.issues.find((i) => (match ? i.key === `${project?.key}-${Number(match[2])}` : i.id === key))
+  return found && access(state, found.projectId) ? found : undefined
 }
 function issueOf({ state, params }: Any) {
   const i = findIssue(state, String(params.issueIdOrKey))
@@ -69,7 +112,7 @@ function filterOf({ state, params }: Any) {
 }
 function boardOf({ state, params }: Any) {
   const b = state.boards.find((x) => String(x.id) === params.boardId)
-  if (!b) throw notFound('The board')
+  if (!b || !access(state, b.projectId)) throw notFound('The board')
   return b
 }
 function userOf(state: State, accountId: string | null | undefined) {
@@ -81,7 +124,7 @@ function userOf(state: State, accountId: string | null | undefined) {
 function search(state: State, jql: string | null | undefined) {
   const found = mockSearch(state, jql ?? '')
   if (!found) throw new ApiError(400, 'The mock server does not understand this search.')
-  return found
+  return found.filter((i) => access(state, i.projectId))
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
@@ -134,7 +177,7 @@ function applyFields(state: State, issue: MockIssue, input: Record<string, unkno
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
   const next = accountId ? state.users.find((u) => u.accountId === accountId && u.active) : undefined
-  if (accountId && !next) throw new ApiError(400, '', { assignee: 'Choose someone who can be assigned.' })
+  if (accountId && (!next || (roleOf(state, issue.projectId, accountId)?.id ?? 3) > 2)) throw new ApiError(400, '', { assignee: 'Choose someone who can be assigned.' })
   issue.assignee = next?.accountId ?? null
   issue.updated = now()
 }
@@ -175,6 +218,8 @@ function rankIssues({ state, body, query }: Context<'rankIssues'>) {
     || [...issues, before ?? after].some((key) => typeof key !== 'string' || !key)) {
     throw new ApiError(400, 'Send 1 to 50 issues and either rankBeforeIssue or rankAfterIssue.')
   }
+  const anchor = findIssue(state, String(before ?? after))
+  if (anchor) requireAccess(state, anchor.projectId, 2)
   const moved = rank(state, issues, before, after, true)
   if (moved.length === issues.length) return undefined
   const entries = issues.map((issue) => ({ issue, status: findIssue(state, issue) ? 204 : 404 }))
@@ -226,14 +271,14 @@ function saveFilter(state: State, filter: MockFilter, body: components['schemas'
 }
 
 const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) =>
-  state.signedIn ? { signedIn: true, administrator: true, user: view.user(userOf(state, state.me)) } : { signedIn: false, administrator: false }
+  state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)) } : { signedIn: false, administrator: false }
 
 export const handlers: Handlers = {
   // Starts signed in. Any password works for a made-up person's email address.
   getSession: session,
   signIn: (c) => {
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
-    if (!found || !c.body.password) throw new ApiError(401, 'The email address or password is wrong.')
+    if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
     Object.assign(c.state, { me: found.accountId, signedIn: true })
     return session(c)
   },
@@ -253,15 +298,67 @@ export const handlers: Handlers = {
     state.tokens = state.tokens.filter((x) => x.id !== params.tokenId)
     return undefined
   },
+  listPeople: ({ state, view, query }) => {
+    admin(state)
+    const all = state.users.filter((u) => matches(query.get('query'), u.displayName, u.emailAddress)).sort((a, b) => a.displayName.localeCompare(b.displayName))
+    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId) }))
+  },
+  invitePerson: ({ state, body }) => {
+    const user = addUser(state, body.name, body.email)
+    if (body.administrator) state.admins.add(user.accountId)
+    return link(state, user.accountId)
+  },
+  passwordLink: ({ state, params }) => {
+    admin(state)
+    return link(state, params.accountId!)
+  },
+  changeAccount: ({ state, params, body }) => {
+    admin(state)
+    const u = userOf(state, params.accountId)
+    const id = u.accountId
+    const active = body.active ?? u.active
+    const administrator = body.administrator ?? state.admins.has(id)
+    if (!(active && administrator) && !state.users.some((v) => v.accountId !== id && v.active && state.admins.has(v.accountId))) throw new ApiError(400, 'Keep one active administrator.')
+    u.active = active
+    if (administrator) state.admins.add(id)
+    else state.admins.delete(id)
+    if (!active) {
+      state.links.delete(id)
+      if (id === state.me) state.signedIn = false
+    }
+    return undefined
+  },
+  changePassword: ({ state, body }) => {
+    if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, 'Check your current password.')
+    setPassword(state, state.me, body.password)
+    return undefined
+  },
+  resetPassword: ({ state, body }) => {
+    const id = [...state.links].find(([, v]) => v.hash === hash(body.token) && v.until > Date.now())?.[0]
+    if (!id) throw new ApiError(400, 'Request another link.')
+    setPassword(state, id, body.password)
+    if (id === state.me) state.signedIn = false
+    return undefined
+  },
   getProjectMembers: (c) => {
     const { id } = projectOf(c)
-    return c.state.users.filter((u) => [...c.state.roleMembers].some((m) => m.startsWith(`${id}/`) && m.endsWith(`/${u.accountId}`))).map(c.view.user)
+    return c.state.users.flatMap((u) => {
+      if (c.query.get('mine') === 'true' && u.accountId !== c.state.me) return []
+      const role = roleOf(c.state, id, u.accountId)
+      return role ? [{ ...c.view.user(u), accountId: u.accountId, displayName: u.displayName, active: u.active, role: role.name }] : []
+    })
   },
   addProjectMember: (c) => {
-    c.state.roleMembers.add(`${projectOf(c).id}/2/${userOf(c.state, c.params.accountId).accountId}`)
+    const { id } = projectOf(c)
+    requireAccess(c.state, id)
+    const account = c.params.accountId!
+    const role = c.query.has('role') ? roles.find((r) => r.name === c.query.get('role')) : roleOf(c.state, id, account) ?? roles[1]
+    if (!role) throw new ApiError(400, 'Choose a role.')
+    setRole(c.state, id, account, role.id)
     return undefined
   },
   removeProjectMember: (c) => {
+    requireAccess(c.state, projectOf(c).id)
     const { id, leadAccountId } = projectOf(c)
     if (c.params.accountId === leadAccountId) throw new ApiError(400, 'The project lead can’t be removed. Choose another lead first.')
     const theirs = [...c.state.roleMembers].filter((m) => m.startsWith(`${id}/`) && m.endsWith(`/${c.params.accountId}`))
@@ -280,8 +377,13 @@ export const handlers: Handlers = {
   }),
   getCurrentUser: ({ state, view }) => view.user(userOf(state, state.me)),
 
-  searchProjects: ({ state, view, query }) => page(query, state.projects.filter((p) => matches(query.get('query'), p.name, p.key)).map(view.project)),
+  searchProjects: ({ state, view, query }) => {
+    const level = query.get('action') === 'create' ? 2 : query.get('action') === 'edit' ? 1 : 3
+    const visible = state.projects.filter((p) => (access(state, p.id) ?? 4) <= level && matches(query.get('query'), p.name, p.key))
+    return page(query, visible.map(view.project))
+  },
   createProject: ({ state, view, body }) => {
+    admin(state)
     const errors: Record<string, string> = {}
     if (!body.name?.trim()) errors.projectName = 'Enter a name.'
     if (!/^[A-Z][A-Z0-9]{1,9}$/.test(body.key ?? '')) errors.projectKey = 'Use 2 to 10 capital letters or digits, starting with a letter.'
@@ -296,6 +398,7 @@ export const handlers: Handlers = {
   },
   getProject: (c) => c.view.project(projectOf(c)),
   updateProject: (c) => {
+    requireAccess(c.state, projectOf(c).id)
     const p = projectOf(c)
     const { key } = c.body
     if (key && key !== p.key) {
@@ -311,9 +414,11 @@ export const handlers: Handlers = {
     }
     if (c.body.description !== undefined) p.description = c.body.description
     if (c.body.leadAccountId) p.leadAccountId = userOf(c.state, c.body.leadAccountId).accountId
+    setRole(c.state, p.id, p.leadAccountId, 1)
     return c.view.project(p)
   },
   deleteProject: (c) => {
+    requireAccess(c.state, projectOf(c).id)
     const { state } = c
     const { id } = projectOf(c)
     state.projects = state.projects.filter((p) => p.id !== id)
@@ -326,6 +431,7 @@ export const handlers: Handlers = {
     const input = body.fields ?? {}
     if (!isObject(input.project)) throw new ApiError(400, '', { project: 'Choose a project.' })
     const project = findProject(state, input.project.id ?? input.project.key)
+    requireAccess(state, project.id, 2)
     if (!input.issuetype) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
     const last = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map((i) => Number(i.key.split('-')[1])))
     const time = now()
@@ -342,15 +448,18 @@ export const handlers: Handlers = {
   },
   getIssue: (c) => c.view.issue(issueOf(c), list(c.query, 'fields')),
   editIssue: (c) => {
+    requireAccess(c.state, issueOf(c).projectId, 2)
     applyFields(c.state, issueOf(c), c.body.fields)
     return undefined
   },
   deleteIssue: (c) => {
+    requireAccess(c.state, issueOf(c).projectId, 2)
     const issue = issueOf(c)
     c.state.issues = c.state.issues.filter((i) => i !== issue)
     return undefined
   },
   assignIssue: (c) => {
+    requireAccess(c.state, issueOf(c).projectId, 2)
     const issue = issueOf(c)
     const before = { ...issue }
     assign(c.state, issue, c.body.accountId ?? null)
@@ -380,6 +489,7 @@ export const handlers: Handlers = {
   },
   addComment: (c) => {
     const issue = issueOf(c)
+    requireAccess(c.state, issue.projectId, 2)
     const time = now()
     const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
     issue.comments.push(comment)
@@ -389,6 +499,7 @@ export const handlers: Handlers = {
   getComment: (c) => c.view.comment(issueOf(c), commentOf(c)),
   updateComment: (c) => {
     const comment = commentOf(c)
+    requireAccess(c.state, issueOf(c).projectId, 2)
     if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
     comment.body = commentBody(c.body)
     comment.updated = issueOf(c).updated = now()
@@ -397,6 +508,7 @@ export const handlers: Handlers = {
   deleteComment: (c) => {
     const issue = issueOf(c)
     const comment = commentOf(c)
+    requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 2 : 1)
     issue.comments = issue.comments.filter((x) => x !== comment)
     issue.updated = now()
     return undefined
@@ -426,6 +538,7 @@ export const handlers: Handlers = {
     }
     const next = statuses.find((s) => s.id === c.body.transition?.id && s.id !== issue.statusId)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
+    requireAccess(c.state, issue.projectId, 2)
     const before = { ...issue }
     issue.statusId = next.id
     issue.updated = now()
@@ -494,10 +607,19 @@ export const handlers: Handlers = {
   },
   getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.flatMap((i) => i.labels))].sort()),
 
-  getUser: ({ state, view, query }) => view.user(userOf(state, query.get('accountId'))),
+  getUser: ({ state, view, query }) => {
+    const person = visibleUsers(state).find((u) => u.accountId === query.get('accountId'))
+    if (!person) throw notFound('The user')
+    return view.user(person)
+  },
   findUsers: ({ state, view, query }) => page(query, people(state, query)).values.map(view.user),
-  findAssignableUsers: ({ state, view, query }) => page(query, people(state, query).filter((u) => u.active)).values.map(view.user),
-  getAllUsers: ({ state, view, query }) => page(query, state.users).values.map(view.user),
+  findAssignableUsers: ({ state, view, query }) => {
+    const issueIdOrKey = query.get('issueKey') || query.get('issueId')
+    const project = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }).projectId : findProject(state, query.get('project')).id
+    const found = people(state, query).filter((u) => (roleOf(state, project, u.accountId)?.id ?? 3) < 3)
+    return page(query, found).values.map(view.user)
+  },
+  getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
   findGroups: ({ query }) => {
     const found = groups.filter((g) => matches(query.get('query'), g.name))
     return { header: `${found.length} of ${groups.length}`, total: found.length, groups: found.map((g) => ({ ...g, html: g.name, labels: [] })) }
@@ -516,11 +638,8 @@ export const handlers: Handlers = {
   }),
 
   createUser: ({ state, view, body }) => {
-    if (!/^\S+@\S+$/.test(body.emailAddress)) throw new ApiError(400, '', { emailAddress: 'Enter an email address.' })
-    if (state.users.some((u) => u.emailAddress === body.emailAddress)) throw new ApiError(400, '', { emailAddress: 'Someone already uses this address.' })
-    const user = { accountId: `user-${newId(state)}`, displayName: body.emailAddress.split('@')[0]!, emailAddress: body.emailAddress, active: true }
-    state.users.push(user)
-    return view.user(user)
+    if (body.password !== undefined || !body.products) throw new ApiError(400, 'Send products and omit password.')
+    return view.user(addUser(state, body.displayName ?? 'User', body.emailAddress))
   },
   getAllProjectRoles: ({ view }) => roles.map((r) => ({ ...r, self: `${view.api}/role/${r.id}` })),
   getProjectRoles: (c) => {
@@ -529,13 +648,21 @@ export const handlers: Handlers = {
   },
   getProjectRole: (c) => c.view.role(projectOf(c).id, Number(c.params.id)),
   addActorUsers: (c) => {
+    requireAccess(c.state, projectOf(c).id)
     const { id } = projectOf(c)
     const roleId = Number(c.params.id)
     c.view.role(id, roleId)
-    for (const accountId of c.body.user ?? []) c.state.roleMembers.add(`${id}/${roleId}/${userOf(c.state, accountId).accountId}`)
+    if (c.body.group || c.body.groupId || !c.body.user?.length) throw new ApiError(400, 'Choose people only.')
+    for (const accountId of c.body.user) {
+      userOf(c.state, accountId)
+      if (projectOf(c).leadAccountId === accountId && roleId !== 1) throw new ApiError(400, 'The lead must be an administrator.')
+    }
+    for (const accountId of c.body.user) setRole(c.state, id, accountId, roleId)
     return c.view.role(id, roleId)
   },
   deleteActor: (c) => {
+    requireAccess(c.state, projectOf(c).id)
+    if (c.query.has('group') || c.query.has('groupId') || c.query.get('user') === projectOf(c).leadAccountId) throw new ApiError(400, 'Choose a person other than the lead.')
     if (!c.state.roleMembers.delete(`${projectOf(c).id}/${c.params.id}/${c.query.get('user')}`)) throw notFound('The role member')
     return undefined
   },
@@ -551,7 +678,7 @@ export const handlers: Handlers = {
     const negate = query.get('negateLocationFiltering') === 'true' && !!(location || other || types.length)
     const order = query.get('orderBy')?.trim() || 'name'
     if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
-    const found = state.boards.filter((b) => (!wanted || project === b.projectId)
+    const found = state.boards.filter((b) => access(state, b.projectId) && (!wanted || project === b.projectId)
       && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), b.name)
       && (!query.has('type') || query.get('type') === b.type) && !query.has('filterId'))
     found.sort((a, b) => (order === '-name' ? -1 : 1) * a.name.localeCompare(b.name) || a.id - b.id)
@@ -560,6 +687,7 @@ export const handlers: Handlers = {
   createBoard: ({ state, view, body }) => {
     if (!body.name?.trim()) throw new ApiError(400, 'Enter a name.')
     const project = findProject(state, body.location?.projectKeyOrId)
+    requireAccess(state, project.id)
     const board = { id: Number(newId(state)), name: body.name.trim(), type: body.type ?? 'kanban', projectId: project.id }
     state.boards.push(board)
     return view.board(board)
@@ -567,6 +695,7 @@ export const handlers: Handlers = {
   getBoard: (c) => c.view.board(boardOf(c)),
   deleteBoard: (c) => {
     const board = boardOf(c)
+    requireAccess(c.state, board.projectId)
     c.state.boards = c.state.boards.filter((b) => b !== board)
     return undefined
   },
@@ -590,12 +719,12 @@ export const handlers: Handlers = {
   },
   rankIssues,
   moveIssuesToBacklogForBoard: (c) => {
-    boardOf(c)
+    requireAccess(c.state, boardOf(c).projectId, 2)
     for (const i of rank(c.state, c.body.issues, c.body.rankBeforeIssue, c.body.rankAfterIssue)) i.inBacklog = true
     return undefined
   },
   moveIssuesToBoard: (c) => {
-    boardOf(c)
+    requireAccess(c.state, boardOf(c).projectId, 2)
     for (const i of rank(c.state, c.body.issues, c.body.rankBeforeIssue, c.body.rankAfterIssue)) i.inBacklog = false
     return undefined
   },
@@ -607,5 +736,12 @@ function commentBody({ body, ...rest }: { body?: unknown }): Doc {
   if (!isObject(body) || body.type !== 'doc' || !Array.isArray(body.content) || isBlank(body as unknown as Doc)) throw new ApiError(400, '', { body: 'Enter a comment.' })
   return body as unknown as Doc
 }
-const people = (state: State, query: URLSearchParams) =>
-  state.users.filter((u) => (query.has('accountId') ? u.accountId === query.get('accountId') : matches(query.get('query'), u.displayName, u.emailAddress)))
+function visibleUsers(state: State) {
+  return state.users.filter((u) => state.admins.has(state.me) || u.accountId === state.me ||
+    state.projects.some((p) => roleOf(state, p.id, state.me) && roleOf(state, p.id, u.accountId)))
+}
+
+function people(state: State, query: URLSearchParams) {
+  return visibleUsers(state).filter((u) => u.active && (!query.has('accountId') || u.accountId === query.get('accountId')) &&
+    matches(query.get('query'), u.displayName, state.admins.has(state.me) ? u.emailAddress : ''))
+}

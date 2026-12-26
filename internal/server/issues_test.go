@@ -80,8 +80,7 @@ func TestIssues(t *testing.T) {
 	mei.want(400, "PUT", issuePath+"/DEMO-1/assignee", `{}`)
 	mei.want(400, "PUT", issuePath+"/DEMO-1/assignee", `{"accountId":"nobody"}`)
 
-	mei.want(403, "DELETE", issuePath+"/DEMO-1", "")
-	ada.want(204, "DELETE", issuePath+"/DEMO-1", "")
+	mei.want(204, "DELETE", issuePath+"/DEMO-1", "")
 	ada.want(404, "GET", issuePath+"/DEMO-1", "")
 	equal(t, "key after a deleted issue", mei.want(201, "POST", issuePath, newIssueBody("Next")).at("key"), "DEMO-2")
 
@@ -162,7 +161,7 @@ func TestIssueErrors(t *testing.T) {
 		}
 	}
 	create := func(project string) any {
-		return mei.want(400, "POST", issuePath, `{"fields":{"project":{"key":"`+project+`"},"issuetype":{"id":"1"},"summary":"x"}}`).at("errors", "project")
+		return mei.want(404, "POST", issuePath, `{"fields":{"project":{"key":"`+project+`"},"issuetype":{"id":"1"},"summary":"x"}}`).at("errorMessages", 0)
 	}
 	equal(t, "message for a hidden project", create("SECRET"), create("NOTHERE"))
 

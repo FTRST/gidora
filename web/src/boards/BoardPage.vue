@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { pageTitle } from '../app/title'
+import { useMembers } from '../projects/members'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -28,6 +29,7 @@ const limited = ref(false)
 const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
 const wanted = computed(() => String(route.query.project ?? ''))
 const retry = ref(0)
+const { role } = useMembers(() => status.value === 'ready' ? wanted.value : undefined, true)
 
 async function list(signal: AbortSignal) {
   const all: Board[] = []
@@ -143,6 +145,6 @@ watch([wanted, status, () => t('nav.board')], ([key, state, title]) => {
   <template v-else>
     <p v-if="!issues.length" class="mb-4 text-muted">{{ t('board.start') }}</p>
     <p v-if="limited" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
-    <BoardCards :key="wanted" :issues="issues" :columns="columns" />
+    <BoardCards :key="wanted" :issues="issues" :columns="columns" :can-move="role === 'Administrator' || role === 'Member'" />
   </template>
 </template>

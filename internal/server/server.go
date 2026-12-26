@@ -60,6 +60,8 @@ func New(c Config) (http.Handler, error) {
 	accounts.Routes(mux)
 	projectList := &projects.Service{DB: c.DB, Auth: accounts}
 	projectList.Routes(mux)
+	projectList.RoleRoutes(mux)
+	accounts.PeopleRoutes(mux)
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
 	issueList.MoveRoutes(mux)

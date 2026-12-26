@@ -1,0 +1,118 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { api, type Schemas } from '../api/client'
+import { useNames } from '../issues/names'
+import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
+import FormField from '../ui/FormField.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import SelectInput from '../ui/SelectInput.vue'
+import TextInput from '../ui/TextInput.vue'
+
+type Member = Schemas['ProjectMember']
+const props = defineProps<{ project: string; lead?: string; members: Member[]; manage: boolean }>()
+const emit = defineEmits<{ changed: [] }>()
+const { t } = useI18n()
+const name = useNames()
+const roles = computed(() => ['Administrator', 'Member', 'Viewer'].map(value => ({ value, label: name(value) })))
+const open = ref(false)
+const chosen = ref<Member>()
+const removing = ref(false)
+const role = ref('')
+const selected = ref('')
+const entered = ref('')
+const options = ref<{ value: string; label: string }[]>([])
+const loading = ref(false)
+const busy = ref(false)
+const error = ref('')
+const dirty = computed(() => !!(entered.value || selected.value || role.value !== (chosen.value?.role ?? 'Member')))
+const title = computed(() => t(removing.value ? 'members.remove' : chosen.value ? 'members.change' : 'members.add'))
+
+let latest = 0
+async function start(member?: Member, remove = false) {
+  if (busy.value) return
+  const mine = ++latest
+  loading.value = !member
+  chosen.value = member
+  removing.value = remove
+  role.value = member?.role ?? 'Member'
+  selected.value = entered.value = error.value = ''
+  open.value = true
+  if (member) return
+  options.value = [{ value: '', label: t('members.byId') }]
+  try {
+    for (let startAt = 0; ; startAt += 100) {
+      const { data } = await api.GET('/rest/api/3/users/search', { params: { query: { startAt, maxResults: 100 } } })
+      if (mine !== latest || !open.value) return
+      if (!data) {
+        error.value = 'issue.loadChoicesFailed'
+        break
+      }
+      for (const u of data) {
+        if (u.active && u.accountId && !props.members.some(m => m.accountId === u.accountId)) options.value.push({ value: u.accountId, label: u.emailAddress ? `${u.displayName} (${u.emailAddress})` : u.displayName ?? u.accountId })
+      }
+      if (data.length < 100) break
+    }
+  } catch {
+    if (mine === latest) error.value = 'issue.loadChoicesFailed'
+  } finally {
+    if (mine === latest) loading.value = false
+  }
+}
+
+async function save() {
+  if (busy.value) return
+  const accountId = chosen.value?.accountId ?? (selected.value || entered.value.trim())
+  if (!accountId || (!chosen.value && props.members.some(m => m.accountId === accountId))) {
+    error.value = 'members.invalid'
+    return
+  }
+  busy.value = true
+  const path = { projectIdOrKey: props.project, accountId }
+  const url = '/rest/gidora/1/project/{projectIdOrKey}/member/{accountId}'
+  try {
+    const { response } = removing.value ? await api.DELETE(url, { params: { path } }) : await api.PUT(url, { params: { path, query: { role: role.value } } })
+    if (response.ok) {
+      open.value = false
+      emit('changed')
+    } else error.value = response.status === 404 ? 'members.invalid' : 'issue.saveFailed'
+  } catch {
+    error.value = 'issue.saveFailed'
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="min-w-0">
+    <h2 class="mb-3 text-lg">{{ t('members.title') }}</h2>
+    <AppButton v-if="manage" @click="start()">{{ t('members.add') }}</AppButton>
+    <ul class="mt-3">
+      <li v-for="m in members" :key="m.accountId" class="flex flex-wrap items-center gap-2 border-t border-hair py-2">
+        <p class="min-w-0 grow wrap-anywhere"><bdi>{{ m.displayName }}</bdi> · {{ name(m.role) }} <span v-if="!m.active">{{ t('people.inactive') }}</span></p>
+        <template v-if="manage && m.accountId !== lead">
+          <AppButton @click="start(m)">{{ t('members.change') }}</AppButton>
+          <AppButton @click="start(m, true)">{{ t('members.remove') }}</AppButton>
+        </template>
+      </li>
+    </ul>
+    <AppDialog v-model:open="open" :dirty="dirty" :title="title">
+      <form id="member" @submit.prevent="save">
+        <p v-if="chosen" class="mb-3 wrap-anywhere"><bdi>{{ chosen.displayName }}</bdi></p>
+        <LoadingSpinner v-else-if="loading" />
+        <template v-else>
+          <FormField :label="t('members.person')"><SelectInput v-model="selected" :options="options" dir="auto" /></FormField>
+          <FormField v-if="!selected" :label="t('members.id')" :error="error === 'members.invalid' ? t(error) : ''"><TextInput v-model="entered" dir="ltr" /></FormField>
+        </template>
+        <FormField v-if="!removing" :label="t('members.role')"><SelectInput v-model="role" :options="roles" /></FormField>
+        <p role="alert" class="text-accent">{{ error && (chosen || selected || error !== 'members.invalid') ? t(error) : '' }}</p>
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="member" :disabled="busy || loading" :variant="removing ? 'danger' : 'primary'">{{ title }}</AppButton>
+      </template>
+    </AppDialog>
+  </section>
+</template>

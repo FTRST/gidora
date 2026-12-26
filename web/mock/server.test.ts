@@ -36,6 +36,12 @@ const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  listPeople: ['/rest/gidora/1/people'],
+  invitePerson: ['/rest/gidora/1/people', { name: 'Noam Levy', email: 'invite@example.com', administrator: false }],
+  changeAccount: ['/rest/gidora/1/people/user-mei', { administrator: true }],
+  passwordLink: ['/rest/gidora/1/people/user-mei/link'],
+  changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
+  resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
   signOut: ['/rest/gidora/1/session'],
@@ -125,6 +131,7 @@ describe('the contract', () => {
   })
 
   it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204) return expect(reply.body).toBeUndefined()

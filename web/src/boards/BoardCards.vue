@@ -9,7 +9,7 @@ import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import { inColumn, useMoves, type Card, type Column, type Move } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[] }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; canMove: boolean }>()
 const { t } = useI18n()
 const name = useNames()
 const board = useTemplateRef<HTMLElement>('board')
@@ -68,7 +68,7 @@ let frame = 0
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 function start(event: PointerEvent, card: Card) {
-  if (!event.isPrimary || event.button !== 0) return
+  if (!props.canMove || !event.isPrimary || event.button !== 0) return
   suppressClick = false
   const control = (event.target as Element).closest('a, button')
   if (!control || (event.pointerType !== 'mouse' && control.tagName === 'A')) return
@@ -163,7 +163,7 @@ function click(event: MouseEvent) {
               </span>
               <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
             </RouterLink>
-            <AppButton class="mx-3 mb-3 touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
+            <AppButton v-if="canMove" class="mx-3 mb-3 touch-none cursor-grab" :aria-label="t('board.moveCard', { key: card.key })" @click="choose(card)">
               {{ t('board.move') }}
             </AppButton>
           </li>

@@ -8,7 +8,7 @@ import IssueHistory from './IssueHistory.vue'
 import type { Fields } from './useIssue'
 
 // What people said and did about an issue. The chosen view is in the address.
-defineProps<{ issue: string; fields: Fields }>()
+defineProps<{ issue: string; fields: Fields; role?: string }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -29,7 +29,7 @@ const chosen = 'aria-pressed:border-selected-rule aria-pressed:bg-selected aria-
       </div>
     </div>
     <!-- Only hidden, so that a comment that is being written stays. -->
-    <IssueComments v-show="!history" :issue="issue" :project="fields.project?.key ?? ''" @changed="emit('changed')" />
+    <IssueComments v-show="!history" :issue="issue" :role="role" @changed="emit('changed')" />
     <IssueHistory v-if="history" :issue="issue" :fields="fields" />
   </section>
 </template>

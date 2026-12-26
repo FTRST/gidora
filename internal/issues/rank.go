@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -47,6 +48,9 @@ func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		err = pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
 			at, err := findNamed(ctx, tx, u, *anchor, false)
 			if err != nil {
+				return err
+			}
+			if _, err := access.Require(ctx, tx, u.AccountID, at.projectID, access.Member); err != nil {
 				return err
 			}
 			ids := []int64{}
