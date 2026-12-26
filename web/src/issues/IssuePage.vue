@@ -40,6 +40,10 @@ const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () 
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
 })
+// A scheme can allow the assignee and the reporter more.
+watch([() => [fields.value.assignee?.accountId, fields.value.reporter?.accountId].join(), id, status], ([people, key, now], [before, oldKey, old]) => {
+  if (now === 'ready' && old === now && key === oldKey && people !== before) void loadPermissions()
+})
 // The page that lists the issue. A closed sprint that finished it has none.
 const listed = computed(() => {
   const { sprint, closedSprints } = fields.value

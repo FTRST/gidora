@@ -24,30 +24,29 @@ func TestCustomRoles(t *testing.T) {
 	role := ada.want(200, "POST", roles, create)
 	id := fmt.Sprint(role.at("id"))
 	path := roles + "/" + id
-	grants := "/rest/gidora/1/role/" + id + "/permissions"
+	details := "/rest/gidora/1/role/" + id
 	equal(t, "name", role.at("name"), "Review")
 	equal(t, "description", ada.want(200, "GET", path, "").at("description"), "Triage")
-	equal(t, "duplicate name", ada.want(409, "PUT", grants, `{"version":1,"name":"member","permissions":["BROWSE_PROJECTS"]}`).at("errors", "name"), "Another role uses this name.")
+	equal(t, "duplicate name", ada.want(409, "PUT", details, `{"version":1,"name":"member"}`).at("errors", "name"), "Another role uses this name.")
 	ada.want(409, "POST", roles, `{"name":"review"}`)
 	noam.want(404, "GET", project+id, "")
 	noam.want(404, "POST", project+id, `{"user":["`+noamID+`"]}`)
 	mei.want(403, "GET", path, "")
-	mei.want(403, "GET", grants, "")
+	mei.want(403, "GET", details, "")
 	mei.want(403, "DELETE", path, "")
 	ada.want(200, "POST", project+id, `{"user":["`+s.mei+`"]}`)
+	equal(t, "count", ada.want(200, "GET", details, "").at("members"), float64(1))
+	const update = `{"version":1,"default":true}`
+	mei.want(403, "PUT", details, update)
+	ada.want(200, "PUT", details, update)
+	ada.want(409, "PUT", details, update)
+	// A new role allows nothing, not even seeing the project.
+	mei.want(404, "GET", "/rest/api/3/project/DEMO", "")
+	equal(t, "without a scheme", ada.want(200, "GET", details, "").at("schemes"), float64(0))
+	allow(ada, id, "BROWSE_PROJECTS")
 	mei.want(403, "POST", issuePath, newIssueBody("Denied"))
-	equal(t, "count", ada.want(200, "GET", grants, "").at("members"), float64(1))
-	for _, keys := range []string{
-		`"EDIT_ISSUES"`, `"BROWSE_PROJECTS","UNKNOWN"`, `"BROWSE_PROJECTS","ADMINISTER"`,
-		`"BROWSE_PROJECTS","CREATE_PROJECT"`, `"BROWSE_PROJECTS","USER_PICKER"`,
-		`"BROWSE_PROJECTS","MODIFY_REPORTER"`, `"BROWSE_PROJECTS","BROWSE_PROJECTS"`,
-	} {
-		ada.want(400, "PUT", grants, `{"version":1,"permissions":[`+keys+`]}`)
-	}
-	const update = `{"version":1,"permissions":["BROWSE_PROJECTS","CREATE_ISSUES","ASSIGNABLE_USER"],"default":true}`
-	mei.want(403, "PUT", grants, update)
-	ada.want(200, "PUT", grants, update)
-	ada.want(409, "PUT", grants, update)
+	allow(ada, id, "BROWSE_PROJECTS", "CREATE_ISSUES", "ASSIGNABLE_USER")
+	equal(t, "with a scheme", ada.want(200, "GET", details, "").at("schemes"), float64(1))
 	mei.want(201, "POST", issuePath, newIssueBody("Allowed"))
 	me := mei.want(200, "GET", minePath+"?projectKey=DEMO", "")
 	equal(t, "create grant", me.at("permissions", "CREATE_ISSUES", "havePermission"), true)
@@ -62,7 +61,7 @@ func TestCustomRoles(t *testing.T) {
 	ada.want(204, "PUT", member+"/"+noamID, "")
 	equal(t, "default", noam.want(200, "GET", member+"?mine=true", "").at(0, "role"), "Review")
 	ada.want(409, "DELETE", path+"?swap=3", "")
-	ada.want(200, "PUT", "/rest/gidora/1/role/3/permissions", `{"version":1,"permissions":["BROWSE_PROJECTS"],"default":true}`)
+	ada.want(200, "PUT", "/rest/gidora/1/role/3", `{"version":1,"default":true}`)
 	got := ada.want(200, "POST", path, `{"name":"Reviewers"}`)
 	equal(t, "preserved", got.at("description"), "Triage")
 	ada.want(409, "DELETE", path, "")
@@ -79,7 +78,6 @@ func TestProtectedRole(t *testing.T) {
 	const role = "/rest/api/3/role/1"
 	ada.want(409, "DELETE", role+"?swap=2", "")
 	ada.want(409, "DELETE", "/rest/api/3/role/2", "")
-	ada.want(400, "PUT", "/rest/gidora/1/role/1/permissions", `{"version":1,"permissions":["BROWSE_PROJECTS"]}`)
 	ada.want(200, "PUT", role, `{"name":"Lead"}`)
 	ada.want(400, "PUT", "/rest/gidora/1/project/DEMO/member/"+s.ada+"?role=Member", "")
 	ada.want(200, "PUT", "/rest/api/3/project/DEMO", `{"leadAccountId":"`+s.mei+`"}`)
@@ -93,8 +91,7 @@ func TestIndependentCommentGrants(t *testing.T) {
 	const path = issuePath + "/DEMO-1/comment"
 	mine := path + "/" + addComment(mei, "DEMO-1", "Mine")
 	theirs := path + "/" + addComment(ada, "DEMO-1", "Theirs")
-	const grants = "/rest/gidora/1/role/2/permissions"
-	ada.want(200, "PUT", grants, `{"version":1,"permissions":["BROWSE_PROJECTS","DELETE_ALL_COMMENTS"]}`)
+	allow(ada, "2", "BROWSE_PROJECTS", "DELETE_ALL_COMMENTS")
 	mei.want(403, "POST", path, commentBody("Denied"))
 	mei.want(204, "DELETE", mine, "")
 	mei.want(204, "DELETE", theirs, "")
@@ -102,8 +99,8 @@ func TestIndependentCommentGrants(t *testing.T) {
 
 func TestRoleEditors(t *testing.T) {
 	_, ada, _, _, _ := newIssueSite(t)
-	const path = "/rest/gidora/1/role/3/permissions"
-	const body = `{"version":1,"permissions":["BROWSE_PROJECTS","ADD_COMMENTS"]}`
+	const path = "/rest/gidora/1/role/3"
+	const body = `{"version":1,"description":"Reads"}`
 	results := make(chan int, 2)
 	for range 2 {
 		go func() {
@@ -174,16 +171,16 @@ func TestRoleUpgrade(t *testing.T) {
 func TestRoleReplacementAndReset(t *testing.T) {
 	s, ada, mei, _, _ := newIssueSite(t)
 	const roles = "/rest/api/3/role/"
-	const grants = "/rest/gidora/1/role/2/permissions"
+	const details = "/rest/gidora/1/role/2"
 	const member = "/rest/gidora/1/project/DEMO/member"
-	ada.want(400, "PUT", grants, `{"permissions":["BROWSE_PROJECTS"]}`)
-	ada.want(400, "PUT", grants, `{"version":1,"permissions":["BROWSE_PROJECTS"],"default":false}`)
+	ada.want(400, "PUT", details, `{"default":true}`)
+	ada.want(400, "PUT", details, `{"version":1,"default":false}`)
 	ada.want(200, "PUT", roles+"2", `{"name":"Team"}`)
-	ada.want(409, "PUT", grants, `{"version":1,"permissions":["BROWSE_PROJECTS"]}`)
+	ada.want(409, "PUT", details, `{"version":1}`)
 	ada.want(200, "POST", "/rest/api/3/role", `{"name":"Member"}`)
 	ada.want(204, "PUT", member+"/"+s.mei, "")
 	equal(t, "unchanged membership", mei.want(200, "GET", member+"?mine=true", "").at(0, "role"), "Team")
-	ada.want(200, "PUT", "/rest/gidora/1/role/3/permissions", `{"version":1,"default":true,"permissions":["BROWSE_PROJECTS"]}`)
+	ada.want(200, "PUT", "/rest/gidora/1/role/3", `{"version":1,"default":true}`)
 	ada.want(404, "DELETE", roles+"2?swap=999", "")
 	ada.want(400, "DELETE", roles+"2?swap=1&swap=3", "")
 	ada.want(204, "DELETE", roles+"2?swap=3", "")
@@ -196,6 +193,11 @@ func TestRoleReplacementAndReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	equal(t, "default after demo reset", name, "Viewer")
+	var grants int
+	if err := s.db.QueryRow(t.Context(), "SELECT count(*) FROM permission_grants WHERE scheme_id = 1 AND role_id = 3").Scan(&grants); err != nil {
+		t.Fatal(err)
+	}
+	equal(t, "grants after demo reset", grants, 1)
 }
 
 func TestRoleSwapDuringAddition(t *testing.T) {
@@ -224,7 +226,7 @@ func TestRoleInTrashedProject(t *testing.T) {
 	s, ada, _, _, _ := newIssueSite(t)
 	ada.want(204, "PUT", "/rest/gidora/1/project/DEMO/member/"+s.mei+"?role=Viewer", "")
 	ada.want(204, "DELETE", "/rest/api/3/project/DEMO", "")
-	got := ada.want(200, "GET", "/rest/gidora/1/role/3/permissions", "")
+	got := ada.want(200, "GET", "/rest/gidora/1/role/3", "")
 	equal(t, "live memberships", got.at("members"), float64(0))
 	ada.want(204, "DELETE", "/rest/api/3/role/3", "")
 }

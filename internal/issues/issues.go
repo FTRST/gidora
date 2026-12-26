@@ -215,8 +215,14 @@ const TimeFormat = "2006-01-02T15:04:05.000-0700"
 // ProjectOf returns the ID of the project of the issue with this ID or key, if
 // viewer can see it.
 func (s *Service) ProjectOf(ctx context.Context, viewer auth.User, idOrKey string) (int64, error) {
+	i, err := s.Named(ctx, viewer, idOrKey)
+	return i.ProjectID, err
+}
+
+// Named returns the issue with this ID or key, if viewer can see it.
+func (s *Service) Named(ctx context.Context, viewer auth.User, idOrKey string) (Ref, error) {
 	i, err := findNamed(ctx, s.DB, viewer, idOrKey, false)
-	return i.projectID, err
+	return Ref{ID: i.id, ProjectID: i.projectID}, err
 }
 
 // write returns issues in the API's format, with only the wanted fields.
@@ -606,7 +612,7 @@ func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission) (
 	if err != nil {
 		return issue{}, access.Grants{}, err
 	}
-	grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need)
+	grants, err := access.RequireOnIssue(r.Context(), tx, u.AccountID, i.projectID, i.id, need)
 	if err != nil {
 		return issue{}, access.Grants{}, err
 	}

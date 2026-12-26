@@ -11,7 +11,7 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
-// LeadRole is the one role whose grants cannot change.
+// LeadRole is the role of the lead. Every scheme grants it everything.
 const LeadRole int64 = 1
 
 type Permission string
@@ -46,27 +46,28 @@ type rule struct {
 	serverAdmin bool
 	global      bool
 	everyone    bool
+	onIssue     bool // about an issue that exists and that they can see already
 }
 
 var rules = map[Permission]rule{
 	BrowseProjects:       {name: "Browse projects", serverAdmin: true},
 	CreateIssues:         {name: "Create issues", serverAdmin: true},
-	EditIssues:           {name: "Edit issues", serverAdmin: true},
-	TransitionIssues:     {name: "Change issue status", serverAdmin: true},
+	EditIssues:           {name: "Edit issues", serverAdmin: true, onIssue: true},
+	TransitionIssues:     {name: "Change issue status", serverAdmin: true, onIssue: true},
 	ScheduleIssues:       {name: "Order issues and move them to or from the backlog", serverAdmin: true},
 	ManageSprints:        {name: "Manage sprints", serverAdmin: true},
-	AssignIssues:         {name: "Assign issues", serverAdmin: true},
+	AssignIssues:         {name: "Assign issues", serverAdmin: true, onIssue: true},
 	AssignableUser:       {name: "Be assigned issues"},
 	ModifyReporter:       {name: "Change the reporter", serverAdmin: true},
-	DeleteIssues:         {name: "Delete issues", serverAdmin: true},
-	AddComments:          {name: "Add comments", serverAdmin: true},
-	EditOwnComments:      {name: "Edit own comments", serverAdmin: true},
-	DeleteAllComments:    {name: "Delete any comment", serverAdmin: true},
-	DeleteOwnComments:    {name: "Delete own comments", serverAdmin: true},
-	CreateAttachments:    {name: "Add files", serverAdmin: true},
-	DeleteAllAttachments: {name: "Delete any file", serverAdmin: true},
-	DeleteOwnAttachments: {name: "Delete own files", serverAdmin: true},
-	ManageWatchers:       {name: "Manage other people’s watches", serverAdmin: true},
+	DeleteIssues:         {name: "Delete issues", serverAdmin: true, onIssue: true},
+	AddComments:          {name: "Add comments", serverAdmin: true, onIssue: true},
+	EditOwnComments:      {name: "Edit own comments", serverAdmin: true, onIssue: true},
+	DeleteAllComments:    {name: "Delete any comment", serverAdmin: true, onIssue: true},
+	DeleteOwnComments:    {name: "Delete own comments", serverAdmin: true, onIssue: true},
+	CreateAttachments:    {name: "Add files", serverAdmin: true, onIssue: true},
+	DeleteAllAttachments: {name: "Delete any file", serverAdmin: true, onIssue: true},
+	DeleteOwnAttachments: {name: "Delete own files", serverAdmin: true, onIssue: true},
+	ManageWatchers:       {name: "Manage other people’s watches", serverAdmin: true, onIssue: true},
 	AdministerProjects:   {name: "Manage projects", serverAdmin: true},
 	Administer:           {name: "Manage the server", serverAdmin: true, global: true},
 	CreateProject:        {name: "Create projects", serverAdmin: true, global: true},
@@ -85,12 +86,15 @@ func (p Permission) Name() string     { return rules[p].name }
 func (p Permission) Global() bool     { return rules[p].global }
 func (p Permission) Assignable() bool { return p.Name() != "" && !p.Global() && p != ModifyReporter }
 
+// OnIssue says whether the reporter or the assignee of an issue can have p.
+func (p Permission) OnIssue() bool { return rules[p].onIssue }
+
 func (p Permission) Allows(serverAdmin bool, keys []string) bool {
 	r := rules[p]
 	return r.everyone || serverAdmin && r.serverAdmin || p.Assignable() && slices.Contains(keys, string(p))
 }
 
-var Forbidden = httpapi.Fail(http.StatusForbidden, "Your project role does not allow this change.")
+var Forbidden = httpapi.Fail(http.StatusForbidden, "You don’t have permission to make this change.")
 
 type Grants struct {
 	Lead  string
@@ -100,9 +104,17 @@ type Grants struct {
 
 func (g Grants) Can(p Permission) bool { return p.Allows(g.admin, g.keys) }
 
-// Require locks the project and returns the current grants and lead. Read the role in
-// a fresh snapshot after any concurrent membership change has finished.
+// Require locks the project and returns the current grants and lead. It locks the
+// project, its permission scheme, the groups and then the roles of the viewer, and
+// reads the permissions in a fresh snapshot after that, so that a change that
+// takes one away either finished before or waits.
 func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need Permission) (Grants, error) {
+	return RequireOnIssue(ctx, tx, viewer, project, 0, need)
+}
+
+// RequireOnIssue is Require with what the reporter and the assignee of the issue
+// may do. Every change to an issue locks its project, so they stay the same.
+func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issue int64, need Permission) (Grants, error) {
 	var g Grants
 	missing := httpapi.Fail(http.StatusNotFound, "The project was not found.")
 	err := tx.QueryRow(ctx, `SELECT p.lead_account_id, u.administrator FROM projects p JOIN users u ON u.account_id = $2
@@ -114,13 +126,19 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 	if err != nil {
 		return Grants{}, err
 	}
+	// Before the groups, because it says which of them matter.
+	if _, err := tx.Exec(ctx, `SELECT FROM permission_schemes s JOIN projects p ON p.permission_scheme_id = s.id
+		WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)) FOR SHARE OF s`, project, viewer); err != nil {
+		return Grants{}, err
+	}
 	if err := LockRoles(ctx, tx, viewer, project, viewer); err != nil {
 		return Grants{}, err
 	}
 	err = tx.QueryRow(ctx, `SELECT ARRAY(
-			SELECT permission FROM project_roles m JOIN role_permissions USING (role_id)
-			WHERE m.project_id = p.id AND m.account_id = $1)
-		FROM visible_projects($1) AS p(id) WHERE p.id = $2`, viewer, project).Scan(&g.keys)
+			SELECT permission FROM project_permissions g WHERE g.project_id = p.id AND g.account_id = $1
+			UNION
+			SELECT permission FROM issue_permissions g WHERE g.issue_id = $3 AND g.project_id = p.id AND g.account_id = $1)
+		FROM visible_projects($1) AS p(id) WHERE p.id = $2`, viewer, project, issue).Scan(&g.keys)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Grants{}, missing
 	}
@@ -133,13 +151,16 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 	return Grants{}, Forbidden
 }
 
-// LockRoles also locks the groups that give the roles. It runs after the project lock. Read permissions in a fresh snapshot
-// afterwards, in case a grant changed while we waited.
+// LockRoles locks the groups and roles that can give the account a permission in
+// the project. It runs after Require, which locks the project and its scheme. Read
+// permissions in a fresh snapshot afterwards, in case one changed while we waited.
 func LockRoles(ctx context.Context, tx pgx.Tx, viewer string, project int64, account string) error {
-	// Someone who leaves a group must not finish a change with its role.
-	if _, err := tx.Exec(ctx, `SELECT g.id FROM groups g JOIN project_groups p ON p.group_id = g.id
-		WHERE p.project_id = $1 AND g.id IN (SELECT group_id FROM group_people WHERE account_id = $2)
-			AND p.project_id IN (SELECT visible_projects($3))
+	// Someone who leaves a group must not finish a change with its permissions.
+	if _, err := tx.Exec(ctx, `SELECT g.id FROM groups g
+		WHERE g.id IN (SELECT group_id FROM group_people WHERE account_id = $2)
+			AND (g.id IN (SELECT group_id FROM project_groups WHERE project_id = $1)
+				OR g.id IN (SELECT s.group_id FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id WHERE p.id = $1))
+			AND $1 IN (SELECT visible_projects($3))
 		ORDER BY g.id FOR SHARE OF g`, project, account, viewer); err != nil {
 		return err
 	}

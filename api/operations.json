@@ -18,6 +18,7 @@
     "P4": ["createProjectRole", "getProjectRoleById", "partialUpdateProjectRole", "fullyUpdateProjectRole", "deleteProjectRole"],
     "P5": ["createGroup", "removeGroup", "addUserToGroup", "removeUserFromGroup", "getUserGroups"],
     "N4": ["findUsersWithBrowsePermission", "bulkGetUsers"],
+    "P6": ["getAllPermissionSchemes", "createPermissionScheme", "getPermissionScheme", "updatePermissionScheme", "deletePermissionScheme", "getPermissionSchemeGrants", "createPermissionGrant", "getPermissionSchemeGrant", "deletePermissionSchemeEntity", "getAssignedPermissionScheme", "assignPermissionScheme"],
     "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"]
   },
   "software": {

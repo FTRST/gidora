@@ -352,7 +352,7 @@
       "type": "object",
       "required": [
         "version",
-        "permissions",
+        "schemes",
         "name",
         "description",
         "default",
@@ -366,12 +366,9 @@
           "type": "integer",
           "format": "int64"
         },
-        "permissions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
+        "schemes": {
+          "type": "integer",
+          "format": "int64"
         },
         "name": {
           "type": "string"
@@ -615,7 +612,8 @@
         "members",
         "name",
         "projects",
-        "managed"
+        "managed",
+        "schemes"
       ],
       "properties": {
         "groupId": {
@@ -635,6 +633,9 @@
         },
         "managed": {
           "type": "boolean"
+        },
+        "schemes": {
+          "type": "integer"
         }
       }
     },
@@ -677,6 +678,65 @@
         },
         "from": {
           "type": "string"
+        }
+      }
+    },
+    "AccessReason": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "administrator",
+            "projectRole",
+            "group",
+            "user",
+            "projectLead",
+            "reporter",
+            "assignee"
+          ]
+        },
+        "role": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string"
+        }
+      }
+    },
+    "ProjectAccess": {
+      "type": "object",
+      "required": [
+        "accountId",
+        "permissions"
+      ],
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "permission",
+              "reasons"
+            ],
+            "properties": {
+              "permission": {
+                "type": "string"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AccessReason"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1570,9 +1630,9 @@
         "x-gidora-item": "L1"
       }
     },
-    "/rest/gidora/1/role/{id}/permissions": {
+    "/rest/gidora/1/role/{id}": {
       "get": {
-        "operationId": "getRolePermissions",
+        "operationId": "getRoleDetails",
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P4",
         "parameters": [
@@ -1602,7 +1662,7 @@
         }
       },
       "put": {
-        "operationId": "setRolePermissions",
+        "operationId": "setRoleDetails",
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P4",
         "parameters": [
@@ -1647,20 +1707,12 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "version",
-                  "permissions"
+                  "version"
                 ],
                 "properties": {
                   "version": {
                     "type": "integer",
                     "format": "int64"
-                  },
-                  "permissions": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "uniqueItems": true
                   },
                   "name": {
                     "type": "string"
@@ -2351,6 +2403,46 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/access": {
+      "get": {
+        "operationId": "getProjectAccess",
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P6",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectAccess"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        }
       }
     },
     "/rest/gidora/1/notification-settings": {

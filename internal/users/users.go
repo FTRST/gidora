@@ -175,7 +175,7 @@ func (s *Service) findViewers(w http.ResponseWriter, r *http.Request, u auth.Use
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "Send issueKey or projectKey.")
 	}
-	return s.reply(w, r, u, matching+" AND (u.administrator OR u.account_id IN (SELECT account_id FROM project_roles WHERE project_id = $7))",
+	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT project_viewers($7))",
 		q.Get("query"), q.Get("accountId"), u.Administrator, projectID)
 }
 

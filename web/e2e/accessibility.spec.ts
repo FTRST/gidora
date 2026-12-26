@@ -21,7 +21,7 @@ const people = (from: number, to: number) => Array.from({ length: to - from }, (
 const pages: [string, string][] = [
   ['/', 'main a'],
   ['/projects', 'main li'],
-  ['/projects/PROJECT', 'main section li'],
+  ['/projects/PROJECT', 'main section li:visible'],
   ['/board?project=PROJECT', '[data-card]'],
   ['/projects/PROJECT/columns', 'main li'],
   ['/backlog?project=PROJECT', 'main [role=status] p'],
