@@ -43,7 +43,7 @@ const editingAll = ref(false)
 
 // An old link can have a key from before the project's key changed.
 watch([status, id], () => {
-  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query })
+  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query, hash: route.hash })
 })
 watch([status, id, () => fields.value.summary, () => route.path], () => {
   pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''

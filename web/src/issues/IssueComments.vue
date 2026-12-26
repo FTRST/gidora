@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import { showMore } from '../app/focus'
@@ -37,7 +38,27 @@ const me = () => session.user?.accountId
 const canEdit = (c: Comment) => props.can('EDIT_OWN_COMMENTS') && c.author?.accountId === me() && toEditor(c.body as Doc) !== null
 const canDelete = (c: Comment) => props.can('DELETE_ALL_COMMENTS') || (props.can('DELETE_OWN_COMMENTS') && c.author?.accountId === me())
 
-onMounted(() => load())
+const route = useRoute()
+onMounted(async () => {
+  // A notification can link to a comment beyond the first page.
+  const anchor = route.hash
+  await load()
+  if (!/^#comment-\d+$/.test(anchor)) return
+  while (root.value && route.hash === anchor && !failed.value) {
+    await nextTick()
+    const target = root.value?.querySelector<HTMLElement>(anchor)
+    if (document.activeElement !== document.body && document.activeElement?.tagName !== 'H1') return
+    if (target) {
+      target.tabIndex = -1
+      target.focus()
+      return
+    }
+    const before = items.value?.length ?? 0
+    if (before >= total.value) return
+    await load()
+    if (items.value?.length === before) return
+  }
+})
 
 /** Moves the focus on when what had it is gone. */
 async function focus(selector: string) {
