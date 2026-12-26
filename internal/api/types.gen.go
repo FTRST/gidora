@@ -3252,6 +3252,11 @@ type DocumentVersion struct {
 	VersionNumber *int64  `json:"versionNumber,omitempty"`
 }
 
+// EmailChange defines model for EmailChange.
+type EmailChange struct {
+	CommentText bool `json:"commentText"`
+}
+
 // EmailSchedule defines model for EmailSchedule.
 type EmailSchedule struct {
 	// Daily When the daily summary goes out. Left out for emails at once.
@@ -3262,10 +3267,12 @@ type EmailSchedule struct {
 	TimeZone string `json:"timeZone"`
 }
 
-// EmailSettings Both are empty if email isn't set up.
+// EmailSettings The server and the sender are empty if email isn't set up.
 type EmailSettings struct {
-	From   string `json:"from"`
-	Server string `json:"server"`
+	// CommentText Whether an email about a comment has the comment's text.
+	CommentText bool   `json:"commentText"`
+	From        string `json:"from"`
+	Server      string `json:"server"`
 }
 
 // EntityProperty defines model for EntityProperty.
@@ -7421,6 +7428,9 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
+
+// ChangeEmailSettingsJSONRequestBody defines body for ChangeEmailSettings for application/json ContentType.
+type ChangeEmailSettingsJSONRequestBody = EmailChange
 
 // SetEmailNotificationsJSONRequestBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONRequestBody = SetEmailNotificationsJSONBody

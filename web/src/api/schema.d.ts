@@ -1884,7 +1884,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getEmailSettings"];
-        put?: never;
+        put: operations["changeEmailSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3258,6 +3258,9 @@ export interface components {
             /** Format: int64 */
             versionNumber?: number;
         };
+        EmailChange: {
+            commentText: boolean;
+        };
         EmailSchedule: {
             /** @description An IANA name such as Europe/Berlin. */
             timeZone: string;
@@ -3265,10 +3268,12 @@ export interface components {
             daily?: string;
             quiet?: components["schemas"]["QuietHours"];
         };
-        /** @description Both are empty if email isn't set up. */
+        /** @description The server and the sender are empty if email isn't set up. */
         EmailSettings: {
             server: string;
             from: string;
+            /** @description Whether an email about a comment has the comment's text. */
+            commentText: boolean;
         };
         EntityProperty: {
             key?: string;
@@ -14238,6 +14243,49 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EmailSettings"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeEmailSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

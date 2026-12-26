@@ -529,6 +529,12 @@ export const handlers: Handlers = {
     admin(state)
     return state.emails
   },
+  changeEmailSettings: ({ state, body }) => {
+    admin(state)
+    if (typeof body?.commentText !== 'boolean') throw new ApiError(400, '', { commentText: 'Send true or false.' })
+    state.emails.commentText = body.commentText
+    return undefined
+  },
   testEmail: ({ state }) => {
     emailing(state)
     return undefined

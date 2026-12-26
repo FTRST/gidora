@@ -14,6 +14,7 @@ import (
 // EmailRoutes adds what administrators need for email, and people's language.
 func (s *Service) EmailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rest/gidora/1/email", s.Require(s.emailSettings))
+	mux.HandleFunc("PUT /rest/gidora/1/email", s.Require(signedInOnly(s.changeEmailSettings)))
 	mux.HandleFunc("POST /rest/gidora/1/email/test", s.Require(signedInOnly(s.testEmail)))
 	mux.HandleFunc("POST /rest/gidora/1/email/password-link", s.Require(signedInOnly(s.emailLink)))
 	mux.HandleFunc("PUT /rest/gidora/1/language", s.Require(s.setLanguage))
@@ -29,7 +30,33 @@ func (s *Service) emailSettings(w http.ResponseWriter, r *http.Request, u User) 
 	if s.Mail != nil {
 		out = api.EmailSettings{Server: s.Mail.Server(), From: s.Mail.From()}
 	}
+	if err := s.DB.QueryRow(r.Context(), "SELECT comment_text FROM email_settings").Scan(&out.CommentText); err != nil {
+		return err
+	}
 	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+// changeEmailSettings also works without a mail server, so that the choice can
+// be made before the first email goes out.
+func (s *Service) changeEmailSettings(w http.ResponseWriter, r *http.Request, u User) error {
+	if !access.Administer.Allows(u.Administrator, nil) {
+		return adminOnly
+	}
+	// A pointer, so that leaving it out isn't taken for false.
+	body, err := httpapi.Read[struct {
+		CommentText *bool `json:"commentText"`
+	}](w, r)
+	if err != nil {
+		return err
+	}
+	if body.CommentText == nil {
+		return httpapi.Invalid(map[string]string{"commentText": "Send true or false."})
+	}
+	if _, err := s.DB.Exec(r.Context(), "UPDATE email_settings SET comment_text = $1", *body.CommentText); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
 
