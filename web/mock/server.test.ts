@@ -37,6 +37,7 @@ const boardIssues = '/rest/software/1.0/board/1'
 const spare = '00000000-0000-4000-8000-000000000002'
 const simple = { statuses: [{ statusReference: '1' }], transitions: [{ type: 'INITIAL', id: '0', name: 'Start', toStatusReference: '1' }] }
 const field = '/rest/api/3/field'
+const scheme = '/rest/api/3/permissionscheme/1'
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
@@ -181,8 +182,20 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   partialUpdateProjectRole: ['/rest/api/3/role/2', { description: 'A team' }],
   fullyUpdateProjectRole: ['/rest/api/3/role/2', { name: 'Team' }],
   deleteProjectRole: ['/rest/api/3/role/3'],
-  getRolePermissions: ['/rest/gidora/1/role/3/permissions'],
-  setRolePermissions: ['/rest/gidora/1/role/3/permissions', { version: 1, permissions: ['BROWSE_PROJECTS', 'ADD_COMMENTS'] }],
+  getRoleDetails: ['/rest/gidora/1/role/3'],
+  setRoleDetails: ['/rest/gidora/1/role/3', { version: 1, default: true }],
+  getAllPermissionSchemes: ['/rest/api/3/permissionscheme?expand=permissions'],
+  createPermissionScheme: ['/rest/api/3/permissionscheme', { name: 'Open' }],
+  getPermissionScheme: [scheme + '?expand=permissions'],
+  updatePermissionScheme: [scheme, { name: 'Usual', version: 1 }],
+  deletePermissionScheme: ['/rest/api/3/permissionscheme/60000'],
+  getPermissionSchemeGrants: [scheme + '/permission'],
+  createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
+  getPermissionSchemeGrant: [scheme + '/permission/1'],
+  deletePermissionSchemeEntity: [scheme + '/permission/15'],
+  getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
+  assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
+  getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
   getAllProjectRoles: ['/rest/api/3/role'],
   getProjectRoles: ['/rest/api/3/project/DEMO/role'],
   getProjectRole: ['/rest/api/3/project/DEMO/role/2'],
@@ -230,6 +243,7 @@ describe('the contract', () => {
       await call('POST', options, { options: [{ value: 'Red' }] })
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
     }
+    if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
@@ -252,6 +266,39 @@ describe('the mock server', () => {
     await call('PUT', '/rest/gidora/1/project/DEMO/member/user-mei?role=Viewer')
     expect((await call('POST', path, check)).body.projectPermissions).toEqual([])
     expect((await call('GET', '/rest/api/3/mypermissions?issueKey=DEMO-1&permissions=UNKNOWN')).status).toBe(400)
+  })
+
+  it('follows permission schemes as the server does', async () => {
+    const grants = scheme + '/permission'
+    const add = (permission: string, holder: object) => call('POST', grants, { permission, holder })
+    const signIn = (email: string) => call('POST', '/rest/gidora/1/session', { email, password: 'any' })
+    expect((await add('BROWSE_PROJECTS', { type: 'reporter' })).status).toBe(400)
+    expect((await add('EDIT_ISSUES', { type: 'anyone' })).status).toBe(400)
+    expect((await call('DELETE', grants + '/1')).status).toBe(400)
+    const saved = await call('PUT', scheme + '?expand=permissions', { name: 'Default', version: 1, permissions: [
+      { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
+      { permission: 'EDIT_ISSUES', holder: { type: 'assignee' } },
+    ] })
+    expect(saved.body.permissions).toHaveLength(16)
+    expect((await call('PUT', scheme, { name: 'Default', version: 1 })).status).toBe(409)
+
+    await signIn('mei@example.com')
+    const assigned = (await call('POST', '/rest/api/3/search/jql', { jql: 'assignee = currentUser()', fields: ['summary'] })).body.issues[0].key
+    const others = (await call('POST', '/rest/api/3/search/jql', { jql: 'assignee != currentUser()', fields: ['summary'] })).body.issues[0].key
+    for (const [key, status] of [[assigned, 204], [others, 403]] as const) {
+      expect((await call('PUT', '/rest/api/3/issue/' + key, { fields: { summary: 'New' } })).status).toBe(status)
+      const mine = await call('GET', '/rest/api/3/mypermissions?permissions=EDIT_ISSUES&issueKey=' + key)
+      expect(mine.body.permissions.EDIT_ISSUES.havePermission).toBe(status === 204)
+    }
+    expect((await call('GET', scheme)).status).toBe(404)
+    expect((await call('GET', '/rest/api/3/project/DEMO/permissionscheme')).status).toBe(403)
+
+    // Without the permission to browse, a role doesn't show the project.
+    await signIn('ada@example.com')
+    await call('PUT', scheme, { name: 'Default', permissions: [{ permission: 'EDIT_ISSUES', holder: { type: 'projectRole', value: '2' } }] })
+    expect((await call('GET', '/rest/gidora/1/project/DEMO/access?accountId=user-mei')).body.permissions).toEqual([])
+    await signIn('mei@example.com')
+    expect((await call('GET', '/rest/api/3/project/DEMO')).status).toBe(404)
   })
 
   it('keeps what was created, edited and moved', async () => {

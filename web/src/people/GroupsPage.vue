@@ -118,6 +118,7 @@ async function save() {
       <template v-if="action === 'groups.delete'">
         <p class="mb-3 wrap-anywhere"><bdi class="font-bold">{{ chosen?.name }}</bdi></p>
         <p>{{ t('groups.deleteText', { projects: chosen?.projects }) }}</p>
+        <p v-if="chosen?.schemes">{{ t('schemes.loses', { count: chosen.schemes }) }}</p>
       </template>
       <FormField v-else :label="t('project.name')" :error="nameError && t(nameError)"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
       <p role="alert" class="text-accent">{{ error && t(error) }}</p>

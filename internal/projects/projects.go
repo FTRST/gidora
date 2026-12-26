@@ -221,8 +221,8 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 
 	where := ` AND ($8 = '' OR EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)
-		OR EXISTS (SELECT 1 FROM project_roles m JOIN role_permissions g USING (role_id)
-			WHERE m.project_id = p.id AND m.account_id = $1 AND g.permission = $8))
+		OR EXISTS (SELECT 1 FROM project_permissions g
+			WHERE g.project_id = p.id AND g.account_id = $1 AND g.permission = $8))
 		AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
 		AND (NOT $4 OR p.id = ANY($5)) AND (NOT $6 OR p.key = ANY($7))`
 	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, need}

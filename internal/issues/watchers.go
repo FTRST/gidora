@@ -112,7 +112,7 @@ func (s *Service) changeWatcher(w http.ResponseWriter, r *http.Request, u auth.U
 		need = access.ManageWatchers
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		if _, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, need); err != nil {
+		if _, err := access.RequireOnIssue(r.Context(), tx, u.AccountID, i.projectID, i.id, need); err != nil {
 			return err
 		}
 		result, err := tx.Exec(r.Context(), `INSERT INTO issue_watchers (issue_id, account_id, watching)

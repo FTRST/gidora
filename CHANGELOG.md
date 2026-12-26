@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Permission schemes decide who can do what in the projects that use them. They can
+  allow something to roles, groups, single people, the project lead, the reporter and
+  the assignee. Project settings say why someone has a permission.
 - Groups from the identity provider can fill groups in Gidora and decide who is a
   server administrator, updated at each sign-in. Sessions from the provider then end
   after 12 hours.
@@ -27,7 +30,7 @@
   `gidora allow-passwords` turns them back on.
 - A [guide](docs/single-sign-on.md) to single sign-on, checked in CI against zeroauthy.
 - Open the bell to see notifications, follow changes and mark them as read or unread.
-- Server administrators can define project roles, choose their permissions and set a default for new members.
+- Server administrators can define project roles and set a default for new members.
 - Sign in with your OpenID Connect provider and manage the link in your account.
   Administrators can remove another person’s link in People.
 - The API lists assignments, status changes and new comments for each person

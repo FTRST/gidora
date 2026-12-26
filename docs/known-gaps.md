@@ -19,8 +19,10 @@ nothing limits repeated sign-in attempts.
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
   changes, new comments and mentions. People can turn [emails](email.md) about them on or off, but can't choose events yet.
-- [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
-  Each person and [group](designs/p5-groups.md) has one role per project.
+- Each person and [group](designs/p5-groups.md) has one role per project.
+- [Permission schemes](designs/p6-permission-schemes.md) can't hide single issues, and
+  new projects always start with the same one. On the board, people who may move only
+  the issues that they report or are assigned have to open the issue to move it.
 - Searches cannot use `membersOf()`.
 - Administrators can manage other people's watches only through the API.
 - An administrator has to send the links for new accounts and forgotten passwords.

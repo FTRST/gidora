@@ -39,6 +39,10 @@ const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () 
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
 })
+// A scheme can allow the assignee more.
+watch([() => fields.value.assignee?.accountId, id, status], ([assignee, key, now], [before, oldKey, old]) => {
+  if (now === 'ready' && old === now && key === oldKey && assignee !== before) void loadPermissions()
+})
 const canEdit = computed(() => can('EDIT_ISSUES'))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)

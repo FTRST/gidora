@@ -73,7 +73,11 @@ func prepare(ctx context.Context, db *pgxpool.Pool, reset bool) error {
 			return ErrOthers
 		}
 		if reset {
-			// Roles and statuses have no account references and survive a reset.
+			// Roles, statuses and permission schemes survive a reset. Only what a
+			// scheme grants to the accounts themselves goes with them.
+			if _, err := tx.Exec(ctx, "DELETE FROM permission_grants WHERE account_id IS NOT NULL"); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, "TRUNCATE users, demo_accounts RESTART IDENTITY CASCADE"); err != nil {
 				return err
 			}
@@ -109,10 +113,11 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 		}
 		clients[p.Email] = c
 	}
-	// The default role may no longer allow the actions in the demo.
+	// The default scheme may no longer allow the default role the actions in the demo.
 	var role string
-	if err := db.QueryRow(ctx, `SELECT r.name FROM roles r JOIN role_permissions g ON g.role_id = r.id
-		GROUP BY r.id HAVING array_agg(g.permission) @> ARRAY['CREATE_ISSUES', 'EDIT_ISSUES',
+	if err := db.QueryRow(ctx, `SELECT r.name FROM roles r
+		JOIN permission_grants g ON g.role_id = r.id AND g.scheme_id = 1
+		GROUP BY r.id HAVING array_agg(g.permission) @> ARRAY['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES',
 			'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES']
 		ORDER BY count(*), r.position LIMIT 1`).Scan(&role); err != nil {
 		return err

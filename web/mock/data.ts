@@ -126,10 +126,16 @@ const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUE
 export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS']
 function initialRoles() {
   return [
-    { id: 1, name: 'Administrator', admin: true, default: false, permissions: [...projectPermissions] },
-    { id: 2, name: 'Member', admin: false, default: true, permissions: [...member] },
-    { id: 3, name: 'Viewer', admin: false, default: false, permissions: ['BROWSE_PROJECTS'] },
+    { id: 1, name: 'Administrator', admin: true, default: false },
+    { id: 2, name: 'Member', admin: false, default: true },
+    { id: 3, name: 'Viewer', admin: false, default: false },
   ].map(role => ({ ...role, description: '', version: 1 }))
+}
+export type Grant = { id: number; permission: string; type: string; value?: string }
+export type Scheme = { id: number; name: string; description: string; version: number; grants: Grant[] }
+function initialSchemes(): Scheme[] {
+  const grants = [projectPermissions, member, ['BROWSE_PROJECTS']].flatMap((keys, n) => keys.map((permission) => ({ permission, type: 'projectRole', value: String(n + 1) })))
+  return [{ id: 1, name: 'Default', description: '', version: 1, grants: grants.map((g, n) => ({ ...g, id: n + 1 })) }]
 }
 type MockGroup = { groupId: string; name: string; builtIn: boolean; members: Set<string> }
 const groups = (): MockGroup[] => [
@@ -241,7 +247,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
+  return { groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), projectSchemes: new Map<string, number>(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
 }
 export type State = ReturnType<typeof seed>
 
@@ -268,11 +274,36 @@ export function rolesOf(state: State, project: string, id: string) {
 
 export function visibleUsers(state: State) {
   return state.users.filter((u) => state.admins.has(state.me) || u.accountId === state.me ||
-    state.projects.some((p) => rolesOf(state, p.id, state.me).length && rolesOf(state, p.id, u.accountId).length))
+    state.projects.some((p) => canWatch(state, p.id, state.me) && holds(state, 'BROWSE_PROJECTS', p.id, u.accountId)))
 }
 
+type Reason = { permission: string; type: 'projectRole' | 'group' | 'user' | 'projectLead' | 'reporter' | 'assignee'; role?: string; group?: string }
+/** What the project's scheme grants someone, once for each reason. With an issue, also as its reporter or assignee. */
+export function grantReasons(state: State, project: string, id: string, issue?: MockIssue): Reason[] {
+  const scheme = state.schemes.find((s) => s.id === (state.projectSchemes.get(project) ?? 1))
+  const direct = roleOf(state, project, id)
+  const through = projectGroups(state, project).filter((x) => inGroup(state, x.group, id))
+  return (scheme?.grants ?? []).flatMap(({ permission, type, value }): Reason[] => {
+    switch (type) {
+      case 'projectRole': return [
+        ...(String(direct?.id) === value ? [{ permission, type, role: direct!.name } as const] : []),
+        ...through.filter((x) => String(x.role.id) === value).map((x) => ({ permission, type, role: x.role.name, group: x.group.name }) as const),
+      ]
+      case 'group': return groupsOf(state, id).filter((g) => g.groupId === value).map((g) => ({ permission, type, group: g.name }) as const)
+      case 'user': return value === id ? [{ permission, type }] : []
+      case 'projectLead': return state.projects.some((p) => p.id === project && p.leadAccountId === id) ? [{ permission, type }] : []
+      case 'reporter': return issue?.reporter === id ? [{ permission, type }] : []
+      case 'assignee': return issue?.assignee === id ? [{ permission, type }] : []
+    }
+    return []
+  })
+}
+export const holds = (state: State, key: string, project: string, id: string, issue?: MockIssue) =>
+  grantReasons(state, project, id, issue).some((r) => r.permission === key)
+
+/** Whether someone can see the project. */
 export function canWatch(state: State, project: string, id: string) {
-  return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || rolesOf(state, project, id).length > 0)
+  return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || holds(state, 'BROWSE_PROJECTS', project, id))
 }
 
 export function watcherIds(state: State, issue: MockIssue) {

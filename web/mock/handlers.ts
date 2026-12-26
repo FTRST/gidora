@@ -11,8 +11,9 @@ import { ApiError, notFound } from './errors.ts'
 import { mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { roleHandlers } from './roles.ts'
+import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
-import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
+import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
 
@@ -80,11 +81,6 @@ function addUser(state: State, displayName: string, emailAddress: string) {
   return user
 }
 
-function findProject(state: State, idOrKey: unknown) {
-  const p = state.projects.find((x) => x.id === String(idOrKey) || x.key === String(idOrKey) || x.formerKeys?.includes(String(idOrKey)))
-  if (!p || !can(state, 'BROWSE_PROJECTS', p.id)) throw notFound('The project')
-  return p
-}
 const keyTaken = (state: State, key: unknown, except?: string) =>
   state.projects.some((p) => p.id !== except && (p.key === key || p.formerKeys?.includes(String(key))))
 const projectOf = ({ state, params }: Any) => findProject(state, params.projectIdOrKey)
@@ -106,7 +102,7 @@ function autoWatch(state: State, issue: MockIssue, id: string | null) {
 function changeWatcher(c: Any, id: unknown, watching: boolean) {
   const issue = issueOf(c)
   if (typeof id !== 'string' || !id.trim() || [...id].length > 128 || id.includes('\0')) throw new ApiError(400, 'Send one account ID.')
-  if (id !== c.state.me) requireAccess(c.state, issue.projectId, 'MANAGE_WATCHERS')
+  if (id !== c.state.me) requireAccess(c.state, issue.projectId, 'MANAGE_WATCHERS', issue)
   if (!canWatch(c.state, issue.projectId, id)) throw new ApiError(400, '', { accountId: 'Choose someone who can see this issue.' })
   issue.watches.set(id, watching)
   return undefined
@@ -202,7 +198,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
   if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', issue.priorityId)
   if ('assignee' in input) {
-    requireAccess(state, issue.projectId, 'ASSIGN_ISSUES')
+    requireAccess(state, issue.projectId, 'ASSIGN_ISSUES', creating ? undefined : before)
     assign(state, issue, isObject(input.assignee) ? String(input.assignee.accountId ?? input.assignee.id) : null)
   }
   if ('reporter' in input) {
@@ -671,19 +667,19 @@ export const handlers: Handlers = {
         if ('set' in operation) input[field] = operation.set
       }
     }
-    requireAccess(c.state, issue.projectId, Object.keys(input).length === 1 && 'assignee' in input ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES')
+    requireAccess(c.state, issue.projectId, Object.keys(input).length === 1 && 'assignee' in input ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES', issue)
     applyFields(c.state, issue, input, c.body.update)
     if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: issue.inBacklog } })
     return undefined
   },
   deleteIssue: (c) => {
-    requireAccess(c.state, issueOf(c).projectId, 'DELETE_ISSUES')
+    requireAccess(c.state, issueOf(c).projectId, 'DELETE_ISSUES', issueOf(c))
     const issue = issueOf(c)
     c.state.issues = c.state.issues.filter((i) => i !== issue)
     return undefined
   },
   assignIssue: (c) => {
-    requireAccess(c.state, issueOf(c).projectId, 'ASSIGN_ISSUES')
+    requireAccess(c.state, issueOf(c).projectId, 'ASSIGN_ISSUES', issueOf(c))
     const issue = issueOf(c)
     const before = { ...issue }
     assign(c.state, issue, c.body.accountId ?? null)
@@ -714,7 +710,7 @@ export const handlers: Handlers = {
   },
   addComment: (c) => {
     const issue = issueOf(c)
-    requireAccess(c.state, issue.projectId, 'ADD_COMMENTS')
+    requireAccess(c.state, issue.projectId, 'ADD_COMMENTS', issue)
     const time = now()
     const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
     autoWatch(c.state, issue, c.state.me)
@@ -728,7 +724,7 @@ export const handlers: Handlers = {
   getComment: (c) => c.view.comment(issueOf(c), commentOf(c)),
   updateComment: (c) => {
     const comment = commentOf(c)
-    requireAccess(c.state, issueOf(c).projectId, 'EDIT_OWN_COMMENTS')
+    requireAccess(c.state, issueOf(c).projectId, 'EDIT_OWN_COMMENTS', issueOf(c))
     if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
     const body = commentBody(c.body)
     const people = mentioned(body, comment.body)
@@ -741,7 +737,7 @@ export const handlers: Handlers = {
   deleteComment: (c) => {
     const issue = issueOf(c)
     const comment = commentOf(c)
-    if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS')
+    if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId, c.state.me, issue)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS', issue)
     issue.comments = issue.comments.filter((x) => x !== comment)
     issue.notifications = issue.notifications.filter((n) => n.commentId !== comment.id)
     issue.updated = now()
@@ -776,7 +772,7 @@ export const handlers: Handlers = {
       || (c.query.size && (c.query.size !== 1 || !['true', 'false'].includes(c.query.get('preferFieldAssociatedErrors') ?? '')))) {
       throw new ApiError(400, '', { transition: 'Send only a transition with its ID.' })
     }
-    requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES')
+    requireAccess(c.state, issue.projectId, 'TRANSITION_ISSUES', issue)
     const next = offered(c.state, issue).find((s) => s.id === c.body.transition?.id)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
     const before = { ...issue }
@@ -915,7 +911,10 @@ export const handlers: Handlers = {
     const [key, value] = context[0]!
     if (context.length !== 1 || !value) throw new ApiError(400, 'Choose one project or issue.')
     if (key === 'projectId' || key === 'projectKey') return mine(state, query, findProject(state, value.toUpperCase()).id)
-    if (key === 'issueId' || key === 'issueKey') return mine(state, query, issueOf({ state, query, params: { issueIdOrKey: value } }).projectId)
+    if (key === 'issueId' || key === 'issueKey') {
+      const issue = issueOf({ state, query, params: { issueIdOrKey: value } })
+      return mine(state, query, issue.projectId, issue)
+    }
     throw new ApiError(400, 'Choose a project or issue.')
   },
 
@@ -924,6 +923,7 @@ export const handlers: Handlers = {
     return view.user(addUser(state, body.displayName ?? 'User', body.emailAddress))
   },
   ...roleHandlers,
+  ...schemeHandlers,
   getProjectRoles: (c) => {
     const { id } = projectOf(c)
     return Object.fromEntries(c.state.roles.map((r) => [r.name, `${c.view.api}/project/${id}/role/${r.id}`]))
@@ -998,7 +998,7 @@ export const handlers: Handlers = {
   setBoardColumns: (c) => {
     const { state, body } = c
     const { id } = projectOf(c)
-    if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'Your project role does not allow this change.')
+    if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'You don’t have permission to make this change.')
     const names = body.columns.map((x) => x.name.trim().toLowerCase())
     const used = body.columns.flatMap((x) => x.statuses)
     const known = columns(state, id).map((x) => x.id)

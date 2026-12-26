@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
-import { permissionsPath, type RoleDetails } from '../api/roles'
+import { detailsPath, type RoleDetails } from '../api/roles'
 import { catchFocus, focusError } from '../app/focus'
 import { useRoleName } from '../issues/names'
 import { isName } from '../projects/rules'
@@ -17,17 +17,8 @@ import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 
-const groups = [
-  { title: 'issue.project', keys: ['BROWSE_PROJECTS', 'ADMINISTER_PROJECTS'] },
-  { title: 'roles.issues', keys: ['CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES', 'SCHEDULE_ISSUES', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'MANAGE_WATCHERS'] },
-  { title: 'activity.comments', keys: ['ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'DELETE_ALL_COMMENTS'] },
-]
 const { t } = useI18n()
 const label = useRoleName()
-const permissionText = (key: string) => {
-  const message = `roles.${key}`
-  return t(message)
-}
 const list = ref<Schemas['ProjectRole'][]>()
 const failed = ref('')
 const busy = ref(false)
@@ -36,18 +27,15 @@ const removing = ref(false)
 const original = ref<RoleDetails>()
 const name = ref('')
 const description = ref('')
-const checked = ref<Record<string, boolean>>({})
 const makeDefault = ref(false)
 const swap = ref('')
 const error = ref('')
 const nameError = ref('')
 const flows = ref('')
-const grants = computed(() => Object.keys(checked.value).filter(key => checked.value[key]))
 const dirty = computed(() => {
   const role = original.value
   if (!role || removing.value) return !!swap.value
   return name.value !== role.name || description.value !== role.description || makeDefault.value !== role.default
-    || grants.value.length !== role.permissions.length || grants.value.some(key => !role.permissions.includes(key))
 })
 const replacements = computed(() => [
   { value: '', label: t('roles.choose') },
@@ -68,11 +56,11 @@ onMounted(load)
 
 async function start(id?: number, remove = false) {
   if (busy.value) return
-  let role: RoleDetails = { id: 0, name: '', description: '', admin: false, default: false, version: 1, members: 0, permissions: ['BROWSE_PROJECTS'] }
+  let role: RoleDetails = { id: 0, name: '', description: '', admin: false, default: false, version: 1, members: 0, schemes: 0 }
   if (id) {
     busy.value = true
     try {
-      const { data, response } = await api.GET(permissionsPath, { params: { path: { id } } })
+      const { data, response } = await api.GET(detailsPath, { params: { path: { id } } })
       if (!data) {
         failed.value = response.status === 404 ? 'roles.missing' : 'error.title'
         return
@@ -89,7 +77,6 @@ async function start(id?: number, remove = false) {
   removing.value = remove
   name.value = role.name
   description.value = role.description
-  checked.value = Object.fromEntries(role.permissions.map(key => [key, true]))
   makeDefault.value = role.default
   error.value = nameError.value = flows.value = swap.value = ''
   open.value = true
@@ -138,8 +125,8 @@ async function save() {
       }
       list.value = list.value?.filter(r => r.id !== path.id)
     } else {
-      const { data, error: problem, response } = await api.PUT(permissionsPath, { params: { path }, body: {
-        ...body, permissions: grants.value, version: role.version,
+      const { data, error: problem, response } = await api.PUT(detailsPath, { params: { path }, body: {
+        ...body, version: role.version,
         ...(makeDefault.value && !role.default && { default: true as const }),
       } })
       if (!data) {
@@ -164,6 +151,8 @@ async function save() {
   <PageHeader :title="t('roles.title')">
     <AppButton v-if="list && !failed" @click="start()">{{ t('roles.add') }}</AppButton>
   </PageHeader>
+  <p class="max-w-prose">{{ t('roles.noPermissions') }}</p>
+  <RouterLink class="mb-4 inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/permissions">{{ t('schemes.title') }}</RouterLink>
   <EmptyState v-if="failed" :title="t(failed)" :text="t('error.text')">
     <AppButton @click="load">{{ t('error.retry') }}</AppButton>
   </EmptyState>
@@ -186,6 +175,7 @@ async function save() {
       <fieldset :disabled="busy" class="min-w-0">
         <template v-if="removing">
           <p class="mb-3"><bdi class="font-bold">{{ label(original) }}</bdi> · {{ t('roles.count', { count: original.members }) }}</p>
+          <p v-if="original.schemes" class="mb-3">{{ t('schemes.loses', { count: original.schemes }) }}</p>
           <FormField v-if="original.members" :label="t('roles.replace')" :error="error === 'roles.choose' ? t(error) : ''">
             <SelectInput v-model="swap" dir="auto" :options="replacements" />
           </FormField>
@@ -196,11 +186,6 @@ async function save() {
           </FormField>
           <FormField :label="t('issue.description')"><TextArea v-model="description" /></FormField>
           <CheckBox v-model="makeDefault" :disabled="original.default" :label="t('roles.default')" />
-          <fieldset v-for="group in groups" :key="group.title" class="mt-4 min-w-0 border-t border-rule">
-            <legend class="pe-3 text-lg font-bold">{{ t(group.title) }}</legend>
-            <CheckBox v-for="key in group.keys" :key="key" :model-value="!!checked[key]" @update:model-value="checked[key] = $event"
-              :disabled="original.admin || key === 'BROWSE_PROJECTS'" :label="permissionText(key)" :hint="permissionText(key + '.hint')" />
-          </fieldset>
         </template>
       </fieldset>
     </form>

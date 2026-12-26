@@ -76,7 +76,7 @@ func TestMoveConditionRoles(t *testing.T) {
 		mei.want(201, "POST", issuePath, newIssueBody("One"))
 	}
 	role := fmt.Sprint(ada.want(200, "POST", restPath+"/role", `{"name":"Release"}`).at("id"))
-	ada.want(200, "PUT", "/rest/gidora/1/role/"+role+"/permissions", `{"version":1,"permissions":["BROWSE_PROJECTS","TRANSITION_ISSUES"]}`)
+	allow(ada, role, "BROWSE_PROJECTS", "TRANSITION_ISSUES")
 	flow := useShipping(ada, "Ship, slowly", `"roleIds":"`+role+`"`)
 	wantMove(t, ada, "DEMO-1", false)
 	wantMove(t, mei, "DEMO-1", false)

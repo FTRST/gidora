@@ -2,19 +2,19 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { newIssue, open } from './helpers'
 
-test('create a role, save grants, discard changes and delete it', async ({ page }) => {
+test('create a role, discard changes and delete it', async ({ page }) => {
   const name = 'Review ' + crypto.randomUUID()
   await open(page, '/people')
   await page.getByRole('link', { name: 'Roles' }).click()
+  await expect(page.getByText('A new role has none until a scheme grants it some.')).toBeVisible()
   await page.getByRole('button', { name: 'Add role' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill(name)
-  await expect(dialog.getByRole('checkbox', { name: /Browse projects/ })).toBeDisabled()
-  await dialog.getByRole('checkbox', { name: /Add comments/ }).check()
+  await dialog.getByLabel('Description').fill('Reads everything')
   await dialog.getByRole('button', { name: 'Save' }).click()
   const row = page.getByRole('listitem').filter({ hasText: name })
   await row.getByRole('button', { name: 'Edit role' }).click()
-  await expect(dialog.getByRole('checkbox', { name: /Add comments/ })).toBeChecked()
+  await expect(dialog.getByLabel('Description')).toHaveValue('Reads everything')
   await dialog.getByLabel('Name').fill('Other')
   await page.keyboard.press('Escape')
   await dialog.getByRole('button', { name: /Discard/ }).click()
