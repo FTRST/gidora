@@ -31,6 +31,7 @@ async function signOut() {
   <PageHeader :title="t('account.title')">
     <RouterLink v-if="session.administrator" to="/people" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('people.title') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/fields" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('fields.title') }}</RouterLink>
+    <RouterLink v-if="session.administrator" to="/screens" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('screens.title') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/workflows" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('workflow.title') }}</RouterLink>
     <AppButton @click="signOut">{{ t('account.signOut') }}</AppButton>
   </PageHeader>

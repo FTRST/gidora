@@ -1,5 +1,6 @@
 // Made-up data for the mock server. Everyone and everything here is invented.
 import type { MockField } from './fields.ts'
+import { initialScreens } from './screens.ts'
 
 export interface MockUser {
   accountId: string
@@ -20,6 +21,14 @@ export interface MockProject {
   name: string
   description: string
   leadAccountId: string
+}
+export interface MockFile {
+  id: string
+  author: string
+  name: string
+  type: string
+  created: string
+  data: Uint8Array
 }
 export interface MockComment {
   id: string
@@ -66,6 +75,7 @@ export interface MockIssue {
   inBacklog: boolean
   sprintId?: number
   comments: MockComment[]
+  files: MockFile[]
   changes: MockChange[]
 }
 export interface MockFilter {
@@ -135,8 +145,8 @@ export const resolutions = [
   { id: '2', name: 'Won’t do', description: 'The work will not happen.' },
 ]
 const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
-  'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS']
-export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS']
+  'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS']
+export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'DELETE_ALL_ATTACHMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS']
 function initialRoles() {
   return [
     { id: 1, name: 'Administrator', admin: true, default: false, permissions: [...projectPermissions] },
@@ -222,6 +232,7 @@ export function seed() {
       updated: created,
       duedate: i % 4 === 0 ? '2027-01-15' : null,
       inBacklog,
+      files: [],
       comments:
         i % 2 === 0
           ? [{ id: String(30000 + i), author: i % 4 === 0 ? 'user-ada' : 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
@@ -229,6 +240,12 @@ export function seed() {
       changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }] }],
     }
   })
+  // A small striped picture, and a log.
+  const picture = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAi0lEQVR42u3XIRXAMAxF0eKxgrJZmbEKrZIKmIOhgH/W+04UXJKkbX3WEAACBAgQIEDHAa1xxw4gQIAAAQIECJBDERAgQIAAARKgeqB+WIAAAcoCEiBAgAABcklnLm9AgAClAwkQIECAAAECBCivaz7lAwgQIECAAAECBAjQ/4G8GoAAAQIkQIAKegHuekooqwyJmwAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))
+  issues[0]!.files.push(
+    { id: '58001', author: 'user-mei', name: 'Checkout.png', type: 'image/png', created: issues[0]!.created, data: picture },
+    { id: '58002', author: 'user-ada', name: 'server.log', type: 'text/plain', created: issues[0]!.created, data: new TextEncoder().encode('Everything was fine until it was not.\n'.repeat(400)) },
+  )
   const recent = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString()
   const recipient = 'user-ada'
   issues[0]!.notifications.push({ id: '59001', recipient, actor: 'user-mei', kind: 'assignment', created: recent(60), read: false })
@@ -254,7 +271,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, sprints: [] as MockSprint[], roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
+  return { sprints: [] as MockSprint[], screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, { name: string; statuses: string[] }[]>() }
 }
 export type State = ReturnType<typeof seed>
 

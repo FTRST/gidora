@@ -5,7 +5,7 @@ item has a one-page brief here and an issue labeled `path`.
 
 **Status:** [0.1.0](https://github.com/occupysaas/gidora/releases/tag/v0.1.0) is
 out, as an early preview for feedback on the interface. The items under
-[Next](#next) are open, and so are attachments (W4) and sprints (B4).
+[Next](#next) are open.
 
 ## Next
 
@@ -17,7 +17,7 @@ in the same track. GitHub shows the same on each issue as "Blocked by".
 |---|---|---|
 | S: [Statuses and workflows](https://github.com/occupysaas/gidora/issues/33) | none | statuses, transitions, the workflow editor |
 | P: [Projects and people](https://github.com/occupysaas/gidora/issues/34) | P6 | named permissions, roles, groups, schemes |
-| F: [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35) | F5 | fields that administrators add, and forms |
+| F: [Custom fields and screens](https://github.com/occupysaas/gidora/issues/35) | F6 | fields that administrators add, and forms |
 | N: [Notifications](https://github.com/occupysaas/gidora/issues/36) | none | watching, mentions, messages in the app and by email |
 | L: [Single sign-on](https://github.com/occupysaas/gidora/issues/42) | none | signing in through an identity provider |
 

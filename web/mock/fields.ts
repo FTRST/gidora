@@ -1,4 +1,5 @@
 import type { components } from '../src/api/schema'
+import { visibleField } from './screens.ts'
 import type { MockChange, MockIssue, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
@@ -98,6 +99,8 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
       const context = String(state.nextField++)
       const f = { id: 'customfield_' + context, name: title, description: body.description ?? '', kind, context, trashed: false, options: [] }
       state.fields.push(f)
+      state.screens.screens[0]!.fields.push(visibleField(f.id))
+      state.screens.version++
       return details(f)
     },
     updateCustomField: ({ state, params, body }) => {
@@ -111,18 +114,22 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     trashCustomField: ({ state, params }) => {
       const f = field(state, params.id, true)
       if (f.trashed) invalid('id')
+      state.screens.version++
       f.trashed = true
       return {}
     },
     restoreCustomField: ({ state, params }) => {
       const f = field(state, params.id, true)
       if (!f.trashed) invalid('id')
+      state.screens.version++
       f.trashed = false
       return {}
     },
     deleteCustomField: ({ state, params, view }) => {
       const f = field(state, params.id, true)
       if (!f.trashed) invalid('id')
+      state.screens.version++
+      for (const s of state.screens.screens) s.fields = s.fields.filter(x => x.key !== f.id)
       state.fields = state.fields.filter((x) => x !== f)
       for (const i of state.issues) delete i.custom?.[f.id]
       const now = Date.now()

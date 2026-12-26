@@ -10,9 +10,11 @@ import CustomControl from './CustomControl.vue'
 import { draftFor, encode, peopleField, type Custom, type Draft } from './customFields'
 import type { Errors, Fields } from './useIssue'
 
-const props = defineProps<{ fields: Custom[]; initial?: Fields; members: Option[]; errors: Errors }>()
+const props = defineProps<{ order: string[]; required: string[]; fields: Custom[]; initial?: Fields; members: Option[]; errors: Errors }>()
 const { t, locale } = useI18n()
 const expanded = ref(false)
+const first = computed(() => props.fields.find(f => !props.required.includes(f.key))?.key)
+const rows = computed(() => props.order.map(key => ({ key, f: props.fields.find(f => f.key === key) })))
 const initial = props.initial
 const changes = ref<Record<string, Draft>>({})
 const dirty = computed(() => Object.keys(changes.value).length > 0)
@@ -38,9 +40,13 @@ watch(() => props.errors, errors => {
 function collect(errors: Errors) {
   const values: Fields = {}
   for (const f of props.fields) {
-    if (!(f.key in changes.value)) continue
+    if (!(f.key in changes.value)) {
+      if (!initial && props.required.includes(f.key)) errors[f.key] = t('screens.missing')
+      continue
+    }
     const { value, error } = encode(f, changes.value[f.key]!, locale.value)
     if (error) errors[f.key] = t(error)
+    else if (props.required.includes(f.key) && (value == null || (typeof value === 'string' && !value.trim()))) errors[f.key] = t('screens.missing')
     else values[f.key] = value
   }
   return values
@@ -49,16 +55,17 @@ defineExpose({ dirty, collect })
 </script>
 
 <template>
-  <div v-if="fields.length" class="min-w-0">
-    <AppButton :aria-expanded="expanded" @click="expanded = !expanded">{{ t('custom.more') }}</AppButton>
-    <div v-if="expanded" class="mt-4">
-      <template v-for="f in fields" :key="f.key">
+  <template v-for="{ key, f } in rows" :key="key">
+    <slot v-if="!f" :field="key" />
+    <template v-else>
+      <AppButton v-if="key === first" class="mb-4" :aria-expanded="expanded" @click="expanded = !expanded">{{ t('custom.more') }}</AppButton>
+      <template v-if="expanded || required.includes(key)">
         <p v-if="locked(f)" class="wrap-anywhere"><bdi>{{ f.name }}</bdi> {{ t('custom.locked') }}</p>
-        <FormField v-else :label="f.name" :error="errors[f.key]">
+        <FormField v-else :label="f.name + (required.includes(key) ? ' *' : '')" :error="errors[f.key]">
           <CustomControl :field="f" :members="members" :model-value="f.key in changes ? changes[f.key]! : before(f)"
             @update:model-value="update(f, $event)" />
         </FormField>
       </template>
-    </div>
-  </div>
+    </template>
+  </template>
 </template>

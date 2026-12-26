@@ -13,9 +13,10 @@ beforeEach(() => {
   handle = createMockServer()
 })
 async function call(method: string, path: string, body?: unknown) {
-  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: JSON.stringify(body) }) }))
+  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }) }))
   const text = await response.text()
-  return { status: response.status, body: text ? JSON.parse(text) : undefined }
+  const isJson = response.headers.get('Content-Type') === 'application/json'
+  return { status: response.status, body: text ? (isJson ? JSON.parse(text) : text) : undefined }
 }
 
 // Turns OpenAPI's `nullable` into plain JSON Schema.
@@ -37,6 +38,9 @@ const boardIssues = '/rest/software/1.0/board/1'
 const spare = '00000000-0000-4000-8000-000000000002'
 const simple = { statuses: [{ statusReference: '1' }], transitions: [{ type: 'INITIAL', id: '0', name: 'Start', toStatusReference: '1' }] }
 const field = '/rest/api/3/field'
+const file = '/rest/api/3/attachment/58002'
+const form = new FormData()
+form.append('file', new File(['Hello'], 'hello.txt', { type: 'text/plain' }))
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
@@ -45,6 +49,8 @@ const ownSprint = '/rest/gidora/1/sprint/60000'
 const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getScreens: ['/rest/gidora/1/screens'],
+  changeScreens: ['/rest/gidora/1/screens', { version: 1, action: 'create', name: 'Short', fields: [] }],
   getNotifications: ['/rest/gidora/1/notifications'],
   getNotificationSettings: ['/rest/gidora/1/notification-settings'],
   setNotificationSettings: ['/rest/gidora/1/notification-settings', { status: 'app' }],
@@ -53,7 +59,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
   getEmailSettings: ['/rest/gidora/1/email'],
   testEmail: ['/rest/gidora/1/email/test'],
-  emailPasswordLink: ['/rest/gidora/1/email/password-link'],
+  emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
   getEmailNotifications: ['/rest/gidora/1/email-notifications'],
   setEmailNotifications: ['/rest/gidora/1/email-notifications', false],
   stopEmails: ['/rest/gidora/1/email-stop/user-mei'],
@@ -175,6 +181,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getUserGroups: ['/rest/api/3/user/groups?accountId=user-ada'],
   getManagedGroups: ['/rest/gidora/1/group'],
   getProjectGroups: ['/rest/gidora/1/project/DEMO/group'],
+  addAttachment: [issue + '/attachments', form],
+  getAttachment: [file],
+  removeAttachment: [file],
+  getAttachmentContent: ['/rest/api/3/attachment/content/58002'],
+  getAttachmentMeta: ['/rest/api/3/attachment/meta'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
   getAllPermissions: ['/rest/api/3/permissions'],
@@ -247,11 +258,15 @@ describe('the contract', () => {
     }
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
-    if (id === 'resetPassword') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
+    if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
+    if (id === 'getAttachmentContent') return expect(reply.body).toContain('fine until')
 
+    const { content } = (contract as { paths: Record<string, Record<string, { responses: Record<string, { content?: object }> }>> })
+      .paths[path]![method.toLowerCase()]!.responses[String(status)]!
+    if (!content) return expect(reply.body).toBeUndefined()
     const at = pointer('paths', path, method.toLowerCase(), 'responses', String(status), 'content', 'application/json', 'schema')
     const validate = ajv.compile({ $ref: `contract#${at}` })
     validate(reply.body)
@@ -590,4 +605,19 @@ describe('notifications', () => {
     await call('DELETE', issue + '/comment/' + comment.id)
     expect((await call('GET', path + '/count')).body.count).toBe(0)
   })
+})
+
+it('uses the screen for both metadata and writes', async () => {
+  const path = '/rest/gidora/1/screens'
+  const fields = [{ key: 'labels', create: true, edit: true, page: false, required: true }]
+  const update = { action: 'update', version: 1, id: '1', fields }
+  expect((await call('POST', path, update)).status).toBe(204)
+  expect((await call('POST', path, update)).status).toBe(409)
+  const meta = await call('GET', issue + '/editmeta')
+  expect(Object.keys(meta.body.fields)).toEqual(['project', 'issuetype', 'summary', 'labels'])
+  expect(meta.body.fields.labels.required).toBe(true)
+  expect((await call('PUT', issue, { fields: { labels: [] } })).status).toBe(400)
+  expect((await call('PUT', issue, { fields: { duedate: null } })).status).toBe(400)
+  expect((await call('PUT', issue, { fields: { labels: ['saved'] } })).status).toBe(204)
+  expect((await call('GET', issue)).body.fields.labels).toEqual(['saved'])
 })

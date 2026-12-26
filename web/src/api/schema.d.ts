@@ -164,6 +164,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/attachment/content/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAttachmentContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/attachment/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAttachmentMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/attachment/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAttachment"];
+        put?: never;
+        post?: never;
+        delete: operations["removeAttachment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/customFieldOption/{id}": {
         parameters: {
             query?: never;
@@ -606,6 +654,22 @@ export interface paths {
         get?: never;
         put: operations["assignIssue"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/{issueIdOrKey}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAttachment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1764,6 +1828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/screens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getScreens"];
+        put?: never;
+        post: operations["changeScreens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/session": {
         parameters: {
             query?: never;
@@ -1965,6 +2045,44 @@ export interface components {
             transitionApproved: string;
             transitionRejected: string;
         } | null;
+        Attachment: {
+            readonly author?: components["schemas"]["UserDetails"];
+            readonly content?: string;
+            /** Format: date-time */
+            readonly created?: string;
+            readonly filename?: string;
+            readonly id?: string;
+            readonly mimeType?: string;
+            readonly self?: string;
+            /** Format: int64 */
+            readonly size?: number;
+            readonly thumbnail?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        AttachmentMetadata: {
+            readonly author?: components["schemas"]["User"];
+            readonly content?: string;
+            /** Format: date-time */
+            readonly created?: string;
+            readonly filename?: string;
+            /** Format: int64 */
+            readonly id?: number;
+            readonly mimeType?: string;
+            readonly properties?: {
+                [key: string]: unknown;
+            };
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly size?: number;
+            readonly thumbnail?: string;
+        };
+        AttachmentSettings: {
+            readonly enabled?: boolean;
+            /** Format: int64 */
+            readonly uploadLimit?: number;
+        };
         AvatarUrlsBean: {
             /** Format: uri */
             "16x16"?: string;
@@ -2502,8 +2620,21 @@ export interface components {
             duedate?: string | null;
             sprint?: components["schemas"]["Sprint"] | null;
             closedSprints?: components["schemas"]["Sprint"][];
+            attachment?: components["schemas"]["Attachment"][];
         } & {
             [key: string]: unknown;
+        };
+        IssueScreen: {
+            id: string;
+            name: string;
+            fields: components["schemas"]["IssueScreenField"][];
+        };
+        IssueScreenField: {
+            key: string;
+            create: boolean;
+            edit: boolean;
+            page: boolean;
+            required: boolean;
         };
         IssueTransition: {
             readonly expand?: string;
@@ -2694,6 +2825,17 @@ export interface components {
             members: number;
             projects: number;
             managed: boolean;
+        };
+        MultipartFile: {
+            bytes?: string[];
+            contentType?: string;
+            empty?: boolean;
+            inputStream?: Record<string, never>;
+            name?: string;
+            originalFilename?: string;
+            resource?: components["schemas"]["Resource"];
+            /** Format: int64 */
+            size?: number;
         };
         NestedResponse: {
             errorCollection?: components["schemas"]["ErrorCollection"];
@@ -3205,6 +3347,20 @@ export interface components {
             name?: string;
             self?: string;
         };
+        Resource: {
+            contentAsByteArray?: string[];
+            description?: string;
+            /** Format: binary */
+            file?: string;
+            filename?: string;
+            inputStream?: Record<string, never>;
+            open?: boolean;
+            readable?: boolean;
+            /** Format: uri */
+            uri?: string;
+            /** Format: url */
+            url?: string;
+        };
         RichTextDocument: {
             /** @enum {string} */
             type: "doc";
@@ -3247,6 +3403,27 @@ export interface components {
             readonly type?: "PROJECT" | "TEMPLATE";
         } & {
             [key: string]: unknown;
+        };
+        ScreenAssignment: {
+            projectId: string;
+            issueTypeId: string;
+            id: string;
+        };
+        ScreenCatalogue: {
+            version: number;
+            screens: components["schemas"]["IssueScreen"][];
+            assignments: components["schemas"]["ScreenAssignment"][];
+        };
+        /** @description Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit). */
+        ScreenChange: {
+            version: number;
+            /** @enum {string} */
+            action: "create" | "update" | "delete" | "assign";
+            id?: string;
+            name?: string;
+            fields?: components["schemas"]["IssueScreenField"][];
+            projectId?: string;
+            issueTypeId?: string;
         };
         SearchAndReconcileRequestBean: {
             expand?: string;
@@ -5176,6 +5353,181 @@ export interface operations {
             };
         };
     };
+    getAttachmentContent: {
+        parameters: {
+            query?: {
+                redirect?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Partial Content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description See Other */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Range Not Satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAttachmentMeta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentMetadata"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getCustomFieldOption: {
         parameters: {
             query?: never;
@@ -7030,6 +7382,53 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["MultipartFile"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11286,6 +11685,97 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorCollection"];
                 };
+            };
+        };
+    };
+    getScreens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScreenCatalogue"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeScreens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScreenChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

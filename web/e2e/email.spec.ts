@@ -30,7 +30,7 @@ test('send a test message and see why it failed', async ({ page }) => {
   await expect(page.getByText('smtp.example.com:587')).toBeVisible()
   const send = page.getByRole('button', { name: 'Send yourself a test message' })
   await send.click()
-  await expect(page.getByRole('alert')).toContainText('535 wrong password')
+  await expect(page.getByRole('alert').filter({ hasText: '535 wrong password' })).toBeVisible()
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   status = 204
   await send.click()
@@ -70,7 +70,7 @@ test('stop emails without signing in', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, storageState: { cookies: [], origins: [] } })
   await open(page, '/email/stop/wrong')
   await page.getByRole('button', { name: 'Stop these emails' }).click()
-  await expect(page.getByRole('alert')).toContainText('This link doesn’t work.')
+  await expect(page.getByRole('alert').filter({ hasText: 'This link doesn’t work.' })).toBeVisible()
   await page.route('**/email-stop/*', (route) => route.fulfill({ status: 204 }))
   await page.getByRole('button', { name: 'Stop these emails' }).click()
   await expect(page.getByText('Done. You won’t get any more of these emails.')).toBeFocused()

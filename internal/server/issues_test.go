@@ -204,7 +204,7 @@ func TestIssueMetadata(t *testing.T) {
 	equal(t, "types on the page", len(types.at("issueTypes").([]any)), 2)
 	equal(t, "total", types.at("total"), 3.0)
 	equal(t, "types past the end", len(mei.want(200, "GET", meta+"?startAt=9", "").at("issueTypes").([]any)), 0)
-	equal(t, "first field", mei.want(200, "GET", meta+"/1", "").at("fields", 0, "fieldId"), "summary")
+	equal(t, "first field", mei.want(200, "GET", meta+"/1", "").at("fields", 0, "fieldId"), "project")
 	mei.want(404, "GET", meta+"/9", "")
 	mei.want(400, "GET", meta+"?startAt=x", "")
 

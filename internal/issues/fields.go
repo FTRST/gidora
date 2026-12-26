@@ -20,6 +20,7 @@ import (
 
 // input is the body of a create or edit request.
 type input struct {
+	assignment bool
 	transition string                                  // only set by the transition operation
 	Fields     map[string]json.RawMessage              `json:"fields"`
 	Update     map[string][]map[string]json.RawMessage `json:"update"`
@@ -267,6 +268,7 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 		priorities = append(priorities, metadata.PriorityAPI(e, origin))
 	}
 	set := []string{"set"}
+	add("project", "Project", "project", "", true, []string{}, nil)
 	add("summary", "Summary", "string", "", true, set, nil)
 	add("issuetype", "Issue type", "issuetype", "", true, set, types)
 	add("description", "Description", "string", "", false, set, nil)

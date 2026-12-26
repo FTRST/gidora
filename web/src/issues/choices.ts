@@ -8,6 +8,8 @@ export interface Option {
   label: string
 }
 export interface Lists {
+  order: string[]
+  required: string[]
   custom: Custom[]
   issuetype: Option[]
   priority: Option[]
@@ -28,7 +30,12 @@ export function useChoices() {
   function lists(fields: Schemas['FieldMetadata'][], type: Field | undefined = fields.find(f => f.key === 'issuetype')): Lists {
     const priority = fields.find(f => f.key === 'priority')
     const all = (kind: Kind, field?: Field) => ((field?.allowedValues ?? []) as Named[]).map((v) => option(kind, v))
-    return { custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority), usual: (priority?.defaultValue as Named | undefined)?.id ?? '' }
+    return {
+      order: fields.map(f => f.key).filter(k => !['project', 'issuetype', 'summary'].includes(k)),
+      required: fields.filter(f => f.required).map(f => f.key),
+      custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority),
+      usual: (priority?.defaultValue as Named | undefined)?.id ?? '',
+    }
   }
 
   async function forIssue(issueIdOrKey: string) {
@@ -41,16 +48,17 @@ export function useChoices() {
   }
 
   /** For a new issue in this project. */
-  async function forProject(projectIdOrKey: string, showTypes: (types: Option[]) => void) {
+  async function forProject(projectIdOrKey: string, showTypes: (types: Option[]) => string) {
     try {
       const { data } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', { params: { path: { projectIdOrKey } } })
       const types = data?.issueTypes?.filter((type) => !type.subtask)
       if (!types?.[0]?.id) return
-      showTypes(types.map(v => option('type', v)))
+      const issueTypeId = showTypes(types.map(v => option('type', v)))
+      if (!issueTypeId) return
       const fields: Schemas['FieldMetadata'][] = []
       for (;;) {
         const { data: meta } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes/{issueTypeId}', {
-          params: { path: { projectIdOrKey, issueTypeId: types[0].id }, query: { startAt: fields.length, maxResults: 100 } },
+          params: { path: { projectIdOrKey, issueTypeId }, query: { startAt: fields.length, maxResults: 100 } },
         })
         if (!meta?.fields) return
         fields.push(...meta.fields)
@@ -92,5 +100,19 @@ export function useChoices() {
     }
   }
 
-  return { option, person, nobody, forIssue, forProject, people, projects }
+  async function reporters(current?: Schemas['User'] | null) {
+    const options = current ? [person(current)] : []
+    try {
+      for (let startAt = 0; ; startAt += 100) {
+        const { data } = await api.GET('/rest/api/3/users/search', { params: { query: { startAt, maxResults: 100 } } })
+        if (!data) return
+        options.push(...data.filter(user => user.accountId !== current?.accountId).map(person))
+        if (data.length < 100) return options
+      }
+    } catch {
+      return
+    }
+  }
+
+  return { reporters, option, person, nobody, forIssue, forProject, people, projects }
 }

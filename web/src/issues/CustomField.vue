@@ -12,7 +12,7 @@ import { draftFor, encode, type Custom, type Draft } from './customFields'
 import type { Errors, Fields } from './useIssue'
 
 const props = defineProps<{
-  field: Custom; value: unknown; members: Option[]
+  required?: boolean; field: Custom; value: unknown; members: Option[]
   save?: (changed: Partial<Fields>) => Promise<Errors | undefined>
 }>()
 const { t, locale } = useI18n()
@@ -24,6 +24,7 @@ const draft = ref<Draft>(null)
 async function submit() {
   const { value, error } = encode(props.field, draft.value, locale.value)
   if (error) return t(error)
+  if (props.required && value == null) return t('screens.missing')
   const failed = await props.save!({ [props.field.key]: value })
   if (!failed && value === null) void catchFocus(() => document.querySelector<HTMLElement>('[data-show-empty]'))
   if (failed) return t(failed[props.field.key] ? 'issue.refused' : 'issue.saveFailed')
@@ -31,8 +32,8 @@ async function submit() {
 </script>
 
 <template>
-  <InlineEdit :data-empty="value == null ? true : undefined" :label="field.name" :save="save && !locked ? submit : undefined" @start="draft = current">
-    <template v-if="long" #heading><h2 class="min-h-11 text-lg"><bdi>{{ field.name }}</bdi></h2></template>
+  <InlineEdit :data-empty="value == null ? true : undefined" :label="field.name + (required ? ' *' : '')" :save="save && !locked ? submit : undefined" @start="draft = current">
+    <template v-if="long" #heading><h2 class="min-h-11 text-lg"><bdi>{{ field.name }}</bdi>{{ required ? ' *' : '' }}</h2></template>
     <CustomValue :field="field" :value="value" />
     <p v-if="locked" class="text-sm text-muted">{{ t('custom.locked') }}</p>
     <template #editor><CustomControl v-model="draft" :field="field" :members="members" /></template>
