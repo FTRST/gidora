@@ -18,6 +18,7 @@ func importJira(ctx context.Context, args []string, in *os.File, out io.Writer) 
 	flags.SetOutput(io.Discard)
 	site := flags.String("site", "", "Jira Cloud site")
 	email := flags.String("email", "", "Jira email address")
+	admin := flags.String("admin", "", "active Gidora administrator email")
 	check := flags.Bool("check", false, "report without importing")
 	people := flags.String("people", "", "CSV file for account matching")
 	var keys []string
@@ -28,7 +29,7 @@ func importJira(ctx context.Context, args []string, in *os.File, out io.Writer) 
 		}
 		return nil
 	})
-	const help = "usage: gidora import-jira -site URL -email ADDRESS -project KEY [-project KEY ...] -check [-people people.csv]"
+	const help = "usage: gidora import-jira -site URL -email ADDRESS -project KEY [-project KEY ...] [-check | -admin ADDRESS] [-people people.csv]"
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
 		if errors.Is(err, flag.ErrHelp) {
 			_, err = io.WriteString(out, help+"\n")
@@ -36,11 +37,11 @@ func importJira(ctx context.Context, args []string, in *os.File, out io.Writer) 
 		}
 		return errors.New(help)
 	}
-	if !*check {
-		return errors.New("importing isn't available yet. Use -check to preview a Jira Cloud project")
-	}
-	if *site == "" || *email == "" || len(keys) == 0 {
+	if *site == "" || *email == "" || len(keys) == 0 || *check && *admin != "" {
 		return errors.New(help)
+	}
+	if !*check && os.Getenv("GIDORA_DATABASE_URL") == "" {
+		return errors.New("set GIDORA_DATABASE_URL to import projects")
 	}
 	token, err := readSecret(in, os.Stderr, "Jira API token: ")
 	if err != nil || token == "" {
@@ -57,6 +58,9 @@ func importJira(ctx context.Context, args []string, in *os.File, out io.Writer) 
 			return errors.New("check GIDORA_DATABASE_URL")
 		}
 		defer db.Close()
+	}
+	if !*check {
+		return client.Import(ctx, keys, *people, *admin, db, out)
 	}
 	return client.Check(ctx, keys, *people, db, out)
 }

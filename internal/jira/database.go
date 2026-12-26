@@ -75,7 +75,7 @@ func (r *report) compare(ctx context.Context, key string, d comparison) error {
 		for _, id := range slices.Sorted(maps.Keys(r.statuses)) {
 			s := r.statuses[id]
 			for _, local := range d.statuses {
-				if strings.EqualFold(local.Name, s.Name) && local.Category != s.StatusCategory.Key {
+				if strings.EqualFold(local.Name, s.Name) && local.Category != category(s) {
 					r.notes = append(r.notes, "Gidora status with a different category: "+local.Name)
 				}
 			}

@@ -38,6 +38,7 @@ func TestIssueVisibilitySQL(t *testing.T) {
 	}
 	// These writes and rank calculations operate on the whole project.
 	exceptions := map[string][]string{
+		"../jira/page.go":      {"INSERT INTO issues ("},                                              // Server import sets the level on the proposed row before publication.
 		"../issues/issues.go":  {"INSERT INTO issues ("},                                              // checkSecurity checks the proposed row.
 		"../issues/history.go": {"INSERT INTO issue_changes"},                                         // Includes sprint moves and loss of access.
 		"../issues/rank.go":    {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.

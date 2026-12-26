@@ -85,9 +85,10 @@ in English.
   [The rest](https://github.com/occupysaas/gidora/issues/41) comes later.
 - One client has been tested, [jira-cli](compat/clients.md).
 - No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
-- [Jira import](designs/j1-jira-check.md) can check visible Jira Cloud data.
-  It cannot import yet. It counts files and watches without downloading files
-  or reading watcher lists. The check has only a made-up Jira for tests.
+- [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
+  once. It skips restricted comments, group memberships, custom fields,
+  sprints, files and watchers. Review Default permissions before importing.
+  Database copies contain original issue data. Tests use a made-up Jira.
 
 ## Running it
 
