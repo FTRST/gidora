@@ -30,7 +30,7 @@ var adminOnly = httpapi.Fail(403, "Only server administrators can manage account
 var missingPerson = httpapi.Fail(404, "The person was not found.")
 
 func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) error {
-	if !access.Administer.Allows(u.Administrator, "") {
+	if !access.Administer.Allows(u.Administrator, nil) {
 		return adminOnly
 	}
 	q := r.URL.Query()
@@ -65,7 +65,7 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 
 // Serialize account administration and check the caller again after waiting.
 func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) error) error {
-	if !access.Administer.Allows(u.Administrator, "") {
+	if !access.Administer.Allows(u.Administrator, nil) {
 		return adminOnly
 	}
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
@@ -76,7 +76,7 @@ func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) er
 		if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1", u.AccountID).Scan(&allowed); err != nil {
 			return err
 		}
-		if !access.Administer.Allows(allowed, "") {
+		if !access.Administer.Allows(allowed, nil) {
 			return adminOnly
 		}
 		return change(tx)
@@ -84,7 +84,7 @@ func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) er
 }
 
 func (s *Service) createPerson(w http.ResponseWriter, r *http.Request, u User) error {
-	if !access.Administer.Allows(u.Administrator, "") {
+	if !access.Administer.Allows(u.Administrator, nil) {
 		return adminOnly
 	}
 	invite := r.URL.Path != "/rest/api/3/user"
@@ -124,6 +124,12 @@ func (s *Service) createPerson(w http.ResponseWriter, r *http.Request, u User) e
 		if err != nil || !invite {
 			return err
 		}
+		if err := passwordsAllowed(ctx, tx); err == errNoPasswords {
+			token = "" // the account is all they need
+			return nil
+		} else if err != nil {
+			return err
+		}
 		return issueLink(ctx, tx, person.AccountID, token)
 	})
 	var pg *pgconn.PgError
@@ -152,7 +158,12 @@ func issueLink(ctx context.Context, tx pgx.Tx, id, token string) error {
 
 func (s *Service) passwordLink(w http.ResponseWriter, r *http.Request, u User) error {
 	token := newSecret()
-	err := s.administer(r.Context(), u, func(tx pgx.Tx) error { return issueLink(r.Context(), tx, r.PathValue("accountId"), token) })
+	err := s.administer(r.Context(), u, func(tx pgx.Tx) error {
+		if err := passwordsAllowed(r.Context(), tx); err != nil {
+			return err
+		}
+		return issueLink(r.Context(), tx, r.PathValue("accountId"), token)
+	})
 	if err != nil {
 		return err
 	}
@@ -161,7 +172,7 @@ func (s *Service) passwordLink(w http.ResponseWriter, r *http.Request, u User) e
 }
 
 func (s *Service) changeAccount(w http.ResponseWriter, r *http.Request, u User) error {
-	if !access.Administer.Allows(u.Administrator, "") {
+	if !access.Administer.Allows(u.Administrator, nil) {
 		return adminOnly
 	}
 	body, err := httpapi.Read[api.AccountChange](w, r)
@@ -231,6 +242,9 @@ func (s *Service) setPassword(w http.ResponseWriter, r *http.Request, password, 
 	}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := passwordsAllowed(ctx, tx); err != nil {
+			return err
+		}
 		var keep []byte
 		if id == "" {
 			err := tx.QueryRow(ctx, `SELECT account_id FROM users WHERE active AND reset_hash = $1 AND reset_until > clock_timestamp() FOR UPDATE`, hashSecret(token)).Scan(&id)

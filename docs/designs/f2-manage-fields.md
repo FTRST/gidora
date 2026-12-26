@@ -32,8 +32,8 @@ count before either removal.
 
 ## What changes
 
-Link /fields beside People and serve choices at /fields/:id. Show the
-not-found page to non-administrators. Reuse F1 writes and add one Gidora
+Link /fields beside People and serve choices at /fields/:id. Send
+other people to the home page, like the other administrator pages. Reuse F1 writes and add one Gidora
 GET at /rest/gidora/1/field/{fieldId}/usage returning a count. 
 ## Tests
 

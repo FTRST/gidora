@@ -146,6 +146,7 @@ func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before iss
 	if i.assignee != nil && *i.assignee != deref(before.assignee) {
 		accounts = append(accounts, *i.assignee)
 	}
+	accounts = append(accounts, Mentioned(i.description, before.description)...)
 	if len(accounts) == 0 {
 		return nil
 	}

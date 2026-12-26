@@ -53,6 +53,14 @@ export const schema = new Schema({
     rule: block({ parseDOM: [{ tag: 'hr' }], toDOM: () => ['hr'] }),
     unknownBlock: { group: 'block', atom: true, attrs: json, parseDOM: [fromPage('unknown-block')], toDOM: (node) => ['div', { 'data-unknown-block': JSON.stringify(node.attrs.json) }] },
     text: { group: 'inline' },
+    mention: {
+      ...inline,
+      atom: true,
+      attrs: { id: { default: null }, text: { default: null }, ...extra },
+      leafText: (node) => node.attrs.text ?? '',
+      parseDOM: [{ tag: '[data-mention]', getAttrs: (dom) => ({ id: dom.dataset.mention, text: dom.textContent }) }],
+      toDOM: (node) => ['bdi', { 'data-mention': node.attrs.id }, node.attrs.text ?? ''],
+    },
     hardBreak: { ...inline, attrs: extra, selectable: false, linebreakReplacement: true, parseDOM: [{ tag: 'br' }], toDOM: () => ['br'] },
     unknownInline: { ...inline, atom: true, attrs: json, parseDOM: [fromPage('unknown-inline')], toDOM: (node) => ['span', { 'data-unknown-inline': JSON.stringify(node.attrs.json) }] },
   },
@@ -75,7 +83,7 @@ export const schema = new Schema({
 /** The page's own headings are levels 1 and 2. */
 export const headingTag = (level: unknown) => `h${Math.min(6, Math.max(1, Number(level) || 1) + 2)}`
 
-const own: Record<string, string[]> = { heading: ['level'], orderedList: ['order'], codeBlock: ['language'], link: ['href'] }
+const own: Record<string, string[]> = { heading: ['level'], orderedList: ['order'], codeBlock: ['language'], link: ['href'], mention: ['id', 'text'] }
 const plainMarks = new Set(['strong', 'em', 'strike', 'code'])
 
 /** Separates the attributes that the editor uses from the rest. */

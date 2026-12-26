@@ -1,0 +1,57 @@
+import { api, type Schemas } from '../api/client'
+import { graph, type Status } from './graph'
+
+export const assignment = '/rest/gidora/1/project/{projectIdOrKey}/workflow'
+
+export async function readAssignment(projectIdOrKey: string) {
+  const { data, response } = await api.GET(assignment, { params: { path: { projectIdOrKey } } })
+  if (response.status === 404) return
+  if (!data) throw new Error()
+  return { id: data.workflowId, name: data.workflowName }
+}
+
+export function statusList(values: Schemas['JiraWorkflowStatus'][]): Status[] {
+  return values.map(s => ({ id: s.id!, name: s.name!, description: s.description, statusCategory: s.statusCategory! }))
+}
+
+export async function definitions() {
+  const { data } = await api.POST('/rest/api/3/workflows', { body: {} })
+  if (!data?.workflows || !data.statuses) throw new Error()
+  const statuses = statusList(data.statuses)
+  return data.workflows.map(f => graph(f, statuses))
+}
+
+async function statuses() {
+  const all: Status[] = []
+  for (;;) {
+    const { data } = await api.GET('/rest/api/3/statuses/search', { params: { query: { startAt: all.length } } })
+    if (!data?.values) throw new Error()
+    all.push(...statusList(data.values))
+    if (data.isLast || !data.values.length) return all
+  }
+}
+
+async function projects() {
+  const result: { key: string; name: string; flow: string }[] = []
+  let startAt = 0
+  for (;;) {
+    const { data } = await api.GET('/rest/api/3/project/search', { params: { query: { startAt, maxResults: 100 } } })
+    if (!data?.values) throw new Error()
+    for (let i = 0; i < data.values.length; i += 8) {
+      const batch = await Promise.all(data.values.slice(i, i + 8).map(async p => {
+        const flow = await readAssignment(p.id!)
+        if (flow) return { key: p.key!, name: p.name!, flow: flow.id }
+      }))
+      for (const p of batch) if (p) result.push(p)
+    }
+    startAt += data.values.length
+    if (data.isLast || !data.values.length) return result
+  }
+}
+
+export async function catalog() {
+  const [flows, choices, usage] = await Promise.all([definitions(), statuses(), projects()])
+  return { flows, choices, usage }
+}
+
+export type Catalog = Awaited<ReturnType<typeof catalog>>

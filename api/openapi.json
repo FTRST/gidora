@@ -2736,6 +2736,97 @@
         "x-gidora-item": "Q4"
       }
     },
+    "/rest/api/3/group": {
+      "post": {
+        "operationId": "createGroup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddGroupBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createGroup)",
+        "x-gidora-item": "P5"
+      },
+      "delete": {
+        "operationId": "removeGroup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "groupname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "swapGroup",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "swapGroupId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeGroup)",
+        "x-gidora-item": "P5"
+      }
+    },
     "/rest/api/3/group/bulk": {
       "get": {
         "operationId": "bulkGetGroups",
@@ -2902,6 +2993,123 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUsersFromGroup)",
         "x-gidora-item": "A2"
+      }
+    },
+    "/rest/api/3/group/user": {
+      "post": {
+        "operationId": "addUserToGroup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "groupname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserToGroupBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addUserToGroup)",
+        "x-gidora-item": "P5"
+      },
+      "delete": {
+        "operationId": "removeUserFromGroup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "groupname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeUserFromGroup)",
+        "x-gidora-item": "P5"
       }
     },
     "/rest/api/3/groups/picker": {
@@ -5285,6 +5493,229 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllProjectRoles)",
         "x-gidora-item": "P2"
+      },
+      "post": {
+        "operationId": "createProjectRole",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUpdateRoleRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRole"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createProjectRole)",
+        "x-gidora-item": "P4"
+      }
+    },
+    "/rest/api/3/role/{id}": {
+      "get": {
+        "operationId": "getProjectRoleById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRole"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectRoleById)",
+        "x-gidora-item": "P4"
+      },
+      "post": {
+        "operationId": "partialUpdateProjectRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUpdateRoleRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRole"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (partialUpdateProjectRole)",
+        "x-gidora-item": "P4"
+      },
+      "put": {
+        "operationId": "fullyUpdateProjectRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUpdateRoleRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRole"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (fullyUpdateProjectRole)",
+        "x-gidora-item": "P4"
+      },
+      "delete": {
+        "operationId": "deleteProjectRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "swap",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteProjectRole)",
+        "x-gidora-item": "P4"
       }
     },
     "/rest/api/3/search/approximate-count": {
@@ -6024,6 +6455,140 @@
         "x-gidora-item": "A2"
       }
     },
+    "/rest/api/3/user/bulk": {
+      "get": {
+        "operationId": "bulkGetUsers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 10,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "items": {
+                "maxLength": 128,
+                "type": "string"
+              },
+              "maxLength": 128,
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanUser"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkGetUsers)",
+        "x-gidora-item": "N4"
+      }
+    },
+    "/rest/api/3/user/groups": {
+      "get": {
+        "operationId": "getUserGroups",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GroupName"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUserGroups)",
+        "x-gidora-item": "P5"
+      }
+    },
     "/rest/api/3/user/search": {
       "get": {
         "operationId": "findUsers",
@@ -6102,6 +6667,96 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findUsers)",
         "x-gidora-item": "A2"
+      }
+    },
+    "/rest/api/3/user/viewissue/search": {
+      "get": {
+        "operationId": "findUsersWithBrowsePermission",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issueKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findUsersWithBrowsePermission)",
+        "x-gidora-item": "N4"
       }
     },
     "/rest/api/3/users/search": {
@@ -6500,6 +7155,78 @@
         "x-gidora-item": "F2"
       }
     },
+    "/rest/gidora/1/group": {
+      "get": {
+        "operationId": "getManagedGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedGroup"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P5"
+      }
+    },
+    "/rest/gidora/1/group/{groupId}": {
+      "put": {
+        "operationId": "renameGroup",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P5"
+      }
+    },
     "/rest/gidora/1/notifications": {
       "get": {
         "operationId": "getNotifications",
@@ -6697,7 +7424,8 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "enabled"
+                    "enabled",
+                    "passwords"
                   ],
                   "properties": {
                     "enabled": {
@@ -6705,6 +7433,9 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "passwords": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -7156,6 +7887,121 @@
         "x-gidora-item": "L2"
       }
     },
+    "/rest/gidora/1/project/{projectIdOrKey}/board-columns": {
+      "get": {
+        "operationId": "getBoardColumns",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardColumns"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S4"
+      },
+      "put": {
+        "operationId": "setBoardColumns",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardColumnsChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S4"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/group": {
+      "get": {
+        "operationId": "getProjectGroups",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectGroup"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P5"
+      }
+    },
     "/rest/gidora/1/project/{projectIdOrKey}/member": {
       "get": {
         "operationId": "getProjectMembers",
@@ -7311,12 +8157,16 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "workflowId"
+                    "workflowId",
+                    "workflowName"
                   ],
                   "properties": {
                     "workflowId": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "workflowName": {
+                      "type": "string"
                     }
                   }
                 }
@@ -7365,6 +8215,134 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/role/{id}/permissions": {
+      "get": {
+        "operationId": "getRolePermissions",
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P4",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetails"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setRolePermissions",
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P4",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetails"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "permissions"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "default": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -7429,6 +8407,63 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "C3"
+      }
+    },
+    "/rest/gidora/1/sign-in-settings": {
+      "get": {
+        "operationId": "getSignInSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L4"
+      },
+      "put": {
+        "operationId": "changeSignInSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L4"
       }
     },
     "/rest/gidora/1/tokens": {
@@ -7772,6 +8807,18 @@
         },
         "type": "object"
       },
+      "AddGroupBean": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "ApiToken": {
         "type": "object",
         "required": [
@@ -7942,6 +8989,63 @@
           }
         },
         "type": "object"
+      },
+      "BoardColumn": {
+        "type": "object",
+        "required": [
+          "name",
+          "statuses"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BoardColumns": {
+        "type": "object",
+        "required": [
+          "automatic",
+          "columns",
+          "statuses"
+        ],
+        "properties": {
+          "automatic": {
+            "type": "boolean"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardColumn"
+            }
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusDetails"
+            }
+          }
+        }
+      },
+      "BoardColumnsChange": {
+        "type": "object",
+        "required": [
+          "columns"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardColumn"
+            }
+          }
+        }
       },
       "BulkCustomFieldOptionCreateRequest": {
         "additionalProperties": false,
@@ -8423,6 +9527,18 @@
           "key",
           "name"
         ],
+        "type": "object"
+      },
+      "CreateUpdateRoleRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "CreatedApiToken": {
@@ -9406,7 +10522,8 @@
             "enum": [
               "assignment",
               "status",
-              "comment"
+              "comment",
+              "mention"
             ]
           },
           "actor": {
@@ -9438,6 +10555,47 @@
             "type": "string"
           },
           "commentId": {
+            "type": "string"
+          }
+        }
+      },
+      "Group": {
+        "additionalProperties": false,
+        "properties": {
+          "expand": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "groupId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "users": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PagedListUserDetailsApplicationUser"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "GroupChange": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
             "type": "string"
           }
         }
@@ -10503,6 +11661,33 @@
         "additionalProperties": false,
         "type": "object"
       },
+      "ManagedGroup": {
+        "type": "object",
+        "required": [
+          "builtIn",
+          "groupId",
+          "members",
+          "name",
+          "projects"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "builtIn": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "integer"
+          },
+          "projects": {
+            "type": "integer"
+          }
+        }
+      },
       "NestedResponse": {
         "additionalProperties": false,
         "properties": {
@@ -11035,6 +12220,48 @@
         },
         "type": "object"
       },
+      "PageBeanUser": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/User"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "PageBeanUserDetails": {
         "additionalProperties": false,
         "properties": {
@@ -11231,6 +12458,39 @@
               "$ref": "#/components/schemas/JiraStatus"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PagedListUserDetailsApplicationUser": {
+        "additionalProperties": false,
+        "properties": {
+          "end-index": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UserDetails"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "max-results": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "start-index": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -11791,6 +13051,25 @@
         },
         "type": "object"
       },
+      "ProjectGroup": {
+        "type": "object",
+        "required": [
+          "groupId",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
       "ProjectId": {
         "additionalProperties": false,
         "nullable": true,
@@ -11895,7 +13174,8 @@
           "accountId",
           "active",
           "displayName",
-          "role"
+          "role",
+          "groups"
         ],
         "properties": {
           "accountId": {
@@ -11921,6 +13201,12 @@
           },
           "timeZone": {
             "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectGroup"
+            }
           }
         }
       },
@@ -12133,6 +13419,56 @@
           }
         },
         "type": "object"
+      },
+      "RoleDetails": {
+        "type": "object",
+        "required": [
+          "version",
+          "permissions",
+          "name",
+          "description",
+          "default",
+          "id",
+          "members",
+          "admin",
+          "self"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "members": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "admin": {
+            "type": "boolean"
+          },
+          "self": {
+            "type": "string"
+          }
+        }
       },
       "Scope": {
         "additionalProperties": true,
@@ -12423,6 +13759,24 @@
         ],
         "type": "object"
       },
+      "SignInChange": {
+        "type": "object",
+        "required": [
+          "passwords",
+          "accountDomains"
+        ],
+        "properties": {
+          "passwords": {
+            "type": "boolean"
+          },
+          "accountDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SignInDetails": {
         "type": "object",
         "required": [
@@ -12435,6 +13789,32 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "SignInSettings": {
+        "type": "object",
+        "required": [
+          "passwords",
+          "accountDomains",
+          "provider",
+          "viaProvider"
+        ],
+        "properties": {
+          "passwords": {
+            "type": "boolean"
+          },
+          "accountDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provider": {
+            "type": "string"
+          },
+          "viaProvider": {
+            "type": "boolean"
           }
         }
       },
@@ -14022,6 +15402,19 @@
             "uniqueItems": true
           },
           "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateUserToGroupBean": {
+        "additionalProperties": true,
+        "properties": {
+          "accountId": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           }
         },

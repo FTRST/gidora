@@ -28,13 +28,19 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     ...navigation,
+    { path: '/people/roles', name: 'roles', meta: { title: 'roles.title' }, component: () => import('./people/RolesPage.vue') },
+    { path: '/people/groups', name: 'groups', meta: { title: 'groups.title' }, component: () => import('./people/GroupsPage.vue') },
+    { path: '/people/groups/:id', name: 'group', meta: { title: 'groups.group' }, component: () => import('./people/GroupPage.vue') },
+    { path: '/people/sign-in', name: 'signInSettings', meta: { title: 'signIn.settings' }, component: () => import('./people/SignInSettings.vue') },
     { path: '/people', name: 'people', meta: { title: 'people.title' }, component: () => import('./people/PeoplePage.vue') },
     { path: '/fields', name: 'fields', meta: { title: 'fields.title' }, component: () => import('./fields/FieldsPage.vue') },
     { path: '/fields/:id', name: 'choices', meta: { title: 'fields.choices' }, component: () => import('./fields/ChoicesPage.vue') },
-    { path: '/fields/:path(.*)*', name: 'fieldsMissing', meta: { title: 'notFound.title', public: true }, component: NotFoundPage },
+    { path: '/workflows/:id?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
     { path: '/password', meta: { title: 'password.set', public: true }, component: PasswordForm, props: { reset: true } },
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
+    { path: '/projects/:key/columns', meta: { title: 'columns.title' }, component: () => import('./boards/ColumnsPage.vue') },
     { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },
+    { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
     { path: '/sign-in', meta: { title: 'signIn.title', public: true }, component: SignInPage },
     // For people building pages. Not in the navigation.
@@ -52,10 +58,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (to.name === 'people' && session.status === 'signedIn' && !session.administrator) return '/'
-  if ((to.name === 'fields' || to.name === 'choices') && !session.administrator) {
-    return { name: 'fieldsMissing', params: { path: to.params.id ?? [] } }
-  }
+  if (['people', 'roles', 'groups', 'group', 'signInSettings', 'fields', 'choices'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

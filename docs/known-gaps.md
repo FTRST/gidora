@@ -10,31 +10,31 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [OpenID Connect](designs/l2-openid-pages.md) supports one provider and existing
-  accounts. Signing in for the first time links the account. An older invitation
+- [Single sign-on](single-sign-on.md) supports one provider. Roles and groups don't
+  come from it, and it doesn't deactivate accounts. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
-- [Notifications](designs/n2-notification-events.md) are available through the API.
-  The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
-  mentions and email come later.
+- [Notifications](designs/n3-notification-list.md) cover assignments, status
+  changes, new comments and mentions. Preferences and email come later.
+- [Roles](designs/p4-custom-roles.md) have the same permissions across projects.
+  Each person and [group](designs/p5-groups.md) has one role per project.
+- Searches cannot use `membersOf()`.
 - Administrators can manage other people's watches only through the API.
 - There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
-- Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
-  comes later. Each status has its own board column.
-- Three fixed roles: Administrator, Member and Viewer.
-  Clients can check [named permissions](designs/p3-named-permissions.md).
-  [Choosing what each role grants](https://github.com/occupysaas/gidora/issues/34) comes later.
-- [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
-  from the account page. Filling them in still requires the API. They apply
-  everywhere and JQL cannot search them yet.
+- The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
+  It saves shared status edits separately after the graph.
+- [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) apply to every
+  project, and JQL cannot search them yet.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Changes by other
   people appear after reloading.
-- The text editor has no tables or mentions. Text that contains something it
+- The text editor has no tables, and [mentions](designs/n4-mentions.md) work in
+  descriptions and comments only. Text that contains something it
   can't edit is shown but can't be changed in the web app.
 - Saved filters are private. There are no suggestions while typing JQL.
 - Projects can be deleted through the API only.
@@ -61,7 +61,7 @@ in English.
 ## API
 
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no drafts, conditions, rules or transition screens.
+  immediately. There are no server drafts, conditions, rules or transition screens.
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

@@ -1,3 +1,4 @@
+import { createPinia } from 'pinia'
 import { createApp, h } from 'vue'
 import { expect, it } from 'vitest'
 import { i18n } from '../i18n'
@@ -6,7 +7,7 @@ import RichText from './RichText'
 
 function show(...content: Node[]) {
   const root = document.createElement('div')
-  createApp({ render: () => h(RichText, { doc: { type: 'doc', version: 1, content } as unknown as Doc }) }).use(i18n).mount(root)
+  createApp({ render: () => h(RichText, { doc: { type: 'doc', version: 1, content } as unknown as Doc }) }).use(i18n).use(createPinia()).mount(root)
   return root
 }
 const linked = (href: string): Node => ({ type: 'paragraph', content: [{ type: 'text', text: 'x', marks: [{ type: 'link', attrs: { href } }] }] })

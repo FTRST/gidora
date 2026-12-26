@@ -40,6 +40,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+project, s.Auth.Require(s.remove))
 	mux.HandleFunc("GET "+project+"/statuses", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET "+member, s.Auth.Require(s.members))
+	mux.HandleFunc("GET /rest/gidora/1/project/{projectIdOrKey}/group", s.Auth.Require(s.groups))
 	mux.HandleFunc("PUT "+member+"/{accountId}", s.Auth.Require(s.changeMembers))
 	mux.HandleFunc("DELETE "+member+"/{accountId}", s.Auth.Require(s.changeMembers))
 }
@@ -208,21 +209,23 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	none := q.Has("categoryId") ||
 		q.Has("status") && !slices.Contains(q["status"], "live") ||
 		q.Has("typeKey") && !slices.Contains(strings.Split(q.Get("typeKey"), ","), "software")
-	var roles []string
+	var need access.Permission
 	switch q.Get("action") {
 	case "", "view", "browse":
 	case "edit":
-		roles = access.AdministerProjects.Roles()
+		need = access.AdministerProjects
 	case "create":
-		roles = access.CreateIssues.Roles()
+		need = access.CreateIssues
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "action can be view, browse, edit or create.")
 	}
 
-	where := ` AND ($8::text[] IS NULL OR project_role($1, p.id) = ANY($8))
+	where := ` AND ($8 = '' OR EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)
+		OR EXISTS (SELECT 1 FROM project_roles m JOIN role_permissions g USING (role_id)
+			WHERE m.project_id = p.id AND m.account_id = $1 AND g.permission = $8))
 		AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
 		AND (NOT $4 OR p.id = ANY($5)) AND (NOT $6 OR p.key = ANY($7))`
-	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, roles}
+	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, need}
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from+where, args...).Scan(&total); err != nil {
 		return err
@@ -271,7 +274,7 @@ func (c *change) check() map[string]string {
 }
 
 func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	if !access.CreateProject.Allows(u.Administrator, "") {
+	if !access.CreateProject.Allows(u.Administrator, nil) {
 		return httpapi.Fail(http.StatusForbidden, "Only an administrator can create a project.")
 	}
 	body, err := httpapi.Read[api.CreateProjectDetails](w, r)
@@ -372,7 +375,7 @@ func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *st
 			if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1 FOR SHARE", u.AccountID).Scan(&admin); err != nil {
 				return err
 			}
-			if !access.CreateProject.Allows(admin, "") {
+			if !access.CreateProject.Allows(admin, nil) {
 				return httpapi.Fail(403, "Only an administrator can create a project.")
 			}
 		}
@@ -389,7 +392,7 @@ func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *st
 		if err != nil || lead == nil {
 			return err
 		}
-		return changeMember(ctx, tx, id, u.AccountID, *lead, access.Administrator, false)
+		return changeMember(ctx, tx, id, u.AccountID, *lead, access.LeadRole, false)
 	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.ConstraintName == "projects_key" {

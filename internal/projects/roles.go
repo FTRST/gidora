@@ -2,9 +2,9 @@ package projects
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
@@ -12,9 +12,8 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/metadata"
 )
-
-var roles = []string{access.Administrator, access.Member, access.Viewer}
 
 func (s *Service) RoleRoutes(mux *http.ServeMux) {
 	const path = "/rest/api/3/project/{projectIdOrKey}/role"
@@ -25,21 +24,35 @@ func (s *Service) RoleRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE "+path+"/{id}", s.Auth.Require(s.changeMembers))
 }
 
-func roleInfo(base string, i int) api.ProjectRole {
-	id := int64(i + 1)
-	self := fmt.Sprintf("%s/role/%d", base, id)
-	admin := i == 0
-	return api.ProjectRole{Id: &id, Self: &self, Name: &roles[i], Admin: &admin}
+type role struct {
+	ID                int64
+	Name, Description string
+	Default           bool
 }
+
+func (v role) info(base string) api.ProjectRole {
+	self := fmt.Sprintf("%s/role/%d", base, v.ID)
+	return api.ProjectRole{Id: &v.ID, Self: &self, Name: &v.Name, Description: &v.Description, Default: &v.Default, Admin: new(v.ID == access.LeadRole)}
+}
+
+const roleColumns = "id, name, description, id = default_role()"
 
 func (s *Service) roles(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	origin := s.Auth.Origin(r)
+	rows, err := s.DB.Query(r.Context(), "SELECT "+roleColumns+" FROM roles ORDER BY position")
+	if err != nil {
+		return err
+	}
+	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[role])
+	if err != nil {
+		return err
+	}
 	if r.PathValue("projectIdOrKey") == "" {
-		all := make([]api.ProjectRole, len(roles))
-		for i := range roles {
-			all[i] = roleInfo(origin+"/rest/api/3", i)
+		out := make([]api.ProjectRole, len(all))
+		for i, v := range all {
+			out[i] = v.info(origin + "/rest/api/3")
 		}
-		httpapi.JSON(w, 200, all)
+		httpapi.JSON(w, 200, out)
 		return nil
 	}
 	p, err := s.find(r, u)
@@ -47,24 +60,37 @@ func (s *Service) roles(w http.ResponseWriter, r *http.Request, u auth.User) err
 		return err
 	}
 	links := map[string]string{}
-	for i, name := range roles {
-		links[name] = *roleInfo(selfLink(origin, p.ID), i).Self
+	for _, v := range all {
+		links[v.Name] = *v.info(selfLink(origin, p.ID)).Self
 	}
 	httpapi.JSON(w, 200, links)
 	return nil
 }
 
-func roleIndex(r *http.Request) (int, error) {
-	id, err := strconv.Atoi(r.PathValue("id"))
-	if err != nil || id < 1 || id > len(roles) {
-		return 0, httpapi.Fail(404, "The role was not found.")
+var missingRole = httpapi.Fail(404, "The role was not found.")
+
+func roleID(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		return 0, missingRole
 	}
-	return id - 1, nil
+	return id, nil
 }
 
-func (s *Service) listMembers(r *http.Request, u auth.User, id int64, mine bool) ([]api.ProjectMember, error) {
-	rows, err := s.DB.Query(r.Context(), "SELECT "+auth.Columns+`, m.role FROM users u JOIN project_members m USING(account_id)
-		WHERE m.project_id = $1 AND m.project_id IN (SELECT visible_projects($2)) AND (NOT $3 OR m.account_id = $2)
+// listMembers returns everyone with a role in the project, with the groups that
+// they have one through.
+func (s *Service) listMembers(db metadata.Querier, r *http.Request, u auth.User, id int64, mine bool) ([]api.ProjectMember, error) {
+	rows, err := db.Query(r.Context(), "SELECT "+auth.Columns+`, coalesce(r.name, ''),
+			coalesce(jsonb_agg(jsonb_build_object('groupId', g.id, 'name', g.name, 'role', gr.name) ORDER BY lower(g.name))
+				FILTER (WHERE g.id IS NOT NULL), '[]')
+		FROM users u
+		LEFT JOIN project_members m ON m.account_id = u.account_id AND m.project_id = $1
+		LEFT JOIN roles r ON r.id = m.role_id
+		LEFT JOIN (group_people p JOIN project_groups pg ON pg.group_id = p.group_id AND pg.project_id = $1
+			JOIN groups g ON g.id = pg.group_id JOIN roles gr ON gr.id = pg.role_id) ON p.account_id = u.account_id
+		WHERE $1 IN (SELECT visible_projects($2)) AND (NOT $3 OR u.account_id = $2)
+			AND (m.account_id IS NOT NULL OR p.account_id IS NOT NULL)
+		GROUP BY u.account_id, r.name
 		ORDER BY lower(u.display_name), u.account_id`, id, u.AccountID, mine)
 	if err != nil {
 		return nil, err
@@ -72,14 +98,45 @@ func (s *Service) listMembers(r *http.Request, u auth.User, id int64, mine bool)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (api.ProjectMember, error) {
 		var person auth.User
 		var role string
-		err := row.Scan(&person.AccountID, &person.Email, &person.DisplayName, &person.Administrator, &person.Active, &role)
+		var groups []api.ProjectGroup
+		err := row.Scan(&person.AccountID, &person.Email, &person.DisplayName, &person.Administrator, &person.Active, &role, &groups)
 		v := person.API(s.Auth.Origin(r), u)
 		return api.ProjectMember{
-			Role: role, AccountId: person.AccountID, DisplayName: person.DisplayName, Active: person.Active,
+			Role: role, Groups: groups, AccountId: person.AccountID, DisplayName: person.DisplayName, Active: person.Active,
 			EmailAddress: v.EmailAddress, Self: v.Self, TimeZone: v.TimeZone,
 			AccountType: (*string)(v.AccountType),
 		}, err
 	})
+}
+
+func (s *Service) listGroups(db metadata.Querier, r *http.Request, u auth.User, project, role int64) ([]api.ProjectGroup, error) {
+	rows, err := db.Query(r.Context(), `SELECT g.id::text, g.name, r.name
+		FROM project_groups p JOIN groups g ON g.id = p.group_id JOIN roles r ON r.id = p.role_id
+		WHERE p.project_id = $1 AND p.project_id IN (SELECT visible_projects($2)) AND ($3::bigint = 0 OR p.role_id = $3)
+		ORDER BY lower(g.name)`, project, u.AccountID, role)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (g api.ProjectGroup, err error) {
+		return g, row.Scan(&g.GroupId, &g.Name, &g.Role)
+	})
+	if list == nil {
+		list = []api.ProjectGroup{}
+	}
+	return list, err
+}
+
+func (s *Service) groups(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	p, err := s.find(r, u)
+	if err != nil {
+		return err
+	}
+	list, err := s.listGroups(s.DB, r, u, p.ID, 0)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, list)
+	return nil
 }
 
 func (s *Service) members(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -87,7 +144,7 @@ func (s *Service) members(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if err != nil {
 		return err
 	}
-	list, err := s.listMembers(r, u, p.ID, r.URL.Query().Get("mine") == "true")
+	list, err := s.listMembers(s.DB, r, u, p.ID, r.URL.Query().Get("mine") == "true")
 	if err != nil {
 		return err
 	}
@@ -100,25 +157,50 @@ func (s *Service) role(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	if err != nil {
 		return err
 	}
-	i, err := roleIndex(r)
+	id, err := roleID(r)
 	if err != nil {
 		return err
 	}
-	list, err := s.listMembers(r, u, p.ID, false)
+	var v role
+	err = s.DB.QueryRow(r.Context(), "SELECT "+roleColumns+" FROM roles WHERE id = $1", id).Scan(&v.ID, &v.Name, &v.Description, &v.Default)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return missingRole
+	}
 	if err != nil {
 		return err
 	}
-	info := roleInfo(selfLink(s.Auth.Origin(r), p.ID), i)
+	info, err := s.actors(s.DB, r, u, p.ID, v)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, info)
+	return nil
+}
+
+func (s *Service) actors(db metadata.Querier, r *http.Request, u auth.User, project int64, v role) (api.ProjectRole, error) {
+	list, err := s.listMembers(db, r, u, project, false)
+	if err != nil {
+		return api.ProjectRole{}, err
+	}
+	groups, err := s.listGroups(db, r, u, project, v.ID)
+	if err != nil {
+		return api.ProjectRole{}, err
+	}
+	info := v.info(selfLink(s.Auth.Origin(r), project))
 	actors := []api.RoleActor{}
 	kind := api.AtlassianUserRoleActor
 	for _, m := range list {
-		if m.Role == roles[i] && (m.Active || r.URL.Query().Get("excludeInactiveUsers") != "true") {
+		if m.Role == v.Name && (m.Active || r.URL.Query().Get("excludeInactiveUsers") != "true") {
 			actors = append(actors, api.RoleActor{Type: &kind, DisplayName: &m.DisplayName, ActorUser: &api.ProjectRoleUser{AccountId: &m.AccountId}})
 		}
 	}
+	groupKind := api.AtlassianGroupRoleActor
+	for _, g := range groups {
+		actors = append(actors, api.RoleActor{Type: &groupKind, DisplayName: &g.Name, Name: &g.Name,
+			ActorGroup: &api.ProjectRoleGroup{GroupId: &g.GroupId, Name: &g.Name, DisplayName: &g.Name}})
+	}
 	info.Actors = &actors
-	httpapi.JSON(w, 200, info)
-	return nil
+	return info, nil
 }
 
 func (s *Service) changeMembers(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -128,50 +210,71 @@ func (s *Service) changeMembers(w http.ResponseWriter, r *http.Request, u auth.U
 	}
 	q := r.URL.Query()
 	ids := []string{r.PathValue("accountId")}
-	role := q.Get("role")
+	var groupIDs, groupNames []string
+	var chosen role
+	var info api.ProjectRole
 	if r.PathValue("id") != "" {
-		i, err := roleIndex(r)
+		chosen.ID, err = roleID(r)
 		if err != nil {
 			return err
 		}
-		role = roles[i]
-		ids = q["user"]
+		ids, groupIDs, groupNames = q["user"], q["groupId"], q["group"]
 		if r.Method == "POST" {
 			body, err := httpapi.Read[api.ActorsMap](w, r)
 			if err != nil {
 				return err
 			}
-			if body.Group != nil || body.GroupId != nil {
-				return groupsError
-			}
-			ids = nil
-			if body.User != nil {
-				ids = *body.User
+			ids, groupIDs, groupNames = nil, nil, nil
+			for from, to := range map[*[]string]*[]string{body.User: &ids, body.GroupId: &groupIDs, body.Group: &groupNames} {
+				if from != nil {
+					*to = *from
+				}
 			}
 		}
 	}
-	if q.Has("group") || q.Has("groupId") {
-		return groupsError
-	}
-	if len(ids) == 0 || r.Method == "DELETE" && len(ids) != 1 {
-		return httpapi.Fail(400, "Choose a person.")
-	}
-	if (q.Has("role") || role != "") && !slices.Contains(roles, role) {
-		return httpapi.Fail(400, "Choose Administrator, Member or Viewer.")
+	count := len(ids) + len(groupIDs) + len(groupNames)
+	if count == 0 || r.Method == "DELETE" && count != 1 {
+		return httpapi.Fail(400, "Choose a person or a group.")
 	}
 	ctx := r.Context()
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		// A swap must see all projects that use the role before it locks them.
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock_shared(hashtext('role deletion'))"); err != nil {
+			return err
+		}
 		grants, err := access.Require(ctx, tx, u.AccountID, p.ID, access.AdministerProjects)
 		if err != nil {
 			return err
 		}
-		for _, id := range ids {
-			if id == grants.Lead && (r.Method == "DELETE" || role != "" && role != access.Administrator) {
-				return httpapi.Fail(400, "The lead must remain an administrator. Choose another lead first.")
+		if chosen.ID != 0 || q.Has("role") {
+			err = tx.QueryRow(ctx, `SELECT `+roleColumns+` FROM roles WHERE id = $1 OR ($1 = 0 AND name = $2) FOR SHARE`,
+				chosen.ID, q.Get("role")).Scan(&chosen.ID, &chosen.Name, &chosen.Description, &chosen.Default)
+			if errors.Is(err, pgx.ErrNoRows) {
+				if r.PathValue("id") != "" {
+					return missingRole
+				}
+				return httpapi.Invalid(map[string]string{"role": "Choose an existing role."})
 			}
-			if err := changeMember(ctx, tx, p.ID, u.AccountID, id, role, r.Method == "DELETE"); err != nil {
+			if err != nil {
 				return err
 			}
+		}
+		for _, id := range ids {
+			if id == grants.Lead && (r.Method == "DELETE" || chosen.ID != 0 && chosen.ID != access.LeadRole) {
+				return httpapi.Fail(400, "The lead must remain an administrator. Choose another lead first.")
+			}
+			if err := changeMember(ctx, tx, p.ID, u.AccountID, id, chosen.ID, r.Method == "DELETE"); err != nil {
+				return err
+			}
+		}
+		if len(groupIDs)+len(groupNames) > 0 {
+			if err := changeGroups(ctx, tx, p.ID, u.AccountID, groupIDs, groupNames, chosen.ID, r.Method == "DELETE"); err != nil {
+				return err
+			}
+		}
+		if r.Method == "POST" {
+			info, err = s.actors(tx, r, u, p.ID, chosen)
+			return err
 		}
 		return nil
 	})
@@ -179,22 +282,50 @@ func (s *Service) changeMembers(w http.ResponseWriter, r *http.Request, u auth.U
 		return err
 	}
 	if r.Method == "POST" {
-		r.SetPathValue("projectIdOrKey", strconv.FormatInt(p.ID, 10))
-		return s.role(w, r, u)
+		httpapi.JSON(w, 200, info)
+		return nil
 	}
 	w.WriteHeader(204)
 	return nil
 }
 
-var groupsError = httpapi.Fail(400, "Only people can have project roles. Groups are not supported.")
-
-func changeMember(ctx context.Context, tx pgx.Tx, project int64, viewer, id, role string, remove bool) error {
-	sql := `INSERT INTO project_members AS m (project_id, account_id, role)
-		SELECT $1::bigint, account_id, coalesce(nullif($3, ''), 'Member') FROM users
-		WHERE account_id = $2 AND $1 IN (SELECT visible_projects($4))
-		ON CONFLICT(project_id, account_id) DO UPDATE SET role = coalesce(nullif($3, ''), m.role)`
+// changeGroups gives the groups a role or takes it away.
+func changeGroups(ctx context.Context, tx pgx.Tx, project int64, viewer string, ids, names []string, role int64, remove bool) error {
+	// Before the role's rows, like access.LockRoles, and in the order of the IDs.
+	rows, err := tx.Query(ctx, `SELECT id::text FROM groups WHERE id::text = ANY($1) OR name = ANY($2)
+		ORDER BY id FOR SHARE`, append([]string{}, ids...), append([]string{}, names...))
+	if err != nil {
+		return err
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	missing := httpapi.Fail(404, "The group was not found.")
+	if len(found) < len(ids)+len(names) {
+		return missing
+	}
+	sql := `INSERT INTO project_groups (project_id, group_id, role_id)
+		SELECT $1::bigint, unnest($2::text[])::uuid, $3::bigint WHERE $1 IN (SELECT visible_projects($4))
+		ON CONFLICT (project_id, group_id) DO UPDATE SET role_id = excluded.role_id`
 	if remove {
-		sql = `DELETE FROM project_members WHERE project_id = $1 AND account_id = $2 AND ($3 = '' OR role = $3)
+		sql = `DELETE FROM project_groups WHERE project_id = $1 AND group_id::text = ANY($2) AND role_id = $3
+			AND project_id IN (SELECT visible_projects($4))`
+	}
+	done, err := tx.Exec(ctx, sql, project, found, role, viewer)
+	if err == nil && done.RowsAffected() == 0 {
+		return missing
+	}
+	return err
+}
+
+func changeMember(ctx context.Context, tx pgx.Tx, project int64, viewer, id string, role int64, remove bool) error {
+	sql := `INSERT INTO project_members AS m (project_id, account_id, role_id)
+		SELECT $1::bigint, account_id, coalesce(nullif($3::bigint, 0), default_role()) FROM users
+		WHERE account_id = $2 AND $1 IN (SELECT visible_projects($4))
+		ON CONFLICT(project_id, account_id) DO UPDATE SET role_id = coalesce(nullif($3, 0), m.role_id)`
+	if remove {
+		sql = `DELETE FROM project_members WHERE project_id = $1 AND account_id = $2 AND ($3::bigint = 0 OR role_id = $3)
 		AND project_id IN (SELECT visible_projects($4))`
 	}
 	done, err := tx.Exec(ctx, sql, project, id, role, viewer)

@@ -6,9 +6,11 @@ import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
-import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories } from './data.ts'
+import { canWatch, roleOf, visibleUsers, watcherIds, categoryOf, inGroup, projectGroups, issueTypes, priorities, resolutions, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
-import { notificationHandlers, notify } from './notifications.ts'
+import { mentioned, notificationHandlers, notify } from './notifications.ts'
+import { findGroup, groupHandlers } from './groups.ts'
+import { roleHandlers } from './roles.ts'
 import { mockSearch, parse } from './jql.ts'
 import { can, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
@@ -47,13 +49,16 @@ const list = (query: URLSearchParams, name: string) => query.getAll(name).flatMa
 function setRole(state: State, project: string, id: string, role: number) {
   userOf(state, id)
   if (findProject(state, project).leadAccountId === id && role !== 1) throw new ApiError(400, 'The lead must be an administrator.')
-  for (const r of roles) state.roleMembers.delete(`${project}/${r.id}/${id}`)
+  for (const r of state.roles) state.roleMembers.delete(`${project}/${r.id}/${id}`)
   state.roleMembers.add(`${project}/${role}/${id}`)
 }
 function admin(state: State) {
   if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only administrators can manage accounts.')
 }
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
+function passwordsAllowed(state: State) {
+  if (!state.signInSettings.passwords) throw new ApiError(403, 'Passwords are turned off. Sign in through your provider.')
+}
 function link(state: State, id: string) {
   if (!userOf(state, id).active) throw notFound('The person')
   const token = randomUUID()
@@ -164,7 +169,9 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
 /** Tells people about an edit. Changing a workflow stays quiet. */
 function announce(state: State, issue: MockIssue, before: MockIssue) {
   const assignee = before.assignee !== issue.assignee ? issue.assignee : null
-  notify(state, issue, { assignee, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
+  const people = mentioned(issue.description, before.description)
+  for (const id of people) autoWatch(state, issue, id)
+  notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id })
 }
 function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false) {
   const issue = { ...before }
@@ -369,7 +376,19 @@ const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) 
 export const handlers: Handlers = {
   ...notificationHandlers,
   ...workflowHandlers(findProject, record),
-  getOidc: ({ state }) => state.provider ? { enabled: true, name: state.provider } : { enabled: false },
+  getOidc: ({ state }) => ({ enabled: !!state.provider, passwords: state.signInSettings.passwords, ...(state.provider && { name: state.provider }) }),
+  getSignInSettings: ({ state }) => {
+    admin(state)
+    return { ...state.signInSettings, provider: state.provider, viaProvider: state.viaProvider }
+  },
+  changeSignInSettings: ({ state, body }) => {
+    admin(state)
+    const accountDomains = [...new Set(body.accountDomains.map((d) => d.trim().toLowerCase()))]
+    if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
+    if (state.signInSettings.passwords && !body.passwords && !state.viaProvider) throw new ApiError(409, 'Sign in through the provider first, to be sure that it works.')
+    state.signInSettings = { passwords: body.passwords, accountDomains }
+    return undefined
+  },
   startOidc: ({ state, query }) => {
     if (!state.provider) return redirect('/sign-in?error=oidc-unavailable')
     const dest = query.get('return') ?? '/'
@@ -384,12 +403,13 @@ export const handlers: Handlers = {
     if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
     state.oidcLinks.add(mei.accountId)
     state.me = mei.accountId
-    state.signedIn = true
+    state.signedIn = state.viaProvider = true
     return redirect(dest)
   },
   finishOidc: ({ state }) => redirect(state.provider ? '/sign-in?error=oidc-expired' : '/sign-in?error=oidc-unavailable'),
   getOidcLink: ({ state }) => ({ name: state.provider, linked: state.oidcLinks.has(state.me), hasPassword: state.passwords.get(state.me) !== '' }),
   unlinkOidc: ({ state, body }) => {
+    passwordsAllowed(state)
     if (!state.provider) throw notFound('The sign-in link')
     if (state.passwords.get(state.me) === '') throw new ApiError(409)
     if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, '', { current: 'Enter your current password.' })
@@ -405,9 +425,10 @@ export const handlers: Handlers = {
   // Starts signed in. Any password works for a made-up person's email address.
   getSession: session,
   signIn: (c) => {
+    passwordsAllowed(c.state)
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
     if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
-    Object.assign(c.state, { me: found.accountId, signedIn: true })
+    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: false })
     return session(c)
   },
   signOut: ({ state }) => {
@@ -434,10 +455,11 @@ export const handlers: Handlers = {
   invitePerson: ({ state, body }) => {
     const user = addUser(state, body.name, body.email)
     if (body.administrator) state.admins.add(user.accountId)
-    return link(state, user.accountId)
+    return state.signInSettings.passwords ? link(state, user.accountId) : { token: '' }
   },
   passwordLink: ({ state, params }) => {
     admin(state)
+    passwordsAllowed(state)
     return link(state, params.accountId!)
   },
   changeAccount: ({ state, params, body }) => {
@@ -457,11 +479,13 @@ export const handlers: Handlers = {
     return undefined
   },
   changePassword: ({ state, body }) => {
+    passwordsAllowed(state)
     if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, 'Check your current password.')
     setPassword(state, state.me, body.password)
     return undefined
   },
   resetPassword: ({ state, body }) => {
+    passwordsAllowed(state)
     const id = [...state.links].find(([, v]) => v.hash === hash(body.token) && v.until > Date.now())?.[0]
     if (!id) throw new ApiError(400, 'Request another link.')
     setPassword(state, id, body.password)
@@ -473,14 +497,16 @@ export const handlers: Handlers = {
     return c.state.users.flatMap((u) => {
       if (c.query.get('mine') === 'true' && u.accountId !== c.state.me) return []
       const role = roleOf(c.state, id, u.accountId)
-      return role ? [{ ...c.view.user(u), accountId: u.accountId, displayName: u.displayName, active: u.active, role: role.name }] : []
+      const groups = projectGroups(c.state, id).filter((x) => inGroup(c.state, x.group, u.accountId)).map((x) => ({ groupId: x.group.groupId, name: x.group.name, role: x.role.name }))
+      return role || groups.length ? [{ ...c.view.user(u), accountId: u.accountId, displayName: u.displayName, active: u.active, role: role?.name ?? '', groups }] : []
     })
   },
+  getProjectGroups: (c) => projectGroups(c.state, projectOf(c).id).map((x) => ({ groupId: x.group.groupId, name: x.group.name, role: x.role.name })),
   addProjectMember: (c) => {
     const { id } = projectOf(c)
     requireAccess(c.state, id)
     const account = c.params.accountId!
-    const role = c.query.has('role') ? roles.find((r) => r.name === c.query.get('role')) : roleOf(c.state, id, account) ?? roles[1]
+    const role = c.query.has('role') ? c.state.roles.find((r) => r.name === c.query.get('role')) : roleOf(c.state, id, account) ?? c.state.roles.find(r => r.default)
     if (!role) throw new ApiError(400, 'Choose a role.')
     setRole(c.state, id, account, role.id)
     return undefined
@@ -571,7 +597,9 @@ export const handlers: Handlers = {
     applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
     issue.changes = []
-    notify(state, issue, { assignee: issue.assignee })
+    const people = mentioned(issue.description)
+    for (const id of people) autoWatch(state, issue, id)
+    notify(state, issue, { assignee: issue.assignee, mentioned: people })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
@@ -651,7 +679,9 @@ export const handlers: Handlers = {
     const comment = { id: newId(c.state), author: c.state.me, body: commentBody(c.body), created: time, updated: time }
     autoWatch(c.state, issue, c.state.me)
     issue.comments.push(comment)
-    notify(c.state, issue, { commentId: comment.id })
+    const people = mentioned(comment.body)
+    for (const id of people) autoWatch(c.state, issue, id)
+    notify(c.state, issue, { commentId: comment.id, mentioned: people })
     issue.updated = time
     return c.view.comment(issue, comment)
   },
@@ -660,14 +690,18 @@ export const handlers: Handlers = {
     const comment = commentOf(c)
     requireAccess(c.state, issueOf(c).projectId, 'EDIT_OWN_COMMENTS')
     if (comment.author !== c.state.me) throw new ApiError(403, 'Only its author can edit a comment.')
-    comment.body = commentBody(c.body)
+    const body = commentBody(c.body)
+    const people = mentioned(body, comment.body)
+    comment.body = body
+    for (const id of people) autoWatch(c.state, issueOf(c), id)
+    if (people.length) notify(c.state, issueOf(c), { commentId: comment.id, mentioned: people, edited: true })
     comment.updated = issueOf(c).updated = now()
     return c.view.comment(issueOf(c), comment)
   },
   deleteComment: (c) => {
     const issue = issueOf(c)
     const comment = commentOf(c)
-    requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS')
+    if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS')
     issue.comments = issue.comments.filter((x) => x !== comment)
     issue.notifications = issue.notifications.filter((n) => n.commentId !== comment.id)
     issue.updated = now()
@@ -811,16 +845,25 @@ export const handlers: Handlers = {
     const found = people(state, query).filter((u) => can(state, 'ASSIGNABLE_USER', project, u.accountId))
     return page(query, found).values.map(view.user)
   },
-  getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
-  findGroups: ({ query }) => {
-    const found = groups.filter((g) => matches(query.get('query'), g.name))
-    return { header: `${found.length} of ${groups.length}`, total: found.length, groups: found.map((g) => ({ ...g, html: g.name, labels: [] })) }
+  findUsersWithBrowsePermission: ({ state, view, query }) => {
+    const issueIdOrKey = query.get('issueKey')
+    if (!issueIdOrKey && !query.get('projectKey')) throw new ApiError(400, 'Send issueKey or projectKey.')
+    const project = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }).projectId : findProject(state, query.get('projectKey')).id
+    return page(query, people(state, query).filter((u) => canWatch(state, project, u.accountId))).values.map(view.user)
   },
-  bulkGetGroups: ({ view, query }) => page(query, groups.map(view.group)),
+  bulkGetUsers: ({ state, view, query }) => {
+    const ids = query.getAll('accountId')
+    if (!ids.length) throw new ApiError(400, 'accountId is missing.')
+    const { values, ...rest } = page(query, visibleUsers(state).filter((u) => ids.includes(u.accountId)))
+    return { ...rest, values: values.map(view.user) }
+  },
+  getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
+  ...groupHandlers,
+  bulkGetGroups: ({ state, view, query }) => page(query, [...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map(view.group)),
   getUsersFromGroup: ({ state, view, query }) => {
-    const group = groups.find((g) => g.groupId === query.get('groupId') || g.name === query.get('groupname'))
-    if (!group) throw notFound('The group')
-    const members = group.name === 'everyone' ? state.users : state.users.filter((u) => u.accountId === state.me)
+    admin(state)
+    const group = findGroup(state, query.get('groupId'), query.get('groupname'))
+    const members = state.users.filter((u) => inGroup(state, group, u.accountId) || query.get('includeInactiveUsers') === 'true' && group.members.has(u.accountId))
     return page(query, members.filter((u) => u.active || query.get('includeInactiveUsers') === 'true').map(view.userDetails))
   },
   getAllPermissions,
@@ -839,10 +882,10 @@ export const handlers: Handlers = {
     if (body.password !== undefined || !body.products) throw new ApiError(400, 'Send products and omit password.')
     return view.user(addUser(state, body.displayName ?? 'User', body.emailAddress))
   },
-  getAllProjectRoles: ({ view }) => roles.map((r) => ({ ...r, self: `${view.api}/role/${r.id}` })),
+  ...roleHandlers,
   getProjectRoles: (c) => {
     const { id } = projectOf(c)
-    return Object.fromEntries(roles.map((r) => [r.name, `${c.view.api}/project/${id}/role/${r.id}`]))
+    return Object.fromEntries(c.state.roles.map((r) => [r.name, `${c.view.api}/project/${id}/role/${r.id}`]))
   },
   getProjectRole: (c) => c.view.role(projectOf(c).id, Number(c.params.id)),
   addActorUsers: (c) => {
@@ -850,17 +893,26 @@ export const handlers: Handlers = {
     const { id } = projectOf(c)
     const roleId = Number(c.params.id)
     c.view.role(id, roleId)
-    if (c.body.group || c.body.groupId || !c.body.user?.length) throw new ApiError(400, 'Choose people only.')
-    for (const accountId of c.body.user) {
+    const { user = [], group = [], groupId = [] } = c.body
+    if (!user.length && !group.length && !groupId.length) throw new ApiError(400, 'Choose a person or a group.')
+    const chosen = [...groupId.map((x) => findGroup(c.state, x)), ...group.map((x) => findGroup(c.state, null, x))]
+    for (const accountId of user) {
       userOf(c.state, accountId)
       if (projectOf(c).leadAccountId === accountId && roleId !== 1) throw new ApiError(400, 'The lead must be an administrator.')
     }
-    for (const accountId of c.body.user) setRole(c.state, id, accountId, roleId)
+    for (const accountId of user) setRole(c.state, id, accountId, roleId)
+    for (const g of chosen) c.state.projectGroups.set(`${id}/${g.groupId}`, roleId)
     return c.view.role(id, roleId)
   },
   deleteActor: (c) => {
     requireAccess(c.state, projectOf(c).id)
-    if (c.query.has('group') || c.query.has('groupId') || c.query.get('user') === projectOf(c).leadAccountId) throw new ApiError(400, 'Choose a person other than the lead.')
+    if (c.query.has('group') || c.query.has('groupId')) {
+      const key = `${projectOf(c).id}/${findGroup(c.state, c.query.get('groupId'), c.query.get('group')).groupId}`
+      if (c.state.projectGroups.get(key) !== Number(c.params.id)) throw notFound('The group')
+      c.state.projectGroups.delete(key)
+      return undefined
+    }
+    if (c.query.get('user') === projectOf(c).leadAccountId) throw new ApiError(400, 'Choose a person other than the lead.')
     if (!c.state.roleMembers.delete(`${projectOf(c).id}/${c.params.id}/${c.query.get('user')}`)) throw notFound('The role member')
     return undefined
   },
@@ -897,11 +949,29 @@ export const handlers: Handlers = {
     c.state.boards = c.state.boards.filter((b) => b !== board)
     return undefined
   },
+  getBoardColumns: (c) => {
+    const { state, view } = c
+    const { id } = projectOf(c)
+    return { automatic: !state.boardColumns.has(id), columns: boardColumns(state, id), statuses: columns(state, id).map((x) => view.status(x.id)) }
+  },
+  setBoardColumns: (c) => {
+    const { state, body } = c
+    const { id } = projectOf(c)
+    if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'Your project role does not allow this change.')
+    const names = body.columns.map((x) => x.name.trim().toLowerCase())
+    const used = body.columns.flatMap((x) => x.statuses)
+    const known = columns(state, id).map((x) => x.id)
+    if (names.length > 50 || names.some((n) => !n || [...n].length > 60) || new Set(names).size < names.length
+      || new Set(used).size < used.length || used.some((x) => !known.includes(x))) throw new ApiError(400, '', { columns: 'Check the names and statuses.' })
+    if (names.length) state.boardColumns.set(id, body.columns.map((x) => ({ name: x.name.trim(), statuses: [...x.statuses] })))
+    else state.boardColumns.delete(id)
+    return undefined
+  },
   getConfiguration: (c) => {
     const { id, self, name, type, location } = c.view.board(boardOf(c))
     return {
       id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
-      columnConfig: { constraintType: 'none', columns: columns(c.state, boardOf(c).projectId).map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
+      columnConfig: { constraintType: 'none', columns: boardColumns(c.state, boardOf(c).projectId).map((x) => ({ name: x.name, statuses: x.statuses.map((id) => ({ id, self: `${c.view.api}/status/${id}` })) })) },
     }
   },
   getIssuesForBoardJSIS: (c) => {
@@ -915,6 +985,13 @@ export const handlers: Handlers = {
   rankIssues,
   moveIssuesToBacklogForBoard: (c) => rankIssues(c, true),
   moveIssuesToBoard: (c) => rankIssues(c, false),
+}
+
+function boardColumns(state: State, project: string) {
+  const all = columns(state, project)
+  const chosen = state.boardColumns.get(project)
+  return chosen?.map((x) => ({ name: x.name, statuses: all.map((y) => y.id).filter((id) => x.statuses.includes(id)) }))
+    ?? all.map((x) => ({ name: x.name, statuses: [x.id] }))
 }
 
 function commentBody({ body, ...rest }: { body?: unknown }): Doc {

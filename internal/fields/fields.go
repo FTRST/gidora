@@ -83,7 +83,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []ap
 	const options = one + "/context/{contextId}/option"
 	admin := func(pattern string, h func(http.ResponseWriter, *http.Request, auth.User) error) {
 		mux.HandleFunc(pattern, s.Require(func(w http.ResponseWriter, r *http.Request, u auth.User) error {
-			if !access.Administer.Allows(u.Administrator, "") {
+			if !access.Administer.Allows(u.Administrator, nil) {
 				return httpapi.Fail(403, "Only server administrators can manage custom fields.")
 			}
 			return h(w, r, u)

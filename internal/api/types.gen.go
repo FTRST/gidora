@@ -511,6 +511,7 @@ func (e FoundGroupUsageType) Valid() bool {
 const (
 	GidoraNotificationKindAssignment GidoraNotificationKind = "assignment"
 	GidoraNotificationKindComment    GidoraNotificationKind = "comment"
+	GidoraNotificationKindMention    GidoraNotificationKind = "mention"
 	GidoraNotificationKindStatus     GidoraNotificationKind = "status"
 )
 
@@ -520,6 +521,8 @@ func (e GidoraNotificationKind) Valid() bool {
 	case GidoraNotificationKindAssignment:
 		return true
 	case GidoraNotificationKindComment:
+		return true
+	case GidoraNotificationKindMention:
 		return true
 	case GidoraNotificationKindStatus:
 		return true
@@ -1728,6 +1731,21 @@ func (e SearchProjectsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for SetRolePermissionsJSONBodyDefault.
+const (
+	SetRolePermissionsJSONBodyDefaultTrue SetRolePermissionsJSONBodyDefault = true
+)
+
+// Valid indicates whether the value is a known member of the SetRolePermissionsJSONBodyDefault enum.
+func (e SetRolePermissionsJSONBodyDefault) Valid() bool {
+	switch e {
+	case SetRolePermissionsJSONBodyDefaultTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // AccountChange defines model for AccountChange.
 type AccountChange struct {
 	Active        *bool `json:"active,omitempty"`
@@ -1739,6 +1757,12 @@ type ActorsMap struct {
 	Group   *[]string `json:"group,omitempty"`
 	GroupId *[]string `json:"groupId,omitempty"`
 	User    *[]string `json:"user,omitempty"`
+}
+
+// AddGroupBean defines model for AddGroupBean.
+type AddGroupBean struct {
+	Name                 string         `json:"name"`
+	AdditionalProperties map[string]any `json:"-"`
 }
 
 // ApiToken defines model for ApiToken.
@@ -1794,6 +1818,24 @@ type AvatarUrlsBean struct {
 	N24x24 *string `json:"24x24,omitempty"`
 	N32x32 *string `json:"32x32,omitempty"`
 	N48x48 *string `json:"48x48,omitempty"`
+}
+
+// BoardColumn defines model for BoardColumn.
+type BoardColumn struct {
+	Name     string   `json:"name"`
+	Statuses []string `json:"statuses"`
+}
+
+// BoardColumns defines model for BoardColumns.
+type BoardColumns struct {
+	Automatic bool            `json:"automatic"`
+	Columns   []BoardColumn   `json:"columns"`
+	Statuses  []StatusDetails `json:"statuses"`
+}
+
+// BoardColumnsChange defines model for BoardColumnsChange.
+type BoardColumnsChange struct {
+	Columns []BoardColumn `json:"columns"`
 }
 
 // BulkCustomFieldOptionCreateRequest defines model for BulkCustomFieldOptionCreateRequest.
@@ -1930,6 +1972,12 @@ type CreateProjectDetailsProjectTemplateKey string
 
 // CreateProjectDetailsProjectTypeKey defines model for CreateProjectDetails.ProjectTypeKey.
 type CreateProjectDetailsProjectTypeKey string
+
+// CreateUpdateRoleRequestBean defines model for CreateUpdateRoleRequestBean.
+type CreateUpdateRoleRequestBean struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
 
 // CreatedApiToken defines model for CreatedApiToken.
 type CreatedApiToken struct {
@@ -2248,6 +2296,20 @@ type GidoraNotification struct {
 
 // GidoraNotificationKind defines model for GidoraNotification.Kind.
 type GidoraNotificationKind string
+
+// Group defines model for Group.
+type Group struct {
+	Expand  *string                              `json:"expand,omitempty"`
+	GroupId *string                              `json:"groupId"`
+	Name    *string                              `json:"name,omitempty"`
+	Self    *string                              `json:"self,omitempty"`
+	Users   *PagedListUserDetailsApplicationUser `json:"users,omitempty"`
+}
+
+// GroupChange defines model for GroupChange.
+type GroupChange struct {
+	Name string `json:"name"`
+}
 
 // GroupDetails defines model for GroupDetails.
 type GroupDetails struct {
@@ -2594,6 +2656,15 @@ type ListWrapperCallbackApplicationRole = map[string]any
 // ListWrapperCallbackGroupName defines model for ListWrapperCallbackGroupName.
 type ListWrapperCallbackGroupName = map[string]any
 
+// ManagedGroup defines model for ManagedGroup.
+type ManagedGroup struct {
+	BuiltIn  bool   `json:"builtIn"`
+	GroupId  string `json:"groupId"`
+	Members  int    `json:"members"`
+	Name     string `json:"name"`
+	Projects int    `json:"projects"`
+}
+
 // NestedResponse defines model for NestedResponse.
 type NestedResponse struct {
 	ErrorCollection   *ErrorCollection   `json:"errorCollection,omitempty"`
@@ -2745,6 +2816,17 @@ type PageBeanString struct {
 	Values     *[]string `json:"values,omitempty"`
 }
 
+// PageBeanUser defines model for PageBeanUser.
+type PageBeanUser struct {
+	IsLast     *bool   `json:"isLast,omitempty"`
+	MaxResults *int32  `json:"maxResults,omitempty"`
+	NextPage   *string `json:"nextPage,omitempty"`
+	Self       *string `json:"self,omitempty"`
+	StartAt    *int64  `json:"startAt,omitempty"`
+	Total      *int64  `json:"total,omitempty"`
+	Values     *[]User `json:"values,omitempty"`
+}
+
 // PageBeanUserDetails defines model for PageBeanUserDetails.
 type PageBeanUserDetails struct {
 	IsLast     *bool          `json:"isLast,omitempty"`
@@ -2802,6 +2884,15 @@ type PageOfStatuses struct {
 	StartAt    *int64        `json:"startAt,omitempty"`
 	Total      *int64        `json:"total,omitempty"`
 	Values     *[]JiraStatus `json:"values,omitempty"`
+}
+
+// PagedListUserDetailsApplicationUser defines model for PagedListUserDetailsApplicationUser.
+type PagedListUserDetailsApplicationUser struct {
+	EndIndex   *int32         `json:"end-index,omitempty"`
+	Items      *[]UserDetails `json:"items,omitempty"`
+	MaxResults *int32         `json:"max-results,omitempty"`
+	Size       *int32         `json:"size,omitempty"`
+	StartIndex *int32         `json:"start-index,omitempty"`
 }
 
 // ParsedJqlQueries defines model for ParsedJqlQueries.
@@ -2962,6 +3053,13 @@ type ProjectDetails struct {
 // ProjectDetailsProjectTypeKey defines model for ProjectDetails.ProjectTypeKey.
 type ProjectDetailsProjectTypeKey string
 
+// ProjectGroup defines model for ProjectGroup.
+type ProjectGroup struct {
+	GroupId string `json:"groupId"`
+	Name    string `json:"name"`
+	Role    string `json:"role"`
+}
+
 // ProjectId defines model for ProjectId.
 type ProjectId struct {
 	Id string `json:"id"`
@@ -2997,14 +3095,15 @@ type ProjectLandingPageInfo struct {
 
 // ProjectMember defines model for ProjectMember.
 type ProjectMember struct {
-	AccountId    string  `json:"accountId"`
-	AccountType  *string `json:"accountType,omitempty"`
-	Active       bool    `json:"active"`
-	DisplayName  string  `json:"displayName"`
-	EmailAddress *string `json:"emailAddress,omitempty"`
-	Role         string  `json:"role"`
-	Self         *string `json:"self,omitempty"`
-	TimeZone     *string `json:"timeZone,omitempty"`
+	AccountId    string         `json:"accountId"`
+	AccountType  *string        `json:"accountType,omitempty"`
+	Active       bool           `json:"active"`
+	DisplayName  string         `json:"displayName"`
+	EmailAddress *string        `json:"emailAddress,omitempty"`
+	Groups       []ProjectGroup `json:"groups"`
+	Role         string         `json:"role"`
+	Self         *string        `json:"self,omitempty"`
+	TimeZone     *string        `json:"timeZone,omitempty"`
 }
 
 // ProjectPermissions defines model for ProjectPermissions.
@@ -3081,6 +3180,19 @@ type RoleActor struct {
 
 // RoleActorType defines model for RoleActor.Type.
 type RoleActorType string
+
+// RoleDetails defines model for RoleDetails.
+type RoleDetails struct {
+	Admin       bool     `json:"admin"`
+	Default     bool     `json:"default"`
+	Description string   `json:"description"`
+	Id          int64    `json:"id"`
+	Members     int64    `json:"members"`
+	Name        string   `json:"name"`
+	Permissions []string `json:"permissions"`
+	Self        string   `json:"self"`
+	Version     int64    `json:"version"`
+}
 
 // Scope defines model for Scope.
 type Scope struct {
@@ -3169,10 +3281,24 @@ type SharePermission struct {
 // SharePermissionType defines model for SharePermission.Type.
 type SharePermissionType string
 
+// SignInChange defines model for SignInChange.
+type SignInChange struct {
+	AccountDomains []string `json:"accountDomains"`
+	Passwords      bool     `json:"passwords"`
+}
+
 // SignInDetails defines model for SignInDetails.
 type SignInDetails struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+}
+
+// SignInSettings defines model for SignInSettings.
+type SignInSettings struct {
+	AccountDomains []string `json:"accountDomains"`
+	Passwords      bool     `json:"passwords"`
+	Provider       string   `json:"provider"`
+	ViaProvider    bool     `json:"viaProvider"`
 }
 
 // SimpleLink defines model for SimpleLink.
@@ -3643,6 +3769,13 @@ type UpdateProjectDetails struct {
 
 // UpdateProjectDetailsAssigneeType defines model for UpdateProjectDetails.AssigneeType.
 type UpdateProjectDetailsAssigneeType string
+
+// UpdateUserToGroupBean defines model for UpdateUserToGroupBean.
+type UpdateUserToGroupBean struct {
+	AccountId            *string        `json:"accountId,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
 
 // UpdatedProjectCategory defines model for UpdatedProjectCategory.
 type UpdatedProjectCategory struct {
@@ -4135,6 +4268,14 @@ type SetFavouriteForFilterParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// RemoveGroupParams defines parameters for RemoveGroup.
+type RemoveGroupParams struct {
+	Groupname   *string `form:"groupname,omitempty" json:"groupname,omitempty"`
+	GroupId     *string `form:"groupId,omitempty" json:"groupId,omitempty"`
+	SwapGroup   *string `form:"swapGroup,omitempty" json:"swapGroup,omitempty"`
+	SwapGroupId *string `form:"swapGroupId,omitempty" json:"swapGroupId,omitempty"`
+}
+
 // BulkGetGroupsParams defines parameters for BulkGetGroups.
 type BulkGetGroupsParams struct {
 	StartAt        *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -4152,6 +4293,20 @@ type GetUsersFromGroupParams struct {
 	IncludeInactiveUsers *bool   `form:"includeInactiveUsers,omitempty" json:"includeInactiveUsers,omitempty"`
 	StartAt              *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults           *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// RemoveUserFromGroupParams defines parameters for RemoveUserFromGroup.
+type RemoveUserFromGroupParams struct {
+	Groupname *string `form:"groupname,omitempty" json:"groupname,omitempty"`
+	GroupId   *string `form:"groupId,omitempty" json:"groupId,omitempty"`
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId string  `form:"accountId" json:"accountId"`
+}
+
+// AddUserToGroupParams defines parameters for AddUserToGroup.
+type AddUserToGroupParams struct {
+	Groupname *string `form:"groupname,omitempty" json:"groupname,omitempty"`
+	GroupId   *string `form:"groupId,omitempty" json:"groupId,omitempty"`
 }
 
 // FindGroupsParams defines parameters for FindGroups.
@@ -4380,6 +4535,11 @@ type SearchResolutionsParams struct {
 	OnlyDefault *bool     `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
 }
 
+// DeleteProjectRoleParams defines parameters for DeleteProjectRole.
+type DeleteProjectRoleParams struct {
+	Swap *int64 `form:"swap,omitempty" json:"swap,omitempty"`
+}
+
 // SearchAndReconsileIssuesUsingJqlParams defines parameters for SearchAndReconsileIssuesUsingJql.
 type SearchAndReconsileIssuesUsingJqlParams struct {
 	Jql                     *string   `form:"jql,omitempty" json:"jql,omitempty"`
@@ -4439,6 +4599,22 @@ type FindAssignableUsersParams struct {
 	AppType            *[]string `form:"appType,omitempty" json:"appType,omitempty"`
 }
 
+// BulkGetUsersParams defines parameters for BulkGetUsers.
+type BulkGetUsersParams struct {
+	StartAt    *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Username   *[]string `form:"username,omitempty" json:"username,omitempty"`
+	Key        *[]string `form:"key,omitempty" json:"key,omitempty"`
+	AccountId  []string  `form:"accountId" json:"accountId"`
+}
+
+// GetUserGroupsParams defines parameters for GetUserGroups.
+type GetUserGroupsParams struct {
+	AccountId string  `form:"accountId" json:"accountId"`
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
+	Key       *string `form:"key,omitempty" json:"key,omitempty"`
+}
+
 // FindUsersParams defines parameters for FindUsers.
 type FindUsersParams struct {
 	Query      *string `form:"query,omitempty" json:"query,omitempty"`
@@ -4447,6 +4623,17 @@ type FindUsersParams struct {
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Property   *string `form:"property,omitempty" json:"property,omitempty"`
+}
+
+// FindUsersWithBrowsePermissionParams defines parameters for FindUsersWithBrowsePermission.
+type FindUsersWithBrowsePermissionParams struct {
+	Query      *string `form:"query,omitempty" json:"query,omitempty"`
+	Username   *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId  *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	IssueKey   *string `form:"issueKey,omitempty" json:"issueKey,omitempty"`
+	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // GetAllUsersParams defines parameters for GetAllUsers.
@@ -4532,6 +4719,18 @@ type SetProjectWorkflowJSONBody struct {
 	WorkflowId     openapi_types.UUID `json:"workflowId"`
 }
 
+// SetRolePermissionsJSONBody defines body for SetRolePermissions for application/json ContentType.
+type SetRolePermissionsJSONBody struct {
+	Default     *SetRolePermissionsJSONBodyDefault `json:"default,omitempty"`
+	Description *string                            `json:"description,omitempty"`
+	Name        *string                            `json:"name,omitempty"`
+	Permissions []string                           `json:"permissions"`
+	Version     int64                              `json:"version"`
+}
+
+// SetRolePermissionsJSONBodyDefault defines model for SetRolePermissionsJSONBody.Default.
+type SetRolePermissionsJSONBodyDefault bool
+
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
 	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
@@ -4587,6 +4786,12 @@ type CreateFilterJSONRequestBody = Filter
 // UpdateFilterJSONRequestBody defines body for UpdateFilter for application/json ContentType.
 type UpdateFilterJSONRequestBody = Filter
 
+// CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
+type CreateGroupJSONRequestBody = AddGroupBean
+
+// AddUserToGroupJSONRequestBody defines body for AddUserToGroup for application/json ContentType.
+type AddUserToGroupJSONRequestBody = UpdateUserToGroupBean
+
 // CreateIssueJSONRequestBody defines body for CreateIssue for application/json ContentType.
 type CreateIssueJSONRequestBody = IssueUpdateDetails
 
@@ -4623,6 +4828,15 @@ type UpdateProjectJSONRequestBody = UpdateProjectDetails
 // AddActorUsersJSONRequestBody defines body for AddActorUsers for application/json ContentType.
 type AddActorUsersJSONRequestBody = ActorsMap
 
+// CreateProjectRoleJSONRequestBody defines body for CreateProjectRole for application/json ContentType.
+type CreateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
+// PartialUpdateProjectRoleJSONRequestBody defines body for PartialUpdateProjectRole for application/json ContentType.
+type PartialUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
+// FullyUpdateProjectRoleJSONRequestBody defines body for FullyUpdateProjectRole for application/json ContentType.
+type FullyUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
 // CountIssuesJSONRequestBody defines body for CountIssues for application/json ContentType.
 type CountIssuesJSONRequestBody = JQLCountRequestBean
 
@@ -4650,6 +4864,9 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
+// RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
+type RenameGroupJSONRequestBody = GroupChange
+
 // ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
 type ReadNotificationsJSONRequestBody ReadNotificationsJSONBody
 
@@ -4671,14 +4888,89 @@ type InvitePersonJSONRequestBody = Invitation
 // ChangeAccountJSONRequestBody defines body for ChangeAccount for application/json ContentType.
 type ChangeAccountJSONRequestBody = AccountChange
 
+// SetBoardColumnsJSONRequestBody defines body for SetBoardColumns for application/json ContentType.
+type SetBoardColumnsJSONRequestBody = BoardColumnsChange
+
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody
+
+// SetRolePermissionsJSONRequestBody defines body for SetRolePermissions for application/json ContentType.
+type SetRolePermissionsJSONRequestBody SetRolePermissionsJSONBody
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails
 
+// ChangeSignInSettingsJSONRequestBody defines body for ChangeSignInSettings for application/json ContentType.
+type ChangeSignInSettingsJSONRequestBody = SignInChange
+
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken
+
+// Getter for additional properties for AddGroupBean. Returns the specified
+// element and whether it was found
+func (a AddGroupBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for AddGroupBean
+func (a *AddGroupBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for AddGroupBean to handle AdditionalProperties
+func (a *AddGroupBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for AddGroupBean to handle AdditionalProperties
+func (a AddGroupBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // Getter for additional properties for Comment. Returns the specified
 // element and whether it was found
@@ -9099,6 +9391,89 @@ func (a TransitionUpdateDTO) MarshalJSON() ([]byte, error) {
 		object["validators"], err = runtime.JSONMarshal(a.Validators)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'validators': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdateUserToGroupBean. Returns the specified
+// element and whether it was found
+func (a UpdateUserToGroupBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdateUserToGroupBean
+func (a *UpdateUserToGroupBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdateUserToGroupBean to handle AdditionalProperties
+func (a *UpdateUserToGroupBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["accountId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.AccountId)
+		if err != nil {
+			return fmt.Errorf("error reading 'accountId': %w", err)
+		}
+		delete(object, "accountId")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdateUserToGroupBean to handle AdditionalProperties
+func (a UpdateUserToGroupBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.AccountId != nil {
+		object["accountId"], err = runtime.JSONMarshal(a.AccountId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'accountId': %w", err)
+		}
+	}
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
 		}
 	}
 

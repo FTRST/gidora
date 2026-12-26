@@ -56,6 +56,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   unlinkOidc: ['/rest/gidora/1/oidc/link', { current: 'any' }],
   unlinkPersonOidc: ['/rest/gidora/1/people/user-mei/oidc-link'],
   getOidc: ['/rest/gidora/1/oidc'],
+  getSignInSettings: ['/rest/gidora/1/sign-in-settings'],
+  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: ['example.com'] }],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
   getSession: ['/rest/gidora/1/session'],
@@ -139,6 +141,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   updateWorkflows: ['/rest/api/3/workflows/update', { workflows: [{ id: spare, version: { versionNumber: 1 }, ...simple }] }],
   deleteInactiveWorkflow: ['/rest/api/3/workflow/' + spare],
   getProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow'],
+  getBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns'],
+  setBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns', { columns: [{ name: 'Open', statuses: ['1', '2'] }] }],
   setProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow', { workflowId: '00000000-0000-4000-8000-000000000001' }],
   getStatuses: ['/rest/api/3/status'],
   getStatusCategories: ['/rest/api/3/statuscategory'],
@@ -146,15 +150,32 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAllLabels: ['/rest/api/3/label'],
   getUser: ['/rest/api/3/user?accountId=user-mei'],
   findUsers: ['/rest/api/3/user/search?query=ada'],
+  findUsersWithBrowsePermission: ['/rest/api/3/user/viewissue/search?projectKey=DEMO'],
+  bulkGetUsers: ['/rest/api/3/user/bulk?accountId=ada'],
   findAssignableUsers: ['/rest/api/3/user/assignable/search?project=DEMO'],
   getAllUsers: ['/rest/api/3/users/search'],
-  findGroups: ['/rest/api/3/groups/picker?query=every'],
+  findGroups: ['/rest/api/3/groups/picker?query=users'],
+  createGroup: ['/rest/api/3/group', { name: 'Designers' }],
+  renameGroup: ['/rest/gidora/1/group/group-support', { name: 'Support' }],
+  removeGroup: ['/rest/api/3/group?groupId=group-support'],
+  addUserToGroup: ['/rest/api/3/group/user?groupId=group-support', { accountId: 'user-ada' }],
+  removeUserFromGroup: ['/rest/api/3/group/user?groupId=group-support&accountId=user-mei'],
+  getUserGroups: ['/rest/api/3/user/groups?accountId=user-ada'],
+  getManagedGroups: ['/rest/gidora/1/group'],
+  getProjectGroups: ['/rest/gidora/1/project/DEMO/group'],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
-  getUsersFromGroup: ['/rest/api/3/group/member?groupname=everyone'],
+  getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
   getAllPermissions: ['/rest/api/3/permissions'],
   getBulkPermissions: ['/rest/api/3/permissions/check', { globalPermissions: ['USER_PICKER'], projectPermissions: [{ projects: [10000], issues: [20000], permissions: ['EDIT_ISSUES'] }] }],
   getMyPermissions: ['/rest/api/3/mypermissions?permissions=EDIT_ISSUES,BROWSE_PROJECTS'],
   createUser: ['/rest/api/3/user', { emailAddress: 'new@example.com', products: [] }],
+  createProjectRole: ['/rest/api/3/role', { name: 'Review' }],
+  getProjectRoleById: ['/rest/api/3/role/1'],
+  partialUpdateProjectRole: ['/rest/api/3/role/2', { description: 'A team' }],
+  fullyUpdateProjectRole: ['/rest/api/3/role/2', { name: 'Team' }],
+  deleteProjectRole: ['/rest/api/3/role/3'],
+  getRolePermissions: ['/rest/gidora/1/role/3/permissions'],
+  setRolePermissions: ['/rest/gidora/1/role/3/permissions', { version: 1, permissions: ['BROWSE_PROJECTS', 'ADD_COMMENTS'] }],
   getAllProjectRoles: ['/rest/api/3/role'],
   getProjectRoles: ['/rest/api/3/project/DEMO/role'],
   getProjectRole: ['/rest/api/3/project/DEMO/role/2'],
@@ -419,6 +440,17 @@ describe('notifications', () => {
     expect(values.map((n: { kind: string }) => n.kind)).toEqual(['status', 'assignment'])
     expect((await call('PUT', path + '/' + values[0].id, { read: true })).status).toBe(204)
     expect((await call('GET', path + '/count')).body.count).toBe(1)
+  })
+
+  it('tells people once that a comment mentions them', async () => {
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const mention = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'user-mei', text: '@Mei' } }] }] }
+    await call('DELETE', issue + '/watchers?accountId=user-mei')
+    const { id } = (await call('POST', issue + '/comment', { body: doc('Quiet') })).body
+    for (const body of [mention, doc('Quiet'), mention]) await call('PUT', issue + '/comment/' + id, { body })
+    await as('mei')
+    const { values } = (await call('GET', path)).body
+    expect(values.filter((n: { commentId?: string }) => n.commentId === id).map((n: { kind: string }) => n.kind)).toEqual(['mention'])
   })
 
   it('keeps later arrivals unread and removes deleted comments', async () => {

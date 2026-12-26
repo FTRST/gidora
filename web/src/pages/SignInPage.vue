@@ -24,6 +24,8 @@ const emailError = computed(() => (tried.value && !email.value.trim() ? t('signI
 const passwordError = computed(() => (tried.value && !password.value ? t('signIn.passwordMissing') : ''))
 
 const provider = ref('')
+// Unknown until the server has said how people may sign in.
+const passwords = ref<boolean>()
 const destination = computed(() => afterSignIn(route.query.to))
 const messages = new Map([
   ['oidc-unavailable', 'oidc.unavailable'],
@@ -34,6 +36,7 @@ const messages = new Map([
   ['oidc-inactive', 'oidc.inactive'],
 ])
 const failure = ref('')
+const failureText = computed(() => passwords.value === false && ['oidc.failed', 'oidc.refused', 'oidc.unavailable'].includes(failure.value) ? 'oidc.failedOnly' : failure.value)
 
 onMounted(async () => {
   const saved = takeOidcReturn()
@@ -46,8 +49,9 @@ onMounted(async () => {
   try {
     const { data } = await api.GET('/rest/gidora/1/oidc')
     if (data?.enabled && data.name) provider.value = data.name
+    passwords.value = data?.passwords ?? true
   } catch {
-    // Password sign-in works independently.
+    passwords.value = true // it works without the provider
   }
 })
 
@@ -69,11 +73,14 @@ async function submit() {
   <div class="mx-auto max-w-sm">
     <PageHeader :title="t('signIn.title')" />
     <!-- The page checks the fields itself, so messages are in the chosen language. -->
-    <form id="sign-in" novalidate @submit.prevent="submit">
+    <div role="alert">
+      <p v-if="failure && passwords !== undefined" class="mb-4 font-bold text-accent">{{ t(failureText) }}</p>
+    </div>
+    <p v-if="passwords === false && !provider" class="mb-4">{{ t('signIn.nobody') }}</p>
+    <form v-if="passwords" id="sign-in" novalidate @submit.prevent="submit">
       <FormField :label="t('signIn.email')" :error="emailError"><TextInput v-model="email" type="email" autocomplete="username" /></FormField>
       <FormField :label="t('signIn.password')" :error="passwordError"><TextInput v-model="password" type="password" autocomplete="current-password" /></FormField>
       <div role="alert">
-        <p v-if="failure" class="mb-4 font-bold text-accent">{{ t(failure) }}</p>
         <p v-if="problem" class="mb-4 font-bold text-accent">{{ problem === 'wrong' ? t('signIn.wrong') : `${t('error.title')}. ${t('error.text')}` }}</p>
       </div>
       <AppButton type="submit" variant="primary" class="w-full">{{ t('signIn.submit') }}</AppButton>

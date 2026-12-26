@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { usePermissions } from '../projects/permissions'
+import { catchFocus } from '../app/focus'
 import { useDates } from '../app/dates'
 import { pageTitle } from '../app/title'
 import RichText from '../richtext/RichText'
@@ -17,6 +18,8 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import CustomField from './CustomField.vue'
+import { useIssueMetadata } from './useIssueMetadata'
 import IssueActivity from './IssueActivity.vue'
 import IssueDialog from './IssueDialog.vue'
 import Watchers from './Watchers.vue'
@@ -28,7 +31,7 @@ import { useIssue, type Fields } from './useIssue'
 const { t } = useI18n()
 const { formatDate, formatTime } = useDates()
 const name = useNames()
-const { option, person, nobody, forIssue, people } = useChoices()
+const { option, person, nobody, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
 const { status, id, fields, inBacklog, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
@@ -41,9 +44,18 @@ const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
 
+const { showEmpty, editMetadata, loadMetadata, metadata, metaFailed, members, empty, documents, details } =
+  useIssueMetadata(() => status.value === 'ready' ? id.value : '', fields, canEdit)
+
+function reveal() {
+  showEmpty.value = true
+  void catchFocus(() => document.querySelector<HTMLElement>('[data-empty] [data-edit]'))
+}
+
 // An old link can have a key from before the project's key changed.
 watch([status, id], () => {
-  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query })
+  editingAll.value = false
+  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query, hash: route.hash })
 })
 watch([status, id, () => fields.value.summary, () => route.path], () => {
   pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''
@@ -89,11 +101,12 @@ async function startChoosing(field: string, current: Option, fetchAll: () => Pro
 const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loadChoicesFailed') : undefined)
 
 type Listed = 'issuetype' | 'priority'
-const startListed = (field: Listed) => startChoosing(field, option(field === 'issuetype' ? 'type' : field, fields.value[field]), async () => (await forIssue(id.value))?.[field])
+const startListed = (field: Listed) => startChoosing(field, option(field === 'issuetype' ? 'type' : field, fields.value[field]), async () => (await editMetadata())?.[field])
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
 function startStatus() {
-  const current = option('status', fields.value.status)
+  // The others are moves, whose IDs could be the same as this status's.
+  const current = { ...option('status', fields.value.status), value: '' }
   return startChoosing('status', current, async () => {
     try {
       const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey: id.value } } })
@@ -160,8 +173,9 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <RichText v-if="fields.description" :doc="fields.description" />
         <p v-else class="text-muted">{{ t('issue.none') }}</p>
         <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
-        <template #editor><RichTextEditor v-model="description" /></template>
+        <template #editor><RichTextEditor v-model="description" :place="{ issueKey: id }" /></template>
       </InlineEdit>
+      <CustomField v-for="f in documents" :key="f.key" class="mt-6" :field="f" :value="fields[f.key]" :members="members" :save="canEdit ? save : undefined" />
       <IssueActivity class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
     </section>
 
@@ -184,8 +198,13 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
       <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
       <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
+      <EmptyState v-if="metaFailed" :title="t('issue.choicesFailed')"><AppButton @click="loadMetadata">{{ t('error.retry') }}</AppButton></EmptyState>
+      <LoadingSpinner v-else-if="!metadata" />
+      <h2 v-if="details.length || (empty && !showEmpty)" class="mt-2 text-lg">{{ t('custom.more') }}</h2>
+      <AppButton v-if="empty && !showEmpty" data-show-empty @click="reveal">{{ t('custom.show') }}</AppButton>
+      <CustomField v-for="f in details" :key="f.key" :field="f" :value="fields[f.key]" :members="members" :save="canEdit ? save : undefined" />
     </section>
-    <IssueDialog v-if="canEdit" v-model:open="editingAll" :issue="{ key: id, fields, save, canAssign: can('ASSIGN_ISSUES') }" />
+    <IssueDialog v-if="canEdit" v-model:open="editingAll" :issue="{ metadata: editMetadata, key: id, fields, save, canAssign: can('ASSIGN_ISSUES') }" />
   </article>
 </template>
 

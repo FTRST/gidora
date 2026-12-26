@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { focusError } from '../app/focus'
+import { useNames } from '../issues/names'
+import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
+import CheckBox from '../ui/CheckBox.vue'
+import FormField from '../ui/FormField.vue'
+import TextInput from '../ui/TextInput.vue'
+import type { Move, Status } from './graph'
+
+const props = defineProps<{ statuses: Status[] }>()
+const emit = defineEmits<{ apply: [move: Move] }>()
+const { t } = useI18n()
+const display = useNames()
+const open = ref(false)
+const original = ref<Move>()
+const name = ref('')
+const any = ref(false)
+const sources = ref<Record<string, boolean>>({})
+const attempted = ref(false)
+const target = computed(() => props.statuses.find(s => s.id === original.value?.toStatusReference))
+const options = computed(() => props.statuses.filter(s => s.id !== target.value?.id))
+const selected = computed(() => options.value.filter(s => sources.value[s.id]))
+const invalid = computed(() => !name.value.trim() || [...name.value.trim()].length > 255)
+const initial = computed(() => original.value?.type === 'INITIAL')
+const dirty = computed(() => name.value !== original.value?.name || any.value !== (original.value?.type === 'GLOBAL') ||
+  options.value.some(s => !!sources.value[s.id] !== original.value?.links.some(l => l.fromStatusReference === s.id)))
+
+function show(move: Move) {
+  original.value = move
+  name.value = move.name
+  any.value = move.type === 'GLOBAL'
+  sources.value = Object.fromEntries(move.links.map(l => [l.fromStatusReference, true]))
+  attempted.value = false
+  open.value = true
+}
+defineExpose({ show })
+
+function apply() {
+  attempted.value = true
+  if (invalid.value) return focusError('dialog[open]')
+  if (!initial.value && !any.value && !selected.value.length) return
+  emit('apply', {
+    ...original.value!, name: name.value.trim(),
+    type: initial.value ? 'INITIAL' : any.value ? 'GLOBAL' : 'DIRECTED',
+    links: any.value || initial.value ? [] : selected.value.map(s => ({ fromStatusReference: s.id })),
+  })
+  open.value = false
+}
+</script>
+
+<template>
+  <AppDialog v-model:open="open" :dirty="dirty" :title="t('workflow.editMove')">
+    <p class="mb-3 wrap-anywhere">{{ t('workflow.target') }} <bdi>{{ display('status', target?.name) }}</bdi></p>
+    <FormField :label="t('workflow.moveName')" :error="attempted && invalid ? t('workflow.invalidMove') : ''"><TextInput v-model="name" dir="auto" /></FormField>
+    <fieldset v-if="!initial" class="min-w-0">
+      <legend class="font-bold">{{ t('workflow.sources') }}</legend>
+      <CheckBox v-model="any" :label="t('workflow.any')" />
+      <template v-if="!any">
+        <CheckBox v-for="s in options" :key="s.id" :model-value="!!sources[s.id]" @update:model-value="sources[s.id] = $event" :label="'\u2068' + display('status', s.name) + '\u2069'" />
+        <p v-if="attempted && !selected.length" role="alert" class="text-accent">{{ t('workflow.needSource') }}</p>
+      </template>
+    </fieldset>
+    <template #footer="{ close }">
+      <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+      <AppButton variant="primary" @click="apply">{{ t('workflow.apply') }}</AppButton>
+    </template>
+  </AppDialog>
+</template>

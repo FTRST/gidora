@@ -23,6 +23,7 @@ const pages: [string, string][] = [
   ['/projects', 'main li'],
   ['/projects/PROJECT', 'main section li'],
   ['/board?project=PROJECT', '[data-card]'],
+  ['/projects/PROJECT/columns', 'main li'],
   ['/backlog?project=PROJECT', 'main [role=status] p'],
   ['/browse/KEY', '[data-add]'],
   ['/browse/KEY?activity=history', 'ol > li'],

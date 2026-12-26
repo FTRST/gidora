@@ -91,7 +91,7 @@ test('field administration is hidden from ordinary members', async ({ page }) =>
   await expect(page.getByRole('link', { name: 'Custom fields' })).toHaveCount(0)
   for (const path of ['/fields', '/fields/customfield_10001']) {
     await open(page, path)
-    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+    await expect(page).toHaveURL('/')
   }
 })
 

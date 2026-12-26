@@ -76,9 +76,9 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 			return invalid
 		}
 	}
-	var roles []string
+	var grants []string
 	if project != 0 || slices.ContainsFunc(keys, func(p access.Permission) bool { return !p.Global() }) {
-		roles, err = s.roles(r, u, project)
+		grants, err = s.grants(r, u, project)
 		if err != nil {
 			return err
 		}
@@ -86,9 +86,9 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 	out := map[string]api.UserPermission{}
 	for _, p := range keys {
 		info := describe(p)
-		granted := p.Global() && p.Allows(u.Administrator, "")
+		granted := p.Global() && p.Allows(u.Administrator, nil)
 		if !p.Global() {
-			granted = slices.ContainsFunc(roles, func(role string) bool { return p.Allows(u.Administrator, role) })
+			granted = len(grants) > 0 && p.Allows(u.Administrator, grants)
 		}
 		info.HavePermission = &granted
 		out[string(p)] = info
@@ -97,22 +97,23 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 	return nil
 }
 
-func (s permissions) roles(r *http.Request, u auth.User, project int64) ([]string, error) {
+func (s permissions) grants(r *http.Request, u auth.User, project int64) ([]string, error) {
 	// Without a context, a single project granting a permission is enough.
-	rows, err := s.DB.Query(r.Context(), `SELECT DISTINCT coalesce(m.role, '') FROM visible_projects($1) AS p(id)
-		LEFT JOIN project_members m ON m.project_id = p.id AND m.account_id = $1
+	rows, err := s.DB.Query(r.Context(), `SELECT DISTINCT coalesce(g.permission, '') FROM visible_projects($1) AS p(id)
+		LEFT JOIN project_roles m ON m.project_id = p.id AND m.account_id = $1
+		LEFT JOIN role_permissions g USING (role_id)
 		WHERE $2::bigint = 0 OR p.id = $2`, u.AccountID, project)
 	if err != nil {
 		return nil, err
 	}
-	roles, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	grants, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return nil, err
 	}
-	if project != 0 && len(roles) == 0 {
+	if project != 0 && len(grants) == 0 {
 		return nil, httpapi.Fail(404, "The project was not found.")
 	}
-	return roles, nil
+	return grants, nil
 }
 
 func valuesOf[T any](items *[]T) []T {
@@ -129,7 +130,7 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	viewer := u.AccountID
 	if in.AccountId != nil && *in.AccountId != viewer {
-		if !access.Administer.Allows(u.Administrator, "") {
+		if !access.Administer.Allows(u.Administrator, nil) {
 			return httpapi.Fail(403, "Only administrators can check another account.")
 		}
 		err = s.DB.QueryRow(r.Context(), `SELECT account_id, administrator FROM users
@@ -151,7 +152,7 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 		if !p.Global() {
 			return invalid
 		}
-		if p.Allows(u.Administrator, "") && !slices.Contains(out.GlobalPermissions, key) {
+		if p.Allows(u.Administrator, nil) && !slices.Contains(out.GlobalPermissions, key) {
 			out.GlobalPermissions = append(out.GlobalPermissions, key)
 		}
 	}
@@ -193,28 +194,31 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 		return nil
 	}
 	// Resolve all requested IDs together. A hidden ID is absent just like a missing one.
-	rows, err := s.DB.Query(r.Context(), `SELECT x.id, x.issue, coalesce(m.role, '') FROM (
+	rows, err := s.DB.Query(r.Context(), `SELECT x.id, x.issue, ARRAY(
+			SELECT permission FROM project_roles m JOIN role_permissions USING (role_id)
+			WHERE m.project_id = x.project_id AND m.account_id = $2)
+		FROM (
 			SELECT id, false AS issue, id AS project_id FROM projects WHERE id = ANY($3)
 			UNION ALL
 			SELECT id, true, project_id FROM issues WHERE id = ANY($4)
-		) x LEFT JOIN project_members m ON m.project_id = x.project_id AND m.account_id = $2
+		) x
 		WHERE x.project_id IN (SELECT visible_projects($1)) AND x.project_id IN (SELECT visible_projects($2))`, viewer, u.AccountID, projects, issues)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	projectRoles, issueRoles := map[int64]string{}, map[int64]string{}
+	projectGrants, issueGrants := map[int64][]string{}, map[int64][]string{}
 	for rows.Next() {
 		var id int64
 		var issue bool
-		var role string
-		if err := rows.Scan(&id, &issue, &role); err != nil {
+		var keys []string
+		if err := rows.Scan(&id, &issue, &keys); err != nil {
 			return err
 		}
 		if issue {
-			issueRoles[id] = role
+			issueGrants[id] = keys
 		} else {
-			projectRoles[id] = role
+			projectGrants[id] = keys
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -222,8 +226,8 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	for _, key := range keys {
 		g := requested[key]
-		g.Projects = grantedIDs(g.Projects, projectRoles, access.Permission(key), u.Administrator)
-		g.Issues = grantedIDs(g.Issues, issueRoles, access.Permission(key), u.Administrator)
+		g.Projects = grantedIDs(g.Projects, projectGrants, access.Permission(key), u.Administrator)
+		g.Issues = grantedIDs(g.Issues, issueGrants, access.Permission(key), u.Administrator)
 		if len(g.Projects)+len(g.Issues) > 0 {
 			out.ProjectPermissions = append(out.ProjectPermissions, *g)
 		}
@@ -232,12 +236,12 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	return nil
 }
 
-func grantedIDs(ids []int64, roles map[int64]string, p access.Permission, admin bool) []int64 {
+func grantedIDs(ids []int64, grants map[int64][]string, p access.Permission, admin bool) []int64 {
 	out := []int64{}
 	seen := map[int64]bool{}
 	for _, id := range ids {
-		role, visible := roles[id]
-		if visible && !seen[id] && p.Allows(admin, role) {
+		keys, visible := grants[id]
+		if visible && !seen[id] && p.Allows(admin, keys) {
 			out = append(out, id)
 			seen[id] = true
 		}
