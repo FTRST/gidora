@@ -1,5 +1,6 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
+import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
@@ -150,10 +151,18 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   }
   const items = Object.entries(read).map(([field, text]) => ({ field, from: text(before), to: text(issue) })).filter((x) => x.from !== x.to)
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
+  items.push(...customChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
-function applyFields(state: State, issue: MockIssue, input: Record<string, unknown> = {}) {
-  const before = { ...issue }
+function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}) {
+  const issue = { ...before }
+  input = { ...input }
+  for (const [key, ops] of Object.entries(update ?? {})) {
+    if (!key.startsWith('customfield_')) continue
+    if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
+    input[key] = ops[0].set
+  }
+  setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && (roleOf(state, issue.projectId, id)?.id ?? 3) <= 2)
   if ('summary' in input) {
     const summary = typeof input.summary === 'string' ? input.summary.trim() : ''
     if (!summary) throw new ApiError(400, '', { summary: 'Enter a summary.' })
@@ -175,6 +184,7 @@ function applyFields(state: State, issue: MockIssue, input: Record<string, unkno
   if ('duedate' in input) issue.duedate = (input.duedate as string | null) || null
   issue.updated = now()
   record(state, issue, before)
+  Object.assign(before, issue)
 }
 function assign(state: State, issue: MockIssue, accountId: string | null) {
   const next = accountId ? state.users.find((u) => u.accountId === accountId && u.active) : undefined
@@ -492,7 +502,7 @@ export const handlers: Handlers = {
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
       inBacklog: false, comments: [], changes: [],
     }
-    applyFields(state, issue, { summary: '', ...input })
+    applyFields(state, issue, { summary: '', ...input }, body.update)
     issue.changes = []
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
@@ -503,8 +513,10 @@ export const handlers: Handlers = {
     return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: issue.inBacklog } }
   },
   editIssue: (c) => {
-    requireAccess(c.state, issueOf(c).projectId, 2)
-    applyFields(c.state, issueOf(c), c.body.fields)
+    const issue = issueOf(c)
+    requireAccess(c.state, issue.projectId, 2)
+    applyFields(c.state, issue, c.body.fields, c.body.update)
+    if (c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: issue.inBacklog } })
     return undefined
   },
   deleteIssue: (c) => {
@@ -523,7 +535,7 @@ export const handlers: Handlers = {
   },
   getEditIssueMeta: (c) => {
     issueOf(c)
-    return { fields: Object.fromEntries(editableFields(c.view).map((f) => [f.key, f])) }
+    return { fields: Object.fromEntries([...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
     projectOf(c)
@@ -533,7 +545,7 @@ export const handlers: Handlers = {
   getCreateIssueMetaIssueTypeId: (c) => {
     projectOf(c)
     if (!issueTypes.some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
-    const { values, startAt, maxResults, total } = page(c.query, editableFields(c.view).map((f) => ({ ...f, fieldId: f.key })))
+    const { values, startAt, maxResults, total } = page(c.query, [...editableFields(c.view), ...customMeta(c.state, c.view.api)].map((f) => ({ ...f, fieldId: f.key })))
     return { fields: values, startAt, maxResults, total }
   },
 
@@ -568,7 +580,13 @@ export const handlers: Handlers = {
     issue.updated = now()
     return undefined
   },
-  getChangeLogs: (c) => page(c.query, issueOf(c).changes.map(c.view.change)),
+  getChangeLogs: (c) => {
+    const ids = new Set(activeFields(c.state).map((f) => f.id))
+    const changes = issueOf(c).changes.map((entry) => ({
+      ...entry, items: entry.items.filter((x) => !x.field.startsWith('customfield_') || ids.has(x.field)),
+    }))
+    return page(c.query, changes.filter((x) => x.items.length).map(c.view.change))
+  },
 
   getTransitions: (c) => {
     const issue = issueOf(c)
@@ -667,10 +685,15 @@ export const handlers: Handlers = {
     return c.view.filter(filter)
   },
 
-  getFields: ({ view }) =>
-    [...editableFields(view), ...readOnlyFields].map((f) => ({
-      id: f.key, key: f.key, name: f.name, custom: false, navigable: true, orderable: 'operations' in f, searchable: true, clauseNames: [f.key], schema: f.schema,
+  ...fieldHandlers((view) => [...editableFields(view), ...readOnlyFields].map((f) => ({
+    id: f.key, key: f.key, name: f.name, schema: f.schema,
+  }))),
+  getFields: ({ view, state }) => [
+    ...[...editableFields(view), ...readOnlyFields].map((f) => ({
+      id: f.key, key: f.key, name: f.name, custom: false, navigable: true, schema: f.schema,
     })),
+    ...activeFields(state).map(details),
+  ],
   getIssueAllTypes: ({ view }) => issueTypes.map((t) => view.issueType(t.id)),
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
   searchResolutions: ({ view, query }) => page(query, resolutions.map((r) => ({ ...r, self: `${view.api}/resolution/${r.id}`, default: r.id === '1' }))),

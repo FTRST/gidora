@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Administrators can add custom fields through the API. Issues can store text,
+  numbers, dates, choices and people, with changes in the issue history.
 - Statuses are in the database, ready for a workflow editor. Upgrading keeps every
   issue's status. There are still three.
 - The board can have more than three columns.

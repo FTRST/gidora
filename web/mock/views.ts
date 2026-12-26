@@ -1,4 +1,5 @@
 // Turns the mock's plain records into the shapes the API contract describes.
+import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
 import { categoryOf, groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
@@ -82,11 +83,14 @@ export function views(state: State, origin: string) {
     created: i.created,
     updated: i.updated,
     duedate: i.duedate,
+    ...renderCustom(state, i, api, person),
   })
   /** An issue with only the wanted fields. '*all' or nothing wanted gives every field. */
   const issue = (i: MockIssue, wanted: string[] = []) => {
     const all = fields(i)
-    const some = wanted.length === 0 || wanted.some((f) => f.startsWith('*')) ? all : Object.fromEntries(Object.entries(all).filter(([k]) => wanted.includes(k)))
+    const names = wanted.flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean)
+    const every = names.every((v) => v.startsWith('-')) || names.some((v) => v.startsWith('*'))
+    const some = Object.fromEntries(Object.entries(all).filter(([k]) => (every || names.includes(k)) && !names.includes('-' + k)))
     return { id: i.id, key: i.key, self: `${api}/issue/${i.id}`, fields: some }
   }
   const comment = (i: MockIssue, c: MockComment): S['Comment'] => ({
@@ -103,7 +107,11 @@ export function views(state: State, origin: string) {
     id: c.id,
     author: author(c.author),
     created: c.created,
-    items: c.items.map((x) => ({ field: x.field, fieldId: x.field, fieldtype: 'jira', ...(x.from && { fromString: x.from }), ...(x.to && { toString: x.to }) })),
+    items: c.items.map((x) => ({
+      field: x.name ?? x.field, fieldId: x.field, fieldtype: x.field.startsWith('customfield_') ? 'custom' : 'jira',
+      ...(x.fromId && { from: x.fromId }), ...(x.toId && { to: x.toId }),
+      ...(x.from && { fromString: x.from }), ...(x.to && { toString: x.to }),
+    })),
   })
   const filter = (f: MockFilter): S['Filter'] => ({
     self: `${api}/filter/${f.id}`,

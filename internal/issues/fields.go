@@ -161,9 +161,13 @@ func addLabel(i *issue, label string) string {
 }
 
 // apply makes the changes that in asks for, and returns what is wrong.
-func (i *issue) apply(in input) map[string]string {
+func (i *issue) apply(in input, custom map[string]json.RawMessage) map[string]string {
 	errs := map[string]string{}
 	set := func(name string, value json.RawMessage) {
+		if strings.HasPrefix(name, "customfield_") {
+			custom[name] = value
+			return
+		}
 		setter, known := setters[name]
 		if !known {
 			errs[name] = "This field doesn't exist or can't be set."
@@ -177,6 +181,10 @@ func (i *issue) apply(in input) map[string]string {
 	for name, operations := range in.Update {
 		if _, twice := in.Fields[name]; twice {
 			errs[name] = "Change a field in fields or in update, not in both."
+			continue
+		}
+		if strings.HasPrefix(name, "customfield_") && (len(operations) != 1 || len(operations[0]) != 1) {
+			errs[name] = "Use one set operation."
 			continue
 		}
 		for _, operation := range operations {

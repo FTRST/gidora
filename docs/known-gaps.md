@@ -19,8 +19,10 @@ nothing limits repeated sign-in attempts.
   comes later.
 - Three fixed roles: Administrator, Member and Viewer.
   [Detailed permissions](https://github.com/occupysaas/gidora/issues/34) come later.
-- No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
-  or links between issues.
+- [Custom fields](https://github.com/occupysaas/gidora/issues/35) can be managed
+  and filled in through the API only. They apply everywhere and JQL cannot
+  search them yet.
+- No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Changes by other
