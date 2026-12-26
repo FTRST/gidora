@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useUnsaved } from '../app/unsaved'
 import AppButton from './AppButton.vue'
 import IconButton from './IconButton.vue'
 
 // The one dialog. Only the X, Escape and its own buttons close it: a click
 // outside does nothing. With `dirty`, the X and Escape ask first. `side` makes
-// it a full-height panel at the start edge.
-const props = defineProps<{ title: string; dirty?: boolean; side?: boolean }>()
+// it a full-height panel at the start edge. `wide` is for long forms. The footer
+// gets `close`, which asks first like the X.
+const props = defineProps<{ title: string; dirty?: boolean; side?: boolean; wide?: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const id = useId()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const body = useTemplateRef<HTMLElement>('body')
 const asking = ref(false)
+useUnsaved(() => open.value && !!props.dirty)
 
 // The browser traps focus, makes the page behind inert and gives focus back.
 async function sync() {
@@ -38,8 +41,8 @@ function requestClose() {
   <dialog
     ref="dialog"
     :aria-labelledby="id"
-    :class="side ? 'h-dvh max-h-none w-72 border-e-4' : 'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-xl rounded border'"
-    class="max-w-none flex-col border-rule bg-bg text-ink backdrop:bg-black/50 open:flex"
+    :class="side ? 'h-dvh max-h-none w-72 max-w-none border-e-4' : ['m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] rounded border', wide ? 'max-w-3xl' : 'max-w-xl']"
+    class="flex-col border-rule bg-bg text-ink backdrop:bg-black/50 open:flex"
     @cancel.prevent="requestClose"
     @close="open = false"
   >
@@ -53,6 +56,6 @@ function requestClose() {
       <AppButton @click="asking = false">{{ t('dialog.keepEditing') }}</AppButton>
       <AppButton variant="danger" @click="open = false">{{ t('dialog.discard') }}</AppButton>
     </footer>
-    <footer v-else-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t border-rule p-4"><slot name="footer" /></footer>
+    <footer v-else-if="$slots.footer" class="flex flex-wrap items-center justify-end gap-2 border-t border-rule p-4"><slot name="footer" :close="requestClose" /></footer>
   </dialog>
 </template>

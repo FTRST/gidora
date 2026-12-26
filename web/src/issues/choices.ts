@@ -1,0 +1,82 @@
+import { useI18n } from 'vue-i18n'
+import { api, type Schemas } from '../api/client'
+import { useNames } from './names'
+
+export interface Option {
+  value: string
+  label: string
+}
+export interface Lists {
+  issuetype: Option[]
+  priority: Option[]
+  /** The priority a new issue starts with. */
+  usual: string
+}
+type Named = Schemas['Priority']
+type Field = { key?: string; allowedValues?: unknown[]; defaultValue?: unknown }
+
+/** Fetches what can be chosen for an issue. Each returns undefined on failure. */
+export function useChoices() {
+  const { t } = useI18n()
+  const name = useNames()
+  const option = (v?: Named | null): Option => ({ value: v?.id ?? '', label: name(v?.name) })
+  const person = (user: Schemas['User']): Option => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
+  const nobody = (): Option => ({ value: '', label: t('issue.nobody') })
+
+  function lists(type?: Field, priority?: Field): Lists | undefined {
+    if (!type?.allowedValues || !priority?.allowedValues) return
+    const all = (field: Field) => (field.allowedValues as Named[]).map(option)
+    return { issuetype: all(type), priority: all(priority), usual: (priority.defaultValue as Named | undefined)?.id ?? '' }
+  }
+
+  async function forIssue(issueIdOrKey: string) {
+    try {
+      const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/editmeta', { params: { path: { issueIdOrKey } } })
+      return lists(data?.fields?.issuetype, data?.fields?.priority)
+    } catch {
+      return
+    }
+  }
+
+  /** For a new issue in this project. */
+  async function forProject(projectIdOrKey: string) {
+    try {
+      const { data } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', { params: { path: { projectIdOrKey } } })
+      const types = data?.issueTypes?.filter((type) => !type.subtask)
+      if (!types?.[0]?.id) return
+      const { data: meta } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes/{issueTypeId}', { params: { path: { projectIdOrKey, issueTypeId: types[0].id } } })
+      return lists({ allowedValues: types }, meta?.fields?.find((f) => f.key === 'priority'))
+    } catch {
+      return
+    }
+  }
+
+  /** Who an issue can be assigned to. Whoever has it stays in the list, even
+   * after leaving the project. */
+  async function people(projectIdOrKey: string, current?: Schemas['User'] | null) {
+    try {
+      const { data } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey } } })
+      const others = data?.filter((user) => user.active && user.accountId !== current?.accountId).map(person)
+      return others && [nobody(), ...(current ? [person(current)] : []), ...others]
+    } catch {
+      return
+    }
+  }
+
+  /** Every project the person can see, by name. The values are ids. */
+  async function projects() {
+    const all: { value: string; label: string; key: string }[] = []
+    try {
+      for (;;) {
+        const { data } = await api.GET('/rest/api/3/project/search', { params: { query: { startAt: all.length, maxResults: 100, orderBy: 'name' } } })
+        if (!data?.values) return
+        all.push(...data.values.map((p) => ({ value: p.id ?? '', label: `${p.name} (${p.key})`, key: p.key ?? '' })))
+        if (data.values.length === 0 || all.length >= (data.total ?? 0)) return all
+      }
+    } catch {
+      return
+    }
+  }
+
+  return { option, person, nobody, forIssue, forProject, people, projects }
+}
