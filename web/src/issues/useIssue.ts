@@ -1,0 +1,54 @@
+import { ref, watch } from 'vue'
+import { api, type Schemas } from '../api/client'
+
+const PATH = '/rest/api/3/issue/{issueIdOrKey}'
+export type Fields = Schemas['IssueFields']
+
+/** Loads the issue with this key, again whenever the key changes. */
+export function useIssue(key: () => string) {
+  const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
+  const id = ref('')
+  const fields = ref<Fields>({})
+  let latest = 0
+
+  /** Fetches the issue. Returns false if that didn't work. */
+  async function refresh(): Promise<boolean> {
+    const mine = ++latest
+    let result: typeof status.value = 'failed'
+    try {
+      const { data, response } = await api.GET(PATH, { params: { path: { issueIdOrKey: key() } } })
+      if (mine !== latest) return true // a newer request answers instead
+      if (data?.fields) {
+        id.value = data.key ?? key()
+        fields.value = data.fields
+        result = 'ready'
+      } else if (response.status === 404) result = 'missing'
+    } catch {
+      if (mine !== latest) return true
+    }
+    // A failed update keeps what is on the page.
+    if (result !== 'failed' || status.value === 'loading') status.value = result
+    return result === 'ready'
+  }
+
+  function load() {
+    status.value = 'loading'
+    return refresh()
+  }
+  watch(key, load, { immediate: true })
+
+  /** Saves some fields. Returns false if that didn't work. */
+  async function save(changed: Partial<Fields>): Promise<boolean> {
+    try {
+      const { response } = await api.PUT(PATH, { params: { path: { issueIdOrKey: id.value } }, body: { fields: changed } })
+      if (!response.ok) return false
+    } catch {
+      return false
+    }
+    // It is saved. If the result can't be fetched, don't show the old values.
+    if (!(await refresh())) status.value = status.value === 'missing' ? 'missing' : 'failed'
+    return true
+  }
+
+  return { status, id, fields, load, save }
+}

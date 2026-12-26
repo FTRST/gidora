@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
+import { useDates } from '../app/dates'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -12,11 +13,10 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import TextInput from '../ui/TextInput.vue'
 
 const PATH = '/rest/gidora/1/tokens'
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDay } = useDates()
 const tokens = ref<Schemas['ApiToken'][]>()
 const loadFailed = ref(false)
-const day = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
-const format = (date: string) => day.value.format(new Date(date))
 
 async function load() {
   loadFailed.value = false
@@ -116,7 +116,7 @@ async function remove() {
       <li v-for="token in tokens" :key="token.id" class="flex items-center gap-4 border-b border-hair py-3">
         <div class="min-w-0 grow wrap-anywhere">
           <p :id="`token-${token.id}`" class="font-bold"><bdi>{{ token.name }}</bdi></p>
-          <p class="text-sm text-muted">{{ t('tokens.created', { date: format(token.created) }) }} · {{ token.lastUsed ? t('tokens.lastUsed', { date: format(token.lastUsed) }) : t('tokens.neverUsed') }}</p>
+          <p class="text-sm text-muted">{{ t('tokens.created', { date: formatDay(token.created) }) }} · {{ token.lastUsed ? t('tokens.lastUsed', { date: formatDay(token.lastUsed) }) : t('tokens.neverUsed') }}</p>
         </div>
         <AppButton variant="danger" :aria-describedby="`token-${token.id}`" @click="startRemoving(token)">{{ t('action.delete') }}</AppButton>
       </li>

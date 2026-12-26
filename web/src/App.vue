@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NavLinks from './app/NavLinks.vue'
+import { pageTitle } from './app/title'
 import { languages, type Locale } from './i18n'
 import { useLocaleStore } from './stores/locale'
 import { useSessionStore } from './stores/session'
@@ -26,8 +27,8 @@ const themeNames = { system: 'theme.system', light: 'theme.light', dark: 'theme.
 const themeOptions = computed(() => themes.map((value) => ({ value, label: t(themeNames[value]) })))
 const menuOpen = ref(false)
 
-watch([() => route.meta.title, language], ([title]) => {
-  document.title = title ? `${t(title)} · Gidora` : 'Gidora'
+watch([() => route.meta.title, language, pageTitle], ([title, , own]) => {
+  document.title = own || title ? `${own || t(title)} · Gidora` : 'Gidora'
 }, { immediate: true, flush: 'post' })
 
 const router = useRouter()
@@ -39,6 +40,7 @@ watch(() => session.status, (status) => {
 // After moving to another page, start keyboards and screen readers at its heading.
 router.afterEach(async (to, from, failure) => {
   menuOpen.value = false
+  if (!failure && to.path !== from.path) pageTitle.value = ''
   if (failure || from.matched.length === 0 || to.path === from.path) return
   await nextTick()
   requestAnimationFrame(() => document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true }))
