@@ -19,6 +19,7 @@ async function newFlow(page: Page) {
     workflows: [{ name: 'Flow ' + status, statuses: [{ statusReference: '1' }, { statusReference: 'own' }], transitions: [
       { id: '0', name: 'Create', type: 'INITIAL', toStatusReference: '1' },
       { id: '1', name: 'Finish', type: 'GLOBAL', toStatusReference: 'own' },
+      { id: '2', name: 'Reopen', type: 'DIRECTED', links: [{ fromStatusReference: 'own' }], toStatusReference: '1' },
     ] }],
   } })
   expect(reply.status(), await reply.text()).toBe(200)

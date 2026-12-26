@@ -172,7 +172,7 @@ func TestPublishDraft(t *testing.T) {
 	got := mei.want(200, "GET", issue, "")
 	equal(t, "moved", got.at("fields", "status", "name"), "Draft review")
 	log := mei.want(200, "GET", issue+"/changelog", "")
-	equal(t, "history", log.at("values", 1, "items", 0, "toString"), "Draft review")
+	equal(t, "history", log.at("values", 0, "items", 0, "toString"), "Draft review")
 	equal(t, "renamed", mei.want(200, "GET", restPath+"/statuses?id=3", "").at(0, "name"), "Shipped")
 	published = ada.want(200, "POST", flows, `{"workflowIds":["`+id+`"]}`)
 	equal(t, "next version", published.at("workflows", 0, "version", "versionNumber"), float64(2))
