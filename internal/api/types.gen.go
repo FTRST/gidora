@@ -2075,15 +2075,20 @@ type BacklogSettings struct {
 
 // BoardColumn defines model for BoardColumn.
 type BoardColumn struct {
+	Max      *int     `json:"max,omitempty"`
+	Min      *int     `json:"min,omitempty"`
 	Name     string   `json:"name"`
 	Statuses []string `json:"statuses"`
 }
 
 // BoardColumns defines model for BoardColumns.
 type BoardColumns struct {
-	Automatic bool            `json:"automatic"`
-	Columns   []BoardColumn   `json:"columns"`
-	Statuses  []StatusDetails `json:"statuses"`
+	Automatic bool          `json:"automatic"`
+	Columns   []BoardColumn `json:"columns"`
+
+	// Counts Visible board issues by status ID. Missing entries mean zero.
+	Counts   map[string]int  `json:"counts"`
+	Statuses []StatusDetails `json:"statuses"`
 }
 
 // BoardColumnsChange defines model for BoardColumnsChange.

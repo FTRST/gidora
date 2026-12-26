@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Project administrators can set [column limits](docs/designs/s11-column-limits.md).
+  Board headings flag too few or too many issues. Cards still move freely.
 - Server administrators can [check and import Jira Cloud projects](docs/designs/j5-import-page.md)
   from People. After a restart, enter the Jira token again to resume.
 - Server administrators can search people fields with `membersOf("Team")`.

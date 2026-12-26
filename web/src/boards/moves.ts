@@ -9,7 +9,7 @@ import { readIssue, transition, type Fields } from '../issues/useIssue'
 export type Card = Schemas['SoftwareIssueBean'] & { place?: number }
 export type Status = Schemas['StatusDetails']
 /** With a place, the column is a sprint or the backlog and takes any status. */
-export type Column = { id: string; name: string; statuses: Status[]; place?: number }
+export type Column = { id: string; name: string; statuses: Status[]; place?: number; min?: number; max?: number; total?: number }
 /** The backlog's only list. It has issues of every To Do status. */
 export const everything: Column = { id: '', name: '', statuses: [] }
 /** Without a status, the card keeps the one it has, or takes the column's first. */

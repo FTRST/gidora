@@ -1114,28 +1114,41 @@ export const handlers: Handlers = {
   getBoardColumns: (c) => {
     const { state, view } = c
     const { id } = projectOf(c)
-    return { automatic: !state.boardColumns.has(id), columns: boardColumns(state, id), statuses: columns(state, id).map((x) => view.status(x.id)) }
+    const counts: Record<string, number> = {}
+    for (const i of state.issues) {
+      if (i.projectId === id && seesIssue(state, i) && isIn(state, i, 'board')) counts[i.statusId] = (counts[i.statusId] ?? 0) + 1
+    }
+    return { automatic: !state.boardColumns.has(id), counts, columns: boardColumns(state, id), statuses: columns(state, id).map((x) => view.status(x.id)) }
   },
   setBoardColumns: (c) => {
     const { state, body } = c
     const { id } = projectOf(c)
     if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'You don’t have permission to make this change.')
-    if (body.seen && (body.seen.automatic === state.boardColumns.has(id) || JSON.stringify(body.seen.columns.map((x) => [x.name, x.statuses]))
-      !== JSON.stringify(boardColumns(state, id).map((x) => [x.name, x.statuses])))) throw new ApiError(409, 'The columns changed.')
+    if (body.seen && (body.seen.automatic === state.boardColumns.has(id) || JSON.stringify(body.seen.columns.map((x) => [x.name, x.statuses, x.min, x.max]))
+      !== JSON.stringify(boardColumns(state, id).map((x) => [x.name, x.statuses, x.min, x.max])))) throw new ApiError(409, 'The columns changed.')
     const names = body.columns.map((x) => x.name.trim().toLowerCase())
     const used = body.columns.flatMap((x) => x.statuses)
     const known = columns(state, id).map((x) => x.id)
     if (names.length > 50 || names.some((n) => !n || [...n].length > 60) || new Set(names).size < names.length
       || new Set(used).size < used.length || used.some((x) => !known.includes(x))) throw new ApiError(400, '', { columns: 'Check the names and statuses.' })
-    if (names.length) state.boardColumns.set(id, body.columns.map((x) => ({ name: x.name.trim(), statuses: [...x.statuses] })))
+    for (const { min, max } of body.columns) {
+      if (min != null && (!Number.isInteger(min) || min < 0 || min > 1000000)
+        || max != null && (!Number.isInteger(max) || max < 1 || max > 1000000 || min != null && min > max)) {
+        throw new ApiError(400, '', { columns: 'Check the column limits.' })
+      }
+    }
+    if (names.length) state.boardColumns.set(id, body.columns.map((x) => ({ name: x.name.trim(), statuses: [...x.statuses], min: x.min ?? undefined, max: x.max ?? undefined })))
     else state.boardColumns.delete(id)
     return undefined
   },
   getConfiguration: (c) => {
-    const { id, self, name, type, location } = c.view.board(boardOf(c))
+    const board = boardOf(c)
+    const { id, self, name, type, location } = c.view.board(board)
+    const groups = boardColumns(c.state, board.projectId)
+    const constraintType = groups.some((x) => x.min !== undefined || x.max !== undefined) ? 'issueCount' : 'none'
     return {
       id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
-      columnConfig: { constraintType: 'none', columns: boardColumns(c.state, boardOf(c).projectId).map((x) => ({ name: x.name, statuses: x.statuses.map((id) => ({ id, self: `${c.view.api}/status/${id}` })) })) },
+      columnConfig: { constraintType, columns: groups.map((x) => ({ ...x, statuses: x.statuses.map((id) => ({ id, self: `${c.view.api}/status/${id}` })) })) },
     }
   },
   getIssuesForBoardJSIS: (c) => {
@@ -1157,10 +1170,10 @@ export const handlers: Handlers = {
   ...sprintHandlers(record),
 }
 
-function boardColumns(state: State, project: string) {
+function boardColumns(state: State, project: string): components['schemas']['BoardColumn'][] {
   const all = columns(state, project)
   const chosen = state.boardColumns.get(project)
-  return chosen?.map((x) => ({ name: x.name, statuses: all.map((y) => y.id).filter((id) => x.statuses.includes(id)) }))
+  return chosen?.map((x) => ({ ...x, statuses: all.map((y) => y.id).filter((id) => x.statuses.includes(id)) }))
     ?? all.map((x) => ({ name: x.name, statuses: [x.id] }))
 }
 

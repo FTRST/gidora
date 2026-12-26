@@ -10,6 +10,7 @@ import { usePermissions } from '../projects/permissions'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
+import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
@@ -23,7 +24,7 @@ const route = useRoute()
 const project = computed(() => String(route.params.key))
 const { can, failed: permissionsFailed, missing, pending, loadPermissions } = usePermissions('projectKey', () => project.value)
 
-type Draft = { key: string; name: string }
+type Draft = { key: string; name: string; min?: number; max?: number }
 const columns = ref<Draft[]>([])
 /** The column of each status, or '' for none. */
 const places = ref<Record<string, string>>({})
@@ -40,7 +41,7 @@ const reloadButton = useTemplateRef('reloadButton')
 let made = 0
 
 const body = computed(() => columns.value.map((c) => ({
-  name: c.name.trim(), statuses: statuses.value.map((s) => s.id!).filter((id) => places.value[id] === c.key),
+  name: c.name.trim(), min: c.min, max: c.max, statuses: statuses.value.map((s) => s.id!).filter((id) => places.value[id] === c.key),
 })))
 const dirty = computed(() => status.value === 'ready' && JSON.stringify(body.value) !== original.value)
 useUnsaved(() => dirty.value)
@@ -54,6 +55,20 @@ function problem(column: Draft) {
   const name = column.name.trim().toLowerCase()
   if (!name || [...name].length > 60) return 'columns.nameWrong'
   return columns.value.some((c) => c !== column && c.name.trim().toLowerCase() === name) ? 'columns.nameTaken' : ''
+}
+
+function readLimit(event: Event) {
+  const input = event.target as HTMLInputElement
+  return input.value || input.validity.badInput ? input.valueAsNumber : undefined
+}
+
+function limitError(column: Draft, field: 'min' | 'max') {
+  const value = column[field]
+  if (value === undefined) return ''
+  const least = field === 'min' ? 0 : 1
+  if (!Number.isInteger(value) || value < least || value > 1000000) return t('columns.range', { least })
+  if (field === 'max' && column.min !== undefined && value < column.min) return t('columns.reversed')
+  return ''
 }
 
 async function load() {
@@ -70,7 +85,7 @@ async function load() {
     seen = { automatic: data.automatic, columns: data.columns }
     automatic.value = data.automatic
     statuses.value = data.statuses
-    columns.value = data.columns.map((c) => ({ key: String(++made), name: c.name }))
+    columns.value = data.columns.map((c) => ({ key: String(++made), name: c.name, min: c.min, max: c.max }))
     places.value = Object.fromEntries(data.columns.flatMap((c, i) => c.statuses.map((id) => [id, columns.value[i]!.key])))
     original.value = JSON.stringify(body.value)
     tried.value = false
@@ -110,7 +125,7 @@ async function save(reset = false) {
   if (busy.value || conflict.value) return
   message.value = ''
   tried.value = !reset
-  if (!reset && columns.value.some(problem)) return focusError('#board-columns')
+  if (!reset && columns.value.some((c) => problem(c) || limitError(c, 'min') || limitError(c, 'max'))) return focusError('#board-columns')
   busy.value = true
   try {
     const { response } = await api.PUT(path, { params: { path: { projectIdOrKey: project.value } }, body: { columns: reset ? [] : body.value, seen } })
@@ -142,11 +157,20 @@ async function save(reset = false) {
   <p v-else-if="!can('ADMINISTER_PROJECTS')" class="max-w-prose">{{ t('columns.denied') }}</p>
   <form v-else id="board-columns" class="max-w-3xl wrap-anywhere" novalidate @submit.prevent="save()">
     <p class="mb-4 max-w-prose">{{ t(automatic ? 'columns.automatic' : 'columns.about') }}</p>
+    <p class="mb-4 max-w-prose">{{ t('columns.limits') }}</p>
     <ol class="divide-y divide-hair border-y border-hair">
       <li v-for="(column, i) in columns" :key="column.key" :data-column="column.key" class="py-3">
         <FormField :label="t('columns.name', { number: i + 1 })" :error="tried && problem(column) ? t(problem(column)) : ''">
           <TextInput v-model="column.name" dir="auto" autocomplete="off" />
         </FormField>
+        <FormRow>
+          <FormField :label="t('columns.minimum', { number: i + 1 })" :error="tried ? limitError(column, 'min') : ''">
+            <TextInput type="number" min="0" max="1000000" :model-value="Number.isNaN(column.min) ? '' : column.min?.toString()" @input="column.min = readLimit($event)" />
+          </FormField>
+          <FormField :label="t('columns.maximum', { number: i + 1 })" :error="tried ? limitError(column, 'max') : ''">
+            <TextInput type="number" min="1" max="1000000" :model-value="Number.isNaN(column.max) ? '' : column.max?.toString()" @input="column.max = readLimit($event)" />
+          </FormField>
+        </FormRow>
         <div class="flex flex-wrap gap-2">
           <AppButton v-if="i" :aria-label="`${t('workflow.up')}, ${t('columns.name', { number: i + 1 })}`" @click="reorder(i, -1)">{{ t('workflow.up') }}</AppButton>
           <AppButton v-if="i + 1 < columns.length" :aria-label="`${t('workflow.down')}, ${t('columns.name', { number: i + 1 })}`" @click="reorder(i, 1)">{{ t('workflow.down') }}</AppButton>
