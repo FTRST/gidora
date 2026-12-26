@@ -28,7 +28,6 @@ nothing limits repeated sign-in attempts.
 - New projects always start with the same [permission scheme](designs/p6-permission-schemes.md). On the board, people who may move only
   the issues that they report or are assigned have to open the issue to move it.
 - Each person and [group](designs/p5-groups.md) has one role per project.
-- Searches cannot use `membersOf()`.
 - Administrators can manage other people's watches only through the API.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.

@@ -1,11 +1,13 @@
 package search
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
 )
 
@@ -113,7 +115,9 @@ func (b *builder) builtin(e *jql.Expr) (string, error) {
 		return "", err
 	}
 	if e.Field == "labels" || e.Field == "watcher" || e.Field == "sprint" {
-		if e.Field != "sprint" {
+		if e.Values[0].Kind == jql.MembersOf {
+			values = "ARRAY(" + values + ")"
+		} else if e.Field != "sprint" {
 			values = "ARRAY[" + values + "]::text[]"
 		}
 		match := col + " && " + values
@@ -122,7 +126,12 @@ func (b *builder) builtin(e *jql.Expr) (string, error) {
 		}
 		return match, nil
 	}
-	return col + " " + comparisons[e.Op] + " (" + values + ")", nil
+	test := col + " " + comparisons[e.Op] + " (" + values + ")"
+	if e.Values[0].Kind == jql.MembersOf {
+		// NULL NOT IN an empty subquery is true. Missing people must still be skipped.
+		test = "CASE WHEN " + col + " IS NOT NULL THEN " + test + " END"
+	}
+	return test, nil
 }
 
 func wordMatch(col, param string, indexed bool) string {
@@ -135,6 +144,13 @@ func wordMatch(col, param string, indexed bool) string {
 }
 
 func (b *builder) params(e *jql.Expr) (string, error) {
+	if v := e.Values[0]; v.Kind == jql.MembersOf {
+		id := b.refs.groups[v.Text]
+		if id == "" {
+			return "", httpapi.Fail(400, fmt.Sprintf("line %d, column %d: unknown group %q", v.Pos.Line, v.Pos.Column, v.Text))
+		}
+		return "SELECT account_id FROM group_people WHERE group_id = " + b.bind(id) + "::text::uuid", nil
+	}
 	var params []string
 	for _, v := range e.Values {
 		value, err := b.value(e.Field, v)

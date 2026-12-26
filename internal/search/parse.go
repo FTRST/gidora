@@ -32,7 +32,7 @@ func (s *service) parse(w http.ResponseWriter, r *http.Request, u auth.User) err
 	out := api.ParsedJqlQueries{}
 	ctx := r.Context()
 	err = s.read(ctx, func(tx pgx.Tx, all []fields.Field) error {
-		catalog := jql.NewCatalog(all)
+		catalog := jql.NewCatalog(all, u.Administrator)
 		for _, query := range in.Queries {
 			if query == "" {
 				return httpapi.Fail(400, "Each query needs at least one character.")
@@ -109,6 +109,8 @@ func clause(e *jql.Expr) any {
 		switch v.Kind {
 		case jql.Empty:
 			values = append(values, api.KeywordOperand{Keyword: "empty"})
+		case jql.MembersOf:
+			values = append(values, api.FunctionOperand{Function: "membersOf", Arguments: []string{v.Text}})
 		case jql.CurrentUser:
 			values = append(values, api.FunctionOperand{Function: "currentUser", Arguments: []string{}})
 		case jql.Sprints:
@@ -118,7 +120,7 @@ func clause(e *jql.Expr) any {
 		}
 	}
 	operand := values[0]
-	if e.Op == jql.In || e.Op == jql.NotIn {
+	if (e.Op == jql.In || e.Op == jql.NotIn) && e.Values[0].Kind != jql.MembersOf {
 		operand = map[string]any{"values": values}
 	}
 	if e.Op == jql.NotMatch {

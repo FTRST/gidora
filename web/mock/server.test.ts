@@ -311,6 +311,18 @@ describe('the contract', () => {
 })
 
 describe('the mock server', () => {
+  it('limits membersOf to administrators even without validation', async () => {
+    const count = async (jql: string) => (await call('POST', '/rest/api/3/search/approximate-count', { jql })).body.count
+    const jql = 'assignee in membersOf("gidora-administrators")'
+    expect(await count(jql)).toBeGreaterThan(0)
+    expect(await count(jql)).toBe(await count('assignee = currentUser()'))
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    for (const group of ['Customer support', 'Missing']) {
+      const queries = ['reporter in membersOf("' + group + '")']
+      expect((await call('POST', '/rest/api/3/jql/parse?validation=none', { queries })).status).toBe(400)
+    }
+  })
+
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
 
   it('checks membership separately from administration and skips missing IDs', async () => {

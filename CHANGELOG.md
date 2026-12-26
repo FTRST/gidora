@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Server administrators can search people fields with `membersOf("Team")`.
 - Preview a Jira Cloud import with `gidora import-jira -check`. It lists what would
   come over, change or stay behind, and saves a private CSV of people to fill in the
   addresses that Jira hides. Omit `-check` to [import or resume](docs/designs/j2-import-issues.md)

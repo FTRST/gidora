@@ -141,7 +141,7 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 		if err != nil {
 			return err
 		}
-		if _, err := jql.NewCatalog(all).Parse(*in.Jql); err != nil {
+		if _, err := jql.NewCatalog(all, u.Administrator).Parse(*in.Jql); err != nil {
 			bad["jql"] = err.Error()
 		}
 	}

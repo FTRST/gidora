@@ -107,7 +107,7 @@ func (s *service) count(w http.ResponseWriter, r *http.Request, u auth.User) err
 	var count int64
 	ctx := r.Context()
 	err = s.read(ctx, func(tx pgx.Tx, all []fields.Field) error {
-		q, err := jql.NewCatalog(all).Parse(value(in.Jql))
+		q, err := jql.NewCatalog(all, u.Administrator).Parse(value(in.Jql))
 		if err != nil {
 			return httpapi.Fail(400, err.Error())
 		}
@@ -174,7 +174,7 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	var definitions []fields.Field
 	err = s.read(ctx, func(tx pgx.Tx, all []fields.Field) error {
 		definitions = all
-		q, err := jql.NewCatalog(all).Parse(query)
+		q, err := jql.NewCatalog(all, u.Administrator).Parse(query)
 		if err != nil {
 			return httpapi.Fail(400, err.Error())
 		}
