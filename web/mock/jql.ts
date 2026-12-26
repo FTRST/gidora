@@ -54,7 +54,7 @@ export function parse(jql: string, state?: State): Schemas['JqlQuery'] {
       if (field === 'project' && !state.projects.some((p) => [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(equal))) invalid()
       if (field === 'key' && !state.issues.some((i) => equal(i.key) || equal(i.id))) invalid()
       if (['reporter', 'assignee'].includes(field) && !state.users.some((u) => equal(u.accountId) || equal(u.displayName))) invalid()
-      const choices = field === 'type' ? issueTypes : field === 'status' ? statuses : field === 'priority' ? priorities : undefined
+      const choices = field === 'type' ? issueTypes : field === 'status' ? state?.statuses ?? statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
     }
     return { value }
@@ -178,13 +178,13 @@ const fields = {
   project,
   type,
   issuetype: type,
-  status: ((_, i) => named(statuses, i.statusId)) as Values,
+  status: ((s, i) => named(s.statuses, i.statusId)) as Values,
   priority: ((_, i) => named(priorities, i.priorityId)) as Values,
-  statusCategory: ((_, i) => {
-    const c = categoryOf(i.statusId)
+  statusCategory: ((s, i) => {
+    const c = categoryOf(s, i.statusId)
     return [String(c.id), c.key, c.name]
   }) as Values,
-  resolution: ((_, i) => categoryOf(i.statusId).key === 'done' ? ['1', 'Done'] : []) as Values,
+  resolution: ((s, i) => categoryOf(s, i.statusId).key === 'done' ? ['1', 'Done'] : []) as Values,
   description: ((_, i) => i.description ? [i.description.content.map(plain).join('')] : []) as Values,
   assignee: ((s, i) => i.assignee ? person(s, i.assignee) : ['empty']) as Values,
   reporter: ((s, i) => person(s, i.reporter)) as Values,

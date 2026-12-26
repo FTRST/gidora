@@ -3871,6 +3871,12 @@ type AddProjectMemberParams struct {
 	Role *string `form:"role,omitempty" json:"role,omitempty"`
 }
 
+// SetProjectWorkflowJSONBody defines body for SetProjectWorkflow for application/json ContentType.
+type SetProjectWorkflowJSONBody struct {
+	StatusMappings *[]StatusMigration `json:"statusMappings,omitempty"`
+	WorkflowId     openapi_types.UUID `json:"workflowId"`
+}
+
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
 	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
@@ -3976,6 +3982,9 @@ type InvitePersonJSONRequestBody = Invitation
 
 // ChangeAccountJSONRequestBody defines body for ChangeAccount for application/json ContentType.
 type ChangeAccountJSONRequestBody = AccountChange
+
+// SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
+type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails

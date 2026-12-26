@@ -14,9 +14,8 @@ nothing limits repeated sign-in attempts.
   [sprints](https://github.com/occupysaas/gidora/issues/13).
 - No [notifications](https://github.com/occupysaas/gidora/issues/36) or emails.
   An administrator passes on the links for new accounts and forgotten passwords.
-- Every project has the same three statuses, and anyone who can edit can choose
-  any of them. A [workflow editor](https://github.com/occupysaas/gidora/issues/33)
-  comes later.
+- Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
+  comes later. Each status has its own board column.
 - Three fixed roles: Administrator, Member and Viewer.
   [Detailed permissions](https://github.com/occupysaas/gidora/issues/34) come later.
 - No [custom fields](https://github.com/occupysaas/gidora/issues/35), sub-tasks
@@ -50,6 +49,9 @@ Messages about mistakes in JQL, and some other messages from the server, are onl
 in English.
 
 ## API
+
+- Each project uses one global workflow for all issue types. Changes apply
+  immediately. There are no drafts, conditions, rules or transition screens.
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and

@@ -1,7 +1,7 @@
 // Turns the mock's plain records into the shapes the API contract describes.
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFilter, MockIssue, MockProject, MockUser, State } from './data.ts'
-import { categoryOf, groups, issueTypes, priorities, roles, statusCategories, statuses } from './data.ts'
+import { categoryOf, groups, issueTypes, priorities, roles, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 
 type S = components['schemas']
@@ -57,8 +57,8 @@ export function views(state: State, origin: string) {
     ...statusCategories.find((c) => c.id === id)!,
   })
   const status = (id: string): S['StatusDetails'] => {
-    const s = statuses.find((x) => x.id === id)!
-    return { self: `${api}/status/${id}`, id, name: s.name, description: '', iconUrl: `${origin}/`, statusCategory: category(s.category) }
+    const s = state.statuses.find((x) => x.id === id)!
+    return { self: `${api}/status/${id}`, id, name: s.name, description: s.description, iconUrl: `${origin}/`, statusCategory: category(s.category) }
   }
   const issueType = (id: string): S['IssueTypeDetails'] => {
     const t = issueTypes.find((x) => x.id === id)!
@@ -75,7 +75,7 @@ export function views(state: State, origin: string) {
     issuetype: issueType(i.typeId),
     status: status(i.statusId),
     priority: priority(i.priorityId),
-    resolution: categoryOf(i.statusId).key === 'done' ? { self: `${api}/resolution/1`, id: '1', name: 'Done', description: 'The work is finished.' } : null,
+    resolution: categoryOf(state, i.statusId).key === 'done' ? { self: `${api}/resolution/1`, id: '1', name: 'Done', description: 'The work is finished.' } : null,
     assignee: person(i.assignee),
     reporter: person(i.reporter),
     labels: i.labels,

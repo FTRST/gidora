@@ -7,12 +7,17 @@ import (
 	"testing"
 )
 
-// addStatus returns the new status's ID. No operation can add one yet.
+// addStatus returns the new status's ID. Include it in the test workflow.
 func (s *site) addStatus(name, category string, position int) (id string) {
 	s.t.Helper()
 	err := s.db.QueryRow(s.t.Context(), "INSERT INTO statuses (name, category, position) VALUES ($1, $2, $3) RETURNING id::text", name, category, position).Scan(&id)
 	if err != nil {
 		s.t.Fatal(err)
+	}
+	s.exec("INSERT INTO workflow_statuses SELECT id,$1::integer,$2 FROM workflows", id, position)
+	s.exec(`UPDATE workflows SET transitions=transitions || jsonb_build_object('id',$1::text,'toStatusReference',$1::text,'name',$2::text,'type','GLOBAL')`, id, name)
+	if position == 0 {
+		s.exec(`UPDATE workflows SET transitions=jsonb_set(transitions,'{0,toStatusReference}',to_jsonb($1::text))`, id)
 	}
 	return id
 }
@@ -66,8 +71,7 @@ func TestNoFirstStatus(t *testing.T) {
 	t.Parallel()
 	s, _, mei, _, _ := newIssueSite(t)
 	s.exec("UPDATE statuses SET category = 'indeterminate' WHERE category = 'new'")
-	got := mei.want(409, "POST", issuePath, newIssueBody("One"))
-	equal(t, "message", got.at("errorMessages", 0), "There is no status for new issues.")
+	mei.want(201, "POST", issuePath, newIssueBody("One"))
 }
 
 func TestBacklogAndStatusTogether(t *testing.T) {

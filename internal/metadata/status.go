@@ -56,16 +56,6 @@ func ReadStatuses(ctx context.Context, db Querier) ([]Status, error) {
 	})
 }
 
-// First returns the first status in a category, if there is one.
-func First(all []Status, c Category) (Status, bool) {
-	for _, s := range all {
-		if s.Category == c {
-			return s, true
-		}
-	}
-	return Status{}, false
-}
-
 // FindStatus returns the status with this ID, or else the one with this name.
 func FindStatus(all []Status, idOrName string) (Status, bool) {
 	for _, s := range all {
@@ -127,4 +117,19 @@ func StatusesAPI(ctx context.Context, db Querier, origin string) ([]api.StatusDe
 		out[i] = s.API(origin)
 	}
 	return out, err
+}
+
+// ProjectStatuses follows the project's column order.
+func ProjectStatuses(ctx context.Context, db Querier, viewer string, project int64) ([]Status, error) {
+	rows, err := db.Query(ctx, `SELECT s.id,s.name,s.description,s.category::text
+ FROM projects p JOIN workflow_statuses ws ON ws.workflow_id=p.workflow_id
+ JOIN statuses s ON s.id=ws.status_id
+ WHERE p.id=$1 AND p.id IN (SELECT visible_projects($2)) ORDER BY ws.position,s.id`, project, viewer)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (s Status, err error) {
+		err = row.Scan(&s.ID, &s.Name, &s.Description, &s.Category)
+		return s, err
+	})
 }

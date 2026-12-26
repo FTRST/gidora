@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+- Administrators can define shared workflows through the API. Each project uses its workflow for new issues, moves and board columns.
+
 - Statuses are in the database, ready for a workflow editor. Upgrading keeps every
-  issue's status. There are still three.
+  issue's status.
 - The board can have more than three columns.
 
 ## 0.1.0

@@ -30,6 +30,11 @@ type Change struct {
 // changes. Call it in the transaction that makes the changes, with the issue
 // locked, so that entries are in the order of their times.
 func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) error {
+	return RecordAll(ctx, tx, []int64{issueID}, author, changes...)
+}
+
+// RecordAll adds the same entry to several issues.
+func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.User, changes ...Change) error {
 	if len(changes) == 0 {
 		return nil
 	}
@@ -37,8 +42,9 @@ func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, cha
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, "INSERT INTO issue_changes (issue_id, author_account_id, created_at, items) VALUES ($1, $2, clock_timestamp(), $3)",
-		issueID, author.AccountID, items)
+	_, err = tx.Exec(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
+		SELECT id, $2, clock_timestamp(), $3 FROM issues WHERE id = ANY($1) AND project_id IN (SELECT visible_projects($2))`,
+		issueIDs, author.AccountID, items)
 	return err
 }
 

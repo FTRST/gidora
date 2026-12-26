@@ -5,9 +5,10 @@ import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, MockFilter, MockIssue, State } from './data.ts'
-import { categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories, statuses } from './data.ts'
+import { categoryOf, groups, issueTypes, priorities, resolutions, roles, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mockSearch, parse } from './jql.ts'
+import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
 
 export interface Context<Id extends OperationId> {
@@ -141,7 +142,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   const read: Record<string, (i: MockIssue) => string> = {
     summary: (i) => i.summary,
     issuetype: (i) => nameOf(issueTypes, i.typeId),
-    status: (i) => nameOf(statuses, i.statusId),
+    status: (i) => nameOf(state.statuses, i.statusId),
     location: (i) => i.inBacklog ? 'Backlog' : 'Board',
     priority: (i) => nameOf(priorities, i.priorityId),
     assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
@@ -217,7 +218,7 @@ function rankIssues(c: Context<MoveOperation>, backlog?: boolean) {
     throw new ApiError(400, 'Choose distinct issues in the same project.')
   }
   if (!moved.length) throw notFound('The issue')
-  if (backlog && moved.some((i) => categoryOf(i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
+  if (backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 2)
   if (anchor) place(state, moved, anchor, !!before)
   for (const issue of moved) {
@@ -326,6 +327,7 @@ const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) 
   state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)) } : { signedIn: false, administrator: false }
 
 export const handlers: Handlers = {
+  ...workflowHandlers(findProject, record),
   // Starts signed in. Any password works for a made-up person's email address.
   getSession: session,
   signIn: (c) => {
@@ -488,7 +490,7 @@ export const handlers: Handlers = {
     const last = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map((i) => Number(i.key.split('-')[1])))
     const time = now()
     const issue: MockIssue = {
-      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: statuses.find((s) => categoryOf(s.id).key === 'new')!.id, priorityId: '3',
+      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
       inBacklog: false, comments: [], changes: [],
     }
@@ -579,9 +581,9 @@ export const handlers: Handlers = {
       }
     }
     return {
-      transitions: statuses
-        .filter((s) => s.id !== issue.statusId && (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
-        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.id), hasScreen: false, isGlobal: true, isInitial: false, isAvailable: true, isConditional: false, ...(c.query.has('expand') && { fields: {} }) })),
+      transitions: offered(c.state, issue)
+        .filter((s) => (!c.query.has('transitionId') || s.id === c.query.get('transitionId')))
+        .map((s) => ({ id: s.id, name: s.name, to: c.view.status(s.toStatusReference), hasScreen: false, isGlobal: s.type === 'GLOBAL', isInitial: false, isAvailable: true, isConditional: false, ...(c.query.has('expand') && { fields: {} }) })),
     }
   },
   doTransition: (c) => {
@@ -591,11 +593,11 @@ export const handlers: Handlers = {
       || (c.query.size && (c.query.size !== 1 || !['true', 'false'].includes(c.query.get('preferFieldAssociatedErrors') ?? '')))) {
       throw new ApiError(400, '', { transition: 'Send only a transition with its ID.' })
     }
-    const next = statuses.find((s) => s.id === c.body.transition?.id && s.id !== issue.statusId)
+    const next = offered(c.state, issue).find((s) => s.id === c.body.transition?.id)
     if (!next) throw new ApiError(400, '', { transition: 'Choose an available transition.' })
     requireAccess(c.state, issue.projectId, 2)
     const before = { ...issue }
-    issue.statusId = next.id
+    issue.statusId = next.toStatusReference
     issue.inBacklog = false
     issue.updated = now()
     record(c.state, issue, before)
@@ -674,10 +676,10 @@ export const handlers: Handlers = {
   getIssueAllTypes: ({ view }) => issueTypes.map((t) => view.issueType(t.id)),
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
   searchResolutions: ({ view, query }) => page(query, resolutions.map((r) => ({ ...r, self: `${view.api}/resolution/${r.id}`, default: r.id === '1' }))),
-  getStatuses: ({ view }) => statuses.map((s) => view.status(s.id)),
+  getStatuses: ({ state, view }) => state.statuses.map((s) => view.status(s.id)),
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
-    projectOf(c)
+    const statuses = columns(c.state, projectOf(c).id)
     return issueTypes.map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
   },
   getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.flatMap((i) => i.labels))].sort()),
@@ -778,7 +780,7 @@ export const handlers: Handlers = {
     const { id, self, name, type, location } = c.view.board(boardOf(c))
     return {
       id, self, name, type, location: { type: 'project', projectKeyOrId: location.projectKey },
-      columnConfig: { constraintType: 'none', columns: statuses.map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
+      columnConfig: { constraintType: 'none', columns: columns(c.state, boardOf(c).projectId).map((s) => ({ name: s.name, statuses: [{ id: s.id, self: `${c.view.api}/status/${s.id}` }] })) },
     }
   },
   getIssuesForBoardJSIS: (c) => {
