@@ -57,6 +57,13 @@ What the areas under [After 0.1.0](#after-010) left open. The same rules apply: 
 | [L6 Several sign-in providers](l6-several-providers.md) | Medium | nothing | [#154](https://github.com/occupysaas/gidora/issues/154) |
 | [L7 Create and deactivate accounts from the provider](l7-deactivate-from-provider.md) | Large | nothing | [#155](https://github.com/occupysaas/gidora/issues/155) |
 | [L8 Groups and signing out with more providers](l8-provider-groups-signout.md) | Medium | nothing | [#156](https://github.com/occupysaas/gidora/issues/156) |
+| [W5 Thumbnails, and pictures inside texts](w5-pictures.md) | Large | nothing | [#157](https://github.com/occupysaas/gidora/issues/157) |
+| [W6 Files while creating an issue](w6-files-on-create.md) | Small | nothing | [#158](https://github.com/occupysaas/gidora/issues/158) |
+| [W7 Search for issues with files](w7-search-files.md) | Small | nothing | [#159](https://github.com/occupysaas/gidora/issues/159) |
+| [W8 Limits and storage for files](w8-file-storage.md) | Large | nothing | [#160](https://github.com/occupysaas/gidora/issues/160) |
+| [B5 Manage sprints in the web app](b5-manage-sprints.md) | Medium | nothing | [#161](https://github.com/occupysaas/gidora/issues/161) |
+| [B6 Choose the sprint on an issue](b6-sprint-field.md) | Small | nothing | [#162](https://github.com/occupysaas/gidora/issues/162) |
+| [B7 Estimates](b7-estimates.md) | Medium | nothing | [#163](https://github.com/occupysaas/gidora/issues/163) |
 
 ## After 0.1.0
 
