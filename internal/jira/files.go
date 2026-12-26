@@ -172,7 +172,7 @@ func (p *importProject) files(ctx context.Context, c *Client, out io.Writer) err
 					}
 				}
 				if reason != "" {
-					p.notes = append(p.notes, fmt.Sprintf("%s: skipped %s (%s).", i.Key, f.Filename, reason))
+					p.notes = append(p.notes, note{skipCode[reason], []string{i.Key, f.Filename}})
 					p.add(behind, "Files skipped", 1, i.Key)
 				} else {
 					p.add(comes, "Files imported", 1, i.Key)

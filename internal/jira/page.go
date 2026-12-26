@@ -66,7 +66,7 @@ func (p *importProject) readPages(ctx context.Context, c *Client, out io.Writer)
 				}
 				return err
 			}
-			if err := p.issue(i); err != nil {
+			if err := p.issue(&row.Issue); err != nil {
 				return err
 			}
 			for _, comment := range row.comments {
@@ -129,6 +129,9 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 		return err
 	}
 	var content pgx.Batch
+	if err := p.saveFields(ctx, tx, rows, &content); err != nil {
+		return err
+	}
 	for _, i := range rows {
 		if err := p.comments(&content, i); err != nil {
 			return err

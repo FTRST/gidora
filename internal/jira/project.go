@@ -169,6 +169,9 @@ func (p *importProject) finish(ctx context.Context, tx pgx.Tx) error {
 	if err := p.match(ctx, tx, p.people); err != nil {
 		return err
 	}
+	if err := p.saveSprints(ctx, tx); err != nil {
+		return err
+	}
 	lead := p.accounts[p.project.Lead.AccountID]
 	var active bool
 	err := tx.QueryRow(ctx, "SELECT active FROM users WHERE account_id=$1 FOR SHARE", lead).Scan(&active)
@@ -200,6 +203,6 @@ func (p *importProject) finish(ctx context.Context, tx pgx.Tx) error {
 	if err != nil {
 		return err
 	}
-	p.notes = append(p.notes, fmt.Sprintf("Issues imported %d. Members %d. Accounts created %d. Activate new accounts in People.", total, tag.RowsAffected(), made))
+	p.notes = append(p.notes, note{"summary", []string{fmt.Sprint(total), fmt.Sprint(tag.RowsAffected()), fmt.Sprint(made)}})
 	return nil
 }

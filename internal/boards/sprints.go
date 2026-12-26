@@ -34,10 +34,15 @@ func (s *Service) SprintRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+one, s.Auth.Require(s.updateSprint(false)))
 	mux.HandleFunc("PUT "+one, s.Auth.Require(s.updateSprint(true)))
 	mux.HandleFunc("DELETE "+one, s.Auth.Require(s.deleteSprint))
+	mux.HandleFunc("POST "+one+"/swap", s.Auth.Require(s.swapSprint))
 	mux.HandleFunc("POST "+one+"/issue", s.Auth.Require(s.moveToSprint))
 	mux.HandleFunc("GET /rest/software/1.0/sprint/{sprintId}/issue", s.Auth.Require(s.sprintIssues))
 	mux.HandleFunc("GET "+own+"/counts", s.Auth.Require(s.sprintCounts))
 	mux.HandleFunc("POST "+own+"/complete", s.Auth.Require(s.completeSprint))
+	const project = "/rest/gidora/1/project/{projectIdOrKey}"
+	mux.HandleFunc("GET "+project+"/closed-sprints", s.Auth.Require(s.closedSprints))
+	mux.HandleFunc("GET "+project+"/backlog-settings", s.Auth.Require(s.backlogSettings))
+	mux.HandleFunc("PUT "+project+"/backlog-settings", s.Auth.Require(s.setBacklogSettings))
 }
 
 func (s *Service) sprints(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -66,7 +71,7 @@ func (s *Service) sprints(w http.ResponseWriter, r *http.Request, u auth.User) e
 		u.AccountID, b.ProjectID, states).Scan(&total); err != nil {
 		return err
 	}
-	found, err := issues.ReadSprints(r.Context(), s.DB, u, where+" ORDER BY s.state, s.id LIMIT $4 OFFSET $5", b.ProjectID, states, size, start)
+	found, err := issues.ReadSprints(r.Context(), s.DB, u, where+" ORDER BY s.state, "+issues.SprintOrder+" LIMIT $4 OFFSET $5", b.ProjectID, states, size, start)
 	if err != nil {
 		return err
 	}
@@ -299,10 +304,45 @@ func closeSprint(ctx context.Context, tx pgx.Tx, u auth.User, sprint *issues.Spr
 
 func (s *Service) deleteSprint(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	err := s.change(r, u, func(ctx context.Context, tx pgx.Tx, sprint issues.Sprint) error {
+		if sprint.State == api.Closed {
+			// This removes the record of what the team finished.
+			if _, err := access.Require(ctx, tx, u.AccountID, sprint.ProjectID, access.AdministerProjects); err != nil {
+				return err
+			}
+		}
 		if err := issues.EmptySprint(ctx, tx, u, sprint, nil); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, "DELETE FROM sprints WHERE id = $1", sprint.ID)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// swapSprint exchanges the places of two future sprints.
+func (s *Service) swapSprint(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	body, err := httpapi.Read[api.SwapSprintJSONBody](w, r)
+	if err != nil {
+		return err
+	}
+	if body.SprintToSwapWith == nil {
+		return httpapi.Invalid(map[string]string{"sprintToSwapWith": "Choose a sprint."})
+	}
+	err = s.change(r, u, func(ctx context.Context, tx pgx.Tx, sprint issues.Sprint) error {
+		// The lock on the project keeps the other one as it is too.
+		other, err := oneSprint(issues.ReadSprints(ctx, tx, u, "AND s.id = $2", *body.SprintToSwapWith))
+		if err != nil {
+			return err
+		}
+		if other.ProjectID != sprint.ProjectID || sprint.State != api.Future || other.State != api.Future {
+			return httpapi.Invalid(map[string]string{"sprintToSwapWith": "Only future sprints of the same board can swap places."})
+		}
+		_, err = tx.Exec(ctx, `UPDATE sprints s SET position = coalesce(o.position, o.id) FROM sprints o
+			WHERE s.id = ANY($1) AND o.id = ANY($1) AND s.id <> o.id`, []int64{sprint.ID, other.ID})
 		return err
 	})
 	if err != nil {
@@ -328,6 +368,7 @@ func (s *Service) sprintIssues(w http.ResponseWriter, r *http.Request, u auth.Us
 	return s.page(w, r, u, sprint.ProjectID, issues.Place{Sprint: sprint.ID})
 }
 
+// countSprint counts the issues of an active or future sprint.
 var countSprint = `SELECT count(*) FILTER (WHERE st.category = 'done'), count(*) FILTER (WHERE st.category <> 'done')
 	FROM issues i JOIN statuses st ON st.id = i.status_id
 	WHERE i.sprint_id = $1 AND ` + access.VisibleIssue("i", "$2")
@@ -338,7 +379,13 @@ func (s *Service) sprintCounts(w http.ResponseWriter, r *http.Request, u auth.Us
 		return err
 	}
 	var out api.SprintCounts
-	if err := s.DB.QueryRow(r.Context(), countSprint, sprint.ID, u.AccountID).Scan(&out.Finished, &out.Unfinished); err != nil {
+	if sprint.State == api.Closed {
+		counts, err := s.closedCounts(r.Context(), u, sprint.ID)
+		if err != nil {
+			return err
+		}
+		out = counts[sprint.ID]
+	} else if err := s.DB.QueryRow(r.Context(), countSprint, sprint.ID, u.AccountID).Scan(&out.Finished, &out.Unfinished); err != nil {
 		return err
 	}
 	httpapi.JSON(w, http.StatusOK, out)

@@ -16,7 +16,8 @@ import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
-import { boardType, activeSprint, hasSprints, isIn, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
+import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
+import { jira } from './jira.ts'
 import { workflowHandlers, flowOf, offered, columns } from './workflows.ts'
 import type { Views } from './views.ts'
 
@@ -455,6 +456,8 @@ const emailing = (state: State) => {
 }
 
 export const handlers: Handlers = {
+  getJiraRun: ({ state }) => { admin(state); return jira(state) },
+  changeJiraRun: ({ state, body }) => { admin(state); return jira(state, body) },
   getScreens: ({ state }) => { admin(state); return catalogue(state) },
   changeScreens: ({ state, body }) => { admin(state); changeScreens(state, body); return undefined },
   getEmailSettings: ({ state }) => {
@@ -740,7 +743,7 @@ export const handlers: Handlers = {
   removeWatcher: (c) => changeWatcher(c, c.query.getAll('accountId').length === 1 && c.query.get('accountId'), false),
   getIssue: (c) => {
     const issue = issueOf(c)
-    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } }
+    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), listed: isListed(c.state, issue), screen: screen(c.state, issue.projectId, issue.typeId) } }
   },
   editIssue: (c) => {
     const issue = issueOf(c)
@@ -748,7 +751,7 @@ export const handlers: Handlers = {
     const keys = Object.keys({ ...input, ...c.body.update })
     requireAccess(c.state, issue.projectId, keys.length === 1 && keys[0] === 'assignee' ? 'ASSIGN_ISSUES' : 'EDIT_ISSUES', issue)
     applyFields(c.state, issue, input, c.body.update)
-    if (seesIssue(c.state, issue) && c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: isIn(c.state, issue, 'backlog'), screen: screen(c.state, issue.projectId, issue.typeId) } })
+    if (seesIssue(c.state, issue) && c.query.get('returnIssue') === 'true') return Response.json({ ...c.view.issue(issue), properties: { inBacklog: isIn(c.state, issue, 'backlog'), listed: isListed(c.state, issue), screen: screen(c.state, issue.projectId, issue.typeId) } })
     return undefined
   },
   deleteIssue: (c) => {
@@ -1110,6 +1113,8 @@ export const handlers: Handlers = {
     const { state, body } = c
     const { id } = projectOf(c)
     if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'You don’t have permission to make this change.')
+    if (body.seen && (body.seen.automatic === state.boardColumns.has(id) || JSON.stringify(body.seen.columns.map((x) => [x.name, x.statuses]))
+      !== JSON.stringify(boardColumns(state, id).map((x) => [x.name, x.statuses])))) throw new ApiError(409, 'The columns changed.')
     const names = body.columns.map((x) => x.name.trim().toLowerCase())
     const used = body.columns.flatMap((x) => x.statuses)
     const known = columns(state, id).map((x) => x.id)

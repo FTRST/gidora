@@ -20,6 +20,7 @@ export function createMockServer(provider = '') {
 
     if (!state.signedIn && !['getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
 
+    if (url.pathname === '/rest/gidora/1/jira-import' && request.headers.has('Authorization')) return failure(403, 'administrator')
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)
     const files: Context<OperationId>['files'] = []
     if (operation.id === 'addAttachment') {

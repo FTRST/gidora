@@ -37,7 +37,7 @@ const name = useNames()
 const { option, person, nobody, people, reporters } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, screen, inBacklog, load, refresh, save: saveFields, saveStatus } = useIssue(() => String(route.params.key))
+const { status, id, fields, screen, inBacklog, hasPlace, load, refresh, save: saveFields, saveStatus } = useIssue(() => String(route.params.key))
 const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () => status.value === 'ready' ? id.value : undefined)
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
@@ -46,12 +46,11 @@ watch(missing, (gone) => {
 watch([() => [fields.value.assignee?.accountId, fields.value.reporter?.accountId].join(), id, status], ([people, key, now], [before, oldKey, old]) => {
   if (now === 'ready' && old === now && key === oldKey && people !== before) void loadPermissions()
 })
-// The page that lists the issue. A closed sprint that finished it has none.
+// The page that lists the issue. With sprints, a finished one may have none.
 const listed = computed(() => {
-  const { sprint, closedSprints } = fields.value
-  if (sprint?.state === 'future') return { path: '/backlog', text: 'sprint.planned' }
+  if (fields.value.sprint?.state === 'future') return { path: '/backlog', text: 'sprint.planned' }
   if (inBacklog.value) return { path: '/backlog', text: 'backlog.inBacklog' }
-  if (!sprint && closedSprints?.length) return
+  if (!hasPlace.value) return
   return { path: '/board', text: 'backlog.onBoard' }
 })
 const canEdit = computed(() => can('EDIT_ISSUES'))

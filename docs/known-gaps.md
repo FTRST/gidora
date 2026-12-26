@@ -15,9 +15,8 @@ nothing limits repeated sign-in attempts.
   accounts. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
-- [Sprints](designs/b4-sprints.md) have no reports, estimates or order of their own.
-  Closed ones appear on their issues and in searches. Listing, renaming or deleting
-  them needs the API. A board shows all its issues again once every sprint is deleted.
+- [Sprints](designs/b4-sprints.md) have no reports or estimates. A board shows
+  all its issues again once every sprint is deleted.
 - [Attachments](designs/w4-attachments.md) have no thumbnails, can't be added while
   creating an issue, and nothing limits their total size.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
@@ -30,8 +29,11 @@ nothing limits repeated sign-in attempts.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
 - An administrator has to send the links for new accounts and forgotten passwords.
-- The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
-  It saves shared status edits separately after the graph.
+- The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
+  separately after the graph. When two people change the same thing, the second one
+  [has to reload](designs/s6-workflow-names.md) and enter their changes again.
+- An import from Jira that hasn't finished can't be resumed after someone changes the
+  statuses or moves of its workflow.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
 - [Custom fields](https://github.com/occupysaas/gidora/issues/147) share one
   definition across projects. Search results show the first five custom fields used in JQL.
@@ -85,12 +87,19 @@ in English.
 - One client has been tested, [jira-cli](compat/clients.md).
 - No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
-  once. It skips restricted comments, group memberships, custom fields,
-  and sprints. [File and watcher import](designs/j4-import-files-watchers.md)
+  once. It skips restricted comments and group memberships.
+  [Custom fields and sprints](designs/j3-import-fields-sprints.md) exclude
+  unsupported types and sprints outside visible Scrum boards. Only one sprint
+  stays active. [File and watcher import](designs/j4-import-files-watchers.md)
   skips files over the limit, unavailable files, files of the wrong size and
   watches Jira hides. Pictures inside text stay as they were. The check uses
-  file sizes and watch counts only. Review Default permissions before importing.
+  file sizes and watch counts only. Review Default permissions and global field
+  names and choices before importing, including choices from restricted issues.
   Database copies contain original issue data. Tests use a made-up Jira.
+  The [import page](designs/j5-import-page.md) accepts only sites directly under
+  atlassian.net. Enter the token again after a restart. Clearing the report
+  leaves imported records in place. Resume unfinished projects with the command
+  if you cleared the report.
 
 ## Running it
 

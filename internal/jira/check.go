@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/projects"
 )
 
@@ -50,22 +49,15 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 			return err
 		}
 	}
-	var definitions []struct {
-		ID     string
-		Schema struct{ Custom string }
-	}
-	if err = c.read(ctx, platform+"field", nil, nil, &definitions); err != nil {
+	defs, err := c.definitions(ctx)
+	if err != nil {
 		return err
-	}
-	kinds := map[string]string{}
-	for _, f := range definitions {
-		kinds[f.ID] = fields.Kind(f.Schema.Custom)
 	}
 	for _, key := range keys {
 		if !visible[key] {
 			return fmt.Errorf("project %s: %w", key, missing)
 		}
-		r := &report{fileLimit: c.FileLimit, people: people{}, kinds: kinds, statuses: map[string]Status{}, findings: map[string]*finding{}}
+		r := &report{fileLimit: c.FileLimit, people: people{}, defs: defs, statuses: map[string]Status{}, findings: map[string]*finding{}}
 		if err = c.project(ctx, key, r); err != nil {
 			return fmt.Errorf("check project %s: %w", key, err)
 		}
@@ -79,6 +71,12 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 		if err = r.print(ctx, key, d, out); err != nil {
 			return err
 		}
+		if c.reported != nil {
+			c.reported(r)
+		}
+	}
+	if c.reported != nil {
+		c.checked = all
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -157,10 +155,7 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 		return err
 	}
 	if err := c.boards(ctx, key, r); err != nil {
-		if !errors.Is(err, denied) && !errors.Is(err, missing) {
-			return err
-		}
-		r.notes = append(r.notes, "Jira did not show all boards or sprints. Counts may be incomplete.")
+		return err
 	}
 	var estimate struct{ Count *int }
 	if err := c.read(ctx, platform+"search/approximate-count", nil, map[string]string{"jql": `project = "` + key + `"`}, &estimate); err != nil {
@@ -170,8 +165,8 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 		return invalid
 	}
 	r.estimate = *estimate.Count
-	previous := 0
-	return c.Issues(ctx, key, func(batch []Issue) error {
+	previous, count := 0, 0
+	err := c.Issues(ctx, key, func(batch []Issue) error {
 		for _, i := range batch {
 			suffix, ok := strings.CutPrefix(i.Key, key+"-")
 			n, err := strconv.Atoi(suffix)
@@ -180,15 +175,24 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 			}
 			r.add(changes, "Missing issue numbers left unused", n-previous-1, "")
 			previous = n
-			if err := r.issue(i); err != nil {
+			if err := r.issue(&i); err != nil {
 				return err
 			}
 			if err := c.Comments(ctx, i, func(comment Comment) { r.comment(i.Key, comment) }); err != nil {
 				return err
 			}
 		}
-		return c.Histories(ctx, batch, r.history)
+		if err := c.Histories(ctx, batch, r.history); err != nil {
+			return err
+		}
+		count += len(batch)
+		if c.progress != nil {
+			return c.progress(key, count, r.estimate)
+		}
+		return nil
 	})
+	r.planSprints()
+	return err
 }
 
 func (c *Client) roles(ctx context.Context, path string, r *report) error {
@@ -222,21 +226,4 @@ func (c *Client) roles(ctx context.Context, path string, r *report) error {
 	}
 	r.add(changes, "Direct role members subject to account matching", len(r.members), "")
 	return nil
-}
-
-func (c *Client) boards(ctx context.Context, key string, r *report) error {
-	type board struct {
-		ID   int64
-		Type string
-	}
-	return values(ctx, c, boards, url.Values{"projectKeyOrId": {key}}, func(b board) error {
-		r.add(changes, "Boards counted only", 1, "")
-		if b.Type != "scrum" {
-			return nil
-		}
-		return values(ctx, c, boards+"/"+strconv.FormatInt(b.ID, 10)+"/sprint", url.Values{}, func(_ struct{}) error {
-			r.add(comes, "Sprints on Scrum boards (J3)", 1, "")
-			return nil
-		})
-	})
 }
