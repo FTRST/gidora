@@ -3,7 +3,6 @@ import AccountPage from './pages/AccountPage.vue'
 import PasswordForm from './people/PasswordForm.vue'
 import HomePage from './pages/HomePage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
-import PlannedPage from './pages/PlannedPage.vue'
 import SignInPage from './pages/SignInPage.vue'
 import { useSessionStore } from './stores/session'
 
@@ -16,13 +15,13 @@ declare module 'vue-router' {
   }
 }
 
-/** Pages in the navigation, in order. Each area replaces its PlannedPage. */
+/** Pages in the navigation, in order. */
 export const navigation = [
   { path: '/', meta: { title: 'nav.home' }, component: HomePage },
   { path: '/projects', meta: { title: 'nav.projects' }, component: () => import('./projects/ProjectsPage.vue') },
   { path: '/board', meta: { title: 'nav.board' }, component: () => import('./boards/BoardPage.vue') },
   { path: '/backlog', meta: { title: 'nav.backlog' }, component: () => import('./boards/BoardPage.vue') },
-  { path: '/search', meta: { title: 'nav.search' }, component: PlannedPage }, // Q3
+  { path: '/search', meta: { title: 'nav.search' }, component: () => import('./search/SearchPage.vue') },
 ]
 
 export const router = createRouter({

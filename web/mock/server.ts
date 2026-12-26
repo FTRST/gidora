@@ -15,6 +15,7 @@ export function createMockServer() {
     const matching = operationList.filter((o) => o.pattern.test(url.pathname))
     const operation = matching.find((o) => o.method === request.method)
     if (!operation) return matching.length > 0 ? failure(405, 'This method is not allowed here.') : failure(404, 'There is nothing at this address.')
+    if (!state.signedIn && url.pathname.startsWith('/rest/api/3/filter')) return failure(401, 'Sign in first.')
 
     if (!state.signedIn && !['getServerInfo', 'getSession', 'signIn', 'signOut', 'resetPassword'].includes(operation.id)) return failure(401, 'Sign in first.')
 

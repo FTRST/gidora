@@ -49,7 +49,6 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 
 - Start each page with `PageHeader`. Its slot holds the page's actions. Use
   `plain` for a title that people wrote. Set `pageTitle` for the browser tab.
-- Each area replaces its `PlannedPage` in `web/src/router.ts`.
 - Keep what the person is looking at in the address, so links and reloads work.
 
 ## Loading, empty and failed

@@ -1,0 +1,144 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { api, type Schemas } from '../api/client'
+import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
+import FormField from '../ui/FormField.vue'
+import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import TextInput from '../ui/TextInput.vue'
+
+const props = defineProps<{ current?: Schemas['Filter']; jql: string; valid: boolean }>()
+const filters = defineModel<Schemas['Filter'][]>()
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const list = computed(() => [...(filters.value ?? [])].sort((a, b) =>
+  Number(!!b.favourite) - Number(!!a.favourite) || a.name.localeCompare(b.name)))
+const expanded = ref(false)
+const open = ref(false)
+const mode = ref<'create' | 'rename' | 'delete'>('create')
+const name = ref('')
+const initial = ref('')
+const star = ref(false)
+const busy = ref(false)
+const failed = ref(false)
+const message = ref('')
+const nameError = ref('')
+const changed = computed(() => props.current && props.current.jql !== props.jql)
+const title = computed(() => t(mode.value === 'delete' ? 'filter.confirm' : mode.value === 'rename' ? 'filter.rename' : 'filter.save'))
+
+async function load() {
+  failed.value = false
+  try {
+    const { data } = await api.GET('/rest/api/3/filter/my')
+    if (!data) throw new Error()
+    filters.value = data
+  } catch {
+    failed.value = true
+  }
+}
+onMounted(load)
+// Back must not retarget an open rename or delete dialog to another filter.
+onBeforeRouteUpdate(() => !open.value)
+
+function edit(action: typeof mode.value) {
+  mode.value = action
+  initial.value = name.value = action === 'rename' ? props.current!.name : ''
+  star.value = false
+  nameError.value = message.value = ''
+  open.value = true
+}
+
+async function save(action: typeof mode.value | 'star' | 'update') {
+  if (busy.value) return
+  nameError.value = message.value = ''
+  if (action === 'rename' || action === 'create') {
+    if (!name.value.trim() || [...name.value.trim()].length > 255) {
+      nameError.value = t('filter.invalid')
+      return
+    }
+  }
+  const address = route.fullPath
+  const current = props.current
+  const params = { path: { id: Number(current?.id) } }
+  const jql = props.jql
+  busy.value = true
+  try {
+    if (action === 'delete') {
+      const result = await api.DELETE('/rest/api/3/filter/{id}', { params })
+      if (!result.response.ok) throw new Error()
+      open.value = false
+      filters.value = list.value.filter((f) => f.id !== current?.id)
+      if (address === route.fullPath) await router.replace({ path: '/search', query: { jql } })
+      return
+    }
+    const result = action === 'create'
+      ? await api.POST('/rest/api/3/filter', { body: { name: name.value, favourite: star.value, jql } })
+      : action === 'star'
+        ? current?.favourite
+          ? await api.DELETE('/rest/api/3/filter/{id}/favourite', { params })
+          : await api.PUT('/rest/api/3/filter/{id}/favourite', { params })
+        : await api.PUT('/rest/api/3/filter/{id}', { params, body: action === 'rename' ? { name: name.value } : { name: current!.name, jql } })
+    if (!result.data) {
+      const fields = (result.error as Schemas['ErrorCollection'] | undefined)?.errors
+      if (fields?.name && open.value) nameError.value = t('filter.duplicate')
+      else message.value = t(fields?.filter ? 'filter.limit' : 'issue.saveFailed')
+      return
+    }
+    const saved = result.data
+    filters.value = [...list.value.filter((f) => f.id !== saved.id), saved]
+    open.value = false
+    if (address === route.fullPath && (action === 'create' || action === 'update')) {
+      await router.push({ query: { filter: saved.id } })
+    }
+  } catch {
+    message.value = t('issue.saveFailed')
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="mb-4 border-b border-hair pb-3 [overflow-wrap:anywhere]">
+    <p v-if="failed" role="alert">{{ t('filter.failed') }} <AppButton @click="load">{{ t('error.retry') }}</AppButton></p>
+    <LoadingSpinner v-else-if="!filters" />
+    <div v-else class="flex flex-wrap items-center gap-2">
+      <AppButton :aria-expanded="expanded" @click="expanded = !expanded">{{ t('filter.list') }} ({{ list.length }})</AppButton>
+      <template v-if="current">
+        <strong class="min-w-0"><bdi>{{ current.name }}</bdi></strong>
+        <AppButton :disabled="busy" @click="save('star')">{{ t(current.favourite ? 'filter.unstar' : 'filter.star') }}</AppButton>
+        <AppButton :disabled="busy" @click="edit('rename')">{{ t('filter.rename') }}</AppButton>
+        <AppButton :disabled="busy" @click="edit('delete')">{{ t('action.delete') }}</AppButton>
+        <AppButton v-if="changed" :disabled="busy || !valid" variant="primary" @click="save('update')">{{ t('filter.update') }}</AppButton>
+      </template>
+      <AppButton v-if="changed || !route.query.filter" :disabled="busy || !valid" @click="edit('create')">{{ t(changed ? 'filter.copy' : 'action.save') }}</AppButton>
+    </div>
+    <p v-if="!open && message" role="alert">{{ message }}</p>
+    <ul v-if="expanded" class="mt-2 max-h-64 overflow-y-auto">
+      <li v-for="f in list" :key="f.id">
+        <RouterLink class="flex min-h-11 items-center gap-2 font-bold text-accent underline" :to="{ query: { filter: f.id } }" @click="expanded = false">
+          <span v-if="f.favourite" :aria-label="t('filter.starred')" role="img">★</span><bdi>{{ f.name }}</bdi>
+        </RouterLink>
+      </li>
+      <li v-if="!list.length">{{ t('filter.empty') }}</li>
+    </ul>
+  </div>
+  <AppDialog v-model:open="open" :title="title" :dirty="name !== initial || star">
+    <p v-if="mode === 'delete'"><bdi class="[overflow-wrap:anywhere]">{{ current?.name }}</bdi></p>
+    <form v-else id="save-filter" @submit.prevent="save(mode)">
+      <FormField :label="t('filter.name')" :error="nameError"><TextInput v-model="name" dir="auto" /></FormField>
+      <AppButton v-if="mode === 'create'" :aria-pressed="star" @click="star = !star">
+        <span aria-hidden="true">{{ star ? '★' : '☆' }}</span>{{ t('filter.star') }}
+      </AppButton>
+    </form>
+    <p v-if="message" role="alert">{{ message }}</p>
+    <template #footer="{ close }">
+      <AppButton :disabled="busy" @click="close">{{ t('action.cancel') }}</AppButton>
+      <AppButton v-if="mode === 'delete'" :disabled="busy" variant="danger" @click="save('delete')">{{ t('action.delete') }}</AppButton>
+      <AppButton v-else form="save-filter" type="submit" variant="primary" :disabled="busy">{{ t('action.save') }}</AppButton>
+    </template>
+  </AppDialog>
+</template>
