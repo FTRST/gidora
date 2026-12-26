@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Workflows can limit who can make a move, by project role or to the assignee and
+  reporter. The board, the issue page and the API offer only the moves that are allowed.
 - Server administrators can manage custom fields and choices from their account
   page and see how many issues use a field before removing it.
 - Type `@` in a description or comment to mention someone who can see the issue.

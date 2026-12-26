@@ -8,6 +8,8 @@ export type Move = {
   type: 'INITIAL' | 'DIRECTED' | 'GLOBAL'
   toStatusReference: string
   links: { fromStatusReference: string }[]
+  /** Who may make it: IDs of roles, allow-assignee and allow-reporter. Empty means everyone. */
+  who: string[]
 }
 export type Flow = {
   id: string
@@ -29,7 +31,19 @@ export function graph(f: Schemas['JiraWorkflow'], statuses: Status[]): Flow {
     moves: f.transitions!.map(m => ({
       id: m.id!, name: m.name!, description: m.description, type: m.type!, toStatusReference: m.toStatusReference!,
       links: (m.links ?? []).map(l => ({ fromStatusReference: l!.fromStatusReference! })),
+      who: Object.values(m.conditions?.conditions?.[0]?.parameters ?? {}).flatMap(v => v.split(',')).sort(),
     })),
+  }
+}
+
+function conditions(who: string[]) {
+  const people = who.filter(x => x.startsWith('allow-'))
+  const roles = who.filter(x => !people.includes(x))
+  return {
+    operation: 'ANY' as const,
+    conditions: [{ ruleKey: 'system:restrict-issue-transition', parameters: {
+      ...(roles.length && { roleIds: roles.join(',') }), ...(people.length && { accountIds: people.join(',') }),
+    } }],
   }
 }
 
@@ -37,7 +51,7 @@ export function definition(f: Flow) {
   return {
     description: f.description,
     statuses: f.statuses.map(s => ({ statusReference: s.id, properties: {} })),
-    transitions: f.moves,
+    transitions: f.moves.map(({ who, ...move }) => ({ ...move, ...(who.length && { conditions: conditions(who) }) })),
   }
 }
 
@@ -45,7 +59,7 @@ export function nextMove(f: Flow, target: Status): Move {
   const used = new Set(f.moves.map(m => m.id))
   let id = 1
   while (used.has(String(id))) id++
-  return { id: String(id), name: target.name, type: 'GLOBAL', toStatusReference: target.id, links: [] }
+  return { id: String(id), name: target.name, type: 'GLOBAL', toStatusReference: target.id, links: [], who: [] }
 }
 
 export function destinations(f: Flow, id: string) {

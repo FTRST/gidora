@@ -61,7 +61,8 @@ in English.
 ## API
 
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no server drafts, conditions, rules or transition screens.
+  immediately. There are no server drafts or transition screens. The only rule
+  is [who can make a move](designs/s5-transition-rules.md).
 
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and
