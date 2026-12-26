@@ -1,7 +1,8 @@
 name: release
-# Pushing a tag such as v0.1.0 or v0.1.0-rc.1 tests and builds that commit, puts
-# the image in the registry, and leaves a draft release. The maintainer publishes
-# the draft by hand: see RELEASING.md. Nothing here changes who can see anything.
+# Pushing a tag such as v0.1.0 or v0.1.0-rc.1 tests and builds that commit. Then
+# it waits for the maintainer to approve the `production` environment. Nothing
+# leaves this workflow before that. Afterwards it pushes the image and publishes
+# the release. See RELEASING.md.
 on:
   push:
     tags: ['v*.*.*']
@@ -31,6 +32,8 @@ jobs:
         run: |
           git merge-base --is-ancestor HEAD origin/main ||
             { echo "::error::This commit isn't on main"; exit 1; }
+      - name: The changelog describes it
+        run: ./scripts/release-text.sh "${GITHUB_REF_NAME#v}" "$GITHUB_REPOSITORY"
 
   # Pull requests are tested before they are merged, main itself isn't.
   ci:
@@ -67,13 +70,25 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  draft:
+  # GitHub waits here for a required reviewer of the `production` environment
+  # (Settings > Environments).
+  approve:
     needs: [ci, archives]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - run: echo "Approved $GITHUB_REF_NAME"
+
+  publish:
+    needs: approve
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
       packages: write
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -93,8 +108,9 @@ jobs:
         with:
           name: release
           path: ${{ runner.temp }}/release
-      # Only the exact version, never `latest`: nobody has agreed to publish yet.
+      # Only the exact version, never `latest`: previews can break things.
       - name: Push the image
+        id: image
         run: |
           version=${GITHUB_REF_NAME#v}
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
@@ -104,24 +120,26 @@ jobs:
             --push --metadata-file "$RUNNER_TEMP/image.json" .
           digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
           [ "$(docker run --rm "$IMAGE@$digest" version)" = "$version" ]
-          echo "DIGEST=$digest" >>"$GITHUB_ENV"
-      - name: Create the draft
+          echo "digest=$digest" >>"$GITHUB_OUTPUT"
+      # Signed proofs that this workflow built them. The registry keeps the image's
+      # proof beside it, under a tag that starts with sha256-.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release/*.tar.gz
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+      - name: Publish the release
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
         run: |
           version=${GITHUB_REF_NAME#v}
           (cd "$RUNNER_TEMP/release" && sha256sum --check SHA256SUMS)
-          cat >"$RUNNER_TEMP/text.md" <<END
-          See the [changelog](https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/CHANGELOG.md).
-
-          Container image, for amd64 and arm64:
-
-              $IMAGE:$version@$DIGEST
-
-          The archives contain one program and the licences. \`SHA256SUMS\` has their
-          checksums. The programs for macOS and Windows are not signed, so these
-          systems warn about them.
-          END
+          ./scripts/release-text.sh "$version" "$GH_REPO" "$DIGEST" >"$RUNNER_TEMP/text.md"
           options=()
           if [[ $version == *-* ]]; then options+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-            --title "Gidora $version" --notes-file "$RUNNER_TEMP/text.md" \
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Gidora $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/text.md" \
             "${options[@]}" "$RUNNER_TEMP"/release/*
