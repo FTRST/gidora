@@ -157,7 +157,7 @@ async function clear() {
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')">
       <AppButton @click="retry++">{{ t('error.retry') }}</AppButton>
     </EmptyState>
-    <Results v-else-if="tree" :key="jql" :jql="jql" :order="tree.orderBy" :sorted-by="sortedBy" @apply="sort" />
+    <Results v-else-if="tree" :key="jql" :jql="jql" :tree="tree" :sorted-by="sortedBy" @apply="sort" />
     <LoadingSpinner v-else-if="!error" />
   </template>
 </template>

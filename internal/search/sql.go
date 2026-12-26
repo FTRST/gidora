@@ -37,26 +37,37 @@ func (b *builder) bind(value any) string {
 	return "$" + strconv.Itoa(len(b.args)+1)
 }
 
-func (b *builder) expression(e *jql.Expr) (string, error) {
+// Push NOT down to comparisons so a missing custom value still skips a negative.
+func (b *builder) expression(e *jql.Expr, negated bool) (string, error) {
 	if e == nil {
 		return "TRUE", nil
 	}
 	switch e.Op {
 	case jql.And, jql.Or:
-		left, err := b.expression(e.Left)
+		left, err := b.expression(e.Left, negated)
 		if err != nil {
 			return "", err
 		}
-		right, err := b.expression(e.Right)
+		right, err := b.expression(e.Right, negated)
 		op := " AND "
-		if e.Op == jql.Or {
+		if (e.Op == jql.Or) != negated {
 			op = " OR "
 		}
 		return "(" + left + op + right + ")", err
 	case jql.Not:
-		right, err := b.expression(e.Right)
-		return "NOT (" + right + ")", err
+		return b.expression(e.Right, !negated)
 	}
+	if f, ok := b.refs.custom[e.Field]; ok {
+		return b.custom(e, f, negated)
+	}
+	test, err := b.builtin(e)
+	if negated {
+		test = "NOT (" + test + ")"
+	}
+	return test, err
+}
+
+func (b *builder) builtin(e *jql.Expr) (string, error) {
 	col := columns[e.Field]
 	if e.Values[0].Kind == jql.Empty {
 		if e.Op == jql.IsNot || e.Op == jql.NotEqual {
@@ -65,27 +76,16 @@ func (b *builder) expression(e *jql.Expr) (string, error) {
 		return col + " IS NULL", nil
 	}
 	if e.Op == jql.Match || e.Op == jql.NotMatch {
-		param := b.bind(e.Values[0].Text)
-		words := "issue_words(" + param + ")"
-		match := "issue_words(" + col + ") @> nullif(" + words + ", '{}')"
-		if e.Field == "text" {
-			// The index narrows the candidates. Compare whole words above as well.
-			match = "(issue_word_prefixes(" + col + ") @> issue_word_prefixes(" + param + ") AND " + match + ")"
-		}
+		match := wordMatch(col, b.bind(e.Values[0].Text), e.Field == "text")
 		if e.Op == jql.NotMatch {
 			match = "NOT (" + match + ")"
 		}
 		return match, nil
 	}
-	var params []string
-	for _, v := range e.Values {
-		value, err := b.value(e.Field, v)
-		if err != nil {
-			return "", err
-		}
-		params = append(params, b.bind(value))
+	values, err := b.params(e)
+	if err != nil {
+		return "", err
 	}
-	values := strings.Join(params, ",")
 	if e.Field == "labels" || e.Field == "watcher" {
 		match := col + " && ARRAY[" + values + "]::text[]"
 		if e.Op == jql.NotEqual || e.Op == jql.NotIn {
@@ -96,6 +96,32 @@ func (b *builder) expression(e *jql.Expr) (string, error) {
 	return col + " " + comparisons[e.Op] + " (" + values + ")", nil
 }
 
+func wordMatch(col, param string, indexed bool) string {
+	match := "issue_words(" + col + ") @> nullif(issue_words(" + param + "), '{}')"
+	if indexed {
+		// Prefixes narrow the candidates. Still check whole words.
+		match = "(issue_word_prefixes(" + col + ") @> issue_word_prefixes(" + param + ") AND " + match + ")"
+	}
+	return match
+}
+
+func (b *builder) params(e *jql.Expr) (string, error) {
+	var params []string
+	for _, v := range e.Values {
+		value, err := b.value(e.Field, v)
+		if err != nil {
+			return "", err
+		}
+		param := b.bind(value)
+		if b.refs.custom[e.Field].Kind == "float" {
+			// The parser checked the decimal syntax and bounded the exponent.
+			param += "::text::numeric"
+		}
+		params = append(params, param)
+	}
+	return strings.Join(params, ","), nil
+}
+
 // Compare each sort column only when all earlier ones tie. NULL comes
 // last in either direction, and two NULLs tie.
 func (b *builder) page(sorts []jql.Sort, after int64, limit int) string {
@@ -104,13 +130,13 @@ func (b *builder) page(sorts []jql.Sort, after int64, limit int) string {
 	}
 	var order []string
 	var terms []string
-	seen := map[string]bool{}
+	seen := map[jql.Field]bool{}
 	for _, s := range append(sorts, jql.Sort{Field: "key", Desc: true}) {
-		col := columns[s.Field]
-		if seen[col] {
+		if seen[s.Field] {
 			continue
 		}
-		seen[col] = true
+		seen[s.Field] = true
+		col := b.sortColumn(s.Field)
 		direction, op := " ASC", " > "
 		if s.Desc {
 			direction, op = " DESC", " < "

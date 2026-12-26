@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -42,11 +43,17 @@ const personLookup = `
  ORDER BY v, (u.account_id = v) DESC, (lower(u.display_name) = lower(v)) DESC, u.account_id`
 
 type references struct {
+	custom                   map[jql.Field]fields.Field
+	options                  map[int64][]fields.Option
 	projects, issues, people map[string]string
 	statuses                 []metadata.Status
 }
 
 func (refs references) forField(field jql.Field) map[string]string {
+	switch refs.custom[field].Kind {
+	case "userpicker", "multiuserpicker":
+		return refs.people
+	}
 	switch field {
 	case "project":
 		return refs.projects
@@ -58,8 +65,9 @@ func (refs references) forField(field jql.Field) map[string]string {
 	return nil
 }
 
-func resolve(ctx context.Context, tx pgx.Tx, viewer string, where *jql.Expr) (references, error) {
-	refs := references{projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
+func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
+	choices := map[int64]bool{}
+	refs := references{custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}}
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
 		if e == nil {
@@ -67,6 +75,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, where *jql.Expr) (re
 		}
 		collect(e.Left)
 		collect(e.Right)
+		if f := q.Custom[e.Field]; f.Choices() && e.Values[0].Kind != jql.Empty {
+			choices[f.ID] = true
+		}
 		if group := refs.forField(e.Field); group != nil {
 			for _, v := range e.Values {
 				if v.Kind != jql.Empty && v.Kind != jql.CurrentUser {
@@ -75,7 +86,7 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, where *jql.Expr) (re
 			}
 		}
 	}
-	collect(where)
+	collect(q.Where)
 	for _, batch := range []struct {
 		sql   string
 		group map[string]string
@@ -95,6 +106,10 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, where *jql.Expr) (re
 		}
 	}
 	var err error
+	refs.options, err = fields.Options(ctx, tx, slices.Collect(maps.Keys(choices)))
+	if err != nil {
+		return refs, err
+	}
 	refs.statuses, err = metadata.ReadStatuses(ctx, tx)
 	return refs, err
 }
@@ -113,6 +128,27 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 			return strconv.ParseInt(id, 10, 64)
 		}
 		return id, nil
+	}
+	f := b.refs.custom[field]
+	switch f.Kind {
+	case "float":
+		return v.Text, nil
+	case "datepicker":
+		field = "duedate"
+	case "select", "multiselect":
+		var id string
+		for _, o := range b.refs.options[f.ID] {
+			if o.Id == v.Text {
+				return strconv.ParseInt(o.Id, 10, 64)
+			}
+			if strings.EqualFold(o.Value, v.Text) {
+				id = o.Id
+			}
+		}
+		if id == "" {
+			return nil, invalid
+		}
+		return strconv.ParseInt(id, 10, 64)
 	}
 	switch field {
 	case "labels":

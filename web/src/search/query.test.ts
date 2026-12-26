@@ -9,5 +9,6 @@ test('a literal cannot introduce another clause', () => {
 test('changing sort keeps order words in the search', () => {
   const order = { fields: [{ field: { name: 'key' } }] }
   expect(sorted('text ~ "order by" ORDER BY key', order, 'key')).toBe('text ~ "order by" ORDER BY key DESC')
+  expect(sorted('summary ~ "Order by" ORDER BY "Order by date"', order, 'status')).toBe('summary ~ "Order by" ORDER BY status ASC')
   expect(controls({ where: { operator: 'or', clauses: [] } })).toBeUndefined()
 })
