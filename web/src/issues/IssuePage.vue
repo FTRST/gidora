@@ -2,29 +2,34 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import { pageTitle } from '../app/title'
 import RichText from '../richtext/RichText'
-import { parse, toText } from '../richtext/text'
+import RichTextEditor from '../richtext/RichTextEditor.vue'
+import { textLength, type Doc } from '../richtext/doc'
+import { toEditor } from '../richtext/schema'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import InlineEdit from '../ui/InlineEdit.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
-import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
+import IssueDialog from './IssueDialog.vue'
 import StatusTag from './StatusTag.vue'
+import { useChoices, type Option } from './choices'
 import { useNames } from './names'
 import { useIssue, type Fields } from './useIssue'
 
 const { t } = useI18n()
 const { formatDate, formatTime } = useDates()
 const name = useNames()
+const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const { status, id, fields, load, save } = useIssue(() => String(route.params.key))
-const descriptionText = computed(() => toText(fields.value.description))
+const editable = computed(() => toEditor(fields.value.description) !== null)
+const description = ref<Doc | null>(null)
+const editingAll = ref(false)
 
 watch([status, id, () => fields.value.summary], () => {
   pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''
@@ -42,7 +47,7 @@ const choices = ref<Record<string, Option[]>>({})
 const choicesFailed = ref<Record<string, boolean>>({})
 
 async function store(changed: Partial<Fields>) {
-  return (await save(changed)) ? undefined : t('issue.saveFailed')
+  return (await save(changed)) && t('issue.saveFailed')
 }
 
 function saveSummary() {
@@ -52,45 +57,30 @@ function saveSummary() {
   return store({ summary })
 }
 function saveDescription() {
-  const text = draft.value.description!
-  if ([...text].length > 32767) return Promise.resolve(t('issue.descriptionTooLong'))
-  return store({ description: text.trim() ? parse(text) : null })
+  if (textLength(description.value) > 32767) return Promise.resolve(t('issue.descriptionTooLong'))
+  return store({ description: description.value })
 }
 const saveLabels = () => store({ labels: draft.value.labels!.split(/\s+/).filter(Boolean) })
 const saveDueDate = () => store({ duedate: draft.value.duedate || null })
 
-type Option = { value: string; label: string }
 /** Opens a list with the current choice, then fetches the others. */
 async function startChoosing(field: string, current: Option, fetchAll: () => Promise<Option[] | undefined>) {
   draft.value[field] = current.value
   choices.value[field] = [current]
   choicesFailed.value[field] = false
-  const all = await fetchAll().catch(() => undefined)
+  const all = await fetchAll()
   if (all) choices.value[field] = all
   else choicesFailed.value[field] = true
 }
 const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loadChoicesFailed') : undefined)
 
 type Listed = 'issuetype' | 'priority'
-function startListed(field: Listed) {
-  const option = (v?: Schemas['Priority']) => ({ value: v?.id ?? '', label: name(v?.name) })
-  return startChoosing(field, option(fields.value[field]), async () => {
-    const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/editmeta', { params: { path: { issueIdOrKey: id.value } } })
-    return (data?.fields?.[field]?.allowedValues as Schemas['Priority'][] | undefined)?.map(option)
-  })
-}
+const startListed = (field: Listed) => startChoosing(field, option(fields.value[field]), async () => (await forIssue(id.value))?.[field])
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
 function startAssignee() {
   const current = fields.value.assignee
-  const nobody = { value: '', label: t('issue.nobody') }
-  const option = (user: Schemas['User']) => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
-  return startChoosing('assignee', current ? option(current) : nobody, async () => {
-    const { data } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params: { path: { projectIdOrKey: fields.value.project?.id ?? '' } } })
-    // Whoever has the issue stays in the list, even after leaving the project.
-    const others = data?.filter((user) => user.active && user.accountId !== current?.accountId).map(option)
-    return others && [nobody, ...(current ? [option(current)] : []), ...others]
-  })
+  return startChoosing('assignee', current ? person(current) : nobody(), () => people(fields.value.project?.id ?? '', current))
 }
 const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId: draft.value.assignee } : null })
 </script>
@@ -105,7 +95,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 
   <article v-else :key="id" class="issue-layout">
     <div class="issue-main min-w-0">
-      <p class="font-bold text-muted"><bdi>{{ id }}</bdi></p>
+      <div class="mb-2 flex items-center gap-4">
+        <p class="min-w-0 grow font-bold text-muted"><bdi>{{ id }}</bdi></p>
+        <AppButton @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
+      </div>
       <InlineEdit :label="t('issue.summary')" :save="saveSummary" @start="draft.summary = fields.summary ?? ''">
         <template #heading><PageHeader plain :title="fields.summary ?? ''" /></template>
         <template #editor><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></template>
@@ -126,12 +119,12 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     </div>
 
     <section class="issue-text min-w-0">
-      <InlineEdit :label="t('issue.description')" :hint="t('issue.descriptionHint')" :save="descriptionText === null ? undefined : saveDescription" @start="draft.description = descriptionText ?? ''">
+      <InlineEdit :label="t('issue.description')" :save="editable ? saveDescription : undefined" @start="description = fields.description ?? null">
         <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}</h2></template>
         <RichText v-if="fields.description" :doc="fields.description" />
         <p v-else class="text-muted">{{ t('issue.none') }}</p>
-        <p v-if="descriptionText === null" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
-        <template #editor><TextArea v-model="draft.description" /></template>
+        <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
+        <template #editor><RichTextEditor v-model="description" /></template>
       </InlineEdit>
     </section>
 
@@ -155,6 +148,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
       <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>
     </section>
+    <IssueDialog v-model:open="editingAll" :issue="{ key: id, fields, save }" />
   </article>
 </template>
 

@@ -20,3 +20,15 @@ export const nodes = (doc: Doc) => doc.content as unknown as Node[]
 
 /** Whether a link may be followed. Others could run a script. */
 export const isSafeLink = (href: unknown): href is string => typeof href === 'string' && /^(?:https?:\/\/|mailto:|tel:|\/(?![/\\])|#)/i.test(href)
+
+const inlineTypes = new Set(['text', 'hardBreak', 'mention', 'emoji', 'date', 'status', 'inlineCard', 'mediaInline'])
+/** Whether this kind of content sits inside a line of text. */
+export const isInline = (node: Node) => inlineTypes.has(node.type)
+/** Mentions, emoji and some others carry their text. */
+export const inlineText = (node: Node) => (isInline(node) && typeof node.attrs?.text === 'string' ? node.attrs.text : undefined)
+
+/** How many characters of text it has, as the server counts them. */
+export function textLength(doc: Doc | null): number {
+  const count = (node: Node): number => [...(node.text ?? '')].length + (node.content ?? []).reduce((sum, n) => sum + count(n), 0)
+  return doc ? nodes(doc).reduce((sum, n) => sum + count(n), 0) : 0
+}

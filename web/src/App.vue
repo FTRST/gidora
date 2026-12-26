@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import NavLinks from './app/NavLinks.vue'
 import { pageTitle } from './app/title'
+import { hasUnsaved } from './app/unsaved'
 import { languages, type Locale } from './i18n'
 import { useLocaleStore } from './stores/locale'
 import { useSessionStore } from './stores/session'
@@ -37,9 +38,39 @@ watch(() => session.status, (status) => {
   if (status === 'signedOut' && route.matched.length > 0 && !route.meta.public) void router.push({ path: '/sign-in', query: { to: route.fullPath } })
 })
 
+// Creating an issue works on every page. Its form is fetched on first use.
+const IssueDialog = defineAsyncComponent(() => import('./issues/IssueDialog.vue'))
+const creating = ref(false)
+const createUsed = ref(false)
+function create() {
+  menuOpen.value = false
+  createUsed.value = creating.value = true
+}
+const currentProject = computed(() => (typeof route.params.key === 'string' ? route.params.key.replace(/-\d+$/, '') : undefined))
+
+// Ask before unsaved changes are lost, by going to another page or closing the tab.
+const leaving = ref(false)
+let answer: ((leave: boolean) => void) | undefined
+router.beforeEach((to, from) => {
+  if (to.path === from.path || !hasUnsaved()) return
+  answer?.(false)
+  leaving.value = true
+  return new Promise<boolean>((resolve) => (answer = resolve))
+})
+function reply(leave: boolean) {
+  answer?.(leave)
+  answer = undefined
+  leaving.value = false
+}
+watch(leaving, (isOpen) => !isOpen && reply(false))
+const onUnload = (event: BeforeUnloadEvent) => hasUnsaved() && event.preventDefault()
+addEventListener('beforeunload', onUnload)
+onBeforeUnmount(() => removeEventListener('beforeunload', onUnload))
+
 // After moving to another page, start keyboards and screen readers at its heading.
 router.afterEach(async (to, from, failure) => {
   menuOpen.value = false
+  if (!failure && to.path !== from.path) creating.value = false
   if (!failure && to.path !== from.path) pageTitle.value = ''
   if (failure || from.matched.length === 0 || to.path === from.path) return
   await nextTick()
@@ -53,7 +84,11 @@ router.afterEach(async (to, from, failure) => {
     <header class="flex min-h-16 items-center gap-2 border-b-4 border-rule bg-black px-2 text-white sm:px-4">
       <IconButton v-if="signedIn" class="lg:hidden" icon="menu" :label="t('nav.open')" @click="menuOpen = true" />
       <RouterLink to="/" class="px-2 text-xl font-bold tracking-wide" dir="ltr" translate="no">GID<span class="text-brand">ORA</span></RouterLink>
-      <div class="ms-auto flex gap-1">
+      <div class="ms-auto flex items-center gap-1">
+        <template v-if="signedIn">
+          <AppButton class="me-2 max-sm:hidden" variant="primary" @click="create">{{ t('issue.create') }}</AppButton>
+          <IconButton class="max-[23rem]:hidden sm:hidden" icon="plus" :label="t('issue.create')" @click="create" />
+        </template>
         <ChoiceMenu v-model="theme.theme" icon="theme" :label="t('theme.label')" :options="themeOptions" />
         <ChoiceMenu v-model="language" icon="globe" :label="t('language.label')" :options="languageOptions" />
         <IconButton v-if="signedIn" to="/account" icon="account" :label="t('account.title')" />
@@ -66,6 +101,18 @@ router.afterEach(async (to, from, failure) => {
         <RouterView v-else />
       </main>
     </div>
-    <AppDialog v-model:open="menuOpen" side :title="t('nav.label')"><nav :aria-label="t('nav.label')"><NavLinks /></nav></AppDialog>
+    <AppDialog v-model:open="menuOpen" side :title="t('nav.label')">
+      <!-- The narrowest phones have no room for it in the header. -->
+      <AppButton class="mb-4 w-full min-[23rem]:hidden" variant="primary" @click="create">{{ t('issue.create') }}</AppButton>
+      <nav :aria-label="t('nav.label')"><NavLinks /></nav>
+    </AppDialog>
+    <IssueDialog v-if="createUsed" v-model:open="creating" :project="currentProject" />
+    <AppDialog v-model:open="leaving" :title="t('dialog.discardQuestion')">
+      <p>{{ t('dialog.leaveText') }}</p>
+      <template #footer>
+        <AppButton @click="reply(false)">{{ t('dialog.keepEditing') }}</AppButton>
+        <AppButton variant="danger" @click="reply(true)">{{ t('dialog.discard') }}</AppButton>
+      </template>
+    </AppDialog>
   </div>
 </template>

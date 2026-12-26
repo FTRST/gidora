@@ -23,7 +23,7 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   lines for labels, controls and messages, so a button stays level with its
   input whatever the labels, hints and errors do. Never align a row by hand
   **(checked)**.
-- Use `TextInput`, `TextArea` and `SelectInput`, not raw elements **(checked)**. If you need
+- Use `TextInput`, `SelectInput` and `RichTextEditor`, not raw elements **(checked)**. If you need
   another control, add it to `web/src/ui/` with `controlClass` from `field.ts`,
   so it has the same height.
 - Every control has a visible label. Hints and errors go through `FormField`,
@@ -40,7 +40,9 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   `alert`, `confirm` or `prompt` **(checked)**.
 - Only the X, Escape and the dialog's own buttons close it. Clicking outside
   does nothing.
-- Set `dirty` while there are unsaved changes, so the X and Escape ask first.
+- Set `dirty` while there are unsaved changes. Then the X, Escape and leaving the
+  page ask first. The footer gets `close` for a Cancel button that asks too.
+- Anything else with unsaved changes calls `useUnsaved`.
 - Focus starts at the first field and goes back to what opened the dialog.
 
 ## Pages

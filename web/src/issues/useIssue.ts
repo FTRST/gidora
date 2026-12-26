@@ -3,6 +3,8 @@ import { api, type Schemas } from '../api/client'
 
 const PATH = '/rest/api/3/issue/{issueIdOrKey}'
 export type Fields = Schemas['IssueFields']
+/** What the server refused, by field. Empty when it failed as a whole. */
+export type Errors = Record<string, string>
 
 /** Loads the issue with this key, again whenever the key changes. */
 export function useIssue(key: () => string) {
@@ -37,17 +39,17 @@ export function useIssue(key: () => string) {
   }
   watch(key, load, { immediate: true })
 
-  /** Saves some fields. Returns false if that didn't work. */
-  async function save(changed: Partial<Fields>): Promise<boolean> {
+  /** Saves some fields. Returns what went wrong, or nothing if it worked. */
+  async function save(changed: Partial<Fields>): Promise<Errors | undefined> {
     try {
-      const { response } = await api.PUT(PATH, { params: { path: { issueIdOrKey: id.value } }, body: { fields: changed } })
-      if (!response.ok) return false
+      const { response, error } = await api.PUT(PATH, { params: { path: { issueIdOrKey: id.value } }, body: { fields: changed } })
+      if (!response.ok) return (error as { errors?: Errors } | undefined)?.errors ?? {}
     } catch {
-      return false
+      return {}
     }
     // It is saved. If the result can't be fetched, don't show the old values.
     if (!(await refresh())) status.value = status.value === 'missing' ? 'missing' : 'failed'
-    return true
+    return
   }
 
   return { status, id, fields, load, save }

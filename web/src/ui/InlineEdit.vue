@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useUnsaved } from '../app/unsaved'
 import AppButton from './AppButton.vue'
 import AppIcon from './AppIcon.vue'
 import FormField from './FormField.vue'
@@ -23,13 +24,18 @@ const root = useTemplateRef<HTMLElement>('root')
 const editing = ref(false)
 const busy = ref(false)
 const error = ref('')
+const typed = ref(false)
+useUnsaved(() => editing.value && typed.value)
 
 async function start() {
   emit('start')
   error.value = ''
+  typed.value = false
   editing.value = true
   await nextTick()
-  root.value?.querySelector<HTMLElement>('input, select, textarea')?.focus()
+  // The text editor has tools before its text.
+  const text = root.value?.querySelector<HTMLElement>('[contenteditable=true]')
+  ;(text ?? root.value?.querySelector<HTMLElement>('input, select'))?.focus()
 }
 async function stop() {
   editing.value = false
@@ -45,13 +51,13 @@ async function submit() {
 }
 // Escape gives up a short value, but never a long text by accident.
 function onEscape(event: KeyboardEvent) {
-  if (!(event.target instanceof HTMLTextAreaElement)) void stop()
+  if (!root.value?.querySelector('[contenteditable=true]') && !event.defaultPrevented) void stop()
 }
 </script>
 
 <template>
   <div ref="root" class="min-w-0">
-    <form v-if="editing" novalidate @submit.prevent="submit" @keydown.esc="onEscape">
+    <form v-if="editing" novalidate @submit.prevent="submit" @keydown.esc="onEscape" @input="typed = true">
       <FormField :label="label" :hint="hint" :error="error"><slot name="editor" /></FormField>
       <div class="flex flex-wrap gap-2 pb-2">
         <AppButton type="submit" variant="primary">{{ t('action.save') }}</AppButton>

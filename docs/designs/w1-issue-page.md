@@ -19,7 +19,8 @@ The status is read-only until B2.
 there is a full editor. Before offering to edit, the page turns the document
 into text and back. If the result isn't the same document, the description is
 read-only, so a table or anything else unknown can't get lost. The conversion is
-in `web/src/richtext/text.ts` and W3 can use it for comments.
+in `web/src/richtext/text.ts` and W3 can use it for comments. W2 has since
+replaced this with [an editor](w2-issue-forms.md).
 
 **Built-in names are translated** in the browser. The server always sends the
 English ones, as clients expect.

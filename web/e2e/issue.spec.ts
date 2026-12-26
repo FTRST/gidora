@@ -1,18 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { expect, test, type Page } from '@playwright/test'
+import { doc, newIssue, open, paragraph } from './helpers'
 
-const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
-const doc = (...content: object[]) => ({ type: 'doc', version: 1, content })
-
-/** Adds an issue in a project of its own and returns its key. */
-async function newIssue(request: APIRequestContext, fields: object = {}) {
-  const key = `T${Math.random().toString(36).slice(2, 10).toUpperCase()}`
-  expect((await request.post('/rest/api/3/project', { data: { key, name: 'Demo shop' } })).status()).toBe(201)
-  const reply = await request.post('/rest/api/3/issue', { data: { fields: { project: { key }, issuetype: { name: 'Bug' }, summary: 'It breaks', ...fields } } })
-  expect(reply.status(), await reply.text()).toBe(201)
-  return `${key}-1`
-}
 const edit = (page: Page, field: string) => page.getByRole('button', { name: `Edit: ${field}` })
 const save = (page: Page) => page.getByRole('button', { name: 'Save' }).click()
 
@@ -61,32 +50,50 @@ test('shows an issue, and saves each field where it stands', async ({ page }) =>
   await expect(edit(page, 'Assignee')).toContainText('Nobody')
 })
 
-test('a description is written with simple marks', async ({ page }) => {
+test('a description is written with formatting', async ({ page }) => {
   const key = await newIssue(page.request)
   await open(page, `/browse/${key}`)
   await edit(page, 'Description').click()
-  const box = page.getByLabel('Description')
-  const text = 'It is **very** broken:\n\n- one\n- two'
-  await box.fill(text)
+  const box = page.getByRole('textbox', { name: 'Description' })
+  await expect(box).toBeFocused()
+  await box.pressSequentially('It is **very** broken: ')
+  await page.getByRole('button', { name: 'Italic' }).click()
+  await box.pressSequentially('often')
+  await page.keyboard.press('Enter')
+  await box.pressSequentially('- one')
+  await page.keyboard.press('Enter')
+  await box.pressSequentially('two')
   await page.keyboard.press('Escape')
-  await expect(box).toHaveValue(text)
+  await expect(box).toContainText('very')
   await save(page)
-  await expect(page.locator('strong')).toHaveText('very')
-  await expect(page.locator('article').getByRole('listitem')).toHaveText(['one', 'two'])
+  await expect(box).toHaveCount(0)
+  const article = page.locator('article')
+  await expect(article.locator('strong')).toHaveText('very')
+  await expect(article.locator('em')).toHaveText('often')
+  await expect(article.getByRole('listitem')).toHaveText(['one', 'two'])
+
   await edit(page, 'Description').click()
-  await expect(box).toHaveValue(text)
-  await box.fill('')
+  await box.press('ControlOrMeta+a')
+  await page.keyboard.press('Delete')
   await save(page)
-  await expect(page.locator('strong')).toHaveCount(0)
+  await expect(article.locator('strong')).toHaveCount(0)
 })
 
-test('a description with unknown content is shown but not edited', async ({ page }) => {
-  const key = await newIssue(page.request, { description: doc(paragraph('Before'), { type: 'table', content: [] }) })
+test('editing keeps content that can’t be shown', async ({ page }) => {
+  const table = { type: 'table', attrs: { layout: 'wide' }, content: [] }
+  const key = await newIssue(page.request, { description: doc(paragraph('Before'), table) })
   await open(page, `/browse/${key}`)
-  await expect(page.getByText('Before')).toBeVisible()
   await expect(page.getByText('This content can’t be shown here yet.')).toBeVisible()
-  await expect(edit(page, 'Description')).toHaveCount(0)
-  await expect(page.getByText(/can’t be edited here yet/)).toBeVisible()
+  await edit(page, 'Description').click()
+  const box = page.getByRole('textbox', { name: 'Description' })
+  await box.getByText('Before').click()
+  await page.keyboard.press('End')
+  await box.pressSequentially(' and after')
+  await save(page)
+  await expect(page.getByText('Before and after')).toBeVisible()
+  await expect(box).toHaveCount(0)
+  const { fields } = await (await page.request.get(`/rest/api/3/issue/${key}`)).json()
+  expect(fields.description).toEqual(doc(paragraph('Before and after'), table))
 })
 
 test('mistakes and failures keep what was typed', async ({ page }) => {

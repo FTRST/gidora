@@ -8,14 +8,27 @@ const paths = {
   close: 'M5 5l14 14M19 5L5 19',
   account: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4 3-6 8-6s8 2 8 6',
   edit: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',
+  plus: 'M12 5v14M5 12h14',
+  bold: 'M7 4v16M7 4h6a4 4 0 0 1 0 8H7M7 12h7a4 4 0 0 1 0 8H7',
+  italic: 'M10 4h8M6 20h8M14 4l-4 16',
+  strike: 'M4 12h16M17 7c-1-4-10-4-10 1 0 2 2 3 5 4M7 17c1 4 10 4 10-1 0-1 0-2-1-3',
+  code: 'M8 7l-5 5 5 5M16 7l5 5-5 5',
+  link: 'M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1',
+  bullets: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  numbers: 'M10 6h10M10 12h10M10 18h10M4 4l1-1v6M3 14c0-2 3-2 3 0 0 1-3 2-3 4h3',
+  indent: 'M4 5h16M12 12h8M4 19h16M4 9l3 3-3 3',
+  outdent: 'M4 5h16M12 12h8M4 19h16M7 9l-3 3 3 3',
+  quote: 'M5 5v14M10 8h10M10 12h10M10 16h6',
   check: 'M4 13l5 5L20 6',
 }
 export type IconName = keyof typeof paths
+// These point along the line of text, so they turn around in Hebrew.
+const mirrored = new Set<IconName>(['bullets', 'indent', 'outdent', 'quote'])
 defineProps<{ name: IconName }>()
 </script>
 
 <template>
-  <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg :class="{ 'rtl:-scale-x-100': mirrored.has(name) }" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path :d="paths[name]" />
   </svg>
 </template>
