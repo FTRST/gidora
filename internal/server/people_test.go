@@ -19,6 +19,8 @@ func TestProjectRoles(t *testing.T) {
 			const one = issuePath + "/DEMO-1"
 			const actors = project + "/role/2"
 			ada.want(201, "POST", issuePath, newIssueBody("One"))
+			ada.want(201, "POST", issuePath, newIssueBody("Two"))
+			byAda := addComment(ada, "DEMO-1", "Hers")
 			if role == "outside" {
 				ada.want(204, "DELETE", members+s.mei, "")
 			} else {
@@ -32,7 +34,12 @@ func TestProjectRoles(t *testing.T) {
 				{"GET", project + "/role", "", 200, false},
 				{"GET", actors, "", 200, false},
 				{"GET", one, "", 200, false},
-				{"POST", issuePath, newIssueBody("Two"), 201, false},
+				{"POST", issuePath, newIssueBody("Three"), 201, false},
+				{"GET", one + "/comment", "", 200, false},
+				{"POST", one + "/comment", commentBody("Mine"), 201, false},
+				{"DELETE", one + "/comment/" + byAda, "", 204, true},
+				{"POST", one + "/transitions", `{"transition":{"id":"3"}}`, 204, false},
+				{"PUT", "/rest/agile/1.0/issue/rank", `{"issues":["DEMO-1"],"rankAfterIssue":"DEMO-2"}`, 204, false},
 				{"PUT", one, `{"fields":{"summary":"Three"}}`, 204, false},
 				{"PUT", one + "/assignee", `{"accountId":"` + s.mei + `"}`, 204, false},
 				{"DELETE", one, "", 204, false},
@@ -53,6 +60,18 @@ func TestProjectRoles(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A former member who can only read keeps the comments, but can't change them.
+func TestViewersOwnComment(t *testing.T) {
+	t.Parallel()
+	s, ada, mei, _, _ := newIssueSite(t)
+	mei.want(201, "POST", issuePath, newIssueBody("One"))
+	mine := issuePath + "/DEMO-1/comment/" + addComment(mei, "DEMO-1", "Mine")
+	ada.want(204, "PUT", "/rest/gidora/1/project/DEMO/member/"+s.mei+"?role=Viewer", "")
+	mei.want(403, "PUT", mine, commentBody("Changed"))
+	mei.want(403, "DELETE", mine, "")
+	mei.want(200, "GET", mine, "")
 }
 
 func TestRoleActors(t *testing.T) {

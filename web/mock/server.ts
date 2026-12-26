@@ -36,6 +36,7 @@ export function createMockServer() {
     try {
       const handler = handlers[operation.id] as (c: Context<OperationId>) => unknown
       const reply = handler(context as Context<OperationId>)
+      if (reply instanceof Response) return reply
       return operation.status === 204 ? new Response(null, { status: 204 }) : json(operation.status, reply)
     } catch (error) {
       if (error instanceof ApiError) return failure(error.status, error.message, error.fields)

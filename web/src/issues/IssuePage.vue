@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api/client'
 import { useMembers } from '../projects/members'
 import { useDates } from '../app/dates'
 import { pageTitle } from '../app/title'
@@ -16,6 +17,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import IssueActivity from './IssueActivity.vue'
 import IssueDialog from './IssueDialog.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
@@ -28,7 +30,7 @@ const name = useNames()
 const { option, person, nobody, forIssue, people } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, load, save } = useIssue(() => String(route.params.key))
+const { status, id, fields, load, refresh, save, saveStatus } = useIssue(() => String(route.params.key))
 const { role, failed, missing, loadMembers } = useMembers(() => status.value === 'ready' ? fields.value.project?.id : undefined, true)
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
@@ -40,7 +42,7 @@ const editingAll = ref(false)
 
 // An old link can have a key from before the project's key changed.
 watch([status, id], () => {
-  if (status.value === 'ready' && id.value !== route.params.key) void router.replace(`/browse/${id.value}`)
+  if (status.value === 'ready' && id.value !== route.params.key) void router.replace({ path: `/browse/${id.value}`, query: route.query })
 })
 watch([status, id, () => fields.value.summary, () => route.path], () => {
   pageTitle.value = status.value === 'ready' ? `${id.value} ${fields.value.summary}` : ''
@@ -89,6 +91,19 @@ type Listed = 'issuetype' | 'priority'
 const startListed = (field: Listed) => startChoosing(field, option(fields.value[field]), async () => (await forIssue(id.value))?.[field])
 const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
 
+function startStatus() {
+  const current = option(fields.value.status)
+  return startChoosing('status', current, async () => {
+    try {
+      const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/transitions', { params: { path: { issueIdOrKey: id.value } } })
+      if (data?.transitions) return [current, ...data.transitions.map(option)]
+    } catch {
+      return
+    }
+  })
+}
+const storeStatus = async () => await saveStatus(draft.value.status!) ? undefined : t('issue.saveFailed')
+
 function startAssignee() {
   const current = fields.value.assignee
   return startChoosing('assignee', current ? person(current) : nobody(), () => people(fields.value.project?.id ?? '', current))
@@ -118,7 +133,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
     </div>
 
     <div class="issue-first grid content-start gap-3">
-      <InlineEdit :label="t('issue.status')"><StatusTag v-if="fields.status" :status="fields.status" /></InlineEdit>
+      <InlineEdit :label="t('issue.status')" :hint="choiceHint('status')" :save="canEdit ? storeStatus : undefined" @start="startStatus">
+        <StatusTag v-if="fields.status" :status="fields.status" />
+        <template #editor><SelectInput v-model="draft.status" :options="choices.status ?? []" /></template>
+      </InlineEdit>
       <InlineEdit :label="t('issue.assignee')" :hint="choiceHint('assignee')" :save="canEdit ? saveAssignee : undefined" @start="startAssignee()">
         <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
         <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
@@ -138,6 +156,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <p v-if="!editable" class="mt-3 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
         <template #editor><RichTextEditor v-model="description" /></template>
       </InlineEdit>
+      <IssueActivity class="issue-activity" :issue="id" :fields="fields" :role="role" @changed="refresh" />
     </section>
 
     <section class="issue-rest grid content-start gap-3" :aria-label="t('issue.details')">
@@ -165,14 +184,26 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 </template>
 
 <style>
-/* On a phone: summary, main details, description, the rest. On a wide window
-   the details are a column at the end. */
+/* On a phone: summary, main details, description, the rest, activity. On a wide
+   window the details are a column at the end. */
 .issue-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem 2.5rem;
 }
+@media (width < 64rem) {
+  .issue-text {
+    display: contents;
+  }
+  .issue-activity {
+    order: 1;
+    min-width: 0;
+  }
+}
 @media (width >= 64rem) {
+  .issue-activity {
+    margin-block-start: 2.5rem;
+  }
   .issue-layout {
     grid-template-columns: minmax(0, 1fr) 17rem;
     grid-template-rows: auto auto 1fr;

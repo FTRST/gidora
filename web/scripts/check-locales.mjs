@@ -1,7 +1,4 @@
-// Fails when a language is missing a message, has an empty or unknown one, or
-// uses different placeholders from English, and when code uses a key that
-// English doesn't have. Keys must be written out in full in t('...') calls
-// and in a route's meta title.
+// Check message catalogs and literal keys in t(...) calls and route titles.
 // Usage: check-locales.mjs [source directory]
 import { globSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -10,6 +7,21 @@ import { fileURLToPath } from 'node:url'
 const src = process.argv[2] ?? fileURLToPath(new URL('../src', import.meta.url))
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 const placeholders = (text) => (text.match(/\{[^}]*\}/g) ?? []).sort().join(' ')
+const sentence = (text) => /[.!?…][“”’»]*$/u.test(text)
+
+const sharedWords = {
+  de: ['Administrator', 'Backlog', 'Board', 'Code', 'Details', 'Link', 'Name', 'Person', 'Status', 'Story', 'Text', 'Position'],
+  fr: ['Backlog', 'Bug', 'Code', 'Description', 'Type', 'Position'],
+  'pt-BR': ['Backlog', 'Link', 'Status'],
+  he: [],
+}
+const withoutHebrew = []
+
+function frenchSpacing(text) {
+  // A URL has its own punctuation.
+  const prose = text.replace(/https?:\/\/[^\s«»]+/gu, 'URL')
+  return !/(?<!\u202f)[;!?]|(?<!\u00a0)[:»]|«(?!\u00a0)|\s\s[;!?:»]|«\s\s/u.test(prose)
+}
 
 const en = read(join(src, 'locales/en.json'))
 const files = globSync(join(src, 'locales/*.json'))
@@ -17,20 +29,34 @@ const problems = []
 
 for (const file of files) {
   const name = basename(file)
+  const language = basename(file, '.json')
   const messages = read(file)
-  for (const key of Object.keys(en)) {
+  for (const [key, original] of Object.entries(en)) {
     const text = messages[key]
-    if (text === undefined) problems.push(`${name}: "${key}" is missing`)
-    else if (typeof text !== 'string' || !text.trim()) problems.push(`${name}: "${key}" is empty or not text`)
-    else if (placeholders(text) !== placeholders(en[key])) problems.push(`${name}: "${key}" has different placeholders from English`)
+    const fail = (reason) => problems.push(`${name}: "${key}" ${reason}`)
+    if (!Object.hasOwn(messages, key)) fail('is missing')
+    else if (typeof text !== 'string' || !text.trim()) fail('is empty or not text')
+    else {
+      if (text !== text.trim()) fail('has leading or trailing whitespace')
+      if (language === 'en' || typeof original !== 'string') continue
+      if (placeholders(text) !== placeholders(original)) fail('has different placeholders from English')
+      if (sentence(text) !== sentence(original)) fail('has different final punctuation from English')
+      if (text === original && !sharedWords[language]?.includes(text)) fail('is identical to English')
+      if (['de', 'fr', 'he'].includes(language) && /["']/.test(text)) fail('has a straight quote or apostrophe')
+      if (language === 'fr') {
+        if (/[‘`´ʼ]/u.test(text)) fail('must use ’ for apostrophes')
+        if (!frenchSpacing(text)) fail('has incorrect French punctuation spacing')
+      }
+      if (language === 'he' && !/[א-ת]/u.test(text) && !withoutHebrew.includes(key)) fail('has no Hebrew letters')
+    }
   }
-  for (const key of Object.keys(messages)) if (!(key in en)) problems.push(`${name}: "${key}" is not in en.json`)
+  for (const key of Object.keys(messages)) if (!Object.hasOwn(en, key)) problems.push(`${name}: "${key}" is not in en.json`)
 }
 
 for (const file of globSync(join(src, '**/*.{ts,vue}'))) {
   if (file.endsWith('.test.ts')) continue
   for (const [, key] of readFileSync(file, 'utf8').matchAll(/(?:\bt\(\s*|\bmeta: \{ title: )['"`]([^'"`]+)['"`]/g)) {
-    if (!(key in en)) problems.push(`${file}: "${key}" is not in en.json`)
+    if (!Object.hasOwn(en, key)) problems.push(`${file}: "${key}" is not in en.json`)
   }
 }
 

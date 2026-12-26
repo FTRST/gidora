@@ -27,6 +27,10 @@ export const isInline = (node: Node) => inlineTypes.has(node.type)
 /** Mentions, emoji and some others carry their text. */
 export const inlineText = (node: Node) => (isInline(node) && typeof node.attrs?.text === 'string' ? node.attrs.text : undefined)
 
+/** Whether there is nothing but blank lines. The server refuses such comments. */
+export const isBlank = (doc: Doc) =>
+  nodes(doc).every((n) => n.type === 'paragraph' && (n.content ?? []).every((part) => part.type === 'hardBreak' || (part.type === 'text' && !part.text?.trim())))
+
 /** How many characters of text it has, as the server counts them. */
 export function textLength(doc: Doc | null): number {
   const count = (node: Node): number => [...(node.text ?? '')].length + (node.content ?? []).reduce((sum, n) => sum + count(n), 0)

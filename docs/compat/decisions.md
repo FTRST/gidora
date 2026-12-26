@@ -17,7 +17,7 @@ from them on purpose. Newest last.
 | User details | `emailAddress` appears only to the person themselves and to administrators. | Private by default. |
 | `createIssue`, `editIssue` | Fields that Gidora doesn't have, such as custom fields, `parent` and `timetracking`, are refused with a message for that field. | Dropping them silently would lose data. |
 | `createIssue` | `issuetype` is required; `priority` is Medium if left out. | As the create metadata says. |
-| `createIssue` | `transition`, `properties` and `historyMetadata` are ignored. | They don't exist yet. B2 adds transitions. |
+| `createIssue` | `transition`, `properties` and `historyMetadata` are ignored. | Status changes use a separate operation. |
 | `createIssue`, `editIssue`, `assignIssue` | Assigning to `-1`, the default assignee, leaves the issue unassigned. | Projects have no default assignee. |
 | `createIssue`, `editIssue` | Only administrators can choose the `reporter`. | It is for imports. Everyone else reports as themselves. |
 | `deleteIssue` | Administrators and the project lead can delete. Others who can see the issue get 403. | Deleting can't be undone. P2 adds roles. |
@@ -25,6 +25,28 @@ from them on purpose. Newest last.
 | Rich text | Any kind of content is accepted and returned unchanged. The web app will show a placeholder for kinds it doesn't know. | Nothing is lost for other clients. |
 | Rich text | Links may use `http`, `https`, `mailto` or `tel`, or point within the site. | Others could run a script when clicked. |
 | `updateProject` | A former key of a project keeps working for the project and its issues, and no other project can take it. Answers contain the new key. Moving the project to the trash frees its former keys. | As documented for Jira. Old links must not break. |
+| `addComment`, `updateComment` | Anything but `body` is refused with a message for that field, above all `visibility`. | Dropping `visibility` silently would show a comment to too many people. |
+| `addComment`, `updateComment` | A comment with only blank paragraphs is refused. | It says nothing. |
+| `updateComment` | Only its author can edit a comment. Others who can see the issue get 403. `notifyUsers` and `overrideEditableFlag` are ignored. | Nobody should change what someone else said. Gidora sends no notifications. |
+| `deleteComment` | The author and project administrators can delete. Others who can see the issue get 403. | Someone has to be able to remove what doesn't belong. |
+| `getComments`, `getComment`, `addComment`, `updateComment` | `expand` is ignored, so there is no `renderedBody`. | Clients can show the rich text document. |
+| `getComments`, `getChangeLogs` | At most 100 on a page. | The documented default is also 100. |
+| Comments | Adding, editing or deleting one updates the issue's `updated` time, but isn't in its history. | The history is for fields. |
+| `getChangeLogs` | Oldest first. `field` and `fieldId` are both the field's ID, such as `issuetype`. | One name for each field. |
+| `getChangeLogs` | A changed description has no old and new text. | It would store every version of a long text. |
+| `getChangeLogs` | Labels in another order aren't a change. Creating an issue isn't an entry. | Their order means nothing. The issue has its own `created` and `reporter`. |
+| `createBoard`, `deleteBoard` | Neither route is registered. Every project has one Kanban board for its lifetime. | A separate operation could leave a project with two boards or none. |
+| `getBoard`, `getAllBoards` | The board follows the project's name, location and visibility. `includePrivate` never changes access. | There are no personal boards or separate board permissions. |
+| `getAllBoards` | Sort by name, then board ID. Match names by substring without case. Pages default to 50 and stop at 100. A filter ID matches nothing. Location filters apply together, before negation. | Stable pages, with no saved filters yet. |
+| `getConfiguration` | Each status has one column in status order, without limits or estimation. There is no custom rank field. | All projects share the same statuses. |
+| `getIssuesForBoardJSIS` | Include all project issues in rank order, then ID. New issues go last. The token is the last rank and ID as positive decimal integers separated by a dot. Refuse `startAt`. Pages default to 50 and accept positive sizes up to 100. | Deletions do not shift later pages. Concurrent moves can cross the page boundary. |
+| `getIssuesForBoardJSIS` | Refuse `jql` even when empty. Ignore `validateQuery` and `reconcileIssues`. | Search comes in Q2. Reads already use the current database. |
+| Board reads | Ignore `expand`. Issue fields follow `getIssue`, including all fields by default. | Share one issue format until expansions are available. |
+| `getTransitions`, `doTransition` | Anyone who can edit can move to any other status. The transition ID and name are the target's. The current status is unavailable. Done sets the Done resolution and leaving clears it. There is no resolution date. | One workflow for all projects, with resolution derived from status. |
+| `getTransitions` | Filter by exact transition ID. Expanding `transitions.fields` gives empty fields. The three boolean options leave the list in status order. Refuse other options. | No screens, remote conditions or unavailable actions. |
+| `doTransition` | Use only `transition.id` and ignore the rest of `transition`. Accept empty `fields` and `update`. Refuse edits in them, unknown options and unavailable targets with 400. Either value of `preferFieldAssociatedErrors` gives field errors. | Avoid losing edits. |
+| `rankIssues` | Members can place 1–50 distinct issues by ID or key next to one other issue. Refuse custom rank fields, duplicates, self and visible cross-project moves with 400. Ranking leaves the update time alone. | One project order, independent of status and issue history. |
+| `rankIssues` | Return 204 on success. Return 404 for a missing or hidden anchor or no visible matches. For a mixed batch, move the matches and return 207 with `entries` in input order, each with the supplied `issue` and numeric `status` (204 or 404). | The contract leaves the body open. Hidden and missing issues must look alike. |
 | `getFields` | Lists exactly the fields that issues have, also `reporter`, which only administrators can set. `clauseNames`, `orderable` and `searchable` are left out. | They describe searching and sorting, which don't exist yet. |
 | Issue types, statuses, priorities, resolutions | Icons, avatars, `scope`, `entityId` and `schemes` are left out. | They don't exist in Gidora. |
 | `searchPriorities` | `priorityName` finds text anywhere in the name, in any case. `projectId` and `expand` are ignored. | Every project has the same priorities, and there are no priority schemes. |
@@ -45,7 +67,7 @@ from them on purpose. Newest last.
 | Project roles | Administrator (1), Member (2) and Viewer (3) are fixed. Everyone signed in can list them. Project details and actors are visible to everyone who can see the project. | Membership is private to the project. |
 | Project settings and deletion | Project administrators and server administrators may change or delete a project and manage its members. Only server administrators can create projects. | Project administrators manage one project. |
 | Project lead | The lead must be an Administrator. Choosing a new active lead promotes them and leaves the former lead’s role alone. | A change of lead must not take away access. |
-| Issue writes | Members and Administrators can create, edit, assign and delete issues. Viewers can only read. Choosing another reporter still requires server administration. | The same rule covers all ordinary issue changes. |
+| Issue writes | Members and Administrators can create, edit, assign, move, rank, comment on and delete issues. Viewers can only read. Choosing another reporter still requires server administration. | The same rule covers all ordinary issue changes. |
 | Project and issue writes | A hidden project gives 404, including when creating an issue. A visible project with insufficient rights gives 403, including on deletion. | Distinguish lack of permission from a missing object without disclosing private projects. |
 | `searchProjects` | Action create lists projects where issues can be created. Edit lists projects whose settings can be changed. | Filter before paging. |
 | `findAssignableUsers` and assignment | Only active Members and Administrators of the project. Existing assignments survive loss of access. | Preserve history without offering an ineligible assignee. |
@@ -57,3 +79,22 @@ from them on purpose. Newest last.
 | Password links | Creation or reset returns a secret once. The browser puts it in a fragment. The latest link works once for seven days without signing in. | No email service yet. Fragments stay out of request logs. |
 | Passwords | Use 12 to 128 Unicode characters. A reset ends all sessions. A change requires a session and current password and keeps only that session. Both invalidate links. | Let people change credentials without signing themselves out. |
 | Project members | With mine=true the list contains only the caller’s membership. Server administrators need no membership. | Issue pages can check access without loading the entire project roster. |
+| JQL | [Q1](../designs/q1-jql-parser.md) lists the fields and operators. Only assignee and reporter take `currentUser()`. History, custom fields and other functions return errors. | Search starts with the issue fields Gidora has. |
+| JQL limits | Up to 10,000 Unicode characters, 50 nested parentheses or negations combined and 1,000 values per list. Errors count lines and columns from one. | Bound the work of parsing and point to the character that needs fixing. |
+| JQL values | In quotes a backslash escapes the next character. Quote reserved words and special punctuation. Unquoted numbers keep their digits. | Preserve literal text and large IDs. |
+| JQL dates | Accept `YYYY-MM-DD` or `YYYY/MM/DD` with optional ` HH:mm`, or a signed or unsigned integer followed by `w`, `d`, `h` or `m`. | Catch invalid dates before search and let Q2 apply the time zone. |
+| JQL empty values | `NULL` means `EMPTY`. Fields that support both equality and empty checks also accept `= EMPTY` and `!= EMPTY`. Lists require concrete values. | Keep missing values distinct from quoted text. |
+| JQL sorting | Sort by any listed field except `text`. An omitted direction means ascending. | `text` searches two fields and has no single sort value. |
+| JQL printing | Use canonical field names, word operators for logic, explicit directions and double quotes for strings and calendar dates. | Give equivalent spellings one form. The printed query can be longer than the input. |
+| Search and count | Empty JQL matches all visible issues. Count is exact. | One organization per server and one database for reads and writes. |
+| Search fields | Without fields, return only issue IDs. Requested fields and expansions follow `getIssue`. Ignore reconciliation, archive and fail-fast options. | Reads see committed writes. There are no archived projects or optional field loaders. |
+| Search pages | Default 50, minimum 1, maximum 200. A token works for the same viewer and exact JQL until restart. Editing the last issue can move the page boundary. If it was deleted, the answer is 400. | Sign the last visible ID and query time with a key held in memory. |
+| Search order | Newest first by default. Empty values last either way. Break ties by descending issue ID. Key ranges and sorting use issue ID. | IDs are unique across projects and survive key changes. |
+| JQL field order | Higher priorities compare greater. Sort other choices, projects and people by stored ID, categories by status, labels in stored array order and descriptions by plain text. | Stable across interface languages. |
+| JQL projects | Match visible ID, then current or former key, then name ignoring case. The lowest visible ID breaks a name tie. | Names can repeat. Hidden and missing references give the same error. |
+| JQL people | Match a visible account ID, then a name ignoring case, or use `currentUser()`. You can name the people you can see and those on visible issues. The lowest account ID breaks a name tie. | Names can repeat. Hidden and missing people give the same error. |
+| JQL text | Match all whole words in any order, ignoring case. Words can span the summary and description. Percent, underscore and backslash are literal. Labels match exactly. | Avoid language-specific stemming and wildcard syntax. |
+| JQL missing values | Empty label lists and descriptions without text count as missing. Negative comparisons skip missing values. | Keep empty checks explicit. |
+| JQL dates | Use UTC, midnight for dates alone, and discard time for due dates. Relative dates use the first page's clock and must fit a Go duration. | Keep page boundaries consistent until user time zones exist. |
+| JQL parse | Parse 1 to 100 queries. Syntax errors return 400 with a position. Check values by default, give warnings for `warn` and skip lookups for `none`. Report `!~` as `~=` in the tree. | Bound batch work and use the contract's operator spelling. |
+| Search limits | A statement taking over five seconds returns 503. | Keep hard searches from holding the database. |

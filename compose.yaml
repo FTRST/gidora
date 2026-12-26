@@ -1,0 +1,58 @@
+# Gidora and its database. Start it with `docker compose up`, then open
+# http://127.0.0.1:8080. README.md says how to add an account or the demo.
+name: gidora
+
+services:
+  gidora:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GIDORA_DATABASE_URL: postgres://gidora@db/gidora?passfile=/run/database-password/pgpass
+      GIDORA_URL: ${GIDORA_URL:-}
+    # Only this computer can reach it.
+    ports: ["127.0.0.1:${GIDORA_PORT:-8080}:8080"]
+    volumes: ["database-password:/run/database-password:ro"]
+
+  # Publishes no port: only the containers in this file can reach it.
+  db:
+    image: &postgres docker.io/library/postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    depends_on:
+      database-password:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: gidora
+      POSTGRES_PASSWORD_FILE: /run/database-password/password
+    volumes:
+      - database:/var/lib/postgresql
+      - database-password:/run/database-password:ro
+    healthcheck:
+      # Over TCP, because during the first start only the socket answers.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "gidora"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  # Makes up the database's password the first time, then exits. pgpass is
+  # written last, so an interrupted start is repeated.
+  database-password:
+    image: *postgres
+    network_mode: none
+    entrypoint: ["sh", "-euc"]
+    command:
+      - |
+        cd /run/database-password
+        [ ! -s pgpass ] || exit 0
+        password=$$(head -c 32 /dev/urandom | sha256sum | cut -d ' ' -f 1)
+        printf %s "$$password" > password
+        printf '*:*:*:*:%s\n' "$$password" > pgpass
+    volumes: ["database-password:/run/database-password"]
+    # Otherwise the image's own volume would be left behind each time.
+    tmpfs: [/var/lib/postgresql]
+
+volumes:
+  database:
+  database-password:
