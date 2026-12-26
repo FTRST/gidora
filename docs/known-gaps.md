@@ -1,6 +1,6 @@
 # Known gaps
 
-What the 0.1.0 preview doesn't do yet. If something here matters to you, add a
+What the previews don't do yet. If something here matters to you, add a
 👍 to its issue, or open one. Missing from this list? That is worth
 [reporting](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
 
@@ -34,7 +34,7 @@ nothing limits repeated sign-in attempts.
 - The [workflow editor](designs/s3-workflow-editor.md) cannot rename workflows.
   It saves shared status edits separately after the graph.
 - [Board columns](designs/s4-board-columns.md) have no limits, and a project has one board.
-- [Custom fields](https://github.com/occupysaas/gidora/issues/35) share one
+- [Custom fields](https://github.com/occupysaas/gidora/issues/147) share one
   definition across projects. Search results show the first five custom fields used in JQL.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
@@ -93,5 +93,5 @@ in English.
 
 - The programs for macOS and Windows aren't signed, so these systems warn about
   them. They are built automatically, but nobody has tried them yet.
-- Upgrading from one preview to the next should work, but isn't promised. Make a
-  copy of the database first.
+- [Upgrading](../README.md#upgrade) from 0.1.0 is checked with made-up data. There
+  is no way back to an older version except a copy of the database.
