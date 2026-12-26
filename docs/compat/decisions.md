@@ -181,3 +181,8 @@ from them on purpose. Newest last.
 | Notification count | Count unread events up to 100. | Bound the work for the header. |
 | Notification reads | PUT accepts a read boolean. POST accepts a positive string ID in through and marks visible events up to and including that event. Both return 204 on repeats. | Leave later arrivals unread and allow retries. |
 | Notification retention | Hide all events after 90 days. Each delivery removes up to 100 expired rows from projects visible to the actor. | Limit cleanup work without a scheduled job. |
+| Notification updates | Check the count on sign-in and tab return, then every minute while visible. Double the delay after failures up to eight minutes. | Bound traffic without a persistent connection. |
+| Notification bell | Show 99+ at the cap, hide zero and include the count in the link name without a live announcement. | Keep the header small and avoid interruptions. |
+| Notification list | Link to /notifications with optional ?unread=true. Offer new events without inserting them. Check the first event when the count is positive. | Keep the filter and reading position. Two changes can leave the count unchanged. |
+| Notification groups | Combine consecutive unread events for the same issue across loaded pages. Show each change and link to the newest comment in the group, if any. | Keep the order and give related changes one destination. |
+| Marking notifications | Opening a group or marking it read updates each loaded event. Read events stand alone. Mark all through the newest event shown. | Use the existing operations and leave later arrivals unread. |

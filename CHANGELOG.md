@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Open the bell to see notifications, follow changes and mark them as read or unread.
 - Sign in with your OpenID Connect provider and manage the link in your account.
   Administrators can remove another person’s link in People.
 - The API lists assignments, status changes and new comments for each person

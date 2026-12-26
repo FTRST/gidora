@@ -16,9 +16,8 @@ nothing limits repeated sign-in attempts.
   for a password link first.
 - No [attachments](https://github.com/occupysaas/gidora/issues/9) or
   [sprints](https://github.com/occupysaas/gidora/issues/13).
-- [Notifications](designs/n2-notification-events.md) are available through the API.
-  The [list in the app](https://github.com/occupysaas/gidora/issues/86), preferences,
-  mentions and email come later.
+- [Notifications](designs/n3-notification-list.md) cover assignments, status
+  changes and new comments. Preferences, mentions and email come later.
 - Administrators can manage other people's watches only through the API.
 - There are no emails. An administrator passes on the links for new accounts and forgotten passwords.
 - Workflows are configured through the API. The [editor](https://github.com/occupysaas/gidora/issues/33)
