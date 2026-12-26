@@ -4,8 +4,8 @@
 feedback. This page splits the work into items that several people can build at
 once. Each item has a one-page brief here and an issue labeled `path`.
 
-**Status:** the maintainer is building the core (track C) first. The other
-tracks open after that.
+**Status:** everything planned for 0.1.0 is built. Attachments (W4), sprints (B4)
+and the areas under [After 0.1.0](#after-010) are next.
 
 0.1.0 includes sign-in, projects, issues, comments, a board with drag and drop,
 a backlog, basic JQL search, saved filters and demo data. A workflow editor,
