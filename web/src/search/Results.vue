@@ -91,7 +91,7 @@ async function load(more = false) {
             <td>{{ name('type', i.fields?.issuetype?.name) }}</td>
             <td><RouterLink data-result class="flex min-h-11 items-center font-bold text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.key }}</bdi></RouterLink></td>
             <td><RouterLink class="flex min-h-11 items-center pe-2 text-accent underline" :to="'/browse/' + i.key"><bdi>{{ i.fields?.summary }}</bdi></RouterLink></td>
-            <td>{{ name('status', i.fields?.status?.name) }}</td>
+            <td><bdi>{{ name('status', i.fields?.status?.name) }}</bdi></td>
             <td>{{ name('priority', i.fields?.priority?.name) }}</td>
             <td><bdi>{{ i.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></td>
             <td>{{ i.fields?.updated && formatTime(i.fields.updated) }}</td>
@@ -102,7 +102,7 @@ async function load(more = false) {
         <li v-for="i in issues" :key="i.id">
           <RouterLink data-result class="grid gap-2 rounded border border-rule p-3 [overflow-wrap:anywhere] hover:bg-accent-soft" :to="'/browse/' + i.key">
             <span class="font-bold text-accent underline"><bdi>{{ i.key }}</bdi> · <bdi>{{ i.fields?.summary }}</bdi></span>
-            <span>{{ name('type', i.fields?.issuetype?.name) }} · {{ name('status', i.fields?.status?.name) }} · {{ name('priority', i.fields?.priority?.name) }}</span>
+            <span>{{ name('type', i.fields?.issuetype?.name) }} · <bdi>{{ name('status', i.fields?.status?.name) }}</bdi> · {{ name('priority', i.fields?.priority?.name) }}</span>
             <span><bdi>{{ i.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi> · {{ i.fields?.updated && formatTime(i.fields.updated) }}</span>
           </RouterLink>
         </li>

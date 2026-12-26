@@ -12,7 +12,7 @@
   "activity.title": "Activity",
   "backlog.empty": "The backlog is empty",
   "backlog.inBacklog": "In the backlog",
-  "backlog.keepsStatus": "The status will stay To Do.",
+  "backlog.keepsStatus": "The status will stay the same.",
   "backlog.location": "Location",
   "backlog.moveCard": "Move to board · {key}",
   "backlog.onBoard": "On the board",
