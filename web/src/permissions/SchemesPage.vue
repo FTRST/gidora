@@ -107,7 +107,7 @@ async function save() {
         <div class="min-w-0 grow basis-64">
           <RouterLink :id="`scheme-${s.id}`" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/people/permissions/${s.id}`"><bdi>{{ s.name }}</bdi></RouterLink>
           <p v-if="s.default">{{ t('schemes.default') }}</p>
-          <p v-if="s.description" class="whitespace-pre-line" dir="auto">{{ s.description }}</p>
+          <p v-if="s.description" class="whitespace-pre-line"><bdi>{{ s.description }}</bdi></p>
           <p class="text-muted">{{ t('schemes.projects', { count: s.projects }) }}</p>
         </div>
         <AppButton v-if="!s.default && !s.projects" :aria-describedby="`scheme-${s.id}`" @click="start(s)">{{ t('action.delete') }}</AppButton>
