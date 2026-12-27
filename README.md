@@ -33,8 +33,8 @@ for sensitive data or expose it to the internet.** The
 ## Built with
 
 Go and PostgreSQL on the server; Vue, TypeScript, Pinia and Tailwind in the
-browser. The interface starts in English, German, French, Brazilian Portuguese
-and Hebrew.
+browser. The interface comes in English, Brazilian Portuguese, Catalan, Dutch,
+French, German, Hebrew, Italian, Romanian and Spanish.
 
 ## Try it
 

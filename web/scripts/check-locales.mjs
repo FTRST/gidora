@@ -24,7 +24,7 @@ const word = (pattern) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L
 const terms = rules.terms.map((term) => ({ ...term, word: word(term.en) }))
 const names = rules.names.map((name) => new RegExp(`(?<![A-Za-z_])${name}(?![A-Za-z_])`, 'gu'))
 const prose = (text) => text.replace(/\{[^}]*\}/g, '{}').replace(/[\u2066-\u2069]/g, '')
-const numbers = (text) => (prose(text).replace(/(?<=\d)[.,\u202f](?=\d{3}(?!\d))/g, '').match(/\d+/g) ?? []).sort().join(' ')
+const numbers = (text) => (prose(text).replace(/(?<=\d)[.,\u00a0\u202f](?=\d{3}(?!\d))/g, '').match(/\d+/g) ?? []).sort().join(' ')
 const count = (text, mark) => text.split(mark).length - 1
 const pairs = [['“', '”'], ['«', '»'], ['「', '」'], ['『', '』']]
 
@@ -35,8 +35,10 @@ function wording(language, key, original, text) {
   for (const term of terms) {
     if (term.word.test(english) && term[language] && !term.except?.includes(key) && !new RegExp(term[language], 'iu').test(own)) wrong.push(`doesn’t use the agreed word for “${english.match(term.word)[0]}”`)
   }
+  // The names of commands are never translated.
+  const words = own.replace(/(?<![A-Za-z_])gidora [a-z-]+/g, '')
   for (const [pattern, reason] of Object.entries(rules.never[language] ?? {})) {
-    const found = own.match(word(pattern))
+    const found = words.match(word(pattern))
     if (found) wrong.push(`has “${found[0]}”, which ${reason}`)
   }
   for (const name of names) for (const found of new Set(english.match(name))) if (!own.includes(found)) wrong.push(`leaves out “${found}”`)
@@ -120,7 +122,8 @@ for (const { code: language, required, name: own, dir } of languages) {
     for (const part of parts) {
       if (placeholders(part) !== placeholders(first)) fail('has different placeholders from English')
       if (language === 'en') continue
-      if (sentence(part) !== sentence(first)) fail('has different final punctuation from English')
+      // Thai ends sentences with a space, not with a mark.
+      if (language === 'th' ? /[.。]$/u.test(part) : sentence(part) !== sentence(first)) fail('has different final punctuation from English')
       if (['de', 'fr', 'he'].includes(language) && /["']/.test(part.replaceAll("{'@'}", ''))) fail('has a straight quote or apostrophe')
       if (language === 'fr') {
         if (/[‘`´ʼ]/u.test(part)) fail('must use ’ for apostrophes')

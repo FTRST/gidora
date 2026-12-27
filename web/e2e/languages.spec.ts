@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import languages from '../src/locales/languages.json' with { type: 'json' }
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 for (const [code, theme, label] of [['en', 'dark', 'Language'], ['de', 'light', 'Sprache'], ['he', 'light', 'שפה']] as const) {
   test(`language menu in ${code} fits and loads one catalog`, async ({ page }) => {
@@ -19,7 +19,7 @@ for (const [code, theme, label] of [['en', 'dark', 'Language'], ['de', 'light', 
     await expect(options).toHaveText(names)
     await page.keyboard.press('End')
     await expect(page.getByRole('menuitemradio').last()).toBeFocused()
-    await page.keyboard.type('po')
+    await page.keyboard.type('por')
     await expect(page.getByRole('menuitemradio', { name: 'Português' })).toBeFocused()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
@@ -49,3 +49,16 @@ test('permission names work on a direct visit without the English catalog', asyn
   await open(page, '/people/permissions/1', 'de')
   await expect(page.getByText('Projekte ansehen', { exact: true })).toBeVisible()
 })
+
+// Languages that must be complete are checked on every page elsewhere.
+for (const { code } of languages.filter((language) => !language.required)) {
+  test(`pages fit a narrow screen in ${code}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    for (const path of ['/projects', '/board', '/browse/DEMO-1', '/search', '/account', '/people', '/people/notifications', '/fields']) {
+      await open(page, path, code)
+      await expect(page.locator('html')).toHaveAttribute('lang', code)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)
+      await checkPage(page)
+    }
+  })
+}

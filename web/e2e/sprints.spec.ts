@@ -127,7 +127,7 @@ test('edits and deletes a sprint, whose issues go to the backlog', async ({ page
   await dialog(page).getByLabel('End date').fill('2027-01-29')
   await dialog(page).getByRole('button', { name: 'Save' }).click()
   await said(page, 'Saved the sprint First week.')
-  await expect(list(page, 'First week')).toContainText('Until Jan 29, 2027')
+  await expect(list(page, 'First week')).toContainText('Ends Jan 29, 2027')
   await button(page, 'Delete sprint · First week').click()
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
   await said(page, 'Deleted the sprint First week.')
