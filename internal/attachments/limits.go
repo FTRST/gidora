@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
@@ -152,13 +153,23 @@ func (s *Service) setDefaultLimit(w http.ResponseWriter, r *http.Request, u auth
 		return err
 	}
 	// The person may have stopped being an administrator since the request began.
-	done, err := s.DB.Exec(r.Context(), `UPDATE file_settings SET project_limit = $2
-		WHERE EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)`, u.AccountID, limit)
+	ctx := r.Context()
+	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
+		done, err := tx.Exec(ctx, `UPDATE file_settings SET project_limit = $2
+			WHERE EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)`, u.AccountID, limit)
+		if err != nil {
+			return err
+		}
+		if done.RowsAffected() == 0 {
+			return adminsOnly
+		}
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-	if done.RowsAffected() == 0 {
-		return adminsOnly
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
@@ -225,6 +236,9 @@ func (s *Service) setProjectLimit(w http.ResponseWriter, r *http.Request, u auth
 		// Like every change to a project. An upload that is being shown right now
 		// has the old limit, and this waits for it.
 		if _, err := access.Require(ctx, tx, u.AccountID, id, access.Administer); err != nil {
+			return err
+		}
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, "UPDATE projects SET file_limit = $2 WHERE id = $1", id, limit)
