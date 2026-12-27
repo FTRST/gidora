@@ -131,10 +131,9 @@ func TestStrangersDontLockOut(t *testing.T) {
 	// Someone else's browser is not a known one for Mei, but a link makes it one.
 	ada := s.from("203.0.113.7")
 	ada.want(200, "POST", sessionPath, details("ada@example.com", password))
-	link := ada.want(200, "POST", "/rest/gidora/1/people/"+s.mei+"/link", "").at("url").(string)
+	token := ada.want(200, "POST", "/rest/gidora/1/people/"+s.mei+"/link", "").at("token")
 	other := s.from("203.0.113.8")
 	other.want(429, "POST", sessionPath, details("mei@example.com", password))
-	_, token, _ := strings.Cut(link, "#")
 	other.want(204, "POST", "/rest/gidora/1/password", fmt.Sprintf(`{"token":%q,"password":"a new long password"}`, token))
 	other.want(200, "POST", sessionPath, details("mei@example.com", "a new long password"))
 }
