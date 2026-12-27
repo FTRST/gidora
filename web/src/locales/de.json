@@ -297,6 +297,7 @@
   "email.from": "Absender",
   "email.link": "{actor} hat Ihnen einen Link gesendet, mit dem Sie Ihr Passwort für Gidora festlegen können",
   "email.linkNote": "Der Link kann innerhalb von 7 Tagen einmal verwendet werden. Wenn Sie diese Nachricht nicht erwartet haben, können Sie sie ignorieren.",
+  "email.notText": "[Ein Bild oder anderer Inhalt, der hier nicht angezeigt wird]",
   "email.notifications": "Benachrichtigungen per E-Mail",
   "email.off": "E-Mail ist nicht eingerichtet",
   "email.offText": "Wer diesen Server betreibt, kann einen Mailserver anbinden. Dann kann Gidora Benachrichtigungen und Passwortlinks senden.",
