@@ -615,6 +615,38 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   estimateIssueForBoard: ['/rest/agile/1.0/issue/DEMO-1/estimation?boardId=1', { value: '2.5' }],
   getBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings'],
   setBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: true }],
+  getIssuePropertyKeys: [`${issue}/properties`],
+  getIssueProperty: [`${issue}/properties/example`],
+  setIssueProperty: [`${issue}/properties/example`, { example: true }],
+  deleteIssueProperty: [`${issue}/properties/example`],
+  getCommentPropertyKeys: ['/rest/api/3/comment/30000/properties'],
+  getCommentProperty: ['/rest/api/3/comment/30000/properties/example'],
+  setCommentProperty: ['/rest/api/3/comment/30000/properties/example', { example: true }],
+  deleteCommentProperty: ['/rest/api/3/comment/30000/properties/example'],
+  getProjectPropertyKeys: ['/rest/api/3/project/DEMO/properties'],
+  getProjectProperty: ['/rest/api/3/project/DEMO/properties/example'],
+  setProjectProperty: ['/rest/api/3/project/DEMO/properties/example', { example: true }],
+  deleteProjectProperty: ['/rest/api/3/project/DEMO/properties/example'],
+  getUserPropertyKeys: ['/rest/api/3/user/properties'],
+  getUserProperty: ['/rest/api/3/user/properties/example'],
+  setUserProperty: ['/rest/api/3/user/properties/example', { example: true }],
+  deleteUserProperty: ['/rest/api/3/user/properties/example'],
+  getIssueTypePropertyKeys: ['/rest/api/3/issuetype/1/properties'],
+  getIssueTypeProperty: ['/rest/api/3/issuetype/1/properties/example'],
+  setIssueTypeProperty: ['/rest/api/3/issuetype/1/properties/example', { example: true }],
+  deleteIssueTypeProperty: ['/rest/api/3/issuetype/1/properties/example'],
+  getBoardPropertyKeys: [`${board}/properties`],
+  getBoardProperty: [`${board}/properties/example`],
+  setBoardProperty: [`${board}/properties/example`, { example: true }],
+  deleteBoardProperty: [`${board}/properties/example`],
+  getPropertiesKeys: [`${sprint}/properties`],
+  getProperty: [`${sprint}/properties/example`],
+  setProperty: [`${sprint}/properties/example`, { example: true }],
+  deleteProperty: [`${sprint}/properties/example`],
+  bulkSetIssuesPropertiesList: ['/rest/api/3/issue/properties', { entitiesIds: [20000], properties: { example: { ok: true } } }],
+  bulkSetIssuePropertiesByIssue: ['/rest/api/3/issue/properties/multi', { issues: [{ issueID: 20000, properties: { example: { ok: true } } }] }],
+  bulkDeleteIssueProperty: ['/rest/api/3/issue/properties/example', { entityIds: [20000] }],
+  bulkSetIssueProperty: ['/rest/api/3/issue/properties/example', { filter: { entityIds: [20000] }, value: { ok: true } }],
 }
 
 /** Turns passwords off, which takes an administrator who came through the provider: Mei. */
@@ -735,6 +767,11 @@ describe('the contract', () => {
       await call('POST', sprint, { state: 'closed' })
     }
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
+    // The properties that get or delete one need it to exist first.
+    const withProperty = new Set<OperationId>(['getIssueProperty', 'deleteIssueProperty', 'getCommentProperty', 'deleteCommentProperty',
+      'getProjectProperty', 'deleteProjectProperty', 'getUserProperty', 'deleteUserProperty', 'getIssueTypeProperty', 'deleteIssueTypeProperty',
+      'getBoardProperty', 'deleteBoardProperty', 'getProperty', 'deleteProperty'])
+    if (withProperty.has(id)) await call('PUT', examples[id][0], { example: true })
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     if (id === 'emailInvitation') await withoutPasswords()
     const reply = await call(method, ...examples[id])

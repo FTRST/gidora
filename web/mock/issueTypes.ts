@@ -3,6 +3,7 @@ import { flowOf } from './workflows.ts'
 import { categoryOf, canWatch, typesOf, seesIssue, visibleTypes, type MockIssue, type MockTypeScheme, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
+import { forgetProperties } from './properties.ts'
 import { levelOf } from './parents.ts'
 
 type S = components['schemas']
@@ -129,6 +130,7 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
         if (s.default === old.id) s.default = next && s.types.includes(next.id) ? next.id : undefined
       }
       for (const group of state.screens.groups) group.issueTypeMappings = group.issueTypeMappings.filter(m => m.issueTypeId !== old.id)
+      forgetProperties(state, `issuetype:${old.id}`)
       state.types = state.types.filter((t) => t !== old)
       return undefined
     },
