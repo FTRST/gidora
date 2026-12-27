@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -78,7 +79,7 @@ func TestArchiveIssue(t *testing.T) {
 	mei.want(403, "PUT", unarchivePath, named("DEMO-1"))
 	noam.want(400, "PUT", unarchivePath, named("DEMO-1"))
 	equal(t, "back", ada.unarchive("DEMO-1").at("numberOfIssuesUpdated"), 1.0)
-	equal(t, "at the end", mei.planner().keys(mei.planner().cards)+mei.planner().keys(mei.planner().backlog), "DEMO-2, DEMO-3, DEMO-1")
+	equal(t, "at the end", mei.planner().keys(mei.planner().cards)+", "+mei.planner().keys(mei.planner().backlog), "DEMO-2, DEMO-3, DEMO-1")
 	mei.want(204, "PUT", issuePath+"/DEMO-1", `{"fields":{"summary":"Changed"}}`)
 	equal(t, "empty list", ada.want(200, "GET", archivedPath, "").at("total"), 0.0)
 
@@ -290,7 +291,10 @@ func TestArchivedIssuesAreNotListed(t *testing.T) {
 		p := mei.planner()
 		equal(t, "search", mei.found("project = DEMO"), cards)
 		equal(t, "count", mei.want(200, "POST", countPath, searchBody("project = DEMO")).at("count"), n)
-		equal(t, "board and backlog", strings.Trim(p.keys(p.cards)+", "+p.keys(p.backlog), ", "), cards)
+		// What comes back is last there.
+		both := strings.Split(strings.Trim(p.keys(p.cards)+", "+p.keys(p.backlog), ", "), ", ")
+		slices.Sort(both)
+		equal(t, "board and backlog", strings.Join(both, ", "), cards)
 		equal(t, "component", mei.want(200, "GET", componentPath+"/"+part+"/relatedIssueCounts", "").at("issueCount"), n)
 		equal(t, "version", mei.want(200, "GET", versionPath+"/"+version+"/relatedIssueCounts", "").at("issuesFixedCount"), n)
 		equal(t, "statuses", mei.want(200, "POST", countsPath, `{"jql":"project = DEMO","field":"status","maxResults":5}`).at("total"), n)
