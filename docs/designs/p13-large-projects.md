@@ -127,6 +127,8 @@ In the last round all but two were within the limits: the search by resolution h
 request for the columns of a board, with nothing in memory yet, took 1.2 seconds. In busier
 rounds more were over, and that first request took up to 3.2 seconds, and 4.5 in the old version. More than
 two would fail the check. The database was a new copy each time, unlike in the workflow, which fills it just before.
+Since then, fields can be limited to projects and types
+([F8](f8-field-contexts.md)), which adds a check to searches in custom fields. Those numbers don't include it.
 No runner of GitHub Actions has measured this yet. If its times differ, the limits stay and the margin may change.
 
 Tried and left out, because they didn't help or did harm:
