@@ -560,13 +560,14 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if _, err = i.saveCustom(r.Context(), tx, u, changed); err != nil {
 			return err
 		}
-		if err := i.autoWatch(r.Context(), tx, u, issue{}); err != nil {
+		mentioned := i.mentioned(issue{}, changed)
+		if err := i.autoWatch(r.Context(), tx, u, issue{}, mentioned); err != nil {
 			return err
 		}
 		if err := events.Queue(r.Context(), tx, events.Event{Kind: events.IssueCreated, Actor: u.AccountID, Issue: i.id}); err != nil {
 			return err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee), Mentioned: Mentioned(i.description, nil)})
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee), Mentioned: mentioned})
 	})
 	if err != nil {
 		return err
@@ -736,7 +737,8 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
-		if err := i.autoWatch(r.Context(), tx, u, before); err != nil {
+		mentioned := i.mentioned(before, changed)
+		if err := i.autoWatch(r.Context(), tx, u, before, mentioned); err != nil {
 			return err
 		}
 		var inComment []string
@@ -754,13 +756,22 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
-		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Mentioned: Mentioned(i.description, before.description),
+		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Mentioned: mentioned,
 			CommentID: commentID, InComment: inComment}
 		if deref(i.assignee) != deref(before.assignee) {
 			event.Assignee = deref(i.assignee)
 		}
 		return notifications.Send(r.Context(), tx, u.AccountID, i.id, event)
 	})
+}
+
+// mentioned returns the accounts that the description and the long text fields
+// mention after a change and didn't before, each once. Every save of an issue
+// asks it once, so a person hears of one change once.
+func (i issue) mentioned(before issue, custom customChange) []string {
+	accounts := append(Mentioned(i.description, before.description), custom.mentioned()...)
+	slices.Sort(accounts)
+	return slices.Compact(accounts)
 }
 
 func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission, groups ...string) (issue, access.Grants, error) {
