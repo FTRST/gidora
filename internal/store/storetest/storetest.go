@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -19,6 +20,51 @@ import (
 // created. Without it the test fails, so that CI can't skip these tests.
 func URL(t *testing.T) string {
 	t.Helper()
+	return create(t, "")
+}
+
+// New returns a new, migrated database.
+func New(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	migrated.Do(func() {
+		name := "template_" + strings.ToLower(rand.Text())
+		admin(t, "CREATE DATABASE "+name)
+		db, err := store.Open(t.Context(), address(t, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		db.Close()
+		template = name
+	})
+	if template == "" {
+		t.Fatal("the migrations failed: see the first test")
+	}
+	db, err := store.Open(t.Context(), create(t, " TEMPLATE "+template))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	return db
+}
+
+// Running a hundred migrations takes longer than most tests. So each package
+// runs them once and copies the result. It stays on the server, which CI
+// throws away.
+var (
+	migrated sync.Once
+	template string
+)
+
+func create(t *testing.T, like string) string {
+	t.Helper()
+	name := "test_" + strings.ToLower(rand.Text())
+	admin(t, "CREATE DATABASE "+name+like)
+	t.Cleanup(func() { admin(t, "DROP DATABASE "+name+" WITH (FORCE)") })
+	return address(t, name)
+}
+
+func address(t *testing.T, name string) string {
+	t.Helper()
 	server := os.Getenv("GIDORA_TEST_DATABASE_URL")
 	if server == "" {
 		t.Fatal("GIDORA_TEST_DATABASE_URL is not set. These tests run in GitHub Actions: see CONTRIBUTING.md.")
@@ -27,31 +73,21 @@ func URL(t *testing.T) string {
 	if err != nil {
 		t.Fatal("GIDORA_TEST_DATABASE_URL is not a URL")
 	}
-	name := "test_" + strings.ToLower(rand.Text())
-	admin := func(sql string) {
-		ctx := context.Background() // t.Context() has ended when Cleanup runs
-		conn, err := pgx.Connect(ctx, server)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = conn.Close(ctx) }()
-		if _, err := conn.Exec(ctx, sql); err != nil {
-			t.Fatal(err)
-		}
+	if name != "" {
+		u.Path = "/" + name
 	}
-	admin("CREATE DATABASE " + name)
-	t.Cleanup(func() { admin("DROP DATABASE " + name + " WITH (FORCE)") })
-	u.Path = "/" + name
 	return u.String()
 }
 
-// New returns a new, migrated database.
-func New(t *testing.T) *pgxpool.Pool {
+func admin(t *testing.T, sql string) {
 	t.Helper()
-	db, err := store.Open(t.Context(), URL(t))
+	ctx := context.Background() // t.Context() has ended when Cleanup runs
+	conn, err := pgx.Connect(ctx, address(t, ""))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(db.Close)
-	return db
+	defer func() { _ = conn.Close(ctx) }()
+	if _, err := conn.Exec(ctx, sql); err != nil {
+		t.Fatal(err)
+	}
 }
