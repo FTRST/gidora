@@ -156,3 +156,21 @@ LEFT JOIN choices c ON c.field_id = f.id AND c.position = (k - 1) * 25 + 1 + flo
 WHERE pg_temp.r(m.x * 1000 + f.id * 10, 24) < CASE right(f.name, 1) WHEN '1' THEN 0.5 WHEN '2' THEN 0.25 ELSE 0.02 END;
 INSERT INTO permission_grants (scheme_id, permission, holder, field_id) SELECT 1, 'EDIT_ISSUES', 'userCustomField', id FROM custom_fields WHERE name = 'Userpicker 1';
 UPDATE projects SET estimate_field_id = (SELECT id FROM custom_fields WHERE name = 'Float 1') WHERE key IN ('LARGE', 'PLAN');
+
+-- What reports about the past read: up to four earlier statuses for each issue of the
+-- two large projects, when it got its estimate, and how it came into its sprint.
+CREATE TEMP TABLE lives AS SELECT m.*, i.status_id, i.sprint_id, i.created_at, now() - i.created_at AS age
+FROM made m JOIN issues i ON i.id = m.id WHERE m.key IN ('LARGE', 'PLAN');
+INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
+SELECT l.id, p.account_id, l.created_at + l.age * k / (l.x % 5 + 1), jsonb_build_array(jsonb_build_object(
+	'field', 'status', 'from', a.id::text, 'fromString', a.name, 'to', b.id::text, 'toString', b.name))
+FROM lives l JOIN people p ON p.n = 1 CROSS JOIN LATERAL generate_series(1, l.x % 5) k
+JOIN statuses a ON a.position = 1 + (l.x + k - 1) % 8
+JOIN statuses b ON CASE WHEN k = l.x % 5 THEN b.id = l.status_id ELSE b.position = 1 + (l.x + k) % 8 END;
+INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
+SELECT l.id, p.account_id, l.created_at + l.age / 10, jsonb_build_array(jsonb_build_object(
+	'field', f.name, 'fieldId', 'customfield_' || f.id, 'toString', v.amount::text))
+FROM lives l JOIN people p ON p.n = 1 JOIN custom_fields f ON f.name = 'Float 1' JOIN custom_values v ON v.issue_id = l.id AND v.field_id = f.id;
+INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
+SELECT l.id, p.account_id, l.created_at + l.age / 2, jsonb_build_array(jsonb_build_object('field', 'sprint', 'to', s.id::text, 'toString', s.name))
+FROM lives l JOIN people p ON p.n = 1 JOIN sprints s ON s.id = l.sprint_id;

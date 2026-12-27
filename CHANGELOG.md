@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Groundwork for reports](docs/designs/r1-report-history.md): Gidora can work out which status, sprint
+  and estimate each issue had on a day. Nothing in the app shows it yet. From this version on it
+  keeps when a status changed its category, also after the status is deleted.
 - [Several boards for a project](docs/designs/s12-several-boards.md): administrators of a project
   add, rename and delete boards, each with columns and limits of its own and, if they like,
   a JQL filter. Sprints, the backlog and the order of the issues stay shared. The present

@@ -3,11 +3,13 @@
 //
 //	go run ./scripts/large fill [-issues 100000]
 //	go run ./scripts/large measure [-times 7]
+//	go run ./scripts/large reports [-times 7]
 //
 // fill puts made-up content into the empty database at GIDORA_DATABASE_URL.
 // measure then asks the server at GIDORA_URL, which must use that database, and
 // changes some of the content. It fails if an answer takes more than twice as
 // long as it should, so that a busy computer doesn't cause false alarms.
+// reports prints how long reports about the past take, with the same database.
 package main
 
 import (
@@ -40,7 +42,7 @@ func main() {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("use fill or measure")
+		return errors.New("use fill, measure or reports")
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	total := flags.Int("issues", 100_000, "issues in the large project, for fill")
@@ -59,8 +61,13 @@ func run(ctx context.Context, args []string) error {
 			return errors.New("use at least 1 request of each kind")
 		}
 		return measure(ctx, strings.TrimSuffix(os.Getenv("GIDORA_URL"), "/"), *times)
+	case "reports":
+		if *times < 1 {
+			return errors.New("use at least 1 report of each kind")
+		}
+		return measureReports(ctx, *times)
 	}
-	return errors.New("use fill or measure")
+	return errors.New("use fill, measure or reports")
 }
 
 func fill(ctx context.Context, total int) error {
