@@ -165,7 +165,8 @@ in English.
   unsupported types and sprints outside visible Scrum boards. Only one sprint
   stays active. [File and watcher import](designs/j4-import-files-watchers.md)
   skips files over the limit, unavailable files, files of the wrong size and
-  watches Jira hides. Pictures inside
+  watches Jira hides. The history of an issue's sprints
+  stays behind. Pictures inside
   texts show only their description, though their files come over. The check uses
   file sizes and watch counts only. Review the default permission scheme, field names
   and choices before importing, including choices from restricted issues. Other projects

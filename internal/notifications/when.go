@@ -72,6 +72,12 @@ var (
 	zoneName = regexp.MustCompile(`^[A-Z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$`)
 )
 
+// Zone returns the time zone with this IANA name, and whether there is one.
+func Zone(name string) (*time.Location, bool) {
+	zone, err := time.LoadLocation(name)
+	return zone, err == nil && zoneName.MatchString(name) && name != "Local"
+}
+
 // setSchedule replaces everything. What is left out is turned off.
 func (s service) setSchedule(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	in, err := httpapi.Read[api.EmailSchedule](w, r)
@@ -80,7 +86,7 @@ func (s service) setSchedule(w http.ResponseWriter, r *http.Request, u auth.User
 	}
 	const wrongTime = "Send a full or half hour, such as 08:30."
 	bad := map[string]string{}
-	if _, err := time.LoadLocation(in.TimeZone); err != nil || !zoneName.MatchString(in.TimeZone) || in.TimeZone == "Local" {
+	if _, known := Zone(in.TimeZone); !known {
 		bad["timeZone"] = "Send a time zone, such as Europe/Berlin."
 	}
 	if in.Daily != nil && !halfHour.MatchString(*in.Daily) {
