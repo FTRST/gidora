@@ -11,4 +11,4 @@ INSERT INTO file_settings DEFAULT VALUES;
 
 -- The limits are administrative settings and appear in the administration log.
 SELECT audit_table('settings','file_settings','one',NULL,'project_limit','');
-SELECT audit_table('projects','projects','id','name','key lead_account_id workflow_id permission_scheme_id security_scheme_id issue_type_scheme_id notification_scheme_id type_screen_scheme_id archived_at file_limit','description url');
+SELECT audit_table('projects','projects','id','name','key lead_account_id workflow_id workflow_scheme_id permission_scheme_id security_scheme_id issue_type_scheme_id notification_scheme_id type_screen_scheme_id archived_at file_limit','description url');
