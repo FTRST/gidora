@@ -26,6 +26,45 @@ GIDORA_SMTP_PASSWORD=...
 Restart Gidora. As an administrator, open **Account → People → Email** and send
 yourself a test message. If it fails, the page shows what the server said.
 
+## Sign in with OAuth
+
+Some mail providers don't take a password, and ask for a token from a token
+endpoint instead (OAuth 2.0, RFC 6749). Gidora then signs in with OAUTHBEARER
+(RFC 7628), which the mail server must offer. Set these in place of the password:
+
+```bash
+GIDORA_SMTP_USERNAME=...
+GIDORA_SMTP_OAUTH_TOKEN_URL=https://login.example.com/oauth/token
+GIDORA_SMTP_OAUTH_CLIENT_ID=...
+GIDORA_SMTP_OAUTH_CLIENT_SECRET=...
+GIDORA_SMTP_OAUTH_SCOPES="send mail"
+GIDORA_SMTP_OAUTH_REFRESH_TOKEN=...
+```
+
+- `GIDORA_SMTP_USERNAME` is still the mailbox. Leave `GIDORA_SMTP_PASSWORD` out:
+  Gidora refuses to start when both it and the OAuth settings are there.
+- Without `GIDORA_SMTP_OAUTH_REFRESH_TOKEN`, Gidora asks for a token with the
+  client's ID and secret alone (the client credentials grant). With it, it asks
+  with the refresh token that the mailbox's owner got once elsewhere.
+- `GIDORA_SMTP_OAUTH_SCOPES` is optional: scopes to ask for, separated by spaces.
+- The token endpoint must be an https address. Plain http works only on the same
+  computer. A token is never sent to the mail server without TLS, except on the
+  same computer, as for a password.
+- The token is kept in memory only and renewed shortly before it ends. When the
+  mail server refuses it, Gidora asks the endpoint once for a fresh token and
+  tries that message's sign-in once more. When the endpoint can't be reached or
+  refuses, emails wait and are tried again, and the log says why, without any
+  secret. The test message shows an administrator what the endpoint or the mail
+  server said.
+- When the endpoint answers a refresh with a new refresh token, Gidora uses it
+  for as long as the server runs, and logs once that the one in the environment
+  is out of date: it cannot store it.
+- The Email page says how Gidora signs in: not at all, with a password, or with
+  OAuth.
+
+Only OAUTHBEARER is built. A mail server that offers only XOAUTH2 isn't
+supported yet.
+
 ## What it sends
 
 - **Notifications** that nobody has read within a minute, in the language that

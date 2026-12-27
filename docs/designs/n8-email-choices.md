@@ -46,11 +46,12 @@ And some mail providers no longer take a password.
   server refuses it. Nothing about OAuth is in the database or in a backup of it.
 - **Two ways to get a token**, both from RFC 6749: with the client's ID and
   secret alone, or with a refresh token that the mailbox's owner got once
-  elsewhere. A provider that replaces the refresh token on every use can't be
-  used the second way, because the new one would have to be stored.
+  elsewhere. When the endpoint answers a refresh with a new refresh token,
+  Gidora uses it for as long as the server runs and logs once, without it, that
+  the one in the environment is out of date: it cannot store it.
 - `golang.org/x/oauth2`, which Gidora has already, does both.
-- **Signing in to the mail server** uses OAUTHBEARER from RFC 7628 when the
-  server offers it, and XOAUTH2 otherwise. XOAUTH2 is in no RFC. Google's and
+- **Signing in to the mail server** uses OAUTHBEARER from RFC 7628, and only
+  when the server offers it. XOAUTH2 is not built: it is in no RFC, Google's and
   Microsoft's public developer documentation describe it, and CLEAN_ROOM.md
   doesn't list those, so that part needs the maintainer's agreement.
 - A token follows the rule for the password: never without TLS, except to the
@@ -59,8 +60,10 @@ And some mail providers no longer take a password.
   `GIDORA_SMTP_OAUTH_CLIENT_SECRET`, `GIDORA_SMTP_OAUTH_SCOPES` and, for the
   second way, `GIDORA_SMTP_OAUTH_REFRESH_TOKEN`. `GIDORA_SMTP_USERNAME` stays the
   mailbox. With a password as well, Gidora doesn't start.
-- When the token endpoint can't be reached, emails wait as they do when the mail
-  server can't. The test message shows an administrator what the endpoint said.
+- When the token endpoint can't be reached or refuses (a bad secret, a revoked
+  refresh token), emails wait as they do when the mail server can't, and the log
+  says why without secrets. The test message shows an administrator what the
+  endpoint said.
 
 ## What changes
 
