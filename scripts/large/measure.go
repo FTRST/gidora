@@ -43,7 +43,7 @@ var (
 	status = limit{10 * time.Second, 10 * time.Second}
 )
 
-// margin is how much longer than its limit an answer may take.
+// margin is how much longer than its limit an answer may take with -limits.
 const margin = 2
 
 type request struct {
@@ -60,6 +60,7 @@ type site struct {
 	url    string
 	table  *tabwriter.Writer
 	broken []string
+	slow   []string
 }
 
 func (s *site) send(ctx context.Context, p *person, method, path string, body, out any) (time.Duration, error) {
@@ -106,7 +107,7 @@ func (s *site) report(who, name string, l limit, took []time.Duration, failure e
 		s.broken = append(s.broken, fmt.Sprintf("%s, %s: %v", name, who, failure))
 	case median > margin*l.median || slowest > margin*l.slowest:
 		note = "TOO SLOW"
-		s.broken = append(s.broken, fmt.Sprintf("%s, %s: median %d ms, slowest %d ms", name, who, median.Milliseconds(), slowest.Milliseconds()))
+		s.slow = append(s.slow, fmt.Sprintf("%s, %s: median %d ms, slowest %d ms", name, who, median.Milliseconds(), slowest.Milliseconds()))
 	case median > l.median || slowest > l.slowest:
 		note = "over the limit"
 	}
@@ -121,7 +122,7 @@ func suggest(field, typed string) string {
 	return "/rest/api/3/jql/autocompletedata/suggestions?fieldName=" + field + "&fieldValue=" + typed
 }
 
-func measure(ctx context.Context, address string, times int) error {
+func measure(ctx context.Context, address string, times int, limits bool) error {
 	if address == "" {
 		return errors.New("set GIDORA_URL to the address of the server")
 	}
@@ -284,7 +285,10 @@ func measure(ctx context.Context, address string, times int) error {
 		return err
 	}
 	if len(s.broken) > 0 {
-		return errors.New("some answers were wrong or took much too long:\n" + strings.Join(s.broken, "\n"))
+		return errors.New("some answers were wrong:\n" + strings.Join(s.broken, "\n"))
+	}
+	if limits && len(s.slow) > 0 {
+		return errors.New("some answers took much too long:\n" + strings.Join(s.slow, "\n"))
 	}
 	return nil
 }

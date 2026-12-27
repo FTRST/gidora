@@ -103,7 +103,7 @@ void load()
         <p>{{ tryText(d) }}</p>
         <p class="text-muted">{{ t('webhook.attempt', { count: d.attempt }) }} · {{ formatMoment(d.time) }} · <bdi class="whitespace-nowrap">{{ took(d.milliseconds) }}</bdi></p>
         <p v-if="d.attempt > 1" class="text-muted">{{ t('webhook.happened', { date: formatMoment(d.happened) }) }}</p>
-        <p class="text-sm text-muted">{{ t('webhook.identifier') }}: <bdi>{{ d.identifier }}</bdi></p>
+        <p class="text-sm text-muted">{{ t('webhook.identifier', { id: d.identifier }) }}</p>
         <p v-if="d.waiting">{{ t('webhook.willRetry') }}</p>
         <AppButton v-if="d.again" class="mt-2" :aria-describedby="'delivery-' + d.id" @click="again(d)">{{ t('webhook.again') }}</AppButton>
         <p role="alert" class="font-bold text-accent">{{ refused.id === d.id ? refused.text : '' }}</p>
