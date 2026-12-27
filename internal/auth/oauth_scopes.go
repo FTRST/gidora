@@ -1,12 +1,16 @@
 package auth
 
-import "regexp"
+import (
+	"regexp"
+	"strings"
+)
 
 var parameter = regexp.MustCompile(`\{[^}]+\}`)
 
 // OAuthScope returns all required scopes, "closed", or empty for an undecided route.
 func OAuthScope(pattern string) string {
-	return oauthScopes[parameter.ReplaceAllString(pattern, "{}")]
+	// Version 2 has a few of the same operations.
+	return oauthScopes[parameter.ReplaceAllString(strings.Replace(pattern, " /rest/api/2/", " /rest/api/3/", 1), "{}")]
 }
 
 var oauthScopes = map[string]string{
