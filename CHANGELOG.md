@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Choosing an issue](docs/designs/d3-faster-text-search.md) by typing a part of its key or title is much faster on large sites. If PostgreSQL has the extension `pg_trgm`, Gidora adds it and an index at the next start, which can take some seconds.
 - [Repeated wrong passwords](docs/sign-in-limits.md) are refused for up to 15 minutes, and administrators see them in the log. Behind a proxy, set `GIDORA_PROXIES`.
 - [Large sites are faster](docs/designs/d2-check-indexes.md): notifications open sooner, and deleting issues and projects is much faster.
 - [Dialogs](docs/designs/u3-large-dialog.md) can be large, with tabs, and open others inside them. Saving opens the tab with the first error. No settings use the large size yet. Tabs no longer look like buttons.
