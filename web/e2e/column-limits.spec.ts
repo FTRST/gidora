@@ -7,9 +7,11 @@ test('save limits, move outside them and back', async ({ page, isMobile }) => {
   const fields = { project: { key }, issuetype: { name: 'Task' }, summary: 'Another card' }
   expect((await page.request.post('/rest/api/3/issue', { data: { fields } })).status()).toBe(201)
   await open(page, `/projects/${key}/columns`)
+  await page.getByRole('button', { name: 'Edit columns' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit columns' })
   const min = page.getByRole('spinbutton', { name: 'Minimum for column 1' })
   const max = page.getByRole('spinbutton', { name: 'Maximum for column 1' })
-  const save = page.getByRole('button', { name: 'Save', exact: true })
+  const save = dialog.getByRole('button', { name: 'Save', exact: true })
   await min.fill('2')
   await max.fill('1')
   await save.click()
@@ -18,8 +20,7 @@ test('save limits, move outside them and back', async ({ page, isMobile }) => {
   await save.click()
   await expect(page.getByText('Columns saved.')).toBeVisible()
   await page.reload()
-  await expect(min).toHaveValue('1')
-  await expect(max).toHaveValue('1')
+  await expect(page.locator('main ol > li').first()).toContainText('at least 1 · at most 1')
   await page.locator('main').getByRole('link', { name: 'Board', exact: true }).click()
   const heading = page.locator('section[data-column="1"] h2').first()
   await expect(heading).toContainText('Above maximum')
@@ -67,9 +68,17 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     expect((await page.request.put(`/rest/gidora/1/project/${key}/board-columns`, { data: { columns } })).status()).toBe(204)
     for (const path of [`/projects/${key}/columns`, `/board?project=${key}`]) {
       await open(page, path, locale, theme)
-      await expect(page.locator(path.startsWith('/board') ? 'main section h2' : 'main input[type=number]').first()).toBeVisible()
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      await checkPage(page)
+      const board = path.startsWith('/board')
+      const fits = async () => {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+        await checkPage(page)
+      }
+      await expect(page.locator(board ? 'main section h2' : 'main ol > li').first()).toBeVisible()
+      await fits()
+      if (board) continue
+      await page.locator('main button').first().click()
+      await expect(page.locator('dialog[open] input[type=number]').first()).toBeVisible()
+      await fits()
     }
   })
 }

@@ -6,7 +6,7 @@ import { api, type Schemas } from '../api/client'
 import ArchiveDialog from '../archive/ArchiveDialog.vue'
 import ArchiveNotice from '../archive/ArchiveNotice.vue'
 import { archiveProject } from '../archive/archive'
-import { catchFocus } from '../app/focus'
+import { catchFocus, focusError } from '../app/focus'
 import { pageTitle } from '../app/title'
 import { useChoices } from '../issues/choices'
 import { useMembers } from './members'
@@ -21,8 +21,9 @@ import ProjectPermissions from '../permissions/ProjectPermissions.vue'
 import ProjectSecurity from '../permissions/ProjectSecurity.vue'
 import ProjectWorkflow from '../workflows/ProjectWorkflow.vue'
 import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
-import InlineEdit from '../ui/InlineEdit.vue'
+import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SearchInput from '../ui/SearchInput.vue'
@@ -88,26 +89,55 @@ watch(status, async () => {
   if (hadFocus) document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
 })
 
-const draft = ref({ name: '', key: '', description: '', lead: '' })
-async function store(body: Schemas['UpdateProjectDetails']): Promise<string | undefined> {
+const now = () => ({ name: project.value.name ?? '', key: project.value.key ?? '', description: project.value.description ?? '', lead: project.value.lead?.accountId ?? '' })
+const editing = ref(false)
+const draft = ref(now())
+let before = draft.value
+const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(before))
+const errors = ref<{ name?: string; key?: string }>({})
+const error = ref('')
+let busy = false
+function edit() {
+  if (busy) return
+  before = now()
+  draft.value = { ...before }
+  errors.value = {}
+  error.value = ''
+  editing.value = true
+}
+async function save() {
+  if (busy) return
+  error.value = ''
+  const name = draft.value.name.trim(), key = draft.value.key.trim().toUpperCase()
+  errors.value = { ...(name !== before.name && !isName(name) && { name: t('project.nameWrong') }), ...(key !== before.key && !isKey(key) && { key: t('project.keyWrong') }) }
+  if (errors.value.name || errors.value.key) return focusError('#project-details')
+  const { description, lead } = draft.value
+  const body: Schemas['UpdateProjectDetails'] = {
+    ...(name !== before.name && { name }), ...(key !== before.key && { key }),
+    ...(description !== before.description && { description }), ...(lead !== before.lead && { leadAccountId: lead }),
+  }
+  if (!Object.keys(body).length) {
+    editing.value = false
+    return
+  }
+  busy = true
   try {
-    const { data, error } = await api.PUT(PATH, { params: { path: { projectIdOrKey: project.value.id ?? '' } }, body })
+    const { data, error: refusal } = await api.PUT(PATH, { params: { path: { projectIdOrKey: project.value.id ?? '' } }, body })
     if (data) {
       project.value = data
+      editing.value = false
+      if (body.leadAccountId) reload()
+      await followKey()
       return
     }
-    if ((error as { errors?: Record<string, string> } | undefined)?.errors?.projectKey) return t('project.keyTaken')
+    if ((refusal as { errors?: Record<string, string> } | undefined)?.errors?.projectKey) errors.value.key = t('project.keyTaken')
+    else error.value = t('issue.saveFailed')
   } catch {
-    // Said below, like any other failure.
+    error.value = t('issue.saveFailed')
+  } finally {
+    busy = false
   }
-  return t('issue.saveFailed')
-}
-const saveName = async () => (isName(draft.value.name.trim()) ? store({ name: draft.value.name.trim() }) : t('project.nameWrong'))
-const saveDescription = () => store({ description: draft.value.description })
-const saveLead = () => store({ leadAccountId: draft.value.lead })
-async function saveKey() {
-  const key = draft.value.key.trim().toUpperCase()
-  return isKey(key) ? store({ key }) : t('project.keyWrong')
+  void focusError('#project-details')
 }
 
 const leads = computed(() => members.value?.filter(m => m.active || m.accountId === project.value.lead?.accountId).map(person) ?? [])
@@ -122,9 +152,6 @@ async function archived() {
   void loadPermissions()
   void catchFocus(() => document.querySelector<HTMLElement>('[data-archived]') ?? document.querySelector<HTMLElement>('main h1'))
 }
-
-/** Only administrators get something to save with, so only they see pencils. */
-const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
 </script>
 
 <template>
@@ -140,10 +167,9 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     <ArchiveNotice v-if="project.archived" :at="project.archivedDate" :by="project.archivedBy?.displayName" :can-restore="project.properties?.canRestore === true" @restore="startArchiving(false)">
       {{ t('archive.projectReadOnly') }}
     </ArchiveNotice>
-    <InlineEdit :label="t('project.name')" :save="ifAllowed(saveName)" @start="draft.name = project.name ?? ''">
-      <template #heading><PageHeader plain :title="project.name ?? ''" /></template>
-      <template #editor><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></template>
-    </InlineEdit>
+    <PageHeader plain :title="project.name ?? ''">
+      <AppButton v-if="manage" @click="edit">{{ t('project.edit') }}</AppButton>
+    </PageHeader>
     <div class="flex flex-wrap gap-x-6">
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: { project: project.key } }">{{ t('nav.board') }}</RouterLink>
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/components`">{{ t('issue.components') }}</RouterLink>
@@ -151,20 +177,15 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/archived`">{{ t('archive.issues') }}</RouterLink>
       <RouterLink v-if="manage" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/rules`">{{ t('automation.title') }}</RouterLink>
     </div>
-    <InlineEdit :label="t('project.key')" :hint="t('project.keyChangeHint')" :save="ifAllowed(saveKey)" @start="draft.key = project.key ?? ''" @saved="followKey">
-      <bdi class="font-bold">{{ project.key }}</bdi>
-      <template #editor><TextInput v-model="draft.key" dir="ltr" autocomplete="off" autocapitalize="characters" /></template>
-    </InlineEdit>
-    <InlineEdit :label="t('project.lead')" :hint="t('project.leadHint')" :save="members && ifAllowed(saveLead)" @start="draft.lead = project.lead?.accountId ?? ''" @saved="reload">
-      <bdi>{{ project.lead?.displayName }}</bdi>
-      <template #editor><SearchInput v-model="draft.lead" people :options="leads" /></template>
-    </InlineEdit>
-    <InlineEdit :label="t('issue.description')" :save="ifAllowed(saveDescription)" @start="draft.description = project.description ?? ''">
-      <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}</h2></template>
-      <p v-if="project.description" dir="auto" class="whitespace-pre-line wrap-anywhere">{{ project.description }}</p>
-      <p v-else class="text-muted">{{ t('issue.none') }}</p>
-      <template #editor><TextArea v-model="draft.description" /></template>
-    </InlineEdit>
+    <dl class="grid min-w-0 gap-3 wrap-anywhere">
+      <div><dt class="font-bold">{{ t('project.key') }}</dt><dd><bdi>{{ project.key }}</bdi></dd></div>
+      <div><dt class="font-bold">{{ t('project.lead') }}</dt><dd><bdi>{{ project.lead?.displayName }}</bdi></dd></div>
+      <div>
+        <dt class="font-bold">{{ t('issue.description') }}</dt>
+        <dd v-if="project.description" dir="auto" class="whitespace-pre-line">{{ project.description }}</dd>
+        <dd v-else class="text-muted">{{ t('issue.none') }}</dd>
+      </div>
+    </dl>
     <ProjectTypes v-if="project.id" :key="'types-' + project.id" :types="project.issueTypes ?? []" :project="project.id" :fixed="project.archived" @changed="project = { ...project, issueTypes: $event }" />
     <ProjectPriorities v-if="project.id" :key="'priorities-' + project.id" :project="project.id" />
     <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" :fixed="project.archived" @missing="status = 'missing'" />
@@ -179,6 +200,19 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <ProjectGroups :all="roles" :project="project.id ?? ''" :groups="groups" :manage="manage" @changed="reload" />
     </template>
     <div v-if="manage && !project.archived" class="mt-4"><AppButton @click="startArchiving(true)">{{ t('archive.startProject') }}</AppButton></div>
+    <AppDialog v-model:open="editing" :title="t('project.edit')" :dirty="dirty">
+      <form v-if="editing" id="project-details" novalidate @submit.prevent="save">
+        <FormField :label="t('project.name') + ' *'" :error="errors.name"><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></FormField>
+        <FormField :label="t('project.key') + ' *'" :hint="t('project.keyChangeHint')" :error="errors.key"><TextInput v-model="draft.key" dir="ltr" autocomplete="off" autocapitalize="characters" /></FormField>
+        <FormField v-if="members" :label="t('project.lead')" :hint="t('project.leadHint')"><SearchInput v-model="draft.lead" people :options="leads" /></FormField>
+        <FormField :label="t('issue.description')"><TextArea v-model="draft.description" /></FormField>
+        <p role="alert" class="font-bold text-accent">{{ error }}</p>
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="project-details" variant="primary">{{ t('action.save') }}</AppButton>
+      </template>
+    </AppDialog>
     <ArchiveDialog v-model:open="archiving" :title="t(away ? 'archive.startProject' : 'archive.restoreProject')" :away="away" :run="() => archiveProject(project.id ?? '', away)" @done="archived">
       <p><bdi class="font-bold">{{ project.name }}</bdi> · <bdi>{{ project.key }}</bdi></p>
       <p>{{ t(away ? 'archive.startProjectText' : 'archive.restoreProjectText') }}</p>

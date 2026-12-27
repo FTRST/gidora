@@ -117,7 +117,7 @@ async function save() {
       <p v-if="Object.keys(current.types).length">{{ t('workflow.schemes') }}</p>
       <p v-else class="mb-2"><bdi>{{ current.name }}</bdi></p>
       <Schemes v-if="session.administrator && !fixed" :project="project" @saved="load()" />
-      <AppButton v-if="session.administrator && !fixed && !Object.keys(current.types).length" @click="load(true)">{{ t('workflow.change') }}</AppButton>
+      <AppButton v-if="session.administrator && !fixed && !Object.keys(current.types).length" class="mt-2" @click="load(true)">{{ t('workflow.change') }}</AppButton>
     </template>
     <LoadingSpinner v-if="busy && !open" />
     <AppDialog v-model:open="open" :title="t('workflow.change')" :dirty="selected !== current?.id">

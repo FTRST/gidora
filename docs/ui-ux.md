@@ -37,14 +37,19 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   a "Choose…" entry: a field without a choice is empty.
 - Every control has a visible label. Hints and errors go through `FormField`,
   which connects them for screen readers. An error says how to fix the problem.
-- A form in a page or dialog has one primary button. It comes last in a dialog's
-  footer, after Cancel.
-
-- To change one value where it's shown, use `InlineEdit`. Nothing is saved until
+- A form has one primary button. It comes last in a dialog's footer, after Cancel.
+- On an issue, change one value where it's shown with `InlineEdit`. Everywhere else
+  editing opens a dialog **(checked)**. Nothing is saved until
   Save. Escape gives up a short value, but not a long text.
 
 ## Dialogs
 
+- A page shows what is set, and a button opens a dialog to create or change it. A
+  form that creates or edits doesn't stand in a page **(checked)**. Exceptions are listed
+  with a reason in `web/scripts/check-ui.mjs`. Filters and buttons that act at once
+  may stay.
+- Show an error in the dialog, and that it was saved on the page. After saving, load
+  the page's values without a spinner, or the button that opened the dialog is gone.
 - Use `AppDialog` for creating, editing and confirming. Never use the browser's
   `alert`, `confirm` or `prompt` **(checked)**.
 - Only the X, Escape and the dialog's own buttons close it. Clicking outside

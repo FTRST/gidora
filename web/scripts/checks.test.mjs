@@ -153,7 +153,7 @@ for (const [name, entry, status] of [
 
 for (const [name, file, line, status] of [
   ['a field beside a button fails', 'pages/A.vue', '<template><div class="flex gap-2"><FormField />\n<AppButton /></div></template>', 1],
-  ['fields in a responsive grid fail', 'pages/A.vue', '<template><form class="grid sm:grid-cols-2"><FormField /><FormField /></form></template>', 1],
+  ['fields in a responsive grid fail', 'pages/A.vue', '<template><div class="grid sm:grid-cols-2"><FormField /><FormField /></div></template>', 1],
   ['a vertical stack passes', 'pages/A.vue', '<template><div class="flex flex-col"><FormField /><AppButton /></div></template>', 0],
   ['a form row passes', 'pages/A.vue', '<template><FormRow><FormField /><FormActions><AppButton /></FormActions></FormRow></template>', 0],
   ['a hand-aligned row fails', 'pages/A.vue', '<div class="flex items-end gap-2">', 1],
@@ -162,6 +162,11 @@ for (const [name, file, line, status] of [
   ['a raw button fails', 'pages/A.vue', '<button', 1],
   ['a browser dialog fails', 'pages/A.vue', "if (confirm('Sure?')) go()", 1],
   ['a left margin fails, also in src/ui', 'ui/A.vue', '<p class="ml-2">', 1],
+  ['a form in a page fails', 'pages/A.vue', '<template><form /></template>', 1],
+  ['a save button in a page fails', 'pages/A.vue', `<template><AppButton>{{ t('action.save') }}</AppButton></template>`, 1],
+  ['a form in a dialog passes', 'pages/A.vue', `<template><AppDialog><form /><template #footer><AppButton>{{ t('action.save') }}</AppButton></template></AppDialog></template>`, 0],
+  ['editing in place outside an issue fails', 'pages/A.vue', '<template><InlineEdit /></template>', 1],
+  ['editing in place on an issue passes', 'issues/A.vue', '<template><InlineEdit /></template>', 0],
   ['shared components may hold raw controls', 'ui/A.vue', '<input class="items-end" />', 0],
   ['shared components pass in pages', 'pages/A.vue', '<FormRow><AppButton class="ms-2 justify-end" /></FormRow>', 0],
 ]) {

@@ -43,11 +43,12 @@ async function show() {
   mount()
   await vi.waitFor(() => expect(rows()).toHaveLength(3))
 }
-/** Opens the editor in `within` and returns its field. */
+const dialog = () => root.querySelector('dialog')!
+/** Opens the dialog from the button in `within` and returns its field. */
 async function edit(within: Element) {
-  within.querySelector<HTMLElement>('[data-edit]')!.click()
+  within.querySelector('button')!.click()
   return vi.waitFor(() => {
-    const input = within.querySelector('input')
+    const input = dialog().querySelector('input')
     expect(input).not.toBeNull()
     return input!
   })
@@ -57,7 +58,7 @@ function send(input: HTMLInputElement, typed: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
   input.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 }
-const closed = (within: Element) => vi.waitFor(() => expect(within.querySelector('form')).toBeNull())
+const closed = () => vi.waitFor(() => expect(dialog().querySelector('form')).toBeNull())
 
 it('lists every project with what its files use and the limit that applies', async () => {
   await show()
@@ -89,14 +90,14 @@ it('gives a project its own limit in bytes and takes it away again', async () =>
   vi.mocked(api.PUT).mockResolvedValue(answer(204))
   const demo = row('DEMO')
   send(await edit(demo), '20')
-  await closed(demo)
+  await closed()
   expect(api.PUT).toHaveBeenLastCalledWith(one, { params: { path: { projectIdOrKey: '1' } }, body: { limit: 20 * MiB } })
   expect(text(demo)).toContain('20 MB, its own limit')
 
   const field = await edit(demo)
   expect(field.value).toBe('20')
   send(field, '')
-  await closed(demo)
+  await closed()
   expect(api.PUT).toHaveBeenLastCalledWith(one, { params: { path: { projectIdOrKey: '1' } }, body: { limit: null } })
   expect(text(demo)).toContain('8 MB, the default')
 })
@@ -105,14 +106,14 @@ it('sets the default limit, which fills projects without their own, and removes 
   await show()
   vi.mocked(api.PUT).mockResolvedValue(answer(204))
   send(await edit(top()), '2')
-  await closed(top())
+  await closed()
   expect(api.PUT).toHaveBeenLastCalledWith('/rest/gidora/1/files', { body: { limit: 2 * MiB } })
   expect(text(row('DEMO'))).toContain('2 MB, the default')
   expect(text(row('DEMO'))).toContain('No room left')
   expect(text(row('FULL'))).toContain('5 MB, its own limit')
 
   send(await edit(top()), ' ')
-  await closed(top())
+  await closed()
   expect(api.PUT).toHaveBeenLastCalledWith('/rest/gidora/1/files', { body: { limit: null } })
   expect(text(top())).toContain('No limit')
   expect(text(row('DEMO'))).toContain('No limit, the default')
@@ -122,25 +123,25 @@ it('sets the default limit, which fills projects without their own, and removes 
 
 it('asks for a whole number before it sends anything', async () => {
   await show()
-  const demo = row('DEMO')
-  send(await edit(demo), '1.5')
-  await vi.waitFor(() => expect(text(demo)).toContain('Enter a whole number of MiB'))
+  send(await edit(row('DEMO')), '1.5')
+  await vi.waitFor(() => expect(text(dialog())).toContain('Enter a whole number of MiB'))
   expect(api.PUT).not.toHaveBeenCalled()
 })
 
-it('keeps the editor open and says why when the server refuses', async () => {
+it('keeps the dialog open and says why when the server refuses', async () => {
   await show()
-  const demo = row('DEMO')
-  const field = await edit(demo)
+  const field = await edit(row('DEMO'))
+  expect(text(dialog())).toContain('Demo shop · DEMO')
   vi.mocked(api.PUT).mockResolvedValueOnce(answer(403)).mockResolvedValueOnce(answer(404)).mockRejectedValueOnce(new Error())
   send(field, '4')
-  await vi.waitFor(() => expect(text(demo)).toContain('This could not be saved'))
+  await vi.waitFor(() => expect(text(dialog())).toContain('This could not be saved'))
   send(field, '4')
-  await vi.waitFor(() => expect(text(demo)).toContain('This project isn’t there any more'))
+  await vi.waitFor(() => expect(text(dialog())).toContain('This project isn’t there any more'))
   send(field, '4')
-  await vi.waitFor(() => expect(text(demo)).toContain('This could not be saved'))
+  await vi.waitFor(() => expect(text(dialog())).toContain('This could not be saved'))
   expect(api.PUT).toHaveBeenCalledTimes(3)
-  expect(demo.querySelector('form')).not.toBeNull()
+  expect(dialog().querySelector('form')).not.toBeNull()
+  expect(text(row('DEMO'))).toContain('8 MB, the default')
 })
 
 it('offers another try after a failure, and shows no list beside it', async () => {

@@ -6,6 +6,7 @@ import { api, type Schemas } from '../api/client'
 import { catchFocus, focusError, showMore } from '../app/focus'
 import { pageTitle } from '../app/title'
 import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import PersonPicker from '../permissions/PersonPicker.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
@@ -24,6 +25,7 @@ const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
 const list = useTemplateRef<HTMLElement>('list')
 const name = ref<string>()
 const person = ref('')
+const open = ref(false)
 const busy = ref(false)
 const error = ref('')
 const message = ref('')
@@ -54,11 +56,17 @@ async function load(more = false) {
   }
 }
 watch(groupId, () => {
+  open.value = false
   message.value = error.value = person.value = ''
   void load()
 }, { immediate: true })
 watch(() => group.value?.name, (name) => { pageTitle.value = name ?? '' }, { immediate: true })
 
+function start() {
+  if (busy.value) return
+  message.value = error.value = person.value = ''
+  open.value = true
+}
 async function change(accountId: string, name: string, add: boolean) {
   if (busy.value) return
   error.value = message.value = ''
@@ -75,7 +83,7 @@ async function change(accountId: string, name: string, add: boolean) {
     // Someone else may have removed the person already.
     if (response.ok || !add && response.status === 404) {
       message.value = t(add ? 'groups.added' : 'groups.removed', { name })
-      person.value = ''
+      open.value = false
       await load()
       if (!add) void catchFocus(() => document.querySelector('main h1'))
     } else error.value = 'issue.saveFailed'
@@ -101,12 +109,9 @@ const add = () => change(person.value, name.value ?? '', true)
       <ManagedBy class="font-bold" :provider="provider.name" />
       <p>{{ t(provider.scim ? 'groups.managedScim' : 'groups.managedText') }}</p>
     </div>
-    <form v-else id="group-person" class="mb-6" novalidate @submit.prevent="add">
-      <PersonPicker v-model="person" v-model:name="name" :error="error === 'groups.choose' ? t(error) : ''" />
-      <AppButton type="submit" variant="primary">{{ t('groups.addPerson') }}</AppButton>
-    </form>
+    <AppButton v-else class="mb-3" @click="start">{{ t('groups.addPerson') }}</AppButton>
     <p role="status" class="font-bold wrap-anywhere">{{ message }}</p>
-    <p role="alert" class="font-bold text-accent">{{ error && error !== 'groups.choose' ? t(error) : '' }}</p>
+    <p role="alert" class="font-bold text-accent">{{ error && !open ? t(error) : '' }}</p>
     <h2 class="my-3 text-lg">{{ t('groups.members') }}</h2>
     <EmptyState v-if="!members.length" quiet :title="t('groups.empty')" />
     <ul v-else ref="list">
@@ -116,5 +121,15 @@ const add = () => change(person.value, name.value ?? '', true)
       </li>
     </ul>
     <AppButton v-if="hasMore" @click="showMore(() => list, () => load(true))">{{ t('activity.more') }}</AppButton>
+    <AppDialog v-model:open="open" :title="t('groups.addPerson')" :dirty="!!person">
+      <form v-if="open" id="group-person" novalidate @submit.prevent="add">
+        <PersonPicker v-model="person" v-model:name="name" :error="error === 'groups.choose' ? t(error) : ''" />
+        <p role="alert" class="font-bold text-accent">{{ error && error !== 'groups.choose' ? t(error) : '' }}</p>
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="group-person" variant="primary" :aria-busy="busy">{{ t('groups.addPerson') }}</AppButton>
+      </template>
+    </AppDialog>
   </div>
 </template>

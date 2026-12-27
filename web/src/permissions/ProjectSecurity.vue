@@ -3,9 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import { focusError } from '../app/focus'
-import { useUnsaved } from '../app/unsaved'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
@@ -21,6 +21,7 @@ const { holderName, loadHolders } = useHolders()
 const current = ref<Security>()
 const all = ref<Security[]>([])
 const selected = ref('')
+const open = ref(false)
 const mapping = ref<Record<string, string>>({})
 const state = ref<'loading' | 'ready' | 'failed'>('loading')
 const busy = ref(false)
@@ -31,16 +32,14 @@ const target = computed(() => all.value.find(s => String(s.id) === selected.valu
 const choices = computed(() => target.value?.levels ?? [])
 const dirty = computed(() => selected.value !== String(current.value?.id ?? ''))
 const removed = computed(() => dirty.value ? current.value?.levels ?? [] : [])
-useUnsaved(() => dirty.value)
 watch(selected, () => { mapping.value = {}; submitted.value = false; error.value = '' })
 
-async function load() {
-  state.value = 'loading'
+async function load(quiet = false) {
+  if (!quiet) state.value = 'loading'
   try {
     const result = await api.GET('/rest/api/3/project/{projectKeyOrId}/issuesecuritylevelscheme', { params: { path: { projectKeyOrId: props.project } } })
     if (!result.data && result.response.status !== 404) throw new Error()
     current.value = result.data as Security | undefined
-    selected.value = String(current.value?.id ?? '')
     if (session.administrator) {
       const { data } = await api.GET(securityPath)
       if (!data) throw new Error()
@@ -51,10 +50,22 @@ async function load() {
     state.value = 'failed'
   }
 }
-onMounted(load)
+onMounted(() => load())
+
+function start() {
+  if (busy.value) return
+  selected.value = String(current.value?.id ?? '')
+  submitted.value = false
+  error.value = ''
+  open.value = true
+}
 
 async function save() {
-  if (busy.value || !dirty.value) return
+  if (busy.value) return
+  if (!dirty.value) {
+    open.value = false
+    return
+  }
   submitted.value = true
   if (removed.value.some(l => !mapping.value[l.id!])) return focusError('#project-security')
   busy.value = true
@@ -62,8 +73,10 @@ async function save() {
   try {
     const { response } = await api.PUT(savePath, { body: { project: props.project, schemeId: Number(selected.value),
       targetVersion: target.value?.version ?? 0, previous: current.value?.id ?? 0, version: current.value?.version ?? 0, mapping: mapping.value } })
-    if (response.ok) await load()
-    else error.value = response.status === 409 ? 'schemes.conflict' : 'issue.saveFailed'
+    if (response.ok) {
+      await load(true)
+      open.value = false
+    } else error.value = response.status === 409 ? 'schemes.conflict' : 'issue.saveFailed'
   } catch {
     error.value = 'issue.saveFailed'
   } finally {
@@ -76,7 +89,7 @@ async function save() {
   <section class="mt-6 min-w-0 max-w-2xl wrap-anywhere">
     <h2 class="mb-2 text-xl font-bold">{{ t('security.title') }}</h2>
     <LoadingSpinner v-if="state === 'loading'" />
-    <EmptyState v-else-if="state === 'failed'" :title="t('error.title')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
+    <EmptyState v-else-if="state === 'failed'" :title="t('error.title')"><AppButton @click="load()">{{ t('error.retry') }}</AppButton></EmptyState>
     <template v-else>
       <p v-if="!current">{{ t('security.none') }}</p>
       <RouterLink v-else-if="session.administrator" class="inline-flex min-h-11 items-center text-accent underline" :to="'/people/security/' + current.id"><bdi>{{ current.name }}</bdi></RouterLink>
@@ -89,12 +102,18 @@ async function save() {
           </li>
         </ul>
       </template>
-      <form v-if="session.administrator" id="project-security" class="mt-3" @submit.prevent="save">
+      <div v-if="session.administrator" class="mt-2"><AppButton @click="start">{{ t('security.change') }}</AppButton></div>
+    </template>
+    <AppDialog v-model:open="open" :title="t('security.change')" :dirty="dirty">
+      <form v-if="open" id="project-security" novalidate @submit.prevent="save">
         <FormField :label="t('security.scheme')"><SearchInput v-model="selected" :options="options" /></FormField>
         <LevelMapping v-model="mapping" :removed="removed" :choices="choices" :submitted="submitted" />
-        <p v-if="error" role="alert" class="text-accent">{{ t(error) }}</p>
-        <AppButton v-if="dirty" type="submit" variant="primary">{{ t('security.save') }}</AppButton>
+        <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
       </form>
-    </template>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="project-security" variant="primary" :aria-busy="busy">{{ t('action.save') }}</AppButton>
+      </template>
+    </AppDialog>
   </section>
 </template>

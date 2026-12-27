@@ -2,9 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
-import { useUnsaved } from '../app/unsaved'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
@@ -16,39 +16,49 @@ const session = useSessionStore()
 const path = '/rest/gidora/1/email'
 const settings = ref<Schemas['EmailSettings']>()
 const failed = ref(false)
-/** Whether emails about comments get the comment's text, as chosen here. */
+const open = ref(false)
+/** Whether emails about comments get the comment's text, as chosen in the dialog. */
 const commentText = ref(false)
 const busy = ref(false)
 const message = ref('')
+const error = ref('')
 /** How Gidora signs in to the mail server, as a message key. */
 const signInLabel = computed(() => ({
   none: 'email.signInNone', password: 'email.signInPassword', oauth: 'email.signInOauth',
 })[settings.value?.signIn ?? 'none'])
-useUnsaved(() => !!settings.value && commentText.value !== settings.value.commentText)
 
 async function load() {
   failed.value = false
   try {
     settings.value = (await api.GET(path)).data
     failed.value = !settings.value
-    commentText.value = !!settings.value?.commentText
   } catch {
     failed.value = true
   }
 }
 onMounted(load)
 
+function start() {
+  if (busy.value || !settings.value) return
+  commentText.value = settings.value.commentText
+  message.value = error.value = ''
+  open.value = true
+}
+
 async function save() {
   if (busy.value || !settings.value) return
   busy.value = true
-  message.value = ''
+  error.value = ''
   const sent = commentText.value
   try {
     const { response } = await api.PUT(path, { body: { commentText: sent } })
-    if (response.ok) settings.value = { ...settings.value, commentText: sent }
-    message.value = response.ok ? 'signIn.saved' : 'issue.saveFailed'
+    if (response.ok) {
+      settings.value = { ...settings.value, commentText: sent }
+      message.value = 'signIn.saved'
+      open.value = false
+    } else error.value = 'issue.saveFailed'
   } catch {
-    message.value = 'issue.saveFailed'
+    error.value = 'issue.saveFailed'
   } finally {
     busy.value = false
   }
@@ -71,10 +81,20 @@ async function save() {
       <SendEmail :address="session.user?.emailAddress ?? ''" />
     </div>
     <!-- The choice can be made before a mail server is there. -->
-    <form class="mt-6 max-w-xl wrap-anywhere" @submit.prevent="save">
-      <CheckBox v-model="commentText" :label="t('email.commentText')" :hint="t('email.commentTextHint')" />
-      <AppButton type="submit" variant="primary" class="mt-3" :aria-busy="busy">{{ t('action.save') }}</AppButton>
+    <section class="mt-6 max-w-xl wrap-anywhere">
+      <dl class="mb-3"><dt class="font-bold">{{ t('email.commentText') }}</dt><dd>{{ t(settings.commentText ? 'webhook.state.on' : 'webhook.state.off') }}</dd></dl>
+      <AppButton @click="start">{{ t('fields.editSettings') }}</AppButton>
       <p role="status" class="mt-2">{{ message && t(message) }}</p>
-    </form>
+    </section>
+    <AppDialog v-model:open="open" :title="t('email.title')" :dirty="commentText !== settings.commentText">
+      <form v-if="open" id="email-settings" @submit.prevent="save">
+        <CheckBox v-model="commentText" :label="t('email.commentText')" :hint="t('email.commentTextHint')" />
+        <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="email-settings" variant="primary" :aria-busy="busy">{{ t('action.save') }}</AppButton>
+      </template>
+    </AppDialog>
   </template>
 </template>

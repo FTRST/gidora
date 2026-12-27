@@ -26,17 +26,23 @@ async function withSchedule(page: Page, saved: object) {
 
 const section = (page: Page, name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
 
+/** Opens the dialog of the section about when emails arrive. */
+async function editSchedule(page: Page) {
+  await section(page, 'When emails arrive').getByRole('button', { name: 'Edit settings' }).click()
+  return page.getByRole('dialog', { name: 'When emails arrive' })
+}
+
 test.use({ timezoneId: 'Asia/Kolkata' })
 
 test('choose a summary and quiet hours by keyboard', async ({ page }) => {
   const sent = await withSchedule(page, { timeZone: 'UTC' })
   await open(page, '/account')
-  const form = section(page, 'When emails arrive')
+  const form = await editSchedule(page)
   const frequency = form.getByRole('combobox', { name: 'Send emails' })
   await expect(frequency).toHaveValue('once')
   await expect(form.getByRole('combobox', { name: 'Time of the summary' })).toHaveCount(0)
 
-  await frequency.focus()
+  await expect(frequency).toBeFocused()
   await page.keyboard.press('o') // "Once a day"
   await expect(frequency).toHaveValue('daily')
   await page.keyboard.press('Tab')
@@ -60,13 +66,18 @@ test('choose a summary and quiet hours by keyboard', async ({ page }) => {
   await expect(zone).toBeFocused()
 
   await form.getByRole('button', { name: 'Save' }).press('Enter')
-  await expect(form.getByText('Settings saved.')).toBeVisible()
+  await expect(form).toBeHidden()
+  const now = section(page, 'When emails arrive')
+  await expect(now.getByText('Settings saved.')).toBeVisible()
+  await expect(now.getByRole('button', { name: 'Edit settings' })).toBeFocused()
   const browser = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
   expect(sent).toEqual([{
     timeZone: browser, daily: '08:30',
     quiet: { from: '20:00', to: '08:00', days: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] },
   }])
   await page.reload()
+  await expect(now.locator('dl')).toContainText(/Once a day.*Turned on.*Monday.*Friday/)
+  await editSchedule(page)
   await expect(time).toHaveValue('08:30')
   await expect(form.getByRole('checkbox', { name: 'Friday' })).toBeChecked()
   await expect(form.getByRole('checkbox', { name: 'Sunday' })).not.toBeChecked()
@@ -75,7 +86,7 @@ test('choose a summary and quiet hours by keyboard', async ({ page }) => {
 test('say what is wrong with quiet hours and the zone', async ({ page }) => {
   const sent = await withSchedule(page, { timeZone: 'UTC', quiet: { from: '20:00', to: '08:00', days: ['monday'] } })
   await open(page, '/account')
-  const form = section(page, 'When emails arrive')
+  const form = await editSchedule(page)
   const save = form.getByRole('button', { name: 'Save' })
   const until = form.getByRole('combobox', { name: 'Quiet until' })
   await until.selectOption('20:00')
@@ -133,15 +144,19 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       { id: '10000', key: 'DEMO', name: 'Donaudampfschifffahrtsgesellschaft', choices: { assignment: 'app', mention: 'general', status: 'none', comment: 'all', update: 'general', message: 'general', rule: 'general' } },
     ] }))
     await open(page, '/account', locale, theme)
-    const quiet = page.locator('form').filter({ has: page.locator('[data-days]') })
-    await quiet.locator('button[type=submit]').click()
-    await expect(quiet.locator('[aria-invalid=true]')).toBeFocused()
-    await expect(page.locator('main li').filter({ hasText: 'DEMO' })).toBeVisible()
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       await checkPage(page)
     }
+    await expect(page.locator('main li').filter({ hasText: 'DEMO' })).toBeVisible()
     await check()
+    await page.locator('[aria-describedby=email-schedule-title]').click()
+    const quiet = page.locator('dialog[open]')
+    await quiet.locator('button[type=submit]').click()
+    await expect(quiet.locator('[aria-invalid=true]')).toBeFocused()
+    await check()
+    await page.keyboard.press('Escape')
+    await expect(quiet).toHaveCount(0)
     await page.locator('main li').filter({ hasText: 'DEMO' }).getByRole('button').click()
     await expect(page.locator('dialog[open] select')).toHaveCount(7)
     await check()

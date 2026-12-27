@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, choose, open } from './helpers'
+import { answerWith, checkPage, choose, open, signInDialog } from './helpers'
 
 type Handle = ReturnType<typeof createMockServer>
 const both = [{ id: 'main', name: 'Example' }, { id: 'partners', name: 'Partners' }]
@@ -87,20 +87,26 @@ test('a provider that cannot be reached is reported in the dialog', async ({ pag
 test('domains and groups name their provider', async ({ page }) => {
   await serve(page, both, false)
   await open(page, '/people/sign-in')
+  const dialog = await signInDialog(page)
   const domains = (name: string) => page.getByRole('textbox', { name: new RegExp(`get an account through .?${name}`) })
   await domains('Example').fill('example.com')
   await domains('Partners').fill('example.org\nexample.net')
+  await dialog.getByRole('tab', { name: 'Groups' }).click()
   const decides = page.getByLabel('Provider that decides about groups and administrators')
   await expect(decides).toHaveValue('main')
   await decides.selectOption('partners')
   await page.getByRole('button', { name: 'Add entry' }).click()
   await page.getByLabel('Group at the provider').fill('Team A')
   await choose(page.getByLabel('Group in Gidora'), 'Customer support')
-  await page.getByRole('button', { name: 'Save' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
+  await expect(dialog).toBeHidden()
   await page.reload()
+  await expect(page.locator('main dl').last()).toContainText(/Partners.*Team A.*Customer support/)
+  await signInDialog(page)
   await expect(domains('Example')).toHaveValue('example.com')
   await expect(domains('Partners')).toHaveValue('example.org\nexample.net')
+  await dialog.getByRole('tab', { name: 'Groups' }).click()
   await expect(decides).toHaveValue('partners')
   await page.goto('/people/groups')
   await expect(page.getByText('Managed by Partners')).toBeVisible()
@@ -113,7 +119,11 @@ test('settings still show a provider that is gone', async ({ page }) => {
     accountDomains: [{ domain: 'example.org', provider: 'partners' }], groupsProvider: 'partners', groupsSource: 'signIn',
   } }))
   await open(page, '/people/sign-in')
-  await expect(page.getByRole('textbox', { name: /partners.* \(not set up\)/ })).toHaveValue('example.org')
+  await expect(page.locator('main dl').first()).toContainText(/partners.* \(not set up\)/)
+  await expect(page.locator('main dl').last()).toContainText(/is not set up/)
+  const dialog = await signInDialog(page)
+  await expect(dialog.getByRole('textbox', { name: /partners.* \(not set up\)/ })).toHaveValue('example.org')
+  await dialog.getByRole('tab', { name: 'Groups' }).click()
   const decides = page.getByLabel('Provider that decides about groups and administrators')
   await expect(decides).toHaveValue('partners')
   await expect(decides).toHaveAccessibleDescription(/is not set up/)
@@ -143,7 +153,12 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
 
     await handle(new Request('http://localhost/rest/gidora/1/session', { method: 'POST', body: JSON.stringify({ email: 'ada@example.com', password: 'any' }) }))
     await open(page, '/people/sign-in', locale, theme)
-    await expect(page.locator('#mappings select')).toBeVisible()
+    await expect(page.locator('main dl').first()).toBeVisible()
+    await check()
+    const dialog = await signInDialog(page)
+    await check()
+    await dialog.getByRole('tab').last().click()
+    await expect(dialog.locator('#mappings select').first()).toBeVisible()
     await check()
   })
 }

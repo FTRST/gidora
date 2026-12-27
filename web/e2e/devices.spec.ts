@@ -76,8 +76,12 @@ test('turn this browser on and off, only by a button', async ({ page }) => {
   await expect(list.getByText('No devices yet')).toBeVisible()
   expect(sent.slice(1)).toEqual(['2', '1'])
   // The choices speak of devices too, but this server has no email.
+  await page.getByRole('button', { name: 'Edit settings' }).first().click()
   await expect(page.getByRole('combobox', { name: 'Someone mentions you' }).getByRole('option')).toHaveText(['In the app and on devices', 'Only in the app', 'Not at all'])
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'Quiet hours' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit settings' }).last().click()
+  await expect(page.getByRole('checkbox', { name: 'Quiet hours' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Send emails' })).toHaveCount(0)
 })
 

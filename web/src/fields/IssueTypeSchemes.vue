@@ -11,9 +11,7 @@ import TrashNotice from '../projects/TrashNotice.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
-import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
-import FormRow from '../ui/FormRow.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -34,8 +32,11 @@ const typesOf = (s: Scheme) => s.issueTypeIds.map((id) => props.types.find((x) =
 const alone = (all: Scheme['issueTypeIds']) => all.filter((id) => props.types.find((x) => x.id === id)?.hierarchyLevel !== levels.subtask)
 const usual = (s: Scheme) => s.defaultIssueTypeId ?? alone(s.issueTypeIds)[0]
 const others = (s: Scheme) => props.types.filter((x) => !s.issueTypeIds.includes(x.id)).map((x) => ({ value: x.id, label: names('type', x.name) }))
-/** What to add next, by scheme. */
-const adding = ref<Record<string, string>>({})
+/** The scheme that gets another type, and the type. */
+const target = ref<Scheme>()
+const adding = ref(false)
+const added = ref('')
+const addError = ref('')
 
 const open = ref(false)
 const removing = ref(false)
@@ -95,10 +96,21 @@ async function take(s: Scheme, id: string) {
   await change(() => api.DELETE(`${list}/{issueTypeId}`, { params: { path: { ...at(s).path, issueTypeId: Number(id) } } }), s.id, jql)
   void toEntry(s, id)
 }
-async function add(s: Scheme) {
-  const id = adding.value[s.id]
-  if (!id) return
-  if (await change(() => api.PUT(list, { params: at(s), body: { issueTypeIds: [id] } }), s.id)) adding.value[s.id] = ''
+function startAdding(s: Scheme) {
+  if (busy) return
+  clear()
+  target.value = s
+  added.value = addError.value = ''
+  adding.value = true
+}
+async function add() {
+  const s = target.value!
+  const id = added.value
+  addError.value = id ? '' : t('issue.typeMissing')
+  if (!id) return focusError('#scheme-type-form')
+  if (!await change(() => api.PUT(list, { params: at(s), body: { issueTypeIds: [id] } }))) return
+  adding.value = false
+  // The button goes away with the last type.
   void toEntry(s, id)
 }
 
@@ -180,13 +192,20 @@ async function submit() {
         <TypesInTheWay :count="problem.count" :jql="problem.jql" />
         <TrashNotice :projects="problem.trash" />
       </template>
-      <form v-if="others(s).length" :aria-labelledby="'scheme-' + s.id" @submit.prevent="add(s)">
-        <FormRow>
-          <FormField :label="t('issue.type')"><SelectInput v-model="adding[s.id]" :options="[{ value: '', label: t('issue.typeMissing') }, ...others(s)]" /></FormField>
-          <FormActions><AppButton type="submit">{{ t('types.give') }}</AppButton></FormActions>
-        </FormRow>
-      </form>
+      <AppButton v-if="others(s).length" :aria-describedby="'scheme-' + s.id" @click="startAdding(s)">{{ t('types.give') }}</AppButton>
     </section>
+    <AppDialog v-model:open="adding" :title="t('types.give')" :dirty="!!added">
+      <form v-if="adding && target" id="scheme-type-form" class="wrap-anywhere" novalidate @submit.prevent="add">
+        <p class="mb-3 font-bold"><bdi>{{ target.name }}</bdi></p>
+        <FormField :label="t('issue.type')" :error="addError"><SelectInput v-model="added" :options="[{ value: '', label: t('issue.typeMissing') }, ...others(target)]" /></FormField>
+        <p role="alert" class="text-accent">{{ problem.error && t(problem.error) }}</p>
+        <TrashNotice :projects="problem.trash" />
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="scheme-type-form" variant="primary">{{ t('types.give') }}</AppButton>
+      </template>
+    </AppDialog>
     <AppDialog v-model:open="open" :title="t(removing ? 'schemes.delete' : chosen ? 'schemes.edit' : 'schemes.add')" :dirty="dirty">
       <form v-if="open" id="type-scheme-form" class="wrap-anywhere" novalidate @submit.prevent="submit">
         <p v-if="removing"><bdi class="font-bold">{{ chosen?.name }}</bdi></p>
