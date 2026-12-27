@@ -35,21 +35,9 @@ async function statuses() {
 }
 
 async function projects() {
-  const result: { key: string; name: string; flow: string }[] = []
-  let startAt = 0
-  for (;;) {
-    const { data } = await api.GET('/rest/api/3/project/search', { params: { query: { startAt, maxResults: 100 } } })
-    if (!data?.values) throw new Error()
-    for (let i = 0; i < data.values.length; i += 8) {
-      const batch = await Promise.all(data.values.slice(i, i + 8).map(async p => {
-        const flow = await readAssignment(p.id!)
-        if (flow) return { key: p.key!, name: p.name!, flow: flow.id }
-      }))
-      for (const p of batch) if (p) result.push(p)
-    }
-    startAt += data.values.length
-    if (data.isLast || !data.values.length) return result
-  }
+  const { data } = await api.GET('/rest/gidora/1/workflow-projects')
+  if (!data) throw new Error()
+  return data.map(({ workflowId, ...p }) => ({ ...p, flow: workflowId }))
 }
 
 async function roles() {

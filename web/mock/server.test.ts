@@ -347,6 +347,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteStatusesById: ['/rest/api/3/statuses?id=99'],
   getStatusesById: ['/rest/api/3/statuses?id=1'],
   search: ['/rest/api/3/statuses/search'],
+  getWorkflowProjects: ['/rest/gidora/1/workflow-projects'],
   getWorkflowDrafts: ['/rest/gidora/1/workflow-drafts'],
   saveWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`, {}],
   discardWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`],

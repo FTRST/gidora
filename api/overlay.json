@@ -6890,6 +6890,46 @@
         "x-gidora-item": "N7"
       }
     },
+    "/rest/gidora/1/workflow-projects": {
+      "get": {
+        "operationId": "getWorkflowProjects",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "key",
+                      "name",
+                      "workflowId"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "workflowId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
     "/rest/gidora/1/workflow-drafts": {
       "get": {
         "operationId": "getWorkflowDrafts",
