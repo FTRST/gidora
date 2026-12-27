@@ -5,6 +5,7 @@ import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, ca
 import { existsFor, knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
+import { linkedTo } from './links.ts'
 
 type Clause = Schemas['JqlQueryClause']
 type Operand = Schemas['JqlQueryUnitaryOperand']
@@ -191,6 +192,16 @@ export function parse(jql: string, state: State, validate = true, custom = catal
         if (validate && !state.groups.some(g => g.name === name)) invalid('unknown group ' + JSON.stringify(name))
         return { field: f, operator: negative ? 'not in' : 'in', operand: { function: 'membersOf', arguments: [name] } }
       }
+      if (peek() === 'linkedissues' && tokens[at + 1]?.[0] === '(') {
+        if (f.name !== 'key') invalid('use linkedIssues() with issue')
+        at += 2
+        const values = [argument()]
+        if (accept(',')) values.push(argument())
+        if (values.includes('') || !accept(')')) invalid()
+        const issue = state.issues.find((i) => seesIssue(state, i) && issueKeys(state, i).some((k) => k.toLowerCase() === values[0]!.toLowerCase()))
+        if (validate && !(issue && linkedTo(state, issue, values[1]))) invalid()
+        return { field: f, operator: negative ? 'not in' : 'in', operand: { function: 'linkedIssues', arguments: values } }
+      }
       // A function can take the place of a list.
       if (f.name === 'sprint' && sprintStates[peek() ?? ''] && tokens[at + 1]?.[0] === '(') {
         return { field: f, operator: negative ? 'not in' : 'in', operand: { values: [operand(f.name)] } }
@@ -270,6 +281,11 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const [name] = node.operand.arguments
       const group = state.groups.find(g => g.name === name)!
       return actual.some(id => inGroup(state, group, id)) === ((op === 'in') !== negated)
+    }
+    if ('function' in node.operand && node.operand.function === 'linkedIssues') {
+      const [key, description] = node.operand.arguments
+      const issue = state.issues.find((x) => seesIssue(state, x) && issueKeys(state, x).some((k) => k.toLowerCase() === key!.toLowerCase()))!
+      return linkedTo(state, issue, description)!.has(i) === ((op === 'in') !== negated)
     }
     if ((f || node.field.name === 'level') && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]

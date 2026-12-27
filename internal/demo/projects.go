@@ -6,6 +6,7 @@ var projects = []project{
 	{
 		key: "BIKE", name: "Bike shop website", description: "The new website of a small bike shop.",
 		lead: mei, members: []string{noam, greta, caio},
+		links: []relation{{1, blocks, 3}, {5, blocks, 3}, {2, relates, 1}},
 		issues: []issue{
 			{
 				kind: "Story", comments: []comment{
@@ -56,6 +57,7 @@ var projects = []project{
 	{
 		key: "GARTEN", name: "Gemeinschaftsgarten", description: "Planung für den Garten hinter dem Bürgerhaus.",
 		lead: greta, members: []string{mei, elodie},
+		links: []relation{{2, relates, 1}},
 		issues: []issue{
 			{
 				kind: "Task", summary: "Hochbeete vor dem ersten Frost abdecken", status: metadata.InProgress, priority: "High",
@@ -95,6 +97,7 @@ var projects = []project{
 	{
 		key: "FETE", name: "Fête de quartier", description: "Préparation de la fête de la rue des Tilleuls.",
 		lead: elodie, members: []string{greta, caio, noam},
+		links: []relation{{1, blocks, 4}, {5, relates, 4}},
 		issues: []issue{
 			{
 				kind: "Task", comments: []comment{
@@ -129,6 +132,7 @@ var projects = []project{
 	{
 		key: "CAFE", name: "Café da Praça", description: "Abertura de um café de bairro.",
 		lead: caio, members: []string{mei, elodie},
+		links: []relation{{4, blocks, 1}},
 		issues: []issue{
 			{
 				kind: "Story", summary: "Clientes fazem o pedido pelo celular", status: metadata.InProgress, priority: "High",
@@ -162,6 +166,7 @@ var projects = []project{
 	{
 		key: "SIFRIA", name: "ספריית השכונה", description: "אתר חדש לספרייה קטנה בשכונה.",
 		lead: noam, members: []string{mei, greta},
+		links: []relation{{2, relates, 1}},
 		issues: []issue{
 			{
 				kind: "Story", summary: "קוראים מאריכים השאלה בעצמם באתר", status: metadata.InProgress, priority: "High",

@@ -90,6 +90,12 @@
             "$ref": "#/components/schemas/Attachment"
           }
         },
+        "issuelinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueLinkEnd"
+          }
+        },
         "security": {
           "nullable": true,
           "allOf": [
@@ -2440,6 +2446,61 @@
           "items": {
             "$ref": "#/components/schemas/IssueTypeSchemeInUse"
           }
+        }
+      }
+    },
+    "IssueLinkEnd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "self",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "self": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/components/schemas/IssueLinkType"
+        },
+        "inwardIssue": {
+          "$ref": "#/components/schemas/LinkedIssue"
+        },
+        "outwardIssue": {
+          "$ref": "#/components/schemas/LinkedIssue"
+        }
+      }
+    },
+    "IssueLinkTypeInUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "inward",
+        "outward",
+        "links"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "inward": {
+          "type": "string"
+        },
+        "outward": {
+          "type": "string"
+        },
+        "links": {
+          "type": "integer",
+          "format": "int64"
         }
       }
     },
@@ -5691,6 +5752,29 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "A5"
+      }
+    },
+    "/rest/gidora/1/issue-link-types": {
+      "get": {
+        "operationId": "getIssueLinkTypesInUse",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IssueLinkTypeInUse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A4"
       }
     },
     "/rest/gidora/1/webhook": {

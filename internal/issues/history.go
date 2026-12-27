@@ -27,6 +27,9 @@ type Change struct {
 	FromText string `json:"fromString,omitempty"`
 	To       string `json:"to,omitempty"`
 	ToText   string `json:"toString,omitempty"`
+	// Linked is the ID of another issue that the texts name. Who can't see that
+	// issue doesn't get this change, and nobody gets the ID.
+	Linked int64 `json:"linked,omitempty"`
 }
 
 // Record adds an entry to the issue's history, or nothing if there are no
@@ -158,13 +161,16 @@ func namesOf(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]string, 
 	return names, err
 }
 
-// shownChanges are the entries of issue $2 without fields that are in the trash.
+// shownChanges are the entries of issue $2 without fields that are in the trash
+// and without links to issues that the viewer can't see.
 var shownChanges = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
 		CROSS JOIN LATERAL (
-			SELECT jsonb_agg(item ORDER BY n) AS items
+			SELECT jsonb_agg(item - 'linked' ORDER BY n) AS items
 			FROM jsonb_array_elements(c.items) WITH ORDINALITY AS a(item, n)
-			WHERE item->>'fieldId' IS NULL OR EXISTS (
-				SELECT 1 FROM custom_fields f WHERE NOT f.trashed AND 'customfield_' || f.id = item->>'fieldId')
+			WHERE (item->>'fieldId' IS NULL OR EXISTS (
+				SELECT 1 FROM custom_fields f WHERE NOT f.trashed AND 'customfield_' || f.id = item->>'fieldId'))
+				AND (item->>'linked' IS NULL OR EXISTS (
+					SELECT 1 FROM issues o WHERE o.id = (item->>'linked')::bigint AND ` + access.VisibleIssue("o", "$1") + `))
 		) shown
 		WHERE ` + access.VisibleIssue("i", "$1") + ` AND c.issue_id = $2 AND shown.items IS NOT NULL`
 

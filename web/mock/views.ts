@@ -1,7 +1,8 @@
 // Turns the mock's plain records into the shapes the API contract describes.
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
-import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockProject, MockSprint, MockUser, State } from './data.ts'
+import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockLinkType, MockProject, MockSprint, MockUser, State } from './data.ts'
+import { presentLinks } from './links.ts'
 import { levelInfo } from './security.ts'
 import { presentResolution, resolutionOf } from './resolutions.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
@@ -90,6 +91,12 @@ export function views(state: State, origin: string) {
     const ids = watcherIds(state, i)
     return { self: `${api}/issue/${i.id}/watchers`, watchCount: ids.length, isWatching: ids.includes(state.me) }
   }
+  const linkType = (t: MockLinkType): S['IssueLinkType'] => ({ ...t, self: `${api}/issueLinkType/${t.id}` })
+  /** What a link says about the issue at one of its ends. */
+  const linked = (i: MockIssue): S['LinkedIssue'] => ({
+    id: i.id, key: i.key, self: `${api}/issue/${i.id}`,
+    fields: { summary: i.summary, status: status(i.statusId), priority: priority(i.priorityId), issuetype: issueType(i.typeId) },
+  })
   const sprint = (s: MockSprint) => presentSprint(state, s, origin)
   const fields = (i: MockIssue): S['IssueFields'] => ({
     security: securityOf(state, i.projectId)?.levels.filter(l => l.id === i.level).map(l => levelInfo(api, l))[0] ?? null,
@@ -110,6 +117,7 @@ export function views(state: State, origin: string) {
     sprint: state.sprints.filter((s) => s.id === i.sprintId).map(sprint)[0] ?? null,
     closedSprints: state.sprints.filter((s) => s.issues.has(i.id)).map(sprint),
     attachment: i.files.map(file),
+    issuelinks: presentLinks(state, i, { api, linkType, linked }),
     ...renderCustom(state, i, api, person),
   })
   /** An issue with only the wanted fields. '*all' or nothing wanted gives every field. */
@@ -179,6 +187,6 @@ export function views(state: State, origin: string) {
   }
   const group = (g: State['groups'][number]) => ({ groupId: g.groupId, name: g.name })
 
-  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, sprint, comment, change, filter, board, role, group }
+  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, linkType, linked, sprint, comment, change, filter, board, role, group }
 }
 export type Views = ReturnType<typeof views>

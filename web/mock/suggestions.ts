@@ -60,7 +60,7 @@ function customName(state: State, f: MockField) {
 }
 
 export function reference(state: State): Schemas['JQLReferenceData'] {
-  const functions: [string, string, boolean][] = [['currentUser()', 'user', false], ['membersOf()', 'user', true],
+  const functions: [string, string, boolean][] = [['currentUser()', 'user', false], ['membersOf()', 'user', true], ['linkedIssues()', 'issue', true],
     ['openSprints()', 'sprint', true], ['closedSprints()', 'sprint', true], ['futureSprints()', 'sprint', true]]
   return {
     jqlReservedWords: reserved,

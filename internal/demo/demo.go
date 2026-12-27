@@ -209,6 +209,27 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 				}
 			}
 		}
+		if err := p.link(ctx, clients[p.lead]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p project) link(ctx context.Context, lead *client) error {
+	for _, l := range p.links {
+		// Kinds survive a reset, and someone can have deleted this one.
+		var kind object
+		if err := lead.send(ctx, "GET", "/rest/api/3/issueLinkType/"+l.kind, nil, &kind); err != nil {
+			continue
+		}
+		if err := lead.send(ctx, "POST", "/rest/api/3/issueLink", object{
+			"type":         object{"id": l.kind},
+			"inwardIssue":  object{"key": fmt.Sprintf("%s-%d", p.key, l.from)},
+			"outwardIssue": object{"key": fmt.Sprintf("%s-%d", p.key, l.to)},
+		}, nil); err != nil {
+			return err
+		}
 	}
 	return nil
 }

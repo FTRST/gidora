@@ -85,6 +85,7 @@ type references struct {
 	statuses                         []metadata.Status
 	resolutions                      []metadata.Resolution
 	types                            []metadata.Type
+	linkTypes                        []metadata.LinkType // only read for linkedIssues()
 }
 
 func (refs references) forField(field jql.Field) map[string]string {
@@ -105,6 +106,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
 	refs := references{options: map[choice][]int64{}, levels: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
+	linked := false
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
 		if e == nil {
@@ -131,7 +133,11 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 			}
 		}
 		if group := refs.forField(e.Field); group != nil {
-			for _, v := range e.Values {
+			values := e.Values
+			if values[0].Kind == jql.LinkedIssues {
+				values, linked = values[:1], true
+			}
+			for _, v := range values {
 				if v.Kind == jql.MembersOf {
 					refs.groups[v.Text] = ""
 				} else if v.Kind != jql.Empty && v.Kind != jql.CurrentUser {
@@ -171,6 +177,11 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 	}
 	if refs.types, err = metadata.ReadTypes(ctx, tx, viewer); err != nil {
 		return refs, err
+	}
+	if linked {
+		if refs.linkTypes, err = metadata.ReadLinkTypes(ctx, tx, viewer); err != nil {
+			return refs, err
+		}
 	}
 	refs.resolutions, err = metadata.ReadResolutions(ctx, tx)
 	return refs, err
@@ -260,6 +271,37 @@ func (b *builder) sprints(e *jql.Expr) ([]int64, error) {
 		ids = append(ids, found...)
 	}
 	return ids, nil
+}
+
+// linked is SQL for the IDs of the issues that linkedIssues() stands for. Some can
+// be hidden, so use it only to compare them with issues that the viewer sees.
+func (b *builder) linked(e *jql.Expr) (string, error) {
+	key, err := b.value(e.Field, e.Values[0])
+	if err != nil {
+		return "", err
+	}
+	outward, inward := "", ""
+	if len(e.Values) > 1 {
+		// Each description is the one on the page of the issue in the query.
+		var from, to []int64
+		for _, t := range b.refs.linkTypes {
+			if strings.EqualFold(t.Outward, e.Values[1].Text) {
+				from = append(from, t.ID)
+			}
+			if strings.EqualFold(t.Inward, e.Values[1].Text) {
+				to = append(to, t.ID)
+			}
+		}
+		if len(from)+len(to) == 0 {
+			v := e.Values[1]
+			return "", httpapi.Fail(400, fmt.Sprintf("line %d, column %d: unknown description of a link %q", v.Pos.Line, v.Pos.Column, v.Text))
+		}
+		outward = " AND l.type_id = ANY(" + b.bind(from) + "::bigint[])"
+		inward = " AND l.type_id = ANY(" + b.bind(to) + "::bigint[])"
+	}
+	id := b.bind(key)
+	return "SELECT l.destination_id FROM issue_links l WHERE l.source_id = " + id + outward +
+		" UNION ALL SELECT l.source_id FROM issue_links l WHERE l.destination_id = " + id + inward, nil
 }
 
 func unknown(field jql.Field, v jql.Value) error {
