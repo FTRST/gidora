@@ -717,7 +717,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 // mention after a change and didn't before, each once. Every save of an issue
 // asks it once, so a person hears of one change once.
 func (i issue) mentioned(before issue, custom customChange) []string {
-	accounts := append(Mentioned(i.description, before.description), custom.mentioned()...)
+	accounts := Mentioned(i.description, before.description)
 	slices.Sort(accounts)
 	return slices.Compact(accounts)
 }
