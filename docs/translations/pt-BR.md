@@ -16,6 +16,7 @@
 | Dashboard | Painel | Keep distinct from Quadro, the board. |
 | Gadget | Gadget | One part of a dashboard. |
 | API token | Token de API | Use tokens de API in the plural. |
+| Commit | Commit | Developers use the English word. |
 
 Use você with third-person verbs. Prefer quem or pessoa for an unknown person.
 Use infinitives on buttons and direct instructions such as Digite and Escolha.

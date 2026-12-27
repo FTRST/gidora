@@ -9,11 +9,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
@@ -97,7 +100,43 @@ const (
 	maxKeys  = 100
 )
 
-var missingProperty = httpapi.Fail(http.StatusNotFound, "The property was not found.")
+var (
+	missingProperty = httpapi.Fail(http.StatusNotFound, "The property was not found.")
+	tooMany         = httpapi.Invalid(map[string]string{"propertyKey": "A thing can have at most 100 properties."})
+)
+
+// largest is the largest exponent of a number. The database writes numbers out in
+// full, so a short 1e100000 would become a long answer.
+const largest = 400
+
+// longNumber says whether value has a number with a larger exponent.
+func longNumber(value []byte) bool {
+	words := json.NewDecoder(bytes.NewReader(value))
+	words.UseNumber()
+	for {
+		word, err := words.Token()
+		if err != nil {
+			return false
+		}
+		if number, ok := word.(json.Number); ok {
+			if at := strings.IndexAny(string(number), "eE"); at >= 0 {
+				if n, err := strconv.Atoi(string(number)[at+1:]); err != nil || n > largest || n < -largest {
+					return true
+				}
+			}
+		}
+	}
+}
+
+// stored turns the refusal of a value that is JSON for us but not for the
+// database, such as half of a surrogate pair, into an answer.
+func stored(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && (pg.Code == "22P02" || pg.Code == "22003") {
+		return httpapi.Invalid(map[string]string{"value": "The value has text or numbers that can't be stored."})
+	}
+	return err
+}
 
 // querier is a database pool or a transaction.
 type querier interface {
@@ -133,6 +172,9 @@ func compactValue(raw json.RawMessage) (json.RawMessage, string) {
 	}
 	if len(out) > maxValue {
 		return nil, "A property value can have at most 32768 bytes."
+	}
+	if longNumber(out) {
+		return nil, "A number can have an exponent of at most 400."
 	}
 	return out, ""
 }
@@ -190,13 +232,13 @@ func setProperty(ctx context.Context, tx pgx.Tx, t table, id any, key string, va
 		return false, err
 	}
 	if !has && count >= maxKeys {
-		return false, httpapi.Invalid(map[string]string{"propertyKey": "A thing can have at most 100 properties."})
+		return false, tooMany
 	}
 	_, err = tx.Exec(ctx, "INSERT INTO "+t.name+" ("+t.column+", key, value, set_by, set_at)\n"+
 		"VALUES ($1, $2, $3::jsonb, $4, clock_timestamp())\n"+
 		"ON CONFLICT ("+t.column+", key) DO UPDATE SET value = EXCLUDED.value, set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at",
 		id, key, string(value), by)
-	return !has, err
+	return !has, stored(err)
 }
 
 // deleteProperty removes the property under key, or returns false if there was none.

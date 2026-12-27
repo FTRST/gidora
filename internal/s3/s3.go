@@ -29,6 +29,9 @@ type Config struct {
 	SecretKey string
 }
 
+// longest is how long a request that isn't a download may take, with its body.
+const longest = 10 * time.Minute
+
 // Client keeps files in one bucket.
 type Client struct {
 	creds                credentials
@@ -125,6 +128,8 @@ func (c *Client) request(ctx context.Context, method, key string, body io.Reader
 
 // Store puts an object in the bucket with its content type.
 func (c *Client) Store(ctx context.Context, key, contentType string, size int64, r io.Reader) error {
+	ctx, cancel := context.WithTimeout(ctx, longest)
+	defer cancel()
 	if key == "" {
 		return errors.New("The object key is empty.")
 	}
@@ -179,8 +184,12 @@ func (c *Client) Read(ctx context.Context, key, byteRange string) (io.ReadCloser
 	if err != nil {
 		return nil, fmt.Errorf("Could not reach the storage service: %w", err)
 	}
-	switch res.StatusCode {
-	case http.StatusOK, http.StatusPartialContent:
+	switch {
+	// From the start, a whole object is as good, because the caller knows how much it wants.
+	case res.StatusCode == http.StatusOK && byteRange != "" && !strings.HasPrefix(byteRange, "bytes=0-"):
+		res.Body.Close()
+		return nil, errors.New("The storage service ignored the range and sent the whole object.")
+	case res.StatusCode == http.StatusOK, res.StatusCode == http.StatusPartialContent:
 		return res.Body, nil
 	default:
 		return nil, failure(res)
@@ -189,6 +198,8 @@ func (c *Client) Read(ctx context.Context, key, byteRange string) (io.ReadCloser
 
 // Delete removes an object. Removing one that isn't there is not an error.
 func (c *Client) Delete(ctx context.Context, key string) error {
+	ctx, cancel := context.WithTimeout(ctx, longest)
+	defer cancel()
 	req, err := c.request(ctx, http.MethodDelete, key, nil, 0)
 	if err != nil {
 		return err
@@ -213,6 +224,8 @@ func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 
 // Size says how many bytes an object has. found is false if it isn't there.
 func (c *Client) Size(ctx context.Context, key string) (size int64, found bool, err error) {
+	ctx, cancel := context.WithTimeout(ctx, longest)
+	defer cancel()
 	req, err := c.request(ctx, http.MethodHead, key, nil, 0)
 	if err != nil {
 		return 0, false, err

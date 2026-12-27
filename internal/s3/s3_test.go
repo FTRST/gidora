@@ -317,3 +317,19 @@ func TestNew(t *testing.T) {
 		t.Errorf("loopback: %v", err)
 	}
 }
+
+func TestIgnoredRange(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "whole object") }))
+	t.Cleanup(server.Close)
+	client := clientFor(t, server.URL)
+	if body, err := client.Read(t.Context(), "a", "bytes=6-8"); err == nil {
+		body.Close()
+		t.Error("the start of the object was taken for its middle")
+	}
+	body, err := client.Read(t.Context(), "a", "bytes=0-4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body.Close()
+}

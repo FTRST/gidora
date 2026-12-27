@@ -385,3 +385,14 @@ func TestA10PriorityCatalogue(t *testing.T) {
 	equal(t, "scheme default", all.at("schemes", 1, "defaultPriorityId"), incident)
 	equal(t, "scheme projects", all.at("schemes", 1, "projects", 0, "key"), "DEMO")
 }
+
+func TestA10ReplacePriorityOfArchivedIssue(t *testing.T) {
+	t.Parallel()
+	_, ada, mei, _, _ := newIssueSite(t)
+	incident := a10AddPriority(ada, `{"name":"Incident","statusColor":"#c00"}`)
+	ada.want(204, "PUT", a10SchemePath+"/1", `{"priorities":{"add":{"ids":[`+incident+`]}}}`)
+	issue := newTask(mei, "DEMO", "Task", `,"priority":{"id":"`+incident+`"}`)
+	ada.archive(issue)
+	ada.want(303, "DELETE", a10PriorityPath+"/"+incident+"?replaceWith=2", "")
+	equal(t, "issue priority", ada.want(200, "GET", issuePath+"/"+issue, "").at("fields", "priority", "name"), "High")
+}

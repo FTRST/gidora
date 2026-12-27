@@ -3,6 +3,7 @@ package properties
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -47,23 +48,42 @@ func hasDuplicates(ids []int64) bool {
 	return false
 }
 
-// editable returns the issues among ids that u can see and edit. Hidden,
-// missing and uneditable IDs are left out.
+// editable locks and returns the issues among ids that u can see and edit. Hidden,
+// missing, archived and uneditable IDs are left out.
 func editable(ctx context.Context, tx pgx.Tx, u auth.User, ids []int64) ([]int64, error) {
 	rows, err := tx.Query(ctx, `SELECT i.id FROM issues i WHERE i.id = ANY($2::bigint[])
-		AND `+access.VisibleIssue("i", "$1")+`
+		AND `+access.VisibleIssue("i", "$1")+` AND `+access.Listed("i")+`
 		AND ($3 OR EXISTS (SELECT 1 FROM project_permissions g WHERE g.project_id = i.project_id AND g.account_id = $1 AND g.permission = $4)
 			OR EXISTS (SELECT 1 FROM issue_permissions g WHERE g.issue_id = i.id AND g.account_id = $1 AND g.permission = $4))
-		ORDER BY i.id`, u.AccountID, ids, access.EditIssues.Allows(u.Administrator, nil), string(access.EditIssues))
+		ORDER BY i.id FOR UPDATE OF i`, u.AccountID, ids, access.EditIssues.Allows(u.Administrator, nil), string(access.EditIssues))
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-func lockIssues(ctx context.Context, tx pgx.Tx, u auth.User, ids []int64) error {
-	_, err := tx.Exec(ctx, "SELECT FROM issues i WHERE i.id = ANY($2::bigint[]) AND "+access.VisibleIssue("i", "$1")+" ORDER BY i.id FOR UPDATE", u.AccountID, ids)
-	return err
+// setAll stores the values for all issues, which the caller has locked.
+func setAll(ctx context.Context, tx pgx.Tx, ids []int64, values map[string]json.RawMessage, by string) error {
+	var keys, texts []string
+	for key, value := range values {
+		keys, texts = append(keys, key), append(texts, string(value))
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO issue_properties (issue_id, key, value, set_by, set_at)
+		SELECT i.id, v.key, v.value::jsonb, $4, clock_timestamp()
+		FROM unnest($1::bigint[]) AS i(id), unnest($2::text[], $3::text[]) AS v(key, value)
+		ON CONFLICT (issue_id, key) DO UPDATE SET value = excluded.value, set_by = excluded.set_by, set_at = excluded.set_at`,
+		ids, keys, texts, by); err != nil {
+		return stored(err)
+	}
+	var full bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM issue_properties WHERE issue_id = ANY($1) GROUP BY issue_id HAVING count(*) > $2)`,
+		ids, maxKeys).Scan(&full); err != nil {
+		return err
+	}
+	if full {
+		return tooMany
+	}
+	return nil
 }
 
 type bulkList struct {
@@ -98,17 +118,7 @@ func (s *Service) bulkSetList(w http.ResponseWriter, r *http.Request, u auth.Use
 		if err != nil {
 			return err
 		}
-		if err := lockIssues(ctx, tx, u, ids); err != nil {
-			return err
-		}
-		for _, id := range ids {
-			for key, value := range values {
-				if _, err := setProperty(ctx, tx, issueProps, id, key, value, u.AccountID); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
+		return setAll(ctx, tx, ids, values, u.AccountID)
 	})
 	if err != nil {
 		return err
@@ -150,10 +160,12 @@ func (s *Service) bulkSetByIssue(w http.ResponseWriter, r *http.Request, u auth.
 		if len(problems) > 0 {
 			continue
 		}
-		if _, seen := values[item.IssueID]; !seen {
+		if values[item.IssueID] == nil {
 			order = append(order, item.IssueID)
+			values[item.IssueID] = found
+		} else {
+			maps.Copy(values[item.IssueID], found) // a repeated issue adds to what came before
 		}
-		values[item.IssueID] = found
 	}
 	if len(errs) > 0 {
 		return httpapi.Invalid(errs)
@@ -164,21 +176,9 @@ func (s *Service) bulkSetByIssue(w http.ResponseWriter, r *http.Request, u auth.
 		if err != nil {
 			return err
 		}
-		allowed := map[int64]bool{}
 		for _, id := range ids {
-			allowed[id] = true
-		}
-		if err := lockIssues(ctx, tx, u, ids); err != nil {
-			return err
-		}
-		for _, id := range order {
-			if !allowed[id] {
-				continue
-			}
-			for key, value := range values[id] {
-				if _, err := setProperty(ctx, tx, issueProps, id, key, value, u.AccountID); err != nil {
-					return err
-				}
+			if err := setAll(ctx, tx, []int64{id}, values[id], u.AccountID); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -221,7 +221,7 @@ func (s *Service) BulkDelete(w http.ResponseWriter, r *http.Request, u auth.User
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
 		args := []any{u.AccountID, key, access.EditIssues.Allows(u.Administrator, nil), string(access.EditIssues), in.EntityIds}
 		sql := `DELETE FROM issue_properties p USING issues i
-			WHERE p.issue_id = i.id AND p.key = $2 AND ` + access.VisibleIssue("i", "$1") + `
+			WHERE p.issue_id = i.id AND p.key = $2 AND ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `
 			AND ($3 OR EXISTS (SELECT 1 FROM project_permissions g WHERE g.project_id = i.project_id AND g.account_id = $1 AND g.permission = $4)
 				OR EXISTS (SELECT 1 FROM issue_permissions g WHERE g.issue_id = i.id AND g.account_id = $1 AND g.permission = $4))
 			AND (coalesce(cardinality($5::bigint[]), 0) = 0 OR i.id = ANY($5))`
@@ -230,7 +230,7 @@ func (s *Service) BulkDelete(w http.ResponseWriter, r *http.Request, u auth.User
 			args = append(args, string(in.CurrentValue))
 		}
 		_, err := tx.Exec(ctx, sql, args...)
-		return err
+		return stored(err)
 	})
 	if err != nil {
 		return err
@@ -298,7 +298,7 @@ func (s *Service) BulkSet(w http.ResponseWriter, r *http.Request, u auth.User) e
 			args = append(args, key)
 			keyRef = "$5"
 		}
-		sql := `SELECT i.id FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `
+		sql := `SELECT i.id FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `
 			AND ($2 OR EXISTS (SELECT 1 FROM project_permissions g WHERE g.project_id = i.project_id AND g.account_id = $1 AND g.permission = $3)
 				OR EXISTS (SELECT 1 FROM issue_permissions g WHERE g.issue_id = i.id AND g.account_id = $1 AND g.permission = $3))
 			AND (coalesce(cardinality($4::bigint[]), 0) = 0 OR i.id = ANY($4))`
@@ -313,24 +313,16 @@ func (s *Service) BulkSet(w http.ResponseWriter, r *http.Request, u auth.User) e
 				sql += ` AND NOT EXISTS (SELECT 1 FROM issue_properties p WHERE p.issue_id = i.id AND p.key = ` + keyRef + `)`
 			}
 		}
-		sql += " ORDER BY i.id"
+		sql += " ORDER BY i.id FOR UPDATE OF i"
 		rows, err := tx.Query(ctx, sql, args...)
 		if err != nil {
-			return err
+			return stored(err)
 		}
 		ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
 		if err != nil {
-			return err
+			return stored(err)
 		}
-		if err := lockIssues(ctx, tx, u, ids); err != nil {
-			return err
-		}
-		for _, id := range ids {
-			if _, err := setProperty(ctx, tx, issueProps, id, key, value, u.AccountID); err != nil {
-				return err
-			}
-		}
-		return nil
+		return setAll(ctx, tx, ids, map[string]json.RawMessage{key: value}, u.AccountID)
 	})
 	if err != nil {
 		return err
