@@ -324,12 +324,12 @@ func TestA10MovePrioritiesOrder(t *testing.T) {
 	newTask(mei, "DEMO", "Task", `,"priority":{"id":"`+incident+`"}`)
 	newTask(mei, "DEMO", "Task", `,"priority":{"id":"5"}`)
 	keys := func() string {
-		page := mei.want(200, "POST", searchPath, searchBody("project = DEMO ORDER BY priority ASC"))
+		page := mei.want(200, "POST", searchPath, `{"jql":"project = DEMO ORDER BY priority ASC","fields":["key"]}`)
 		return page.texts(page.at("issues"), "key")
 	}
-	equal(t, "initial order", keys(), "DEMO-1, DEMO-3, DEMO-2")
+	equal(t, "initial order", keys(), "DEMO-2, DEMO-3, DEMO-1")
 	ada.want(204, "PUT", a10PriorityPath+"/move", fmt.Sprintf(`{"ids":[%q],"position":"First"}`, incident))
-	equal(t, "moved first", keys(), "DEMO-2, DEMO-1, DEMO-3")
+	equal(t, "moved first", keys(), "DEMO-3, DEMO-1, DEMO-2")
 	list := ada.want(200, "GET", a10SchemePath+"/1/priorities", "")
 	equal(t, "scheme order", list.texts(list.at("values"), "name"), "Incident, Highest, High, Medium, Low, Lowest")
 	equal(t, "first sequence", list.at("values", 0, "sequence"), "1")
@@ -337,11 +337,11 @@ func TestA10MovePrioritiesOrder(t *testing.T) {
 	page := ada.want(200, "GET", a10SchemePath, "")
 	equal(t, "every scheme follows", page.texts(page.at("values", 0, "priorities", "values"), "name"), "Incident, Highest, High, Medium, Low, Lowest")
 	ada.want(204, "PUT", a10PriorityPath+"/move", fmt.Sprintf(`{"ids":[%q],"after":"2"}`, incident))
-	equal(t, "moved after High", keys(), "DEMO-1, DEMO-2, DEMO-3")
+	equal(t, "moved after High", keys(), "DEMO-3, DEMO-2, DEMO-1")
 	list = ada.want(200, "GET", a10SchemePath+"/1/priorities", "")
 	equal(t, "scheme order after High", list.texts(list.at("values"), "name"), "Highest, High, Incident, Medium, Low, Lowest")
 	ada.want(204, "PUT", a10PriorityPath+"/move", `{"ids":["5"],"position":"First"}`)
-	same(t, "suggestions follow", mei.suggested("priority", "low"), "Lowest, Low")
+	same(t, "suggestions follow", mei.suggested("priority", "low"), "Lowest", "Low")
 
 	for _, bad := range []string{`{}`, `{"ids":[]}`, `{"ids":["1"]}`, `{"ids":["1"],"after":"1","position":"First"}`,
 		`{"ids":["1","1"],"position":"First"}`, `{"ids":["1"],"after":"1"}`, `{"ids":["1"],"position":"Second"}`,

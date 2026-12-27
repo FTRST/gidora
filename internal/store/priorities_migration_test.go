@@ -60,7 +60,7 @@ func TestA10PrioritiesMigration(t *testing.T) {
 		{"SELECT string_agg(DISTINCT priority_scheme_id::text, ',') FROM projects", "1"},
 		{"SELECT string_agg(pr.id::text, ',' ORDER BY pr.position) FROM priority_scheme_items i JOIN priorities pr ON pr.id = i.priority_id WHERE i.scheme_id = 1", "1,2,3,4,5"},
 		{"SELECT coalesce(default_priority_id::text, '') FROM priority_schemes WHERE id = 1", "3"},
-		{"SELECT items->0->>'field' || ':' || items->0->>'fromString' || '>' || items->0->>'toString' FROM issue_changes", "priority:Medium>High"},
+		{"SELECT (items->0->>'field') || ':' || (items->0->>'fromString') || '>' || (items->0->>'toString') FROM issue_changes", "priority:Medium>High"},
 		{"INSERT INTO priorities (name, colour, position) VALUES ('Risk', '#000', 99) RETURNING id::text", "10000"},
 	} {
 		var got string
