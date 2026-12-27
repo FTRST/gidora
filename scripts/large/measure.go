@@ -144,10 +144,14 @@ func measure(ctx context.Context, address string, times int, limits bool) error 
 		for _, i := range found.Issues {
 			p.keys = append(p.keys, i.Key)
 		}
-		if len(p.keys) < 2*times+1 {
+		if len(p.keys) < 2*times+1 { // some go to someone else
 			return fmt.Errorf("%s sees too few issues", p.name)
 		}
 	}
+	// Nobody changes an issue that someone else changed before. Hidden issues make
+	// the lists of people differ, so the places in them say nothing.
+	mine := people[0].keys[:times]
+	people[1].keys = slices.DeleteFunc(people[1].keys, func(key string) bool { return slices.Contains(mine, key) })
 	boards := map[string]int{}
 	var guest string
 	for _, key := range []string{"LARGE", "PLAN"} {
@@ -258,8 +262,7 @@ func measure(ctx context.Context, address string, times int, limits bool) error 
 			var took []time.Duration
 			var failure error
 			for i := range times {
-				// Other issues for each person, so that a change is one.
-				fill := strings.NewReplacer("{key}", p.keys[2*i+n%2], "{other}", p.keys[len(p.keys)-1])
+				fill := strings.NewReplacer("{key}", p.keys[i], "{other}", p.keys[len(p.keys)-1])
 				var body any
 				if r.body != nil {
 					data, err := json.Marshal(r.body)
