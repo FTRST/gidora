@@ -47,6 +47,7 @@ func (s *Service) Routes(mux *http.ServeMux, accounts *auth.Service, projectList
 	mux.HandleFunc("DELETE "+path+"/{id}", accounts.Require(s.remove))
 	mux.HandleFunc("GET "+path+"/{id}/runs", accounts.Require(s.runs))
 	mux.HandleFunc("POST "+path+"/{id}/try", accounts.Require(s.try))
+	mux.HandleFunc("GET "+path+"-fields", accounts.Require(s.fields))
 }
 
 var notFound = httpapi.Fail(http.StatusNotFound, "The rule was not found.")

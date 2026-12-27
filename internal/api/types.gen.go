@@ -3577,6 +3577,20 @@ type AutomationActionRuleKey string
 // AutomationEvent changed: each new entry in the history of an issue, moves too.
 type AutomationEvent string
 
+// AutomationField A field that an action can set.
+type AutomationField struct {
+	Id string `json:"id"`
+
+	// Kind The last part of the type of a custom field, such as multiselect. For others, the ID.
+	Kind string `json:"kind"`
+
+	// Name Left out for the fields that every project has.
+	Name *string `json:"name,omitempty"`
+
+	// Options The choices in this project, for fields that have them.
+	Options *[]CustomFieldContextOption `json:"options,omitempty"`
+}
+
 // AutomationRule defines model for AutomationRule.
 type AutomationRule struct {
 	Actions []AutomationAction `json:"actions"`
@@ -4629,6 +4643,7 @@ type IssueFields struct {
 	Subtasks             *[]LinkedIssue      `json:"subtasks,omitempty"`
 	Summary              *string             `json:"summary,omitempty"`
 	Updated              *string             `json:"updated,omitempty"`
+	Votes                *Votes              `json:"votes,omitempty"`
 	Watches              *Watchers           `json:"watches,omitempty"`
 	AdditionalProperties map[string]any      `json:"-"`
 }
@@ -7537,6 +7552,14 @@ type Visibility struct {
 
 // VisibilityType defines model for Visibility.Type.
 type VisibilityType string
+
+// Votes defines model for Votes.
+type Votes struct {
+	HasVoted *bool   `json:"hasVoted,omitempty"`
+	Self     *string `json:"self,omitempty"`
+	Voters   *[]User `json:"voters,omitempty"`
+	Votes    *int64  `json:"votes,omitempty"`
+}
 
 // WarningCollection defines model for WarningCollection.
 type WarningCollection struct {
@@ -10959,6 +10982,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "updated")
 	}
 
+	if raw, found := object["votes"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Votes)
+		if err != nil {
+			return fmt.Errorf("error reading 'votes': %w", err)
+		}
+		delete(object, "votes")
+	}
+
 	if raw, found := object["watches"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Watches)
 		if err != nil {
@@ -11130,6 +11161,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Votes != nil {
+		object["votes"], err = runtime.JSONMarshal(a.Votes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'votes': %w", err)
 		}
 	}
 

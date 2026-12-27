@@ -29,7 +29,8 @@ var names = []struct {
 	{"issuekey", "key"}, {"issuetype", "type"}, {"key", "key"}, {"labels", "labels"}, {"level", "level"},
 	{"parent", "parent"}, {"priority", "priority"}, {"project", "project"}, {"reporter", "reporter"}, {"resolution", "resolution"},
 	{"sprint", "sprint"}, {"status", "status"}, {"statusCategory", "statusCategory"}, {"summary", "summary"},
-	{"text", "text"}, {"type", "type"}, {"updated", "updated"}, {"updatedDate", "updated"}, {"watcher", "watcher"},
+	{"text", "text"}, {"type", "type"}, {"updated", "updated"}, {"updatedDate", "updated"},
+	{"voter", "voter"}, {"votes", "votes"}, {"watcher", "watcher"},
 }
 
 var builtins = func() map[string]Field {
@@ -160,11 +161,11 @@ func (c Catalog) Operators(field Field) []Operator {
 	}
 	ops := []Operator{Equal, NotEqual, In, NotIn}
 	switch field {
-	case "key", "priority", "created", "updated", "duedate":
+	case "key", "priority", "created", "updated", "duedate", "votes":
 		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
 	}
 	switch field {
-	case "parent", "priority", "resolution", "assignee", "reporter", "watcher", "labels", "component", "duedate", "sprint", "level":
+	case "parent", "priority", "resolution", "assignee", "reporter", "watcher", "voter", "labels", "component", "duedate", "sprint", "level":
 		ops = append(ops, Is, IsNot)
 	}
 	return ops
@@ -172,5 +173,5 @@ func (c Catalog) Operators(field Field) []Operator {
 
 func (c Catalog) person(field Field) bool {
 	kind := c.custom[field].Kind
-	return field == "assignee" || field == "reporter" || field == "watcher" || kind == "userpicker" || kind == "multiuserpicker"
+	return field == "assignee" || field == "reporter" || field == "watcher" || field == "voter" || kind == "userpicker" || kind == "multiuserpicker"
 }

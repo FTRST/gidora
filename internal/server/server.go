@@ -111,6 +111,7 @@ func New(c Config) (http.Handler, error) {
 	issueList.Routes(mux)
 	issueList.MoveRoutes(mux)
 	issueList.WatchRoutes(mux)
+	issueList.VoteRoutes(mux)
 	if c.Webhooks == nil {
 		c.Webhooks = &webhooks.Service{DB: c.DB}
 	}

@@ -83,6 +83,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   testWebhook: ['/rest/gidora/1/webhook/60000/test'],
   getWebhookDeliveries: ['/rest/gidora/1/webhook/1/deliveries'],
   getAutomationRules: ['/rest/gidora/1/project/DEMO/rule'],
+  getAutomationFields: ['/rest/gidora/1/project/DEMO/rule-fields'],
   createAutomationRule: ['/rest/gidora/1/project/DEMO/rule', { name: 'Label', event: 'moved', jql: 'project = DEMO', actions: [{ ruleKey: 'system:update-field', parameters: { field: 'labels', mode: 'append', value: 'moved' } }] }],
   getAutomationRule: ['/rest/gidora/1/project/DEMO/rule/1'],
   changeAutomationRule: ['/rest/gidora/1/project/DEMO/rule/1', { version: 1, active: false }],
@@ -144,6 +145,9 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   restoreProject: ['/rest/gidora/1/project/10000/restore', { key: 'SHOP' }],
   createIssue: ['/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'New' } }],
   getIssue: [issue],
+  getVotes: [`${issue}/votes`],
+  addVote: [`${issue}/votes`],
+  removeVote: [`${issue}/votes`],
   getIssueWatchers: [`${issue}/watchers`],
   addWatcher: [`${issue}/watchers`, 'user-mei'],
   removeWatcher: [`${issue}/watchers?accountId=user-ada`],
@@ -415,6 +419,7 @@ describe('the contract', () => {
   // The stream of getNews has no end to wait for. It has a test of its own.
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
+    if (id === 'removeVote') await call('POST', ...examples.addVote)
     if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
       handle = createMockServer('Example')
@@ -1663,4 +1668,14 @@ describe('components', () => {
     await call('POST', api + '/project/DEMO/restore')
     expect(await names('DEMO-1')).toEqual(['Cart'])
   })
+})
+
+it('counts one vote per person in searches', async () => {
+  expect((await call('POST', ...examples.addVote)).status).toBe(204)
+  expect((await call('POST', ...examples.addVote)).status).toBe(400)
+  const { body } = await call('POST', '/rest/api/3/search/jql', { jql: 'votes > 0 AND voter = currentUser()', fields: ['votes'] })
+  expect(body.issues).toHaveLength(1)
+  expect(body.issues[0].fields.votes).toMatchObject({ votes: 1, hasVoted: true })
+  expect((await call('DELETE', ...examples.removeVote)).status).toBe(204)
+  expect((await call('DELETE', ...examples.removeVote)).status).toBe(404)
 })

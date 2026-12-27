@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { actionPeople, fits, kindIn, readActions, toAction, toDraft, type Action, type ActionNames } from './actions'
 
 const field = (key: string, kind: string, options?: string[]) =>
@@ -47,4 +47,26 @@ it('finds the people that actions name', () => {
   expect(list?.[0]).not.toHaveProperty('id')
   expect(actionPeople(list, (key) => kindIn(names, key))).toEqual(['ada', 'mei', 'noam'])
   expect(readActions([])).toBeUndefined()
+})
+
+describe('automation rules', () => {
+  const rule = { ...names, rule: { statuses: [{ id: '3', name: 'Review' }], assignable: [], core: ['summary'] } }
+  it('reads and writes moves and comments', () => {
+    const all: Action[] = [{ ruleKey: 'gidora:move', parameters: { statusId: '3' } }, { ruleKey: 'gidora:comment', parameters: { text: 'One\n\nTwo' } }]
+    for (const action of all) {
+      expect(toAction(toDraft(action, rule, (_, id) => id), rule, 'en')).toEqual({ action })
+    }
+  })
+  it('names what is wrong with them', () => {
+    const error = (what: 'move' | 'comment', value: string) => toAction({ what, field: '', value }, rule, 'en').error
+    expect(error('move', '')).toBe('automation.chooseStatus')
+    expect(error('comment', ' ')).toBe('comment.missing')
+    expect(error('comment', '🙂'.repeat(10_000))).toBeUndefined()
+    expect(error('comment', 'x'.repeat(10_001))).toBe('automation.textTooLong')
+  })
+  it('limits the length only for rules', () => {
+    const long = { what: 'append', field: 'notes', value: 'x'.repeat(10_001) } as const
+    expect(toAction(long, rule, 'en').error).toBe('automation.textTooLong')
+    expect(toAction(long, names, 'en').error).toBeUndefined()
+  })
 })

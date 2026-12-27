@@ -1,12 +1,14 @@
 import type { components } from '../src/api/schema'
 import { act, parseActions } from './actions.ts'
+import { contextFor, optionsOf } from './contexts.ts'
 import type { OperationId } from './contract.ts'
 import type { MockIssue, State } from './data.ts'
-import { seesIssue } from './data.ts'
+import { seesIssue, typesOf } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Context } from './handlers.ts'
 import { mockSearch, parse } from './jql.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
+import { screen } from './screens.ts'
 import { flowOf, offered } from './workflows.ts'
 
 type Schemas = components['schemas']
@@ -139,6 +141,19 @@ export const automationHandlers = (record: Recorder) => ({
     made.id = String(c.state.nextId++)
     c.state.rules.push(made)
     return show(c, made)
+  },
+  getAutomationFields(c: Request): Schemas['AutomationField'][] {
+    const { state } = c
+    const { id } = projectOf(c)
+    const keys = new Set(['summary', ...typesOf(state, id).flatMap((type) => screen(state, id, type.id)).filter((f) => f.edit).map((f) => f.key)])
+    return [...keys].flatMap((key) => {
+      if (['summary', 'description', 'labels', 'priority', 'duedate'].includes(key)) return [{ id: key, kind: key }]
+      const f = state.fields.find((x) => x.id === key)
+      const context = f && contextFor(f, id)
+      if (!context) return []
+      const options = optionsOf(f, context).map((o) => ({ id: o.id, value: o.value, disabled: o.disabled }))
+      return [{ id: key, name: f.name, kind: f.kind, ...(f.kind.endsWith('select') && { options }) }]
+    })
   },
   getAutomationRule: (c: Request) => show(c, find(c)),
   changeAutomationRule(c: Request & { body: Schemas['AutomationRuleChange'] }) {
