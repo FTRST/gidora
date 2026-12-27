@@ -61,8 +61,8 @@ func editable(ctx context.Context, tx pgx.Tx, u auth.User, ids []int64) ([]int64
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-func lockIssues(ctx context.Context, tx pgx.Tx, ids []int64) error {
-	_, err := tx.Exec(ctx, "SELECT FROM issues WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE", ids)
+func lockIssues(ctx context.Context, tx pgx.Tx, u auth.User, ids []int64) error {
+	_, err := tx.Exec(ctx, "SELECT FROM issues i WHERE i.id = ANY($2::bigint[]) AND "+access.VisibleIssue("i", "$1")+" ORDER BY i.id FOR UPDATE", u.AccountID, ids)
 	return err
 }
 
@@ -98,7 +98,7 @@ func (s *Service) bulkSetList(w http.ResponseWriter, r *http.Request, u auth.Use
 		if err != nil {
 			return err
 		}
-		if err := lockIssues(ctx, tx, ids); err != nil {
+		if err := lockIssues(ctx, tx, u, ids); err != nil {
 			return err
 		}
 		for _, id := range ids {
@@ -168,7 +168,7 @@ func (s *Service) bulkSetByIssue(w http.ResponseWriter, r *http.Request, u auth.
 		for _, id := range ids {
 			allowed[id] = true
 		}
-		if err := lockIssues(ctx, tx, ids); err != nil {
+		if err := lockIssues(ctx, tx, u, ids); err != nil {
 			return err
 		}
 		for _, id := range order {
@@ -290,20 +290,27 @@ func (s *Service) BulkSet(w http.ResponseWriter, r *http.Request, u auth.User) e
 	hasValue := len(f.CurrentValue) > 0
 	ctx := r.Context()
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		args := []any{u.AccountID, key, access.EditIssues.Allows(u.Administrator, nil), string(access.EditIssues), f.EntityIds}
+		// The key is the fifth parameter, and only when a property condition
+		// names it; without one the database would not know its type.
+		args := []any{u.AccountID, access.EditIssues.Allows(u.Administrator, nil), string(access.EditIssues), f.EntityIds}
+		keyRef := ""
+		if hasValue || f.HasProperty != nil {
+			args = append(args, key)
+			keyRef = "$5"
+		}
 		sql := `SELECT i.id FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `
-			AND ($3 OR EXISTS (SELECT 1 FROM project_permissions g WHERE g.project_id = i.project_id AND g.account_id = $1 AND g.permission = $4)
-				OR EXISTS (SELECT 1 FROM issue_permissions g WHERE g.issue_id = i.id AND g.account_id = $1 AND g.permission = $4))
-			AND (coalesce(cardinality($5::bigint[]), 0) = 0 OR i.id = ANY($5))`
+			AND ($2 OR EXISTS (SELECT 1 FROM project_permissions g WHERE g.project_id = i.project_id AND g.account_id = $1 AND g.permission = $3)
+				OR EXISTS (SELECT 1 FROM issue_permissions g WHERE g.issue_id = i.id AND g.account_id = $1 AND g.permission = $3))
+			AND (coalesce(cardinality($4::bigint[]), 0) = 0 OR i.id = ANY($4))`
 		if hasValue {
-			sql += ` AND EXISTS (SELECT 1 FROM issue_properties p WHERE p.issue_id = i.id AND p.key = $2 AND p.value = $6::jsonb)`
+			sql += ` AND EXISTS (SELECT 1 FROM issue_properties p WHERE p.issue_id = i.id AND p.key = ` + keyRef + ` AND p.value = $6::jsonb)`
 			args = append(args, string(f.CurrentValue))
 		}
 		if f.HasProperty != nil {
 			if *f.HasProperty {
-				sql += ` AND EXISTS (SELECT 1 FROM issue_properties p WHERE p.issue_id = i.id AND p.key = $2)`
+				sql += ` AND EXISTS (SELECT 1 FROM issue_properties p WHERE p.issue_id = i.id AND p.key = ` + keyRef + `)`
 			} else {
-				sql += ` AND NOT EXISTS (SELECT 1 FROM issue_properties p WHERE p.issue_id = i.id AND p.key = $2)`
+				sql += ` AND NOT EXISTS (SELECT 1 FROM issue_properties p WHERE p.issue_id = i.id AND p.key = ` + keyRef + `)`
 			}
 		}
 		sql += " ORDER BY i.id"
@@ -315,7 +322,7 @@ func (s *Service) BulkSet(w http.ResponseWriter, r *http.Request, u auth.User) e
 		if err != nil {
 			return err
 		}
-		if err := lockIssues(ctx, tx, ids); err != nil {
+		if err := lockIssues(ctx, tx, u, ids); err != nil {
 			return err
 		}
 		for _, id := range ids {

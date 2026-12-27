@@ -39,7 +39,7 @@ func findComment(ctx context.Context, db querier, u auth.User, idText string) (c
 	}
 	var c commentRef
 	err = db.QueryRow(ctx, `SELECT c.id, c.issue_id, i.project_id, c.author_account_id, coalesce(c.visibility, ''),
-			coalesce(r.name, g.name, ''), coalesce(r.name, g.id::text)
+			coalesce(r.name, g.name, ''), coalesce(r.name, g.id::text, '')
 		FROM comments c JOIN issues i ON i.id = c.issue_id
 		LEFT JOIN roles r ON r.id = c.role_id LEFT JOIN groups g ON g.id = c.group_id
 		WHERE c.id = $2 AND `+access.VisibleIssue("i", "$1")+` AND `+access.VisibleComment("c", "i", "$1"),

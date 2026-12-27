@@ -789,6 +789,13 @@ describe('the contract', () => {
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
       if (id === 'getAllVersions') return expect(reply.body.values).toMatchObject([{ name: '2.0', released: false }])
+      // The agile specification gives the property answers no schema; the
+      // platform ones name theirs, and the properties answer the same shapes.
+      if (path.endsWith('/properties') || path.endsWith('/properties/{propertyKey}')) {
+        const validate = ajv.compile({ $ref: path.endsWith('/properties') ? 'contract#/components/schemas/PropertyKeys' : 'contract#/components/schemas/EntityProperty' })
+        validate(reply.body)
+        return expect(validate.errors ?? []).toEqual([])
+      }
       // The specification doesn't say what sprints look like. The overlay does.
       expect(path).toContain('sprint')
       for (const item of reply.body.values ?? [reply.body]) {
