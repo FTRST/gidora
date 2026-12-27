@@ -61,10 +61,10 @@ async function add(files: File[]) {
       continue
     }
     progress.value = t('attachment.uploading', { name })
-    const ok = await upload(props.issue, file)
-    progress.value = ok ? t('attachment.added', { name }) : ''
-    if (ok) added = true
-    else problems.value.push(t('attachment.failed', { name }))
+    const { saved, problem } = await upload(props.issue, file)
+    progress.value = saved ? t('attachment.added', { name }) : ''
+    if (saved) added = true
+    else problems.value.push(t(problem, { name }))
   }
   busy.value = false
   if (added) emit('changed')
