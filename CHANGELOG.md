@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Webhooks](docs/designs/h1-webhooks.md): tell other systems about changes to issues, comments,
+  files, sprints and projects, signed and with repeated tries. Server administrators manage
+  them with the API for now. They send all that an administrator can see, also comments that only
+  some people can read. `GIDORA_WEBHOOK_NETWORKS` opens networks that aren't public:
+  see the [guide](docs/webhooks.md).
 - [Notifications while the app is open, and on devices](docs/designs/n9-live-notifications.md):
   they appear at once and all tabs agree. If a server administrator allows it, people can
   also turn on alerts in each browser, which appear when Gidora is closed. A proxy must

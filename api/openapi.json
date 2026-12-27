@@ -13441,6 +13441,227 @@
         "x-gidora-item": "C3"
       }
     },
+    "/rest/gidora/1/webhook": {
+      "get": {
+        "operationId": "getWebhooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteWebhook"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWebhook"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}": {
+      "get": {
+        "operationId": "getWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "put": {
+        "operationId": "changeWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
     "/rest/gidora/1/workflow-drafts": {
       "get": {
         "operationId": "getWorkflowDrafts",
@@ -19074,6 +19295,40 @@
         ],
         "type": "object"
       },
+      "NewWebhook": {
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "events"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            },
+            "description": "At least one, each once."
+          },
+          "jql": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "16 to 255 characters. Signs every request."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "True if left out."
+          }
+        }
+      },
       "NotificationSettings": {
         "type": "object",
         "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
@@ -22419,6 +22674,93 @@
         },
         "type": "object"
       },
+      "SiteWebhook": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "events",
+          "jql",
+          "signed",
+          "active",
+          "state",
+          "owner",
+          "created",
+          "waiting",
+          "lost"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Can contain a secret."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            },
+            "description": "At least one, each once."
+          },
+          "jql": {
+            "type": "string",
+            "description": "Limits events about issues, comments and files. Empty for all."
+          },
+          "signed": {
+            "type": "boolean",
+            "description": "Whether it has a secret, which is never shown."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "on",
+              "failing",
+              "off",
+              "unreachable",
+              "invalidQuery",
+              "ownerLost"
+            ],
+            "description": "failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over."
+          },
+          "queryProblem": {
+            "type": "string",
+            "description": "What is wrong with the JQL, for the state invalidQuery."
+          },
+          "owner": {
+            "$ref": "#/components/schemas/User"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Events that are still to be sent."
+          },
+          "lost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Events given up since it was last turned on."
+          },
+          "failingSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastTry": {
+            "$ref": "#/components/schemas/WebhookTry"
+          }
+        }
+      },
       "SoftwareIssueBean": {
         "additionalProperties": false,
         "properties": {
@@ -24614,6 +24956,92 @@
           }
         },
         "type": "object"
+      },
+      "WebhookChange": {
+        "type": "object",
+        "description": "What is left out stays.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            },
+            "description": "At least one, each once."
+          },
+          "jql": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "Empty to stop signing."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "takeOver": {
+            "type": "boolean",
+            "description": "Makes the caller the owner, whose view is sent."
+          }
+        }
+      },
+      "WebhookEvent": {
+        "type": "string",
+        "enum": [
+          "jira:issue_created",
+          "jira:issue_updated",
+          "jira:issue_deleted",
+          "comment_created",
+          "comment_updated",
+          "comment_deleted",
+          "attachment_created",
+          "attachment_deleted",
+          "sprint_created",
+          "sprint_updated",
+          "sprint_started",
+          "sprint_closed",
+          "sprint_deleted",
+          "project_created",
+          "project_updated",
+          "project_soft_deleted",
+          "project_restored_deleted",
+          "project_deleted"
+        ]
+      },
+      "WebhookProblem": {
+        "type": "string",
+        "enum": [
+          "address",
+          "certificate",
+          "timeout",
+          "connection"
+        ],
+        "description": "address also stands for a name that doesn't exist."
+      },
+      "WebhookTry": {
+        "type": "object",
+        "required": [
+          "time"
+        ],
+        "description": "The status of the answer, or why there was none.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/WebhookProblem"
+          }
+        }
       },
       "WorkflowCreate": {
         "additionalProperties": false,

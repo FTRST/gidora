@@ -2868,6 +2868,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWebhooks"];
+        put?: never;
+        post: operations["createWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/webhook/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWebhook"];
+        put: operations["changeWebhook"];
+        post?: never;
+        delete: operations["deleteWebhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/webhook/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/workflow-drafts": {
         parameters: {
             query?: never;
@@ -4415,6 +4463,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        NewWebhook: {
+            name: string;
+            url: string;
+            /** @description At least one, each once. */
+            events: components["schemas"]["WebhookEvent"][];
+            jql?: string;
+            /** @description 16 to 255 characters. Signs every request. */
+            secret?: string;
+            /** @description True if left out. */
+            active?: boolean;
+        };
         /** @description Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere. */
         NotificationSettings: {
             /** @enum {string} */
@@ -5386,6 +5445,42 @@ export interface components {
             /** Format: int64 */
             projectConfigurationId?: number;
         };
+        SiteWebhook: {
+            id: string;
+            name: string;
+            /** @description Can contain a secret. */
+            url: string;
+            /** @description At least one, each once. */
+            events: components["schemas"]["WebhookEvent"][];
+            /** @description Limits events about issues, comments and files. Empty for all. */
+            jql: string;
+            /** @description Whether it has a secret, which is never shown. */
+            signed: boolean;
+            active: boolean;
+            /**
+             * @description failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over.
+             * @enum {string}
+             */
+            state: "on" | "failing" | "off" | "unreachable" | "invalidQuery" | "ownerLost";
+            /** @description What is wrong with the JQL, for the state invalidQuery. */
+            queryProblem?: string;
+            owner: components["schemas"]["User"];
+            /** Format: date-time */
+            created: string;
+            /**
+             * Format: int64
+             * @description Events that are still to be sent.
+             */
+            waiting: number;
+            /**
+             * Format: int64
+             * @description Events given up since it was last turned on.
+             */
+            lost: number;
+            /** Format: date-time */
+            failingSince?: string;
+            lastTry?: components["schemas"]["WebhookTry"];
+        };
         SoftwareIssueBean: {
             readonly changelog?: {
                 readonly histories?: {
@@ -6034,6 +6129,34 @@ export interface components {
             /** Format: int32 */
             readonly watchCount?: number;
             readonly watchers?: components["schemas"]["UserDetails"][];
+        };
+        /** @description What is left out stays. */
+        WebhookChange: {
+            name?: string;
+            url?: string;
+            /** @description At least one, each once. */
+            events?: components["schemas"]["WebhookEvent"][];
+            jql?: string;
+            /** @description Empty to stop signing. */
+            secret?: string;
+            active?: boolean;
+            /** @description Makes the caller the owner, whose view is sent. */
+            takeOver?: boolean;
+        };
+        /** @enum {string} */
+        WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_deleted";
+        /**
+         * @description address also stands for a name that doesn't exist.
+         * @enum {string}
+         */
+        WebhookProblem: "address" | "certificate" | "timeout" | "connection";
+        /** @description The status of the answer, or why there was none. */
+        WebhookTry: {
+            /** Format: date-time */
+            time: string;
+            /** Format: int32 */
+            status?: number;
+            problem?: components["schemas"]["WebhookProblem"];
         };
         WorkflowCreate: {
             description?: string;
@@ -17925,6 +18048,273 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWebhook"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookTry"];
+                };
             };
             /** @description Unauthorized */
             401: {

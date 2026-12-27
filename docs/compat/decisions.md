@@ -486,3 +486,13 @@ from them on purpose. Newest last.
 | SCIM DELETE | Deactivates. The account comes back only with the same address and `externalId`. | What people wrote stays, and an address can have a new owner. |
 | Last administrator with SCIM | Refuse the whole request with 400 `mutability`. | The provider can show it. At sign-in there is nobody to tell. |
 | Groups with SCIM | The deciding provider's groups come from sign-ins or from SCIM, never both. A mapped group then has exactly the members the provider sent, once it has sent that group. | Two sources would undo each other. |
+| Who a webhook sees for | Its owner, a server administrator, with their rights when it is sent. Without these rights it stops until another administrator takes over. | Someone has to answer for what leaves the server. |
+| Limited comments in webhooks | Sent, because administrators can read them, with `visibility` in the comment. | The owner sees them in the API too. The guide warns about it. |
+| People in webhooks | Without email address and time zone. | Receivers don't need them. |
+| Content of an event | As it is when it is sent, with the changelog of the change. What was deleted looks as it last did. | Only what the owner may still see leaves the server. |
+| JQL of a webhook | Has to match after the change. If it stops working, the webhook is turned off and says why. | Remembering the state before would slow down each edit. |
+| Changes to many issues at once | No events for each issue. | One click could queue thousands. |
+| Failed deliveries | Eight tries in about a day after no connection, 408, 425, 429 and 5xx. Other answers are final. Off after three days without a success. | The documented header counts tries, but how long to go on is up to the server. |
+| Order of events | In order for each issue, sprint or project, also while one is tried again. | A receiver would otherwise end with an old state. |
+| Managing webhooks | Our own operations. | The public ones for apps need an app, and are for a later item. |
+| Addresses of webhooks | Public ones with HTTPS, and networks that whoever runs the server lists. | Administrators of Gidora may not be allowed into its network. |

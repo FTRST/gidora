@@ -39,6 +39,9 @@ type User struct {
 	Administrator bool
 	Active        bool
 	TimeZone      string
+	// Outside marks a viewer whose answers go to another system. It gets no
+	// email addresses and time zones, not even the viewer's own.
+	Outside bool
 }
 
 // API returns u in the API's format. The email address and the time zone are
@@ -50,7 +53,7 @@ func (u User) API(origin string, viewer User) api.User {
 		Self: &self, AccountId: &u.AccountID, AccountType: &accountType,
 		DisplayName: &u.DisplayName, Active: &u.Active, TimeZone: &zone,
 	}
-	if u.AccountID == viewer.AccountID || viewer.Administrator {
+	if !viewer.Outside && (u.AccountID == viewer.AccountID || viewer.Administrator) {
 		out.EmailAddress = &u.Email
 		out.TimeZone = &u.TimeZone
 	}
@@ -139,7 +142,12 @@ func (s *Service) one(ctx context.Context, sql string, args ...any) (User, bool,
 
 // Users returns the accounts with these IDs, by ID.
 func (s *Service) Users(ctx context.Context, ids []string) (map[string]User, error) {
-	rows, err := s.DB.Query(ctx, "SELECT "+Columns+" FROM users u WHERE u.account_id = ANY($1)", ids)
+	return ReadUsers(ctx, s.DB, ids)
+}
+
+// ReadUsers is Users for a transaction, which must not wait for a second connection.
+func ReadUsers(ctx context.Context, db querier, ids []string) (map[string]User, error) {
+	rows, err := db.Query(ctx, "SELECT "+Columns+" FROM users u WHERE u.account_id = ANY($1)", ids)
 	if err != nil {
 		return nil, err
 	}

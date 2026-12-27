@@ -20,6 +20,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -33,6 +34,8 @@ type Service struct {
 	DB       *pgxpool.Pool
 	Auth     *auth.Service
 	Projects *projects.Service
+	// Deleting tells webhooks about an issue before it is gone. It can be nil.
+	Deleting func(r *http.Request, tx pgx.Tx, u auth.User, issueID int64) error
 }
 
 // Routes adds the issue operations.
@@ -222,6 +225,24 @@ func (s *Service) Named(ctx context.Context, viewer auth.User, idOrKey string) (
 
 // write returns issues in the API's format, with only the wanted fields.
 func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted fieldFilter) ([]map[string]any, error) {
+	return s.writeFrom(r, s.DB, viewer, found, wanted)
+}
+
+// Read returns an issue in the API's format with all its fields, or nil if viewer
+// can't see it.
+func (s *Service) Read(r *http.Request, db metadata.Querier, viewer auth.User, id int64) (map[string]any, error) {
+	found, err := List(r.Context(), db, viewer, "AND i.id = $2", id)
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	out, err := s.writeFrom(r, db, viewer, found, readFieldFilter(nil))
+	if err != nil {
+		return nil, err
+	}
+	return out[0], nil
+}
+
+func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.User, found []issue, wanted fieldFilter) ([]map[string]any, error) {
 	ids := map[string]bool{}
 	for _, i := range found {
 		ids[i.reporter] = true
@@ -235,7 +256,7 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 		for n, i := range found {
 			on[n] = i.id
 		}
-		all, err := Attachments(r.Context(), s.DB, viewer, "AND a.issue_id = ANY($2) ORDER BY a.id", on)
+		all, err := Attachments(r.Context(), db, viewer, "AND a.issue_id = ANY($2) ORDER BY a.id", on)
 		if err != nil {
 			return nil, err
 		}
@@ -244,17 +265,17 @@ func (s *Service) write(r *http.Request, viewer auth.User, found []issue, wanted
 			ids[a.Author] = true
 		}
 	}
-	custom, data, err := s.customPage(r.Context(), viewer.AccountID, found, wanted, ids)
+	custom, data, err := customPage(r.Context(), db, viewer.AccountID, found, wanted, ids)
 	if err != nil {
 		return nil, err
 	}
-	people, err := s.Auth.Users(r.Context(), slices.Collect(maps.Keys(ids)))
+	people, err := auth.ReadUsers(r.Context(), db, slices.Collect(maps.Keys(ids)))
 	if err != nil {
 		return nil, err
 	}
 	sprints := map[int64][]Sprint{}
 	if wanted.has("sprint") || wanted.has("closedSprints") {
-		if sprints, err = sprintsOf(r.Context(), s.DB, viewer, found); err != nil {
+		if sprints, err = sprintsOf(r.Context(), db, viewer, found); err != nil {
 			return nil, err
 		}
 	}
@@ -523,6 +544,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := i.autoWatch(r.Context(), tx, u, issue{}); err != nil {
 			return err
 		}
+		if err := events.Queue(r.Context(), tx, events.Event{Kind: events.IssueCreated, Actor: u.AccountID, Issue: i.id}); err != nil {
+			return err
+		}
 		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee), Mentioned: Mentioned(i.description, nil)})
 	})
 	if err != nil {
@@ -733,6 +757,11 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		i, _, err := writable(r, tx, u, access.DeleteIssues)
 		if err != nil {
 			return err
+		}
+		if s.Deleting != nil {
+			if err := s.Deleting(r, tx, u, i.id); err != nil {
+				return err
+			}
 		}
 		_, err = tx.Exec(r.Context(), "DELETE FROM issues WHERE id = $1 AND "+access.VisibleIssue("issues", "$2"), i.id, u.AccountID)
 		return err

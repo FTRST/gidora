@@ -133,7 +133,10 @@ in English.
   [the decisions](compat/decisions.md) say where they differ.
   [The rest](https://github.com/occupysaas/gidora/issues/41) comes later.
 - One client has been tested, [jira-cli](compat/clients.md).
-- No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
+- [Webhooks](webhooks.md) have no page yet and show no past deliveries. They send everything that
+  their owner, an administrator, can see, and nothing about changes to many issues at once.
+  Jira's own operations for webhooks are missing.
+- No [apps](https://github.com/occupysaas/gidora/issues/40).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.

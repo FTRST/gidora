@@ -121,6 +121,11 @@ Gidora can send notifications and password links through your mail server.
 [Notifications](docs/notifications.md) says what a proxy needs so that they appear at
 once, and how to allow alerts on devices.
 
+## Tell other systems
+
+[Webhooks](docs/webhooks.md) send changes to a chat, a build server or a script.
+`GIDORA_WEBHOOK_NETWORKS` says which networks they may reach besides public addresses.
+
 ## Files on issues
 
 Files are stored in the database, so a backup of it is complete. Each can have up to
