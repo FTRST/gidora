@@ -1666,6 +1666,33 @@ func (e ProjectNotificationChoicesStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProvisioningProblem.
+const (
+	ProvisioningProblemAddress       ProvisioningProblem = "address"
+	ProvisioningProblemAdministrator ProvisioningProblem = "administrator"
+	ProvisioningProblemDomain        ProvisioningProblem = "domain"
+	ProvisioningProblemRequest       ProvisioningProblem = "request"
+	ProvisioningProblemServer        ProvisioningProblem = "server"
+)
+
+// Valid indicates whether the value is a known member of the ProvisioningProblem enum.
+func (e ProvisioningProblem) Valid() bool {
+	switch e {
+	case ProvisioningProblemAddress:
+		return true
+	case ProvisioningProblemAdministrator:
+		return true
+	case ProvisioningProblemDomain:
+		return true
+	case ProvisioningProblemRequest:
+		return true
+	case ProvisioningProblemServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QuietHoursDays.
 const (
 	Friday    QuietHoursDays = "friday"
@@ -1804,6 +1831,42 @@ func (e SharePermissionType) Valid() bool {
 	case SharePermissionTypeProjectUnknown:
 		return true
 	case SharePermissionTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignInChangeGroupsSource.
+const (
+	SignInChangeGroupsSourceScim   SignInChangeGroupsSource = "scim"
+	SignInChangeGroupsSourceSignIn SignInChangeGroupsSource = "signIn"
+)
+
+// Valid indicates whether the value is a known member of the SignInChangeGroupsSource enum.
+func (e SignInChangeGroupsSource) Valid() bool {
+	switch e {
+	case SignInChangeGroupsSourceScim:
+		return true
+	case SignInChangeGroupsSourceSignIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignInSettingsGroupsSource.
+const (
+	SignInSettingsGroupsSourceScim   SignInSettingsGroupsSource = "scim"
+	SignInSettingsGroupsSourceSignIn SignInSettingsGroupsSource = "signIn"
+)
+
+// Valid indicates whether the value is a known member of the SignInSettingsGroupsSource enum.
+func (e SignInSettingsGroupsSource) Valid() bool {
+	switch e {
+	case SignInSettingsGroupsSourceScim:
+		return true
+	case SignInSettingsGroupsSourceSignIn:
 		return true
 	default:
 		return false
@@ -3170,6 +3233,11 @@ type CreatedIssue struct {
 	Watchers   *NestedResponse `json:"watchers,omitempty"`
 }
 
+// CreatedProvisioningToken defines model for CreatedProvisioningToken.
+type CreatedProvisioningToken struct {
+	Token string `json:"token"`
+}
+
 // CustomFieldContext defines model for CustomFieldContext.
 type CustomFieldContext struct {
 	Description     string `json:"description"`
@@ -4419,6 +4487,11 @@ type NewApiToken struct {
 	Name string `json:"name"`
 }
 
+// NewProvisioningToken defines model for NewProvisioningToken.
+type NewProvisioningToken struct {
+	KeepOld bool `json:"keepOld"`
+}
+
 // NewUserDetails defines model for NewUserDetails.
 type NewUserDetails struct {
 	ApplicationKeys      *[]string      `json:"applicationKeys,omitempty"`
@@ -4789,9 +4862,11 @@ type Permissions struct {
 
 // Person defines model for Person.
 type Person struct {
-	Administrator bool `json:"administrator"`
-	OidcLinked    bool `json:"oidcLinked"`
-	User          User `json:"user"`
+	Administrator         bool            `json:"administrator"`
+	DeactivatedByProvider *bool           `json:"deactivatedByProvider,omitempty"`
+	ManagedBy             *SignInProvider `json:"managedBy,omitempty"`
+	OidcLinked            bool            `json:"oidcLinked"`
+	User                  User            `json:"user"`
 }
 
 // Priority defines model for Priority.
@@ -5063,6 +5138,22 @@ type ProviderGroup struct {
 	GroupId       string `json:"groupId"`
 	ProviderGroup string `json:"providerGroup"`
 }
+
+// Provisioning defines model for Provisioning.
+type Provisioning struct {
+	Accounts      int                  `json:"accounts"`
+	Available     bool                 `json:"available"`
+	Id            string               `json:"id"`
+	LastCall      *time.Time           `json:"lastCall,omitempty"`
+	Name          string               `json:"name"`
+	OldTokenUntil *time.Time           `json:"oldTokenUntil,omitempty"`
+	Problem       *ProvisioningProblem `json:"problem,omitempty"`
+	ProblemAt     *time.Time           `json:"problemAt,omitempty"`
+	TokenCreated  *time.Time           `json:"tokenCreated,omitempty"`
+}
+
+// ProvisioningProblem defines model for Provisioning.Problem.
+type ProvisioningProblem string
 
 // QuietHours defines model for QuietHours.
 type QuietHours struct {
@@ -5353,12 +5444,16 @@ type SharePermissionType string
 
 // SignInChange defines model for SignInChange.
 type SignInChange struct {
-	AccountDomains      []AccountDomain  `json:"accountDomains"`
-	AdministratorGroups *[]string        `json:"administratorGroups,omitempty"`
-	Groups              *[]ProviderGroup `json:"groups,omitempty"`
-	GroupsProvider      *string          `json:"groupsProvider,omitempty"`
-	Passwords           bool             `json:"passwords"`
+	AccountDomains      []AccountDomain           `json:"accountDomains"`
+	AdministratorGroups *[]string                 `json:"administratorGroups,omitempty"`
+	Groups              *[]ProviderGroup          `json:"groups,omitempty"`
+	GroupsProvider      *string                   `json:"groupsProvider,omitempty"`
+	GroupsSource        *SignInChangeGroupsSource `json:"groupsSource,omitempty"`
+	Passwords           bool                      `json:"passwords"`
 }
+
+// SignInChangeGroupsSource defines model for SignInChange.GroupsSource.
+type SignInChangeGroupsSource string
 
 // SignInDetails defines model for SignInDetails.
 type SignInDetails struct {
@@ -5388,14 +5483,18 @@ type SignInProvider struct {
 
 // SignInSettings defines model for SignInSettings.
 type SignInSettings struct {
-	AccountDomains      []AccountDomain  `json:"accountDomains"`
-	AdministratorGroups []string         `json:"administratorGroups"`
-	Groups              []ProviderGroup  `json:"groups"`
-	GroupsProvider      string           `json:"groupsProvider"`
-	Passwords           bool             `json:"passwords"`
-	Providers           []SignInProvider `json:"providers"`
-	ViaProvider         bool             `json:"viaProvider"`
+	AccountDomains      []AccountDomain            `json:"accountDomains"`
+	AdministratorGroups []string                   `json:"administratorGroups"`
+	Groups              []ProviderGroup            `json:"groups"`
+	GroupsProvider      string                     `json:"groupsProvider"`
+	GroupsSource        SignInSettingsGroupsSource `json:"groupsSource"`
+	Passwords           bool                       `json:"passwords"`
+	Providers           []SignInProvider           `json:"providers"`
+	ViaProvider         bool                       `json:"viaProvider"`
 }
+
+// SignInSettingsGroupsSource defines model for SignInSettings.GroupsSource.
+type SignInSettingsGroupsSource string
 
 // SimpleLink defines model for SimpleLink.
 type SimpleLink struct {
@@ -7184,6 +7283,11 @@ type SetProjectWorkflowJSONBody struct {
 	WorkflowId     openapi_types.UUID  `json:"workflowId"`
 }
 
+// RemoveProvisioningParams defines parameters for RemoveProvisioning.
+type RemoveProvisioningParams struct {
+	Release *bool `form:"release,omitempty" json:"release,omitempty"`
+}
+
 // SetRoleDetailsJSONBody defines body for SetRoleDetails for application/json ContentType.
 type SetRoleDetailsJSONBody struct {
 	Default     *SetRoleDetailsJSONBodyDefault `json:"default,omitempty"`
@@ -7490,6 +7594,9 @@ type RestoreProjectJSONRequestBody = ProjectRestoration
 
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody
+
+// CreateProvisioningTokenJSONRequestBody defines body for CreateProvisioningToken for application/json ContentType.
+type CreateProvisioningTokenJSONRequestBody = NewProvisioningToken
 
 // SetRoleDetailsJSONRequestBody defines body for SetRoleDetails for application/json ContentType.
 type SetRoleDetailsJSONRequestBody SetRoleDetailsJSONBody

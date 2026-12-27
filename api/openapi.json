@@ -11752,6 +11752,9 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
           }
         },
         "x-source": "Gidora's own operation",
@@ -11828,6 +11831,37 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L2"
+      }
+    },
+    "/rest/gidora/1/people/{accountId}/provider": {
+      "delete": {
+        "operationId": "releaseAccount",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
       }
     },
     "/rest/gidora/1/permissionscheme/{schemeId}/default": {
@@ -12560,6 +12594,126 @@
             "description": "Conflict"
           }
         }
+      }
+    },
+    "/rest/gidora/1/provisioning": {
+      "get": {
+        "operationId": "getProvisioning",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Provisioning"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/provisioning/{providerId}": {
+      "delete": {
+        "operationId": "removeProvisioning",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/provisioning/{providerId}/token": {
+      "post": {
+        "operationId": "createProvisioningToken",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProvisioningToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedProvisioningToken"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
       }
     },
     "/rest/gidora/1/role/{id}": {
@@ -14963,6 +15117,17 @@
           }
         },
         "type": "object"
+      },
+      "CreatedProvisioningToken": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
       },
       "CustomFieldContext": {
         "additionalProperties": false,
@@ -18604,6 +18769,17 @@
           }
         }
       },
+      "NewProvisioningToken": {
+        "type": "object",
+        "required": [
+          "keepOld"
+        ],
+        "properties": {
+          "keepOld": {
+            "type": "boolean"
+          }
+        }
+      },
       "NewUserDetails": {
         "additionalProperties": true,
         "properties": {
@@ -19872,6 +20048,12 @@
           },
           "oidcLinked": {
             "type": "boolean"
+          },
+          "managedBy": {
+            "$ref": "#/components/schemas/SignInProvider"
+          },
+          "deactivatedByProvider": {
+            "type": "boolean"
           }
         }
       },
@@ -20745,6 +20927,55 @@
           },
           "groupId": {
             "type": "string"
+          }
+        }
+      },
+      "Provisioning": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "available",
+          "accounts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "accounts": {
+            "type": "integer"
+          },
+          "tokenCreated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "oldTokenUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastCall": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "address",
+              "domain",
+              "administrator",
+              "request",
+              "server"
+            ]
+          },
+          "problemAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -21672,6 +21903,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "groupsSource": {
+            "type": "string",
+            "enum": [
+              "signIn",
+              "scim"
+            ]
           }
         }
       },
@@ -21755,7 +21993,8 @@
           "viaProvider",
           "groupsProvider",
           "groups",
-          "administratorGroups"
+          "administratorGroups",
+          "groupsSource"
         ],
         "properties": {
           "passwords": {
@@ -21790,6 +22029,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "groupsSource": {
+            "type": "string",
+            "enum": [
+              "signIn",
+              "scim"
+            ]
           }
         }
       },

@@ -115,7 +115,7 @@ test('settings still show a provider that is gone', async ({ page }) => {
   await serve(page, both.slice(0, 1), false)
   await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: {
     passwords: true, viaProvider: false, providers: both.slice(0, 1), administratorGroups: ['Root'], groups: [],
-    accountDomains: [{ domain: 'example.org', provider: 'partners' }], groupsProvider: 'partners',
+    accountDomains: [{ domain: 'example.org', provider: 'partners' }], groupsProvider: 'partners', groupsSource: 'signIn',
   } }))
   await open(page, '/people/sign-in')
   await expect(page.getByRole('textbox', { name: /partners.* \(not set up\)/ })).toHaveValue('example.org')

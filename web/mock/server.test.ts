@@ -85,6 +85,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   changeJiraRun: ['/rest/gidora/1/jira-import', { action: 'list', site: 'https://example.atlassian.net', email: 'ada@example.com', token: crypto.randomUUID() }],
   getSignInSettings: ['/rest/gidora/1/sign-in-settings'],
   changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], groups: [{ providerGroup: 'Team A', groupId: 'group-support' }], administratorGroups: ['Root'] }],
+  getProvisioning: ['/rest/gidora/1/provisioning'],
+  createProvisioningToken: ['/rest/gidora/1/provisioning/main/token', { keepOld: false }],
+  removeProvisioning: ['/rest/gidora/1/provisioning/main'],
+  releaseAccount: ['/rest/gidora/1/people/user-mei/provider'],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
   finishOidcAt: ['/rest/gidora/1/oidc/callback/partners'],
@@ -320,6 +324,10 @@ describe('the contract', () => {
       await call('GET', ...examples.startOidc)
       if (id === 'unlinkPersonOidc') await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
     }
+    if (id === 'getProvisioning' || id === 'createProvisioningToken' || id === 'removeProvisioning' || id === 'releaseAccount') {
+      handle = createMockServer('Example', [{ accountId: 'user-mei', provider: 'main', active: false }])
+      if (id !== 'createProvisioningToken') await call('POST', ...examples.createProvisioningToken)
+    }
     if (id === 'deleteStatusesById') {
       const created = await call('POST', ...examples.createStatuses)
       examples[id][0] = '/rest/api/3/statuses?id=' + created.body[0].id
@@ -406,6 +414,26 @@ describe('the mock server', () => {
       const queries = ['reporter in membersOf("' + group + '")']
       expect((await call('POST', '/rest/api/3/jql/parse?validation=none', { queries })).status).toBe(400)
     }
+  })
+
+  it('lets a provider manage accounts until an administrator takes them over', async () => {
+    handle = createMockServer('Example', [{ accountId: 'user-mei', provider: 'main', active: false }, { accountId: 'user-noam', provider: 'main', active: true }])
+    const [provisioning, mei] = ['/rest/gidora/1/provisioning', '/rest/gidora/1/people/user-mei']
+    const settings = { passwords: true, accountDomains: [], groupsSource: 'scim' }
+    expect((await call('PUT', '/rest/gidora/1/sign-in-settings', settings)).body.errors).toHaveProperty('groupsSource')
+    await call('POST', provisioning + '/main/token', { keepOld: true })
+    expect((await call('GET', provisioning)).body[0]).not.toHaveProperty('oldTokenUntil')
+    await call('POST', provisioning + '/main/token', { keepOld: true })
+    expect((await call('GET', provisioning)).body[0]).toHaveProperty('oldTokenUntil')
+    expect((await call('PUT', '/rest/gidora/1/sign-in-settings', settings)).status).toBe(204)
+    expect((await call('GET', '/rest/gidora/1/people?query=mei')).body[0]).toMatchObject({ managedBy: { name: 'Example' }, deactivatedByProvider: true })
+    expect((await call('PUT', mei, { active: true })).status).toBe(409)
+    expect((await call('DELETE', mei + '/provider')).status).toBe(204)
+    expect((await call('PUT', mei, { active: true })).status).toBe(204)
+    expect((await call('DELETE', provisioning + '/main')).status).toBe(204)
+    expect((await call('GET', provisioning)).body).toMatchObject([{ id: 'main', accounts: 1 }])
+    expect((await call('DELETE', provisioning + '/main?release=true')).status).toBe(204)
+    expect((await call('DELETE', provisioning + '/main?release=true')).status).toBe(404)
   })
 
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)

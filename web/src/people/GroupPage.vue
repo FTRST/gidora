@@ -13,13 +13,13 @@ import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import ManagedBy from './ManagedBy.vue'
-import { providerName } from './provider'
+import { groupsProvider } from './provider'
 
 const { t } = useI18n()
 const route = useRoute()
 const groupId = computed(() => String(route.params.id))
 const group = ref<Schemas['ManagedGroup']>()
-const provider = ref('')
+const provider = ref({ name: '', scim: false })
 const members = ref<Schemas['UserDetails'][]>([])
 const hasMore = ref(false)
 const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
@@ -41,13 +41,13 @@ async function load(more = false) {
   const id = groupId.value
   if (!more) status.value = 'loading'
   try {
-    const [all, page, name] = await Promise.all([
+    const [all, page, decides] = await Promise.all([
       api.GET('/rest/gidora/1/group'),
       api.GET('/rest/api/3/group/member', { params: { query: { groupId: id, includeInactiveUsers: true, startAt: more ? members.value.length : 0, maxResults: 50 } } }),
-      providerName(),
+      groupsProvider(),
     ])
     if (mine !== latest) return
-    provider.value = name
+    provider.value = decides
     group.value = all.data?.find((g) => g.groupId === id)
     if (page.response.status === 404 || all.data && !group.value) status.value = 'missing'
     else if (!group.value || !page.data?.values) status.value = 'failed'
@@ -118,8 +118,8 @@ const add = () => change(person.value, found.value.find((p) => p.user.accountId 
   <div v-else class="max-w-3xl">
     <p v-if="group.builtIn" class="mb-4 max-w-prose">{{ t('groups.builtIn') }}</p>
     <div v-else-if="group.managed" class="mb-4 max-w-prose wrap-anywhere">
-      <ManagedBy class="font-bold" :provider="provider" />
-      <p>{{ t('groups.managedText') }}</p>
+      <ManagedBy class="font-bold" :provider="provider.name" />
+      <p>{{ t(provider.scim ? 'groups.managedScim' : 'groups.managedText') }}</p>
     </div>
     <form v-else id="group-person" class="mb-6" novalidate @submit.prevent="add">
       <FormField :label="t('people.find')"><TextInput v-model="query" type="search" dir="auto" autocomplete="off" /></FormField>

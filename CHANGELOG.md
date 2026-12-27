@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Accounts from the provider](docs/designs/l7-deactivate-from-provider.md): a sign-in
+  provider can add, change and deactivate accounts and fill groups with SCIM 2.0. This
+  starts when a server administrator makes an access token for it in the sign-in settings.
+  People shows who manages an account.
 - Searches with custom fields answer faster and no longer time out on a busy server. Gidora
   turns off PostgreSQL's query compilation (`jit`) for its own connections. To keep it, add
   `?jit=on` to the database address.
