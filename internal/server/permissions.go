@@ -83,12 +83,16 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 			return err
 		}
 	}
+	archived, err := s.archived(r, u, at)
+	if err != nil {
+		return err
+	}
 	out := map[string]api.UserPermission{}
 	for _, p := range keys {
 		info := describe(p)
 		granted := p.Global() && p.Allows(u.Administrator, nil)
 		if !p.Global() {
-			granted = len(grants) > 0 && p.Allows(u.Administrator, grants)
+			granted = len(grants) > 0 && p.Allows(u.Administrator, grants) && (!archived || access.OnlyBrowse(p))
 		}
 		info.HavePermission = &granted
 		out[string(p)] = info
@@ -97,15 +101,26 @@ func (s permissions) mine(w http.ResponseWriter, r *http.Request, u auth.User) e
 	return nil
 }
 
+// archived says whether nothing can be changed there.
+func (s permissions) archived(r *http.Request, u auth.User, at issues.Ref) (archived bool, err error) {
+	if at.ProjectID == 0 {
+		return false, nil
+	}
+	err = s.DB.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM projects p WHERE p.id = $2 AND p.archived_at IS NOT NULL AND p.id IN (SELECT visible_projects($1)))
+		OR EXISTS (SELECT 1 FROM issues i WHERE i.id = $3 AND i.archived_at IS NOT NULL AND `+access.VisibleIssue("i", "$1")+`)`, u.AccountID, at.ProjectID, at.ID).Scan(&archived)
+	return archived, err
+}
+
 func (s permissions) grants(r *http.Request, u auth.User, at issues.Ref) ([]string, error) {
-	// Without a context, a single project granting a permission is enough.
+	// Without a context, a single project granting a permission is enough, but not
+	// an archived one.
 	rows, err := s.DB.Query(r.Context(), `SELECT DISTINCT coalesce(g.permission, '') FROM visible_projects($1) AS p(id)
 		LEFT JOIN LATERAL (
 			SELECT permission FROM project_permissions WHERE project_id = p.id AND account_id = $1
 			UNION ALL
 			SELECT permission FROM issue_permissions WHERE issue_id = $3 AND project_id = p.id AND account_id = $1
 		) g ON true
-		WHERE ($2::bigint = 0 OR p.id = $2) AND ($3::bigint=0 OR EXISTS (SELECT 1 FROM issues i WHERE i.id=$3 AND `+access.VisibleIssue("i", "$1")+`))`, u.AccountID, at.ProjectID, at.ID)
+		WHERE (p.id = $2 OR $2::bigint = 0 AND p.id NOT IN (SELECT id FROM projects WHERE archived_at IS NOT NULL)) AND ($3::bigint=0 OR EXISTS (SELECT 1 FROM issues i WHERE i.id=$3 AND `+access.VisibleIssue("i", "$1")+`))`, u.AccountID, at.ProjectID, at.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -200,11 +215,12 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	rows, err := s.DB.Query(r.Context(), `SELECT x.id, x.issue, ARRAY(
 			SELECT permission FROM project_permissions g WHERE g.project_id = x.project_id AND g.account_id = $2
 			UNION
-			SELECT permission FROM issue_permissions g WHERE x.issue AND g.issue_id = x.id AND g.account_id = $2)
+			SELECT permission FROM issue_permissions g WHERE x.issue AND g.issue_id = x.id AND g.account_id = $2),
+			x.archived OR x.project_id IN (SELECT id FROM projects WHERE archived_at IS NOT NULL)
 		FROM (
-			SELECT id, false AS issue, id AS project_id FROM projects WHERE id = ANY($3)
+			SELECT id, false AS issue, id AS project_id, false AS archived FROM projects WHERE id = ANY($3)
 			UNION ALL
-			SELECT id, true, project_id FROM issues WHERE id = ANY($4) AND `+access.VisibleIssue("issues", "$1")+` AND `+access.VisibleIssue("issues", "$2")+`
+			SELECT id, true, project_id, archived_at IS NOT NULL FROM issues WHERE id = ANY($4) AND `+access.VisibleIssue("issues", "$1")+` AND `+access.VisibleIssue("issues", "$2")+`
 		) x
 		WHERE x.project_id IN (SELECT visible_projects($1)) AND x.project_id IN (SELECT visible_projects($2))`, viewer, u.AccountID, projects, issues)
 	if err != nil {
@@ -212,13 +228,15 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	defer rows.Close()
 	projectGrants, issueGrants := map[int64][]string{}, map[int64][]string{}
+	readOnly := map[bool]map[int64]bool{false: {}, true: {}} // archived projects and issues
 	for rows.Next() {
 		var id int64
-		var issue bool
+		var issue, archived bool
 		var keys []string
-		if err := rows.Scan(&id, &issue, &keys); err != nil {
+		if err := rows.Scan(&id, &issue, &keys, &archived); err != nil {
 			return err
 		}
+		readOnly[issue][id] = archived
 		if issue {
 			issueGrants[id] = keys
 		} else {
@@ -230,8 +248,8 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	for _, key := range keys {
 		g := requested[key]
-		g.Projects = grantedIDs(g.Projects, projectGrants, access.Permission(key), u.Administrator)
-		g.Issues = grantedIDs(g.Issues, issueGrants, access.Permission(key), u.Administrator)
+		g.Projects = grantedIDs(g.Projects, projectGrants, readOnly[false], access.Permission(key), u.Administrator)
+		g.Issues = grantedIDs(g.Issues, issueGrants, readOnly[true], access.Permission(key), u.Administrator)
 		if len(g.Projects)+len(g.Issues) > 0 {
 			out.ProjectPermissions = append(out.ProjectPermissions, *g)
 		}
@@ -240,12 +258,12 @@ func (s permissions) bulk(w http.ResponseWriter, r *http.Request, u auth.User) e
 	return nil
 }
 
-func grantedIDs(ids []int64, grants map[int64][]string, p access.Permission, admin bool) []int64 {
+func grantedIDs(ids []int64, grants map[int64][]string, readOnly map[int64]bool, p access.Permission, admin bool) []int64 {
 	out := []int64{}
 	seen := map[int64]bool{}
 	for _, id := range ids {
 		keys, visible := grants[id]
-		if visible && !seen[id] && p.Allows(admin, keys) {
+		if visible && !seen[id] && p.Allows(admin, keys) && (!readOnly[id] || access.OnlyBrowse(p)) {
 			out = append(out, id)
 			seen[id] = true
 		}

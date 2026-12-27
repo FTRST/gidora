@@ -31,7 +31,7 @@ const { formatDate, formatTime } = useDates()
 const name = useNames()
 const step = ref(0)
 const action = ref('fields')
-const actions = ['fields', 'transition', 'watch', 'unwatch', 'delete']
+const actions = ['fields', 'transition', 'watch', 'unwatch', 'archive', 'delete']
 const choices = (ids: string[]) => ids.map(value => ({ value, label: bulkText(value) }))
 const notify = ref(true)
 const mode = ref<Mode>('ADD')
@@ -133,6 +133,7 @@ function send() {
       const bulkTransitionInputs = [{ ...selected, transitionId: move.value }]
       return api.POST('/rest/api/3/bulk/issues/transition', { body: { sendBulkNotification, bulkTransitionInputs } })
     }
+    case 'archive': return api.POST('/rest/gidora/1/bulk/archive', { body: { ...selected, sendBulkNotification: false } })
     case 'delete': return api.POST('/rest/api/3/bulk/issues/delete', { body: { ...selected, sendBulkNotification: false } })
     case 'watch': return api.POST('/rest/api/3/bulk/issues/watch', { body: selected })
     default: return api.POST('/rest/api/3/bulk/issues/unwatch', { body: selected })
@@ -185,6 +186,7 @@ async function submit() {
       <template v-else>
         <p class="font-bold">{{ bulkText(action) }}</p>
         <p>{{ t(action === 'delete' ? 'bulk.confirm' : 'bulk.selected', { count: ids.length }) }}</p>
+        <p v-if="action === 'archive'">{{ t('archive.bulkText') }}</p>
         <template v-if="action === 'fields' && field">
           <p><bdi>{{ field.name }}</bdi> {{ multiple ? bulkText(mode) : '' }}</p>
           <RichText v-if="draft && typeof draft === 'object' && !Array.isArray(draft)" :doc="draft" />

@@ -3150,27 +3150,29 @@ func (e WebhookDeliveryAboutType) Valid() bool {
 
 // Defines values for WebhookEvent.
 const (
-	AttachmentCreated      WebhookEvent = "attachment_created"
-	AttachmentDeleted      WebhookEvent = "attachment_deleted"
-	CommentCreated         WebhookEvent = "comment_created"
-	CommentDeleted         WebhookEvent = "comment_deleted"
-	CommentUpdated         WebhookEvent = "comment_updated"
-	JiraIssueCreated       WebhookEvent = "jira:issue_created"
-	JiraIssueDeleted       WebhookEvent = "jira:issue_deleted"
-	JiraIssueUpdated       WebhookEvent = "jira:issue_updated"
-	ProjectCreated         WebhookEvent = "project_created"
-	ProjectDeleted         WebhookEvent = "project_deleted"
-	ProjectRestoredDeleted WebhookEvent = "project_restored_deleted"
-	ProjectSoftDeleted     WebhookEvent = "project_soft_deleted"
-	ProjectUpdated         WebhookEvent = "project_updated"
-	SprintClosed           WebhookEvent = "sprint_closed"
-	SprintCreated          WebhookEvent = "sprint_created"
-	SprintDeleted          WebhookEvent = "sprint_deleted"
-	SprintStarted          WebhookEvent = "sprint_started"
-	SprintUpdated          WebhookEvent = "sprint_updated"
-	WorklogCreated         WebhookEvent = "worklog_created"
-	WorklogDeleted         WebhookEvent = "worklog_deleted"
-	WorklogUpdated         WebhookEvent = "worklog_updated"
+	AttachmentCreated       WebhookEvent = "attachment_created"
+	AttachmentDeleted       WebhookEvent = "attachment_deleted"
+	CommentCreated          WebhookEvent = "comment_created"
+	CommentDeleted          WebhookEvent = "comment_deleted"
+	CommentUpdated          WebhookEvent = "comment_updated"
+	JiraIssueCreated        WebhookEvent = "jira:issue_created"
+	JiraIssueDeleted        WebhookEvent = "jira:issue_deleted"
+	JiraIssueUpdated        WebhookEvent = "jira:issue_updated"
+	ProjectArchived         WebhookEvent = "project_archived"
+	ProjectCreated          WebhookEvent = "project_created"
+	ProjectDeleted          WebhookEvent = "project_deleted"
+	ProjectRestoredArchived WebhookEvent = "project_restored_archived"
+	ProjectRestoredDeleted  WebhookEvent = "project_restored_deleted"
+	ProjectSoftDeleted      WebhookEvent = "project_soft_deleted"
+	ProjectUpdated          WebhookEvent = "project_updated"
+	SprintClosed            WebhookEvent = "sprint_closed"
+	SprintCreated           WebhookEvent = "sprint_created"
+	SprintDeleted           WebhookEvent = "sprint_deleted"
+	SprintStarted           WebhookEvent = "sprint_started"
+	SprintUpdated           WebhookEvent = "sprint_updated"
+	WorklogCreated          WebhookEvent = "worklog_created"
+	WorklogDeleted          WebhookEvent = "worklog_deleted"
+	WorklogUpdated          WebhookEvent = "worklog_updated"
 )
 
 // Valid indicates whether the value is a known member of the WebhookEvent enum.
@@ -3192,9 +3194,13 @@ func (e WebhookEvent) Valid() bool {
 		return true
 	case JiraIssueUpdated:
 		return true
+	case ProjectArchived:
+		return true
 	case ProjectCreated:
 		return true
 	case ProjectDeleted:
+		return true
+	case ProjectRestoredArchived:
 		return true
 	case ProjectRestoredDeleted:
 		return true
@@ -4321,6 +4327,33 @@ type ApprovalConfigurationConditionType string
 // ApprovalConfigurationExclude defines model for ApprovalConfiguration.Exclude.
 type ApprovalConfigurationExclude string
 
+// ArchiveIssueAsyncRequest defines model for ArchiveIssueAsyncRequest.
+type ArchiveIssueAsyncRequest struct {
+	Jql *string `json:"jql,omitempty"`
+}
+
+// ArchivedIssue defines model for ArchivedIssue.
+type ArchivedIssue struct {
+	At        time.Time        `json:"at"`
+	By        *User            `json:"by,omitempty"`
+	Id        string           `json:"id"`
+	IssueType IssueTypeDetails `json:"issueType"`
+	Key       string           `json:"key"`
+	Summary   string           `json:"summary"`
+
+	// WithParent A sub-task, which comes back only with its parent.
+	WithParent bool `json:"withParent"`
+}
+
+// ArchivedIssues defines model for ArchivedIssues.
+type ArchivedIssues struct {
+	CanRestore bool            `json:"canRestore"`
+	MaxResults int32           `json:"maxResults"`
+	StartAt    int64           `json:"startAt"`
+	Total      int64           `json:"total"`
+	Values     []ArchivedIssue `json:"values"`
+}
+
 // Attachment defines model for Attachment.
 type Attachment struct {
 	Author               *UserDetails   `json:"author,omitempty"`
@@ -5256,6 +5289,13 @@ type EntityProperty struct {
 	Value any     `json:"value,omitempty"`
 }
 
+// Error defines model for Error.
+type Error struct {
+	Count          *int64    `json:"count,omitempty"`
+	IssueIdsOrKeys *[]string `json:"issueIdsOrKeys,omitempty"`
+	Message        *string   `json:"message,omitempty"`
+}
+
 // ErrorCollection defines model for ErrorCollection.
 type ErrorCollection struct {
 	ErrorMessages *[]string          `json:"errorMessages,omitempty"`
@@ -5266,6 +5306,15 @@ type ErrorCollection struct {
 // ErrorMessage defines model for ErrorMessage.
 type ErrorMessage struct {
 	Message *string `json:"message,omitempty"`
+}
+
+// Errors defines model for Errors.
+type Errors struct {
+	IssueIsSubtask             *Error `json:"issueIsSubtask,omitempty"`
+	IssuesInArchivedProjects   *Error `json:"issuesInArchivedProjects,omitempty"`
+	IssuesInUnlicensedProjects *Error `json:"issuesInUnlicensedProjects,omitempty"`
+	IssuesNotFound             *Error `json:"issuesNotFound,omitempty"`
+	UserDoesNotHavePermission  *Error `json:"userDoesNotHavePermission,omitempty"`
 }
 
 // EstimateField defines model for EstimateField.
@@ -5716,6 +5765,17 @@ type Invitation struct {
 	Administrator bool   `json:"administrator"`
 	Email         string `json:"email"`
 	Name          string `json:"name"`
+}
+
+// IssueArchivalSyncRequest defines model for IssueArchivalSyncRequest.
+type IssueArchivalSyncRequest struct {
+	IssueIdsOrKeys *[]string `json:"issueIdsOrKeys,omitempty"`
+}
+
+// IssueArchivalSyncResponse defines model for IssueArchivalSyncResponse.
+type IssueArchivalSyncResponse struct {
+	Errors                *Errors `json:"errors,omitempty"`
+	NumberOfIssuesUpdated *int64  `json:"numberOfIssuesUpdated,omitempty"`
 }
 
 // IssueBean defines model for IssueBean.
@@ -10657,6 +10717,13 @@ type GetProjectAccessParams struct {
 	AccountId string `form:"accountId" json:"accountId"`
 }
 
+// GetArchivedIssuesParams defines parameters for GetArchivedIssues.
+type GetArchivedIssuesParams struct {
+	Query      *string `form:"query,omitempty" json:"query,omitempty"`
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // GetBoardColumnsParams defines parameters for GetBoardColumns.
 type GetBoardColumnsParams struct {
 	// BoardId A board of this project. Without it, the first one.
@@ -10951,11 +11018,20 @@ type AddUserToGroupJSONRequestBody = UpdateUserToGroupBean
 // CreateIssueJSONRequestBody defines body for CreateIssue for application/json ContentType.
 type CreateIssueJSONRequestBody = IssueUpdateDetails
 
+// ArchiveIssuesAsyncJSONRequestBody defines body for ArchiveIssuesAsync for application/json ContentType.
+type ArchiveIssuesAsyncJSONRequestBody = ArchiveIssueAsyncRequest
+
+// ArchiveIssuesJSONRequestBody defines body for ArchiveIssues for application/json ContentType.
+type ArchiveIssuesJSONRequestBody = IssueArchivalSyncRequest
+
 // CreateIssuesJSONRequestBody defines body for CreateIssues for application/json ContentType.
 type CreateIssuesJSONRequestBody = IssuesUpdateBean
 
 // BulkFetchIssuesJSONRequestBody defines body for BulkFetchIssues for application/json ContentType.
 type BulkFetchIssuesJSONRequestBody = BulkFetchIssueRequestBean
+
+// UnarchiveIssuesJSONRequestBody defines body for UnarchiveIssues for application/json ContentType.
+type UnarchiveIssuesJSONRequestBody = IssueArchivalSyncRequest
 
 // GetIsWatchingIssueBulkJSONRequestBody defines body for GetIsWatchingIssueBulk for application/json ContentType.
 type GetIsWatchingIssueBulkJSONRequestBody = IssueList
@@ -11121,6 +11197,9 @@ type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
 // UpdateBoardJSONRequestBody defines body for UpdateBoard for application/json ContentType.
 type UpdateBoardJSONRequestBody = ProjectBoardChange
+
+// SubmitBulkArchiveJSONRequestBody defines body for SubmitBulkArchive for application/json ContentType.
+type SubmitBulkArchiveJSONRequestBody = IssueBulkDeletePayload
 
 // SetDeviceSettingsJSONRequestBody defines body for SetDeviceSettings for application/json ContentType.
 type SetDeviceSettingsJSONRequestBody = DeviceSettings

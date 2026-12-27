@@ -14,7 +14,7 @@ import { assignment, definitions, readAssignment } from './catalog'
 import { migrations, missingNames, type Flow } from './graph'
 import Replacements from './Replacements.vue'
 
-const props = defineProps<{ project: string }>()
+const props = defineProps<{ project: string; fixed?: boolean }>()
 const emit = defineEmits<{ missing: [] }>()
 const { t } = useI18n()
 const session = useSessionStore()
@@ -113,7 +113,7 @@ async function save() {
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load()">{{ t('error.retry') }}</AppButton></EmptyState>
     <template v-else-if="current">
       <p class="mb-2"><bdi>{{ current.name }}</bdi></p>
-      <AppButton v-if="session.administrator" @click="load(true)">{{ t('workflow.change') }}</AppButton>
+      <AppButton v-if="session.administrator && !fixed" @click="load(true)">{{ t('workflow.change') }}</AppButton>
     </template>
     <LoadingSpinner v-if="busy && !open" />
     <AppDialog v-model:open="open" :title="t('workflow.change')" :dirty="selected !== current?.id">

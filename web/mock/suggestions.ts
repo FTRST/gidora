@@ -1,5 +1,5 @@
 import type { Schemas } from '../src/api/client'
-import { knownLevels, canWatch, seesIssue, visibleUsers, visibleTypes, priorities, statusCategories, type State } from './data.ts'
+import { knownLevels, canWatch, isFound, visibleUsers, visibleTypes, priorities, statusCategories, type State } from './data.ts'
 import { visibleComponents } from './components.ts'
 import { versionFunctions, visibleVersions } from './versions.ts'
 import { ApiError } from './errors.ts'
@@ -104,7 +104,7 @@ function named(list: { id: string; name: string }[]): Value[] {
 }
 
 function values(state: State, field: string, f?: MockField): Value[] | undefined {
-  const issues = state.issues.filter((i) => seesIssue(state, i))
+  const issues = state.issues.filter((i) => isFound(state, i))
   if (f?.kind.endsWith('select')) {
     return named(f.options.filter((o) => knowsOption(state, f, o, true)).map((o) => ({ id: o.id, name: o.value })))
   }
@@ -119,7 +119,7 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
   }
   const seen = (id: string) => canWatch(state, id, state.me)
   switch (field) {
-    case 'project': return state.projects.filter((p) => seen(p.id)).sort((a, b) => a.name.localeCompare(b.name))
+    case 'project': return state.projects.filter((p) => seen(p.id) && !p.archived).sort((a, b) => a.name.localeCompare(b.name))
       .map((p) => ({ name: `${p.name} (${p.key})`, value: p.key, search: p.formerKeys?.join(' ') }))
     case 'key':
     case 'parent': return [...issues].sort((a, b) => b.updated.localeCompare(a.updated)).map((i) => ({ name: `${i.key} ${i.summary}`, value: i.key }))

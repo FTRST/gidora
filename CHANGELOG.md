@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Archive](docs/designs/a17-archive.md) issues or whole projects that you no longer need. They leave searches, boards and
+  lists, and nobody can change them, but links to them keep working. Those who manage the project can
+  bring them back at any time.
 - [Automation rules](docs/automation.md#tell-people) can notify people in the app and by email. Server administrators can also send signed web requests.
 - [Bulk changes](docs/designs/a14-bulk-changes.md) let you edit, change the status of, watch, stop watching or delete up to 1,000 search results. Follow progress, stop a job or see which issues failed.
 

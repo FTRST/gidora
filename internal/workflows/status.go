@@ -69,6 +69,9 @@ func (c *catalog) storeStatus(id, name, description, category string) (string, e
 // leaveBacklog moves issues that are no longer to do from the backlog to the
 // board: those with a status, or those of a project. It returns how many moved.
 func (c *catalog) leaveBacklog(status int, project int64) (int, error) {
+	if err := access.Upkeep(c.ctx, c.tx); err != nil {
+		return 0, err
+	}
 	// On a board with sprints they stay in the backlog.
 	rows, err := c.tx.Query(c.ctx, `WITH left_backlog AS (
 		UPDATE issues SET in_backlog=false,updated_at=clock_timestamp()
@@ -312,6 +315,9 @@ func (c *catalog) replace(project, flow string, keep []string, replacements map[
 	}
 	if len(missing) > 0 {
 		return nil, bad("Choose replacements for " + strings.Join(missing, ", ") + ".")
+	}
+	if err := access.Upkeep(c.ctx, c.tx); err != nil {
+		return nil, err
 	}
 	for s, ids := range steps {
 		after := c.statuses[s.to]

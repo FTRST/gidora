@@ -55,7 +55,7 @@ func startRules(ctx context.Context, tx pgx.Tx, e Event) error {
 	_, err := tx.Exec(ctx, `INSERT INTO automation_events (rule_id, project_id, issue_id, change_id, comment_id, chain, cause)
 		SELECT r.id, r.project_id, i.id, nullif($2::bigint, 0), nullif($3::bigint, 0), $4, nullif($5::bigint, 0)
 		FROM issues i JOIN automation_rules r ON r.project_id = i.project_id AND r.active
-		WHERE i.id = $1 AND r.id <> ALL($4)
+		WHERE i.id = $1 AND i.archived_at IS NULL AND r.id <> ALL($4)
 			AND (r.project_id NOT IN (SELECT visible_projects(r.actor)) OR `+access.VisibleIssue("i", "r.actor")+`)
 			AND (r.event = $6 OR r.event = 'moved' AND EXISTS (SELECT 1 FROM issue_changes c
 				WHERE c.id = $2 AND c.items @? '$[*] ? (@.field == "status" && !exists(@.fieldId))'))

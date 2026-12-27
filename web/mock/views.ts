@@ -71,6 +71,7 @@ export function views(state: State, origin: string) {
     isPrivate: false,
     issueTypes: typesOf(state, p.id).map((t) => issueType(t.id)),
     avatarUrls,
+    ...(p.archived && { archived: true, archivedDate: p.archived.date, archivedBy: person(p.archived.by) ?? undefined }),
   })
   const category = (id: number): S['StatusCategory'] => ({
     self: `${api}/statuscategory/${id}`,

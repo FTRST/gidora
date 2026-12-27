@@ -3,6 +3,10 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
+import ArchiveDialog from '../archive/ArchiveDialog.vue'
+import ArchiveNotice from '../archive/ArchiveNotice.vue'
+import { archiveProject } from '../archive/archive'
+import { catchFocus } from '../app/focus'
 import { pageTitle } from '../app/title'
 import { useChoices } from '../issues/choices'
 import { useMembers } from './members'
@@ -46,9 +50,9 @@ function reload() {
 const manage = computed(() => can('ADMINISTER_PROJECTS'))
 const wanted = computed(() => String(route.params.key))
 let latest = 0
-async function load() {
+async function load(quiet = false) {
   const mine = ++latest
-  status.value = 'loading'
+  if (!quiet) status.value = 'loading'
   let result: Status = 'failed'
   try {
     const { data, response } = await api.GET(PATH, { params: { path: { projectIdOrKey: wanted.value } } })
@@ -104,6 +108,18 @@ async function saveKey() {
 }
 
 const leads = computed(() => members.value?.filter(m => m.active || m.accountId === project.value.lead?.accountId).map(person) ?? [])
+const archiving = ref(false)
+const away = ref(true)
+function startArchiving(put: boolean) {
+  away.value = put
+  archiving.value = true
+}
+async function archived() {
+  await load(true)
+  void loadPermissions()
+  void catchFocus(() => document.querySelector<HTMLElement>('[data-archived]') ?? document.querySelector<HTMLElement>('main h1'))
+}
+
 /** Only administrators get something to save with, so only they see pencils. */
 const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
 </script>
@@ -113,11 +129,14 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     <PageHeader :title="status === 'missing' ? t('project.notFound') : wanted" />
     <LoadingSpinner v-if="status === 'loading'" />
     <p v-else-if="status === 'missing'" class="max-w-prose">{{ t('project.notFoundText') }}</p>
-    <EmptyState v-else :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
+    <EmptyState v-else :title="t('error.title')" :text="t('error.text')"><AppButton @click="load()">{{ t('error.retry') }}</AppButton></EmptyState>
   </template>
 
   <article v-else class="grid max-w-3xl gap-4">
     <p v-if="route.query.accessLost === '1'" role="status" class="font-bold">{{ t('security.lost') }}</p>
+    <ArchiveNotice v-if="project.archived" :at="project.archivedDate" :by="project.archivedBy?.displayName" :can-restore="project.properties?.canRestore === true" @restore="startArchiving(false)">
+      {{ t('archive.projectReadOnly') }}
+    </ArchiveNotice>
     <InlineEdit :label="t('project.name')" :save="ifAllowed(saveName)" @start="draft.name = project.name ?? ''">
       <template #heading><PageHeader plain :title="project.name ?? ''" /></template>
       <template #editor><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></template>
@@ -126,6 +145,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: { project: project.key } }">{{ t('nav.board') }}</RouterLink>
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/components`">{{ t('issue.components') }}</RouterLink>
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/versions`">{{ t('version.title') }}</RouterLink>
+      <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/archived`">{{ t('archive.issues') }}</RouterLink>
       <RouterLink v-if="manage" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/rules`">{{ t('automation.title') }}</RouterLink>
     </div>
     <InlineEdit :label="t('project.key')" :hint="t('project.keyChangeHint')" :save="ifAllowed(saveKey)" @start="draft.key = project.key ?? ''" @saved="followKey">
@@ -142,8 +162,8 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <p v-else class="text-muted">{{ t('issue.none') }}</p>
       <template #editor><TextArea v-model="draft.description" /></template>
     </InlineEdit>
-    <ProjectTypes v-if="project.id" :key="'types-' + project.id" :types="project.issueTypes ?? []" :project="project.id" @changed="project = { ...project, issueTypes: $event }" />
-    <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" @missing="status = 'missing'" />
+    <ProjectTypes v-if="project.id" :key="'types-' + project.id" :types="project.issueTypes ?? []" :project="project.id" :fixed="project.archived" @changed="project = { ...project, issueTypes: $event }" />
+    <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" :fixed="project.archived" @missing="status = 'missing'" />
     <ProjectPermissions v-if="project.id && manage" :key="project.id" :project="project.id" @changed="reload" />
     <ProjectSecurity v-if="project.id && manage" :key="'security-' + project.id" :project="project.id" />
     <EmptyState v-if="failed || permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="reload">{{ t('error.retry') }}</AppButton></EmptyState>
@@ -152,5 +172,10 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <ProjectMembers :all="roles" :project="project.id ?? ''" :lead="project.lead?.accountId" :members="members" :manage="manage" @changed="reload" />
       <ProjectGroups :all="roles" :project="project.id ?? ''" :groups="groups" :manage="manage" @changed="reload" />
     </template>
+    <div v-if="manage && !project.archived" class="mt-4"><AppButton @click="startArchiving(true)">{{ t('archive.startProject') }}</AppButton></div>
+    <ArchiveDialog v-model:open="archiving" :title="t(away ? 'archive.startProject' : 'archive.restoreProject')" :away="away" :run="() => archiveProject(project.id ?? '', away)" @done="archived">
+      <p><bdi class="font-bold">{{ project.name }}</bdi> · <bdi>{{ project.key }}</bdi></p>
+      <p>{{ t(away ? 'archive.startProjectText' : 'archive.restoreProjectText') }}</p>
+    </ArchiveDialog>
   </article>
 </template>

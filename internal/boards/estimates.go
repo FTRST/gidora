@@ -194,7 +194,7 @@ func columnEstimates(ctx context.Context, db metadata.Querier, u auth.User, proj
 	rows, err := db.Query(ctx, `SELECT c.place::text, `+issues.EstimateSum+`
 		FROM issues i JOIN unnest($3::text[], $4::int[]) AS c(status, place) ON c.status = i.status_id::text
 		LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $5 AND `+fields.Exists("v.field_id", "i")+`
-		WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+onBoard+and+`
+		WHERE i.project_id = $2 AND `+access.InProject("i")+` AND `+access.VisibleIssue("i", "$1")+onBoard+and+`
 		GROUP BY c.place`, append([]any{u.AccountID, project, statuses, places, field.ID}, args...)...)
 	if err != nil {
 		return nil, err

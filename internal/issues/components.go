@@ -130,6 +130,9 @@ func (s *Service) removeComponent(w http.ResponseWriter, r *http.Request, u auth
 				return components.ErrMissing
 			}
 		}
+		if err := access.Upkeep(ctx, tx); err != nil {
+			return err
+		}
 		had, err := issueIDs(tx.Query(ctx, "DELETE FROM issue_components WHERE component_id = $1 RETURNING issue_id", c.ID))
 		if err != nil {
 			return err

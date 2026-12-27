@@ -22,13 +22,14 @@ export const boardType = (state: State, board: MockBoard) => hasSprints(state, b
 
 /** Whether the page of this place lists the issue. */
 export function isIn(state: State, i: MockIssue, place: Place) {
+  if (i.archived) return false
   if (typeof place === 'object') return i.projectId === place.projectId && (i.sprintId === place.id || place.issues.has(i.id))
   if (!hasSprints(state, i.projectId)) return i.inBacklog === (place === 'backlog')
   if (place === 'board') return !!i.sprintId && i.sprintId === activeSprint(state, i.projectId)?.id
   return !i.sprintId && !(done(state, i) && (state.withoutFinished.has(i.projectId) || state.sprints.some((s) => s.issues.get(i.id))))
 }
 /** Whether the board or the backlog page can show the issue. */
-export const isListed = (state: State, i: MockIssue) => !hasSprints(state, i.projectId) || !!i.sprintId || isIn(state, i, 'backlog')
+export const isListed = (state: State, i: MockIssue) => !i.archived && (!hasSprints(state, i.projectId) || !!i.sprintId || isIn(state, i, 'backlog'))
 
 /** Moves an issue on a board with sprints. */
 export function setSprint(state: State, issue: MockIssue, to: MockSprint | undefined, record: Record_) {

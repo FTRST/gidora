@@ -1,6 +1,7 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
-import { bulkHandlers } from './bulk.ts'
+import { archiveHandlers, archiveOf } from './archive.ts'
+import { bulkHandlers, submit } from './bulk.ts'
 import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
@@ -13,7 +14,7 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockBoard, MockComment, MockFile, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, isFound, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { countHandlers } from './counts.ts'
@@ -27,7 +28,7 @@ import { schemeHandlers } from './schemes.ts'
 import { boardHandlers, boardIn, boardName, boardOf, fitsBoard } from './boards.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { reference, suggestions } from './suggestions.ts'
-import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
+import { can, findProject, getAllPermissions, getBulkPermissions, mine, refuseArchived, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { linkHandlers } from './links.ts'
@@ -150,6 +151,7 @@ function autoWatch(state: State, issue: MockIssue, id: string | null) {
 }
 function changeWatcher(c: Any, id: unknown, watching: boolean) {
   const issue = issueOf(c)
+  refuseArchived(c.state, issue.projectId, issue)
   if (typeof id !== 'string' || !id.trim() || [...id].length > 128 || id.includes('\0')) throw new ApiError(400, 'Send one account ID.')
   if (id !== c.state.me) requireAccess(c.state, issue.projectId, 'MANAGE_WATCHERS', issue)
   if (!seesIssue(c.state, issue, id)) throw new ApiError(400, '', { accountId: 'Choose someone who can see this issue.' })
@@ -198,6 +200,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     issuetype: (i) => nameOf(state.types, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
     resolution: (i) => resolutionOf(state, i)?.name ?? '',
+    archived: (i) => i.archived ? 'Archived' : '',
     location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
     sprint: (i) => state.sprints.find((s) => s.id === i.sprintId)?.name ?? '',
     priority: (i) => nameOf(priorities, i.priorityId),
@@ -405,6 +408,7 @@ function rankIssues(c: Context<MoveOperation>, to?: Place) {
   const backlog = to === 'backlog'
   if (!sprints && backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 'SCHEDULE_ISSUES')
+  for (const i of anchor ? [anchor, ...moved] : moved) refuseArchived(state, project!, i)
   if (anchor) {
     const near = familyOf(state, root!)
     place(state, moved.flatMap((i) => familyOf(state, i)), before ? near[0]! : near.at(-1)!, !!before)
@@ -772,12 +776,14 @@ export const handlers: Handlers = {
 
   searchProjects: ({ state, view, query }) => {
     const key = query.get('action') === 'create' ? 'CREATE_ISSUES' : query.get('action') === 'edit' ? 'ADMINISTER_PROJECTS' : 'BROWSE_PROJECTS'
-    const visible = state.projects.filter((p) => can(state, key, p.id) && matches(query.get('query'), p.name, p.key))
+    const seen = (p: State['projects'][number]) => can(state, key, p.id) && matches(query.get('query'), p.name, p.key)
+    const visible = state.projects.filter((p) => !p.archived && seen(p))
+    const archived = state.projects.filter((p) => p.archived && seen(p))
     const wanted = query.has('status') ? query.getAll('status') : ['live']
     const deleted = !can(state, 'ADMINISTER') ? [] : state.trash.filter(({ project: p }) => matches(query.get('query'), p.name, p.key))
       .sort((a, b) => b.date.localeCompare(a.date))
       .map((x) => ({ ...view.project(x.project), deleted: true, deletedDate: x.date, deletedBy: view.user(userOf(state, x.by)) }))
-    return page(query, [...(wanted.includes('live') ? visible.map(view.project) : []), ...(wanted.includes('deleted') ? deleted : [])])
+    return page(query, [...(wanted.includes('live') ? visible.map(view.project) : []), ...(wanted.includes('archived') ? archived.map(view.project) : []), ...(wanted.includes('deleted') ? deleted : [])])
   },
   createProject: ({ state, view, body }) => {
     if (!can(state, 'CREATE_PROJECT')) throw new ApiError(403, 'Only an administrator can create a project.')
@@ -794,7 +800,10 @@ export const handlers: Handlers = {
     state.roleMembers.add(`${id}/1/${lead.accountId}`)
     return { id: Number(id), key: body.key, self: `${view.api}/project/${id}` }
   },
-  getProject: (c) => c.view.project(projectOf(c)),
+  getProject: (c) => {
+    const p = projectOf(c)
+    return { ...c.view.project(p), ...(p.archived && { properties: { canRestore: can(c.state, 'ADMINISTER_PROJECTS', p.id, c.state.me, undefined, true) } }) }
+  },
   updateProject: (c) => {
     requireAccess(c.state, projectOf(c).id)
     const p = projectOf(c)
@@ -818,7 +827,7 @@ export const handlers: Handlers = {
       purge(state, params.projectIdOrKey)
       return undefined
     }
-    requireAccess(state, projectOf(c).id)
+    if (!can(state, 'ADMINISTER_PROJECTS', projectOf(c).id, state.me, undefined, true)) requireAccess(state, projectOf(c).id)
     const gone = trash(state, projectOf(c))
     if (forever) forgetProject(state, gone.project.id)
     else state.trash.push(gone)
@@ -871,6 +880,7 @@ export const handlers: Handlers = {
   },
   addVote: (c) => {
     const issue = issueOf(c)
+    refuseArchived(c.state, issue.projectId, issue)
     if (issue.resolutionId || issue.voters.has(c.state.me)) throw new ApiError(400, 'You cannot vote on this issue.')
     if (issue.voters.size >= 50000) throw new ApiError(413, 'This issue has reached the vote limit.')
     issue.voters.add(c.state.me)
@@ -878,6 +888,7 @@ export const handlers: Handlers = {
   },
   removeVote: (c) => {
     const issue = issueOf(c)
+    refuseArchived(c.state, issue.projectId, issue)
     if (issue.resolutionId || !issue.voters.delete(c.state.me)) throw notFound('The vote')
     return undefined
   },
@@ -892,7 +903,7 @@ export const handlers: Handlers = {
   removeWatcher: (c) => changeWatcher(c, c.query.getAll('accountId').length === 1 && c.query.get('accountId'), false),
   getIssue: (c) => {
     const issue = issueOf(c)
-    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), listed: isListed(c.state, issue), screen: screen(c.state, issue.projectId, issue.typeId) } }
+    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), listed: isListed(c.state, issue), screen: screen(c.state, issue.projectId, issue.typeId), ...archiveOf(c.state, issue, c.view) } }
   },
   editIssue: (c) => {
     const issue = issueOf(c)
@@ -1094,6 +1105,10 @@ export const handlers: Handlers = {
   ...countHandlers,
   ...dashboardHandlers,
   ...bulkHandlers,
+  ...archiveHandlers(findIssue, record, (state, family) => {
+    const last = state.issues.filter((i) => i.projectId === family[0]!.projectId && !family.includes(i)).at(-1)
+    if (last) place(state, family, last, false)
+  }, (c, ids, apply) => submit(c, 'archive', ids, apply)),
   ...filterHandlers(columnNames),
 
   ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
@@ -1125,7 +1140,7 @@ export const handlers: Handlers = {
     const statuses = columns(c.state, id)
     return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: t.level === -1, statuses: statuses.map((s) => c.view.status(s.id)) }))
   },
-  getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => seesIssue(state, i)).flatMap((i) => i.labels))].sort()),
+  getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => isFound(state, i)).flatMap((i) => i.labels))].sort()),
 
   getUser: ({ state, view, query }) => {
     const person = visibleUsers(state).find((u) => u.accountId === query.get('accountId'))
@@ -1237,7 +1252,7 @@ export const handlers: Handlers = {
     const negate = query.get('negateLocationFiltering') === 'true' && !!(location || other || types.length)
     const order = query.get('orderBy')?.trim() || 'name'
     if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
-    const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (!wanted || project === b.projectId)
+    const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (wanted ? project === b.projectId : !state.projects.some((p) => p.id === b.projectId && p.archived))
       && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), boardName(state, b))
       && (!query.has('type') || query.get('type') === boardType(state, b)) && !query.has('filterId'))
     found.sort((a, b) => (order === '-name' ? -1 : 1) * boardName(state, a).localeCompare(boardName(state, b)) || a.id - b.id)

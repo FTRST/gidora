@@ -3049,6 +3049,8 @@
         "project_updated",
         "project_soft_deleted",
         "project_restored_deleted",
+        "project_archived",
+        "project_restored_archived",
         "project_deleted"
       ]
     },
@@ -3920,6 +3922,75 @@
         },
         "others": {
           "$ref": "#/components/schemas/IssuesWithOtherValues"
+        }
+      }
+    },
+    "ArchivedIssue": {
+      "type": "object",
+      "required": [
+        "id",
+        "key",
+        "summary",
+        "issueType",
+        "at",
+        "withParent"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "issueType": {
+          "$ref": "#/components/schemas/IssueTypeDetails"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "$ref": "#/components/schemas/User"
+        },
+        "withParent": {
+          "type": "boolean",
+          "description": "A sub-task, which comes back only with its parent."
+        }
+      }
+    },
+    "ArchivedIssues": {
+      "type": "object",
+      "required": [
+        "startAt",
+        "maxResults",
+        "total",
+        "canRestore",
+        "values"
+      ],
+      "properties": {
+        "startAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "maxResults": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "canRestore": {
+          "type": "boolean"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ArchivedIssue"
+          }
         }
       }
     }
@@ -8059,6 +8130,91 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "R5"
+      }
+    },
+    "/rest/gidora/1/bulk/archive": {
+      "post": {
+        "operationId": "submitBulkArchive",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBulkDeletePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBulkOperation"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A17"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/archived-issues": {
+      "get": {
+        "operationId": "getArchivedIssues",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivedIssues"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A17"
       }
     }
   }

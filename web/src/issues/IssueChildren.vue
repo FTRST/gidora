@@ -59,7 +59,7 @@ watch(isEpic, (epic) => {
 /** The types for a child. Undefined if they couldn't be read. */
 const types = shallowRef<TypeAt[]>()
 const typesFailed = ref(false)
-const fitting = computed(() => types.value?.filter((x) => x.level === (isEpic.value ? levels.standard : levels.subtask)) ?? [])
+const fitting = computed(() => (props.canCreate && types.value?.filter((x) => x.level === (isEpic.value ? levels.standard : levels.subtask))) || [])
 async function loadTypes() {
   types.value = await typesByLevel(props.fields.project?.id ?? '')
   typesFailed.value = !types.value
