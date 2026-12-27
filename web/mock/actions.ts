@@ -23,7 +23,7 @@ function plain(text: string): Doc {
 }
 
 /** The text of an action as the API takes it for a custom field of this kind. */
-function custom(kind: string, text: string): unknown {
+export function custom(kind: string, text: string): unknown {
   if (!text.trim()) return null
   switch (kind) {
     case 'textfield': return text
@@ -76,8 +76,9 @@ export function parseActions(s: State, move: string, sent: unknown): Action[] | 
   if (!Array.isArray(sent)) throw bad('send a list.')
   if (sent.length > maxActions) throw bad(`use at most ${maxActions}.`)
   const person = (id: string) => s.users.some((u) => u.accountId === id)
-  // What is in the trash or disabled can stay.
-  const everything: State = { ...s, fields: s.fields.map((f) => ({ ...f, trashed: false, options: f.options.map((o) => ({ ...o, disabled: false })) })) }
+  // What is in the trash, disabled or only in some projects can stay.
+  const everything: State = { ...s, fields: s.fields.map((f) => ({ ...f, trashed: false, contexts: [{ id: f.context, projects: null, types: [], value: '' }],
+    options: f.options.map((o) => ({ ...o, disabled: false, context: f.context })) })) }
   return sent.map((item: unknown): Action => {
     if (!isObject(item) || Object.keys(item).some((k) => !['id', 'ruleKey', 'parameters'].includes(k))) throw bad('each needs a ruleKey and parameters.')
     if (item.id != null && typeof item.id !== 'string') throw bad('an ID is text.')

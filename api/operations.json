@@ -25,7 +25,8 @@
     "F9": ["getColumns", "setColumns", "resetColumns"],
     "S8": ["createResolution", "getResolution", "updateResolution", "deleteResolution", "setDefaultResolution", "moveResolutions"],
     "F10": ["getAutoComplete", "getFieldAutoCompleteForQueryString"],
-    "W5": ["getAttachmentThumbnail"]
+    "W5": ["getAttachmentThumbnail"],
+    "F8": ["createCustomFieldContext", "updateCustomFieldContext", "deleteCustomFieldContext", "assignProjectsToCustomFieldContext", "removeCustomFieldContextFromProjects", "addIssueTypesToContext", "removeIssueTypesFromContext", "getProjectContextMapping", "getIssueTypeMappingsForContexts", "getCustomFieldContextsForProjectsAndIssueTypes", "getContextDefaultValues", "setContextDefaultValues"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

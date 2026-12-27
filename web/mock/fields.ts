@@ -1,5 +1,6 @@
 import type { components } from '../src/api/schema'
-import { notInMoves } from './actions.ts'
+import { custom as sentValue, notInMoves } from './actions.ts'
+import { contextFor, contextHandlers, existsFor, knowsOption, optionsOf, type MockContext } from './contexts.ts'
 import { visibleField } from './screens.ts'
 import { seesIssue } from './data.ts'
 import { checkPictures } from './pictures.ts'
@@ -10,6 +11,8 @@ import type { Views } from './views.ts'
 
 type S = components['schemas']
 type Option = S['CustomFieldContextOption']
+/** A choice without a context is only on issues that had it. */
+export type MockOption = Option & { context: string | null }
 export interface MockField {
   id: string
   name: string
@@ -17,7 +20,8 @@ export interface MockField {
   kind: string
   context: string
   trashed: boolean
-  options: Option[]
+  contexts: MockContext[]
+  options: MockOption[]
 }
 
 const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:'
@@ -33,10 +37,38 @@ export function details(f: MockField) {
   return { id: f.id, key: f.id, name: f.name, custom: true, navigable: true, schema }
 }
 const choice = (api: string, o: Option) => ({ id: o.id, value: o.value, self: api + '/customFieldOption/' + o.id })
-export function customMeta(state: State, api: string) {
-  return activeFields(state).map((f) => ({
-    key: f.id, name: f.name, required: false, operations: ['set'], hasDefaultValue: false, schema: details(f).schema,
-    ...(types[f.kind] === 'option' && { allowedValues: f.options.filter((o) => !o.disabled).map((o) => choice(api, o)) }),
+export function customMeta(state: State, api: string, project: string, type: string) {
+  return activeFields(state).flatMap((f) => {
+    const context = contextFor(f, project, type)
+    if (!context) return []
+    const [value] = render(f, startValue(f, context) ?? [], api, () => undefined)
+    return [{
+      key: f.id, name: f.name, required: false, operations: ['set'], schema: details(f).schema,
+      hasDefaultValue: value !== undefined, defaultValue: value,
+      ...(types[f.kind] === 'option' && { allowedValues: optionsOf(f, context).filter((o) => !o.disabled).map((o) => choice(api, o)) }),
+    }]
+  })
+}
+
+/** The default value as an issue keeps it, without disabled choices. */
+function startValue(f: MockField, c: MockContext): unknown[] | undefined {
+  const offered = optionsOf(f, c).filter((o) => !o.disabled)
+  const text = types[f.kind] === 'option' ? c.value.split(',').filter((id) => offered.some((o) => o.id === id)).join(',') : c.value
+  const blank = { projectId: '', typeId: '' } as MockIssue
+  const everywhere = { ...f, contexts: [{ ...c, projects: null, types: [] }] }
+  try {
+    setCustom({ fields: [everywhere] } as unknown as State, blank, { [f.id]: sentValue(f.kind, text) }, () => false)
+    return blank.custom?.[f.id]
+  } catch {
+    return
+  }
+}
+/** What a new issue gets in the fields that aren't sent. */
+export function defaults(state: State, issue: MockIssue): Record<string, unknown[]> {
+  return Object.fromEntries(activeFields(state).flatMap((f) => {
+    const c = contextFor(f, issue.projectId, issue.typeId)
+    const value = c && startValue(f, c)
+    return value ? [[f.id, value]] : []
   }))
 }
 
@@ -48,7 +80,7 @@ function name(text: string, key = 'name') {
   return text.trim()
 }
 function check(options: Option[]) {
-  if (options.length > 1000) throw new ApiError(400, 'A field can have at most 1000 choices.')
+  if (options.length > 1000) throw new ApiError(400, 'There can be at most 1000 choices.')
   if (new Set(options.map((o) => o.value.toLowerCase())).size !== options.length ||
       options.some((o) => typeof o.disabled !== 'boolean')) invalid('options')
 }
@@ -60,9 +92,12 @@ function field(state: State, id?: string, trash = false) {
 }
 function withOptions(state: State, params: Record<string, string>) {
   const f = field(state, params.fieldId)
-  if (params.contextId !== f.context || types[f.kind] !== 'option') throw notFound('The context')
-  return f
+  const c = f.contexts.find((x) => x.id === params.contextId)
+  if (!c || types[f.kind] !== 'option') throw notFound('The context')
+  const others = f.options.filter((o) => o.context !== c.id)
+  return { f, c, all: optionsOf(f, c), save: (next: MockOption[]) => { f.options = [...others, ...next] } }
 }
+const shown = ({ id, value, disabled }: MockOption): Option => ({ id, value, disabled })
 
 function page<T>(query: URLSearchParams, all: T[]) {
   const number = (key: string, fallback: number) => {
@@ -83,7 +118,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     const matches = (key: string, value: string) => !query.has(key) || query.getAll(key).flatMap((s) => s.split(',')).includes(value)
     const all = !trashed && matches('type', 'system') ? system(view) : []
     if (matches('type', 'custom')) {
-      for (const f of state.fields.filter((x) => x.trashed === trashed)) all.push({ id: f.id, key: f.id, description: f.description, contextsCount: 1, name: f.name, schema: details(f).schema })
+      for (const f of state.fields.filter((x) => x.trashed === trashed)) all.push({ id: f.id, key: f.id, description: f.description, contextsCount: f.contexts.length, name: f.name, schema: details(f).schema })
     }
     const order = query.get('orderBy')?.trim() || 'name'
     if (!['name', '+name', '-name'].includes(order)) invalid('orderBy')
@@ -99,7 +134,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
       if (prefix + kind !== body.type || !Object.hasOwn(types, kind)) invalid('type')
       const title = name(body.name)
       const context = String(state.nextField++)
-      const f = { id: 'customfield_' + context, name: title, description: body.description ?? '', kind, context, trashed: false, options: [] }
+      const f = { id: 'customfield_' + context, name: title, description: body.description ?? '', kind, context, trashed: false, options: [], contexts: [{ id: context, projects: null, types: [], value: '' }] }
       state.fields.push(f)
       state.screens.screens[0]!.fields.push(visibleField(f.id))
       state.screens.version++
@@ -146,34 +181,29 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     },
     getFieldsPaginated: search(false),
     getTrashedFieldsPaginated: search(true),
-    getContextsForField: ({ state, params, query }) => {
-      const f = field(state, params.fieldId)
-      const context = { id: f.context, name: f.name, description: f.description, isGlobalContext: true, isAnyIssueType: true }
-      return page(query, query.get('isGlobalContext') === 'false' || query.get('isAnyIssueType') === 'false' ||
-        (query.has('contextId') && !query.getAll('contextId').includes(f.context)) ? [] : [context])
-    },
-    getOptionsForContext: ({ state, params, query }) => page(query, withOptions(state, params).options.filter((o) =>
-      (!query.has('optionId') || query.get('optionId') === o.id) && o.value.toLowerCase().includes(query.get('query')?.toLowerCase() ?? ''))),
+    ...contextHandlers({ field, page, check: (f, c, text) => !text.trim() || (startValue(f, { ...c, value: text })?.length ?? 0) === (f.kind === 'multiselect' ? text.split(',').length : 1) }),
+    getOptionsForContext: ({ state, params, query }) => page(query, withOptions(state, params).all.filter((o) =>
+      (!query.has('optionId') || query.get('optionId') === o.id) && o.value.toLowerCase().includes(query.get('query')?.toLowerCase() ?? '')).map(shown)),
     getCustomFieldOption: ({ state, params, view }) => {
-      const o = activeFields(state).flatMap((f) => f.options).find((o) => o.id === params.id)
+      const o = activeFields(state).flatMap((f) => f.options.filter((o) => knowsOption(state, f, o))).find((o) => o.id === params.id)
       if (!o) throw notFound('The choice')
       return { self: view.api + '/customFieldOption/' + o.id, value: o.value }
     },
     createCustomFieldOption: ({ state, params, body }) => {
-      const f = withOptions(state, params)
+      const { c, all, save } = withOptions(state, params)
       if (!Array.isArray(body?.options) || !body.options.length) invalid('options')
       const options = body.options.map((o) => {
         if (!o || o.optionId !== undefined) invalid('options')
-        return { id: String(state.nextOption++), value: name(o.value, 'options'), disabled: o.disabled ?? false }
+        return { id: String(state.nextOption++), value: name(o.value, 'options'), disabled: o.disabled ?? false, context: c.id }
       })
-      check([...f.options, ...options])
-      f.options.push(...options)
-      return { options }
+      check([...all, ...options])
+      save([...all, ...options])
+      return { options: options.map(shown) }
     },
     updateCustomFieldOption: ({ state, params, body }) => {
-      const f = withOptions(state, params)
+      const { all, save } = withOptions(state, params)
       if (!Array.isArray(body?.options) || !body.options.length) invalid('options')
-      const next = structuredClone(f.options)
+      const next = structuredClone(all)
       const options = body.options.map((change) => {
         const o = next.find((x) => x.id === change?.id)
         if (!o) invalid('options')
@@ -183,27 +213,28 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
       })
       if (new Set(options).size !== options.length) invalid('options')
       check(next)
-      f.options = next
-      return { options }
+      save(next)
+      return { options: options.map(shown) }
     },
     reorderCustomFieldOptions: ({ state, params, body }) => {
-      const f = withOptions(state, params)
+      const { all, save } = withOptions(state, params)
       if (!body) invalid('position')
       const { customFieldOptionIds: ids, after, position } = body
       if (!Array.isArray(ids) || !ids.length || (after === undefined) === (position === undefined)) invalid('position')
-      const rest = f.options.filter((o) => !ids.includes(o.id))
+      const rest = all.filter((o) => !ids.includes(o.id))
       const at = after !== undefined ? rest.findIndex((o) => o.id === after) + 1 : position === 'First' ? 0 : rest.length
-      if (rest.length + ids.length !== f.options.length || (after !== undefined ? !at : !['First', 'Last'].includes(position!))) invalid('position')
-      rest.splice(at, 0, ...ids.map((id) => f.options.find((o) => o.id === id)!))
-      f.options = rest
+      if (rest.length + ids.length !== all.length || (after !== undefined ? !at : !['First', 'Last'].includes(position!))) invalid('position')
+      rest.splice(at, 0, ...ids.map((id) => all.find((o) => o.id === id)!))
+      save(rest)
       return undefined
     },
     deleteCustomFieldOption: ({ state, params }) => {
-      const f = withOptions(state, params)
-      if (!f.options.some((o) => o.id === params.optionId)) throw notFound('The choice')
+      const { f, c, all, save } = withOptions(state, params)
+      if (!all.some((o) => o.id === params.optionId)) throw notFound('The choice')
       notInMoves(state, f.id, params.optionId)
       if (state.issues.some((i) => i.custom?.[f.id]?.includes(params.optionId))) throw new ApiError(400, 'This choice is in use. Disable it instead.')
-      f.options = f.options.filter((o) => o.id !== params.optionId)
+      save(all.filter((o) => o.id !== params.optionId))
+      c.value = c.value.split(',').filter((id) => id !== params.optionId).join(',')
       return undefined
     },
   } satisfies Partial<Handlers>
@@ -240,7 +271,10 @@ export function setCustom(state: State, issue: MockIssue, input: Record<string, 
   for (const [key, raw] of Object.entries(input)) {
     if (!key.startsWith('customfield_')) continue
     const f = activeFields(state).find((x) => x.id === key)
-    if (!f) invalid(key)
+    const context = f && contextFor(f, issue.projectId, issue.typeId)
+    if (!context) invalid(key)
+    // Choices of other contexts can stay, like disabled ones.
+    const known = [...optionsOf(f, context), ...f.options.filter((o) => o.context !== context.id && custom[key]?.includes(o.id))]
     if (raw === null || (raw === '' && f.kind === 'textfield') || (Array.isArray(raw) && !raw.length)) {
       delete custom[key]
       continue
@@ -250,8 +284,8 @@ export function setCustom(state: State, issue: MockIssue, input: Record<string, 
       switch (types[f.kind]) {
         case 'option': {
           if (!object(v)) invalid(key)
-          const o = f.options.find((x) => v.id != null ? x.id === v.id : typeof v.value === 'string' && x.value.toLowerCase() === v.value.toLowerCase())
-          if (!o || (o.disabled && !custom[key]?.includes(o.id))) invalid(key)
+          const o = known.find((x) => v.id != null ? x.id === v.id : typeof v.value === 'string' && x.value.toLowerCase() === v.value.toLowerCase())
+          if (!o || ((o.disabled || o.context !== context.id) && !custom[key]?.includes(o.id))) invalid(key)
           return o.id
         }
         case 'user': {
@@ -279,14 +313,20 @@ export function setCustom(state: State, issue: MockIssue, input: Record<string, 
   issue.custom = custom
 }
 
+/** The value of a field in the API, as a list of one. Empty without a value. */
+function render(f: MockField, list: unknown[], api: string, person: (id: string) => unknown) {
+  const all = list.map((v) => {
+    if (types[f.kind] === 'option') return choice(api, f.options.find((o) => o.id === v)!)
+    if (types[f.kind] === 'user') return person(String(v))
+    return v
+  })
+  return multiple(f) && all.length ? [all] : all
+}
+
 export function renderCustom(state: State, issue: MockIssue, api: string, person: (id: string) => unknown) {
   return Object.fromEntries(activeFields(state).map((f) => {
-    const list = issue.custom?.[f.id]?.map((v) => {
-      if (types[f.kind] === 'option') return choice(api, f.options.find((o) => o.id === v)!)
-      if (types[f.kind] === 'user') return person(String(v))
-      return v
-    })
-    return [f.id, list ? multiple(f) ? list : list[0] : null]
+    const [value] = existsFor(f, issue) ? render(f, issue.custom?.[f.id] ?? [], api, person) : []
+    return [f.id, value ?? null]
   }))
 }
 

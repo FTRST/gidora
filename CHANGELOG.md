@@ -6,6 +6,10 @@
   provider can add, change and deactivate accounts and fill groups with SCIM 2.0. This
   starts when a server administrator makes an access token for it in the sign-in settings.
   People shows who manages an account.
+- [Different choices for each project](docs/designs/f8-field-contexts.md): give a custom
+  field other choices and a default value for some projects or issue types, or limit it to
+  them. Values that no longer fit are kept. Choices for some projects
+  only are known only to people who see one of these projects or an issue with the choice.
 - [Several sign-in providers](docs/designs/l6-several-providers.md): add more OpenID Connect
   providers with `GIDORA_OIDC_PROVIDERS`. People link and remove them on their account page.
   Email domains name the providers they trust, and one provider decides about groups.

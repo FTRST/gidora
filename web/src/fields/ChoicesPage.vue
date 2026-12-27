@@ -15,7 +15,7 @@ import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import TextInput from '../ui/TextInput.vue'
-import { choicesOf, failure, fields, hasChoices, inMoves, options, valid, type Choice, type Field } from './fields'
+import { choicesIn, failure, fields, hasChoices, inMoves, options, settingsOf, valid, type Choice, type Field } from './fields'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -35,10 +35,10 @@ const failedChoice = ref<Choice>()
 const nameError = ref('')
 const dirty = computed(() => !removing.value && name.value !== (chosen.value?.value ?? ''))
 const title = computed(() => removing.value ? 'action.delete' : chosen.value ? 'fields.rename' : 'fields.addChoice')
-const path = computed(() => {
-  const fieldId = String(route.params.id)
-  return { fieldId, contextId: Number(fieldId.slice('customfield_'.length)) }
-})
+/** What the choices are for, if the field has different ones. */
+const settings = ref('')
+const context = ref('')
+const path = computed(() => ({ fieldId: String(route.params.id), contextId: Number(context.value) }))
 let latest = 0
 let busy = false
 
@@ -53,8 +53,17 @@ async function load() {
       missing.value = true
       return
     }
-    const items = await choicesOf(params.fieldId)
+    const all = await settingsOf(params.fieldId)
+    const here = route.query.context ? all.find((s) => s.id === route.query.context) : all[0]
     if (mine !== latest) return
+    if (!here) {
+      missing.value = true
+      return
+    }
+    const items = await choicesIn(params.fieldId, here.id!)
+    if (mine !== latest) return
+    context.value = here.id!
+    settings.value = all.length > 1 ? here.name : ''
     field.value = found
     choices.value = items
   } catch (e) {
@@ -65,7 +74,7 @@ async function load() {
   }
 }
 
-watch(() => route.params.id, () => {
+watch(() => [route.params.id, route.query.context], () => {
   latest++
   field.value = undefined
   open.value = missing.value = busy = false
@@ -156,12 +165,14 @@ function submit() {
   <template v-else>
     <PageHeader :title="t('fields.choices')">
       <RouterLink to="/fields" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('fields.title') }}</RouterLink>
+      <RouterLink v-if="field" :to="'/fields/' + field.id + '/settings'" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('fields.settings') }}</RouterLink>
       <AppButton v-if="field" @click="start()">{{ t('fields.addChoice') }}</AppButton>
     </PageHeader>
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!field" />
     <section v-else class="max-w-3xl wrap-anywhere">
       <h2 class="mb-3 text-xl tracking-normal normal-case"><bdi>{{ field.name }}</bdi> · <bdi>{{ field.id }}</bdi></h2>
+      <p v-if="settings" class="mb-3"><bdi class="font-bold">{{ settings }}</bdi></p>
       <EmptyState v-if="!choices.length" :title="t('fields.noChoices')" />
       <ol v-else class="list-inside list-decimal">
         <li v-for="(choice, i) in choices" :key="choice.id" class="border-t border-hair py-4">

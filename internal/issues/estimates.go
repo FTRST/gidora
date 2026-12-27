@@ -9,6 +9,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
 )
@@ -50,6 +51,7 @@ func (s *Service) SetEstimate(r *http.Request, u auth.User, project int64, key, 
 
 // EstimateSum is SQL for the sum of a number field, and for how many issues have
 // none. It needs the custom values of the field as v, joined to the left.
+// The join leaves out values that are hidden, see fields.Exists.
 const EstimateSum = "trim_scale(coalesce(sum(v.amount), 0))::text, count(*) - count(v.amount)"
 
 // BacklogSums adds up a number field for each list of the backlog page, by sprint
@@ -57,7 +59,7 @@ const EstimateSum = "trim_scale(coalesce(sum(v.amount), 0))::text, count(*) - co
 func BacklogSums(ctx context.Context, db metadata.Querier, viewer auth.User, project, field int64) (map[string]api.EstimateSum, error) {
 	rows, err := db.Query(ctx, `SELECT coalesce(i.sprint_id, 0)::text, `+EstimateSum+`
 		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id
-		LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $3
+		LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $3 AND `+fields.Exists("v.field_id", "i")+`
 		WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+`
 		AND CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = $2)
 			THEN i.sprint_id IS NOT NULL OR NOT `+leftOut+`
