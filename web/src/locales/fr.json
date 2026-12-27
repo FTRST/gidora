@@ -817,7 +817,7 @@
   "files.defaultHint": "Un nombre entier de Mio. Laissez le champ vide pour ne fixer aucune limite.",
   "files.fromDefault": "{limit}, par défaut",
   "files.full": "Plus de place. Personne ne peut ajouter de fichiers à ce projet.",
-  "files.gone": "Ce projet n’est plus là. Il est peut-être dans la corbeille ou supprimé. Rechargez la page pour voir la liste actuelle.",
+  "files.gone": "Ce projet n’est plus là. Il est peut-être dans la corbeille ou a été supprimé. Rechargez la page pour voir la liste actuelle.",
   "files.limit": "Limite : {limit}",
   "files.limitOf": "Limite pour {key}",
   "files.makeRoom": "Pour libérer de la place, supprimez des fichiers ou demandez une limite plus élevée à la personne qui administre le serveur.",
