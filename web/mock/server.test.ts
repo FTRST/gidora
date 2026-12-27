@@ -542,7 +542,7 @@ describe('the contract', () => {
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
-    if (/\/version(s|\/|$)/.test(path)) await call('POST', ...examples.createVersion)
+    if (id !== 'createVersion' && /\/version(s|\/|$)/.test(path)) await call('POST', ...examples.createVersion)
     if (id === 'mergeVersions') await call('POST', '/rest/api/3/version', { project: 'DEMO', name: '3.0' })
     if (path.includes('remotelink/{linkId}') || id === 'deleteRemoteIssueLinkByGlobalId') await call('POST', remote, webLink)
     else if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
@@ -579,6 +579,7 @@ describe('the contract', () => {
     if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
+      if (id === 'getAllVersions') return expect(reply.body.values).toMatchObject([{ name: '2.0', released: false }])
       // The specification doesn't say what sprints look like. The overlay does.
       expect(path).toContain('sprint')
       for (const item of reply.body.values ?? [reply.body]) {
@@ -1782,7 +1783,7 @@ describe('versions', () => {
     await signIn('mei')
     expect((await call('GET', `${api}/version/${id}`)).body).toMatchObject({ name: '1.0', startDate: '2027-01-04', overdue: false })
     expect((await call('PUT', `${api}/version/${id}`, { name: 'Mine' })).status).toBe(403)
-    expect((await call('PUT', `${api}/version/${id}/removeAndSwap`, {})).status).toBe(403)
+    expect((await call('POST', `${api}/version/${id}/removeAndSwap`, {})).status).toBe(403)
   })
 
   it('keeps an order', async () => {
