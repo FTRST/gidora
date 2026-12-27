@@ -1291,7 +1291,8 @@ export const handlers: Handlers = {
   getColumnIssues: (c) => {
     const statuses = c.query.getAll('status')
     if (!statuses.length || statuses.some((id) => !/^[1-9]\d*$/.test(id))) throw new ApiError(400, 'Name at least one status by its ID.')
-    return boardIssues(c, 'board', statuses)
+    const { issues, ...rest } = boardIssues(c, 'board', statuses)
+    return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   setBoardColumns: (c) => {
     const { state, body } = c
