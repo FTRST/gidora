@@ -4,14 +4,21 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import AppButton from '../ui/AppButton.vue'
 
-/** Sends a password link, or a test message if there is no token. */
-const { address, token } = defineProps<{ address: string; token?: string }>()
+/** Sends a password link, an invitation to an account while passwords are off,
+ * or a test message if there is neither. */
+const { address, token, account } = defineProps<{ address: string; token?: string; account?: string }>()
 const { t } = useI18n()
 const busy = ref(false)
 const sent = ref(false)
 const failed = ref(false)
-/** What the mail server said. */
+/** What the mail server said, or why Gidora didn't ask it. */
 const reason = ref('')
+
+function post() {
+  if (token) return api.POST('/rest/gidora/1/email/password-link', { body: { token } })
+  if (account) return api.POST('/rest/gidora/1/people/{accountId}/invitation', { params: { path: { accountId: account } } })
+  return api.POST('/rest/gidora/1/email/test')
+}
 
 async function send() {
   if (busy.value) return
@@ -19,9 +26,7 @@ async function send() {
   sent.value = failed.value = false
   reason.value = ''
   try {
-    const { response, error } = token
-      ? await api.POST('/rest/gidora/1/email/password-link', { body: { token } })
-      : await api.POST('/rest/gidora/1/email/test')
+    const { response, error } = await post()
     sent.value = response.ok
     failed.value = !response.ok
     reason.value = (error as { errorMessages?: string[] } | undefined)?.errorMessages?.[0] ?? ''
@@ -35,7 +40,7 @@ async function send() {
 
 <template>
   <div class="wrap-anywhere">
-    <AppButton :aria-busy="busy" @click="send">{{ t(token ? 'email.send' : 'email.test') }}</AppButton>
+    <AppButton :aria-busy="busy" @click="send">{{ t(token || account ? 'email.send' : 'email.test') }}</AppButton>
     <p role="status"><I18nT v-if="sent" keypath="email.sent" tag="span" class="mt-2 block" scope="global"><template #address><bdi>{{ address }}</bdi></template></I18nT></p>
     <div role="alert"><template v-if="failed">
       <p class="mt-2 font-bold text-accent">{{ t(reason ? 'email.failed' : 'issue.saveFailed') }}</p>

@@ -2092,7 +2092,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getEmailSettings"];
-        put?: never;
+        put: operations["changeEmailSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2236,6 +2236,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getManagedGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/group/mention/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findGroupsToMention"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2590,6 +2606,22 @@ export interface paths {
         get?: never;
         put: operations["changeAccount"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/people/{accountId}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["emailInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3646,6 +3678,9 @@ export interface components {
             /** Format: int64 */
             versionNumber?: number;
         };
+        EmailChange: {
+            commentText: boolean;
+        };
         EmailSchedule: {
             /** @description An IANA name such as Europe/Berlin. */
             timeZone: string;
@@ -3653,10 +3688,17 @@ export interface components {
             daily?: string;
             quiet?: components["schemas"]["QuietHours"];
         };
-        /** @description Both are empty if email isn't set up. */
+        /** @description The server and the sender are empty if email isn't set up. */
         EmailSettings: {
             server: string;
             from: string;
+            /** @description Whether an email about a comment has the comment's text. */
+            commentText: boolean;
+            /**
+             * @description How Gidora signs in to the mail server: not at all, with a password, or with OAuth.
+             * @enum {string}
+             */
+            signIn: "none" | "password" | "oauth";
         };
         EntityProperty: {
             key?: string;
@@ -4677,6 +4719,12 @@ export interface components {
             projects: number;
             managed: boolean;
             schemes: number;
+        };
+        MentionableGroup: {
+            groupId: string;
+            name: string;
+            /** @description A mention of this group there would tell more people than one mention may, so it tells nobody. */
+            tooLarge: boolean;
         };
         MoveChoice: {
             /** @enum {string} */
@@ -15899,6 +15947,49 @@ export interface operations {
             };
         };
     };
+    changeEmailSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getEmailNotifications: {
         parameters: {
             query?: never;
@@ -16385,6 +16476,52 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    findGroupsToMention: {
+        parameters: {
+            query?: {
+                query?: string;
+                issueKey?: string;
+                projectKey?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentionableGroup"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17503,6 +17640,61 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    emailInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { catchFocus } from '../app/focus'
 import type { Doc } from '../richtext/doc'
+import type { Place } from '../richtext/people'
 import { toEditor } from '../richtext/schema'
 import InlineEdit from '../ui/InlineEdit.vue'
 import CustomValue from './CustomValue.vue'
@@ -13,6 +14,8 @@ import type { Errors, Fields } from './useIssue'
 
 const props = defineProps<{
   required?: boolean; field: Custom; value: unknown; members: Option[]
+  /** Where the issue is, for mentions in a long text. */
+  place?: Place
   save?: (changed: Partial<Fields>) => Promise<Errors | undefined>
 }>()
 const { t, locale } = useI18n()
@@ -44,6 +47,6 @@ async function submit() {
     <template v-if="long" #heading><h2 class="min-h-11 text-lg"><bdi>{{ field.name }}</bdi>{{ required ? ' *' : '' }}</h2></template>
     <CustomValue :field="field" :value="value" />
     <p v-if="locked" class="text-sm text-muted">{{ t('custom.locked') }}</p>
-    <template #editor><CustomControl v-model="draft" :field="field" :members="members" /></template>
+    <template #editor><CustomControl v-model="draft" :field="field" :members="members" :place="place" /></template>
   </InlineEdit>
 </template>

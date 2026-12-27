@@ -76,8 +76,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getDeviceSettings: ['/rest/gidora/1/device-settings'],
   setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],
+  changeEmailSettings: ['/rest/gidora/1/email', { commentText: true }],
   testEmail: ['/rest/gidora/1/email/test'],
   emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
+  emailInvitation: ['/rest/gidora/1/people/user-ada/invitation'],
   getEmailNotifications: ['/rest/gidora/1/email-notifications'],
   setEmailNotifications: ['/rest/gidora/1/email-notifications', false],
   stopEmails: ['/rest/gidora/1/email-stop/user-mei'],
@@ -261,6 +263,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getUserGroups: ['/rest/api/3/user/groups?accountId=user-ada'],
   getManagedGroups: ['/rest/gidora/1/group'],
   getProjectGroups: ['/rest/gidora/1/project/DEMO/group'],
+  findGroupsToMention: ['/rest/gidora/1/group/mention/search?projectKey=DEMO'],
   addAttachment: [issue + '/attachments', form],
   getAttachment: [file],
   removeAttachment: [file],
@@ -336,6 +339,14 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   estimateIssueForBoard: ['/rest/agile/1.0/issue/DEMO-1/estimation?boardId=1', { value: '2.5' }],
   getBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings'],
   setBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: true }],
+}
+
+/** Turns passwords off, which takes an administrator who came through the provider: Mei. */
+async function withoutPasswords() {
+  handle = createMockServer('Example')
+  await call('PUT', '/rest/gidora/1/people/user-mei', { administrator: true })
+  await call('GET', ...examples.startOidc)
+  await call('PUT', '/rest/gidora/1/sign-in-settings', { passwords: false, accountDomains: [] })
 }
 
 describe('the contract', () => {
@@ -418,6 +429,7 @@ describe('the contract', () => {
     }
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
+    if (id === 'emailInvitation') await withoutPasswords()
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
@@ -741,6 +753,64 @@ describe('the mock server', () => {
     expect((await call('POST', path, { accountId: 'user-ada' })).status).toBe(201)
   })
 
+  it('lets only administrators choose whether emails have the text of comments', async () => {
+    const path = '/rest/gidora/1/email'
+    expect((await call('GET', path)).body.commentText).toBe(false)
+    expect((await call('PUT', path, {})).status).toBe(400)
+    expect((await call('PUT', path, { commentText: 'yes' })).status).toBe(400)
+    expect((await call('PUT', path, { commentText: true })).status).toBe(204)
+    expect((await call('GET', path)).body.commentText).toBe(true)
+    await call('POST', ...examples.signIn)
+    expect((await call('PUT', path, { commentText: false })).status).toBe(403)
+  })
+
+  it('invites by email only while passwords are off', async () => {
+    const invite = (id: string) => call('POST', `/rest/gidora/1/people/${id}/invitation`)
+    expect((await invite('user-mei')).status).toBe(409)
+    await call('POST', ...examples.signIn)
+    expect((await invite('user-ada')).status).toBe(403)
+    await withoutPasswords()
+    expect((await invite('user-ada')).status).toBe(204)
+    // Nobody has the first of these, and the second is deactivated.
+    for (const id of ['nobody', 'user-former']) expect((await invite(id)).status, id).toBe(404)
+  })
+
+  it('returns the groups that are asked for by ID or name', async () => {
+    const names = async (query: string) => (await call('GET', '/rest/api/3/group/bulk' + query)).body.values.map((g: { name: string }) => g.name)
+    expect(await names('?groupId=group-support&groupId=user-mei')).toEqual(['Customer support'])
+    expect(await names('?groupId=group-support&groupName=gidora-users')).toEqual(['Customer support', 'gidora-users'])
+    expect(await names('')).toHaveLength(3)
+  })
+
+  it('lists the groups that a text can mention, and says which are too large', async () => {
+    const path = '/rest/gidora/1/group/mention/search'
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const join = async (n: number) => {
+      const { accountId } = (await call('POST', '/rest/api/3/user', { emailAddress: `crowd${n}@example.com`, products: [] })).body
+      expect((await call('POST', '/rest/api/3/group/user?groupId=group-support', { accountId })).status).toBe(201)
+    }
+    expect((await call('GET', path + '?projectKey=DEMO')).body).toEqual([])
+    expect((await call('GET', path + '?query=support')).status).toBe(400)
+    await call('DELETE', ...examples.removeProjectMember)
+    await as('mei')
+    for (const place of ['projectKey=DEMO', 'issueKey=DEMO-1']) expect((await call('GET', `${path}?${place}`)).status).toBe(404)
+    await as('ada')
+
+    // The group that everyone is in has a role as well, but can't be mentioned.
+    expect((await call('POST', '/rest/api/3/project/DEMO/role/3', { groupId: ['group-support', 'group-everyone'] })).status).toBe(200)
+    const support = { groupId: 'group-support', name: 'Customer support', tooLarge: false }
+    await as('mei')
+    expect((await call('GET', path + '?issueKey=DEMO-1&query=SUPP')).body).toEqual([support])
+    await as('ada')
+    expect((await call('GET', path + '?projectKey=DEMO&query=nothing')).body).toEqual([])
+
+    // Mei and Noam are in it. A mention tells at most 50 people.
+    for (let n = 2; n < 50; n++) await join(n)
+    expect((await call('GET', path + '?projectKey=DEMO')).body).toEqual([support])
+    await join(50)
+    expect((await call('GET', path + '?issueKey=DEMO-1')).body).toEqual([{ ...support, tooLarge: true }])
+  })
+
   it('keeps private filters separate across sign-ins', async () => {
     const path = '/rest/api/3/filter'
     expect((await call('POST', path, { name: 'MINE' })).status).toBe(400)
@@ -1038,6 +1108,59 @@ describe('notifications', () => {
     await as('mei')
     const { values } = (await call('GET', path)).body
     expect(values.filter((n: { commentId?: string }) => n.commentId === id).map((n: { kind: string }) => n.kind)).toEqual(['mention'])
+  })
+
+  it('tells people that long text fields mention them, once for each change', async () => {
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const mention = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'user-mei', text: '@Mei' } }] }] }
+    const long = { ...definition, type: definition.type.replace('select', 'textarea') }
+    const [notes, more] = [(await call('POST', field, long)).body.id, (await call('POST', field, long)).body.id]
+    for (const fields of [{ [notes]: mention, [more]: mention }, { [notes]: mention }, { [notes]: doc('Quiet') }, { description: mention, [notes]: mention }]) {
+      expect((await call('PUT', issue, { fields })).status).toBe(204)
+    }
+    const made = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: 'New', [notes]: mention } })
+    expect(made.status).toBe(201)
+    await as('mei')
+    const { values } = (await call('GET', path)).body
+    expect(values.map((n: { kind: string }) => n.kind)).toEqual(['mention', 'mention', 'mention'])
+  })
+
+  it('tells the members of a mentioned group, as the server does', async () => {
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const mention = (...ids: string[]) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: ids.map((id) => ({ type: 'mention', attrs: { id, text: '@Someone' } })) }] })
+    const kinds = async () => (await call('GET', path)).body.values.map((n: { kind: string }) => n.kind)
+    const { groupId } = (await call('POST', '/rest/api/3/group', { name: 'Elsewhere' })).body
+    await call('POST', '/rest/api/3/group/user?groupId=' + groupId, { accountId: 'user-lucia' })
+    await call('POST', '/rest/api/3/project/DEMO/role/3', { groupId: ['group-support', 'group-everyone'] })
+
+    // Mei and Noam are in the group. Everyone, a group without a role here and an unknown ID tell nobody.
+    const write = async (description: object) => expect((await call('PUT', issue, { fields: { description } })).status).toBe(204)
+    await write(mention('group-support', 'group-everyone', groupId, 'nobody'))
+    // Neither of them can read a comment for administrators.
+    const visibility = { type: 'role', value: 'Administrator' }
+    expect((await call('POST', issue + '/comment', { body: mention('group-support'), visibility })).status).toBe(201)
+    // By name and through the group is once, and only the name starts a watch.
+    await write(doc('Quiet'))
+    await write(mention('group-support', 'user-mei'))
+    expect((await call('POST', issue + '/comment', { body: mention('group-support') })).status).toBe(201)
+    const { watchers } = (await call('GET', issue + '/watchers')).body
+    expect(watchers.map((w: { accountId: string }) => w.accountId).sort()).toEqual(['user-ada', 'user-mei'])
+    await as('lucia')
+    expect(await kinds()).toEqual([])
+    for (const name of ['noam', 'mei']) {
+      await as(name)
+      expect(await kinds(), name).toEqual(['mention', 'mention', 'mention'])
+    }
+
+    // A group with more members than a mention tells is too large, and tells nobody.
+    await as('ada')
+    for (let n = 2; n <= 50; n++) {
+      const { accountId } = (await call('POST', '/rest/api/3/user', { emailAddress: `crowd${n}@example.com`, products: [] })).body
+      await call('POST', '/rest/api/3/group/user?groupId=group-support', { accountId })
+    }
+    expect((await call('POST', issue + '/comment', { body: mention('group-support') })).status).toBe(201)
+    await as('noam')
+    expect(await kinds()).toEqual(['mention', 'mention', 'mention'])
   })
 
   it('hides a limited comment and its message from others', async () => {

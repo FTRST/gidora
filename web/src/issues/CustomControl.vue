@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RichTextEditor from '../richtext/RichTextEditor.vue'
 import type { Doc } from '../richtext/doc'
+import type { Place } from '../richtext/people'
 import IconButton from '../ui/IconButton.vue'
 import DateTimeInput from '../ui/DateTimeInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
@@ -10,7 +11,8 @@ import TextInput from '../ui/TextInput.vue'
 import type { Option } from './choices'
 import { peopleField, type Custom, type Draft } from './customFields'
 
-const props = defineProps<{ field: Custom; members: Option[] }>()
+// With a place, a long text offers the people there to mention, as the description does.
+const props = defineProps<{ field: Custom; members: Option[]; place?: Place }>()
 const model = defineModel<Draft>({ required: true })
 const { t } = useI18n()
 const root = ref<HTMLElement>()
@@ -39,7 +41,7 @@ function remove(id: string) {
 </script>
 
 <template>
-  <RichTextEditor v-if="field.kind === 'textarea'" :model-value="model as Doc | null" @update:model-value="model = $event" />
+  <RichTextEditor v-if="field.kind === 'textarea'" :model-value="model as Doc | null" :place="place" @update:model-value="model = $event" />
   <div v-else-if="Array.isArray(model)" ref="root" class="min-w-0">
     <SelectInput dir="auto" :model-value="multi ? '' : selected[0]?.value ?? ''" :options="options" @update:model-value="choose" />
     <ul v-if="multi && selected.length">
