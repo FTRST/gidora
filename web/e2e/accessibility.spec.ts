@@ -48,7 +48,7 @@ for (const [locale, theme] of looks) {
 /** Dialogs by page, with the button that opens them. */
 const dialogs: [string, string, string][] = [
   ['new project', '/projects', 'main button'],
-  ['new member', '/projects/PROJECT', 'main section > button'],
+  ['new member', '/projects/PROJECT', 'main section:has([id^="member-"]) > button'],
   ['move', '/board?project=PROJECT', '[data-drag]'],
   ['new filter', '/search', 'main button[aria-expanded] + button'],
   ['new person', '/people', 'main button'],
