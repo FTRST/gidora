@@ -400,8 +400,8 @@ function rankIssues(c: Context<MoveOperation>, to?: Place) {
   return Response.json({ entries }, { status: 207 })
 }
 
-function boardIssues(c: Any, place: Place) {
-  const board = typeof place === 'object' ? place : boardOf(c)
+function boardIssues(c: Any, place: Place, statuses?: string[]) {
+  const board = typeof place === 'object' ? place : statuses ? { projectId: projectOf(c).id } : boardOf(c)
   if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
   if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
   const token = c.query.get('nextPageToken')
@@ -411,7 +411,7 @@ function boardIssues(c: Any, place: Place) {
     || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
   const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const found = c.state.issues.filter((i) => i.projectId === board.projectId && seesIssue(c.state, i) && isIn(c.state, i, place) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && seesIssue(c.state, i) && isIn(c.state, i, place) && (!statuses || statuses.includes(i.statusId)) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
   const last = issues.at(-1)
   return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
@@ -1311,6 +1311,12 @@ export const handlers: Handlers = {
       return at < 0 ? undefined : String(at)
     })
     return { automatic: !state.boardColumns.has(id), counts, transitionIssueIds: ids.length ? ids : undefined, estimates: sums, columns: shown, statuses: columns(state, id).map((x) => view.status(x.id)) }
+  },
+  getColumnIssues: (c) => {
+    const statuses = c.query.getAll('status')
+    if (!statuses.length || statuses.some((id) => !/^[1-9]\d*$/.test(id))) throw new ApiError(400, 'Name at least one status by its ID.')
+    const { issues, ...rest } = boardIssues(c, 'board', statuses)
+    return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   setBoardColumns: (c) => {
     const { state, body } = c

@@ -39,8 +39,7 @@ var personLookup = `
  JOIN users u ON u.account_id = v OR lower(u.display_name) = lower(v) OR lower(u.email) = lower(v)
    AND (u.account_id = $1 OR EXISTS (SELECT 1 FROM users a WHERE a.account_id = $1 AND a.administrator))
  WHERE u.account_id IN (SELECT visible_users($1))
-    OR EXISTS (SELECT 1 FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `
-               AND u.account_id IN (i.assignee_account_id, i.reporter_account_id))
+    OR u.account_id IN (SELECT unnest(ARRAY[i.assignee_account_id, i.reporter_account_id]) FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `)
  ORDER BY v, (u.account_id = v) DESC, (lower(u.display_name) = lower(v)) DESC, u.account_id`
 
 // Recheck the viewer in the same snapshot as the membership query.

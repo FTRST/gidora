@@ -9,7 +9,7 @@ import { readIssue, transition, type Fields } from '../issues/useIssue'
 export type Card = Schemas['SoftwareIssueBean'] & { place?: number }
 export type Status = Schemas['StatusDetails']
 /** With a place, the column is a sprint or the backlog and takes any status. */
-export type Column = { id: string; name: string; statuses: Status[]; place?: number; min?: number; max?: number; total?: number }
+export type Column = { id: string; name: string; statuses: Status[]; place?: number; min?: number; max?: number }
 /** The backlog's only list. It has issues of every To Do status. */
 export const everything: Column = { id: '', name: '', statuses: [] }
 /** Without a status, the card keeps the one it has, or takes the column's first. */
@@ -77,7 +77,7 @@ export function useMoves(
     const added = page.filter((c) => !seen.has(c.id))
     for (const card of added) seen.add(card.id)
     saved.value = saved.value.concat(added)
-    return added[0]
+    return added
   }
 
   let sending = Promise.resolve()

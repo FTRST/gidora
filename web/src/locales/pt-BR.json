@@ -106,7 +106,7 @@
   "board.empty": "Nenhum item nesta coluna",
   "board.failed": "Não foi possível mover {key}. {reason}",
   "board.hidden": "Itens não exibidos porque o status não tem coluna: {count}.",
-  "board.limit": "Este quadro tem mais de 1.000 itens. Apenas os primeiros 1.000 são exibidos.",
+  "board.limit": "Este quadro tem mais de 1.000 itens. Cada coluna começa com os 100 primeiros. Mostre mais no fim de uma coluna ou use a busca para encontrar um item.",
   "board.maximum": "no máximo {max}",
   "board.minimum": "no mínimo {min}",
   "board.move": "Mover",

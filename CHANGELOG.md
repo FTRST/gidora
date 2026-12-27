@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Faster with large projects](docs/designs/p13-large-projects.md): searches for watchers,
+  words, sprints and people no longer slow down or time out with 100,000 issues. A board
+  with more than 1,000 issues shows more of each column on demand, so every card can be reached.
 - [More choices for emails](docs/designs/n8-email-choices.md): Gidora can sign in to a mail server with OAuth 2.0.
   Server administrators can put the text of comments in emails, which is off at first. While
   passwords are turned off, they can send people an invitation instead of a password link.
