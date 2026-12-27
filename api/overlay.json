@@ -51,6 +51,9 @@
             }
           ]
         },
+        "votes": {
+          "$ref": "#/components/schemas/Votes"
+        },
         "watches": {
           "$ref": "#/components/schemas/Watchers"
         },

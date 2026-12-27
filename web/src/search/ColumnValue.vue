@@ -34,6 +34,7 @@ const text = computed(() => {
     case 'security': return f?.security?.name
     case 'attachment': return n(f?.attachment?.length ?? 0)
     case 'watches': return n(f?.watches?.watchCount ?? 0)
+    case 'votes': return n(f?.votes?.votes ?? 0)
   }
 })
 const list = computed(() => props.column.id === 'labels' ? fields.value?.labels

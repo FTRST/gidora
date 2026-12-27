@@ -4614,6 +4614,7 @@ type IssueFields struct {
 	Subtasks             *[]LinkedIssue      `json:"subtasks,omitempty"`
 	Summary              *string             `json:"summary,omitempty"`
 	Updated              *string             `json:"updated,omitempty"`
+	Votes                *Votes              `json:"votes,omitempty"`
 	Watches              *Watchers           `json:"watches,omitempty"`
 	AdditionalProperties map[string]any      `json:"-"`
 }
@@ -7480,6 +7481,14 @@ type Visibility struct {
 
 // VisibilityType defines model for Visibility.Type.
 type VisibilityType string
+
+// Votes defines model for Votes.
+type Votes struct {
+	HasVoted *bool   `json:"hasVoted,omitempty"`
+	Self     *string `json:"self,omitempty"`
+	Voters   *[]User `json:"voters,omitempty"`
+	Votes    *int64  `json:"votes,omitempty"`
+}
 
 // WarningCollection defines model for WarningCollection.
 type WarningCollection struct {
@@ -10697,6 +10706,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "updated")
 	}
 
+	if raw, found := object["votes"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Votes)
+		if err != nil {
+			return fmt.Errorf("error reading 'votes': %w", err)
+		}
+		delete(object, "votes")
+	}
+
 	if raw, found := object["watches"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Watches)
 		if err != nil {
@@ -10868,6 +10885,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Votes != nil {
+		object["votes"], err = runtime.JSONMarshal(a.Votes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'votes': %w", err)
 		}
 	}
 

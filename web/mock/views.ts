@@ -9,7 +9,7 @@ import { parentOf, subtasksOf } from './parents.ts'
 import { levelInfo } from './security.ts'
 import { presentResolution, resolutionOf } from './resolutions.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
-import { securityOf, watcherIds, projectGroups, typesOf, priorities, statusCategories } from './data.ts'
+import { securityOf, voterIds, watcherIds, projectGroups, typesOf, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 import { boardName } from './boards.ts'
 import { boardType, presentSprint } from './sprints.ts'
@@ -91,6 +91,10 @@ export function views(state: State, origin: string) {
     size: f.data.length, mimeType: f.type, content: `${api}/attachment/content/${f.id}`,
     ...(pictureTypes.includes(f.type) && { thumbnail: `${api}/attachment/thumbnail/${f.id}` }),
   })
+  const votes = (i: MockIssue): S['Votes'] => {
+    const ids = voterIds(state, i)
+    return { self: `${api}/issue/${i.id}/votes`, votes: ids.length, hasVoted: ids.includes(state.me) }
+  }
   const watches = (i: MockIssue): S['Watchers'] => {
     const ids = watcherIds(state, i)
     return { self: `${api}/issue/${i.id}/watchers`, watchCount: ids.length, isWatching: ids.includes(state.me) }
@@ -104,6 +108,7 @@ export function views(state: State, origin: string) {
   const sprint = (s: MockSprint) => presentSprint(state, s, origin)
   const fields = (i: MockIssue): S['IssueFields'] => ({
     security: securityOf(state, i.projectId)?.levels.filter(l => l.id === i.level).map(l => levelInfo(api, l))[0] ?? null,
+    votes: votes(i),
     watches: watches(i),
     summary: i.summary,
     description: i.description,
@@ -185,6 +190,6 @@ export function views(state: State, origin: string) {
   }
   const group = (g: State['groups'][number]) => ({ groupId: g.groupId, name: g.name })
 
-  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, linkType, linked, sprint, comment, change, board, role, group }
+  return { api, file, votes, watches, user, userDetails, project, category, status, issueType, priority, issue, linkType, linked, sprint, comment, change, board, role, group }
 }
 export type Views = ReturnType<typeof views>

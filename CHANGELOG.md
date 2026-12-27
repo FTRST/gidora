@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Issue votes](docs/designs/a12-issue-likes.md) let readers vote, withdraw a vote and see who voted.
+  Search with `voter = currentUser()` or `votes > 0` and sort by the Votes column.
 - [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
   commented on, a rule can set fields, assign it, move it and add a comment, if a JQL query matches.
   Administrators of a project set rules up with the API, as the [guide](docs/automation.md) shows. The page

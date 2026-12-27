@@ -38,6 +38,7 @@ const builtins: [id: string, message: string, sort?: string][] = [
   ['parent', 'parent.title'],
   ['subtasks', 'parent.subtasks'],
   ['watches', 'results.watchers'],
+  ['votes', 'results.votes', 'votes'],
   ['security', 'issue.security'],
   ['description', 'issue.description'],
 ]

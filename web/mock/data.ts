@@ -93,6 +93,7 @@ export interface MockIssue {
   summary: string
   description: Doc | null
   assignee: string | null
+  voters: Set<string>
   watches: Map<string, boolean>
   reporter: string
   labels: string[]
@@ -296,6 +297,7 @@ export function seed() {
       assignee,
       reporter: 'user-ada',
       notifications: [],
+      voters: new Set(),
       watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
       components: [],
@@ -472,6 +474,15 @@ export const holds = (state: State, key: string, project: string, id: string, is
 /** Whether someone can see the project. */
 export function canWatch(state: State, project: string, id: string) {
   return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || holds(state, 'BROWSE_PROJECTS', project, id))
+}
+
+export function voterIds(state: State, issue: MockIssue) {
+  return [...issue.voters].filter((id) => seesIssue(state, issue, id)).sort()
+}
+
+export function visibleVoters(state: State, issue: MockIssue) {
+  const ids = voterIds(state, issue)
+  return visibleUsers(state).filter((u) => ids.includes(u.accountId))
 }
 
 export function watcherIds(state: State, issue: MockIssue) {
