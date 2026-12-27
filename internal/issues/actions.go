@@ -16,6 +16,9 @@ import (
 // others have their own permission, decide who sees the issue, or come from the move.
 var actionFields = []string{"summary", "description", "labels", "priority", "duedate"}
 
+// CanSet says whether an action can set this field, which has no custom kind.
+func CanSet(field string) bool { return slices.Contains(actionFields, field) }
+
 // takesMore lists the fields and kinds of custom fields that can also be added to.
 var takesMore = []string{"summary", "description", "labels", "textfield", "textarea", "multiselect", "multiuserpicker"}
 

@@ -598,3 +598,4 @@ from them on purpose. Newest last.
 | Issue votes | Return the count, caller's choice and link as a read-only field. Fetch names only with getVotes. Voting leaves dates, history, watching, notifications and automation alone. | Support is independent of editing or following an issue. |
 | JQL votes | Compare and order votes as a number, including zero. Compare voter like watcher with currentUser() and permitted membersOf() queries. Use only listable voters, skip empty lists on negatives and sort by ordered account IDs. | Search must respect the same privacy as the list. |
 | Importing votes | Keep reporting votes left behind during Jira import. | A total cannot tell us who voted. |
+| Fields for automation rules (M2) | `getAutomationFields`, our own operation, lists the fields on an edit form of the project with its choices, for administrators of the project. | The lists of fields and choices are for server administrators and name other projects. |

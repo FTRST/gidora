@@ -81,6 +81,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   testWebhook: ['/rest/gidora/1/webhook/60000/test'],
   getWebhookDeliveries: ['/rest/gidora/1/webhook/1/deliveries'],
   getAutomationRules: ['/rest/gidora/1/project/DEMO/rule'],
+  getAutomationFields: ['/rest/gidora/1/project/DEMO/rule-fields'],
   createAutomationRule: ['/rest/gidora/1/project/DEMO/rule', { name: 'Label', event: 'moved', jql: 'project = DEMO', actions: [{ ruleKey: 'system:update-field', parameters: { field: 'labels', mode: 'append', value: 'moved' } }] }],
   getAutomationRule: ['/rest/gidora/1/project/DEMO/rule/1'],
   changeAutomationRule: ['/rest/gidora/1/project/DEMO/rule/1', { version: 1, active: false }],
