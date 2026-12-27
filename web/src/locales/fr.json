@@ -259,7 +259,7 @@
   "draft.statusDeleted": "L’état {name} a été supprimé. Retirez-le de ce brouillon.",
   "draft.statusName": "Un autre état s’appelle déjà {name}. Choisissez un autre nom, ou retirez cet état et ajoutez l’autre.",
   "draft.takeCurrent": "Reprendre l’état actuel",
-  "draft.this": "Ceci est un brouillon. Les tickets suivent le flux de travail publié jusqu’à sa publication.",
+  "draft.this": "Ceci est un brouillon. Les tickets suivent le flux de travail publié jusqu’à ce que vous publiiez ce brouillon.",
   "editor.bold": "Gras",
   "editor.bullets": "Liste à puces",
   "editor.code": "Code",

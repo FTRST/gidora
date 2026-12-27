@@ -10,6 +10,9 @@
   provider can add, change and deactivate accounts and fill groups with SCIM 2.0. This
   starts when a server administrator makes an access token for it in the sign-in settings.
   People shows who manages an account.
+- Searches with custom fields answer faster and no longer time out on a busy server. Gidora
+  turns off PostgreSQL's query compilation (`jit`) for its own connections. To keep it, add
+  `?jit=on` to the database address.
 - [Different choices for each project](docs/designs/f8-field-contexts.md): give a custom
   field other choices and a default value for some projects or issue types, or limit it to
   them. Values that no longer fit are kept. Choices for some projects
