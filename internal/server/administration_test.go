@@ -27,6 +27,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"fields/contexts":         "createCustomFieldContext setContextDefaultValues updateCustomFieldContext deleteCustomFieldContext addIssueTypesToContext removeIssueTypesFromContext assignProjectsToCustomFieldContext removeCustomFieldContextFromProjects addFieldSettings changeFieldSettings",
 		"fields/options":          "createCustomFieldOption updateCustomFieldOption reorderCustomFieldOptions deleteCustomFieldOption",
 		"fields/screens":          "changeScreens",
+		"fields/operations":       "createIssueTypeScreenScheme assignIssueTypeScreenSchemeToProject deleteIssueTypeScreenScheme updateIssueTypeScreenScheme appendMappingsForIssueTypeScreenScheme updateDefaultScreenScheme removeMappingsFromIssueTypeScreenScheme createScreen addFieldToDefaultScreen deleteScreen updateScreen addScreenTab deleteScreenTab renameScreenTab addScreenTabField removeScreenTabField moveScreenTabField moveScreenTab createScreenScheme deleteScreenScheme updateScreenScheme",
 		"workflows/service":       "createStatuses updateStatuses deleteStatusesById saveStatuses deleteInactiveWorkflow createWorkflows updateWorkflows setProjectWorkflow renameWorkflow",
 		"workflows/drafts":        "saveWorkflowDraft discardWorkflowDraft publishWorkflowDraft",
 		"resolutions/resolutions": "createResolution setDefaultResolution moveResolutions updateResolution deleteResolution",

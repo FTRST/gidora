@@ -330,6 +330,8 @@ func TestComponentsMigration(t *testing.T) {
 		run("INSERT INTO screens (name, fields) VALUES ('Short', $1)", fields)
 		run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
 		run("INSERT INTO projects (key, name, lead_account_id, deleted_at) VALUES ('LIVE', 'Live', 'ada', NULL), ('GONE', 'Gone', 'ada', now())")
+		run("INSERT INTO screen_assignments SELECT id, '', 2 FROM projects WHERE key='LIVE'")
+		run("INSERT INTO screen_assignments SELECT id, '2', 1 FROM projects WHERE key='LIVE'")
 		if err := old.Close(ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -341,6 +343,8 @@ func TestComponentsMigration(t *testing.T) {
 		const keys = "SELECT coalesce(string_agg(item->>'key', ',' ORDER BY place), '') FROM screens s, jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, place) WHERE s.name = "
 		for _, tc := range []struct{ sql, want string }{
 			{keys + "'Default'", want + ",timetracking"}, // from a later migration
+			{"SELECT string_agg(concat(p.key, s.mappings->>'default',s.mappings->>'2'),',' ORDER BY p.key) FROM projects p JOIN type_screen_schemes s ON s.id=p.type_screen_scheme_id", "GONE1,LIVE21"},
+			{"SELECT count(*)::text FROM screens WHERE jsonb_array_length(tabs)=1", "2"},
 			{keys + "'Short'", strings.Trim(strings.ReplaceAll(","+want+",", ",components,versions,fixVersions,", ","), ",")},
 			{"SELECT version::text FROM screen_revision", "1"},
 			{"SELECT count(*)::text FROM components", "0"},
@@ -406,7 +410,7 @@ func TestIssueTypesMigration(t *testing.T) {
 		{"SELECT count(*)::text FROM issues WHERE updated_at <> '2026-01-01'", "0"},
 		{"SELECT string_agg(DISTINCT issue_type_scheme_id::text, ',') FROM projects", "10000"},
 		{"SELECT string_agg(type_id::text, ',' ORDER BY position) FROM issue_type_scheme_items WHERE scheme_id = 10000", "1,2,3"},
-		{"SELECT count(*)::text FROM screen_assignments", "2"},
+		{"SELECT count(*)::text FROM projects p JOIN type_screen_schemes s ON s.id=p.type_screen_scheme_id WHERE s.mappings->>'2'='1'", "2"},
 		{"SELECT type_ids::text FROM field_contexts", "{3}"},
 		{"INSERT INTO issue_types (name) VALUES ('Risk') RETURNING id::text", "10000"},
 	} {

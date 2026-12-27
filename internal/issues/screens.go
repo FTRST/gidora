@@ -15,6 +15,13 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 )
 
+func operation(create bool) string {
+	if create {
+		return "create"
+	}
+	return "edit"
+}
+
 func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input, custom map[string]json.RawMessage, before issue) error {
 	if _, err := fields.LockScreens(ctx, tx); err != nil {
 		return err
@@ -24,7 +31,7 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 	if creating {
 		kind = i.kind.ID
 	}
-	screen, err := fields.Form(ctx, tx, u.AccountID, i.projectID, kind, in.screen)
+	screen, err := fields.Form(ctx, tx, u.AccountID, i.projectID, kind, in.screen, operation(creating))
 	if err != nil {
 		return err
 	}
@@ -152,7 +159,7 @@ func blankDocument(raw json.RawMessage) bool {
 
 func (s *Service) onForm(ctx context.Context, u auth.User, all formFields, project int64, kind int, id int64, origin string) ([]api.FieldCreateMetadata, error) {
 	create := id == 0
-	screen, err := fields.Screen(ctx, s.DB, u.AccountID, project, kind)
+	screen, err := fields.Form(ctx, s.DB, u.AccountID, project, kind, "", operation(create))
 	if err != nil {
 		return nil, err
 	}
@@ -197,6 +204,15 @@ func formMetadata(all []api.FieldCreateMetadata, screen []fields.ScreenField, cr
 		}
 		if f, ok := byKey[item.Key]; ok {
 			f.Required = &item.Required
+			if item.Tab != "" {
+				config := map[string]any{"tab": item.Tab}
+				if f.Configuration != nil {
+					for k, v := range *f.Configuration {
+						config[k] = v
+					}
+				}
+				f.Configuration = &config
+			}
 			out = append(out, f)
 		}
 	}

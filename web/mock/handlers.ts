@@ -6,7 +6,7 @@ import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
 import { chooseVersions, shortVersion, versionChanges, versionHandlers, versionsOf } from './versions.ts'
-import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
+import { screenOperations, catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
@@ -491,10 +491,10 @@ function form(state: State, view: Views, project: string, type: string, mode: 'c
       defaultValue: presentResolution(view.api, state.resolutions.find((r) => r.default)), allowedValues: state.resolutions.map((r) => presentResolution(view.api, r)) }]
   const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
   if (level < 1) fixed.push({ key: 'parent', required: level === -1 })
-  const rest = screen(state, project, type, screenId).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
+  const rest = screen(state, project, type, screenId, mode).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
   const comments = can(state, 'ADD_COMMENTS', project, state.me, issue)
-  if (screenId && !rest.some((f) => f.key === 'comment')) rest.push({ key: 'comment', create: false, edit: true, page: false, required: false })
-  const fields = (screenId ? rest.filter((f) => (f.key !== 'comment' || comments) && (f.key !== 'resolution' || finishes)) : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+  if (screenId && !rest.some((f) => f.key === 'comment')) rest.push({ key: 'comment', tab: rest[0]?.tab ?? '', create: false, edit: true, page: false, required: false })
+  const fields = (screenId ? rest.filter((f) => (f.key !== 'comment' || comments) && (f.key !== 'resolution' || finishes)) : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, ...('tab' in f && f.tab ? { configuration: { tab: f.tab } } : {}), required: f.required }))
   const levels = securityOf(state, project)?.levels
   if (screenId || !levels?.length || !can(state, 'SET_ISSUE_SECURITY', project, state.me, issue)) return fields
   const choices = levels.filter(l => seesIssue(state, { projectId: project, reporter: issue?.reporter ?? state.me, assignee: issue?.assignee ?? null, level: l.id }))
@@ -521,7 +521,8 @@ export const handlers: Handlers = {
   ...administrationHandlers,
   getJiraRun: ({ state }) => { admin(state); return jira(state) },
   changeJiraRun: ({ state, body }) => { admin(state); return jira(state, body) },
-  getScreens: ({ state }) => { admin(state); return catalogue(state) },
+  ...screenOperations(admin, page),
+  getScreenCatalogue: ({ state }) => { admin(state); return catalogue(state) },
   changeScreens: ({ state, body }) => { admin(state); changeScreens(state, body); return undefined },
   getEmailSettings: ({ state }) => {
     admin(state)

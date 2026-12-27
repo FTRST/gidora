@@ -79,7 +79,39 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getIdsOfWorklogsModifiedSince: ['/rest/api/3/worklog/updated?since=0'],
   getWorklogsForIds: ['/rest/api/3/worklog/list', { ids: [1] }],
   getWorklogsByIssueIdAndWorklogId: ['/rest/internal/api/latest/worklog/bulk', { requests: [{ issueId: 20000, worklogId: 1 }] }],
-  getScreens: ['/rest/gidora/1/screens'],
+  getScreensForField: ['/rest/api/3/field/labels/screens'],
+  getIssueTypeScreenSchemes: ['/rest/api/3/issuetypescreenscheme'],
+  createIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme', {name: 'Types', issueTypeMappings: [{issueTypeId: 'default', screenSchemeId: '1'}]}],
+  getIssueTypeScreenSchemeMappings: ['/rest/api/3/issuetypescreenscheme/mapping'],
+  getIssueTypeScreenSchemeProjectAssociations: ['/rest/api/3/issuetypescreenscheme/project?projectId=10000'],
+  assignIssueTypeScreenSchemeToProject: ['/rest/api/3/issuetypescreenscheme/project', {projectId: '10000', issueTypeScreenSchemeId: '1'}],
+  deleteIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1'],
+  updateIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1', {name: 'New name'}],
+  appendMappingsForIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/mapping', {issueTypeMappings: [{issueTypeId: '2', screenSchemeId: '1'}]}],
+  updateDefaultScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/mapping/default', {screenSchemeId: '1'}],
+  removeMappingsFromIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/mapping/remove', {issueTypeIds: ['2']}],
+  getProjectsForIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/project'],
+  getScreens: ['/rest/api/3/screens'],
+  createScreen: ['/rest/api/3/screens', {name: 'Short'}],
+  addFieldToDefaultScreen: ['/rest/api/3/screens/addToDefault/comment'],
+  getBulkScreenTabs: ['/rest/api/3/screens/tabs'],
+  deleteScreen: ['/rest/api/3/screens/1'],
+  updateScreen: ['/rest/api/3/screens/1', {name: 'Long'}],
+  getAvailableScreenFields: ['/rest/api/3/screens/1/availableFields'],
+  getAllScreenTabs: ['/rest/api/3/screens/1/tabs'],
+  addScreenTab: ['/rest/api/3/screens/1/tabs', {name: 'More'}],
+  deleteScreenTab: ['/rest/api/3/screens/1/tabs/1'],
+  renameScreenTab: ['/rest/api/3/screens/1/tabs/1', {name: 'Text'}],
+  getAllScreenTabFields: ['/rest/api/3/screens/1/tabs/1/fields'],
+  addScreenTabField: ['/rest/api/3/screens/1/tabs/1/fields', {fieldId: 'comment'}],
+  removeScreenTabField: ['/rest/api/3/screens/1/tabs/1/fields/labels'],
+  moveScreenTabField: ['/rest/api/3/screens/1/tabs/1/fields/labels/move', {position: 'Last'}],
+  moveScreenTab: ['/rest/api/3/screens/1/tabs/1/move/0'],
+  getScreenSchemes: ['/rest/api/3/screenscheme'],
+  createScreenScheme: ['/rest/api/3/screenscheme', {name: 'Small', screens: {default: 1}}],
+  deleteScreenScheme: ['/rest/api/3/screenscheme/1'],
+  updateScreenScheme: ['/rest/api/3/screenscheme/1', {name: 'Renamed'}],
+  getScreenCatalogue: ['/rest/gidora/1/screens'],
   getHierarchy: ['/rest/api/3/project/10000/hierarchy'],
   getEpics: [`${board}/epic`],
   getEpic: ['/rest/agile/1.0/epic/DEMO-1'],
@@ -500,6 +532,13 @@ describe('the contract', () => {
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
     if (path.includes('{taskId}')) await call('POST', ...examples.submitBulkWatch)
+    if (id === 'deleteScreen' || id === 'deleteScreenScheme' || id === 'deleteIssueTypeScreenScheme') {
+      const create = { deleteScreen: 'createScreen', deleteScreenScheme: 'createScreenScheme', deleteIssueTypeScreenScheme: 'createIssueTypeScreenScheme' } as const
+      const { body } = await call('POST', ...examples[create[id]])
+      examples[id][0] = examples[id][0].replace(/\d+$/, String(body.id))
+    }
+    if (id === 'deleteScreenTab') await call('POST', ...examples.addScreenTab)
+    if (id === 'removeMappingsFromIssueTypeScreenScheme') await call('PUT', ...examples.appendMappingsForIssueTypeScreenScheme)
     if (id === 'removeVote') await call('POST', ...examples.addVote)
     if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
@@ -591,6 +630,7 @@ describe('the contract', () => {
     if (!content) return expect(reply.body).toBeUndefined()
     const type = 'application/json'
     if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
+      if (id === 'getBulkScreenTabs') return expect(reply.body[0].tabs[0].id).toBe(1)
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
       if (id === 'getAllVersions') return expect(reply.body.values).toMatchObject([{ name: '2.0', released: false }])

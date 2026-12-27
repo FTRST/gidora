@@ -380,7 +380,7 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 		for _, sql := range []string{
 			"UPDATE field_contexts SET type_ids = array_remove(type_ids, $1) WHERE $1 = ANY(type_ids)",
 			// Also those of projects in the trash, or they would come back with them.
-			"DELETE FROM screen_assignments WHERE type_id = $1::integer::text",
+			"UPDATE type_screen_schemes SET mappings = mappings - $1::integer::text WHERE mappings ? $1::integer::text",
 			"DELETE FROM issue_types WHERE id = $1",
 		} {
 			if _, err := tx.Exec(ctx, sql, old.ID); err != nil {

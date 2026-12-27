@@ -133,6 +133,7 @@ func New(c Config) (http.Handler, error) {
 	search.Routes(mux, issueList)
 	fields.Routes(mux, accounts, issues.SystemFields, issues.CheckDefault)
 	fields.ScreenRoutes(mux, accounts)
+	fields.PublishedScreens(mux, accounts)
 	dashboards.Routes(mux, accounts)
 	filters.Routes(mux, accounts, issues.SystemFields)
 	notifications.Routes(mux, accounts, c.Live)

@@ -480,7 +480,7 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, i i
 	if err != nil {
 		return err
 	}
-	screen, err := fields.Screen(r.Context(), s.DB, u.AccountID, i.projectID, i.kind.ID)
+	screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.kind.ID, "", "view")
 	if err != nil {
 		return err
 	}
