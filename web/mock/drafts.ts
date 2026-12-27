@@ -5,7 +5,7 @@ import type { State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
 import { condition } from './rules.ts'
-import { admin, changeStatuses, flow, lookup, present, save, write, type RecordChange } from './workflows.ts'
+import { admin, changeStatuses, flow, lookup, present, save, snapshot, write, type RecordChange } from './workflows.ts'
 
 // Drafts of workflows, as internal/workflows/drafts.go in the server. A rule or action
 // that isn't supported at all is a problem here, where the server refuses it at once.
@@ -120,7 +120,10 @@ export function draftHandlers(record: RecordChange): Pick<Handlers, 'getWorkflow
         }],
       }, false, record)
       const edits = d.statuses.filter(edited).map((x) => ({ id: x.statusReference, name: x.name, description: x.description, statusCategory: x.statusCategory }))
-      if (edits.length) changeStatuses(s, edits, record)
+      if (edits.length) {
+        changeStatuses(s, edits, record)
+        snapshot(s, f)
+      }
       s.drafts.delete(f.id)
       return undefined
     }),

@@ -88,8 +88,39 @@ function instant(value: string, now: number) {
   return new Date(now + delta).toISOString().replace('Z', '+0000')
 }
 
+// Use token positions so a quoted phrase that looks like a clause stays intact.
+export function sanitize(state: State, query: string, recipient: string) {
+  const custom = catalog(state)
+  const target = { ...state, me: recipient }
+  let result = query
+  const edits: { start: number; end: number; id: string }[] = []
+  parse(query, state, true, custom, (field, value, token) => {
+    const same = (v: string) => v.toLowerCase() === value.toLowerCase()
+    function ids(s: State) {
+      const f = custom.get(field)
+      if (field === 'project') return s.projects.filter(p => canWatch(s, p.id, s.me) && [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(same)).map(p => p.id)
+      if (field === 'key' || field === 'parent') return s.issues.filter(i => seesIssue(s, i) && issueKeys(s, i).some(same)).map(i => i.id)
+      if (field === 'group') return s.admins.has(s.me) ? s.groups.filter(g => g.name === value).map(g => g.groupId) : []
+      if (person(field, f)) return [personId(s, value)].filter(Boolean)
+      if (field === 'level') return levelIds(s, value)
+      if (field === 'component') return componentIds(s, value)
+      if (field === 'sprint') return sprintIds(s, value)
+      if (isVersion(field)) return versionIds(s, value)
+      if (f?.kind.endsWith('select')) return choiceIds(s, f, value)
+      if (field === 'type' || field === 'priority') return (field === 'type' ? visibleTypes(s) : visiblePriorities(s)).filter(x => same(x.id) || same(x.name)).map(x => x.id)
+      return []
+    }
+    const own = ids(state)
+    if (!own.length || (recipient && own.join() === ids(target).join())) return
+    if (own.length !== 1) throw new ApiError(400, 'Ambiguous reference.')
+    edits.push({ start: token.index!, end: token.index! + token[0].length, id: own[0]! })
+  })
+  for (const { start, end, id } of edits.reverse()) result = result.slice(0, start) + JSON.stringify(id) + result.slice(end)
+  return result
+}
+
 // The mock needs the same tree for the parse response and for matching issues.
-export function parse(jql: string, state: State, validate = true, custom = catalog(state)): Schemas['JqlQuery'] {
+export function parse(jql: string, state: State, validate = true, custom = catalog(state), visit?: (field: string, value: string, token: RegExpMatchArray) => void): Schemas['JqlQuery'] {
   if ([...jql].length > 10000) throw new ApiError(400, 'line 1, column 10001: Query too long.')
   const tokens = Array.from(jql.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s!~=><&|(),"'\\]+|&&|\|\||!=|!~|>=|<=|\S/gu))
   let at = 0
@@ -125,11 +156,12 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     if (matches.length) invalid('Ambiguous field, choose from ' + matches.map(reference).join(', '))
     return invalid('Unknown field ' + raw)
   }
-  function argument() {
+  function argument(field?: string) {
     if (/^(and|or|not|order|by|asc|desc|in|is|was|changed)$/i.test(peek() ?? '')) invalid()
     const raw = peek() ?? ''
     if (!/^["']/.test(raw) && /[;[\]{}?*%#$^]/.test(raw)) invalid()
     const value = literal()
+    if (field) visit?.(field, value, tokens[at - 1]!)
     if (value.includes('\0')) invalid()
     return value
   }
@@ -138,7 +170,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     const { name, list } = versionCall()!
     at += 2
     if (list && accept(')')) return { function: name, arguments: [] }
-    const project = argument()
+    const project = argument('project')
     if (!project || !accept(')') || (validate && !functionVersions(state, name, project))) invalid()
     return { function: name, arguments: [project] }
   }
@@ -158,7 +190,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     if (isVersion(field) && versionCall()) return versionOperand()
     if (peek() === 'empty' || peek() === 'null') invalid()
-    const value = argument()
+    const value = argument(field)
     if (durations.includes(field) && seconds(value) == null) invalid()
     if ((f?.kind === 'float' || field === 'votes') && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
     if ((dated(f) || ['created', 'updated', 'duedate', 'worklogDate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
@@ -210,7 +242,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
         if (!person(f.name, custom.get(f.name))) invalid()
         if (!state.admins.has(state.me)) invalid('only server administrators can use membersOf()')
         at += 2
-        const name = argument()
+        const name = argument('group')
         if (!name || !accept(')')) invalid()
         if (validate && !state.groups.some(g => g.name === name)) invalid('unknown group ' + JSON.stringify(name))
         return { field: f, operator: negative ? 'not in' : 'in', operand: { function: 'membersOf', arguments: [name] } }
@@ -218,7 +250,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (peek() === 'linkedissues' && tokens[at + 1]?.[0] === '(') {
         if (f.name !== 'key') invalid('use linkedIssues() with issue')
         at += 2
-        const values = [argument()]
+        const values = [argument('key')]
         if (accept(',')) values.push(argument())
         if (values.includes('') || !accept(')')) invalid()
         const issue = state.issues.find((i) => seesIssue(state, i) && issueKeys(state, i).some((k) => k.toLowerCase() === values[0]!.toLowerCase()))

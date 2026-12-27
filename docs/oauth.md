@@ -74,3 +74,52 @@ The person must still have permission for each operation.
 
 See the [operation table](../internal/auth/oauth_scopes.go) for exact
 requirements. A closed operation cannot use a program's delegated identity.
+
+## Program webhooks
+
+Ask for both `read:jira-work` and `manage:jira-webhook`. Send the access
+token as a Bearer token on every call. For example, a program registered
+with `https://reports.example.org/back` can POST this to
+`/rest/api/3/webhook`.
+
+```json
+{
+  "url": "https://reports.example.org/events",
+  "webhooks": [
+    {"events": ["jira:issue_updated"], "jqlFilter": "project = DEMO", "fieldIdsFilter": ["summary"]},
+    {"events": ["issue_property_set"], "jqlFilter": "", "issuePropertyKeysFilter": ["build"]}
+  ]
+}
+```
+
+Read each entry of `webhookRegistrationResult` for its `createdWebhookId`
+or `errors`. Use one HTTPS URL per grant on a registered HTTPS origin.
+Loopback addresses are excluded. The [network rules](webhooks.md) apply.
+Each person can allow five webhooks per program, with 100 across the program.
+
+GET the same path to list them. PUT `{"webhookIds":[42]}` to
+`/rest/api/3/webhook/refresh` before expiry to get another 30 days. DELETE
+with the same body at `/rest/api/3/webhook` to remove them. Access token
+renewal leaves subscriptions and signing keys in place. Withdrawing access
+ends them immediately. A request already sent may arrive.
+
+For each registration, compute HMAC-SHA256 with the access token itself
+(without the Bearer prefix) as key. The message is `gidora-webhook-v1`,
+one line feed and the exact webhook URL in UTF-8. Keep the lowercase hex
+result as the signing key. Give only that key to the receiver. Compare
+`X-Hub-Signature` in constant time with `sha256=` followed by the lowercase
+hex HMAC-SHA256 of the raw request body using the **text** of that key.
+Keep the keys for all current registrations and deduplicate on
+`X-Atlassian-Webhook-Identifier`.
+
+Use issue, comment and sprint events from the [webhook guide](webhooks.md)
+or `issue_property_set` and `issue_property_deleted` for single writes.
+Field IDs match issue updates. Property keys match property events.
+An empty JQL string matches all issues. Compare project, key, type, status,
+priority, assignee, reporter or parent to literals with `=`, `!=`, `IN` or
+`NOT IN`. Combine with AND or OR. Sprint events ignore these filters.
+
+Only current, visible work is sent. Restricted issue and limited comment
+deletions are silent. Other deletions identify the removed item without
+its text. GET `/rest/api/3/webhook/failed?maxResults=20` and follow `next`
+for failed attempts. Bodies are rebuilt with current data and permissions.

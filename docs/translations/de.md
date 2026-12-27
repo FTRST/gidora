@@ -16,6 +16,7 @@
 | Dashboard | Dashboard | Neuter. |
 | Gadget | Gadget | One part of a dashboard. Neuter. |
 | API token | API-Token | Use API-Tokens in the plural. |
+| Commit, Branch, Build | Commit, Branch, Build | Developers use the English words. Plurals: Commits, Branches, Builds. |
 
 Use Sie and capitalize Ihr in instructions. Use short infinitives for actions.
 Join German compounds and hyphenate compounds with abbreviations.

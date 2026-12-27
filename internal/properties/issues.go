@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/issues"
 )
 
@@ -60,7 +61,10 @@ func (s *Service) setIssue(w http.ResponseWriter, r *http.Request, u auth.User) 
 			return err
 		}
 		created, err = setProperty(r.Context(), tx, issueProps, ref.ID, key, value, u.AccountID)
-		return err
+		if err != nil {
+			return err
+		}
+		return events.Queue(r.Context(), tx, events.Event{Kind: events.PropertySet, Actor: u.AccountID, Issue: ref.ID, Property: key})
 	})
 	if err != nil {
 		return err
@@ -86,7 +90,7 @@ func (s *Service) deleteIssue(w http.ResponseWriter, r *http.Request, u auth.Use
 		if !found {
 			return missingProperty
 		}
-		return nil
+		return events.Queue(r.Context(), tx, events.Event{Kind: events.PropertyDeleted, Actor: u.AccountID, Issue: ref.ID, Property: key})
 	})
 	if err != nil {
 		return err

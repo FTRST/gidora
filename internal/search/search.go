@@ -38,6 +38,10 @@ func Routes(mux *http.ServeMux, list *issues.Service) {
 	mux.HandleFunc("POST /rest/api/3/search/approximate-count", s.Auth.Require(s.count))
 	mux.HandleFunc("POST /rest/api/3/issue/archive", s.Auth.Require(s.archive))
 	mux.HandleFunc("POST /rest/api/3/jql/parse", s.Auth.Require(s.parse))
+	mux.HandleFunc("GET /rest/api/3/issue/picker", s.Auth.Require(s.picker))
+	mux.HandleFunc("POST /rest/api/3/jql/match", s.Auth.Require(s.matches))
+	mux.HandleFunc("POST /rest/api/3/jql/sanitize", s.Auth.Require(s.sanitize))
+	mux.HandleFunc("POST /rest/api/3/jql/autocompletedata", s.Auth.Require(s.reference))
 	mux.HandleFunc("GET /rest/api/3/jql/autocompletedata", s.Auth.Require(s.reference))
 	mux.HandleFunc("GET /rest/api/3/jql/autocompletedata/suggestions", s.Auth.Require(s.suggestions))
 }

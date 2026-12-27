@@ -172,9 +172,9 @@ func namesOf(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]string, 
 	return names, err
 }
 
-// shownChanges are the entries of issue $2 without fields that are in the trash
-// and without links to issues that the viewer can't see.
-var shownChanges = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
+// visibleChanges omits fields in the trash
+// and links to issues that the viewer can't see.
+var visibleChanges = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
 		CROSS JOIN LATERAL (
 			SELECT jsonb_agg(item - 'linked' ORDER BY n) AS items
 			FROM jsonb_array_elements(c.items) WITH ORDINALITY AS a(item, n)
@@ -183,7 +183,8 @@ var shownChanges = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
 				AND (item->>'linked' IS NULL OR EXISTS (
 					SELECT 1 FROM issues o WHERE o.id = (item->>'linked')::bigint AND ` + access.VisibleIssue("o", "$1") + `))
 		) shown
-		WHERE ` + access.VisibleIssue("i", "$1") + ` AND c.issue_id = $2 AND shown.items IS NOT NULL`
+		WHERE ` + access.VisibleIssue("i", "$1") + ` AND shown.items IS NOT NULL`
+var shownChanges = visibleChanges + " AND c.issue_id = $2"
 
 type changeItem struct {
 	Change
@@ -204,8 +205,8 @@ func changeItems(changes []Change) []changeItem {
 }
 
 // ReadChange returns the ID and items of one entry in an issue's history, or nil
-// if there is nothing that viewer can see.
-func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issueID, changeID int64) (map[string]any, error) {
+// if nothing visible matches the requested fields. With no filter, any field matches.
+func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issueID, changeID int64, fieldIDs ...string) (map[string]any, error) {
 	rows, err := db.Query(ctx, "SELECT shown.items"+shownChanges+" AND c.id = $3", viewer.AccountID, issueID, changeID)
 	if err != nil {
 		return nil, err
@@ -214,7 +215,11 @@ func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issu
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
-	return map[string]any{"id": strconv.FormatInt(changeID, 10), "items": changeItems(found[0])}, nil
+	items := changeItems(found[0])
+	if len(fieldIDs) > 0 && !slices.ContainsFunc(items, func(item changeItem) bool { return slices.Contains(fieldIDs, item.FieldID) }) {
+		return nil, nil
+	}
+	return map[string]any{"id": strconv.FormatInt(changeID, 10), "items": items}, nil
 }
 
 // RuleMarks returns the marks of what these automation rules did, by rule. Everyone
@@ -261,33 +266,50 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+shownChanges, u.AccountID, i.id).Scan(&total); err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, shown.items, coalesce(c.rule_id, 0)"+shownChanges+" ORDER BY c.id LIMIT $3 OFFSET $4",
+	rows, err := s.DB.Query(r.Context(), historyColumns+shownChanges+" ORDER BY c.id LIMIT $3 OFFSET $4",
 		u.AccountID, i.id, maxResults, startAt)
 	if err != nil {
 		return err
 	}
-	type entry struct {
-		ID      int64
-		Author  string
-		Created time.Time
-		Items   []Change
-		Rule    int64
-	}
-	entries, err := pgx.CollectRows(rows, pgx.RowToStructByPos[entry])
+	entries, err := pgx.CollectRows(rows, pgx.RowToStructByPos[historyEntry])
 	if err != nil {
 		return err
 	}
+	values, err := s.historyValues(r, u, entries)
+	if err != nil {
+		return err
+	}
+	origin := s.Auth.Origin(r)
+	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
+	page := map[string]any{"self": self, "startAt": startAt, "maxResults": maxResults, "total": total, "isLast": last, "values": values}
+	if next != nil {
+		page["nextPage"] = next
+	}
+	httpapi.JSON(w, http.StatusOK, page)
+	return nil
+}
+
+type historyEntry struct {
+	Issue   int64
+	ID      int64
+	Author  string
+	Created time.Time
+	Items   []Change
+	Rule    int64
+}
+
+func (s *Service) historyValues(r *http.Request, u auth.User, entries []historyEntry) ([]map[string]any, error) {
 	ids, ruleIDs := make([]string, len(entries)), make([]int64, len(entries))
 	for n, e := range entries {
 		ids[n], ruleIDs[n] = e.Author, e.Rule
 	}
 	people, err := s.Auth.Users(r.Context(), ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	marks, err := RuleMarks(r.Context(), s.DB, u, ruleIDs)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	origin := s.Auth.Origin(r)
 	values := make([]map[string]any, len(entries))
@@ -300,11 +322,5 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 			values[n]["historyMetadata"] = marks[e.Rule]
 		}
 	}
-	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
-	page := map[string]any{"self": self, "startAt": startAt, "maxResults": maxResults, "total": total, "isLast": last, "values": values}
-	if next != nil {
-		page["nextPage"] = next
-	}
-	httpapi.JSON(w, http.StatusOK, page)
-	return nil
+	return values, nil
 }

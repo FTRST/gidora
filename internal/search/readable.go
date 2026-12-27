@@ -24,19 +24,7 @@ func Readable(ctx context.Context, tx pgx.Tx, viewer auth.User, queries []string
 		return nil, err
 	}
 	catalog := jql.NewCatalog(all, viewer.Administrator)
-	// One tree of all queries, so that their names are looked up together.
-	parsed := make([]*jql.Query, len(queries))
-	together := &jql.Query{}
-	for i, query := range queries {
-		q, err := catalog.Parse(query)
-		if err != nil {
-			continue
-		}
-		parsed[i], together.Custom = q, q.Custom
-		if q.Where != nil {
-			together.Where = &jql.Expr{Op: jql.Or, Left: together.Where, Right: q.Where}
-		}
-	}
+	parsed, together := parseTogether(catalog, queries)
 	refs, err := resolve(ctx, tx, viewer.AccountID, together)
 	if err != nil {
 		return nil, err
@@ -55,4 +43,21 @@ func Readable(ctx context.Context, tx pgx.Tx, viewer auth.User, queries []string
 		out[i] = err == nil
 	}
 	return out, nil
+}
+
+// Resolve names across a batch once. A nil entry marks a syntax error.
+func parseTogether(catalog jql.Catalog, queries []string) ([]*jql.Query, *jql.Query) {
+	parsed := make([]*jql.Query, len(queries))
+	together := &jql.Query{}
+	for i, query := range queries {
+		q, err := catalog.Parse(query)
+		if err != nil {
+			continue
+		}
+		parsed[i], together.Custom = q, q.Custom
+		if q.Where != nil {
+			together.Where = &jql.Expr{Op: jql.Or, Left: together.Where, Right: q.Where}
+		}
+	}
+	return parsed, together
 }

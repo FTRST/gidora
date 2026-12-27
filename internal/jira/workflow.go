@@ -109,6 +109,7 @@ func (p *importProject) workflow(ctx context.Context, tx pgx.Tx, in []Status) er
 			}
 		}
 		b.Queue("UPDATE workflows SET transitions=$1,version=$2 WHERE id=$3::text::uuid", moves, version+1, flow)
+		b.Queue("SELECT snapshot_workflow($1::text::uuid)", flow)
 		b.Queue("UPDATE jira_imports SET workflow_version=$1 WHERE project_id=$2 AND project_id IN (SELECT visible_projects($3))", version+1, p.id, p.admin)
 	}
 	if b.Len() == 0 {

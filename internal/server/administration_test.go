@@ -34,6 +34,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"search/replace_option":   "replaceCustomFieldOption",
 		"fields/operations":       "createIssueTypeScreenScheme assignIssueTypeScreenSchemeToProject deleteIssueTypeScreenScheme updateIssueTypeScreenScheme appendMappingsForIssueTypeScreenScheme updateDefaultScreenScheme removeMappingsFromIssueTypeScreenScheme createScreen addFieldToDefaultScreen deleteScreen updateScreen addScreenTab deleteScreenTab renameScreenTab addScreenTabField removeScreenTabField moveScreenTabField moveScreenTab createScreenScheme deleteScreenScheme updateScreenScheme",
 		"workflows/service":       "createStatuses updateStatuses deleteStatusesById saveStatuses deleteInactiveWorkflow createWorkflows updateWorkflows setProjectWorkflow renameWorkflow",
+		"workflows/operations":    "copyWorkflow",
 		"workflows/schemes":       "createWorkflowScheme assignSchemeToProject switchWorkflowSchemeForProject updateSchemes deleteWorkflowScheme updateWorkflowScheme deleteDefaultWorkflow updateDefaultWorkflow deleteWorkflowSchemeIssueType setWorkflowSchemeIssueType deleteWorkflowMapping updateWorkflowMapping",
 		"workflows/drafts":        "saveWorkflowDraft discardWorkflowDraft publishWorkflowDraft",
 		"resolutions/resolutions": "createResolution setDefaultResolution moveResolutions updateResolution deleteResolution",
@@ -44,12 +45,13 @@ func TestAdministrativeWrites(t *testing.T) {
 		"linktypes/linktypes":     "createIssueLinkType deleteIssueLinkType updateIssueLinkType",
 		"automation/automation":   "createAutomationRule changeAutomationRule deleteAutomationRule",
 		"webhooks/webhooks":       "createWebhook changeWebhook deleteWebhook",
+		"webhooks/apps":           "registerDynamicWebhooks refreshWebhooks deleteWebhookById",
 		"jira/import":             "changeJiraRun",
 		"server/administration":   "setBanner setServerSettings",
 	}
 	exceptions := map[string]string{
 		"program data":                        "storeDevelopmentInformation submitDeployments submitBuilds deleteEntity deleteDeploymentByKey deleteBuildByKey",
-		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions getPermittedProjects countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows readWorkflowSchemes getRequiredWorkflowSchemeMappings getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField",
+		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions getPermittedProjects countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows readWorkflowSchemes getRequiredWorkflowSchemeMappings getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField getBulkChangelogs getCommentsByIds getChangeLogsByIds getAutoCompletePost matchIssues sanitiseJqlQueries readWorkflowFromHistory listWorkflowHistory validateCreateWorkflows readWorkflowPreviews validateUpdateWorkflows",
 		"fixed options, no writes":            "setSharedTimeTrackingConfiguration",
 		"delivery only":                       "testEmail emailInvitation sendWebhookAgain testWebhook",
 		"personal settings or session":        "programConsent withdrawGrant setAutoWatch setPreference removePreference setDevice removeDevice setEmailNotifications setEmailSchedule stopEmails setLanguage setNotificationSettings setProjectNotificationSettings readNotifications setNotificationRead linkOidc unlinkOidc changePassword resetPassword signIn signOut createApiToken deleteApiToken",

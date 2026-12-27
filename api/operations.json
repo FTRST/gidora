@@ -85,6 +85,33 @@
       "setBanner",
       "getConfiguration"
     ],
+    "A24": [
+      "expandAttachmentForHumans",
+      "expandAttachmentForMachines",
+      "getBulkChangelogs",
+      "getCommentsByIds",
+      "getIssuePickerResource",
+      "getChangeLogsByIds",
+      "getAutoCompletePost",
+      "matchIssues",
+      "sanitiseJqlQueries",
+      "getStatus",
+      "getStatusCategory",
+      "getStatusesByName",
+      "getProjectIssueTypeUsagesForStatus",
+      "getProjectUsagesForStatus",
+      "getWorkflowUsagesForStatus",
+      "readWorkflowFromHistory",
+      "listWorkflowHistory",
+      "getWorkflowProjectIssueTypeUsages",
+      "getProjectUsagesForWorkflow",
+      "getWorkflowSchemeUsagesForWorkflow",
+      "workflowCapabilities",
+      "copyWorkflow",
+      "validateCreateWorkflows",
+      "readWorkflowPreviews",
+      "validateUpdateWorkflows"
+    ],
     "A23": [
       "findUsersAndGroups",
       "getSecurityLevels",
@@ -497,6 +524,13 @@
       "bulkSetIssuePropertiesByIssue",
       "bulkDeleteIssueProperty",
       "bulkSetIssueProperty"
+    ],
+    "H4": [
+      "deleteWebhookById",
+      "getDynamicWebhooksForApp",
+      "registerDynamicWebhooks",
+      "getFailedWebhooks",
+      "refreshWebhooks"
     ]
   },
   "software": {

@@ -55,6 +55,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT "+one+"/assignee", s.Auth.Require(s.assign))
 	mux.HandleFunc("POST "+one+"/notify", s.Auth.Require(s.tell))
 	mux.HandleFunc("GET "+one+"/editmeta", s.Auth.Require(s.editMeta))
+	mux.HandleFunc("POST "+one+"/changelog/list", s.Auth.Require(s.changesByID))
+	mux.HandleFunc("POST /rest/api/3/changelog/bulkfetch", s.Auth.Require(s.bulkChanges))
 	mux.HandleFunc("GET "+one+"/changelog", s.Auth.Require(s.history))
 	mux.HandleFunc("GET /rest/api/3/field", s.Auth.Require(s.fields))
 	mux.HandleFunc("GET /rest/api/3/label", s.Auth.Require(s.labels))

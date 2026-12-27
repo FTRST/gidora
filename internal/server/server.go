@@ -144,6 +144,7 @@ func New(c Config) (http.Handler, error) {
 		c.Webhooks = &webhooks.Service{DB: c.DB}
 	}
 	c.Webhooks.Routes(mux, accounts, issueList)
+	c.Webhooks.AppRoutes(mux)
 	if c.Automation == nil {
 		c.Automation = &automation.Service{DB: c.DB}
 	}

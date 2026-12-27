@@ -456,6 +456,7 @@ export function seed() {
     scimAccess: new Map<string, Pick<components['schemas']['Provisioning'], 'tokenCreated' | 'oldTokenUntil' | 'lastCall' | 'problem' | 'problemAt'>>(),
     managed: new Map<string, { provider: string; active: boolean }>(),
     workflows,
+    workflowHistory: new Map<string, { version: number; writtenAt: string; document: components['schemas']['WorkflowHistoryReadResponseDTO'] }[]>(),
     drafts: new Map<string, components['schemas']['WorkflowDraft']>(),
     workflowSchemes: [{ id: '1', automatic: true, name: 'Default', description: '', version: 1, flow: defaultFlow, types: {} as Record<string, string> }],
     assignedSchemes: new Map<string, string>(),

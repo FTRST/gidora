@@ -90,6 +90,20 @@ func (s *Service) Require(h func(http.ResponseWriter, *http.Request, User) error
 	})
 }
 
+// RequireProgram is for operations that answer 403 for every other caller.
+func (s *Service) RequireProgram(h func(http.ResponseWriter, *http.Request, User) error) http.HandlerFunc {
+	return httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
+		u, ok, err := s.user(r)
+		if err != nil {
+			return err
+		}
+		if !ok || u.Program == "" {
+			return httpapi.Fail(403, "Use a program access token with the required permissions.")
+		}
+		return h(w, r, u)
+	})
+}
+
 // SignedIn checks the audience of a public or private announcement.
 func (s *Service) SignedIn(r *http.Request) (bool, error) {
 	_, ok, err := s.user(r)

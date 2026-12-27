@@ -5,7 +5,7 @@ import addFormats from 'ajv-formats'
 import { beforeEach, describe, expect, it } from 'vitest'
 import contract from '../../api/openapi.json' with { type: 'json' }
 import { operationList, type OperationId } from './contract.ts'
-import { doc } from './data.ts'
+import { defaultFlow, doc } from './data.ts'
 import { createMockServer } from './server.ts'
 
 let handle: ReturnType<typeof createMockServer>
@@ -69,6 +69,31 @@ const runData = { displayName: 'Release', url: pipeline.url, updateSequenceNumbe
 const deploymentPath = '/rest/deployments/0.1/pipelines/shop/environments/test/deployments/1'
 const buildPath = '/rest/builds/0.1/pipelines/shop/builds/1'
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getCommentsByIds: ['/rest/api/3/comment/list', { ids: [1] }],
+  getBulkChangelogs: ['/rest/api/3/changelog/bulkfetch', { issueIdsOrKeys: ['DEMO-1'] }],
+  getChangeLogsByIds: [issue + '/changelog/list', { changelogIds: [1] }],
+  getIssuePickerResource: ['/rest/api/3/issue/picker?query=DEMO'],
+  matchIssues: ['/rest/api/3/jql/match', { issueIds: [20000], jqls: ['project = DEMO'] }],
+  sanitiseJqlQueries: ['/rest/api/3/jql/sanitize', { queries: [{ query: 'project = DEMO', accountId: null }] }],
+  getAutoCompletePost: ['/rest/api/3/jql/autocompletedata', {}],
+  expandAttachmentForHumans: [file + '/expand/human'],
+  expandAttachmentForMachines: [file + '/expand/raw'],
+  getStatus: ['/rest/api/3/status/1'],
+  getStatusCategory: ['/rest/api/3/statuscategory/new'],
+  getStatusesByName: ['/rest/api/3/statuses/byNames?name=Done'],
+  getProjectIssueTypeUsagesForStatus: ['/rest/api/3/statuses/1/project/10000/issueTypeUsages'],
+  getProjectUsagesForStatus: ['/rest/api/3/statuses/1/projectUsages'],
+  getWorkflowUsagesForStatus: ['/rest/api/3/statuses/1/workflowUsages'],
+  getWorkflowProjectIssueTypeUsages: [`/rest/api/3/workflow/${defaultFlow}/project/10000/issueTypeUsages`],
+  getProjectUsagesForWorkflow: [`/rest/api/3/workflow/${defaultFlow}/projectUsages`],
+  getWorkflowSchemeUsagesForWorkflow: [`/rest/api/3/workflow/${defaultFlow}/workflowSchemes`],
+  workflowCapabilities: ['/rest/api/3/workflows/capabilities?workflowId=' + defaultFlow],
+  copyWorkflow: ['/rest/api/3/workflows/copy', { workflowId: defaultFlow, workflowName: 'Copy' }],
+  readWorkflowPreviews: ['/rest/api/3/workflows/preview', { projectId: '10000', workflowIds: [defaultFlow] }],
+  validateCreateWorkflows: ['/rest/api/3/workflows/create/validation', { payload: { workflows: [{ name: 'Small', ...simple }] } }],
+  validateUpdateWorkflows: ['/rest/api/3/workflows/update/validation', { payload: { workflows: [{ id: defaultFlow, version: { versionNumber: 1 }, ...simple }] } }],
+  listWorkflowHistory: ['/rest/api/3/workflow/history/list', { workflowId: defaultFlow }],
+  readWorkflowFromHistory: ['/rest/api/3/workflow/history', { workflowId: defaultFlow, version: 2 }],
   getIssueDevelopment: ['/rest/gidora/1/issue/DEMO-1/development'],
   storeDevelopmentInformation: ['/rest/devinfo/0.10/bulk', { repositories: [{ id: 'app', name: 'App', url: pipeline.url, updateSequenceId: 1 }] }],
   getRepository: ['/rest/devinfo/0.10/repository/app'],
@@ -182,6 +207,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   editProgram: ['/rest/gidora/1/oauth/apps/reports', { name: 'Report', active: false, confidential: false, description: '', scopes: ['read:jira-work'], redirects: ['https://reports.example.org/back'] }],
   deleteProgram: ['/rest/gidora/1/oauth/apps/reports'],
   renewProgramSecret: ['/rest/gidora/1/oauth/apps/60000/secret'],
+  getDynamicWebhooksForApp: ['/rest/api/3/webhook'],
+  registerDynamicWebhooks: ['/rest/api/3/webhook', { url: 'https://reports.example.org/events', webhooks: [{ events: ['comment_created'], jqlFilter: '' }] }],
+  deleteWebhookById: ['/rest/api/3/webhook', { webhookIds: [1] }],
+  refreshWebhooks: ['/rest/api/3/webhook/refresh', { webhookIds: [1] }],
+  getFailedWebhooks: ['/rest/api/3/webhook/failed'],
   listGrants: ['/rest/gidora/1/oauth/grants'],
   withdrawGrant: ['/rest/gidora/1/oauth/grants/reports'],
   programConsent: ['/rest/gidora/1/oauth/consent', { query: 'client_id=reports&redirect_uri=https://reports.example.org/back&response_type=code&scope=read:jira-work&code_challenge_method=S256&code_challenge=' + 'a'.repeat(43) }],
@@ -710,6 +740,13 @@ describe('the contract', () => {
 
   // The stream of getNews has no end to wait for. It has a test of its own.
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (path.includes('/workflow/history')) await call('PUT', ...examples.renameWorkflow)
+    if (id === 'expandAttachmentForHumans' || id === 'expandAttachmentForMachines') {
+      const data = new FormData()
+      data.append('file', new File(['PK\x05\x06', new Uint8Array(18)], 'empty.zip', { type: 'application/zip' }))
+      const added = await call('POST', issue + '/attachments', data)
+      examples[id][0] = path.replace('{id}', added.body[0].id)
+    }
     if (path.includes('/workflowscheme') && id !== 'createWorkflowScheme') await call('POST', ...examples.createWorkflowScheme)
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
     if (path.includes('{taskId}')) await call('POST', ...examples.submitBulkWatch)
@@ -819,6 +856,8 @@ describe('the contract', () => {
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     if (id === 'emailInvitation') await withoutPasswords()
     const reply = await call(method, ...examples[id])
+    // The browser mock only has a session, never a delegated access token.
+    if (path.startsWith('/rest/api/3/webhook')) return expect(reply.status).toBe(403)
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
     if (id === 'getAttachmentThumbnail') return expect(reply.body).toBeTruthy()

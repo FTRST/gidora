@@ -354,5 +354,8 @@ func (c *catalog) publish(id string) error {
 			return err
 		}
 	}
+	if err := c.snapshot(id); err != nil {
+		return err
+	}
 	return c.dropDraft(id)
 }

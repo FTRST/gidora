@@ -31,6 +31,11 @@ var fieldTypes = map[jql.Field]string{
 
 // reference lists what the parser accepts from this person.
 func (s *service) reference(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	if r.Method == "POST" {
+		if _, err := httpapi.Read[api.SearchAutoCompleteFilter](w, r); err != nil {
+			return err
+		}
+	}
 	all, err := fields.List(r.Context(), s.DB, nil)
 	if err != nil {
 		return err
@@ -88,7 +93,9 @@ const projectSuggestions = `
 // A former key of the project works too.
 var issueSuggestions = `
  SELECT v.key || ' ' || v.summary, v.key FROM (SELECT p.key || '-' || i.number AS key, i.* FROM issues i
-   JOIN projects p ON p.id = i.project_id WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `) v
+   JOIN projects p ON p.id = i.project_id WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + suggestionOrder
+
+const suggestionOrder = `) v
  WHERE strpos(lower(v.key || ' ' || v.summary), lower($2)) > 0
    OR ($2 ~ '-' AND v.project_id = project_with_key(upper(split_part($2, '-', 1))) AND starts_with(v.number::text, split_part($2, '-', 2)))
  ORDER BY v.key = upper($2) DESC, starts_with(v.key, upper($2)) DESC, v.updated_at DESC, v.id DESC LIMIT $3`

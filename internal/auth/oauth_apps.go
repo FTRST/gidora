@@ -2,6 +2,7 @@ package auth
 
 import (
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -57,12 +58,12 @@ func (s *Service) programs(w http.ResponseWriter, r *http.Request, u User) error
 	if !u.Administrator {
 		return adminOnly
 	}
-	rows, err := s.DB.Query(r.Context(), "SELECT "+programColumns+" FROM oauth_apps ORDER BY name,id")
+	rows, err := s.DB.Query(r.Context(), "SELECT "+programColumns+", (SELECT count(*) FROM live_app_webhooks WHERE client=oauth_apps.id) FROM oauth_apps ORDER BY name,id")
 	if err != nil {
 		return err
 	}
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p api.Program, err error) {
-		err = row.Scan(programFields(&p)...)
+		err = row.Scan(append(programFields(&p), &p.WebhookCount)...)
 		return
 	})
 	if err == nil {
@@ -138,6 +139,33 @@ func validRedirect(raw string) bool {
 		return false
 	}
 	return strings.HasPrefix(raw, "https://") || strings.HasPrefix(raw, "http://") && (u.Hostname() == "127.0.0.1" || u.Hostname() == "::1")
+}
+
+// WebhookOrigin checks the same address rules as consent, without the
+// loopback exception. A missing HTTPS port means 443.
+func WebhookOrigin(raw string, registered []string) bool {
+	if !validRedirect(raw) || !strings.HasPrefix(raw, "https://") {
+		return false
+	}
+	u, _ := url.Parse(raw)
+	host := strings.TrimSuffix(u.Hostname(), ".")
+	ip, _ := netip.ParseAddr(host)
+	if ip.Unmap().IsLoopback() || strings.EqualFold(host, "localhost") {
+		return false
+	}
+	port := func(u *url.URL) string {
+		if u.Port() == "" {
+			return "443"
+		}
+		return strings.TrimLeft(u.Port(), "0")
+	}
+	for _, dest := range registered {
+		v, err := url.Parse(dest)
+		if err == nil && v.Scheme == "https" && strings.EqualFold(u.Hostname(), v.Hostname()) && port(u) == port(v) {
+			return true
+		}
+	}
+	return false
 }
 
 func acceptsRedirect(raw string, registered []string) bool {
@@ -255,13 +283,13 @@ func (s *Service) grants(w http.ResponseWriter, r *http.Request, u User) error {
 		w.WriteHeader(204)
 		return nil
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT client,name,g.scopes,last_used FROM oauth_grants g JOIN oauth_apps a ON a.id=g.client
+	rows, err := s.DB.Query(r.Context(), `SELECT client,name,g.scopes,last_used, (SELECT count(*) FROM live_app_webhooks WHERE grant_id=g.id) FROM oauth_grants g JOIN oauth_apps a ON a.id=g.client
  WHERE account_id=$1 AND touched>now()-interval '90 days' ORDER BY name,client`, u.AccountID)
 	if err != nil {
 		return err
 	}
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (g api.ProgramGrant, err error) {
-		err = row.Scan(&g.Id, &g.Name, &g.Scopes, &g.LastUsed)
+		err = row.Scan(&g.Id, &g.Name, &g.Scopes, &g.LastUsed, &g.WebhookCount)
 		if g.LastUsed != nil {
 			*g.LastUsed = g.LastUsed.UTC()
 		}

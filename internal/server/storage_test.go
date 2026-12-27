@@ -424,3 +424,21 @@ func TestPreviewsFromStorage(t *testing.T) {
 		t.Error("the preview was not read from storage")
 	}
 }
+
+func TestFailedSweepIsRepeated(t *testing.T) {
+	t.Parallel()
+	s, ada, mei, _, bucket, files := newStorageSite(t)
+	ada.want(201, "POST", issuePath, newIssueBody("Files"))
+	id := mei.want(200, "POST", filesPath, form("a.txt", "text/plain", "bye")).at(0, "id").(string)
+	mustMove(t, files)
+	mei.want(204, "DELETE", filePath+id, "")
+	s.exec("UPDATE attachment_objects SET orphaned_at = now() - interval '8 days'")
+	bucket.Fail("500")
+	if err := files.Sweep(t.Context()); err == nil {
+		t.Fatal("a failed delete gave no error")
+	}
+	equal(t, "objects to delete", s.scalar("SELECT count(*) FROM attachment_objects"), 1)
+	mustSweep(t, files)
+	equal(t, "objects left", s.scalar("SELECT count(*) FROM attachment_objects"), 0)
+	equal(t, "objects in the bucket", len(bucket.Objects()), 0)
+}
