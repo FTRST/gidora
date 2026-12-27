@@ -106,6 +106,27 @@ func (e ApprovalConfigurationExclude) Valid() bool {
 	}
 }
 
+// Defines values for BoardColumnsFilter.
+const (
+	BoardColumnsFilterSlow    BoardColumnsFilter = "slow"
+	BoardColumnsFilterUnknown BoardColumnsFilter = "unknown"
+	BoardColumnsFilterWorks   BoardColumnsFilter = "works"
+)
+
+// Valid indicates whether the value is a known member of the BoardColumnsFilter enum.
+func (e BoardColumnsFilter) Valid() bool {
+	switch e {
+	case BoardColumnsFilterSlow:
+		return true
+	case BoardColumnsFilterUnknown:
+		return true
+	case BoardColumnsFilterWorks:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CompoundClauseOperator.
 const (
 	And CompoundClauseOperator = "and"
@@ -3234,12 +3255,18 @@ type BoardColumns struct {
 	Counts map[string]int `json:"counts"`
 
 	// Estimates Omitted while estimates are off.
-	Estimates *Estimates      `json:"estimates,omitempty"`
-	Statuses  []StatusDetails `json:"statuses"`
+	Estimates *Estimates `json:"estimates,omitempty"`
+
+	// Filter Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works.
+	Filter   *BoardColumnsFilter `json:"filter,omitempty"`
+	Statuses []StatusDetails     `json:"statuses"`
 
 	// TransitionIssueIds Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project-wide transition permission or no matches.
 	TransitionIssueIds *[]string `json:"transitionIssueIds,omitempty"`
 }
+
+// BoardColumnsFilter Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works.
+type BoardColumnsFilter string
 
 // BoardColumnsChange defines model for BoardColumnsChange.
 type BoardColumnsChange struct {
@@ -4957,6 +4984,12 @@ type NewDevice struct {
 	P256dh   string `json:"p256dh"`
 }
 
+// NewProjectBoard defines model for NewProjectBoard.
+type NewProjectBoard struct {
+	Jql  *string `json:"jql,omitempty"`
+	Name string  `json:"name"`
+}
+
 // NewProvisioningToken defines model for NewProvisioningToken.
 type NewProvisioningToken struct {
 	KeepOld bool `json:"keepOld"`
@@ -5471,6 +5504,27 @@ type ProjectAccess struct {
 type ProjectAndIssueTypePair struct {
 	IssueTypeId string `json:"issueTypeId"`
 	ProjectId   string `json:"projectId"`
+}
+
+// ProjectBoard defines model for ProjectBoard.
+type ProjectBoard struct {
+	Id int64 `json:"id"`
+
+	// Jql Empty without a filter.
+	Jql  string `json:"jql"`
+	Name string `json:"name"`
+}
+
+// ProjectBoardChange What is left out stays as it is.
+type ProjectBoardChange struct {
+	// Jql Empty text removes the filter.
+	Jql  *string `json:"jql,omitempty"`
+	Name *string `json:"name,omitempty"`
+}
+
+// ProjectBoards defines model for ProjectBoards.
+type ProjectBoards struct {
+	Values []ProjectBoard `json:"values"`
 }
 
 // ProjectCategory defines model for ProjectCategory.
@@ -7989,12 +8043,30 @@ type GetProjectAccessParams struct {
 	AccountId string `form:"accountId" json:"accountId"`
 }
 
+// GetBoardColumnsParams defines parameters for GetBoardColumns.
+type GetBoardColumnsParams struct {
+	// BoardId A board of this project. Without it, the first one.
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+}
+
+// SetBoardColumnsParams defines parameters for SetBoardColumns.
+type SetBoardColumnsParams struct {
+	// BoardId A board of this project. Without it, the first one.
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+}
+
 // GetColumnIssuesParams defines parameters for GetColumnIssues.
 type GetColumnIssuesParams struct {
 	Status        []string  `form:"status" json:"status"`
 	NextPageToken *string   `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
 	MaxResults    *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Fields        *[]string `form:"fields,omitempty" json:"fields,omitempty"`
+
+	// BoardId A board of this project. Without it, the first one.
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+
+	// IssueId Only this issue, if it is among them.
+	IssueId *int64 `form:"issueId,omitempty" json:"issueId,omitempty"`
 }
 
 // GetClosedSprintsParams defines parameters for GetClosedSprints.
@@ -8299,6 +8371,9 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
+// UpdateBoardJSONRequestBody defines body for UpdateBoard for application/json ContentType.
+type UpdateBoardJSONRequestBody = ProjectBoardChange
+
 // SetDeviceSettingsJSONRequestBody defines body for SetDeviceSettings for application/json ContentType.
 type SetDeviceSettingsJSONRequestBody = DeviceSettings
 
@@ -8367,6 +8442,9 @@ type SetBacklogSettingsJSONRequestBody = BacklogSettings
 
 // SetBoardColumnsJSONRequestBody defines body for SetBoardColumns for application/json ContentType.
 type SetBoardColumnsJSONRequestBody = BoardColumnsChange
+
+// CreateProjectBoardJSONRequestBody defines body for CreateProjectBoard for application/json ContentType.
+type CreateProjectBoardJSONRequestBody = NewProjectBoard
 
 // SetEstimationJSONRequestBody defines body for SetEstimation for application/json ContentType.
 type SetEstimationJSONRequestBody = EstimationChange

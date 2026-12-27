@@ -115,14 +115,19 @@ export interface MockSprint {
   completeDate?: string
   /** Its place, if it swapped with another one. Otherwise that's its ID. */
   position?: number
+  /** The board on which it was created. */
+  boardId?: number
   /** What it had when it closed, and whether each issue was finished. */
   issues: Map<string, boolean>
 }
 export interface MockBoard {
   id: number
-  name: string
-  type: string
+  /** Left out, it has that of its project. */
+  name?: string
   projectId: string
+  jql: string
+  /** Left out, each status has a column. */
+  columns?: components['schemas']['BoardColumn'][]
 }
 // A type rather than an interface, so that it fits the contract's open object.
 export type Doc = {
@@ -304,7 +309,7 @@ export function seed() {
     { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
     { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false, columns: ['issuekey', 'summary', 'duedate', 'priority'] },
   ]
-  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, name: p.name, type: 'kanban', projectId: p.id }))
+  const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, projectId: p.id, jql: '' }))
   /** Project ID, role ID and account ID, joined with a slash. */
   const roleMembers = new Set(projects.flatMap((p) => [`${p.id}/1/${p.leadAccountId}`, ...users.filter((u) => u.active && u.accountId !== p.leadAccountId).map((u) => `${p.id}/2/${u.accountId}`)]))
   const tokens: MockToken[] = [
@@ -375,7 +380,6 @@ export function seed() {
     filters,
     boards,
     roleMembers,
-    boardColumns: new Map<string, components['schemas']['BoardColumn'][]>(),
   }
 }
 export type State = ReturnType<typeof seed>

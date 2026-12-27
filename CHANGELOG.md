@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Several boards for a project](docs/designs/s12-several-boards.md): administrators of a project
+  add, rename and delete boards, each with columns and limits of its own and, if they like,
+  a JQL filter. Sprints, the backlog and the order of the issues stay shared. The present
+  board keeps its address, ID and columns.
 - [Groups and signing out with more providers](docs/designs/l8-provider-groups-signout.md): Gidora
   finds groups inside another claim (`realm_access.roles`), and asks the provider's userinfo
   endpoint if the ID token has none. The sign-in settings show what went wrong with groups.

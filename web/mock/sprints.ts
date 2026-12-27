@@ -2,6 +2,7 @@ import type { Schemas } from '../src/api/client'
 import type { Context, Handlers } from './handlers.ts'
 import type { MockBoard, MockIssue, MockSprint, State } from './data.ts'
 import { seesIssue, categoryOf } from './data.ts'
+import { boardsOf } from './boards.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
 import type { OperationId } from './contract.ts'
@@ -15,7 +16,7 @@ export const activeSprint = (state: State, project: string) => state.sprints.fin
 export const placeOf = (s: MockSprint) => s.position ?? s.id
 const done = (state: State, i: MockIssue) => categoryOf(state, i.statusId).key === 'done'
 
-export const boardType = (state: State, board: MockBoard) => hasSprints(state, board.projectId) ? 'scrum' : board.type
+export const boardType = (state: State, board: MockBoard) => hasSprints(state, board.projectId) ? 'scrum' : 'kanban'
 
 /** Whether the page of this place lists the issue. */
 export function isIn(state: State, i: MockIssue, place: Place) {
@@ -43,12 +44,18 @@ export function sprintOf({ state, params }: Request) {
   return s
 }
 
+/** The board on which it was created, or the first one if that is gone. */
+function originOf(state: State, s: MockSprint) {
+  const all = boardsOf(state, s.projectId)
+  return (all.find((b) => b.id === s.boardId) ?? all[0]!).id
+}
+
 export function presentSprint(state: State, s: MockSprint, origin: string): Schemas['Sprint'] {
   const { id, name, goal, state: phase, startDate, endDate, completeDate } = s
   return {
     id, self: `${origin}/rest/agile/1.0/sprint/${id}`, state: phase, name, goal,
     ...(startDate && { startDate }), ...(endDate && { endDate }), ...(completeDate && { completeDate }),
-    originBoardId: state.boards.find((b) => b.projectId === s.projectId)!.id,
+    originBoardId: originOf(state, s),
   }
 }
 
@@ -80,8 +87,7 @@ function apply(state: State, sprint: MockSprint, body: Body, full: boolean): Moc
       if (!valid) errors[field] = 'Use a time such as 2027-01-31T09:00:00.000Z.'
       out[field] = value && valid ? new Date(value).toISOString() : undefined
     }
-    const board = state.boards.find((b) => b.projectId === sprint.projectId)!.id
-    if (body.originBoardId != null && body.originBoardId !== board) errors.originBoardId = 'A sprint stays on its board.'
+    if (body.originBoardId != null && body.originBoardId !== originOf(state, sprint)) errors.originBoardId = 'A sprint stays on its board.'
   }
   if (!Object.keys(errors).length && out.startDate && out.endDate && out.endDate <= out.startDate) errors.endDate = 'The sprint must end after it starts.'
   if (Object.keys(errors).length) throw new ApiError(400, '', errors)
@@ -145,7 +151,7 @@ export function sprintHandlers(record: Record_) {
       if (!input.originBoardId) throw new ApiError(400, '', { originBoardId: 'Choose a board.' })
       if (!board || !can(state, 'BROWSE_PROJECTS', board.projectId)) throw notFound('The board')
       requireAccess(state, board.projectId, 'MANAGE_SPRINTS_PERMISSION')
-      const sprint = apply(state, { id: 0, projectId: board.projectId, state: 'future', name: '', goal: '', issues: new Map() }, input, true)
+      const sprint = apply(state, { id: 0, projectId: board.projectId, boardId: board.id, state: 'future', name: '', goal: '', issues: new Map() }, input, true)
       sprint.id = state.nextId++
       state.sprints.push(sprint)
       return view.sprint(sprint)

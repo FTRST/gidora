@@ -11,6 +11,7 @@ import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
+import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SelectInput from '../ui/SelectInput.vue'
@@ -27,8 +28,13 @@ const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const LAST = 'gidora.project'
-type Board = { value: string; label: string; id: number }
+const LAST_BOARD = 'gidora.board'
+type Board = { id: number; name: string; key: string; project: string }
 const boards = shallowRef<Board[]>([])
+/** The boards of a project, its first one first. */
+const boardsOf = (key: string) => boards.value.filter((b) => b.key === key).sort((a, b) => a.id - b.id)
+const projects = computed(() => [...new Map(boards.value.map((b) => [b.key, { value: b.key, label: `${b.project} (${b.key})` }])).values()]
+  .sort((a, b) => a.label.localeCompare(b.label)))
 const columns = shallowRef<Column[]>([])
 const issues = shallowRef<Card[]>([])
 const transitionIds = shallowRef(new Set<string>())
@@ -53,16 +59,24 @@ const estimate = shallowRef<EstimateField>()
 const sums = shallowRef<Sums>()
 const active = computed(() => sprints.value.find((s) => s.state === 'active'))
 let signal: AbortSignal
-const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'failed'>('loading')
+const status = ref<'loading' | 'ready' | 'empty' | 'missing' | 'noBoard' | 'failed'>('loading')
 const wanted = computed(() => String(route.query.project ?? ''))
+// Only an address of another board than the first one has its ID.
+const asked = computed(() => String(route.query.board ?? ''))
+const siblings = computed(() => boardsOf(wanted.value))
+const of = computed(() => asked.value && !backlog.value ? { boardId: Number(asked.value) } : {})
+/** For other pages about this board. */
+const thisBoard = computed(() => siblings.value.length > 1 ? { board: boardId.value } : {})
+/** What the filter of the board came to, if it has one. */
+const filter = ref<'works' | 'unknown' | 'slow'>()
 const retry = ref(0)
 const { can, failed, pending, missing: gone, loadPermissions } = usePermissions('projectKey', () => status.value === 'ready' ? wanted.value : undefined)
 watch(gone, (removed) => {
-  if (removed) missing()
+  if (removed) projectGone()
 })
 
 const readColumns = (key: string, signal: AbortSignal) =>
-  api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-columns', { signal, params: { path: { projectIdOrKey: key } } })
+  api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-columns', { signal, params: { path: { projectIdOrKey: key }, query: of.value } })
 
 const readEstimates = (key: string, signal: AbortSignal) =>
   api.GET('/rest/gidora/1/project/{projectIdOrKey}/backlog-estimates', { signal, params: { path: { projectIdOrKey: key } } })
@@ -99,9 +113,9 @@ async function list(signal: AbortSignal) {
     const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { startAt: all.length, maxResults: 100 } } })
     if (!data?.values) throw new Error()
     for (const b of data.values) {
-      const key = b.location?.projectKey
+      const { projectKey: key, projectName: project } = b.location ?? {}
       if (!key || !b.id) throw new Error()
-      all.push({ value: key, label: `${b.name} (${key})`, id: b.id })
+      all.push({ id: b.id, name: b.name ?? '', key, project: project ?? '' })
     }
     if (data.isLast || !data.values.length) return all
   }
@@ -115,24 +129,34 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
     boards.value = all
   }
   const project = key || localStorage.getItem(LAST)
-  let board = boards.value.find((b) => b.value === project)
-  if (!board && project) {
+  let match = boards.value.find((b) => b.key === project)
+  if (!match && project) {
     // A bookmark or the last choice can still have a former project key.
     const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { projectKeyOrId: project } } })
     if (signal.aborted) return
     if (!data?.values) throw new Error()
-    board = boards.value.find((b) => b.id === data.values?.[0]?.id)
+    match = boards.value.find((b) => b.id === data.values?.[0]?.id)
   }
-  if (!key) board ??= boards.value[0]
-  if (!board) {
+  if (!key) match = boards.value.find((b) => String(b.id) === asked.value) ?? match ?? boards.value[0]
+  if (!match) {
     status.value = key ? 'missing' : 'empty'
     return
   }
-  if (key !== board.value) {
-    await router.replace({ query: { project: board.value } })
+  const all = boardsOf(match.key)
+  const last = all.find((b) => !key && String(b.id) === localStorage.getItem(LAST_BOARD))
+  // All boards of a project have the same backlog.
+  const board = backlog.value ? all[0] : asked.value ? all.find((b) => String(b.id) === asked.value) : last ?? all[0]
+  const id = board === all[0] ? '' : board ? String(board.id) : asked.value
+  if (key !== match.key || id !== asked.value) {
+    await router.replace({ query: { project: match.key, ...(id && { board: id }) } })
     return
   }
   localStorage.setItem(LAST, key)
+  if (!board) {
+    status.value = 'noBoard'
+    return
+  }
+  if (!backlog.value) localStorage.setItem(LAST_BOARD, String(board.id))
   boardId.value = board.id
   const path = { boardId: board.id }
   const { data: current, response } = await api.GET('/rest/agile/1.0/board/{boardId}', { signal, params: { path } })
@@ -153,6 +177,7 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   let many = false
   let without: Status[] = []
   let totals: Record<string, number> = {}
+  let works: typeof filter.value
   if (backlog.value) {
     if (planned) lists = [...open, { id: 0, name: t('nav.backlog') }].map(({ id, name }) => ({ id: `sprint-${id}`, name, statuses: [], place: id }))
   } else {
@@ -162,6 +187,7 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
     if (!data?.columns.length) throw new Error()
     transitionIds.value = new Set(data.transitionIssueIds)
     counted = data.estimates
+    works = data.filter
     totals = data.counts
     many = Object.values(totals).reduce((sum, count) => sum + count, 0) > limit
     without = data.statuses.filter((s) => !data.columns.some((c) => c.statuses.includes(s.id!)))
@@ -171,7 +197,8 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
     })
   }
   const paged = backlog.value ? lists : many ? lists.filter((c) => c.statuses.length) : [everything]
-  const pages = await Promise.all(paged.map((column) => read(column, signal, undefined, counted?.field)))
+  // Without its filter, a board has nothing to show.
+  const pages = await Promise.all((works === 'unknown' || works === 'slow' ? [] : paged).map((column) => read(column, signal, undefined, counted?.field)))
   if (signal.aborted) return
   const found = pages.filter((page) => page !== undefined)
   if (found.length < pages.length) {
@@ -180,6 +207,7 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
     return missing()
   }
   refresh++
+  filter.value = works
   estimate.value = counted?.field
   sums.value = counted?.sums
   hasSprints.value = planned
@@ -210,6 +238,7 @@ async function read({ id, place, statuses }: Column, signal: AbortSignal, token?
       const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee,security' + (field ? `,${field.id}` : '') })
       if (query.nextPageToken) params.set('nextPageToken', query.nextPageToken)
       if (!backlog.value) for (const status of statuses) params.append('status', status.id!)
+      if (!backlog.value && id && asked.value) params.set('boardId', asked.value)
       return params.toString()
     }
     const { data, response } = place
@@ -224,6 +253,15 @@ async function read({ id, place, statuses }: Column, signal: AbortSignal, token?
     nextPageToken = data.isLast ? undefined : data.nextPageToken
   } while (!backlog.value && !id && nextPageToken)
   return { id, cards, token: nextPageToken }
+}
+
+/** Whether the filter of the board finds the card now. */
+async function fits(card: Card) {
+  const { data } = await api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-issues', {
+    params: { path: { projectIdOrKey: wanted.value }, query: { ...of.value, status: [card.fields!.status!.id!], issueId: Number(card.id), maxResults: 1, fields: ['summary'] } },
+  })
+  if (!data?.issues) throw new Error()
+  return data.issues.length > 0
 }
 
 async function more(column: Column) {
@@ -313,12 +351,27 @@ function move(s: Sprint, step: number) {
   )
 }
 
-function missing() {
-  boards.value = boards.value.filter((b) => b.value !== wanted.value)
+function projectGone() {
+  boards.value = boards.value.filter((b) => b.key !== wanted.value)
   status.value = 'missing'
 }
 
-watch([wanted, retry, backlog], async ([key], _, cleanup) => {
+/** The project is gone, or only this board. */
+async function missing() {
+  const current = signal
+  try {
+    const all = await list(current)
+    if (current.aborted) return
+    boards.value = all
+    if (siblings.value.length) status.value = 'noBoard'
+    else projectGone()
+  } catch {
+    if (!current.aborted) status.value = 'failed'
+  }
+}
+const openFirst = () => asked.value ? router.push({ query: { project: wanted.value } }) : retry.value++
+
+watch([wanted, retry, backlog, asked], async ([key], _, cleanup) => {
   const controller = new AbortController()
   signal = controller.signal
   cleanup(() => controller.abort())
@@ -340,26 +393,37 @@ watch([wanted, retry, backlog], async ([key], _, cleanup) => {
   }
 }, { immediate: true })
 
-watch([wanted, status, title], ([key, state, title]) => {
-  pageTitle.value = !backlog.value && state === 'ready' ? `${title} · ${key}` : ''
+watch([wanted, status, title, boardId], ([key, state, title, id]) => {
+  const board = siblings.value.length > 1 && siblings.value.find((b) => b.id === id)
+  pageTitle.value = !backlog.value && state === 'ready' ? `${board ? board.name : title} · ${key}` : ''
 })
 </script>
 
 <template>
   <PageHeader :title="title">
-    <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/columns`">{{ t('columns.title') }}</RouterLink>
+    <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: `/projects/${wanted}/columns`, query: thisBoard }">{{ t('columns.title') }}</RouterLink>
+    <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/boards`">{{ t('boards.title') }}</RouterLink>
     <RouterLink v-if="status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/estimates`">{{ t('estimate.title') }}</RouterLink>
     <RouterLink v-if="backlog && status === 'ready' && hasSprints" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/sprints`">{{ t('sprint.closedTitle') }}</RouterLink>
     <AppButton v-if="backlog && status === 'ready' && mayManage" @click="act('create')">{{ t('sprint.create') }}</AppButton>
   </PageHeader>
-  <FormField v-if="boards.length" class="max-w-md grid-cols-1" :label="t('issue.project')">
-    <SelectInput dir="auto" :model-value="wanted" :options="boards" @update:model-value="router.push({ query: { project: $event } })" />
-  </FormField>
+  <FormRow v-if="boards.length" class="max-w-4xl">
+    <FormField class="max-w-md" :label="t('issue.project')">
+      <SelectInput dir="auto" :model-value="wanted" :options="projects" @update:model-value="router.push({ query: { project: $event } })" />
+    </FormField>
+    <FormField v-if="!backlog && siblings.length > 1" class="max-w-md" :label="t('nav.board')">
+      <SelectInput dir="auto" :model-value="asked || String(siblings[0]!.id)" :options="siblings.map((b) => ({ value: String(b.id), label: b.name }))"
+        @update:model-value="router.push({ query: { project: wanted, ...($event !== String(siblings[0]!.id) && { board: $event }) } })" />
+    </FormField>
+  </FormRow>
   <LoadingSpinner v-if="status === 'loading' || pending" />
   <EmptyState v-else-if="status === 'failed'" :title="t('error.title')" :text="t('error.text')">
     <AppButton @click="retry++">{{ t('error.retry') }}</AppButton>
   </EmptyState>
   <EmptyState v-else-if="status === 'missing'" :title="t('project.notFound')" :text="t('project.notFoundText')" />
+  <EmptyState v-else-if="status === 'noBoard'" :title="t('boards.notFound')" :text="t('boards.notFoundText')">
+    <AppButton @click="openFirst">{{ t('boards.openFirst') }}</AppButton>
+  </EmptyState>
   <EmptyState v-else-if="status === 'empty'" :title="t('project.none')" :text="t(session.administrator ? 'project.noneAdmin' : 'project.noneMember')">
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/projects">{{ t('nav.projects') }}</RouterLink>
   </EmptyState>
@@ -369,7 +433,12 @@ watch([wanted, status, title], ([key, state, title]) => {
       <RouterLink class="inline-flex min-h-11 items-center text-accent underline" :to="{ path: '/search', query: { jql: `project = &quot;${wanted}&quot;` } }">{{ t('nav.search') }}</RouterLink>
     </p>
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
-    <EmptyState v-if="!backlog && hasSprints && !active" :title="t('sprint.none')" :text="t('sprint.noneText')">
+    <p v-if="filter === 'works'" class="mb-4 max-w-prose text-muted">{{ t('board.filtered') }}</p>
+    <EmptyState v-if="filter === 'unknown' || filter === 'slow'" :title="t('board.filterFailed')" :text="t(filter === 'slow' ? 'board.filterSlow' : 'board.filterUnknown')">
+      <RouterLink v-if="can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/boards`">{{ t('boards.title') }}</RouterLink>
+      <AppButton v-else @click="retry++">{{ t('error.retry') }}</AppButton>
+    </EmptyState>
+    <EmptyState v-else-if="!backlog && hasSprints && !active" :title="t('sprint.none')" :text="t('sprint.noneText')">
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/backlog', query: $route.query }">{{ t('nav.backlog') }}</RouterLink>
     </EmptyState>
     <template v-else>
@@ -382,7 +451,7 @@ watch([wanted, status, title], ([key, state, title]) => {
       <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :counts="large ? counts : undefined" :outside="outside" :sprints="hasSprints" :notice="notice"
         :has-more="Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]]))"
         :schedule="can('SCHEDULE_ISSUES')" :transition-all="can('TRANSITION_ISSUES')" :transition-ids="transitionIds"
-        :estimate="estimate" :sums="sums" :may-estimate="backlog && !!estimate && can('EDIT_ISSUES')" @refresh="refreshMoves" @changed="estimate && recount()">
+        :fits="filter ? fits : undefined" :estimate="estimate" :sums="sums" :may-estimate="backlog && !!estimate && can('EDIT_ISSUES')" @refresh="refreshMoves" @changed="estimate && recount()">
         <template #header="{ column, count, estimate: sum }">
           <template v-for="s in sprints" :key="s.id">
             <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :estimate="sum" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" :steps="steps(s)" @act="act($event, s)" @move="move(s, $event)" />

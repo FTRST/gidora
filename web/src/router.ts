@@ -53,6 +53,7 @@ export const router = createRouter({
     { path: '/password', meta: { title: 'password.set', public: true }, component: PasswordForm, props: { reset: true } },
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
     { path: '/deleted-projects', name: 'deletedProjects', meta: { title: 'trash.title' }, component: () => import('./projects/DeletedProjectsPage.vue') },
+    { path: '/projects/:key/boards', meta: { title: 'boards.title' }, component: () => import('./boards/BoardsPage.vue') },
     { path: '/projects/:key/columns', meta: { title: 'columns.title' }, component: () => import('./boards/ColumnsPage.vue') },
     { path: '/projects/:key/estimates', meta: { title: 'estimate.title' }, component: () => import('./boards/EstimatesPage.vue') },
     { path: '/projects/:key/sprints', meta: { title: 'sprint.closedTitle' }, component: () => import('./boards/ClosedSprintsPage.vue') },

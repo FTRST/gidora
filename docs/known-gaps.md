@@ -57,8 +57,10 @@ nothing limits repeated sign-in attempts.
   them as a [draft](designs/s10-workflow-diagram.md).
 - An import from Jira that hasn't finished can't be resumed after someone changes the
   statuses or moves of its workflow.
-- A project has one board. Only saved columns can have
-  [limits](designs/s11-column-limits.md).
+- [Boards](designs/s12-several-boards.md) show one project. All boards of a project share its
+  sprints and backlog, and completing a sprint also counts issues that a board's filter
+  hides. The page of an issue links to the first board, even if its filter leaves the issue out.
+  Only saved columns can have [limits](designs/s11-column-limits.md).
 - [Custom fields](designs/f8-field-contexts.md) have one default value for each group of
   projects, and none for people. Nothing replaces a choice on all issues at once.
   Unless you choose [columns](designs/f9-search-columns.md),
@@ -71,7 +73,7 @@ nothing limits repeated sign-in attempts.
   `issueLinkType`.
 - No [reports or dashboards](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
-- The board has no filters. With [more than 1,000 issues](designs/p13-large-projects.md) it
+- People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they
   move may appear in another place of the new column until they reload.
