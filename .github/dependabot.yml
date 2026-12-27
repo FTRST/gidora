@@ -11,11 +11,21 @@ updates:
       go: {update-types: [minor, patch]}
 
   - package-ecosystem: npm
-    directories: [/web, /api]
+    directory: /web
     schedule: {interval: monthly}
     cooldown: {default-days: 7}
     groups:
       npm: {update-types: [minor, patch]}
+  # openapi-typescript 7, which writes the types here, needs functions that TypeScript 7
+  # no longer has. typescript-native-bridge adds them, so TypeScript itself can't replace it.
+  - package-ecosystem: npm
+    directory: /api
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    groups:
+      npm: {update-types: [minor, patch]}
+    ignore:
+      - {dependency-name: typescript, update-types: ['version-update:semver-major']}
 
   # Pinned to commits, which never change by themselves.
   - package-ecosystem: github-actions
