@@ -36,7 +36,7 @@ func TestIssueVisibilitySQL(t *testing.T) {
 		clause, _, _ := strings.Cut(suffix, "\n\n")
 		return clause
 	}
-	// These writes and rank calculations operate on the whole project.
+	// These writes, rank calculations and sums operate on the whole project.
 	exceptions := map[string][]string{
 		"../jira/page.go":      {"INSERT INTO issues ("},      // Server import sets the level on the proposed row before publication.
 		"../issues/issues.go":  {"INSERT INTO issues ("},      // checkSecurity checks the proposed row.
@@ -44,11 +44,12 @@ func TestIssueVisibilitySQL(t *testing.T) {
 		"../issues/parents.go": { // A hidden parent or child keeps its place in the data.
 			"SELECT p.key || '-' || i.number FROM issues i", "UPDATE issues i SET parent_id = NULL", "SELECT min(i.rank), max(i.rank)", "SELECT i.id FROM unnest($1::bigint[])",
 		},
-		"../issues/archive.go":  {"UPDATE issues i SET archived_at", "SELECT max(rank) FROM issues"},   // Hidden sub-tasks go along with their parent.
-		"../issues/rank.go":     {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.
-		"../issues/versions.go": {"DELETE FROM issue_versions iv USING issues"},                        // The version goes away for everyone.
-		"../boards/sprints.go":  {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.
-		"../issues/sprints.go":  {"UPDATE issues i SET sprint_id = $3"},                                // Empty the entire sprint.
+		"../issues/archive.go":     {"UPDATE issues i SET archived_at", "SELECT max(rank) FROM issues"},   // Hidden sub-tasks go along with their parent.
+		"../issues/rank.go":        {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.
+		"../issues/versions.go":    {"DELETE FROM issue_versions iv USING issues"},                        // The version goes away for everyone.
+		"../boards/sprints.go":     {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.
+		"../issues/sprints.go":     {"UPDATE issues i SET sprint_id = $3"},                                // Empty the entire sprint.
+		"../attachments/limits.go": {"coalesce(sum(a.size), 0)"},                                          // A project's files fill the server, also on hidden issues.
 	}
 	for _, name := range files("../*/*.go") {
 		if strings.HasSuffix(name, "_test.go") {

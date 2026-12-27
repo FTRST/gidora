@@ -449,6 +449,32 @@
       "getProjectsByPriorityScheme",
       "getAvailablePrioritiesByPriorityScheme",
       "searchPriorities"
+    ],
+    "A15": [
+      "getIssuePropertyKeys",
+      "deleteIssueProperty",
+      "getIssueProperty",
+      "setIssueProperty",
+      "getCommentPropertyKeys",
+      "deleteCommentProperty",
+      "getCommentProperty",
+      "setCommentProperty",
+      "getProjectPropertyKeys",
+      "deleteProjectProperty",
+      "getProjectProperty",
+      "setProjectProperty",
+      "getUserPropertyKeys",
+      "deleteUserProperty",
+      "getUserProperty",
+      "setUserProperty",
+      "getIssueTypePropertyKeys",
+      "deleteIssueTypeProperty",
+      "getIssueTypeProperty",
+      "setIssueTypeProperty",
+      "bulkSetIssuesPropertiesList",
+      "bulkSetIssuePropertiesByIssue",
+      "bulkDeleteIssueProperty",
+      "bulkSetIssueProperty"
     ]
   },
   "software": {
@@ -525,6 +551,16 @@
     ],
     "A8": [
       "getAllVersions"
+    ],
+    "A15": [
+      "getBoardPropertyKeys",
+      "deleteBoardProperty",
+      "getBoardProperty",
+      "setBoardProperty",
+      "getPropertiesKeys",
+      "deleteProperty",
+      "getProperty",
+      "setProperty"
     ]
   }
 }

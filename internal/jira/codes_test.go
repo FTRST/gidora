@@ -41,9 +41,11 @@ func TestReportCodes(t *testing.T) {
 	if err != nil || json.Unmarshal(data, &messages) != nil {
 		t.Fatal("cannot read messages")
 	}
-	for _, code := range codes {
-		if messages["jira."+code] == "" {
-			t.Errorf("missing message for %s", code)
+	for _, known := range []map[string]string{codes, skipCode} {
+		for _, code := range known {
+			if messages["jira."+code] == "" {
+				t.Errorf("missing message for %s", code)
+			}
 		}
 	}
 }

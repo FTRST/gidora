@@ -2,6 +2,7 @@ import { canWatch, categoryOf, seesIssue, typesOf, type MockBoard, type MockChan
 import { ApiError, notFound } from './errors.ts'
 import type { Context, Handlers } from './handlers.ts'
 import { requireAccess } from './permissions.ts'
+import { forgetIssueProperties } from './properties.ts'
 
 type Find = (state: State, idOrKey: string) => MockIssue | undefined
 type RecordChange = (state: State, issue: MockIssue, before: MockIssue) => void
@@ -87,6 +88,7 @@ export function deleteFamily(state: State, issue: MockIssue, agreed: boolean) {
   if (subtasks.length && !agreed) throw new ApiError(400, `Sub-tasks of this issue: ${subtasks.length}. To delete them too, send deleteSubtasks=true.`, { subtasks: String(subtasks.length) })
   for (const sub of subtasks) requireAccess(state, sub.projectId, 'DELETE_ISSUES', sub)
   const gone = new Set([issue, ...subtasks].map((i) => i.id))
+  for (const i of [issue, ...subtasks]) forgetIssueProperties(state, i)
   state.issues = state.issues.filter((i) => !gone.has(i.id))
   state.issueLinks = state.issueLinks.filter((l) => !gone.has(l.source) && !gone.has(l.destination))
   for (const i of state.issues) if (i.parent && gone.has(i.parent)) i.parent = undefined

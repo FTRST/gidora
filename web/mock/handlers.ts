@@ -43,8 +43,10 @@ import { workflowSchemeHandlers } from './workflowSchemes.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { issueTypeHandlers } from './issueTypes.ts'
 import { priorityHandlers } from './priorities.ts'
+import { forgetProjectProperties, forgetProperties, propertyHandlers } from './properties.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
+import { fileHandlers, room } from './files.ts'
 import { checkPictures } from './pictures.ts'
 import { automationHandlers } from './automation.ts'
 import { developmentHandlers } from './development.ts'
@@ -879,8 +881,10 @@ export const handlers: Handlers = {
     }
     if (!can(state, 'ADMINISTER_PROJECTS', projectOf(c).id, state.me, undefined, true)) requireAccess(state, projectOf(c).id)
     const gone = trash(state, projectOf(c))
-    if (forever) forgetProject(state, gone.project.id)
-    else state.trash.push(gone)
+    if (forever) {
+      forgetProject(state, gone.project.id)
+      forgetProjectProperties(state, gone)
+    } else state.trash.push(gone)
     return undefined
   },
 
@@ -1000,6 +1004,10 @@ export const handlers: Handlers = {
     const files = c.files
     if (!files?.length) throw new ApiError(400, 'Send at least one file in a form field named file.')
     if (files.length > 20 || files.some(f => f.data.length > 25 << 20)) throw new ApiError(413, 'Send up to 20 files of at most 25 MiB each.')
+    // Like the server, `room` says whether any is left. The web app reads it.
+    const left = room(c.state, issue.projectId)
+    if (left === 0) throw new ApiError(413, 'This project has no room for more files. Delete some, or ask a server administrator for more room.', { room: 'none' })
+    if (left !== undefined && files.reduce((sum, f) => sum + f.data.length, 0) > left) throw new ApiError(413, 'These files don’t fit in the room that this project has left. Send fewer or smaller files, or ask a server administrator for more room.', { room: 'some' })
     const added = files.map((f) => ({ id: newId(c.state), author: c.state.me, created: now(), ...f }))
     issue.files.push(...added)
     issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: added.map((f) => ({ field: 'attachment', from: '', to: f.name, toId: f.id })) })
@@ -1075,6 +1083,7 @@ export const handlers: Handlers = {
     const comment = commentOf(c)
     if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId, c.state.me, issue)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS', issue)
     issue.comments = issue.comments.filter((x) => x !== comment)
+    forgetProperties(c.state, `comment:${comment.id}`)
     issue.notifications = issue.notifications.filter((n) => n.commentId !== comment.id)
     if (!comment.limit) issue.updated = now()
     return undefined
@@ -1177,6 +1186,7 @@ export const handlers: Handlers = {
   ...workHandlers(issueOf, limitOf, commentBody),
   ...versionHandlers(record),
   ...webLinkHandlers(issueOf),
+  ...propertyHandlers(findIssue),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
     const comment = addComment(state, issue, newComment(state, issue, input))
@@ -1253,6 +1263,7 @@ export const handlers: Handlers = {
   },
   ...roleHandlers,
   ...trashHandlers,
+  ...fileHandlers,
   ...schemeHandlers,
   ...notificationSchemeHandlers,
   ...securityHandlers,

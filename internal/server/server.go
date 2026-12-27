@@ -3,6 +3,8 @@
 package server
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -32,7 +34,9 @@ import (
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/priorities"
 	"github.com/occupysaas/gidora/internal/projects"
+	"github.com/occupysaas/gidora/internal/properties"
 	"github.com/occupysaas/gidora/internal/resolutions"
+	"github.com/occupysaas/gidora/internal/s3"
 	"github.com/occupysaas/gidora/internal/schemes"
 	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/trash"
@@ -58,7 +62,12 @@ type Config struct {
 	Mail *mail.Sender
 	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.
 	FileLimit int64
-	Jira      *jira.Runner
+	// S3 is the bucket that files move to. Nil keeps every file in the database.
+	S3 *s3.Client
+	// S3KeepDays is how many days an object stays in storage after its file
+	// is deleted. With 0 it is 7.
+	S3KeepDays int
+	Jira       *jira.Runner
 	// Live is nil if pages can't hear of news and have to ask.
 	Live *notifications.Live
 	// Webhooks is nil if nothing sends their events from here.
@@ -69,6 +78,15 @@ type Config struct {
 
 // New returns the handler for the whole site.
 func New(c Config) (http.Handler, error) {
+	if c.DB != nil && c.S3 == nil {
+		var stored bool
+		if err := c.DB.QueryRow(context.Background(), "SELECT EXISTS (SELECT 1 FROM attachments WHERE storage_key IS NOT NULL)").Scan(&stored); err != nil {
+			return nil, err
+		}
+		if stored {
+			return nil, errors.New("The database has files in storage, but GIDORA_S3_URL is not set. Set GIDORA_S3_URL, GIDORA_S3_REGION, GIDORA_S3_ACCESS_KEY and GIDORA_S3_SECRET_KEY, or restore a backup from before files moved to storage.")
+		}
+	}
 	origin := func(r *http.Request) string {
 		if c.URL != "" {
 			return c.URL
@@ -145,7 +163,7 @@ func New(c Config) (http.Handler, error) {
 	notifications.Routes(mux, accounts, c.Live)
 	commentList := &comments.Service{DB: c.DB, Auth: accounts}
 	commentList.Routes(mux)
-	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
+	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit, Store: c.S3, KeepDays: c.S3KeepDays}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
 	boardList.Routes(mux)
 	boardList.OperationRoutes(mux)
@@ -159,11 +177,32 @@ func New(c Config) (http.Handler, error) {
 	linktypes.Routes(mux, accounts)
 	issueList.LinkRoutes(mux)
 	issueList.WebLinkRoutes(mux)
+	propertyList := &properties.Service{DB: c.DB, Auth: accounts}
+	propertyList.Routes(mux)
 	issueParts(mux, map[string]issuePart{
 		"worklog":    {"id", accounts.Require(issueList.GetWorklog)},
 		"comment":    {"id", accounts.Require(commentList.Get)},
 		"remotelink": {"linkId", accounts.Require(issueList.GetWebLinks)},
+		"properties": {"propertyKey", accounts.Require(propertyList.GetIssue)},
 	})
+	// The bulk property change and delete live at
+	// /rest/api/3/issue/properties/{propertyKey}, which collides with the
+	// literal assignee and watchers routes of an issue: ServeMux couldn't
+	// choose between them, so both share a {part} route.
+	mux.HandleFunc("PUT /rest/api/3/issue/{issueIdOrKey}/{part}", accounts.Require(func(w http.ResponseWriter, r *http.Request, u auth.User) error {
+		if r.PathValue("issueIdOrKey") == "properties" {
+			r.SetPathValue("propertyKey", r.PathValue("part"))
+			return propertyList.BulkSet(w, r, u)
+		}
+		return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
+	}))
+	mux.HandleFunc("DELETE /rest/api/3/issue/{issueIdOrKey}/{part}", accounts.Require(func(w http.ResponseWriter, r *http.Request, u auth.User) error {
+		if r.PathValue("issueIdOrKey") == "properties" {
+			r.SetPathValue("propertyKey", r.PathValue("part"))
+			return propertyList.BulkDelete(w, r, u)
+		}
+		return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
+	}))
 	components.Routes(mux, accounts, projectList)
 	issueList.ComponentRoutes(mux)
 	versions.Routes(mux, accounts, projectList)

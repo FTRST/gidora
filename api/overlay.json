@@ -1,4 +1,22 @@
 {
+  "securitySchemeProperties": {
+    "version": {
+      "type": "integer",
+      "format": "int64",
+      "readOnly": true
+    },
+    "members": {
+      "type": "array",
+      "readOnly": true,
+      "items": {
+        "$ref": "#/components/schemas/SecurityLevelMember"
+      }
+    }
+  },
+  "issueFieldsIn": [
+    "IssueBean",
+    "SoftwareIssueBean"
+  ],
   "schemas": {
     "DevelopmentItem": {
       "type": "object",
@@ -4491,37 +4509,111 @@
           "format": "int64"
         }
       }
-    }
-  },
-  "securitySchemeProperties": {
-    "version": {
-      "type": "integer",
-      "format": "int64",
-      "readOnly": true
     },
-    "members": {
-      "type": "array",
-      "readOnly": true,
-      "items": {
-        "$ref": "#/components/schemas/SecurityLevelMember"
+    "FileLimitChange": {
+      "type": "object",
+      "required": [
+        "limit"
+      ],
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "nullable": true,
+          "description": "In bytes. Null removes the limit."
+        }
+      }
+    },
+    "ProjectFileUse": {
+      "type": "object",
+      "required": [
+        "id",
+        "key",
+        "name",
+        "deleted",
+        "used",
+        "limit"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "Whether the project is in the trash."
+        },
+        "used": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "description": "The bytes of its complete files."
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "nullable": true,
+          "description": "Its own limit in bytes. Null if the default applies."
+        }
+      }
+    },
+    "FileLimits": {
+      "type": "object",
+      "required": [
+        "defaultLimit",
+        "projects"
+      ],
+      "properties": {
+        "defaultLimit": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "nullable": true,
+          "description": "In bytes, for projects without their own limit. Null for no limit."
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ProjectFileUse"
+          }
+        }
+      }
+    },
+    "FileUse": {
+      "type": "object",
+      "required": [
+        "used",
+        "limit",
+        "own"
+      ],
+      "properties": {
+        "used": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "description": "The bytes of the project's complete files."
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "nullable": true,
+          "description": "The limit that applies, in bytes. Null for no limit."
+        },
+        "own": {
+          "type": "boolean",
+          "description": "Whether the limit is the project's own and not the default."
+        }
       }
     }
   },
-  "notificationSchemeProperties": {
-    "version": {
-      "type": "integer",
-      "format": "int64",
-      "readOnly": true
-    },
-    "default": {
-      "type": "boolean",
-      "readOnly": true
-    }
-  },
-  "issueFieldsIn": [
-    "IssueBean",
-    "SoftwareIssueBean"
-  ],
   "paths": {
     "/rest/gidora/1/issue/{issueIdOrKey}/development": {
       "get": {
@@ -9278,6 +9370,121 @@
         "x-source": "Gidora's own operation",
         "x-gidora-item": "A25"
       }
+    },
+    "/rest/gidora/1/files": {
+      "get": {
+        "operationId": "getFileLimits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLimits"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      },
+      "put": {
+        "operationId": "setDefaultFileLimit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileLimitChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/files": {
+      "get": {
+        "operationId": "getProjectFileUse",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUse"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      },
+      "put": {
+        "operationId": "setProjectFileLimit",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileLimitChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      }
+    }
+  },
+  "notificationSchemeProperties": {
+    "version": {
+      "type": "integer",
+      "format": "int64",
+      "readOnly": true
+    },
+    "default": {
+      "type": "boolean",
+      "readOnly": true
     }
   }
 }

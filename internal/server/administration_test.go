@@ -36,6 +36,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"workflows/drafts":        "saveWorkflowDraft discardWorkflowDraft publishWorkflowDraft",
 		"resolutions/resolutions": "createResolution setDefaultResolution moveResolutions updateResolution deleteResolution",
 		"priorities/priorities":   "createPriority updatePriority deletePriority movePriorities setDefaultPriority createPriorityScheme updatePriorityScheme deletePriorityScheme",
+		"attachments/limits":      "setDefaultFileLimit setProjectFileLimit",
 		"issuetypes/types":        "createIssueType updateIssueType deleteIssueType",
 		"issuetypes/schemes":      "createIssueTypeScheme assignIssueTypeSchemeToProject updateIssueTypeScheme deleteIssueTypeScheme addIssueTypesToIssueTypeScheme reorderIssueTypesInIssueTypeScheme removeIssueTypeFromIssueTypeScheme",
 		"linktypes/linktypes":     "createIssueLinkType deleteIssueLinkType updateIssueLinkType",
@@ -53,6 +54,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"board or sprint":                     "moveIssuesToBacklogForBoard moveIssuesToBacklog toggleFeatures moveIssuesToBoard removeIssuesFromEpic moveIssuesToEpic rankIssues estimateIssueForBoard createSprint partiallyUpdateSprint updateSprint deleteSprint moveIssuesToSprintAndRank swapSprint setBacklogSettings setBoardColumns createProjectBoard setEstimation completeSprint",
 		"dashboard or filter":                 "createDashboard bulkEditDashboards addGadget removeGadget updateGadget deleteDashboardItemProperty setDashboardItemProperty deleteDashboard updateDashboard copyDashboard createFilter setDefaultShareScope updateFilter deleteFilter setColumns resetColumns setFavouriteForFilter deleteFavouriteForFilter changeFilterOwner addSharePermission deleteSharePermission setIssueNavigatorDefaultColumns setHomeDashboard deleteHomeDashboard setDashboardFavourite deleteDashboardFavourite",
 		"issue data, components and releases": "removeAttachment createComponent deleteComponent updateComponent createIssue editIssue deleteIssue assignIssue addAttachment addComment updateComment deleteComment deleteRemoteIssueLinkByGlobalId createOrUpdateRemoteIssueLink deleteRemoteIssueLinkById updateRemoteIssueLink doTransition addVote removeVote addWatcher removeWatcher addWorklog deleteWorklog updateWorklog linkIssues deleteIssueLink createVersion updateVersion mergeVersions moveVersion deleteAndReplaceVersion createIssues submitBulkDelete submitBulkEdit submitBulkTransition submitBulkUnwatch submitBulkWatch cancelTask notify archiveIssues unarchiveIssues archiveIssuesAsync submitBulkArchive",
+		"properties of things":                "setIssueProperty deleteIssueProperty bulkSetIssueProperty bulkDeleteIssueProperty bulkSetIssuePropertiesByIssue bulkSetIssuesPropertiesList setCommentProperty deleteCommentProperty setProjectProperty deleteProjectProperty setBoardProperty deleteBoardProperty setProperty deleteProperty setIssueTypeProperty deleteIssueTypeProperty setUserProperty deleteUserProperty",
 	}
 	known := map[string]bool{}
 	for file, names := range writers {

@@ -518,6 +518,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAttachmentContent: ['/rest/api/3/attachment/content/58002'],
   getAttachmentThumbnail: ['/rest/api/3/attachment/thumbnail/58001'],
   getAttachmentMeta: ['/rest/api/3/attachment/meta'],
+  getFileLimits: ['/rest/gidora/1/files'],
+  setDefaultFileLimit: ['/rest/gidora/1/files', { limit: 100 << 20 }],
+  getProjectFileUse: ['/rest/gidora/1/project/DEMO/files'],
+  setProjectFileLimit: ['/rest/gidora/1/project/DEMO/files', { limit: null }],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
   getAllPermissions: ['/rest/api/3/permissions'],
@@ -629,6 +633,38 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   estimateIssueForBoard: ['/rest/agile/1.0/issue/DEMO-1/estimation?boardId=1', { value: '2.5' }],
   getBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings'],
   setBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: true }],
+  getIssuePropertyKeys: [`${issue}/properties`],
+  getIssueProperty: [`${issue}/properties/example`],
+  setIssueProperty: [`${issue}/properties/example`, { example: true }],
+  deleteIssueProperty: [`${issue}/properties/example`],
+  getCommentPropertyKeys: ['/rest/api/3/comment/30000/properties'],
+  getCommentProperty: ['/rest/api/3/comment/30000/properties/example'],
+  setCommentProperty: ['/rest/api/3/comment/30000/properties/example', { example: true }],
+  deleteCommentProperty: ['/rest/api/3/comment/30000/properties/example'],
+  getProjectPropertyKeys: ['/rest/api/3/project/DEMO/properties'],
+  getProjectProperty: ['/rest/api/3/project/DEMO/properties/example'],
+  setProjectProperty: ['/rest/api/3/project/DEMO/properties/example', { example: true }],
+  deleteProjectProperty: ['/rest/api/3/project/DEMO/properties/example'],
+  getUserPropertyKeys: ['/rest/api/3/user/properties'],
+  getUserProperty: ['/rest/api/3/user/properties/example'],
+  setUserProperty: ['/rest/api/3/user/properties/example', { example: true }],
+  deleteUserProperty: ['/rest/api/3/user/properties/example'],
+  getIssueTypePropertyKeys: ['/rest/api/3/issuetype/1/properties'],
+  getIssueTypeProperty: ['/rest/api/3/issuetype/1/properties/example'],
+  setIssueTypeProperty: ['/rest/api/3/issuetype/1/properties/example', { example: true }],
+  deleteIssueTypeProperty: ['/rest/api/3/issuetype/1/properties/example'],
+  getBoardPropertyKeys: [`${board}/properties`],
+  getBoardProperty: [`${board}/properties/example`],
+  setBoardProperty: [`${board}/properties/example`, { example: true }],
+  deleteBoardProperty: [`${board}/properties/example`],
+  getPropertiesKeys: [`${sprint}/properties`],
+  getProperty: [`${sprint}/properties/example`],
+  setProperty: [`${sprint}/properties/example`, { example: true }],
+  deleteProperty: [`${sprint}/properties/example`],
+  bulkSetIssuesPropertiesList: ['/rest/api/3/issue/properties', { entitiesIds: [20000], properties: { example: { ok: true } } }],
+  bulkSetIssuePropertiesByIssue: ['/rest/api/3/issue/properties/multi', { issues: [{ issueID: 20000, properties: { example: { ok: true } } }] }],
+  bulkDeleteIssueProperty: ['/rest/api/3/issue/properties/example', { entityIds: [20000] }],
+  bulkSetIssueProperty: ['/rest/api/3/issue/properties/example', { filter: { entityIds: [20000] }, value: { ok: true } }],
 }
 
 /** Turns passwords off, which takes an administrator who came through the provider: Mei. */
@@ -751,6 +787,11 @@ describe('the contract', () => {
       await call('POST', sprint, { state: 'closed' })
     }
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
+    // The properties that get or delete one need it to exist first.
+    const withProperty = new Set<OperationId>(['getIssueProperty', 'deleteIssueProperty', 'getCommentProperty', 'deleteCommentProperty',
+      'getProjectProperty', 'deleteProjectProperty', 'getUserProperty', 'deleteUserProperty', 'getIssueTypeProperty', 'deleteIssueTypeProperty',
+      'getBoardProperty', 'deleteBoardProperty', 'getProperty', 'deleteProperty'])
+    if (withProperty.has(id)) await call('PUT', examples[id][0], { example: true })
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     if (id === 'emailInvitation') await withoutPasswords()
     const reply = await call(method, ...examples[id])
@@ -768,6 +809,13 @@ describe('the contract', () => {
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
       if (id === 'getAllVersions') return expect(reply.body.values).toMatchObject([{ name: '2.0', released: false }])
+      // The agile specification gives the property answers no schema; the
+      // platform ones name theirs, and the properties answer the same shapes.
+      if (path.endsWith('/properties') || path.endsWith('/properties/{propertyKey}')) {
+        const validate = ajv.compile({ $ref: path.endsWith('/properties') ? 'contract#/components/schemas/PropertyKeys' : 'contract#/components/schemas/EntityProperty' })
+        validate(reply.body)
+        return expect(validate.errors ?? []).toEqual([])
+      }
       // The specification doesn't say what sprints look like. The overlay does.
       expect(path).toContain('sprint')
       for (const item of reply.body.values ?? [reply.body]) {
@@ -1103,6 +1151,26 @@ describe('the mock server', () => {
     for (const q of ['attachments = EMPTY', 'attachments IN (log)', 'ORDER BY attachments']) {
       expect((await find(q)).status).toBe(400)
     }
+  })
+
+  it('limits the files of a project and counts them in the trash too', async () => {
+    const all = '/rest/gidora/1/files'
+    const [one, files] = ['/rest/gidora/1/project/DEMO/files', issue + '/attachments']
+    const { used } = (await call('GET', one)).body
+    expect((await call('GET', one)).body).toEqual({ used, limit: null, own: false })
+    for (const limit of [-1, 1.5, '5', undefined]) expect((await call('PUT', all, { limit })).status).toBe(400)
+    expect((await call('PUT', all, { limit: used })).status).toBe(204)
+    expect(await call('POST', files, form)).toMatchObject({ status: 413, body: { errors: { room: 'none' } } })
+    expect((await call('PUT', one, { limit: used + 4 })).status).toBe(204)
+    expect(await call('POST', files, form)).toMatchObject({ status: 413, body: { errors: { room: 'some' } } })
+    expect((await call('PUT', one, { limit: used + 5 })).status).toBe(204)
+    expect((await call('POST', files, form)).status).toBe(200)
+    expect((await call('POST', files, form)).status).toBe(413)
+    expect((await call('GET', one)).body).toEqual({ used: used + 5, limit: used + 5, own: true })
+    await call('DELETE', '/rest/api/3/project/DEMO')
+    expect((await call('GET', all)).body.projects).toContainEqual(expect.objectContaining({ key: 'DEMO', deleted: true, used: used + 5, limit: used + 5 }))
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    for (const method of ['GET', 'PUT']) expect((await call(method, all, method === 'PUT' ? { limit: null } : undefined)).status).toBe(403)
   })
 
   it('finds issues by their sprint', async () => {

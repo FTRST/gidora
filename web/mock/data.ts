@@ -413,7 +413,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3', '4', '5'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
+  return { fileLimit: null as number | null, fileLimits: new Map<string, number>(), types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3', '4', '5'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
     audit: initialAudit(),
     auditDays: 180,
     banner: { message: '', isEnabled: false, isDismissible: true, visibility: 'private', hashId: '1' } as components['schemas']['AnnouncementBannerConfiguration'],
@@ -498,6 +498,8 @@ export function seed() {
     usualColumns: undefined as string[] | undefined,
     boards,
     roleMembers,
+    /** Values that programs keep next to things, by kind and ID. */
+    properties: new Map<string, Map<string, unknown>>(),
   }
 }
 export type State = ReturnType<typeof seed>
