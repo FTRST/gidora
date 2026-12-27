@@ -29,6 +29,7 @@ export function createMockServer(providers: string | { id: string; name: string;
 
     if (!state.signedIn && !['getAnnouncement', 'getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'finishOidcAt', 'finishSignOut', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
 
+    if (url.pathname.startsWith('/rest/gidora/1/oauth/') && request.headers.has('Authorization')) return failure(403, 'session')
     if (url.pathname === '/rest/gidora/1/jira-import' && request.headers.has('Authorization')) return failure(403, 'administrator')
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)
     const files: Context<OperationId>['files'] = []

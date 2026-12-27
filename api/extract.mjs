@@ -92,6 +92,8 @@ for (const [source, items] of Object.entries(wanted)) {
       ids.add(operationId)
       const op = renameRefsIf(source, strip(found.op))
       op.operationId = operationId
+      const scopes = found.op['x-atlassian-oauth2-scopes']?.find((s) => s.state === 'Current')?.scopes
+      if (scopes?.length) op['x-oauth-scopes'] = scopes
       if (id === 'getAuditRecords') {
         for (const name of ['actor', 'category']) op.parameters.push({ in: 'query', name, schema: { type: 'string' } })
         op.responses['400'] = {}

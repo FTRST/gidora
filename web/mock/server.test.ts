@@ -101,6 +101,14 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getDevices: ['/rest/gidora/1/devices'],
   setDevice: ['/rest/gidora/1/devices', { endpoint: 'https://push.example.net/1', p256dh: 'key', auth: 'secret', name: 'Firefox, Linux' }],
   removeDevice: ['/rest/gidora/1/devices/60000'],
+  listPrograms: ['/rest/gidora/1/oauth/apps'],
+  registerProgram: ['/rest/gidora/1/oauth/apps', { name: 'Build', description: '', active: true, confidential: true, scopes: ['read:jira-work'], redirects: ['https://build.example.org/back'] }],
+  editProgram: ['/rest/gidora/1/oauth/apps/reports', { name: 'Report', active: false, confidential: false, description: '', scopes: ['read:jira-work'], redirects: ['https://reports.example.org/back'] }],
+  deleteProgram: ['/rest/gidora/1/oauth/apps/reports'],
+  renewProgramSecret: ['/rest/gidora/1/oauth/apps/60000/secret'],
+  listGrants: ['/rest/gidora/1/oauth/grants'],
+  withdrawGrant: ['/rest/gidora/1/oauth/grants/reports'],
+  programConsent: ['/rest/gidora/1/oauth/consent', { query: 'client_id=reports&redirect_uri=https://reports.example.org/back&response_type=code&scope=read:jira-work&code_challenge_method=S256&code_challenge=' + 'a'.repeat(43) }],
   getWebhooks: ['/rest/gidora/1/webhook'],
   createWebhook: ['/rest/gidora/1/webhook', { name: 'Chat', url: 'https://chat.example.com/hook', events: ['jira:issue_created'], jql: 'project = DEMO', secret: 'a secret of enough length' }],
   getWebhook: ['/rest/gidora/1/webhook/60000'],
@@ -554,6 +562,7 @@ describe('the contract', () => {
     if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
+    if (id === 'renewProgramSecret') await call('POST', ...examples.registerProgram)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
     if (id !== 'createVersion' && /\/version(s|\/|$)/.test(path)) await call('POST', ...examples.createVersion)

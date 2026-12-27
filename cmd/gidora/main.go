@@ -215,8 +215,8 @@ func run(ctx context.Context, ready func(address string)) error {
 		ticker := time.NewTicker(time.Hour)
 		defer ticker.Stop()
 		for {
-			if _, err := db.Exec(working, "SELECT expire_audit()"); err != nil && working.Err() == nil {
-				slog.Error("expire administrative history", "error", err)
+			if _, err := db.Exec(working, "SELECT expire_audit(), expire_oauth()"); err != nil && working.Err() == nil {
+				slog.Error("expire administrative history and OAuth access", "error", err)
 			}
 			select {
 			case <-working.Done():

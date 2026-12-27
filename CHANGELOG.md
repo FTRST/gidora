@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [OAuth programs](docs/oauth.md) can ask to act on your behalf. Review and revoke their access in Account.
+
 - [Automation rules](docs/automation.md#tell-people) can notify people in the app and by email. Server administrators can also send signed web requests.
 - [Bulk changes](docs/designs/a14-bulk-changes.md) let you edit, change the status of, watch, stop watching or delete up to 1,000 search results. Follow progress, stop a job or see which issues failed.
 

@@ -43,6 +43,7 @@ import { presentResolution, resolutionHandlers, resolutionOf, settle } from './r
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import { checkPictures } from './pictures.ts'
 import { automationHandlers } from './automation.ts'
+import { programHandlers } from './oauth.ts'
 import { webhookHandlers } from './webhooks.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
 import { readers, type Views } from './views.ts'
@@ -567,6 +568,7 @@ export const handlers: Handlers = {
     return undefined
   },
   ...notificationHandlers,
+  ...programHandlers,
   ...webhookHandlers,
   ...automationHandlers(record),
   ...workflowHandlers(findProject, record),

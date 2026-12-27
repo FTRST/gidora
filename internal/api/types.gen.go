@@ -5005,6 +5005,23 @@ type Configuration struct {
 	WatchingEnabled           *bool                      `json:"watchingEnabled,omitempty"`
 }
 
+// ConsentRequest defines model for ConsentRequest.
+type ConsentRequest struct {
+	Decision *string `json:"decision,omitempty"`
+	Query    string  `json:"query"`
+	Revision *string `json:"revision,omitempty"`
+}
+
+// ConsentResult defines model for ConsentResult.
+type ConsentResult struct {
+	Description *string   `json:"description,omitempty"`
+	Location    *string   `json:"location,omitempty"`
+	Name        *string   `json:"name,omitempty"`
+	Redirect    *string   `json:"redirect,omitempty"`
+	Revision    *string   `json:"revision,omitempty"`
+	Scopes      *[]string `json:"scopes,omitempty"`
+}
+
 // ContextDefaultValueUpdate defines model for ContextDefaultValueUpdate.
 type ContextDefaultValueUpdate struct {
 	ContextId     int64                          `json:"contextId"`
@@ -7620,6 +7637,36 @@ type Priority struct {
 	Self                 *string                   `json:"self,omitempty"`
 	StatusColor          *string                   `json:"statusColor,omitempty"`
 	AdditionalProperties map[string]any            `json:"-"`
+}
+
+// Program defines model for Program.
+type Program struct {
+	Active       bool     `json:"active"`
+	Confidential bool     `json:"confidential"`
+	Description  string   `json:"description"`
+	Id           string   `json:"id"`
+	Name         string   `json:"name"`
+	Redirects    []string `json:"redirects"`
+	Scopes       []string `json:"scopes"`
+	Secret       *string  `json:"secret,omitempty"`
+}
+
+// ProgramDetails defines model for ProgramDetails.
+type ProgramDetails struct {
+	Active       bool     `json:"active"`
+	Confidential bool     `json:"confidential"`
+	Description  string   `json:"description"`
+	Name         string   `json:"name"`
+	Redirects    []string `json:"redirects"`
+	Scopes       []string `json:"scopes"`
+}
+
+// ProgramGrant defines model for ProgramGrant.
+type ProgramGrant struct {
+	Id       string     `json:"id"`
+	LastUsed *time.Time `json:"lastUsed,omitempty"`
+	Name     string     `json:"name"`
+	Scopes   []string   `json:"scopes"`
 }
 
 // Project defines model for Project.
@@ -11279,6 +11326,15 @@ type ReadNotificationsJSONRequestBody ReadNotificationsJSONBody
 
 // SetNotificationReadJSONRequestBody defines body for SetNotificationRead for application/json ContentType.
 type SetNotificationReadJSONRequestBody SetNotificationReadJSONBody
+
+// RegisterProgramJSONRequestBody defines body for RegisterProgram for application/json ContentType.
+type RegisterProgramJSONRequestBody = ProgramDetails
+
+// EditProgramJSONRequestBody defines body for EditProgram for application/json ContentType.
+type EditProgramJSONRequestBody = ProgramDetails
+
+// ProgramConsentJSONRequestBody defines body for ProgramConsent for application/json ContentType.
+type ProgramConsentJSONRequestBody = ConsentRequest
 
 // UnlinkOidcJSONRequestBody defines body for UnlinkOidc for application/json ContentType.
 type UnlinkOidcJSONRequestBody UnlinkOidcJSONBody

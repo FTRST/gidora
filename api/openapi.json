@@ -2120,6 +2120,9 @@
             "description": "Range Not Satisfiable"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAttachmentContent)",
         "x-gidora-item": "W4"
       }
@@ -2143,6 +2146,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAttachmentMeta)",
         "x-gidora-item": "W4"
       }
@@ -2212,6 +2218,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAttachmentThumbnail)",
         "x-gidora-item": "W5"
       }
@@ -2250,6 +2259,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAttachment)",
         "x-gidora-item": "W4"
       },
@@ -2276,6 +2288,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeAttachment)",
         "x-gidora-item": "W4"
       }
@@ -2373,6 +2388,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAuditRecords)",
         "x-gidora-item": "A22"
       }
@@ -2433,6 +2451,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkDelete)",
         "x-gidora-item": "A14"
       }
@@ -2523,6 +2544,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkEditableFields)",
         "x-gidora-item": "A14"
       },
@@ -2571,6 +2595,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkEdit)",
         "x-gidora-item": "A14"
       }
@@ -2644,6 +2671,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAvailableTransitions)",
         "x-gidora-item": "A14"
       },
@@ -2702,6 +2732,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkTransition)",
         "x-gidora-item": "A14"
       }
@@ -2762,6 +2795,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkUnwatch)",
         "x-gidora-item": "A14"
       }
@@ -2822,6 +2858,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkWatch)",
         "x-gidora-item": "A14"
       }
@@ -2871,6 +2910,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkOperationProgress)",
         "x-gidora-item": "A14"
       }
@@ -2948,6 +2990,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findComponentsForProjects)",
         "x-gidora-item": "A7"
       },
@@ -2998,6 +3043,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createComponent)",
         "x-gidora-item": "A7"
       }
@@ -3036,6 +3084,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteComponent)",
         "x-gidora-item": "A7"
       },
@@ -3069,6 +3120,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getComponent)",
         "x-gidora-item": "A7"
       },
@@ -3118,6 +3172,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateComponent)",
         "x-gidora-item": "A7"
       }
@@ -3153,6 +3210,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getComponentRelatedIssues)",
         "x-gidora-item": "A7"
       }
@@ -3176,6 +3236,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getConfiguration)",
         "x-gidora-item": "A22"
       }
@@ -3202,6 +3265,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSharedTimeTrackingConfiguration)",
         "x-gidora-item": "A9"
       },
@@ -3239,6 +3305,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setSharedTimeTrackingConfiguration)",
         "x-gidora-item": "A9"
       }
@@ -3274,6 +3343,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCustomFieldOption)",
         "x-gidora-item": "F1"
       }
@@ -3344,6 +3416,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllDashboards)",
         "x-gidora-item": "R4"
       },
@@ -3401,6 +3476,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createDashboard)",
         "x-gidora-item": "R4"
       }
@@ -3451,6 +3529,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkEditDashboards)",
         "x-gidora-item": "R4"
       }
@@ -3491,6 +3572,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllAvailableDashboardGadgets)",
         "x-gidora-item": "R4"
       }
@@ -3649,6 +3733,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboardsPaginated)",
         "x-gidora-item": "R4"
       }
@@ -3725,6 +3812,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllGadgets)",
         "x-gidora-item": "R4"
       },
@@ -3786,6 +3876,10 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work",
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addGadget)",
         "x-gidora-item": "R4"
       }
@@ -3836,6 +3930,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeGadget)",
         "x-gidora-item": "R4"
       },
@@ -3904,6 +4001,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateGadget)",
         "x-gidora-item": "R4"
       }
@@ -3961,6 +4061,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboardItemPropertyKeys)",
         "x-gidora-item": "R4"
       }
@@ -4044,6 +4147,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteDashboardItemProperty)",
         "x-gidora-item": "R4"
       },
@@ -4107,6 +4213,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboardItemProperty)",
         "x-gidora-item": "R4"
       },
@@ -4204,6 +4313,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setDashboardItemProperty)",
         "x-gidora-item": "R4"
       }
@@ -4246,6 +4358,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteDashboard)",
         "x-gidora-item": "R4"
       },
@@ -4296,6 +4411,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboard)",
         "x-gidora-item": "R4"
       },
@@ -4371,6 +4489,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateDashboard)",
         "x-gidora-item": "R4"
       }
@@ -4448,6 +4569,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (copyDashboard)",
         "x-gidora-item": "R4"
       }
@@ -4474,6 +4598,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFields)",
         "x-gidora-item": "A1"
       },
@@ -4505,6 +4632,9 @@
             "description": "Bad Request"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createCustomField)",
         "x-gidora-item": "F1"
       }
@@ -4644,6 +4774,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFieldsPaginated)",
         "x-gidora-item": "F1"
       }
@@ -4753,6 +4886,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getTrashedFieldsPaginated)",
         "x-gidora-item": "F2"
       }
@@ -4811,6 +4947,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateCustomField)",
         "x-gidora-item": "F1"
       }
@@ -4899,6 +5038,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getContextsForField)",
         "x-gidora-item": "F1"
       },
@@ -4951,6 +5093,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createCustomFieldContext)",
         "x-gidora-item": "F8"
       }
@@ -5040,6 +5185,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getContextDefaultValues)",
         "x-gidora-item": "F8"
       },
@@ -5087,6 +5235,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setContextDefaultValues)",
         "x-gidora-item": "F8"
       }
@@ -5154,6 +5305,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypeMappingsForContexts)",
         "x-gidora-item": "F8"
       }
@@ -5232,6 +5386,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCustomFieldContextsForProjectsAndIssueTypes)",
         "x-gidora-item": "F8"
       }
@@ -5306,6 +5463,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectContextMapping)",
         "x-gidora-item": "F8"
       }
@@ -5373,6 +5533,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateCustomFieldContext)",
         "x-gidora-item": "F8"
       },
@@ -5428,6 +5591,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteCustomFieldContext)",
         "x-gidora-item": "F8"
       }
@@ -5501,6 +5667,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addIssueTypesToContext)",
         "x-gidora-item": "F8"
       }
@@ -5568,6 +5737,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeIssueTypesFromContext)",
         "x-gidora-item": "F8"
       }
@@ -5668,6 +5840,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getOptionsForContext)",
         "x-gidora-item": "F1"
       },
@@ -5745,6 +5920,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createCustomFieldOption)",
         "x-gidora-item": "F1"
       },
@@ -5812,6 +5990,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateCustomFieldOption)",
         "x-gidora-item": "F1"
       }
@@ -5879,6 +6060,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (reorderCustomFieldOptions)",
         "x-gidora-item": "F1"
       }
@@ -5940,6 +6124,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteCustomFieldOption)",
         "x-gidora-item": "F1"
       }
@@ -6007,6 +6194,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignProjectsToCustomFieldContext)",
         "x-gidora-item": "F8"
       }
@@ -6074,6 +6264,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeCustomFieldContextFromProjects)",
         "x-gidora-item": "F8"
       }
@@ -6153,6 +6346,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteCustomField)",
         "x-gidora-item": "F1"
       }
@@ -6220,6 +6416,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (restoreCustomField)",
         "x-gidora-item": "F1"
       }
@@ -6287,6 +6486,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (trashCustomField)",
         "x-gidora-item": "F1"
       }
@@ -6339,6 +6541,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createFilter)",
         "x-gidora-item": "Q4"
       }
@@ -6362,6 +6567,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDefaultShareScope)",
         "x-gidora-item": "A13"
       },
@@ -6396,6 +6604,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setDefaultShareScope)",
         "x-gidora-item": "A13"
       }
@@ -6430,6 +6641,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFavouriteFilters)",
         "x-gidora-item": "Q4"
       }
@@ -6472,6 +6686,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getMyFilters)",
         "x-gidora-item": "Q4"
       }
@@ -6635,6 +6852,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFiltersPaginated)",
         "x-gidora-item": "Q4"
       }
@@ -6686,6 +6906,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFilter)",
         "x-gidora-item": "Q4"
       },
@@ -6745,6 +6968,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateFilter)",
         "x-gidora-item": "Q4"
       },
@@ -6772,6 +6998,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteFilter)",
         "x-gidora-item": "Q4"
       }
@@ -6814,6 +7043,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getColumns)",
         "x-gidora-item": "F9"
       },
@@ -6866,6 +7098,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setColumns)",
         "x-gidora-item": "F9"
       },
@@ -6893,6 +7128,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (resetColumns)",
         "x-gidora-item": "F9"
       }
@@ -6933,6 +7171,9 @@
             "description": "Bad Request"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setFavouriteForFilter)",
         "x-gidora-item": "Q4"
       },
@@ -6971,6 +7212,9 @@
             "description": "Bad Request"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteFavouriteForFilter)",
         "x-gidora-item": "Q4"
       }
@@ -7018,6 +7262,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (changeFilterOwner)",
         "x-gidora-item": "A13"
       }
@@ -7057,6 +7304,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSharePermissions)",
         "x-gidora-item": "A13"
       },
@@ -7107,6 +7357,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addSharePermission)",
         "x-gidora-item": "A13"
       }
@@ -7145,6 +7398,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteSharePermission)",
         "x-gidora-item": "A13"
       },
@@ -7188,6 +7444,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSharePermission)",
         "x-gidora-item": "A13"
       }
@@ -7227,6 +7486,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createGroup)",
         "x-gidora-item": "P5"
       },
@@ -7279,6 +7541,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeGroup)",
         "x-gidora-item": "P5"
       }
@@ -7374,6 +7639,9 @@
             "description": "Internal Server Error"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkGetGroups)",
         "x-gidora-item": "A2"
       }
@@ -7447,6 +7715,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUsersFromGroup)",
         "x-gidora-item": "A2"
       }
@@ -7507,6 +7778,9 @@
             "description": "Too Many Requests"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addUserToGroup)",
         "x-gidora-item": "P5"
       },
@@ -7564,6 +7838,9 @@
             "description": "Too Many Requests"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeUserFromGroup)",
         "x-gidora-item": "P5"
       }
@@ -7642,6 +7919,9 @@
             "description": "OK"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findGroups)",
         "x-gidora-item": "A2"
       }
@@ -7729,6 +8009,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssue)",
         "x-gidora-item": "C4"
       }
@@ -7772,6 +8055,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssues)",
         "x-gidora-item": "A14"
       }
@@ -7808,6 +8094,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkFetchIssues)",
         "x-gidora-item": "A14"
       }
@@ -7865,6 +8154,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCreateIssueMetaIssueTypes)",
         "x-gidora-item": "C4"
       }
@@ -7930,6 +8222,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCreateIssueMetaIssueTypeId)",
         "x-gidora-item": "C4"
       }
@@ -7963,6 +8258,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIsWatchingIssueBulk)",
         "x-gidora-item": "A14"
       }
@@ -8051,6 +8349,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssue)",
         "x-gidora-item": "C4"
       },
@@ -8152,6 +8453,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (editIssue)",
         "x-gidora-item": "C4"
       },
@@ -8196,6 +8500,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssue)",
         "x-gidora-item": "C4"
       }
@@ -8242,6 +8549,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignIssue)",
         "x-gidora-item": "C4"
       }
@@ -8296,6 +8606,9 @@
             "description": "Payload Too Large"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addAttachment)",
         "x-gidora-item": "W4"
       }
@@ -8346,6 +8659,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getChangeLogs)",
         "x-gidora-item": "W3"
       }
@@ -8421,6 +8737,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getComments)",
         "x-gidora-item": "W3"
       },
@@ -8477,6 +8796,9 @@
             "description": "Payload Too Large"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addComment)",
         "x-gidora-item": "W3"
       }
@@ -8527,6 +8849,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getComment)",
         "x-gidora-item": "W3"
       },
@@ -8604,6 +8929,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateComment)",
         "x-gidora-item": "W3"
       },
@@ -8644,6 +8972,9 @@
             "description": "Method Not Allowed"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteComment)",
         "x-gidora-item": "W3"
       }
@@ -8698,6 +9029,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getEditIssueMeta)",
         "x-gidora-item": "C4"
       }
@@ -8740,6 +9074,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteRemoteIssueLinkByGlobalId)",
         "x-gidora-item": "A11"
       },
@@ -8799,6 +9136,9 @@
             "description": "Payload Too Large"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getRemoteIssueLinks)",
         "x-gidora-item": "A11"
       },
@@ -8861,6 +9201,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createOrUpdateRemoteIssueLink)",
         "x-gidora-item": "A11"
       }
@@ -8903,6 +9246,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteRemoteIssueLinkById)",
         "x-gidora-item": "A11"
       },
@@ -8950,6 +9296,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getRemoteIssueLinkById)",
         "x-gidora-item": "A11"
       },
@@ -9008,6 +9357,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateRemoteIssueLink)",
         "x-gidora-item": "A11"
       }
@@ -9081,6 +9433,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getTransitions)",
         "x-gidora-item": "B2"
       },
@@ -9142,6 +9497,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (doTransition)",
         "x-gidora-item": "B2"
       }
@@ -9177,6 +9535,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getVotes)",
         "x-gidora-item": "A12"
       },
@@ -9214,6 +9575,9 @@
             "description": "Payload Too Large"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addVote)",
         "x-gidora-item": "A12"
       },
@@ -9240,6 +9604,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeVote)",
         "x-gidora-item": "A12"
       }
@@ -9275,6 +9642,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueWatchers)",
         "x-gidora-item": "N1"
       },
@@ -9322,6 +9692,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addWatcher)",
         "x-gidora-item": "N1"
       },
@@ -9369,6 +9742,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeWatcher)",
         "x-gidora-item": "N1"
       }
@@ -9446,6 +9822,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueWorklog)",
         "x-gidora-item": "A9"
       },
@@ -9547,6 +9926,9 @@
             "description": "Payload Too Large"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addWorklog)",
         "x-gidora-item": "A9"
       }
@@ -9630,6 +10012,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteWorklog)",
         "x-gidora-item": "A9"
       },
@@ -9679,6 +10064,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorklog)",
         "x-gidora-item": "A9"
       },
@@ -9778,6 +10166,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateWorklog)",
         "x-gidora-item": "A9"
       }
@@ -9818,6 +10209,9 @@
             "description": "Payload Too Large"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (linkIssues)",
         "x-gidora-item": "A4"
       }
@@ -9852,6 +10246,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueLink)",
         "x-gidora-item": "A4"
       },
@@ -9888,6 +10285,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLink)",
         "x-gidora-item": "A4"
       }
@@ -9914,6 +10314,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLinkTypes)",
         "x-gidora-item": "A4"
       },
@@ -9951,6 +10354,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueLinkType)",
         "x-gidora-item": "A4"
       }
@@ -9982,6 +10388,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueLinkType)",
         "x-gidora-item": "A4"
       },
@@ -10018,6 +10427,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLinkType)",
         "x-gidora-item": "A4"
       },
@@ -10064,6 +10476,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateIssueLinkType)",
         "x-gidora-item": "A4"
       }
@@ -10090,6 +10505,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueSecuritySchemes)",
         "x-gidora-item": "P7"
       },
@@ -10247,6 +10665,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSecurityLevelMembers)",
         "x-gidora-item": "P7"
       }
@@ -10283,6 +10704,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueSecurityScheme)",
         "x-gidora-item": "P7"
       }
@@ -10373,6 +10797,9 @@
             "description": "OK"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueAllTypes)",
         "x-gidora-item": "A1"
       },
@@ -10413,6 +10840,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueType)",
         "x-gidora-item": "A5"
       }
@@ -10460,6 +10890,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypesForProject)",
         "x-gidora-item": "A5"
       }
@@ -10495,6 +10928,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueType)",
         "x-gidora-item": "A5"
       },
@@ -10547,6 +10983,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateIssueType)",
         "x-gidora-item": "A5"
       },
@@ -10592,6 +11031,9 @@
             "description": "Locked"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueType)",
         "x-gidora-item": "A5"
       }
@@ -10627,6 +11069,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAlternativeIssueTypes)",
         "x-gidora-item": "A5"
       }
@@ -10719,6 +11164,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllIssueTypeSchemes)",
         "x-gidora-item": "A5"
       },
@@ -10768,6 +11216,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueTypeScheme)",
         "x-gidora-item": "A5"
       }
@@ -10828,6 +11279,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypeSchemesMapping)",
         "x-gidora-item": "A5"
       }
@@ -10889,6 +11343,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypeSchemeForProjects)",
         "x-gidora-item": "A5"
       },
@@ -10936,6 +11393,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignIssueTypeSchemeToProject)",
         "x-gidora-item": "A5"
       }
@@ -10995,6 +11455,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateIssueTypeScheme)",
         "x-gidora-item": "A5"
       },
@@ -11042,6 +11505,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueTypeScheme)",
         "x-gidora-item": "A5"
       }
@@ -11101,6 +11567,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addIssueTypesToIssueTypeScheme)",
         "x-gidora-item": "A5"
       }
@@ -11160,6 +11629,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (reorderIssueTypesInIssueTypeScheme)",
         "x-gidora-item": "A5"
       }
@@ -11218,6 +11690,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeIssueTypeFromIssueTypeScheme)",
         "x-gidora-item": "A5"
       }
@@ -11241,6 +11716,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAutoComplete)",
         "x-gidora-item": "F10"
       }
@@ -11304,6 +11782,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFieldAutoCompleteForQueryString)",
         "x-gidora-item": "F10"
       }
@@ -11362,6 +11843,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (parseJqlQueries)",
         "x-gidora-item": "Q1"
       }
@@ -11415,6 +11899,9 @@
             "description": "OK"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllLabels)",
         "x-gidora-item": "A1"
       }
@@ -11522,6 +12009,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getMyPermissions)",
         "x-gidora-item": "A2"
       }
@@ -11553,6 +12043,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCurrentUser)",
         "x-gidora-item": "C3"
       }
@@ -11579,6 +12072,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllPermissions)",
         "x-gidora-item": "P3"
       }
@@ -11660,6 +12156,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllPermissionSchemes)",
         "x-gidora-item": "P6"
       },
@@ -11715,6 +12214,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createPermissionScheme)",
         "x-gidora-item": "P6"
       }
@@ -11758,6 +12260,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getPermissionScheme)",
         "x-gidora-item": "P6"
       },
@@ -11825,6 +12330,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updatePermissionScheme)",
         "x-gidora-item": "P6"
       },
@@ -11855,6 +12363,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deletePermissionScheme)",
         "x-gidora-item": "P6"
       }
@@ -11898,6 +12409,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getPermissionSchemeGrants)",
         "x-gidora-item": "P6"
       },
@@ -11962,6 +12476,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createPermissionGrant)",
         "x-gidora-item": "P6"
       }
@@ -12014,6 +12531,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getPermissionSchemeGrant)",
         "x-gidora-item": "P6"
       },
@@ -12053,6 +12573,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deletePermissionSchemeEntity)",
         "x-gidora-item": "P6"
       }
@@ -12185,6 +12708,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createProject)",
         "x-gidora-item": "C3"
       }
@@ -12376,6 +12902,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchProjects)",
         "x-gidora-item": "C3"
       }
@@ -12429,6 +12958,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProject)",
         "x-gidora-item": "C3"
       },
@@ -12485,6 +13017,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateProject)",
         "x-gidora-item": "C3"
       },
@@ -12519,6 +13054,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteProject)",
         "x-gidora-item": "C3"
       }
@@ -12613,6 +13151,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectComponentsPaginated)",
         "x-gidora-item": "A7"
       }
@@ -12664,6 +13205,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectComponents)",
         "x-gidora-item": "A7"
       }
@@ -12702,6 +13246,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (restore)",
         "x-gidora-item": "P8"
       }
@@ -12741,6 +13288,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectRoles)",
         "x-gidora-item": "P2"
       }
@@ -12796,6 +13346,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectRole)",
         "x-gidora-item": "P2"
       },
@@ -12851,6 +13404,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addActorUsers)",
         "x-gidora-item": "P2"
       },
@@ -12907,6 +13463,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteActor)",
         "x-gidora-item": "P2"
       }
@@ -12945,6 +13504,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllStatuses)",
         "x-gidora-item": "A1"
       }
@@ -13040,6 +13602,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectVersionsPaginated)",
         "x-gidora-item": "A8"
       }
@@ -13082,6 +13647,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectVersions)",
         "x-gidora-item": "A8"
       }
@@ -13121,6 +13689,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getHierarchy)",
         "x-gidora-item": "A6"
       }
@@ -13162,6 +13733,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectIssueSecurityScheme)",
         "x-gidora-item": "P7"
       }
@@ -13207,6 +13781,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAssignedPermissionScheme)",
         "x-gidora-item": "P6"
       },
@@ -13260,6 +13837,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignPermissionScheme)",
         "x-gidora-item": "P6"
       }
@@ -13292,6 +13872,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSecurityLevelsForProject)",
         "x-gidora-item": "P7"
       }
@@ -13554,6 +14137,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchResolutions)",
         "x-gidora-item": "A1"
       }
@@ -13589,6 +14175,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getResolution)",
         "x-gidora-item": "S8"
       },
@@ -13779,6 +14368,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllProjectRoles)",
         "x-gidora-item": "P2"
       },
@@ -13819,6 +14411,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createProjectRole)",
         "x-gidora-item": "P4"
       }
@@ -13858,6 +14453,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectRoleById)",
         "x-gidora-item": "P4"
       },
@@ -13908,6 +14506,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (partialUpdateProjectRole)",
         "x-gidora-item": "P4"
       },
@@ -13958,6 +14559,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (fullyUpdateProjectRole)",
         "x-gidora-item": "P4"
       },
@@ -14002,6 +14606,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteProjectRole)",
         "x-gidora-item": "P4"
       }
@@ -14038,6 +14645,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (countIssues)",
         "x-gidora-item": "Q2"
       }
@@ -14151,6 +14761,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchAndReconsileIssuesUsingJql)",
         "x-gidora-item": "Q2"
       },
@@ -14185,6 +14798,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchAndReconsileIssuesUsingJqlPost)",
         "x-gidora-item": "Q2"
       }
@@ -14220,6 +14836,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueSecurityLevel)",
         "x-gidora-item": "P7"
       }
@@ -14350,6 +14969,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatuses)",
         "x-gidora-item": "A1"
       }
@@ -14376,6 +14998,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatusCategories)",
         "x-gidora-item": "A1"
       }
@@ -14421,6 +15046,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createStatuses)",
         "x-gidora-item": "S2"
       },
@@ -14459,6 +15087,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateStatuses)",
         "x-gidora-item": "S2"
       },
@@ -14496,6 +15127,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteStatusesById)",
         "x-gidora-item": "S2"
       },
@@ -14535,6 +15169,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatusesById)",
         "x-gidora-item": "S2"
       }
@@ -14609,6 +15246,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (search)",
         "x-gidora-item": "S2"
       }
@@ -14647,6 +15287,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getTask)",
         "x-gidora-item": "A14"
       }
@@ -14726,6 +15369,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (cancelTask)",
         "x-gidora-item": "A14"
       }
@@ -14785,6 +15431,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUser)",
         "x-gidora-item": "A2"
       },
@@ -14832,6 +15481,9 @@
             "description": "Forbidden"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createUser)",
         "x-gidora-item": "P2"
       }
@@ -14972,6 +15624,9 @@
             "description": "Too Many Requests"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findAssignableUsers)",
         "x-gidora-item": "A2"
       }
@@ -15050,6 +15705,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkGetUsers)",
         "x-gidora-item": "N4"
       }
@@ -15106,6 +15764,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUserGroups)",
         "x-gidora-item": "P5"
       }
@@ -15186,6 +15847,9 @@
             "description": "Too Many Requests"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findUsers)",
         "x-gidora-item": "A2"
       }
@@ -15276,6 +15940,9 @@
             "description": "Too Many Requests"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findUsersWithBrowsePermission)",
         "x-gidora-item": "N4"
       }
@@ -15334,6 +16001,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllUsers)",
         "x-gidora-item": "A2"
       }
@@ -15383,6 +16053,9 @@
             "description": "Unprocessable Entity"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createVersion)",
         "x-gidora-item": "A8"
       }
@@ -15425,6 +16098,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getVersion)",
         "x-gidora-item": "A8"
       },
@@ -15471,6 +16147,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateVersion)",
         "x-gidora-item": "A8"
       }
@@ -15515,6 +16194,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (mergeVersions)",
         "x-gidora-item": "A8"
       }
@@ -15563,6 +16245,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (moveVersion)",
         "x-gidora-item": "A8"
       }
@@ -15598,6 +16283,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getVersionRelatedIssues)",
         "x-gidora-item": "A8"
       }
@@ -15644,6 +16332,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteAndReplaceVersion)",
         "x-gidora-item": "A8"
       }
@@ -15679,6 +16370,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getVersionUnresolvedIssues)",
         "x-gidora-item": "A8"
       }
@@ -15722,6 +16416,9 @@
             "description": "Not Found"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteInactiveWorkflow)",
         "x-gidora-item": "S2"
       }
@@ -15758,6 +16455,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (readWorkflows)",
         "x-gidora-item": "S2"
       }
@@ -15797,6 +16497,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createWorkflows)",
         "x-gidora-item": "S2"
       }
@@ -15883,6 +16586,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchWorkflows)",
         "x-gidora-item": "S2"
       }
@@ -15922,6 +16628,9 @@
             "description": "Conflict"
           }
         },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateWorkflows)",
         "x-gidora-item": "S2"
       }
@@ -15955,6 +16664,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIdsOfWorklogsDeletedSince)",
         "x-gidora-item": "A9"
       }
@@ -16003,6 +16715,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorklogsForIds)",
         "x-gidora-item": "A9"
       }
@@ -16044,6 +16759,9 @@
             "description": "Unauthorized"
           }
         },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIdsOfWorklogsModifiedSince)",
         "x-gidora-item": "A9"
       }
@@ -17690,6 +18408,312 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N2"
+      }
+    },
+    "/rest/gidora/1/oauth/apps": {
+      "get": {
+        "operationId": "listPrograms",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Program"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3"
+      },
+      "post": {
+        "operationId": "registerProgram",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramDetails"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/rest/gidora/1/oauth/apps/{clientId}": {
+      "put": {
+        "operationId": "editProgram",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "deleteProgram",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/rest/gidora/1/oauth/apps/{clientId}/secret": {
+      "post": {
+        "operationId": "renewProgramSecret",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/rest/gidora/1/oauth/consent": {
+      "post": {
+        "operationId": "programConsent",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRequest"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/rest/gidora/1/oauth/grants": {
+      "get": {
+        "operationId": "listGrants",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProgramGrant"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3"
+      }
+    },
+    "/rest/gidora/1/oauth/grants/{clientId}": {
+      "delete": {
+        "operationId": "withdrawGrant",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H3",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/rest/gidora/1/oidc": {
@@ -23903,6 +24927,50 @@
           }
         },
         "type": "object"
+      },
+      "ConsentRequest": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentResult": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "redirect": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "revision": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          }
+        }
       },
       "ContextDefaultValueUpdate": {
         "additionalProperties": false,
@@ -31927,6 +32995,113 @@
           }
         },
         "type": "object"
+      },
+      "Program": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "redirects",
+          "scopes",
+          "confidential",
+          "active",
+          "id"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "redirects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidential": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        }
+      },
+      "ProgramDetails": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "redirects",
+          "scopes",
+          "confidential",
+          "active"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "redirects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidential": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProgramGrant": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "scopes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastUsed": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "Project": {
         "additionalProperties": false,
