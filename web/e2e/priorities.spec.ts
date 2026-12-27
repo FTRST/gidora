@@ -111,7 +111,8 @@ test('reorder priorities and choose the default', async ({ page }) => {
 })
 
 test('deleting a priority gives its issues another one their project offers', async ({ page }) => {
-  const old = await addPriority(page, unique('Urgent'))
+  const name = unique('Urgent')
+  const old = await addPriority(page, name)
   const issue = await newIssue(page.request)
   const key = issue.split('-')[0]!
   const id = await projectId(page, key)
@@ -119,14 +120,14 @@ test('deleting a priority gives its issues another one their project offers', as
   expect((await page.request.put('/rest/api/3/issue/' + issue, { data: { fields: { priority: { id: old } } } })).status()).toBe(204)
   await open(page, '/priorities')
   const dialog = page.getByRole('dialog')
-  await expect(entry(page, old)).toContainText('Issues: 1')
-  await entry(page, old).getByRole('button', { name: 'Delete' }).click()
+  await expect(entry(page, name)).toContainText('Issues: 1')
+  await entry(page, name).getByRole('button', { name: 'Delete' }).click()
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog.getByLabel('New priority *')).toHaveAttribute('aria-invalid', 'true')
   await dialog.getByLabel('New priority *').selectOption({ label: 'Medium' })
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog).toBeHidden()
-  await expect(entry(page, old)).toHaveCount(0)
+  await expect(entry(page, name)).toHaveCount(0)
 
   await page.goto('/browse/' + issue)
   await expect(chip(main(page).getByRole('article'), 'Medium')).toBeVisible()
@@ -195,7 +196,8 @@ test('a priority scheme chooses priorities, order, default and projects', async 
 
 test('says how many issues keep a priority in a scheme', async ({ page }) => {
   const name = unique('Busy')
-  const urgent = await addPriority(page, unique('Urgent'))
+  const urgentName = unique('Urgent')
+  const urgent = await addPriority(page, urgentName)
   const issue = await newIssue(page.request)
   const key = issue.split('-')[0]!
   const id = await projectId(page, key)
@@ -203,7 +205,7 @@ test('says how many issues keep a priority in a scheme', async ({ page }) => {
   expect((await page.request.put('/rest/api/3/issue/' + issue, { data: { fields: { priority: { id: urgent } } } })).status()).toBe(204)
   await open(page, '/priority-schemes')
   const mine = scheme(page, name)
-  await mine.getByRole('listitem').filter({ hasText: urgent }).getByRole('button', { name: 'Remove from scheme' }).click()
+  await mine.getByRole('listitem').filter({ hasText: urgentName }).getByRole('button', { name: 'Remove from scheme' }).click()
   await expect(mine.getByText('would no longer offer: 1')).toBeVisible()
   await mine.getByRole('link', { name: 'Show issues' }).click()
   await expect(main(page).getByRole('link', { name: new RegExp(issue) })).toBeVisible()

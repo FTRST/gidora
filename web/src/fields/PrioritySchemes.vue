@@ -166,7 +166,7 @@ async function submit() {
     <p class="mb-4 max-w-prose text-muted">{{ t('priorities.orderShared') }}</p>
     <AppButton @click="start()">{{ t('schemes.add') }}</AppButton>
     <section v-for="s in schemes" :key="s.id" class="mt-4 border-t border-hair pt-4" :aria-labelledby="'scheme-' + s.id">
-      <h3 :id="'scheme-' + s.id" tabindex="-1" class="text-lg"><bdi>{{ s.name }}</bdi></h3>
+      <h2 :id="'scheme-' + s.id" tabindex="-1" class="text-lg"><bdi>{{ s.name }}</bdi></h2>
       <p v-if="s.isDefault" class="text-muted">{{ t('schemes.default') }}</p>
       <p v-if="s.description" class="whitespace-pre-wrap"><bdi>{{ s.description }}</bdi></p>
       <p v-if="!s.projects.length" class="text-muted">{{ t('schemes.projects', { count: 0 }) }}</p>
@@ -200,13 +200,13 @@ async function submit() {
         <PrioritiesInTheWay :count="problem.count" :jql="problem.jql" />
         <TrashNotice :projects="problem.trash" />
       </template>
-      <form v-if="others(s).length" :aria-labelledby="'scheme-' + s.id" @submit.prevent="add(s)">
+      <form v-if="others(s).length" :aria-label="t('priorities.add') + ' — ' + s.name" @submit.prevent="add(s)">
         <FormRow>
           <FormField :label="t('issue.priority')"><SelectInput v-model="adding[s.id]" :options="[{ value: '', label: t('actions.choosePriority') }, ...others(s)]" /></FormField>
           <FormActions><AppButton type="submit">{{ t('types.give') }}</AppButton></FormActions>
         </FormRow>
       </form>
-      <form v-if="othersProjects(s).length" :aria-labelledby="'scheme-' + s.id" @submit.prevent="addProject(s)">
+      <form v-if="othersProjects(s).length" :aria-label="t('priorities.addProject') + ' — ' + s.name" @submit.prevent="addProject(s)">
         <FormRow>
           <FormField :label="t('issue.project')"><SelectInput v-model="addingProject[s.id]" :options="[{ value: '', label: t('issue.chooseProject') }, ...othersProjects(s)]" /></FormField>
           <FormActions><AppButton type="submit">{{ t('priorities.addProject') }}</AppButton></FormActions>
