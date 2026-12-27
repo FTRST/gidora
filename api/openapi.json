@@ -4688,6 +4688,1187 @@
         "x-gidora-item": "A7"
       }
     },
+    "/rest/api/3/config/fieldschemes": {
+      "get": {
+        "operationId": "getFieldAssociationSchemes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 100,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBean2GetFieldAssociationSchemeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollections"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFieldAssociationSchemes)",
+        "x-gidora-item": "A20"
+      },
+      "post": {
+        "operationId": "createFieldAssociationScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFieldAssociationSchemeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateFieldAssociationSchemeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollections"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createFieldAssociationScheme)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/fields": {
+      "delete": {
+        "operationId": "removeFieldsAssociatedWithSchemes",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/RemoveFieldAssociationsRequestItem"
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimalFieldSchemeToFieldsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "207": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimalFieldSchemeToFieldsResponse"
+                }
+              }
+            },
+            "description": "Multi-Status"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimalFieldSchemeToFieldsResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeFieldsAssociatedWithSchemes)",
+        "x-gidora-item": "A20"
+      },
+      "put": {
+        "operationId": "updateFieldsAssociatedWithSchemes",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/UpdateFieldAssociationsRequestItem"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSchemeToFieldsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "207": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSchemeToFieldsResponse"
+                }
+              }
+            },
+            "description": "Multi-Status"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSchemeToFieldsResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateFieldsAssociatedWithSchemes)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/fields/parameters": {
+      "delete": {
+        "operationId": "removeFieldAssociationSchemeItemParameters",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParameterRemovalDetails"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "207": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoveFieldParametersResult"
+                }
+              }
+            },
+            "description": "Multi-Status"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollections"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeFieldAssociationSchemeItemParameters)",
+        "x-gidora-item": "A20"
+      },
+      "put": {
+        "operationId": "updateFieldAssociationSchemeItemParameters",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/UpdateFieldSchemeParametersRequest"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateFieldSchemeParametersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "207": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateFieldSchemeParametersResponse"
+                }
+              }
+            },
+            "description": "Multi-Status"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateFieldSchemeParametersResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateFieldAssociationSchemeItemParameters)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/projects": {
+      "get": {
+        "operationId": "getProjectsWithFieldSchemes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBean2GetProjectsWithFieldSchemesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollections"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectsWithFieldSchemes)",
+        "x-gidora-item": "A20"
+      },
+      "put": {
+        "operationId": "associateProjectsToFieldAssociationSchemes",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FieldSchemeToProjectsRequest"
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSchemeToProjectsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "207": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSchemeToProjectsResponse"
+                }
+              }
+            },
+            "description": "Multi-Status"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSchemeToProjectsResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (associateProjectsToFieldAssociationSchemes)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/{id}": {
+      "delete": {
+        "operationId": "deleteFieldAssociationScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteFieldAssociationSchemeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteFieldAssociationScheme)",
+        "x-gidora-item": "A20"
+      },
+      "get": {
+        "operationId": "getFieldAssociationSchemeById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFieldAssociationSchemeByIdResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFieldAssociationSchemeById)",
+        "x-gidora-item": "A20"
+      },
+      "put": {
+        "operationId": "updateFieldAssociationScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFieldAssociationSchemeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateFieldAssociationSchemeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollections"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateFieldAssociationScheme)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/{id}/clone": {
+      "post": {
+        "operationId": "cloneFieldAssociationScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFieldAssociationSchemeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateFieldAssociationSchemeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollections"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (cloneFieldAssociationScheme)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/{id}/fields": {
+      "get": {
+        "operationId": "searchFieldAssociationSchemeFields",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fieldId",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBean2FieldAssociationSchemeFieldSearchResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchFieldAssociationSchemeFields)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/{id}/fields/{fieldId}/parameters": {
+      "get": {
+        "operationId": "getFieldAssociationSchemeItemParameters",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFieldAssociationParametersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollections"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFieldAssociationSchemeItemParameters)",
+        "x-gidora-item": "A20"
+      }
+    },
+    "/rest/api/3/config/fieldschemes/{id}/projects": {
+      "get": {
+        "operationId": "searchFieldAssociationSchemeProjects",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBean2FieldAssociationSchemeProjectSearchResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchFieldAssociationSchemeProjects)",
+        "x-gidora-item": "A20"
+      }
+    },
     "/rest/api/3/configuration": {
       "get": {
         "operationId": "getServerConfiguration",
@@ -6142,6 +7323,84 @@
         "x-gidora-item": "F1"
       }
     },
+    "/rest/api/3/field/association": {
+      "delete": {
+        "operationId": "removeAssociations",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldAssociationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeAssociations)",
+        "x-gidora-item": "A20"
+      },
+      "put": {
+        "operationId": "createAssociations",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldAssociationsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createAssociations)",
+        "x-gidora-item": "A20"
+      }
+    },
     "/rest/api/3/field/search": {
       "get": {
         "operationId": "getFieldsPaginated",
@@ -6455,6 +7714,65 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateCustomField)",
         "x-gidora-item": "F1"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/association/project": {
+      "get": {
+        "operationId": "getFieldProjectAssociations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanFieldProjectAssociation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFieldProjectAssociations)",
+        "x-gidora-item": "A20"
       }
     },
     "/rest/api/3/field/{fieldId}/context": {
@@ -7632,6 +8950,83 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteCustomFieldOption)",
         "x-gidora-item": "F1"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/{contextId}/option/{optionId}/issue": {
+      "delete": {
+        "operationId": "replaceCustomFieldOption",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "replaceWith",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jql",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "optionId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskProgressBeanRemoveOptionFromIssuesResult"
+                }
+              }
+            },
+            "description": "See Other"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (replaceCustomFieldOption)",
+        "x-gidora-item": "A20"
       }
     },
     "/rest/api/3/field/{fieldId}/context/{contextId}/project": {
@@ -20389,6 +21784,94 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getSecurityLevelsForProject)",
         "x-gidora-item": "P7"
+      }
+    },
+    "/rest/api/3/projects/fields": {
+      "get": {
+        "operationId": "getProjectFields",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workTypeId",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fieldId",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBean2ProjectFieldBean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectFields)",
+        "x-gidora-item": "A20"
       }
     },
     "/rest/api/3/resolution": {
@@ -38247,6 +39730,25 @@
         },
         "type": "object"
       },
+      "AssociationContextObject": {
+        "additionalProperties": false,
+        "discriminator": {
+          "propertyName": "type"
+        },
+        "properties": {
+          "identifier": {
+            "type": "object"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
       "Attachment": {
         "additionalProperties": true,
         "properties": {
@@ -40675,6 +42177,53 @@
         ],
         "type": "object"
       },
+      "CreateFieldAssociationSchemeLinksBean": {
+        "additionalProperties": false,
+        "properties": {
+          "associations": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateFieldAssociationSchemeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "CreateFieldAssociationSchemeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/CreateFieldAssociationSchemeLinksBean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CreateIssueSecuritySchemeDetails": {
         "additionalProperties": true,
         "properties": {
@@ -41631,6 +43180,18 @@
         },
         "type": "object"
       },
+      "DeleteFieldAssociationSchemeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DevelopmentItem": {
         "type": "object",
         "required": [
@@ -41897,6 +43458,10 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "ErrorCollections": {
+        "additionalProperties": false,
         "type": "object"
       },
       "ErrorMessage": {
@@ -42209,6 +43774,143 @@
         ],
         "type": "object"
       },
+      "FieldAssociationParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "rendererType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isRequired"
+        ],
+        "type": "object"
+      },
+      "FieldAssociationSchemeFieldSearchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "allowedOperations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/SearchResultFieldParameters"
+          },
+          "restrictedToWorkTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workTypeParameters": {
+            "items": {
+              "$ref": "#/components/schemas/SearchResultWorkTypeParameters"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "FieldAssociationSchemeLinks": {
+        "additionalProperties": false,
+        "properties": {
+          "associations": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FieldAssociationSchemeLinksBean": {
+        "additionalProperties": false,
+        "properties": {
+          "associations": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FieldAssociationSchemeMatchedFilters": {
+        "additionalProperties": false,
+        "properties": {
+          "projectIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FieldAssociationSchemeProjectSearchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarUrls": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FieldAssociationsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "associationContexts": {
+            "items": {
+              "$ref": "#/components/schemas/AssociationContextObject"
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldIdentifierObject"
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "associationContexts",
+          "fields"
+        ],
+        "type": "object"
+      },
       "FieldChangedClause": {
         "properties": {
           "field": {
@@ -42353,6 +44055,25 @@
         },
         "type": "object"
       },
+      "FieldIdentifierObject": {
+        "additionalProperties": false,
+        "discriminator": {
+          "propertyName": "type"
+        },
+        "properties": {
+          "identifier": {
+            "type": "object"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
       "FieldLastUsed": {
         "additionalProperties": false,
         "properties": {
@@ -42437,6 +44158,15 @@
         ],
         "type": "object"
       },
+      "FieldProjectAssociation": {
+        "additionalProperties": false,
+        "properties": {
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FieldReferenceData": {
         "additionalProperties": false,
         "properties": {
@@ -42493,6 +44223,113 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "FieldSchemeToFieldsPartialFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "schemeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "workTypeIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "fieldId",
+          "schemeId",
+          "success",
+          "workTypeIds"
+        ],
+        "type": "object"
+      },
+      "FieldSchemeToFieldsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSchemeToFieldsPartialFailure"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "FieldSchemeToProjectsPartialFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "projectId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "schemeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "projectId",
+          "schemeId",
+          "success"
+        ],
+        "type": "object"
+      },
+      "FieldSchemeToProjectsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "projectIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "projectIds"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "FieldSchemeToProjectsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSchemeToProjectsPartialFailure"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "results"
+        ],
         "type": "object"
       },
       "FieldSettings": {
@@ -42654,6 +44491,48 @@
               }
             ],
             "readOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "FieldsSchemeItemParameter": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "rendererType": {
+            "enum": [
+              "jira-text-renderer",
+              "atlassian-wiki-renderer"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FieldsSchemeItemWorkTypeParameter": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "rendererType": {
+            "enum": [
+              "jira-text-renderer",
+              "atlassian-wiki-renderer"
+            ],
+            "type": "string"
+          },
+          "workTypeId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -43134,6 +45013,95 @@
           },
           "value": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GetFieldAssociationParametersResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/FieldAssociationParameters"
+          },
+          "workTypeParameters": {
+            "items": {
+              "$ref": "#/components/schemas/WorkTypeParameters"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "GetFieldAssociationSchemeByIdResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "fieldsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "links": {
+            "$ref": "#/components/schemas/FieldAssociationSchemeLinks"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GetFieldAssociationSchemeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "fieldsCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "links": {
+            "$ref": "#/components/schemas/FieldAssociationSchemeLinksBean"
+          },
+          "matchedFilters": {
+            "$ref": "#/components/schemas/FieldAssociationSchemeMatchedFilters"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GetProjectsWithFieldSchemesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "projectId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "schemeId": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -48025,6 +49993,46 @@
           }
         }
       },
+      "MinimalFieldSchemeToFieldsPartialFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "schemeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fieldId",
+          "schemeId",
+          "success"
+        ],
+        "type": "object"
+      },
+      "MinimalFieldSchemeToFieldsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MinimalFieldSchemeToFieldsPartialFailure"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
       "MoveChoice": {
         "type": "object",
         "required": [
@@ -48778,6 +50786,216 @@
         },
         "type": "object"
       },
+      "PageBean2FieldAssociationSchemeFieldSearchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FieldAssociationSchemeFieldSearchResult"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBean2FieldAssociationSchemeProjectSearchResult": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FieldAssociationSchemeProjectSearchResult"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBean2GetFieldAssociationSchemeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/GetFieldAssociationSchemeResponse"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBean2GetProjectsWithFieldSchemesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/GetProjectsWithFieldSchemesResponse"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBean2ProjectFieldBean": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectFieldBean"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "PageBeanChangelog": {
         "additionalProperties": false,
         "properties": {
@@ -49191,6 +51409,48 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/Field"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanFieldProjectAssociation": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FieldProjectAssociation"
             },
             "readOnly": true,
             "type": "array"
@@ -50756,6 +53016,31 @@
         },
         "type": "object"
       },
+      "ParameterRemovalDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "schemeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "workTypeIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
       "ParsedJqlQueries": {
         "additionalProperties": false,
         "properties": {
@@ -52015,6 +54300,29 @@
         },
         "type": "object"
       },
+      "ProjectFieldBean": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "projectId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "workTypeId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ProjectFileUse": {
         "type": "object",
         "required": [
@@ -52955,6 +55263,75 @@
         ],
         "type": "object"
       },
+      "RemoveFieldAssociationsRequestItem": {
+        "additionalProperties": false,
+        "properties": {
+          "schemeIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "schemeIds"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "RemoveFieldParametersResult": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SuccessOrErrorResults"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RemoveFieldParametersResultError": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RemoveOptionFromIssuesResult": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SimpleErrorCollection"
+              }
+            ]
+          },
+          "modifiedIssues": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "unmodifiedIssues": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ReorderIssuePriorities": {
         "additionalProperties": false,
         "properties": {
@@ -53776,6 +56153,39 @@
         },
         "type": "object"
       },
+      "SearchResultFieldParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "rendererType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SearchResultWorkTypeParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "rendererType": {
+            "type": "string"
+          },
+          "workTypeId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SearchWarning": {
         "additionalProperties": false,
         "properties": {
@@ -54512,6 +56922,28 @@
             "type": "string"
           }
         }
+      },
+      "SimpleErrorCollection": {
+        "additionalProperties": false,
+        "properties": {
+          "errorMessages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "httpStatusCode": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
       },
       "SimpleLink": {
         "additionalProperties": false,
@@ -56537,6 +58969,33 @@
         },
         "type": "object"
       },
+      "SuccessOrErrorResults": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/RemoveFieldParametersResultError"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "schemeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "workTypeIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
       "SuggestedIssue": {
         "additionalProperties": false,
         "properties": {
@@ -56673,6 +59132,82 @@
             "type": "integer"
           },
           "result": {},
+          "self": {
+            "format": "uri",
+            "type": "string"
+          },
+          "started": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ENQUEUED",
+              "RUNNING",
+              "COMPLETE",
+              "FAILED",
+              "CANCEL_REQUESTED",
+              "CANCELLED",
+              "DEAD"
+            ],
+            "type": "string"
+          },
+          "submitted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "submittedBy": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elapsedRuntime",
+          "id",
+          "lastUpdate",
+          "progress",
+          "self",
+          "status",
+          "submitted",
+          "submittedBy"
+        ],
+        "type": "object"
+      },
+      "TaskProgressBeanRemoveOptionFromIssuesResult": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "elapsedRuntime": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finished": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastUpdate": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "progress": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemoveOptionFromIssuesResult"
+              }
+            ]
+          },
           "self": {
             "format": "uri",
             "type": "string"
@@ -57023,6 +59558,143 @@
         },
         "required": [
           "screenSchemeId"
+        ],
+        "type": "object"
+      },
+      "UpdateFieldAssociationSchemeLinksBean": {
+        "additionalProperties": false,
+        "properties": {
+          "associations": {
+            "type": "string"
+          },
+          "projects": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateFieldAssociationSchemeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "writeOnly": true
+      },
+      "UpdateFieldAssociationSchemeResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "$ref": "#/components/schemas/UpdateFieldAssociationSchemeLinksBean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateFieldAssociationsRequestItem": {
+        "additionalProperties": false,
+        "properties": {
+          "restrictedToWorkTypes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "schemeIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "schemeIds"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "UpdateFieldSchemeParametersPartialFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "schemeId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "workTypeId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fieldId",
+          "schemeId",
+          "success"
+        ],
+        "type": "object"
+      },
+      "UpdateFieldSchemeParametersRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "parameters": {
+            "$ref": "#/components/schemas/FieldsSchemeItemParameter"
+          },
+          "schemeIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "workTypeParameters": {
+            "items": {
+              "$ref": "#/components/schemas/FieldsSchemeItemWorkTypeParameter"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "writeOnly": true
+      },
+      "UpdateFieldSchemeParametersResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/UpdateFieldSchemeParametersPartialFailure"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "results"
         ],
         "type": "object"
       },
@@ -58450,6 +61122,29 @@
         },
         "required": [
           "expirationDate"
+        ],
+        "type": "object"
+      },
+      "WorkTypeParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "rendererType": {
+            "type": "string"
+          },
+          "workTypeId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "isRequired",
+          "workTypeId"
         ],
         "type": "object"
       },

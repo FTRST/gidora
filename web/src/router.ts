@@ -54,6 +54,7 @@ export const router = createRouter({
     { path: '/resolutions', name: 'resolutions', meta: { title: 'resolution.title' }, component: () => import('./fields/ResolutionsPage.vue') },
     { path: '/link-types', name: 'linkTypes', meta: { title: 'linkTypes.title' }, component: () => import('./fields/LinkTypesPage.vue') },
     { path: '/fields', name: 'fields', meta: { title: 'fields.title' }, component: () => import('./fields/FieldsPage.vue') },
+    { path: '/fields/projects', name: 'projectFields', meta: { title: 'fields.byProject' }, component: () => import('./fields/ProjectFields.vue') },
     { path: '/fields/:id', name: 'choices', meta: { title: 'fields.choices' }, component: () => import('./fields/ChoicesPage.vue') },
     { path: '/fields/:id/settings', name: 'fieldSettings', meta: { title: 'fields.settings' }, component: () => import('./fields/SettingsPage.vue') },
     { path: '/workflows/:id?/:draft(draft)?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
@@ -97,7 +98,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'programs', 'audit', 'serverSettings', 'roles', 'groups', 'group', 'schemes', 'scheme', 'notificationSchemes', 'notificationScheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'webhooks', 'webhook', 'fields', 'screens', 'choices', 'issueTypes', 'priorities', 'prioritySchemes', 'resolutions', 'linkTypes', 'deletedProjects', 'fileLimits'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'programs', 'audit', 'serverSettings', 'roles', 'groups', 'group', 'schemes', 'scheme', 'notificationSchemes', 'notificationScheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'webhooks', 'webhook', 'fields', 'projectFields', 'screens', 'choices', 'issueTypes', 'priorities', 'prioritySchemes', 'resolutions', 'linkTypes', 'deletedProjects', 'fileLimits'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

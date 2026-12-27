@@ -1,5 +1,27 @@
 {
   "platform": {
+    "A20": [
+      "getFieldAssociationSchemes",
+      "createFieldAssociationScheme",
+      "removeFieldsAssociatedWithSchemes",
+      "updateFieldsAssociatedWithSchemes",
+      "removeFieldAssociationSchemeItemParameters",
+      "updateFieldAssociationSchemeItemParameters",
+      "getProjectsWithFieldSchemes",
+      "associateProjectsToFieldAssociationSchemes",
+      "deleteFieldAssociationScheme",
+      "getFieldAssociationSchemeById",
+      "updateFieldAssociationScheme",
+      "cloneFieldAssociationScheme",
+      "searchFieldAssociationSchemeFields",
+      "getFieldAssociationSchemeItemParameters",
+      "searchFieldAssociationSchemeProjects",
+      "removeAssociations",
+      "createAssociations",
+      "getFieldProjectAssociations",
+      "replaceCustomFieldOption",
+      "getProjectFields"
+    ],
     "A18": [
       "getAllWorkflowSchemes",
       "createWorkflowScheme",

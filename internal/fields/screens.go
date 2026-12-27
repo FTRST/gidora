@@ -45,12 +45,16 @@ func Screen(ctx context.Context, db metadata.Querier, viewer string, project int
 // that don't exist for the project and type, and requires no version if all are
 // archived. Only moves take a comment and a resolution.
 func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID, operation string) ([]ScreenField, error) {
-	rows, err := db.Query(ctx, `SELECT CASE WHEN item->>'key' IN ('versions', 'fixVersions') AND NOT EXISTS (
+	rows, err := db.Query(ctx, `SELECT CASE WHEN coalesce(specific.required, base.required, false) THEN item || '{"required":true}'
+			WHEN item->>'key' IN ('versions', 'fixVersions') AND NOT EXISTS (
 			SELECT 1 FROM versions v WHERE v.project_id = $1 AND NOT v.archived) THEN item || '{"required": false}' ELSE item END, coalesce(c.name,''), coalesce(c.kind,''), CASE WHEN jsonb_array_length(s.tabs)>1 THEN tab->>'name' ELSE '' END
 		FROM screens s CROSS JOIN LATERAL jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, pos)
 		JOIN LATERAL jsonb_array_elements(s.tabs) WITH ORDINALITY AS t(tab,place)
 			ON tab->>'id' = coalesce(item->>'tabId',s.tabs->0->>'id')
 		LEFT JOIN custom_fields c ON 'customfield_' || c.id = item->>'key'
+		LEFT JOIN field_scheme_projects fp ON fp.project_id=$1
+		LEFT JOIN field_parameters base ON base.scheme_id=coalesce(fp.scheme_id,1) AND base.field_id=c.id AND base.type_id IS NULL
+		LEFT JOIN field_parameters specific ON specific.scheme_id=coalesce(fp.scheme_id,1) AND specific.field_id=c.id AND specific.type_id=$3::text::integer
 		WHERE $1::bigint IN (SELECT visible_projects($2)) AND s.id = coalesce(nullif($4::text,'')::bigint, (
 			SELECT coalesce(ss.screens->>$5::text,ss.screens->>'default')::bigint
 			FROM projects p JOIN type_screen_schemes ts ON ts.id=p.type_screen_scheme_id

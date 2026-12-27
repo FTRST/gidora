@@ -14,6 +14,7 @@ type Option = S['CustomFieldContextOption']
 /** A choice without a context is only on issues that had it. */
 export type MockOption = Option & { context: string | null }
 export interface MockField {
+  lists?: import('./fieldSchemes.ts').FieldLists
   id: string
   name: string
   description: string
@@ -134,7 +135,7 @@ export function fieldHandlers(system: (view: Views, state: State) => S['Field'][
       if (prefix + kind !== body.type || !Object.hasOwn(types, kind)) invalid('type')
       const title = name(body.name)
       const context = String(state.nextField++)
-      const f = { id: 'customfield_' + context, name: title, description: body.description ?? '', kind, context, trashed: false, options: [], contexts: [{ id: context, projects: null, types: [], value: '' }] }
+      const f = { lists: state.fieldLists, id: 'customfield_' + context, name: title, description: body.description ?? '', kind, context, trashed: false, options: [], contexts: [{ id: context, projects: null, types: [], value: '' }] }
       state.fields.push(f)
       state.screens.screens[0]!.fields.push(visibleField(f.id))
       state.screens.version++

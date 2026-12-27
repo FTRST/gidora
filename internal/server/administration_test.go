@@ -30,6 +30,8 @@ func TestAdministrativeWrites(t *testing.T) {
 		"fields/contexts":         "createCustomFieldContext setContextDefaultValues updateCustomFieldContext deleteCustomFieldContext addIssueTypesToContext removeIssueTypesFromContext assignProjectsToCustomFieldContext removeCustomFieldContextFromProjects addFieldSettings changeFieldSettings",
 		"fields/options":          "createCustomFieldOption updateCustomFieldOption reorderCustomFieldOptions deleteCustomFieldOption",
 		"fields/screens":          "changeScreens",
+		"fields/associations":     "createFieldAssociationScheme removeFieldsAssociatedWithSchemes updateFieldsAssociatedWithSchemes removeFieldAssociationSchemeItemParameters updateFieldAssociationSchemeItemParameters associateProjectsToFieldAssociationSchemes deleteFieldAssociationScheme updateFieldAssociationScheme cloneFieldAssociationScheme removeAssociations createAssociations",
+		"search/replace_option":   "replaceCustomFieldOption",
 		"fields/operations":       "createIssueTypeScreenScheme assignIssueTypeScreenSchemeToProject deleteIssueTypeScreenScheme updateIssueTypeScreenScheme appendMappingsForIssueTypeScreenScheme updateDefaultScreenScheme removeMappingsFromIssueTypeScreenScheme createScreen addFieldToDefaultScreen deleteScreen updateScreen addScreenTab deleteScreenTab renameScreenTab addScreenTabField removeScreenTabField moveScreenTabField moveScreenTab createScreenScheme deleteScreenScheme updateScreenScheme",
 		"workflows/service":       "createStatuses updateStatuses deleteStatusesById saveStatuses deleteInactiveWorkflow createWorkflows updateWorkflows setProjectWorkflow renameWorkflow",
 		"workflows/operations":    "copyWorkflow",

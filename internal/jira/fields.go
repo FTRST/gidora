@@ -140,7 +140,7 @@ func (p *importProject) mapField(ctx context.Context, tx pgx.Tx, id string, f fi
 	err := tx.QueryRow(ctx, `SELECT f.id,f.name FROM custom_fields f
  LEFT JOIN jira_ids j ON j.site=$1 AND j.kind='field' AND j.jira_id=$2 AND j.local_id=f.id::text
  WHERE NOT f.trashed AND f.kind=$3 AND (j.local_id IS NOT NULL OR lower(f.name)=lower($4))
- AND EXISTS (SELECT 1 FROM field_context(f.id,$5,NULL) AS here(id) JOIN field_contexts c ON c.id=here.id WHERE c.type_ids='{}')
+ AND EXISTS (SELECT 1 FROM field_scope(f.id,$5) AS here WHERE here.type_ids='{}')
  ORDER BY j.local_id IS NULL,f.id LIMIT 1 FOR UPDATE OF f`, p.site, id, f.Kind, base, p.id).Scan(&f.ID, &f.Name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		f.Name = base

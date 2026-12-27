@@ -45,9 +45,9 @@ func ReadUses(ctx context.Context, db metadata.Querier, viewer string, projects,
 	if len(fields) == 0 {
 		return nil, nil
 	}
-	rows, err := db.Query(ctx, `SELECT p.id, c.field_id, c.id, c.type_ids, coalesce(c.default_value, '')
+	rows, err := db.Query(ctx, `SELECT p.id, c.field_id, c.id, here.type_ids, coalesce(c.default_value, '')
 		FROM projects p CROSS JOIN unnest($3::bigint[]) AS f(id)
-		CROSS JOIN LATERAL field_context(f.id, p.id, NULL) AS here(id) JOIN field_contexts c ON c.id = here.id
+		CROSS JOIN LATERAL field_scope(f.id, p.id) AS here JOIN field_contexts c ON c.id = here.id
 		WHERE p.id = ANY($2) AND p.id IN (SELECT visible_projects($1))`, viewer, projects, fields)
 	if err != nil {
 		return nil, err

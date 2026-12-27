@@ -1,3 +1,4 @@
+import { fieldSchemes } from './fieldSchemes.ts'
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import { issueOperations, historyOf } from './issueOperations.ts'
@@ -570,6 +571,7 @@ export const handlers: Handlers = {
   getJiraRun: ({ state }) => { admin(state); return jira(state) },
   changeJiraRun: ({ state, body }) => { admin(state); return jira(state, body) },
   ...screenOperations(admin, page),
+  ...fieldSchemes(admin, page, ({ state, view }) => [...editableFields(state, view, []), ...readOnlyFields].map(f => f.key), record, mockSearch),
   getScreenCatalogue: ({ state }) => { admin(state); return catalogue(state) },
   changeScreens: ({ state, body }) => { admin(state); changeScreens(state, body); return undefined },
   getEmailSettings: ({ state }) => {

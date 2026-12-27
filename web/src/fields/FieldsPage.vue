@@ -130,6 +130,7 @@ async function submit() {
 
 <template>
   <PageHeader :title="t('fields.title')">
+    <RouterLink to="/fields/projects" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('fields.byProject') }}</RouterLink>
     <AppButton v-if="lists" @click="start('add')">{{ t('fields.add') }}</AppButton>
   </PageHeader>
   <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>

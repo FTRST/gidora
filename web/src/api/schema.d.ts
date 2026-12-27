@@ -804,6 +804,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/config/fieldschemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFieldAssociationSchemes"];
+        put?: never;
+        post: operations["createFieldAssociationScheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateFieldsAssociatedWithSchemes"];
+        post?: never;
+        delete: operations["removeFieldsAssociatedWithSchemes"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/fields/parameters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateFieldAssociationSchemeItemParameters"];
+        post?: never;
+        delete: operations["removeFieldAssociationSchemeItemParameters"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectsWithFieldSchemes"];
+        put: operations["associateProjectsToFieldAssociationSchemes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFieldAssociationSchemeById"];
+        put: operations["updateFieldAssociationScheme"];
+        post?: never;
+        delete: operations["deleteFieldAssociationScheme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/{id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cloneFieldAssociationScheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/{id}/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchFieldAssociationSchemeFields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/{id}/fields/{fieldId}/parameters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFieldAssociationSchemeItemParameters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/config/fieldschemes/{id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchFieldAssociationSchemeProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/configuration": {
         parameters: {
             query?: never;
@@ -1044,6 +1188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/field/association": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["createAssociations"];
+        post?: never;
+        delete: operations["removeAssociations"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/field/search": {
         parameters: {
             query?: never;
@@ -1085,6 +1245,22 @@ export interface paths {
         };
         get?: never;
         put: operations["updateCustomField"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/association/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFieldProjectAssociations"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1263,6 +1439,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteCustomFieldOption"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/{contextId}/option/{optionId}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["replaceCustomFieldOption"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3564,6 +3756,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getSecurityLevelsForProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/projects/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectFields"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7255,6 +7463,10 @@ export interface components {
             readonly parentName?: string;
             readonly typeName?: string;
         };
+        AssociationContextObject: {
+            identifier?: Record<string, never>;
+            type: string;
+        };
         Attachment: {
             readonly author?: components["schemas"]["UserDetails"];
             readonly content?: string;
@@ -7942,6 +8154,21 @@ export interface components {
             name: string;
             projectIds?: string[];
         };
+        CreateFieldAssociationSchemeLinksBean: {
+            associations?: string;
+            projects?: string;
+        };
+        CreateFieldAssociationSchemeRequest: {
+            description?: string;
+            name: string;
+        };
+        CreateFieldAssociationSchemeResponse: {
+            description?: string;
+            /** Format: int64 */
+            id?: number;
+            links?: components["schemas"]["CreateFieldAssociationSchemeLinksBean"];
+            name?: string;
+        };
         CreateIssueSecuritySchemeDetails: {
             description?: string;
             levels?: components["schemas"]["SecuritySchemeLevelBean"][];
@@ -8177,6 +8404,10 @@ export interface components {
             /** Format: int64 */
             moveFixIssuesTo?: number;
         };
+        DeleteFieldAssociationSchemeResponse: {
+            deleted?: boolean;
+            id?: string;
+        };
         DevelopmentItem: {
             title: string;
             url: string;
@@ -8257,6 +8488,7 @@ export interface components {
             /** Format: int32 */
             status?: number;
         };
+        ErrorCollections: Record<string, never>;
         ErrorMessage: {
             message?: string;
         };
@@ -8352,6 +8584,43 @@ export interface components {
             translatedName?: string;
             typeDisplayName?: string;
         };
+        FieldAssociationParameters: {
+            description?: string;
+            isRequired: boolean;
+            rendererType?: string;
+        };
+        FieldAssociationSchemeFieldSearchResult: {
+            allowedOperations?: string[];
+            fieldId?: string;
+            parameters?: components["schemas"]["SearchResultFieldParameters"];
+            restrictedToWorkTypes?: string[];
+            workTypeParameters?: components["schemas"]["SearchResultWorkTypeParameters"][];
+        };
+        FieldAssociationSchemeLinks: {
+            associations?: string;
+            projects?: string;
+        };
+        FieldAssociationSchemeLinksBean: {
+            associations?: string;
+            projects?: string;
+        };
+        FieldAssociationSchemeMatchedFilters: {
+            projectIds?: number[];
+            query?: string;
+        };
+        FieldAssociationSchemeProjectSearchResult: {
+            avatarUrls?: {
+                [key: string]: string;
+            };
+            deleted?: boolean;
+            id?: string;
+            key?: string;
+            name?: string;
+        };
+        FieldAssociationsRequest: {
+            associationContexts: components["schemas"]["AssociationContextObject"][];
+            fields: components["schemas"]["FieldIdentifierObject"][];
+        };
         FieldChangedClause: {
             field: components["schemas"]["JqlQueryField"];
             /** @enum {string} */
@@ -8385,6 +8654,10 @@ export interface components {
             scope?: components["schemas"]["Scope"];
             searchable?: boolean;
         };
+        FieldIdentifierObject: {
+            identifier?: Record<string, never>;
+            type: string;
+        };
         FieldLastUsed: {
             /** @enum {string} */
             type?: "TRACKED" | "NOT_TRACKED" | "NO_INFORMATION";
@@ -8405,6 +8678,9 @@ export interface components {
             readonly required: boolean;
             readonly schema: components["schemas"]["JsonTypeBean"];
         };
+        FieldProjectAssociation: {
+            projectId?: string;
+        };
         FieldReferenceData: {
             /** @enum {string} */
             auto?: "true" | "false";
@@ -8420,6 +8696,31 @@ export interface components {
             searchable?: "true" | "false";
             types?: string[];
             value?: string;
+        };
+        FieldSchemeToFieldsPartialFailure: {
+            error?: string;
+            fieldId: string;
+            /** Format: int64 */
+            schemeId: number;
+            success: boolean;
+            workTypeIds: number[];
+        };
+        FieldSchemeToFieldsResponse: {
+            results: components["schemas"]["FieldSchemeToFieldsPartialFailure"][];
+        };
+        FieldSchemeToProjectsPartialFailure: {
+            error?: string;
+            /** Format: int64 */
+            projectId: number;
+            /** Format: int64 */
+            schemeId: number;
+            success: boolean;
+        };
+        FieldSchemeToProjectsRequest: {
+            projectIds: number[];
+        };
+        FieldSchemeToProjectsResponse: {
+            results: components["schemas"]["FieldSchemeToProjectsPartialFailure"][];
         };
         FieldSettings: {
             id?: string;
@@ -8456,6 +8757,20 @@ export interface components {
             readonly status?: components["schemas"]["StatusDetails"];
             readonly summary?: string;
             readonly timetracking?: components["schemas"]["TimeTrackingDetails"];
+        };
+        FieldsSchemeItemParameter: {
+            description?: string;
+            isRequired?: boolean;
+            /** @enum {string} */
+            rendererType?: "jira-text-renderer" | "atlassian-wiki-renderer";
+        };
+        FieldsSchemeItemWorkTypeParameter: {
+            description?: string;
+            isRequired?: boolean;
+            /** @enum {string} */
+            rendererType?: "jira-text-renderer" | "atlassian-wiki-renderer";
+            /** Format: int64 */
+            workTypeId?: number;
         };
         FileLimitChange: {
             /**
@@ -8597,6 +8912,37 @@ export interface components {
             supportsListAndSingleValueOperators?: "true" | "false";
             types?: string[];
             value?: string;
+        };
+        GetFieldAssociationParametersResponse: {
+            fieldId: string;
+            parameters?: components["schemas"]["FieldAssociationParameters"];
+            workTypeParameters?: components["schemas"]["WorkTypeParameters"][];
+        };
+        GetFieldAssociationSchemeByIdResponse: {
+            description?: string;
+            /** Format: int64 */
+            fieldsCount?: number;
+            id?: string;
+            isDefault?: boolean;
+            links?: components["schemas"]["FieldAssociationSchemeLinks"];
+            name?: string;
+        };
+        GetFieldAssociationSchemeResponse: {
+            description?: string;
+            /** Format: int64 */
+            fieldsCount?: number;
+            /** Format: int64 */
+            id?: number;
+            isDefault?: boolean;
+            links?: components["schemas"]["FieldAssociationSchemeLinksBean"];
+            matchedFilters?: components["schemas"]["FieldAssociationSchemeMatchedFilters"];
+            name?: string;
+        };
+        GetProjectsWithFieldSchemesResponse: {
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            schemeId?: number;
         };
         GidoraNotification: {
             id: string;
@@ -9922,6 +10268,16 @@ export interface components {
             /** @description A mention of this group there would tell more people than one mention may, so it tells nobody. */
             tooLarge: boolean;
         };
+        MinimalFieldSchemeToFieldsPartialFailure: {
+            error?: string;
+            fieldId: string;
+            /** Format: int64 */
+            schemeId: number;
+            success: boolean;
+        };
+        MinimalFieldSchemeToFieldsResponse: {
+            results: components["schemas"]["MinimalFieldSchemeToFieldsPartialFailure"][];
+        };
         MoveChoice: {
             /** @enum {string} */
             type: "projectRole" | "group" | "permission" | "user" | "assignee" | "reporter" | "other";
@@ -10136,6 +10492,76 @@ export interface components {
             readonly total?: number;
             readonly values?: components["schemas"]["ComponentJsonBean"][];
         };
+        PageBean2FieldAssociationSchemeFieldSearchResult: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["FieldAssociationSchemeFieldSearchResult"][];
+        };
+        PageBean2FieldAssociationSchemeProjectSearchResult: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["FieldAssociationSchemeProjectSearchResult"][];
+        };
+        PageBean2GetFieldAssociationSchemeResponse: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["GetFieldAssociationSchemeResponse"][];
+        };
+        PageBean2GetProjectsWithFieldSchemesResponse: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["GetProjectsWithFieldSchemesResponse"][];
+        };
+        PageBean2ProjectFieldBean: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["ProjectFieldBean"][];
+        };
         PageBeanChangelog: {
             readonly isLast?: boolean;
             /** Format: int32 */
@@ -10275,6 +10701,20 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["Field"][];
+        };
+        PageBeanFieldProjectAssociation: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["FieldProjectAssociation"][];
         };
         PageBeanFilterDetails: {
             readonly isLast?: boolean;
@@ -10799,6 +11239,12 @@ export interface components {
             /** Format: int32 */
             readonly "start-index"?: number;
         };
+        ParameterRemovalDetails: {
+            parameters?: string[];
+            /** Format: int64 */
+            schemeId?: number;
+            workTypeIds?: number[];
+        };
         ParsedJqlQueries: {
             queries: components["schemas"]["ParsedJqlQuery"][];
         };
@@ -11125,6 +11571,15 @@ export interface components {
             readonly self?: string;
             readonly simplified?: boolean;
         };
+        ProjectFieldBean: {
+            description?: string;
+            fieldId?: string;
+            isRequired?: boolean;
+            /** Format: int64 */
+            projectId?: number;
+            /** Format: int64 */
+            workTypeId?: number;
+        };
         ProjectFileUse: {
             id: string;
             key: string;
@@ -11393,6 +11848,21 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        RemoveFieldAssociationsRequestItem: {
+            schemeIds: number[];
+        };
+        RemoveFieldParametersResult: {
+            results?: components["schemas"]["SuccessOrErrorResults"][];
+        };
+        RemoveFieldParametersResultError: {
+            code?: string;
+            message?: string;
+        };
+        RemoveOptionFromIssuesResult: {
+            errors?: components["schemas"]["SimpleErrorCollection"];
+            modifiedIssues?: number[];
+            unmodifiedIssues?: number[];
+        };
         ReorderIssuePriorities: {
             after?: string;
             ids: string[];
@@ -11627,6 +12097,17 @@ export interface components {
             includeCollapsedFields: boolean;
             projectIds?: number[];
         };
+        SearchResultFieldParameters: {
+            description?: string;
+            isRequired?: boolean;
+            rendererType?: string;
+        };
+        SearchResultWorkTypeParameters: {
+            description?: string;
+            isRequired?: boolean;
+            rendererType?: string;
+            workTypeId?: string;
+        };
         SearchWarning: {
             details?: components["schemas"]["SearchWarningLimitDetails"];
             readonly message?: string;
@@ -11816,6 +12297,14 @@ export interface components {
         };
         SignedOut: {
             url: string;
+        };
+        SimpleErrorCollection: {
+            errorMessages?: string[];
+            errors?: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            httpStatusCode?: number;
         };
         SimpleLink: {
             href?: string;
@@ -12417,6 +12906,14 @@ export interface components {
         SubmittedBulkOperation: {
             taskId?: string;
         };
+        SuccessOrErrorResults: {
+            error?: components["schemas"]["RemoveFieldParametersResultError"];
+            fieldId?: string;
+            /** Format: int64 */
+            schemeId?: number;
+            success?: boolean;
+            workTypeIds?: number[];
+        };
         SuggestedIssue: {
             /** Format: int64 */
             readonly id?: number;
@@ -12463,6 +12960,30 @@ export interface components {
             /** Format: int64 */
             progress: number;
             result?: unknown;
+            /** Format: uri */
+            self: string;
+            /** Format: int64 */
+            started?: number;
+            /** @enum {string} */
+            status: "ENQUEUED" | "RUNNING" | "COMPLETE" | "FAILED" | "CANCEL_REQUESTED" | "CANCELLED" | "DEAD";
+            /** Format: int64 */
+            submitted: number;
+            /** Format: int64 */
+            submittedBy: number;
+        };
+        TaskProgressBeanRemoveOptionFromIssuesResult: {
+            description?: string;
+            /** Format: int64 */
+            elapsedRuntime: number;
+            /** Format: int64 */
+            finished?: number;
+            id: string;
+            /** Format: int64 */
+            lastUpdate: number;
+            message?: string;
+            /** Format: int64 */
+            progress: number;
+            result?: components["schemas"]["RemoveOptionFromIssuesResult"];
             /** Format: uri */
             self: string;
             /** Format: int64 */
@@ -12558,6 +13079,42 @@ export interface components {
         };
         UpdateDefaultScreenScheme: {
             screenSchemeId: string;
+        };
+        UpdateFieldAssociationSchemeLinksBean: {
+            associations?: string;
+            projects?: string;
+        };
+        UpdateFieldAssociationSchemeRequest: {
+            description?: string;
+            name?: string;
+        };
+        UpdateFieldAssociationSchemeResponse: {
+            description?: string;
+            /** Format: int64 */
+            id?: number;
+            links?: components["schemas"]["UpdateFieldAssociationSchemeLinksBean"];
+            name?: string;
+        };
+        UpdateFieldAssociationsRequestItem: {
+            restrictedToWorkTypes?: number[];
+            schemeIds: number[];
+        };
+        UpdateFieldSchemeParametersPartialFailure: {
+            error?: string;
+            fieldId: string;
+            /** Format: int64 */
+            schemeId: number;
+            success: boolean;
+            /** Format: int64 */
+            workTypeId?: number;
+        };
+        UpdateFieldSchemeParametersRequest: {
+            parameters?: components["schemas"]["FieldsSchemeItemParameter"];
+            schemeIds?: number[];
+            workTypeParameters?: components["schemas"]["FieldsSchemeItemWorkTypeParameter"][];
+        };
+        UpdateFieldSchemeParametersResponse: {
+            results: components["schemas"]["UpdateFieldSchemeParametersPartialFailure"][];
         };
         UpdateIssueSecurityLevelDetails: {
             description?: string;
@@ -12977,6 +13534,13 @@ export interface components {
         WebhooksExpirationDate: {
             /** Format: int64 */
             readonly expirationDate: number;
+        };
+        WorkTypeParameters: {
+            description?: string;
+            isRequired: boolean;
+            rendererType?: string;
+            /** Format: int64 */
+            workTypeId: number;
         };
         WorkflowAssociationStatusMapping: {
             newStatusId?: string;
@@ -17217,6 +17781,946 @@ export interface operations {
             };
         };
     };
+    getFieldAssociationSchemes: {
+        parameters: {
+            query?: {
+                projectId?: number[];
+                query?: string;
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBean2GetFieldAssociationSchemeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollections"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    createFieldAssociationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFieldAssociationSchemeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateFieldAssociationSchemeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollections"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    updateFieldsAssociatedWithSchemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["UpdateFieldAssociationsRequestItem"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSchemeToFieldsResponse"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Multi-Status */
+            207: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSchemeToFieldsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSchemeToFieldsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    removeFieldsAssociatedWithSchemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["RemoveFieldAssociationsRequestItem"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinimalFieldSchemeToFieldsResponse"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Multi-Status */
+            207: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinimalFieldSchemeToFieldsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinimalFieldSchemeToFieldsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    updateFieldAssociationSchemeItemParameters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["UpdateFieldSchemeParametersRequest"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateFieldSchemeParametersResponse"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Multi-Status */
+            207: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateFieldSchemeParametersResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateFieldSchemeParametersResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    removeFieldAssociationSchemeItemParameters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["ParameterRemovalDetails"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Multi-Status */
+            207: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoveFieldParametersResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollections"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getProjectsWithFieldSchemes: {
+        parameters: {
+            query: {
+                startAt?: number;
+                maxResults?: number;
+                projectId: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBean2GetProjectsWithFieldSchemesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollections"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    associateProjectsToFieldAssociationSchemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["FieldSchemeToProjectsRequest"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSchemeToProjectsResponse"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Multi-Status */
+            207: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSchemeToProjectsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSchemeToProjectsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getFieldAssociationSchemeById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetFieldAssociationSchemeByIdResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    updateFieldAssociationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFieldAssociationSchemeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateFieldAssociationSchemeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollections"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    deleteFieldAssociationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteFieldAssociationSchemeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    cloneFieldAssociationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFieldAssociationSchemeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateFieldAssociationSchemeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollections"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    searchFieldAssociationSchemeFields: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                fieldId?: string[];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBean2FieldAssociationSchemeFieldSearchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getFieldAssociationSchemeItemParameters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetFieldAssociationParametersResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollections"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    searchFieldAssociationSchemeProjects: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                projectId?: number[];
+                query?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBean2FieldAssociationSchemeProjectSearchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     getServerConfiguration: {
         parameters: {
             query?: never;
@@ -18263,6 +19767,96 @@ export interface operations {
             };
         };
     };
+    createAssociations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldAssociationsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeAssociations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldAssociationsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getFieldsPaginated: {
         parameters: {
             query?: {
@@ -18426,6 +20020,52 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+        };
+    };
+    getFieldProjectAssociations: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanFieldProjectAssociation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -19364,6 +21004,56 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+        };
+    };
+    replaceCustomFieldOption: {
+        parameters: {
+            query?: {
+                replaceWith?: number;
+                jql?: string;
+            };
+            header?: never;
+            path: {
+                fieldId: string;
+                optionId: number;
+                contextId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description See Other */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskProgressBeanRemoveOptionFromIssuesResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -29644,6 +31334,53 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectFields: {
+        parameters: {
+            query: {
+                startAt?: number;
+                maxResults?: number;
+                projectId: number[];
+                workTypeId: number[];
+                fieldId?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBean2ProjectFieldBean"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
