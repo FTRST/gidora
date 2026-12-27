@@ -42,6 +42,7 @@ import { draftHandlers } from './drafts.ts'
 import { workflowSchemeHandlers } from './workflowSchemes.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { issueTypeHandlers } from './issueTypes.ts'
+import { forgetProjectProperties, forgetProperties, propertyHandlers } from './properties.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import { fileHandlers, room } from './files.ts'
@@ -875,8 +876,10 @@ export const handlers: Handlers = {
     }
     if (!can(state, 'ADMINISTER_PROJECTS', projectOf(c).id, state.me, undefined, true)) requireAccess(state, projectOf(c).id)
     const gone = trash(state, projectOf(c))
-    if (forever) forgetProject(state, gone.project.id)
-    else state.trash.push(gone)
+    if (forever) {
+      forgetProject(state, gone.project.id)
+      forgetProjectProperties(state, gone)
+    } else state.trash.push(gone)
     return undefined
   },
 
@@ -1075,6 +1078,7 @@ export const handlers: Handlers = {
     const comment = commentOf(c)
     if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId, c.state.me, issue)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS', issue)
     issue.comments = issue.comments.filter((x) => x !== comment)
+    forgetProperties(c.state, `comment:${comment.id}`)
     issue.notifications = issue.notifications.filter((n) => n.commentId !== comment.id)
     if (!comment.limit) issue.updated = now()
     return undefined
@@ -1177,6 +1181,7 @@ export const handlers: Handlers = {
   ...workHandlers(issueOf, limitOf, commentBody),
   ...versionHandlers(record),
   ...webLinkHandlers(issueOf),
+  ...propertyHandlers(findIssue),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
     const comment = addComment(state, issue, newComment(state, issue, input))

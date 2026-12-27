@@ -2074,6 +2074,36 @@ func (e JqlQueryOrderByClauseElementDirection) Valid() bool {
 	}
 }
 
+// Defines values for JsonNodeNumberType.
+const (
+	BIGDECIMAL JsonNodeNumberType = "BIG_DECIMAL"
+	BIGINTEGER JsonNodeNumberType = "BIG_INTEGER"
+	DOUBLE     JsonNodeNumberType = "DOUBLE"
+	FLOAT      JsonNodeNumberType = "FLOAT"
+	INT        JsonNodeNumberType = "INT"
+	LONG       JsonNodeNumberType = "LONG"
+)
+
+// Valid indicates whether the value is a known member of the JsonNodeNumberType enum.
+func (e JsonNodeNumberType) Valid() bool {
+	switch e {
+	case BIGDECIMAL:
+		return true
+	case BIGINTEGER:
+		return true
+	case DOUBLE:
+		return true
+	case FLOAT:
+		return true
+	case INT:
+		return true
+	case LONG:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KeywordOperandKeyword.
 const (
 	KeywordOperandKeywordEmpty KeywordOperandKeyword = "empty"
@@ -6124,6 +6154,13 @@ type BulkIssueIsWatching struct {
 	IssuesIsWatching *map[string]bool `json:"issuesIsWatching,omitempty"`
 }
 
+// BulkIssuePropertyUpdateRequest defines model for BulkIssuePropertyUpdateRequest.
+type BulkIssuePropertyUpdateRequest struct {
+	Expression *string                        `json:"expression,omitempty"`
+	Filter     *IssueFilterForBulkPropertySet `json:"filter,omitempty"`
+	Value      any                            `json:"value,omitempty"`
+}
+
 // BulkIssueResults defines model for BulkIssueResults.
 type BulkIssueResults struct {
 	IssueErrors *[]IssueError `json:"issueErrors,omitempty"`
@@ -7481,6 +7518,18 @@ type IssueDevelopment struct {
 	TotalCommits int               `json:"totalCommits"`
 }
 
+// IssueEntityProperties defines model for IssueEntityProperties.
+type IssueEntityProperties struct {
+	EntitiesIds *[]int64             `json:"entitiesIds,omitempty"`
+	Properties  *map[string]JsonNode `json:"properties,omitempty"`
+}
+
+// IssueEntityPropertiesForMultiUpdate defines model for IssueEntityPropertiesForMultiUpdate.
+type IssueEntityPropertiesForMultiUpdate struct {
+	IssueID    *int64               `json:"issueID,omitempty"`
+	Properties *map[string]JsonNode `json:"properties,omitempty"`
+}
+
 // IssueError defines model for IssueError.
 type IssueError struct {
 	ErrorMessage *string `json:"errorMessage,omitempty"`
@@ -7525,6 +7574,19 @@ type IssueFields struct {
 	Votes                *Votes               `json:"votes,omitempty"`
 	Watches              *Watchers            `json:"watches,omitempty"`
 	AdditionalProperties map[string]any       `json:"-"`
+}
+
+// IssueFilterForBulkPropertyDelete defines model for IssueFilterForBulkPropertyDelete.
+type IssueFilterForBulkPropertyDelete struct {
+	CurrentValue any      `json:"currentValue,omitempty"`
+	EntityIds    *[]int64 `json:"entityIds,omitempty"`
+}
+
+// IssueFilterForBulkPropertySet defines model for IssueFilterForBulkPropertySet.
+type IssueFilterForBulkPropertySet struct {
+	CurrentValue any      `json:"currentValue,omitempty"`
+	EntityIds    *[]int64 `json:"entityIds,omitempty"`
+	HasProperty  *bool    `json:"hasProperty,omitempty"`
 }
 
 // IssueIdOrKeysAssociation defines model for IssueIdOrKeysAssociation.
@@ -8617,6 +8679,49 @@ type JqlQueryUnitaryOperand struct {
 	union json.RawMessage
 }
 
+// JsonNode defines model for JsonNode.
+type JsonNode struct {
+	Array               *bool               `json:"array,omitempty"`
+	BigDecimal          *bool               `json:"bigDecimal,omitempty"`
+	BigInteger          *bool               `json:"bigInteger,omitempty"`
+	BigIntegerValue     *int                `json:"bigIntegerValue,omitempty"`
+	Binary              *bool               `json:"binary,omitempty"`
+	BinaryValue         *[][]byte           `json:"binaryValue,omitempty"`
+	Boolean             *bool               `json:"boolean,omitempty"`
+	BooleanValue        *bool               `json:"booleanValue,omitempty"`
+	ContainerNode       *bool               `json:"containerNode,omitempty"`
+	DecimalValue        *float32            `json:"decimalValue,omitempty"`
+	Double              *bool               `json:"double,omitempty"`
+	DoubleValue         *float64            `json:"doubleValue,omitempty"`
+	Elements            *map[string]any     `json:"elements,omitempty"`
+	FieldNames          *map[string]any     `json:"fieldNames,omitempty"`
+	Fields              *map[string]any     `json:"fields,omitempty"`
+	FloatingPointNumber *bool               `json:"floatingPointNumber,omitempty"`
+	Int                 *bool               `json:"int,omitempty"`
+	IntValue            *int32              `json:"intValue,omitempty"`
+	IntegralNumber      *bool               `json:"integralNumber,omitempty"`
+	Long                *bool               `json:"long,omitempty"`
+	LongValue           *int64              `json:"longValue,omitempty"`
+	MissingNode         *bool               `json:"missingNode,omitempty"`
+	Null                *bool               `json:"null,omitempty"`
+	Number              *bool               `json:"number,omitempty"`
+	NumberType          *JsonNodeNumberType `json:"numberType,omitempty"`
+	NumberValue         *float32            `json:"numberValue,omitempty"`
+	Object              *bool               `json:"object,omitempty"`
+	Pojo                *bool               `json:"pojo,omitempty"`
+	TextValue           *string             `json:"textValue,omitempty"`
+	Textual             *bool               `json:"textual,omitempty"`
+	ValueAsBoolean      *bool               `json:"valueAsBoolean,omitempty"`
+	ValueAsDouble       *float64            `json:"valueAsDouble,omitempty"`
+	ValueAsInt          *int32              `json:"valueAsInt,omitempty"`
+	ValueAsLong         *int64              `json:"valueAsLong,omitempty"`
+	ValueAsText         *string             `json:"valueAsText,omitempty"`
+	ValueNode           *bool               `json:"valueNode,omitempty"`
+}
+
+// JsonNodeNumberType defines model for JsonNode.NumberType.
+type JsonNodeNumberType string
+
 // JsonTypeBean defines model for JsonTypeBean.
 type JsonTypeBean struct {
 	Configuration *map[string]any `json:"configuration,omitempty"`
@@ -8743,6 +8848,11 @@ type MoveFieldBeanPosition string
 // MoveNeed defines model for MoveNeed.
 type MoveNeed struct {
 	AnyOf []MoveChoice `json:"anyOf"`
+}
+
+// MultiIssueEntityProperties defines model for MultiIssueEntityProperties.
+type MultiIssueEntityProperties struct {
+	Issues *[]IssueEntityPropertiesForMultiUpdate `json:"issues,omitempty"`
 }
 
 // MultipartFile defines model for MultipartFile.
@@ -12130,6 +12240,9 @@ type GetProjectsParams struct {
 	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
+// SetBoardPropertyJSONBody defines body for SetBoardProperty for application/json ContentType.
+type SetBoardPropertyJSONBody = any
+
 // GetAllQuickFiltersParams defines parameters for GetAllQuickFilters.
 type GetAllQuickFiltersParams struct {
 	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -12228,6 +12341,9 @@ type MoveIssuesToSprintAndRankJSONBody struct {
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
 }
 
+// SetPropertyJSONBody defines body for SetProperty for application/json ContentType.
+type SetPropertyJSONBody = any
+
 // SwapSprintJSONBody defines body for SwapSprint for application/json ContentType.
 type SwapSprintJSONBody struct {
 	SprintToSwapWith *int64 `json:"sprintToSwapWith,omitempty"`
@@ -12271,6 +12387,9 @@ type GetAvailableTransitionsParams struct {
 	EndingBefore   *string `form:"endingBefore,omitempty" json:"endingBefore,omitempty"`
 	StartingAfter  *string `form:"startingAfter,omitempty" json:"startingAfter,omitempty"`
 }
+
+// SetCommentPropertyJSONBody defines body for SetCommentProperty for application/json ContentType.
+type SetCommentPropertyJSONBody = any
 
 // FindComponentsForProjectsParams defines parameters for FindComponentsForProjects.
 type FindComponentsForProjectsParams struct {
@@ -12646,6 +12765,9 @@ type GetEditIssueMetaParams struct {
 	OverrideEditableFlag   *bool `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
 }
 
+// SetIssuePropertyJSONBody defines body for SetIssueProperty for application/json ContentType.
+type SetIssuePropertyJSONBody = any
+
 // DeleteRemoteIssueLinkByGlobalIdParams defines parameters for DeleteRemoteIssueLinkByGlobalId.
 type DeleteRemoteIssueLinkByGlobalIdParams struct {
 	GlobalId string `form:"globalId" json:"globalId"`
@@ -12796,6 +12918,9 @@ type GetIssueTypesForProjectParams struct {
 type DeleteIssueTypeParams struct {
 	AlternativeIssueTypeId *string `form:"alternativeIssueTypeId,omitempty" json:"alternativeIssueTypeId,omitempty"`
 }
+
+// SetIssueTypePropertyJSONBody defines body for SetIssueTypeProperty for application/json ContentType.
+type SetIssueTypePropertyJSONBody = any
 
 // GetAllIssueTypeSchemesParams defines parameters for GetAllIssueTypeSchemes.
 type GetAllIssueTypeSchemesParams struct {
@@ -13056,6 +13181,9 @@ type GetProjectComponentsParams struct {
 // GetProjectComponentsParamsComponentSource defines parameters for GetProjectComponents.
 type GetProjectComponentsParamsComponentSource string
 
+// SetProjectPropertyJSONBody defines body for SetProjectProperty for application/json ContentType.
+type SetProjectPropertyJSONBody = any
+
 // DeleteActorParams defines parameters for DeleteActor.
 type DeleteActorParams struct {
 	User    *string `form:"user,omitempty" json:"user,omitempty"`
@@ -13284,6 +13412,37 @@ type FindUsersForPickerParams struct {
 	ExcludeAccountIds   *[]string `form:"excludeAccountIds,omitempty" json:"excludeAccountIds,omitempty"`
 	AvatarSize          *string   `form:"avatarSize,omitempty" json:"avatarSize,omitempty"`
 	ExcludeConnectUsers *bool     `form:"excludeConnectUsers,omitempty" json:"excludeConnectUsers,omitempty"`
+}
+
+// GetUserPropertyKeysParams defines parameters for GetUserPropertyKeys.
+type GetUserPropertyKeysParams struct {
+	AccountId *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	UserKey   *string `form:"userKey,omitempty" json:"userKey,omitempty"`
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
+}
+
+// DeleteUserPropertyParams defines parameters for DeleteUserProperty.
+type DeleteUserPropertyParams struct {
+	AccountId *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	UserKey   *string `form:"userKey,omitempty" json:"userKey,omitempty"`
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
+}
+
+// GetUserPropertyParams defines parameters for GetUserProperty.
+type GetUserPropertyParams struct {
+	AccountId *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	UserKey   *string `form:"userKey,omitempty" json:"userKey,omitempty"`
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
+}
+
+// SetUserPropertyJSONBody defines body for SetUserProperty for application/json ContentType.
+type SetUserPropertyJSONBody = any
+
+// SetUserPropertyParams defines parameters for SetUserProperty.
+type SetUserPropertyParams struct {
+	AccountId *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	UserKey   *string `form:"userKey,omitempty" json:"userKey,omitempty"`
+	Username  *string `form:"username,omitempty" json:"username,omitempty"`
 }
 
 // FindUsersParams defines parameters for FindUsers.
@@ -14077,6 +14236,9 @@ type ToggleFeaturesJSONRequestBody ToggleFeaturesJSONBody
 // MoveIssuesToBoardJSONRequestBody defines body for MoveIssuesToBoard for application/json ContentType.
 type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
 
+// SetBoardPropertyJSONRequestBody defines body for SetBoardProperty for application/json ContentType.
+type SetBoardPropertyJSONRequestBody = SetBoardPropertyJSONBody
+
 // RemoveIssuesFromEpicJSONRequestBody defines body for RemoveIssuesFromEpic for application/json ContentType.
 type RemoveIssuesFromEpicJSONRequestBody RemoveIssuesFromEpicJSONBody
 
@@ -14101,6 +14263,9 @@ type UpdateSprintJSONRequestBody UpdateSprintJSONBody
 // MoveIssuesToSprintAndRankJSONRequestBody defines body for MoveIssuesToSprintAndRank for application/json ContentType.
 type MoveIssuesToSprintAndRankJSONRequestBody MoveIssuesToSprintAndRankJSONBody
 
+// SetPropertyJSONRequestBody defines body for SetProperty for application/json ContentType.
+type SetPropertyJSONRequestBody = SetPropertyJSONBody
+
 // SwapSprintJSONRequestBody defines body for SwapSprint for application/json ContentType.
 type SwapSprintJSONRequestBody SwapSprintJSONBody
 
@@ -14121,6 +14286,9 @@ type SubmitBulkUnwatchJSONRequestBody = IssueBulkWatchOrUnwatchPayload
 
 // SubmitBulkWatchJSONRequestBody defines body for SubmitBulkWatch for application/json ContentType.
 type SubmitBulkWatchJSONRequestBody = IssueBulkWatchOrUnwatchPayload
+
+// SetCommentPropertyJSONRequestBody defines body for SetCommentProperty for application/json ContentType.
+type SetCommentPropertyJSONRequestBody = SetCommentPropertyJSONBody
 
 // CreateComponentJSONRequestBody defines body for CreateComponent for application/json ContentType.
 type CreateComponentJSONRequestBody = ProjectComponent
@@ -14233,6 +14401,18 @@ type CreateIssuesJSONRequestBody = IssuesUpdateBean
 // BulkFetchIssuesJSONRequestBody defines body for BulkFetchIssues for application/json ContentType.
 type BulkFetchIssuesJSONRequestBody = BulkFetchIssueRequestBean
 
+// BulkSetIssuesPropertiesListJSONRequestBody defines body for BulkSetIssuesPropertiesList for application/json ContentType.
+type BulkSetIssuesPropertiesListJSONRequestBody = IssueEntityProperties
+
+// BulkSetIssuePropertiesByIssueJSONRequestBody defines body for BulkSetIssuePropertiesByIssue for application/json ContentType.
+type BulkSetIssuePropertiesByIssueJSONRequestBody = MultiIssueEntityProperties
+
+// BulkDeleteIssuePropertyJSONRequestBody defines body for BulkDeleteIssueProperty for application/json ContentType.
+type BulkDeleteIssuePropertyJSONRequestBody = IssueFilterForBulkPropertyDelete
+
+// BulkSetIssuePropertyJSONRequestBody defines body for BulkSetIssueProperty for application/json ContentType.
+type BulkSetIssuePropertyJSONRequestBody = BulkIssuePropertyUpdateRequest
+
 // UnarchiveIssuesJSONRequestBody defines body for UnarchiveIssues for application/json ContentType.
 type UnarchiveIssuesJSONRequestBody = IssueArchivalSyncRequest
 
@@ -14256,6 +14436,9 @@ type UpdateCommentJSONRequestBody = Comment
 
 // NotifyJSONRequestBody defines body for Notify for application/json ContentType.
 type NotifyJSONRequestBody = Notification
+
+// SetIssuePropertyJSONRequestBody defines body for SetIssueProperty for application/json ContentType.
+type SetIssuePropertyJSONRequestBody = SetIssuePropertyJSONBody
 
 // CreateOrUpdateRemoteIssueLinkJSONRequestBody defines body for CreateOrUpdateRemoteIssueLink for application/json ContentType.
 type CreateOrUpdateRemoteIssueLinkJSONRequestBody = RemoteIssueLinkRequest
@@ -14310,6 +14493,9 @@ type CreateIssueTypeJSONRequestBody = IssueTypeCreateBean
 
 // UpdateIssueTypeJSONRequestBody defines body for UpdateIssueType for application/json ContentType.
 type UpdateIssueTypeJSONRequestBody = IssueTypeUpdateBean
+
+// SetIssueTypePropertyJSONRequestBody defines body for SetIssueTypeProperty for application/json ContentType.
+type SetIssueTypePropertyJSONRequestBody = SetIssueTypePropertyJSONBody
 
 // CreateIssueTypeSchemeJSONRequestBody defines body for CreateIssueTypeScheme for application/json ContentType.
 type CreateIssueTypeSchemeJSONRequestBody = IssueTypeSchemeDetails
@@ -14383,6 +14569,9 @@ type CreateProjectJSONRequestBody = CreateProjectDetails
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = UpdateProjectDetails
 
+// SetProjectPropertyJSONRequestBody defines body for SetProjectProperty for application/json ContentType.
+type SetProjectPropertyJSONRequestBody = SetProjectPropertyJSONBody
+
 // AddActorUsersJSONRequestBody defines body for AddActorUsers for application/json ContentType.
 type AddActorUsersJSONRequestBody = ActorsMap
 
@@ -14454,6 +14643,9 @@ type UpdateStatusesJSONRequestBody = StatusUpdateRequest
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// SetUserPropertyJSONRequestBody defines body for SetUserProperty for application/json ContentType.
+type SetUserPropertyJSONRequestBody = SetUserPropertyJSONBody
 
 // CreateVersionJSONRequestBody defines body for CreateVersion for application/json ContentType.
 type CreateVersionJSONRequestBody = Version

@@ -474,6 +474,8 @@ export function seed() {
     usualColumns: undefined as string[] | undefined,
     boards,
     roleMembers,
+    /** Values that programs keep next to things, by kind and ID. */
+    properties: new Map<string, Map<string, unknown>>(),
   }
 }
 export type State = ReturnType<typeof seed>
