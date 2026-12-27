@@ -4187,6 +4187,31 @@
         "x-gidora-item": "N5"
       }
     },
+    "/rest/gidora/1/people/{accountId}/invitation": {
+      "post": {
+        "operationId": "emailInvitation",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {},
+          "502": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N8"
+      }
+    },
     "/rest/gidora/1/project/{projectIdOrKey}/access": {
       "get": {
         "operationId": "getProjectAccess",

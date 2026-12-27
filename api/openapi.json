@@ -12833,6 +12833,43 @@
         "x-gidora-item": "P2"
       }
     },
+    "/rest/gidora/1/people/{accountId}/invitation": {
+      "post": {
+        "operationId": "emailInvitation",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "502": {
+            "description": "Bad Gateway"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N8"
+      }
+    },
     "/rest/gidora/1/people/{accountId}/link": {
       "post": {
         "operationId": "passwordLink",
