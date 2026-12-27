@@ -231,6 +231,7 @@ func endAccess(ctx context.Context, tx pgx.Tx, id string) error {
 		"UPDATE users SET reset_hash = NULL, reset_until = NULL WHERE account_id = $1",
 		"DELETE FROM sessions WHERE account_id = $1",
 		"DELETE FROM api_tokens WHERE account_id = $1",
+		"DELETE FROM oauth_grants WHERE account_id = $1",
 	} {
 		if _, err := tx.Exec(ctx, sql, id); err != nil {
 			return err

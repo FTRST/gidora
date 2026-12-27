@@ -129,6 +129,14 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 // RequireOnIssue also checks grants that depend on the issue before the change.
 // It locks those of groups, by name or ID, that the viewer is in too.
 func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issue int64, need Permission, groups ...string) (Grants, error) {
+	grants, err := require(ctx, tx, viewer, project, issue, need, groups...)
+	if err != nil {
+		return Grants{}, err
+	}
+	return grants, refuseArchived(ctx, tx, viewer, project, issue)
+}
+
+func require(ctx context.Context, tx pgx.Tx, viewer string, project, issue int64, need Permission, groups ...string) (Grants, error) {
 	var g Grants
 	missing := httpapi.Fail(http.StatusNotFound, "The project was not found.")
 	if issue != 0 {

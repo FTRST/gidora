@@ -34,8 +34,14 @@ func Routes(mux *http.ServeMux, a *auth.Service, p *projects.Service) {
 
 var adminsOnly = httpapi.Fail(http.StatusForbidden, "Only server administrators can restore projects.")
 
-// published is Jira's operation. It can't take another key.
+// published is Jira's operation, which also brings archived projects back. It can't
+// take another key.
 func (s service) published(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	if _, found, err := s.projects.Unarchive(r.Context(), u, r.PathValue("projectIdOrKey")); err != nil {
+		return err
+	} else if found {
+		return s.projects.Get(w, r, u)
+	}
 	out, err := s.restore(r.Context(), u, r.PathValue("projectIdOrKey"), nil)
 	if err != nil {
 		return err
@@ -143,7 +149,7 @@ func lock(ctx context.Context, tx pgx.Tx, idOrKey string) (project, error) {
 		return project{}, httpapi.Fail(http.StatusConflict, "Several projects in the trash had this key. Use the ID.")
 	}
 	// Whoever deletes a scheme locks it, and then looks for projects with it.
-	for _, scheme := range []string{"permission", "security"} {
+	for _, scheme := range []string{"permission", "security", "notification"} {
 		if _, err := tx.Exec(ctx, `SELECT FROM `+scheme+`_schemes s JOIN projects p ON p.`+scheme+`_scheme_id = s.id
 			WHERE p.id = $1 FOR SHARE OF s`, found[0].ID); err != nil {
 			return project{}, err

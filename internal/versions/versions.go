@@ -128,7 +128,7 @@ func counts(ctx context.Context, db metadata.Querier, viewer string, fixes bool,
 	}
 	rows, err := db.Query(ctx, `SELECT iv.version_id, st.category::text, count(*)
 		FROM issue_versions iv JOIN issues i ON i.id = iv.issue_id JOIN statuses st ON st.id = i.status_id
-		WHERE iv.version_id = ANY($2) AND iv.fixes = $3 AND `+access.VisibleIssue("i", "$1")+` GROUP BY 1, 2`, viewer, ids, fixes)
+		WHERE iv.version_id = ANY($2) AND iv.fixes = $3 AND `+access.InProject("i")+` AND `+access.VisibleIssue("i", "$1")+` GROUP BY 1, 2`, viewer, ids, fixes)
 	if err != nil {
 		return nil, err
 	}

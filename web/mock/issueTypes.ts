@@ -128,7 +128,7 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
         s.types = s.types.filter((id) => id !== old.id)
         if (s.default === old.id) s.default = next && s.types.includes(next.id) ? next.id : undefined
       }
-      state.screens.assignments = state.screens.assignments.filter((a) => a.issueTypeId !== old.id)
+      for (const group of state.screens.groups) group.issueTypeMappings = group.issueTypeMappings.filter(m => m.issueTypeId !== old.id)
       state.types = state.types.filter((t) => t !== old)
       return undefined
     },

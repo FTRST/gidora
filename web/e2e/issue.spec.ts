@@ -19,7 +19,7 @@ test('shows an issue, and saves each field where it stands', async ({ page }) =>
   await expect(edit(page, 'Summary')).toBeFocused()
 
   await edit(page, 'Assignee').click()
-  await page.getByLabel('Assignee').selectOption({ label: 'Ada Bello' })
+  await page.getByLabel('Assignee', { exact: true }).selectOption({ label: 'Ada Bello' })
   await save(page)
   await expect(edit(page, 'Assignee')).toContainText('Ada Bello')
   await edit(page, 'Priority').click()
@@ -45,7 +45,7 @@ test('shows an issue, and saves each field where it stands', async ({ page }) =>
     await expect(edit(page, field)).toContainText(value)
   }
   await edit(page, 'Assignee').click()
-  await page.getByLabel('Assignee').selectOption({ label: 'Nobody' })
+  await page.getByLabel('Assignee', { exact: true }).selectOption({ label: 'Nobody' })
   await save(page)
   await expect(edit(page, 'Assignee')).toContainText('Nobody')
 })

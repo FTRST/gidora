@@ -8,6 +8,7 @@ export interface Option {
   label: string
 }
 export interface Lists {
+  tabs?: Record<string, string>
   order: string[]
   required: string[]
   custom: Custom[]
@@ -45,6 +46,7 @@ export function useChoices() {
     const resolution = fields.find(f => f.key === 'resolution')
     const all = (kind: Kind, field?: Field) => ((field?.allowedValues ?? []) as Named[]).map((v) => option(kind, v))
     return {
+      tabs: Object.fromEntries(fields.flatMap(f => typeof f.configuration?.tab === 'string' ? [[f.key, f.configuration.tab]] : [])),
       order: fields.map(f => f.key).filter(k => !['project', 'issuetype', 'summary'].includes(k)),
       required: fields.filter(f => f.required).map(f => f.key),
       custom: customFields(fields), issuetype: all('type', type),

@@ -20,8 +20,8 @@ func Check(ctx context.Context, tx pgx.Tx, viewer auth.User, query string) (prob
 	return problem, err
 }
 
-// Match says whether viewer finds this issue with the query, or what is wrong
-// with the query.
+// Match says whether the query fits this issue for viewer, or what is wrong with
+// the query. An archived issue can fit too: a webhook tells that it was archived.
 func Match(ctx context.Context, tx pgx.Tx, viewer auth.User, query string, issueID int64) (found bool, problem string, err error) {
 	filter, plan, problem, err := prepare(ctx, tx, viewer, query)
 	if err != nil || problem != "" {
@@ -49,7 +49,7 @@ func prepare(ctx context.Context, tx pgx.Tx, viewer auth.User, query string) (fi
 	if err != nil {
 		return "", nil, err.Error(), nil
 	}
-	b, filter, err := compile(ctx, tx, viewer.AccountID, time.Now().UTC(), q)
+	b, filter, err := condition(ctx, tx, viewer.AccountID, time.Now().UTC(), q)
 	var known *httpapi.Error
 	if errors.As(err, &known) {
 		return "", nil, known.Message, nil
@@ -81,7 +81,7 @@ func ProjectMatches(ctx context.Context, tx pgx.Tx, viewer auth.User, project in
 	if count {
 		total = "count(*) OVER ()"
 	}
-	rest := filter + " AND i.project_id = " + plan.bind(project) + plan.page(plan.order, 0, limit-1)
+	rest := " AND " + access.Listed("i") + filter + " AND i.project_id = " + plan.bind(project) + plan.page(plan.order, 0, limit-1)
 	rows, err := tx.Query(ctx, "SELECT i.id, p.key || '-' || i.number, "+total+" FROM issues i JOIN projects p ON p.id = i.project_id WHERE "+access.VisibleIssue("i", "$1")+rest, append([]any{ownPlan, viewer.AccountID}, plan.args...)...)
 	if err != nil {
 		return nil, "", err

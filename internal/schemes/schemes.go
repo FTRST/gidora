@@ -505,7 +505,7 @@ func administered(ctx context.Context, tx pgx.Tx, u auth.User, project int64) (s
 		return 0, httpapi.Fail(http.StatusNotFound, "The project was not found.")
 	}
 	if err == nil && !may {
-		err = httpapi.Fail(http.StatusForbidden, "Only people who can manage the project can see its permissions.")
+		err = httpapi.Fail(http.StatusForbidden, "Only people who can manage the project can see its schemes.")
 	}
 	return scheme, err
 }

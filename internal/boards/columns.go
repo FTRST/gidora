@@ -123,7 +123,7 @@ func boardCounts(ctx context.Context, db metadata.Querier, project int64, u auth
 			AND NOT EXISTS (SELECT 1 FROM project_permissions WHERE project_id = $2 AND account_id = $1 AND permission = $4)
 			AND i.id IN (SELECT issue_id FROM issue_permissions WHERE project_id = $2 AND account_id = $1 AND permission = $4))
 		FROM issues i
-		WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+onBoard+and+`
+		WHERE i.project_id = $2 AND `+access.InProject("i")+` AND `+access.VisibleIssue("i", "$1")+onBoard+and+`
 		GROUP BY i.status_id`, append([]any{u.AccountID, project, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues}, args...)...)
 	if err != nil {
 		return nil, nil, err

@@ -58,6 +58,7 @@ export function setParent(state: State, issue: MockIssue, before: MockIssue, nam
     const parent = find(state, name)
     if (!parent) throw bad('parent', 'The issue was not found.')
     if (level === 1 || parent.id === issue.id || parent.projectId !== issue.projectId || levelOf(state, parent.typeId) !== level + 1) throw bad('parent', 'Choose another parent.')
+    if (parent.archived) throw bad('parent', 'The parent is archived.')
     issue.parent = parent.id
   }
   if (level === -1 && !issue.parent) throw bad('parent', 'A sub-task needs a parent.')
@@ -136,7 +137,7 @@ export function epicHandlers(find: Find, record: RecordChange, boardOf: (c: Pick
       const { projectId } = boardOf(c)
       const done = query.get('done') ?? ''
       if (!['', 'true', 'false'].includes(done)) throw new ApiError(400, 'done must be true or false.')
-      const all = ranked(state, projectId).filter((i) => levelOf(state, i.typeId) === 1 && seesIssue(state, i)).map((i) => present(state, i, c.view.api)).filter((e) => !done || String(e.done) === done)
+      const all = ranked(state, projectId).filter((i) => levelOf(state, i.typeId) === 1 && !i.archived && seesIssue(state, i)).map((i) => present(state, i, c.view.api)).filter((e) => !done || String(e.done) === done)
       const startAt = Number(query.get('startAt') ?? 0), maxResults = Math.min(100, Number(query.get('maxResults') ?? 50))
       const values = all.slice(startAt, startAt + maxResults)
       return { values, startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length }
@@ -144,7 +145,7 @@ export function epicHandlers(find: Find, record: RecordChange, boardOf: (c: Pick
     getEpic: (c) => present(c.state, epicOf(c), c.view.api),
     getIssuesForEpicJSIS: (c) => {
       const epic = epicOf(c)
-      const all = ranked(c.state, epic.projectId).filter((i) => i.parent === epic.id && seesIssue(c.state, i))
+      const all = ranked(c.state, epic.projectId).filter((i) => i.parent === epic.id && !i.archived && seesIssue(c.state, i))
       const start = Math.max(0, all.findIndex((i) => i.id === c.query.get('nextPageToken')) + 1)
       const size = Math.min(100, Number(c.query.get('maxResults') ?? 50))
       const issues = all.slice(start, start + size)

@@ -34,6 +34,7 @@ const labels: Record<string, string> = {
   duedate: 'issue.dueDate',
   reporter: 'issue.reporter',
   attachment: 'attachment.title',
+  archived: 'archive.entry',
   Link: 'links.entry',
   RemoteIssueLink: 'web.entry',
   parent: 'parent.title',
@@ -48,6 +49,7 @@ function value(item: Item, text?: string, id?: string) {
   // Such as "blocks DEMO-2". The ID is the key of the other issue.
   if (item.fieldId === 'Link' && id && text.endsWith(' ' + id)) return `${name('link', text.slice(0, -id.length - 1))} ${isolate(id)}`
   if (item.fieldId === 'location') return t(text === 'Backlog' ? 'nav.backlog' : 'nav.board')
+  if (item.fieldId === 'archived') return t('archive.archived')
   if (item.fieldId === 'duedate') return formatDate(text)
   const kind = kinds[item.fieldId ?? '']
   return kind ? name(kind, text) : text

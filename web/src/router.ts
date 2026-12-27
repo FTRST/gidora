@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import Programs from './account/Programs.vue'
 import AccountPage from './pages/AccountPage.vue'
 import PasswordForm from './people/PasswordForm.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
@@ -32,6 +33,8 @@ export const router = createRouter({
     { path: '/people/security/:id?', name: 'security', meta: { title: 'security.title' }, component: () => import('./permissions/SecurityPage.vue') },
     { path: '/people/permissions', name: 'schemes', meta: { title: 'schemes.title' }, component: () => import('./permissions/SchemesPage.vue') },
     { path: '/people/permissions/:id', name: 'scheme', meta: { title: 'schemes.one' }, component: () => import('./permissions/SchemePage.vue') },
+    { path: '/people/notifications', name: 'notificationSchemes', meta: { title: 'told.title' }, component: () => import('./notifications/NotificationSchemesPage.vue') },
+    { path: '/people/notifications/:id', name: 'notificationScheme', meta: { title: 'told.one' }, component: () => import('./notifications/NotificationSchemePage.vue') },
     { path: '/people/groups', name: 'groups', meta: { title: 'groups.title' }, component: () => import('./people/GroupsPage.vue') },
     { path: '/people/groups/:id', name: 'group', meta: { title: 'groups.group' }, component: () => import('./people/GroupPage.vue') },
     { path: '/people/sign-in', name: 'signInSettings', meta: { title: 'signIn.settings' }, component: () => import('./people/SignInSettings.vue') },
@@ -59,6 +62,7 @@ export const router = createRouter({
     { path: '/projects/:key/columns', meta: { title: 'columns.title' }, component: () => import('./boards/ColumnsPage.vue') },
     { path: '/projects/:key/estimates', meta: { title: 'estimate.title' }, component: () => import('./boards/EstimatesPage.vue') },
     { path: '/projects/:key/components', meta: { title: 'issue.components' }, component: () => import('./projects/ComponentsPage.vue') },
+    { path: '/projects/:key/archived', meta: { title: 'archive.issues' }, component: () => import('./projects/ArchivedIssuesPage.vue') },
     { path: '/projects/:key/versions', meta: { title: 'version.title' }, component: () => import('./projects/VersionsPage.vue') },
     { path: '/projects/:key/rules', meta: { title: 'automation.title' }, component: () => import('./automation/RulesPage.vue') },
     { path: '/projects/:key/rules/:id', meta: { title: 'automation.one' }, component: () => import('./automation/RulePage.vue') },
@@ -71,6 +75,8 @@ export const router = createRouter({
     { path: '/filters', meta: { title: 'filter.title' }, component: () => import('./search/FiltersPage.vue') },
     { path: '/dashboards/:id(\\d+)', meta: { title: 'dashboard.one' }, component: () => import('./dashboards/DashboardPage.vue') },
     { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
+    { path: '/oauth/authorize', meta: { title: 'oauth.consent' }, component: () => import('./account/Consent.vue') },
+    { path: '/people/programs', name: 'programs', meta: { title: 'oauth.title' }, component: Programs },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
     { path: '/sign-in', meta: { title: 'signIn.title', public: true }, component: SignInPage },
     // For people building pages. Not in the navigation.
@@ -88,7 +94,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'audit', 'serverSettings', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'webhooks', 'webhook', 'fields', 'screens', 'choices', 'issueTypes', 'resolutions', 'linkTypes', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'programs', 'audit', 'serverSettings', 'roles', 'groups', 'group', 'schemes', 'scheme', 'notificationSchemes', 'notificationScheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'webhooks', 'webhook', 'fields', 'screens', 'choices', 'issueTypes', 'resolutions', 'linkTypes', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

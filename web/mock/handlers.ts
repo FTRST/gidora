@@ -1,12 +1,13 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import { administrationHandlers } from './administration.ts'
-import { bulkHandlers } from './bulk.ts'
+import { archiveHandlers, archiveOf } from './archive.ts'
+import { bulkHandlers, submit } from './bulk.ts'
 import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
 import { chooseVersions, shortVersion, versionChanges, versionHandlers, versionsOf } from './versions.ts'
-import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
+import { screenOperations, catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
@@ -14,8 +15,9 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockBoard, MockComment, MockFile, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, isFound, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { chooseNotifications, notificationSchemeHandlers } from './notificationSchemes.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { countHandlers } from './counts.ts'
 import { dashboardHandlers } from './dashboards.ts'
@@ -28,7 +30,7 @@ import { schemeHandlers } from './schemes.ts'
 import { boardHandlers, boardIn, boardName, boardOf, fitsBoard } from './boards.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { reference, suggestions } from './suggestions.ts'
-import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
+import { can, findProject, getAllPermissions, getBulkPermissions, mine, refuseArchived, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { linkHandlers } from './links.ts'
@@ -44,6 +46,7 @@ import { presentResolution, resolutionHandlers, resolutionOf, settle } from './r
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import { checkPictures } from './pictures.ts'
 import { automationHandlers } from './automation.ts'
+import { programHandlers } from './oauth.ts'
 import { webhookHandlers } from './webhooks.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
 import { readers, type Views } from './views.ts'
@@ -152,6 +155,7 @@ function autoWatch(state: State, issue: MockIssue, id: string | null) {
 }
 function changeWatcher(c: Any, id: unknown, watching: boolean) {
   const issue = issueOf(c)
+  refuseArchived(c.state, issue.projectId, issue)
   if (typeof id !== 'string' || !id.trim() || [...id].length > 128 || id.includes('\0')) throw new ApiError(400, 'Send one account ID.')
   if (id !== c.state.me) requireAccess(c.state, issue.projectId, 'MANAGE_WATCHERS', issue)
   if (!seesIssue(c.state, issue, id)) throw new ApiError(400, '', { accountId: 'Choose someone who can see this issue.' })
@@ -189,7 +193,7 @@ function choose(value: unknown, from: { id: string; name: string }[], field: str
   if (!found) throw new ApiError(400, '', { [field]: 'Choose one of the listed values.' })
   return found.id
 }
-/** Adds what is different from before to the issue's history, as one entry. */
+/** Adds what is different from before to the issue's history, as one entry, and returns it. */
 function record(state: State, issue: MockIssue, before: MockIssue) {
   if (before.assignee !== issue.assignee) autoWatch(state, issue, issue.assignee)
   if (before.reporter !== issue.reporter) autoWatch(state, issue, issue.reporter)
@@ -200,6 +204,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     issuetype: (i) => nameOf(state.types, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
     resolution: (i) => resolutionOf(state, i)?.name ?? '',
+    archived: (i) => i.archived ? 'Archived' : '',
     location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
     sprint: (i) => state.sprints.find((s) => s.id === i.sprintId)?.name ?? '',
     priority: (i) => nameOf(priorities, i.priorityId),
@@ -221,6 +226,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
   items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue), ...componentChanges(state, before, issue), ...versionChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
+  return items as MockIssue['changes'][number]['items']
 }
 /** The people that the description and the long text fields mention and didn't before, each once. */
 function newlyMentioned(state: State, issue: MockIssue, before?: MockIssue) {
@@ -229,11 +235,14 @@ function newlyMentioned(state: State, issue: MockIssue, before?: MockIssue) {
   return [...new Set([...mentioned(issue.description, before?.description), ...long.flatMap((f) => mentioned(text(issue, f.id), text(before, f.id)))])]
 }
 /** Tells people about an edit. Changing a workflow stays quiet. */
-function announce(state: State, issue: MockIssue, before: MockIssue, comment?: MockComment) {
+function announce(state: State, issue: MockIssue, before: MockIssue, changes: ReturnType<typeof record>, comment?: MockComment) {
   const assignee = before.assignee !== issue.assignee ? issue.assignee : null
   const people = newlyMentioned(state, issue, before)
   for (const id of people) autoWatch(state, issue, id)
-  notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
+  const finished = (i: MockIssue) => state.statuses.find((s) => s.id === i.statusId)?.category === 3
+  const updated = changes.some((x) => !x.linked && !['status', 'resolution', 'assignee', 'location'].includes(x.field))
+  notify(state, issue, { assignee, unassigned: !!before.assignee && !issue.assignee, updated, finished: finished(issue) && !finished(before), reopened: finished(before) && !finished(issue),
+    mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
     commentId: comment?.id, inComment: mentioned(comment?.body) })
 }
 function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false, move?: Flow['transitions'][number], comment?: NewComment) {
@@ -345,8 +354,8 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   act(state, issue, move?.actions ?? (creating ? flowOf(state, issue.projectId, issue.typeId).transitions.find((t) => t.type === 'INITIAL')?.actions : undefined), creating)
   issue.updated = now()
   const added = comment && addComment(state, issue, comment)
-  record(state, issue, before)
-  if (!creating) announce(state, issue, before, added)
+  const changes = record(state, issue, before)
+  if (!creating) announce(state, issue, before, changes, added)
   const joins = !creating && before.parent !== issue.parent
   Object.assign(before, issue)
   if (joins) joinFamily(state, before)
@@ -418,6 +427,7 @@ function rankIssues(c: Context<MoveOperation>, to?: Place) {
   const backlog = to === 'backlog'
   if (!sprints && backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 'SCHEDULE_ISSUES')
+  for (const i of anchor ? [anchor, ...moved] : moved) refuseArchived(state, project!, i)
   if (anchor) {
     const near = familyOf(state, root!)
     place(state, moved.flatMap((i) => familyOf(state, i)), before ? near[0]! : near.at(-1)!, !!before)
@@ -503,10 +513,10 @@ function form(state: State, view: Views, project: string, type: string, mode: 'c
       defaultValue: presentResolution(view.api, state.resolutions.find((r) => r.default)), allowedValues: state.resolutions.map((r) => presentResolution(view.api, r)) }]
   const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
   if (level < 1) fixed.push({ key: 'parent', required: level === -1 })
-  const rest = screen(state, project, type, screenId).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
+  const rest = screen(state, project, type, screenId, mode).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
   const comments = can(state, 'ADD_COMMENTS', project, state.me, issue)
-  if (screenId && !rest.some((f) => f.key === 'comment')) rest.push({ key: 'comment', create: false, edit: true, page: false, required: false })
-  const fields = (screenId ? rest.filter((f) => (f.key !== 'comment' || comments) && (f.key !== 'resolution' || finishes)) : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, required: f.required }))
+  if (screenId && !rest.some((f) => f.key === 'comment')) rest.push({ key: 'comment', tab: rest[0]?.tab ?? '', create: false, edit: true, page: false, required: false })
+  const fields = (screenId ? rest.filter((f) => (f.key !== 'comment' || comments) && (f.key !== 'resolution' || finishes)) : [...fixed, ...rest]).map(f => ({ ...all.find(x => x.key === f.key)!, ...('tab' in f && f.tab ? { configuration: { tab: f.tab } } : {}), required: f.required }))
   const levels = securityOf(state, project)?.levels
   if (screenId || !levels?.length || !can(state, 'SET_ISSUE_SECURITY', project, state.me, issue)) return fields
   const choices = levels.filter(l => seesIssue(state, { projectId: project, reporter: issue?.reporter ?? state.me, assignee: issue?.assignee ?? null, level: l.id }))
@@ -533,7 +543,8 @@ export const handlers: Handlers = {
   ...administrationHandlers,
   getJiraRun: ({ state }) => { admin(state); return jira(state) },
   changeJiraRun: ({ state, body }) => { admin(state); return jira(state, body) },
-  getScreens: ({ state }) => { admin(state); return catalogue(state) },
+  ...screenOperations(admin, page),
+  getScreenCatalogue: ({ state }) => { admin(state); return catalogue(state) },
   changeScreens: ({ state, body }) => { admin(state); changeScreens(state, body); return undefined },
   getEmailSettings: ({ state }) => {
     admin(state)
@@ -579,6 +590,7 @@ export const handlers: Handlers = {
     return undefined
   },
   ...notificationHandlers,
+  ...programHandlers,
   ...webhookHandlers,
   ...automationHandlers(record),
   ...workflowSchemeHandlers(findProject, record),
@@ -787,12 +799,14 @@ export const handlers: Handlers = {
 
   searchProjects: ({ state, view, query }) => {
     const key = query.get('action') === 'create' ? 'CREATE_ISSUES' : query.get('action') === 'edit' ? 'ADMINISTER_PROJECTS' : 'BROWSE_PROJECTS'
-    const visible = state.projects.filter((p) => can(state, key, p.id) && matches(query.get('query'), p.name, p.key))
+    const seen = (p: State['projects'][number]) => can(state, key, p.id) && matches(query.get('query'), p.name, p.key)
+    const visible = state.projects.filter((p) => !p.archived && seen(p))
+    const archived = state.projects.filter((p) => p.archived && seen(p))
     const wanted = query.has('status') ? query.getAll('status') : ['live']
     const deleted = !can(state, 'ADMINISTER') ? [] : state.trash.filter(({ project: p }) => matches(query.get('query'), p.name, p.key))
       .sort((a, b) => b.date.localeCompare(a.date))
       .map((x) => ({ ...view.project(x.project), deleted: true, deletedDate: x.date, deletedBy: view.user(userOf(state, x.by)) }))
-    return page(query, [...(wanted.includes('live') ? visible.map(view.project) : []), ...(wanted.includes('deleted') ? deleted : [])])
+    return page(query, [...(wanted.includes('live') ? visible.map(view.project) : []), ...(wanted.includes('archived') ? archived.map(view.project) : []), ...(wanted.includes('deleted') ? deleted : [])])
   },
   createProject: ({ state, view, body }) => {
     if (!can(state, 'CREATE_PROJECT')) throw new ApiError(403, 'Only an administrator can create a project.')
@@ -804,15 +818,20 @@ export const handlers: Handlers = {
     const lead = userOf(state, body.leadAccountId ?? state.me)
     const id = newId(state)
     state.projectSchemes.set(id, state.defaultScheme)
+    chooseNotifications(state, id, body.notificationScheme)
     state.projects.push({ id, key: body.key, name: body.name.trim(), description: body.description ?? '', leadAccountId: lead.accountId })
     state.boards.push({ id: Number(newId(state)), projectId: id, jql: '' })
     state.roleMembers.add(`${id}/1/${lead.accountId}`)
     return { id: Number(id), key: body.key, self: `${view.api}/project/${id}` }
   },
-  getProject: (c) => c.view.project(projectOf(c)),
+  getProject: (c) => {
+    const p = projectOf(c)
+    return { ...c.view.project(p), ...(p.archived && { properties: { canRestore: can(c.state, 'ADMINISTER_PROJECTS', p.id, c.state.me, undefined, true) } }) }
+  },
   updateProject: (c) => {
     requireAccess(c.state, projectOf(c).id)
     const p = projectOf(c)
+    chooseNotifications(c.state, p.id, c.body.notificationScheme)
     const { key } = c.body
     if (key && key !== p.key) {
       if (keyTaken(c.state, key, p.id)) throw new ApiError(400, '', { projectKey: 'Another project uses this key.' })
@@ -833,7 +852,7 @@ export const handlers: Handlers = {
       purge(state, params.projectIdOrKey)
       return undefined
     }
-    requireAccess(state, projectOf(c).id)
+    if (!can(state, 'ADMINISTER_PROJECTS', projectOf(c).id, state.me, undefined, true)) requireAccess(state, projectOf(c).id)
     const gone = trash(state, projectOf(c))
     if (forever) forgetProject(state, gone.project.id)
     else state.trash.push(gone)
@@ -866,7 +885,7 @@ export const handlers: Handlers = {
     issue.changes = []
     const people = newlyMentioned(state, issue)
     for (const id of people) autoWatch(state, issue, id)
-    notify(state, issue, { assignee: issue.assignee, mentioned: people })
+    notify(state, issue, { created: true, assignee: issue.assignee, mentioned: people })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     joinFamily(state, issue)
@@ -886,6 +905,7 @@ export const handlers: Handlers = {
   },
   addVote: (c) => {
     const issue = issueOf(c)
+    refuseArchived(c.state, issue.projectId, issue)
     if (issue.resolutionId || issue.voters.has(c.state.me)) throw new ApiError(400, 'You cannot vote on this issue.')
     if (issue.voters.size >= 50000) throw new ApiError(413, 'This issue has reached the vote limit.')
     issue.voters.add(c.state.me)
@@ -893,6 +913,7 @@ export const handlers: Handlers = {
   },
   removeVote: (c) => {
     const issue = issueOf(c)
+    refuseArchived(c.state, issue.projectId, issue)
     if (issue.resolutionId || !issue.voters.delete(c.state.me)) throw notFound('The vote')
     return undefined
   },
@@ -907,7 +928,7 @@ export const handlers: Handlers = {
   removeWatcher: (c) => changeWatcher(c, c.query.getAll('accountId').length === 1 && c.query.get('accountId'), false),
   getIssue: (c) => {
     const issue = issueOf(c)
-    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), listed: isListed(c.state, issue), screen: screen(c.state, issue.projectId, issue.typeId) } }
+    return { ...c.view.issue(issue, list(c.query, 'fields')), properties: { inBacklog: isIn(c.state, issue, 'backlog'), listed: isListed(c.state, issue), screen: screen(c.state, issue.projectId, issue.typeId), ...archiveOf(c.state, issue, c.view) } }
   },
   editIssue: (c) => {
     const issue = issueOf(c)
@@ -928,8 +949,7 @@ export const handlers: Handlers = {
     const issue = issueOf(c)
     const before = { ...issue }
     assign(c.state, issue, c.body.accountId ?? null)
-    record(c.state, issue, before)
-    announce(c.state, issue, before)
+    announce(c.state, issue, before, record(c.state, issue, before))
     return undefined
   },
   getEditIssueMeta: (c) => {
@@ -1020,7 +1040,7 @@ export const handlers: Handlers = {
       forget(c.state, issue, comment.id)
     }
     for (const id of people) if (seesComment(c.state, issue, comment, id)) autoWatch(c.state, issue, id)
-    if (people.length) notify(c.state, issue, { commentId: comment.id, inComment: people, edited: true })
+    notify(c.state, issue, { commentId: comment.id, inComment: people, edited: true })
     comment.updated = now()
     if (open) issue.updated = comment.updated
     return c.view.comment(issue, comment)
@@ -1109,6 +1129,10 @@ export const handlers: Handlers = {
   ...countHandlers,
   ...dashboardHandlers,
   ...bulkHandlers,
+  ...archiveHandlers(findIssue, record, (state, family) => {
+    const last = state.issues.filter((i) => i.projectId === family[0]!.projectId && !family.includes(i)).at(-1)
+    if (last) place(state, family, last, false)
+  }, (c, ids, apply) => submit(c, 'archive', ids, apply)),
   ...filterHandlers(columnNames),
 
   ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
@@ -1139,7 +1163,7 @@ export const handlers: Handlers = {
     const { id } = projectOf(c)
     return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: t.level === -1, statuses: flowOf(c.state, id, t.id).statuses.map(s => c.view.status(s.statusReference)) }))
   },
-  getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => seesIssue(state, i)).flatMap((i) => i.labels))].sort()),
+  getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => isFound(state, i)).flatMap((i) => i.labels))].sort()),
 
   getUser: ({ state, view, query }) => {
     const person = visibleUsers(state).find((u) => u.accountId === query.get('accountId'))
@@ -1205,6 +1229,7 @@ export const handlers: Handlers = {
   ...roleHandlers,
   ...trashHandlers,
   ...schemeHandlers,
+  ...notificationSchemeHandlers,
   ...securityHandlers,
   getProjectRoles: (c) => {
     const { id } = projectOf(c)
@@ -1251,7 +1276,7 @@ export const handlers: Handlers = {
     const negate = query.get('negateLocationFiltering') === 'true' && !!(location || other || types.length)
     const order = query.get('orderBy')?.trim() || 'name'
     if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
-    const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (!wanted || project === b.projectId)
+    const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (wanted ? project === b.projectId : !state.projects.some((p) => p.id === b.projectId && p.archived))
       && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), boardName(state, b))
       && (!query.has('type') || query.get('type') === boardType(state, b)) && !query.has('filterId'))
     found.sort((a, b) => (order === '-name' ? -1 : 1) * boardName(state, a).localeCompare(boardName(state, b)) || a.id - b.id)

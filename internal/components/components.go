@@ -115,7 +115,7 @@ func counts(ctx context.Context, db metadata.Querier, viewer string, all []Compo
 		ids[n] = c.ID
 	}
 	rows, err := db.Query(ctx, `SELECT ic.component_id, count(*) FROM issue_components ic JOIN issues i ON i.id = ic.issue_id
-		WHERE ic.component_id = ANY($2) AND `+access.VisibleIssue("i", "$1")+` GROUP BY 1`, viewer, ids)
+		WHERE ic.component_id = ANY($2) AND `+access.InProject("i")+` AND `+access.VisibleIssue("i", "$1")+` GROUP BY 1`, viewer, ids)
 	if err != nil {
 		return nil, err
 	}

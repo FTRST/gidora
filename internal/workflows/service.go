@@ -298,6 +298,9 @@ func (c *catalog) assign(p string) (any, error) {
 	if old == "" {
 		return nil, pgx.ErrNoRows
 	}
+	if err := c.refuseArchived(p); err != nil {
+		return nil, err
+	}
 	in, err := decode[struct {
 		WorkflowID string                            `json:"workflowId"`
 		Seen       *string                           `json:"seenWorkflowId"`
@@ -471,3 +474,12 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 }
 
 func matches(name, q string) bool { return strings.Contains(strings.ToLower(name), strings.ToLower(q)) }
+
+func (c *catalog) refuseArchived(project string) error {
+	var archived bool
+	err := c.tx.QueryRow(c.ctx, "SELECT archived_at IS NOT NULL FROM projects WHERE id::text=$1 AND id IN (SELECT visible_projects($2))", project, c.user.AccountID).Scan(&archived)
+	if err == nil && archived {
+		return httpapi.Archived
+	}
+	return err
+}

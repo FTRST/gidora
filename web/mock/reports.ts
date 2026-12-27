@@ -17,6 +17,7 @@ function before(state: State, i: MockIssue, field: string | undefined, moment: s
   let at = i.sprintId
   let estimate = field ? estimateOf(state, i, field) : undefined
   // A closed sprint had its issues until just after that. The finished ones leave it without a change.
+  if (i.archived && i.archived.date <= moment) return
   const left = state.sprints.filter((s) => s.completeDate && s.issues.has(i.id))
     .map((s) => ({ created: new Date(Date.parse(s.completeDate!) + 1).toISOString(), items: [{ field: 'sprint', from: s.name, fromId: String(s.id) }] }))
   for (const { created, items } of [...i.changes, ...left].sort((a, b) => a.created.localeCompare(b.created)).toReversed()) {

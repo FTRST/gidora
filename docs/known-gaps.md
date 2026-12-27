@@ -38,12 +38,15 @@ nothing limits repeated sign-in attempts.
 - [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
   pictures up to about 50 megapixels, and nothing limits the total size of files. [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.
-- [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes, new comments, mentions and messages from rules. People [choose](designs/n6-notification-settings.md) which
-  of these reach them in the app and by [email](email.md), in general and for single projects.
-  [Emails](designs/n7-quiet-notifications.md) can come once a day and pause in quiet hours,
-  which are the same on each chosen day. If Gidora doesn't run for a day, it drops the
-  emails that were due. The time zone someone chooses only counts for emails and alerts.
+- [Notifications](designs/n3-notification-list.md) cover what the project's
+  [scheme](designs/a21-notification-schemes.md) names, mentions, and messages from people and rules.
+  Schemes have no events for links, attachments, sprints and deleted issues or entries, and can't
+  name the lead of a component or a group field. The default for new projects can't be changed.
+  People [choose](designs/n6-notification-settings.md) which of these reach them in the app and by
+  [email](email.md), in general and for single projects. [Emails](designs/n7-quiet-notifications.md)
+  can come once a day and pause in quiet hours, which are the same on each chosen day. If Gidora
+  doesn't run for a day, it drops the emails that were due. The time zone someone chooses only
+  counts for emails and alerts.
 - [Alerts on devices](designs/n9-live-notifications.md) don't work on phones that allow
   them only for installed apps, or if the server reaches the internet through a proxy. One
   that is already on a screen stays there when the notification is read elsewhere. An open
@@ -135,6 +138,9 @@ nothing limits repeated sign-in attempts.
 - Dates in searches count in UTC, also for [fields with a date and a time](designs/f7-date-time-fields.md).
   Those show the time zone of the browser. In the hour that repeats when clocks go back,
   a new value gets the first of the two times. The API can set the second.
+- [Archived issues](designs/a17-archive.md) are brought back one at a time. The API can bring back up to 1,000 at once.
+  Each project has its own list of them; no search covers the archives of several projects.
+  An archived issue must be brought back before it can be deleted.
 
 ## Accessibility
 
@@ -157,9 +163,10 @@ in English.
 ## API
 
 - [Screens](designs/f5-screens.md) only control forms and display. Hidden values
-  remain readable through the API. Gidora has its own settings, without Jira’s
-  screens, tabs, screen schemes, issue type screen schemes or field configuration
-  operations.
+  remain readable through the API. [Screen operations](designs/a19-screen-operations.md)
+  support global screens. Required fields and form visibility are Gidora settings.
+  Use the API to name schemes and share them with another project. The older
+  field configuration operations are unavailable.
 
 - [Issue types](designs/a5-issue-types.md) keep the level they were added with, and their icons
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
@@ -187,7 +194,7 @@ in English.
 - [Webhooks](webhooks.md) list past deliveries without what was sent. They send everything that
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
-- No [apps](paths/README.md#webhooks-and-apps).
+- [OAuth programs](oauth.md) use authorization codes with S256. Registration is manual. There is no app marketplace, dynamic registration or identity service for programs.
 - [Automation rules](automation.md) can run once a day on chosen weekdays for up to 100 issues.
   They can tell people and send signed web requests. They can't set request headers,
   write custom request bodies or look at what a field was before. Changes to many issues
@@ -211,6 +218,8 @@ in English.
   atlassian.net. Enter the token again after a restart. Clearing the report
   leaves imported records in place. Resume unfinished projects with the command
   if you cleared the report.
+- The [archive](designs/a17-archive.md) has no export of archived issues, and `archiveIssuesAsync` takes up to 10,000 issues.
+  The import from Jira doesn't mark anything as archived.
 
 ## Running it
 

@@ -33,6 +33,8 @@ const (
 	ProjectUpdated     = "project_updated"
 	ProjectSoftDeleted = "project_soft_deleted"
 	ProjectRestored    = "project_restored_deleted"
+	ProjectArchived    = "project_archived"
+	ProjectUnarchived  = "project_restored_archived"
 	ProjectDeleted     = "project_deleted"
 )
 
@@ -40,7 +42,7 @@ const (
 var All = []string{
 	IssueCreated, IssueUpdated, IssueDeleted, CommentCreated, CommentUpdated, CommentDeleted, WorklogCreated, WorklogUpdated, WorklogDeleted, AttachmentCreated, AttachmentDeleted,
 	SprintCreated, SprintUpdated, SprintStarted, SprintClosed, SprintDeleted,
-	ProjectCreated, ProjectUpdated, ProjectSoftDeleted, ProjectRestored, ProjectDeleted,
+	ProjectCreated, ProjectUpdated, ProjectArchived, ProjectUnarchived, ProjectSoftDeleted, ProjectRestored, ProjectDeleted,
 }
 
 // Event names what happened by ID. The webhook's owner may not be allowed to see

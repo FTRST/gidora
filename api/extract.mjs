@@ -70,6 +70,7 @@ const position = schemas.DashboardGadgetPosition
 position.properties = { column: { type: 'integer', format: 'int32' }, row: { type: 'integer', format: 'int32' } }
 position.required = ['column', 'row']
 Object.assign(schemas.SecurityScheme.properties, overlay.securitySchemeProperties)
+Object.assign(schemas.NotificationScheme.properties, overlay.notificationSchemeProperties)
 for (const name of overlay.issueFieldsIn) schemas[name].properties.fields = { $ref: `${refPrefix}IssueFields` }
 
 const paths = {}
@@ -97,6 +98,8 @@ for (const [source, items] of Object.entries(wanted)) {
         delete op.responses['303']
         op.responses['204'] = {}
       }
+      const scopes = found.op['x-atlassian-oauth2-scopes']?.find((s) => s.state === 'Current')?.scopes
+      if (scopes?.length) op['x-oauth-scopes'] = scopes
       if (id === 'getAuditRecords') {
         for (const name of ['actor', 'category']) op.parameters.push({ in: 'query', name, schema: { type: 'string' } })
         op.responses['400'] = {}

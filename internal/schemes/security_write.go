@@ -316,6 +316,9 @@ func remap(ctx context.Context, tx pgx.Tx, u auth.User, project, old, target int
 	if err != nil {
 		return err
 	}
+	if err := access.Upkeep(ctx, tx); err != nil {
+		return err
+	}
 	for _, a := range all {
 		if mapping == nil || (*mapping)[a.ID] == "" {
 			return httpapi.Fail(409, fmt.Sprintf("Choose a replacement for %d issues at level %s.", len(a.IDs), a.ID))

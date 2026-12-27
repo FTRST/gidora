@@ -3,11 +3,14 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
+import { isolate } from '../permissions/schemes'
 import { useChoices, type Option } from '../issues/choices'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import EmptyState from '../ui/EmptyState.vue'
+import FormRow from '../ui/FormRow.vue'
+import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
@@ -52,23 +55,55 @@ const open = ref(false)
 const action = ref<'create' | 'update' | 'delete' | 'assign'>('create')
 const id = ref('')
 const name = ref('')
+const tabs = ref<{ id: number; name: string }[]>([])
+const tabChoices = computed(() => tabs.value.map(t => ({ value: String(t.id), label: t.name })))
+const invalidTab = ref<number>()
+let temporary = 0
+function addTab() {
+  tabs.value.push({ id: --temporary, name: '' })
+  void nextTick(() => document.querySelector<HTMLElement>('#screen-tab-' + temporary + ' input')?.focus())
+}
+function changeTab(index: number, by: number) {
+  const tab = tabs.value.splice(index, 1)[0]!
+  if (by) tabs.value.splice(index + by, 0, tab)
+  else for (const f of rows.value) if (f.tabId === String(tab.id)) f.tabId = String(tabs.value[0]!.id)
+  const target = by ? tab : tabs.value[0]!
+  void nextTick(() => document.querySelector<HTMLElement>('#screen-tab-' + target.id + ' input')?.focus())
+}
 const rows = ref<Row[]>([])
 const project = ref('')
 const scope = ref('')
+const together = ref(false)
+const operations = { create: 'screens.onCreate', edit: 'screens.onEdit', view: 'screens.page' }
+const overrides = ref({ create: '', edit: '', view: '' })
 const error = ref('')
 const nameError = ref('')
 const workflows = ref('')
 const busy = ref(false)
-const snapshot = () => JSON.stringify([id.value, name.value, rows.value])
+const snapshot = () => JSON.stringify([id.value, name.value, rows.value, tabs.value, overrides.value, together.value])
 const initial = ref('')
 const dirty = computed(() => snapshot() !== initial.value)
 const title = computed(() => 'screens.' + action.value)
-const used = (s: Screen) => data.value?.assignments.some(a => a.id === s.id)
+const uses = (a: Schemas['ScreenAssignment'], screen: string) => [a.id, a.create, a.edit, a.view].includes(screen)
+const used = (s: Screen) => data.value?.assignments.some(a => uses(a, s.id))
+const assignments = computed(() => data.value?.assignments.filter(a => a.projectId === project.value) ?? [])
+const shared = computed(() => projectList.value.filter(p => {
+  const projectChoices = data.value?.assignments.filter(a => a.projectId === p.value) ?? []
+  if (action.value === 'assign') return projectChoices.some(a => a.schemeId && a.schemeId === assignments.value[0]?.schemeId)
+  return projectChoices.some(a => uses(a, id.value)) || (id.value === '1' && !projectChoices.some(a => !a.issueTypeId))
+}))
+function effective(type: string, operation: 'create' | 'edit' | 'view') {
+  const a = assignments.value.find(v => v.issueTypeId === type) ?? assignments.value.find(v => !v.issueTypeId)
+  return data.value?.screens.find(s => s.id === (a?.[operation] ?? a?.id ?? '1'))?.name
+}
 const choices = computed(() => [{ value: '', label: t('screens.inherit') },
   ...(data.value?.screens ?? []).map(s => ({ value: s.id, label: s.name }))])
 
 function assigned() {
-  id.value = data.value?.assignments.find(a => a.projectId === project.value && a.issueTypeId === scope.value)?.id ?? ''
+  const choice = assignments.value.find(a => a.issueTypeId === scope.value)
+  id.value = choice?.id ?? ''
+  together.value = false
+  overrides.value = { create: choice?.create ?? '', edit: choice?.edit ?? '', view: choice?.view ?? '' }
   initial.value = snapshot()
 }
 function start(mode: typeof action.value, source?: Screen) {
@@ -79,6 +114,13 @@ function start(mode: typeof action.value, source?: Screen) {
   rows.value = source?.fields.map(f => ({ ...f })) ?? []
   for (const key of [...builtins, ...Object.keys(forMoves), ...Object.keys(names.value)]) {
     if (!rows.value.some(f => f.key === key)) rows.value.push({ key, create: false, edit: false, page: false, required: false })
+  }
+  invalidTab.value = undefined
+  const originals = source?.tabs ?? [{ id: -1, name: t('screens.main') }]
+  tabs.value = originals.map(tab => ({ name: tab.name, id: mode === 'create' ? --temporary : tab.id! }))
+  for (const f of rows.value) {
+    const index = originals.findIndex(tab => String(tab.id) === f.tabId)
+    f.tabId = String(tabs.value[Math.max(index, 0)]!.id)
   }
   project.value = projectList.value[0]?.value ?? ''
   scope.value = ''
@@ -105,13 +147,19 @@ async function save() {
   if (action.value === 'assign') {
     body.projectId = project.value
     body.issueTypeId = scope.value
+    if (id.value) body.overrides = overrides.value
+    body.shared = together.value
   } else if (action.value !== 'delete') {
     if (!valid(name.value) || data.value.screens.some(s => s.id !== id.value && s.name.toLowerCase() === name.value.trim().toLowerCase())) {
       nameError.value = t('screens.invalid')
       return focusError('#screen-form')
     }
+    invalidTab.value = tabs.value.find((tab, i) => !valid(tab.name) ||
+      tabs.value.slice(0, i).some(t => t.name.trim().toLowerCase() === tab.name.trim().toLowerCase()))?.id
+    if (invalidTab.value != null) return focusError('#screen-form')
+    body.tabs = tabs.value
     body.name = name.value
-    body.fields = rows.value
+    body.fields = rows.value.filter(f => f.create || f.edit || f.page || f.required)
   }
   busy.value = true
   try {
@@ -122,8 +170,8 @@ async function save() {
         return focusError('#screen-form')
       }
       const message = (refused as Schemas['ErrorCollection'] | undefined)?.errorMessages?.[0]
-      workflows.value = message?.match(/^First remove the screen from these workflows: (.*)\.$/s)?.[1] ?? ''
-      error.value = t(workflows.value ? 'screens.inWorkflow' : failure(response.status))
+      workflows.value = message?.match(/^First remove the screen from these (?:workflows|schemes): (.*)\.$/s)?.[1] ?? ''
+      error.value = t(workflows.value ? message?.includes('these schemes:') ? 'screens.inScheme' : 'screens.inWorkflow' : failure(response.status))
       return
     }
     open.value = false
@@ -160,18 +208,42 @@ async function save() {
     </ul>
     <AppDialog v-model:open="open" wide :title="t(title)" :dirty="dirty">
       <form v-if="open" id="screen-form" @submit.prevent="save">
+        <p v-if="shared.length && (action === 'update' || action === 'assign')" class="mb-4 wrap-anywhere">
+          <strong class="block">{{ t('screens.projects') }}</strong> <bdi v-for="p in shared" :key="p.value" class="me-2">{{ p.label }}</bdi>
+        </p>
         <p v-if="action === 'delete'" class="wrap-anywhere"><bdi>{{ name }}</bdi></p>
         <template v-else-if="action === 'assign'">
           <FormField :label="t('issue.project')"><SelectInput :disabled="dirty" :model-value="project" :options="projectList" @update:model-value="project = $event; assigned()" /></FormField>
+          <table class="mb-4 w-full table-fixed wrap-anywhere text-start">
+            <thead><tr><th v-for="key in ['issue.type', 'screens.onCreate', 'screens.onEdit', 'screens.page']" :key="key" class="text-start">{{ t(key) }}</th></tr></thead>
+            <tbody><tr v-for="type in types" :key="type.value" class="border-t">
+              <th class="text-start"><bdi>{{ type.label }}</bdi></th>
+              <td v-for="op in (['create', 'edit', 'view'] as const)" :key="op"><bdi>{{ effective(type.value, op) }}</bdi></td>
+            </tr></tbody>
+          </table>
+          <CheckBox v-if="shared.length > 1" v-model="together" :label="t('screens.together')" :hint="t('screens.private')" />
           <FormField :label="t('issue.type')"><SelectInput :disabled="dirty" :model-value="scope" :options="[{ value: '', label: t('screens.all') }, ...types]" @update:model-value="scope = $event; assigned()" /></FormField>
           <FormField :label="t('screens.screen')" :hint="t('screens.fallback')"><SelectInput v-model="id" :options="choices" /></FormField>
+          <template v-if="id">
+            <FormField v-for="(key, op) in operations" :key="op" :label="t(key)"><SelectInput v-model="overrides[op]" :options="choices" /></FormField>
+          </template>
         </template>
         <template v-else>
           <FormField :label="t('project.name')" :error="nameError"><TextInput v-model="name" dir="auto" /></FormField>
           <p class="mb-4">{{ t('screens.fixed') }}</p>
+          <FormRow v-for="(tab, i) in tabs" :id="'screen-tab-' + tab.id" :key="tab.id">
+            <FormField :label="t('screens.tabName')" :error="invalidTab === tab.id ? t('screens.invalid') : ''"><TextInput v-model="tab.name" dir="auto" /></FormField>
+            <FormActions v-if="tabs.length > 1">
+              <AppButton :disabled="!i" :aria-label="t('fields.up') + ' ' + isolate(tab.name)" @click="changeTab(i, -1)">{{ t('fields.up') }}</AppButton>
+              <AppButton :disabled="i === tabs.length - 1" :aria-label="t('fields.down') + ' ' + isolate(tab.name)" @click="changeTab(i, 1)">{{ t('fields.down') }}</AppButton>
+              <AppButton :aria-label="t('action.delete') + ' ' + isolate(tab.name)" @click="changeTab(i, 0)">{{ t('action.delete') }}</AppButton>
+            </FormActions>
+          </FormRow>
+          <AppButton class="mb-4" @click="addTab">{{ t('screens.addTab') }}</AppButton>
           <ol>
             <li v-for="(f, index) in rows" :key="f.key" class="border-t py-3">
               <h2 :id="'row-' + f.key" class="wrap-anywhere"><bdi>{{ label(f.key) }}</bdi> <bdi v-if="names[f.key]" class="text-sm text-muted">{{ f.key }}</bdi></h2>
+              <FormField v-if="tabs.length > 1" :label="t('screens.tab') + ' · ' + isolate(label(f.key))"><SelectInput v-model="f.tabId" :options="tabChoices" /></FormField>
               <div class="grid grid-cols-1 gap-x-3 sm:grid-cols-2" role="group" :aria-labelledby="'row-' + f.key">
                 <CheckBox v-if="forMoves[f.key]" v-model="f.edit" :label="t('screens.inMoves')" />
                 <template v-else>

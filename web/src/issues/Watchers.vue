@@ -8,7 +8,7 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 
-const props = defineProps<{ issue: string; summary: Schemas['Watchers']; refresh: () => Promise<boolean> }>()
+const props = defineProps<{ issue: string; summary: Schemas['Watchers']; fixed?: boolean; refresh: () => Promise<boolean> }>()
 const emit = defineEmits<{ missing: [] }>()
 const session = useSessionStore()
 const { t } = useI18n()
@@ -67,7 +67,7 @@ async function change() {
 
 <template>
   <div class="flex min-w-0 flex-wrap gap-2 wrap-anywhere">
-    <AppButton class="max-w-full" :aria-busy="saving" @click="change">
+    <AppButton v-if="!fixed" class="max-w-full" :aria-busy="saving" @click="change">
       {{ failed ? t('error.retry') : t(summary.isWatching ? 'watch.stop' : 'watch.start', { count: summary.watchCount }) }}
     </AppButton>
     <AppButton class="max-w-full" @click="show">{{ t('watch.people') }}</AppButton>

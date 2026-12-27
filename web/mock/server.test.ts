@@ -79,7 +79,39 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getIdsOfWorklogsModifiedSince: ['/rest/api/3/worklog/updated?since=0'],
   getWorklogsForIds: ['/rest/api/3/worklog/list', { ids: [1] }],
   getWorklogsByIssueIdAndWorklogId: ['/rest/internal/api/latest/worklog/bulk', { requests: [{ issueId: 20000, worklogId: 1 }] }],
-  getScreens: ['/rest/gidora/1/screens'],
+  getScreensForField: ['/rest/api/3/field/labels/screens'],
+  getIssueTypeScreenSchemes: ['/rest/api/3/issuetypescreenscheme'],
+  createIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme', {name: 'Types', issueTypeMappings: [{issueTypeId: 'default', screenSchemeId: '1'}]}],
+  getIssueTypeScreenSchemeMappings: ['/rest/api/3/issuetypescreenscheme/mapping'],
+  getIssueTypeScreenSchemeProjectAssociations: ['/rest/api/3/issuetypescreenscheme/project?projectId=10000'],
+  assignIssueTypeScreenSchemeToProject: ['/rest/api/3/issuetypescreenscheme/project', {projectId: '10000', issueTypeScreenSchemeId: '1'}],
+  deleteIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1'],
+  updateIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1', {name: 'New name'}],
+  appendMappingsForIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/mapping', {issueTypeMappings: [{issueTypeId: '2', screenSchemeId: '1'}]}],
+  updateDefaultScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/mapping/default', {screenSchemeId: '1'}],
+  removeMappingsFromIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/mapping/remove', {issueTypeIds: ['2']}],
+  getProjectsForIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme/1/project'],
+  getScreens: ['/rest/api/3/screens'],
+  createScreen: ['/rest/api/3/screens', {name: 'Short'}],
+  addFieldToDefaultScreen: ['/rest/api/3/screens/addToDefault/comment'],
+  getBulkScreenTabs: ['/rest/api/3/screens/tabs'],
+  deleteScreen: ['/rest/api/3/screens/1'],
+  updateScreen: ['/rest/api/3/screens/1', {name: 'Long'}],
+  getAvailableScreenFields: ['/rest/api/3/screens/1/availableFields'],
+  getAllScreenTabs: ['/rest/api/3/screens/1/tabs'],
+  addScreenTab: ['/rest/api/3/screens/1/tabs', {name: 'More'}],
+  deleteScreenTab: ['/rest/api/3/screens/1/tabs/1'],
+  renameScreenTab: ['/rest/api/3/screens/1/tabs/1', {name: 'Text'}],
+  getAllScreenTabFields: ['/rest/api/3/screens/1/tabs/1/fields'],
+  addScreenTabField: ['/rest/api/3/screens/1/tabs/1/fields', {fieldId: 'comment'}],
+  removeScreenTabField: ['/rest/api/3/screens/1/tabs/1/fields/labels'],
+  moveScreenTabField: ['/rest/api/3/screens/1/tabs/1/fields/labels/move', {position: 'Last'}],
+  moveScreenTab: ['/rest/api/3/screens/1/tabs/1/move/0'],
+  getScreenSchemes: ['/rest/api/3/screenscheme'],
+  createScreenScheme: ['/rest/api/3/screenscheme', {name: 'Small', screens: {default: 1}}],
+  deleteScreenScheme: ['/rest/api/3/screenscheme/1'],
+  updateScreenScheme: ['/rest/api/3/screenscheme/1', {name: 'Renamed'}],
+  getScreenCatalogue: ['/rest/gidora/1/screens'],
   getHierarchy: ['/rest/api/3/project/10000/hierarchy'],
   getEpics: [`${board}/epic`],
   getEpic: ['/rest/agile/1.0/epic/DEMO-1'],
@@ -101,6 +133,14 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getDevices: ['/rest/gidora/1/devices'],
   setDevice: ['/rest/gidora/1/devices', { endpoint: 'https://push.example.net/1', p256dh: 'key', auth: 'secret', name: 'Firefox, Linux' }],
   removeDevice: ['/rest/gidora/1/devices/60000'],
+  listPrograms: ['/rest/gidora/1/oauth/apps'],
+  registerProgram: ['/rest/gidora/1/oauth/apps', { name: 'Build', description: '', active: true, confidential: true, scopes: ['read:jira-work'], redirects: ['https://build.example.org/back'] }],
+  editProgram: ['/rest/gidora/1/oauth/apps/reports', { name: 'Report', active: false, confidential: false, description: '', scopes: ['read:jira-work'], redirects: ['https://reports.example.org/back'] }],
+  deleteProgram: ['/rest/gidora/1/oauth/apps/reports'],
+  renewProgramSecret: ['/rest/gidora/1/oauth/apps/60000/secret'],
+  listGrants: ['/rest/gidora/1/oauth/grants'],
+  withdrawGrant: ['/rest/gidora/1/oauth/grants/reports'],
+  programConsent: ['/rest/gidora/1/oauth/consent', { query: 'client_id=reports&redirect_uri=https://reports.example.org/back&response_type=code&scope=read:jira-work&code_challenge_method=S256&code_challenge=' + 'a'.repeat(43) }],
   getWebhooks: ['/rest/gidora/1/webhook'],
   createWebhook: ['/rest/gidora/1/webhook', { name: 'Chat', url: 'https://chat.example.com/hook', events: ['jira:issue_created'], jql: 'project = DEMO', secret: 'a secret of enough length' }],
   getWebhook: ['/rest/gidora/1/webhook/60000'],
@@ -111,6 +151,12 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAutomationRules: ['/rest/gidora/1/project/DEMO/rule'],
   getBulkJobs: ['/rest/gidora/1/bulk'],
   submitBulkWatch: [bulk + 'watch', selected],
+  submitBulkArchive: ['/rest/gidora/1/bulk/archive', selected],
+  archiveIssues: ['/rest/api/3/issue/archive', { issueIdsOrKeys: ['DEMO-1', 'DEMO-99'] }],
+  unarchiveIssues: ['/rest/api/3/issue/unarchive', { issueIdsOrKeys: ['DEMO-1'] }],
+  archiveIssuesAsync: ['/rest/api/3/issue/archive', { jql: 'project = DEMO' }],
+  archiveProject: ['/rest/api/3/project/DEMO/archive'],
+  getArchivedIssues: ['/rest/gidora/1/project/DEMO/archived-issues?query=basket'],
   submitBulkUnwatch: [bulk + 'unwatch', selected],
   submitBulkDelete: [bulk + 'delete', selected],
   submitBulkEdit: [bulk + 'fields', { ...selected, selectedActions: ['priority'], editedFieldsInput: { priority: { priorityId: '1' } } }],
@@ -433,6 +479,17 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getSecurityLevelsForProject: ['/rest/api/3/project/DEMO/securitylevel'],
   getIssueSecurityLevel: ['/rest/api/3/securitylevel/60001'],
   saveIssueSecurity: ['/rest/gidora/1/security', { project: 'DEMO', version: 0, previous: 0, schemeId: 60000 }],
+  getEvents: ['/rest/api/3/events'],
+  notify: ['/rest/api/3/issue/DEMO-1/notify', { textBody: 'Please look', to: { users: [{ accountId: 'user-mei' }] } }],
+  getNotificationSchemes: ['/rest/api/3/notificationscheme?expand=all'],
+  createNotificationScheme: ['/rest/api/3/notificationscheme', { name: 'Quiet', notificationSchemeEvents: [{ event: { id: '1' }, notifications: [{ notificationType: 'Group', parameter: 'Customer support' }] }] }],
+  getNotificationSchemeToProjectMappings: ['/rest/api/3/notificationscheme/project'],
+  getNotificationScheme: ['/rest/api/3/notificationscheme/1?expand=all'],
+  updateNotificationScheme: ['/rest/api/3/notificationscheme/1', { name: 'Usual', version: 1 }],
+  addNotifications: ['/rest/api/3/notificationscheme/1/notification', { notificationSchemeEvents: [{ event: { id: '1' }, notifications: [{ notificationType: 'Reporter' }] }] }],
+  deleteNotificationScheme: ['/rest/api/3/notificationscheme/2'],
+  removeNotificationFromNotificationScheme: ['/rest/api/3/notificationscheme/1/notification/1'],
+  getNotificationSchemeForProject: ['/rest/api/3/project/DEMO/notificationscheme'],
   setDefaultPermissionScheme: ['/rest/gidora/1/permissionscheme/1/default'],
   getAllPermissionSchemes: ['/rest/api/3/permissionscheme?expand=permissions'],
   createPermissionScheme: ['/rest/api/3/permissionscheme', { name: 'Open' }],
@@ -522,6 +579,13 @@ describe('the contract', () => {
     if (path.includes('/workflowscheme') && id !== 'createWorkflowScheme') await call('POST', ...examples.createWorkflowScheme)
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
     if (path.includes('{taskId}')) await call('POST', ...examples.submitBulkWatch)
+    if (id === 'deleteScreen' || id === 'deleteScreenScheme' || id === 'deleteIssueTypeScreenScheme') {
+      const create = { deleteScreen: 'createScreen', deleteScreenScheme: 'createScreenScheme', deleteIssueTypeScreenScheme: 'createIssueTypeScreenScheme' } as const
+      const { body } = await call('POST', ...examples[create[id]])
+      examples[id][0] = examples[id][0].replace(/\d+$/, String(body.id))
+    }
+    if (id === 'deleteScreenTab') await call('POST', ...examples.addScreenTab)
+    if (id === 'removeMappingsFromIssueTypeScreenScheme') await call('PUT', ...examples.appendMappingsForIssueTypeScreenScheme)
     if (id === 'removeVote') await call('POST', ...examples.addVote)
     if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
@@ -575,7 +639,9 @@ describe('the contract', () => {
     }
     if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
+    if (id === 'unarchiveIssues' || id === 'getArchivedIssues') await call('PUT', ...examples.archiveIssues)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
+    if (id === 'renewProgramSecret') await call('POST', ...examples.registerProgram)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
     if (id !== 'createVersion' && /\/version(s|\/|$)/.test(path)) await call('POST', ...examples.createVersion)
@@ -585,6 +651,7 @@ describe('the contract', () => {
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'getSharePermission' || id === 'deleteSharePermission') await call('POST', ...examples.addSharePermission)
+    if (id === 'deleteNotificationScheme') examples[id][0] = '/rest/api/3/notificationscheme/' + (await call('POST', ...examples.createNotificationScheme)).body.id
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (id === 'getIssueEstimationForBoard' || id === 'estimateIssueForBoard') {
       await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
@@ -613,6 +680,7 @@ describe('the contract', () => {
     if (!content) return expect(reply.body).toBeUndefined()
     const type = 'application/json'
     if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
+      if (id === 'getBulkScreenTabs') return expect(reply.body[0].tabs[0].id).toBe(1)
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
       if (id === 'getAllVersions') return expect(reply.body.values).toMatchObject([{ name: '2.0', released: false }])
@@ -1949,4 +2017,54 @@ it('limits work lists, totals, sync and search to the reader', async () => {
   expect((await call('GET', issue)).body.fields.timetracking.timeSpentSeconds).toBe(0)
   expect((await call('GET', '/rest/api/3/worklog/updated?since=0')).body.values).toEqual([])
   expect((await call('POST', '/rest/api/3/search/jql', { jql: 'timeSpent >= 1m' })).body.issues).toEqual([])
+})
+
+describe('the archive', () => {
+  const [archived, list] = ['/rest/gidora/1/project/DEMO/archived-issues', '/rest/api/3/project/search']
+  const count = async () => (await call('POST', '/rest/api/3/search/approximate-count', { jql: 'project = DEMO' })).body.count
+  const signIn = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+
+  it('takes an issue out of lists, keeps it as it is and brings it back', async () => {
+    const before = await count()
+    const { body } = await call('PUT', ...examples.archiveIssues)
+    expect(body).toMatchObject({ numberOfIssuesUpdated: 1, errors: { issuesNotFound: { count: 1, issueIdsOrKeys: ['DEMO-99'] } } })
+    expect(await count()).toBe(before - 1)
+    expect((await call('GET', issue)).body.properties).toMatchObject({ listed: false, archive: { project: false, withParent: false, canRestore: true, by: { displayName: 'Ada Bello' } } })
+    expect((await call('GET', archived)).body).toMatchObject({ total: 1, canRestore: true, values: [{ key: 'DEMO-1' }] })
+    for (const reply of [
+      await call('PUT', issue, { fields: { summary: 'No' } }), await call('DELETE', issue), await call('POST', issue + '/votes'), await call('POST', issue + '/watchers', 'user-ada'),
+      await call('POST', issue + '/comment', { body: doc('No') }), await call('POST', '/rest/api/3/issueLink', { type: { name: 'Relates' }, inwardIssue: { key: 'DEMO-2' }, outwardIssue: { key: 'DEMO-1' } }),
+      await call('PUT', '/rest/agile/1.0/issue/rank', { issues: ['DEMO-1'], rankAfterIssue: 'DEMO-2' }),
+    ]) expect(reply.status).toBe(409)
+    await signIn('mei')
+    expect((await call('GET', issue)).body.properties.archive.canRestore).toBe(false)
+    expect((await call('PUT', ...examples.unarchiveIssues)).status).toBe(403)
+    await signIn('ada')
+    expect((await call('PUT', ...examples.unarchiveIssues)).body).toEqual({ numberOfIssuesUpdated: 1, errors: {} })
+    expect(await count()).toBe(before)
+    const { values } = (await call('GET', issue + '/changelog')).body
+    expect(values.slice(-2).map((x: { items: { field: string }[] }) => x.items.map((i) => i.field))).toEqual([['archived'], ['archived']])
+  })
+
+  it('says why a bulk change left issues out', async () => {
+    await call('PUT', ...examples.archiveIssues)
+    await call('POST', ...examples.submitBulkWatch)
+    expect((await call('GET', '/rest/gidora/1/bulk')).body[0].failures).toEqual([{ key: 'DEMO-1', reason: 'archived' }])
+  })
+
+  it('keeps a project as it is, and out of the list', async () => {
+    const keys = async (query = '') => (await call('GET', list + query)).body.values.map((p: { key: string }) => p.key)
+    expect((await call('POST', ...examples.archiveProject)).status).toBe(204)
+    expect(await keys()).toEqual(['LANG'])
+    expect(await keys('?status=archived')).toEqual(['DEMO'])
+    expect(await count()).toBe(0)
+    expect((await call('GET', '/rest/api/3/project/DEMO')).body).toMatchObject({ archived: true, archivedBy: { displayName: 'Ada Bello' }, properties: { canRestore: true } })
+    expect((await call('GET', issue)).body.properties.archive).toMatchObject({ project: true })
+    const { permissions } = (await call('GET', '/rest/api/3/mypermissions?projectKey=DEMO')).body
+    expect(Object.keys(permissions).filter((k) => permissions[k].havePermission && permissions[k].type === 'PROJECT')).toEqual(['BROWSE_PROJECTS'])
+    for (const reply of [await call('PUT', '/rest/api/3/project/DEMO', { name: 'No' }), await call('PUT', issue, { fields: { summary: 'No' } }), await call('POST', ...examples.createComponent)]) expect(reply.status).toBe(409)
+    expect((await call('PUT', ...examples.unarchiveIssues)).status).toBe(400)
+    expect((await call('POST', '/rest/api/3/project/DEMO/restore')).body).not.toHaveProperty('archived')
+    expect(await keys()).toEqual(['DEMO', 'LANG'])
+  })
 })

@@ -138,6 +138,8 @@ func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error
 	negate := q.Get("negateLocationFiltering") == "true" && (location != "" || q.Has("accountIdLocation") || q.Has("projectTypeLocation"))
 	const where = ` AND NOT $2 AND strpos(lower(` + boardName + `), lower($3)) > 0
 		AND ($4 = '' OR p.id::text = $4 OR p.id = project_with_key($4))
+		-- The boards of an archived project only for those who ask for them.
+		AND (p.archived_at IS NULL OR $4 <> '')
 		AND ((NOT $5 AND ($6 = '' OR p.id::text = $6 OR p.id = coalesce(project_with_key($6), 0))) <> $7)
 		AND ($8 = '' OR $8 = ` + boardType + `)`
 	args := []any{u.AccountID, none, q.Get("name"), filter, otherLocation, location, negate, q.Get("type")}

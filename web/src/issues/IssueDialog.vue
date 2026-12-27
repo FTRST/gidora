@@ -57,6 +57,7 @@ const canAssign = ref(false)
 const keys = ref<Record<string, string>>({})
 const errors = ref<Errors>({})
 const custom = ref<InstanceType<typeof CustomFields>>()
+const tabs = ref<Lists['tabs']>()
 const order = ref<string[]>([])
 const required = ref<string[]>([])
 /** The IDs of the types for sub-tasks. */
@@ -202,6 +203,7 @@ async function loadChoices(project: string) {
   lists.value.assignee = list
   securityOptions.value = named.security
   if (!f && !differs('security')) suggest('security', named.defaultLevel)
+  tabs.value = named.tabs
   order.value = named.order
   required.value = named.required
   subtasks.value = named.subtasks
@@ -432,7 +434,7 @@ async function create(extra: Fields, mine: number) {
       <ParentPicker v-if="!moving && draft.project && draft.issuetype" v-model="draft.parent" v-model:query="parentQuery" :project="draft.project" :type="draft.issuetype" :current="parentNow" :error="errors.parent" />
       <LoadingSpinner v-if="loadingFields" />
       <p v-else-if="moving && !loadFailed && !order.length">{{ t('issue.noMoveFields') }}</p>
-      <CustomFields ref="custom" :order="loadingFields || loadFailed ? [] : order" :required="required" :fields="definitions"
+      <CustomFields ref="custom" :tabs="tabs" :order="loadingFields || loadFailed ? [] : order" :required="required" :fields="definitions"
         :initial="issue?.fields" :members="eligible" :errors="errors" :place="place" v-slot="{ field }">
         <p v-if="field === 'description' && locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
         <FormField v-else-if="field === 'description'" :label="label(field)" :error="errors.description"><RichTextEditor v-model="draft.description" :place="place" /></FormField>

@@ -46,10 +46,14 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	const one = "/rest/api/3/issue/{issueIdOrKey}"
 	const meta = "/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes"
 	mux.HandleFunc("POST /rest/api/3/issue", s.Auth.Require(s.create))
+	mux.HandleFunc("PUT /rest/api/3/issue/archive", s.Auth.Require(s.archiveIssues))
+	mux.HandleFunc("PUT /rest/api/3/issue/unarchive", s.Auth.Require(s.archiveIssues))
+	mux.HandleFunc("GET /rest/gidora/1/project/{projectIdOrKey}/archived-issues", s.Auth.Require(s.archivedIssues))
 	mux.HandleFunc("GET "+one, s.Auth.Require(s.get))
 	mux.HandleFunc("PUT "+one, s.Auth.Require(s.edit))
 	mux.HandleFunc("DELETE "+one, s.Auth.Require(s.remove))
 	mux.HandleFunc("PUT "+one+"/assignee", s.Auth.Require(s.assign))
+	mux.HandleFunc("POST "+one+"/notify", s.Auth.Require(s.tell))
 	mux.HandleFunc("GET "+one+"/editmeta", s.Auth.Require(s.editMeta))
 	mux.HandleFunc("GET "+one+"/changelog", s.Auth.Require(s.history))
 	mux.HandleFunc("GET /rest/api/3/field", s.Auth.Require(s.fields))
@@ -89,6 +93,7 @@ type issue struct {
 	automatic                          bool // the request asks for the default assignee
 	due                                *time.Time
 	created, updated                   time.Time
+	archived                           archive
 }
 
 func (i issue) key() string { return fmt.Sprintf("%s-%d", i.projectKey, i.number) }
@@ -117,13 +122,15 @@ func (s *Service) WritePage(r *http.Request, viewer auth.User, page Page, reques
 	return s.write(r, viewer, page, wanted)
 }
 
-// List returns the issues that viewer can see. rest continues the WHERE clause,
+// List returns the issues that viewer can see, also archived ones. A list that
+// people look through needs access.Listed too. rest continues the WHERE clause,
 // and its own arguments start at $2.
 func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) (Page, error) {
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, EXISTS (SELECT 1 FROM sprints s WHERE s.project_id = i.project_id), i.sprint_id,
 			coalesce((SELECT s.name FROM sprints s WHERE s.id = i.sprint_id), ''), `+leftOut+`, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
 			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id), `+access.VoterIDs(false)+`, coalesce(l.id::text,''),coalesce(l.name,''),coalesce(l.description,''),
-			coalesce(re.id, 0), coalesce(re.name, ''), coalesce(re.description, ''), t.name, t.description, t.icon, t.level, i.parent_id, i.original_estimate, i.remaining_estimate, `+worktime.Spent+`
+			coalesce(re.id, 0), coalesce(re.name, ''), coalesce(re.description, ''), t.name, t.description, t.icon, t.level, i.parent_id, i.original_estimate, i.remaining_estimate, `+worktime.Spent+`,
+			coalesce(p.archived_at, i.archived_at), coalesce(CASE WHEN p.archived_at IS NULL THEN i.archived_by ELSE p.archived_by END, ''), i.archived_at IS NOT NULL, p.archived_at IS NOT NULL
 		FROM issues i JOIN issue_types t ON t.id = i.type_id JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id LEFT JOIN security_levels l ON l.id=i.level_id
 			LEFT JOIN issue_resolutions ir ON ir.issue_id = i.id LEFT JOIN resolutions re ON re.id = ir.resolution_id
 		WHERE `+access.VisibleIssue("i", "$1")+` `+rest, append([]any{viewer.AccountID}, args...)...)
@@ -133,7 +140,8 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
 		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.hasSprints, &i.sprint, &i.sprintName, &i.leftOut, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.kind.ID, &i.priorityID,
 			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers, &i.voters, &i.level, &i.levelName, &i.levelDescription,
-			&i.resolution.ID, &i.resolution.Name, &i.resolution.Description, &i.kind.Name, &i.kind.Description, &i.kind.Icon, &i.kind.Level, &i.parent, &i.original, &i.remaining, &i.spent)
+			&i.resolution.ID, &i.resolution.Name, &i.resolution.Description, &i.kind.Name, &i.kind.Description, &i.kind.Icon, &i.kind.Level, &i.parent, &i.original, &i.remaining, &i.spent,
+			&i.archived.at, &i.archived.by, &i.archived.issue, &i.archived.project)
 		return i, err
 	})
 }
@@ -173,7 +181,7 @@ func ProjectPage(r *http.Request, db metadata.Querier, viewer auth.User, project
 		filter += and
 		args = append(args, more...)
 	}
-	found, err := List(r.Context(), db, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4)"+filter+" ORDER BY i.rank, i.id LIMIT $5", args...)
+	found, err := List(r.Context(), db, viewer, "AND i.project_id = $2 AND "+access.InProject("i")+" AND (i.rank, i.id) > ($3, $4)"+filter+" ORDER BY i.rank, i.id LIMIT $5", args...)
 	if err != nil {
 		return nil, "", err
 	}
@@ -480,11 +488,21 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, i i
 	if err != nil {
 		return err
 	}
-	screen, err := fields.Screen(r.Context(), s.DB, u.AccountID, i.projectID, i.kind.ID)
+	screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.kind.ID, "", "view")
 	if err != nil {
 		return err
 	}
-	out[0]["properties"] = map[string]any{"inBacklog": i.location() == "Backlog", "listed": i.location() != "", "screen": screen}
+	place := i.location()
+	if i.archived.issue {
+		place = ""
+	}
+	properties := map[string]any{"inBacklog": place == "Backlog", "listed": place != "", "screen": screen}
+	if i.archived.at != nil {
+		if properties["archive"], err = s.archiveInfo(r, u, i); err != nil {
+			return err
+		}
+	}
+	out[0]["properties"] = properties
 	httpapi.JSON(w, http.StatusOK, out[0])
 	return nil
 }
@@ -705,7 +723,7 @@ func (s *Service) createOne(r *http.Request, u auth.User, in input) (api.Created
 		if err := events.Queue(r.Context(), tx, events.Event{Kind: events.IssueCreated, Actor: u.AccountID, Issue: i.id}); err != nil {
 			return err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee), Mentioned: mentioned})
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Created: true, Assignee: deref(i.assignee), Mentioned: mentioned})
 	})
 	if err != nil {
 		return api.CreatedIssue{}, err
@@ -974,14 +992,16 @@ func (s *Service) changeIn(r *http.Request, db beginner, u auth.User, in input) 
 		if err != nil {
 			return err
 		}
-		id, err := Record(r.Context(), tx, i.id, u, append(changes, extra...)...)
+		changes = append(changes, extra...)
+		id, err := Record(r.Context(), tx, i.id, u, changes...)
 		if err != nil {
 			return err
 		}
-		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Mentioned: mentioned,
-			CommentID: commentID, InComment: inComment}
+		finished, was := i.status.Category == metadata.Finished, before.status.Category == metadata.Finished
+		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Resolved: finished && !was, Reopened: was && !finished,
+			Updated: slices.ContainsFunc(changes, Change.edits), Mentioned: mentioned, CommentID: commentID, InComment: inComment}
 		if deref(i.assignee) != deref(before.assignee) {
-			event.Assignee = deref(i.assignee)
+			event.Assignee, event.Unassigned = deref(i.assignee), i.assignee == nil
 		}
 		return notifications.Send(r.Context(), tx, u.AccountID, i.id, event)
 	})

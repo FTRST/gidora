@@ -32,35 +32,39 @@ func changeRevision(ctx context.Context, tx pgx.Tx) error {
 
 type ScreenField struct {
 	api.IssueScreenField
+	Tab  string `json:"tab,omitempty"`
 	Name string `json:"name,omitempty"`
 	Kind string `json:"kind,omitempty"`
 }
 
 func Screen(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int) ([]ScreenField, error) {
-	return Form(ctx, db, viewer, project, kind, "")
+	return Form(ctx, db, viewer, project, kind, "", "edit")
 }
 
 // Form uses the assigned screen unless the workflow names one. It leaves out fields
 // that don't exist for the project and type, and requires no version if all are
 // archived. Only moves take a comment and a resolution.
-func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID string) ([]ScreenField, error) {
+func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID, operation string) ([]ScreenField, error) {
 	rows, err := db.Query(ctx, `SELECT CASE WHEN item->>'key' IN ('versions', 'fixVersions') AND NOT EXISTS (
-			SELECT 1 FROM versions v WHERE v.project_id = $1 AND NOT v.archived) THEN item || '{"required": false}' ELSE item END, coalesce(c.name,''), coalesce(c.kind,'')
+			SELECT 1 FROM versions v WHERE v.project_id = $1 AND NOT v.archived) THEN item || '{"required": false}' ELSE item END, coalesce(c.name,''), coalesce(c.kind,''), CASE WHEN jsonb_array_length(s.tabs)>1 THEN tab->>'name' ELSE '' END
 		FROM screens s CROSS JOIN LATERAL jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, pos)
+		JOIN LATERAL jsonb_array_elements(s.tabs) WITH ORDINALITY AS t(tab,place)
+			ON tab->>'id' = coalesce(item->>'tabId',s.tabs->0->>'id')
 		LEFT JOIN custom_fields c ON 'customfield_' || c.id = item->>'key'
 		WHERE $1::bigint IN (SELECT visible_projects($2)) AND s.id = coalesce(nullif($4::text,'')::bigint, (
-			SELECT screen_id FROM screen_assignments
-			WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2))
-				AND type_id IN ('', $3) ORDER BY type_id DESC LIMIT 1), 1)
+			SELECT coalesce(ss.screens->>$5::text,ss.screens->>'default')::bigint
+			FROM projects p JOIN type_screen_schemes ts ON ts.id=p.type_screen_scheme_id
+			JOIN screen_schemes ss ON ss.id=coalesce(ts.mappings->>$3::text,ts.mappings->>'default')::bigint
+			WHERE p.id=$1 AND p.id IN (SELECT visible_projects($2))))
 		AND (item->>'key' <> 'components' OR EXISTS (SELECT 1 FROM components part WHERE part.project_id = $1))
 		AND (item->>'key' NOT IN ('versions', 'fixVersions') OR EXISTS (SELECT 1 FROM versions v WHERE v.project_id = $1))
-		AND (c.id IS NULL OR NOT c.trashed AND EXISTS (SELECT 1 FROM field_context(c.id, $1, $3::text::integer))) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
+		AND (c.id IS NULL OR NOT c.trashed AND EXISTS (SELECT 1 FROM field_context(c.id, $1, $3::text::integer))) ORDER BY place,pos`, project, viewer, strconv.Itoa(kind), screenID, operation)
 	if err != nil {
 		return nil, err
 	}
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ScreenField, error) {
 		var f ScreenField
-		err := row.Scan(&f.IssueScreenField, &f.Name, &f.Kind)
+		err := row.Scan(&f.IssueScreenField, &f.Name, &f.Kind, &f.Tab)
 		return f, err
 	})
 	if screenID == "" {
@@ -95,6 +99,7 @@ func ScreenRoutes(mux *http.ServeMux, accounts *auth.Service) {
 			api.ScreenChange
 			Fields *[]struct {
 				Key                          string
+				TabId                        *string
 				Create, Edit, Page, Required *bool
 			} `json:"fields"`
 		}](w, r)
@@ -107,7 +112,7 @@ func ScreenRoutes(mux *http.ServeMux, accounts *auth.Service) {
 				if f.Create == nil || f.Edit == nil || f.Page == nil || f.Required == nil {
 					return httpapi.Invalid(map[string]string{"fields": "Supply all four settings for each field."})
 				}
-				rows = append(rows, api.IssueScreenField{Key: f.Key, Create: *f.Create, Edit: *f.Edit, Page: *f.Page, Required: *f.Required})
+				rows = append(rows, api.IssueScreenField{Key: f.Key, TabId: f.TabId, Create: *f.Create, Edit: *f.Edit, Page: *f.Page, Required: *f.Required})
 			}
 			change.ScreenChange.Fields = &rows
 		}
@@ -131,7 +136,7 @@ func readScreens(ctx context.Context, tx pgx.Tx, viewer string, result *api.Scre
 		return err
 	}
 	result.Version = version
-	rows, err := tx.Query(ctx, `SELECT id::text, name, coalesce((
+	rows, err := tx.Query(ctx, `SELECT id::text, name,tabs, coalesce((
 			SELECT jsonb_agg(item ORDER BY pos)
 			FROM jsonb_array_elements(fields) WITH ORDINALITY AS f(item,pos)
 			WHERE NOT EXISTS (SELECT 1 FROM custom_fields WHERE trashed AND 'customfield_' || id = item->>'key')),'[]')
@@ -141,14 +146,19 @@ func readScreens(ctx context.Context, tx pgx.Tx, viewer string, result *api.Scre
 	}
 	result.Screens, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (api.IssueScreen, error) {
 		var s api.IssueScreen
-		err := row.Scan(&s.Id, &s.Name, &s.Fields)
+		err := row.Scan(&s.Id, &s.Name, &s.Tabs, &s.Fields)
 		return s, err
 	})
 	if err != nil {
 		return err
 	}
-	rows, err = tx.Query(ctx, `SELECT screen_id::text, type_id, project_id::text FROM screen_assignments
-		WHERE project_id IN (SELECT visible_projects($1)) ORDER BY project_id, type_id`, viewer)
+	rows, err = tx.Query(ctx, `SELECT ss.screens->>'create', ss.screens->>'edit', ss.screens->>'default',
+            CASE WHEN m.key='default' THEN '' ELSE m.key END, p.id::text, ts.id::text, ss.screens->>'view'
+        FROM projects p JOIN type_screen_schemes ts ON ts.id=p.type_screen_scheme_id
+        CROSS JOIN LATERAL jsonb_each_text(ts.mappings) m JOIN screen_schemes ss ON ss.id=m.value::bigint
+        WHERE p.id IN (SELECT visible_projects($1))
+            AND NOT (m.key='default' AND ss.screens='{"default":1}'::jsonb AND (ts.automatic OR ts.id=1))
+        ORDER BY p.id,4`, viewer)
 	if err != nil {
 		return err
 	}
@@ -167,7 +177,7 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		if b.ProjectId == nil || b.IssueTypeId == nil {
 			return httpapi.Fail(400, "Choose a project and scope.")
 		}
-		err := tx.QueryRow(ctx, `SELECT id FROM projects WHERE id::text = $1 AND id IN (SELECT visible_projects($2)) FOR SHARE`, *b.ProjectId, viewer).Scan(&project)
+		err := tx.QueryRow(ctx, `SELECT id FROM projects WHERE id::text = $1 AND id IN (SELECT visible_projects($2)) FOR UPDATE`, *b.ProjectId, viewer).Scan(&project)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Fail(404, "Project not found.")
 		}
@@ -199,7 +209,7 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		}
 		s.Id = *b.Id
 		if b.Action != "assign" || s.Id != "" {
-			err := tx.QueryRow(ctx, "SELECT name, fields FROM screens WHERE id::text = $1", s.Id).Scan(&s.Name, &s.Fields)
+			err := tx.QueryRow(ctx, "SELECT name, fields,tabs FROM screens WHERE id::text = $1", s.Id).Scan(&s.Name, &s.Fields, &s.Tabs)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return httpapi.Fail(404, "Screen not found.")
 			}
@@ -210,34 +220,9 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 	}
 	switch b.Action {
 	case "assign":
-		if s.Id == "" {
-			_, err = tx.Exec(ctx, `DELETE FROM screen_assignments WHERE project_id = $1 AND type_id = $2 AND project_id IN (SELECT visible_projects($3))`, project, *b.IssueTypeId, viewer)
-		} else {
-			_, err = tx.Exec(ctx, `INSERT INTO screen_assignments(project_id, type_id, screen_id)
-				SELECT $1::bigint, $2, id FROM screens WHERE id::text = $3 AND $1 IN (SELECT visible_projects($4))
-				ON CONFLICT(project_id, type_id) DO UPDATE SET screen_id = excluded.screen_id`, project, *b.IssueTypeId, s.Id, viewer)
-		}
-		return err
+		return assignScreen(ctx, tx, viewer, project, b)
 	case "delete":
-		var names []string
-		err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM workflows w WHERE EXISTS (
-			SELECT FROM jsonb_array_elements(w.transitions) t WHERE t #>> '{transitionScreen,parameters,screenId}' = $1)
-			ORDER BY name)`, s.Id).Scan(&names)
-		if err != nil {
-			return err
-		}
-		if len(names) > 0 {
-			return httpapi.Fail(409, "First remove the screen from these workflows: "+strings.Join(names, ", ")+".")
-		}
-		tag, err := tx.Exec(ctx, `DELETE FROM screens WHERE id::text = $1 AND id <> 1 AND NOT EXISTS
-			(SELECT 1 FROM screen_assignments WHERE screen_id = screens.id AND project_id IN (SELECT visible_projects($2)))`, s.Id, viewer)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			return httpapi.Fail(409, "This screen is in use.")
-		}
-		return nil
+		return deleteScreen(ctx, tx, s.Id, 409)
 	}
 	if b.Name != nil {
 		s.Name = strings.TrimSpace(*b.Name)
@@ -246,24 +231,20 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		return badName
 	}
 	if b.Fields != nil {
-		active, err := List(ctx, tx, nil)
+		allowed, err := screenFields(ctx, tx)
 		if err != nil {
 			return err
-		}
-		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "timetracking": true, "components": true, "versions": true, "fixVersions": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
-		for _, f := range active {
-			allowed[f.Key()] = true
 		}
 		next := *b.Fields
 		seen := map[string]bool{}
 		for _, f := range next {
-			if !allowed[f.Key] || seen[f.Key] {
+			if allowed[f.Key] == "" || seen[f.Key] {
 				return httpapi.Invalid(map[string]string{"fields": "Choose each active field at most once."})
 			}
 			seen[f.Key] = true
 		}
 		for j, f := range s.Fields {
-			if !allowed[f.Key] {
+			if allowed[f.Key] == "" {
 				next = slices.Insert(next, min(j, len(next)), f)
 			}
 		}
@@ -272,10 +253,21 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 	if s.Fields == nil {
 		return httpapi.Fail(400, "Supply the screen fields.")
 	}
+	if b.Tabs == nil && s.Tabs == nil {
+		b.Tabs = &[]api.ScreenableTab{{Id: new(int64(-1)), Name: "Main"}}
+	}
+	if b.Tabs != nil {
+		if err := setTabs(ctx, tx, &s, *b.Tabs); err != nil {
+			return err
+		}
+	}
+	if err := normalizeTabs(&s); err != nil {
+		return err
+	}
 	if b.Action == "create" {
-		_, err = tx.Exec(ctx, "INSERT INTO screens(name, fields) VALUES ($1, $2)", s.Name, s.Fields)
+		_, err = tx.Exec(ctx, "INSERT INTO screens(name,fields,tabs) VALUES ($1,$2,$3)", s.Name, s.Fields, s.Tabs)
 	} else {
-		_, err = tx.Exec(ctx, "UPDATE screens SET name = $1, fields = $2 WHERE id::text = $3", s.Name, s.Fields, s.Id)
+		_, err = tx.Exec(ctx, "UPDATE screens SET name=$1,fields=$2,tabs=$3 WHERE id::text=$4", s.Name, s.Fields, s.Tabs, s.Id)
 	}
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
