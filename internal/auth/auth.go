@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	netmail "net/mail"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
@@ -70,6 +71,8 @@ type Service struct {
 	Origin func(*http.Request) string
 	// Mail is nil if email isn't set up.
 	Mail *mail.Sender
+	// Proxies are the networks of proxies that say where a request comes from.
+	Proxies []netip.Prefix
 	// openID is set by OIDCRoutes.
 	openID *openID
 }
@@ -84,6 +87,10 @@ func (s *Service) Require(h func(http.ResponseWriter, *http.Request, User) error
 			return err
 		}
 		if !ok {
+			// A program with an expired access token has to hear that, to get a new one.
+			if sent := r.Header.Get("Authorization"); sent != "" && !strings.Contains(sent, " oat_") {
+				return s.wrongSecret(w, r, errSignIn)
+			}
 			return errSignIn
 		}
 		return h(w, r, user)

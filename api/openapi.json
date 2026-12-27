@@ -35017,6 +35017,9 @@
           "409": {
             "description": "Conflict"
           },
+          "429": {
+            "description": "Too Many Requests"
+          },
           "503": {
             "description": "Service Unavailable"
           }
@@ -35062,6 +35065,9 @@
           },
           "409": {
             "description": "Conflict"
+          },
+          "429": {
+            "description": "Too Many Requests"
           }
         },
         "x-source": "Gidora's own operation",
@@ -35157,6 +35163,9 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
           }
         },
         "x-source": "Gidora's own operation",
@@ -35181,6 +35190,9 @@
           },
           "400": {
             "description": "Bad Request"
+          },
+          "429": {
+            "description": "Too Many Requests"
           }
         },
         "x-source": "Gidora's own operation",
@@ -37542,6 +37554,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "429": {
+            "description": "Too Many Requests"
           }
         },
         "x-source": "Gidora's own operation",

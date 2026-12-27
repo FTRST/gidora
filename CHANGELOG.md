@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Repeated wrong passwords](docs/sign-in-limits.md) are refused for up to 15 minutes, and administrators see them in the log. Behind a proxy, set `GIDORA_PROXIES`.
 - [Large sites are faster](docs/designs/d2-check-indexes.md): notifications open sooner, and deleting issues and projects is much faster.
 - [Dialogs](docs/designs/u3-large-dialog.md) can be large, with tabs, and open others inside them. Saving opens the tab with the first error. No settings use the large size yet. Tabs no longer look like buttons.
 - [Languages](docs/designs/i6-many-languages.md) load on demand. Translators can check plural forms and list missing or outdated messages with notes.

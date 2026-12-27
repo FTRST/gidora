@@ -110,6 +110,9 @@ go run ./cmd/gidora
 Then open <http://127.0.0.1:8080>. For live reload, also run `npm run dev` in
 `web/`. `go run ./cmd/gidora help` lists the settings.
 
+Behind a proxy, also set `GIDORA_PROXIES`, so that
+[limits for sign-in attempts](docs/sign-in-limits.md) count for each visitor.
+
 ## Sign in with an OpenID Connect provider
 
 People with an account can sign in through your identity providers instead of with

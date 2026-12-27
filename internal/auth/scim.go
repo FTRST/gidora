@@ -114,6 +114,9 @@ func (o *openID) scimRoutes(mux *http.ServeMux) {
 func (o *openID) scim(h func(http.ResponseWriter, *http.Request, *scimCaller) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		c, err := o.scimCaller(r)
+		if err == errScimToken {
+			err = o.accounts.wrongSecret(w, r, err)
+		}
 		if err == nil {
 			err = h(w, r, c)
 		}
@@ -144,6 +147,9 @@ func scimFailure(err error) *scimError {
 	var known *scimError
 	if errors.As(err, &known) {
 		return known
+	}
+	if errors.Is(err, errTooMany) {
+		return &scimError{status: errTooMany.Status, detail: errTooMany.Message}
 	}
 	if errors.Is(err, errLastAdministrator) {
 		return errScimLast

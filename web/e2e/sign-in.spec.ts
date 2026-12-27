@@ -23,6 +23,16 @@ test('signing in leads to the page that was asked for', async ({ page }) => {
   await expect(page).toHaveURL('/backlog?project=DEMO')
 })
 
+test('after too many attempts it says how long to wait', async ({ page }) => {
+  await open(page, '/sign-in')
+  await page.route('**/rest/gidora/1/session', (route) => route.request().method() === 'POST'
+    ? route.fulfill({ status: 429, headers: { 'Retry-After': '900' }, json: { errorMessages: [], errors: {} } })
+    : route.fallback())
+  await signIn(page)
+  await expect(page.getByRole('alert').getByText('Too many attempts. Wait 15 minutes, then try again.')).toBeVisible()
+  await checkPage(page)
+})
+
 test('empty fields say what to do', async ({ page }) => {
   await open(page, '/sign-in')
   await page.getByRole('button', { name: 'Sign in' }).click()

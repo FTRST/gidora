@@ -5,8 +5,7 @@ what you can work on. Missing from this list? That is worth
 [reporting](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
 
 **Don't use it for sensitive data or expose it to the internet.** There has been
-no [security review](paths/README.md#security), and nothing limits repeated
-sign-in attempts.
+no [security review](paths/README.md#security).
 
 The five current languages are complete. [Additional languages](designs/i6-many-languages.md) are planned. Partial translations will show English for missing messages.
 

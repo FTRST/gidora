@@ -19,7 +19,7 @@ const email = ref('')
 const password = ref('')
 const tried = ref(false)
 const busy = ref(false)
-const problem = ref<'wrong' | 'failed'>()
+const problem = ref<'wrong' | 'limited' | 'failed'>()
 const emailError = computed(() => (tried.value && !email.value.trim() ? t('signIn.emailMissing') : ''))
 const passwordError = computed(() => (tried.value && !password.value ? t('signIn.passwordMissing') : ''))
 
@@ -84,7 +84,7 @@ async function submit() {
       <FormField :label="t('signIn.email')" :error="emailError"><TextInput v-model="email" type="email" autocomplete="username" /></FormField>
       <FormField :label="t('signIn.password')" :error="passwordError"><TextInput v-model="password" type="password" autocomplete="current-password" /></FormField>
       <div role="alert">
-        <p v-if="problem" class="mb-4 font-bold text-accent">{{ problem === 'wrong' ? t('signIn.wrong') : t('error.connection') }}</p>
+        <p v-if="problem" class="mb-4 font-bold text-accent">{{ t(problem === 'failed' ? 'error.connection' : `signIn.${problem}`) }}</p>
       </div>
       <AppButton type="submit" variant="primary" class="w-full">{{ t('signIn.submit') }}</AppButton>
     </form>
