@@ -1,5 +1,5 @@
 import type { components } from '../src/api/schema'
-import { priorities, type MockIssue, type State } from './data.ts'
+import { type MockIssue, type State } from './data.ts'
 import { existsFor } from './contexts.ts'
 import { ApiError, notFound } from './errors.ts'
 import { readsQuery, seesFilter } from './filters.ts'
@@ -22,7 +22,7 @@ function reader(state: State, field: string): [string, (i: MockIssue) => string[
     case 'project': return ['project', (i) => [i.projectId], named(state.projects)]
     case 'type': case 'issuetype': return ['type', (i) => [i.typeId], named(state.types)]
     case 'status': return ['status', (i) => [i.statusId], named(state.statuses)]
-    case 'priority': return ['priority', (i) => [i.priorityId], named(priorities)]
+    case 'priority': return ['priority', (i) => [i.priorityId], named(state.priorities)]
     case 'resolution': return ['resolution', (i) => (i.resolutionId ? [i.resolutionId] : []), named(state.resolutions)]
     case 'assignee': return ['assignee', (i) => (i.assignee ? [i.assignee] : []), person]
     case 'reporter': return ['reporter', (i) => [i.reporter], person]
