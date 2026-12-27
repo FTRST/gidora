@@ -453,7 +453,7 @@
   "filter.find": "Find by filter name",
   "filter.give": "Change owner",
   "filter.giveAction": "Give filter",
-  "filter.giveHidden": "The query names something that this person can’t see, so only its owner can give it to them.",
+  "filter.giveHidden": "The query names something that this person can’t see, so only the filter’s owner can give them the filter.",
   "filter.giveLimit": "This person already has 500 filters.",
   "filter.giveMissing": "The filter or the person is no longer there.",
   "filter.giveName": "This person already has a filter with this name.",
