@@ -45,6 +45,15 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   page ask first. The footer gets `close` for a Cancel button that asks too.
 - Anything else with unsaved changes calls `useUnsaved`.
 - Focus starts at the first field and goes back to what opened the dialog.
+- Use `large` with `tabs` for many settings. Put a `TabPanel` for each tab in the
+  dialog, inside one form. Give a tab `error` when a field in it has one, and call
+  `focusError` after a refused save: it opens the right tab. `dirty` covers all tabs.
+- A dialog can open inside another. Put it after the outer one's form, not inside it.
+- Tabs elsewhere use `useTabs`, `TabList` and `TabPanel`, like `ScreenTabs`.
+- Buttons are for actions. What switches between views is a tab and looks like one:
+  use `TabList`, or `AppButton` with `variant="tab"` where only narrow windows show
+  one view at a time, as on boards. Filters that are on or off stay buttons with
+  `aria-pressed`.
 
 ## Keyboards and screen readers
 
