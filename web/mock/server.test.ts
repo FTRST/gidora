@@ -5,7 +5,7 @@ import addFormats from 'ajv-formats'
 import { beforeEach, describe, expect, it } from 'vitest'
 import contract from '../../api/openapi.json' with { type: 'json' }
 import { operationList, type OperationId } from './contract.ts'
-import { doc } from './data.ts'
+import { defaultFlow, doc } from './data.ts'
 import { createMockServer } from './server.ts'
 
 let handle: ReturnType<typeof createMockServer>
@@ -67,6 +67,31 @@ const runData = { displayName: 'Release', url: pipeline.url, updateSequenceNumbe
 const deploymentPath = '/rest/deployments/0.1/pipelines/shop/environments/test/deployments/1'
 const buildPath = '/rest/builds/0.1/pipelines/shop/builds/1'
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getCommentsByIds: ['/rest/api/3/comment/list', { ids: [1] }],
+  getBulkChangelogs: ['/rest/api/3/changelog/bulkfetch', { issueIdsOrKeys: ['DEMO-1'] }],
+  getChangeLogsByIds: [issue + '/changelog/list', { changelogIds: [1] }],
+  getIssuePickerResource: ['/rest/api/3/issue/picker?query=DEMO'],
+  matchIssues: ['/rest/api/3/jql/match', { issueIds: [20000], jqls: ['project = DEMO'] }],
+  sanitiseJqlQueries: ['/rest/api/3/jql/sanitize', { queries: [{ query: 'project = DEMO', accountId: null }] }],
+  getAutoCompletePost: ['/rest/api/3/jql/autocompletedata', {}],
+  expandAttachmentForHumans: [file + '/expand/human'],
+  expandAttachmentForMachines: [file + '/expand/raw'],
+  getStatus: ['/rest/api/3/status/1'],
+  getStatusCategory: ['/rest/api/3/statuscategory/new'],
+  getStatusesByName: ['/rest/api/3/statuses/byNames?name=Done'],
+  getProjectIssueTypeUsagesForStatus: ['/rest/api/3/statuses/1/project/10000/issueTypeUsages'],
+  getProjectUsagesForStatus: ['/rest/api/3/statuses/1/projectUsages'],
+  getWorkflowUsagesForStatus: ['/rest/api/3/statuses/1/workflowUsages'],
+  getWorkflowProjectIssueTypeUsages: [`/rest/api/3/workflow/${defaultFlow}/project/10000/issueTypeUsages`],
+  getProjectUsagesForWorkflow: [`/rest/api/3/workflow/${defaultFlow}/projectUsages`],
+  getWorkflowSchemeUsagesForWorkflow: [`/rest/api/3/workflow/${defaultFlow}/workflowSchemes`],
+  workflowCapabilities: ['/rest/api/3/workflows/capabilities?workflowId=' + defaultFlow],
+  copyWorkflow: ['/rest/api/3/workflows/copy', { workflowId: defaultFlow, workflowName: 'Copy' }],
+  readWorkflowPreviews: ['/rest/api/3/workflows/preview', { projectId: '10000', workflowIds: [defaultFlow] }],
+  validateCreateWorkflows: ['/rest/api/3/workflows/create/validation', { payload: { workflows: [{ name: 'Small', ...simple }] } }],
+  validateUpdateWorkflows: ['/rest/api/3/workflows/update/validation', { payload: { workflows: [{ id: defaultFlow, version: { versionNumber: 1 }, ...simple }] } }],
+  listWorkflowHistory: ['/rest/api/3/workflow/history/list', { workflowId: defaultFlow }],
+  readWorkflowFromHistory: ['/rest/api/3/workflow/history', { workflowId: defaultFlow, version: 2 }],
   getIssueDevelopment: ['/rest/gidora/1/issue/DEMO-1/development'],
   storeDevelopmentInformation: ['/rest/devinfo/0.10/bulk', { repositories: [{ id: 'app', name: 'App', url: pipeline.url, updateSequenceId: 1 }] }],
   getRepository: ['/rest/devinfo/0.10/repository/app'],
@@ -688,6 +713,13 @@ describe('the contract', () => {
 
   // The stream of getNews has no end to wait for. It has a test of its own.
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (path.includes('/workflow/history')) await call('PUT', ...examples.renameWorkflow)
+    if (id === 'expandAttachmentForHumans' || id === 'expandAttachmentForMachines') {
+      const data = new FormData()
+      data.append('file', new File(['PK\x05\x06', new Uint8Array(18)], 'empty.zip', { type: 'application/zip' }))
+      const added = await call('POST', issue + '/attachments', data)
+      examples[id][0] = path.replace('{id}', added.body[0].id)
+    }
     if (path.includes('/workflowscheme') && id !== 'createWorkflowScheme') await call('POST', ...examples.createWorkflowScheme)
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
     if (path.includes('{taskId}')) await call('POST', ...examples.submitBulkWatch)

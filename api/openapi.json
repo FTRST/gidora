@@ -3395,6 +3395,94 @@
         "x-gidora-item": "W4"
       }
     },
+    "/rest/api/3/attachment/{id}/expand/human": {
+      "get": {
+        "operationId": "expandAttachmentForHumans",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentArchiveMetadataReadable"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (expandAttachmentForHumans)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/attachment/{id}/expand/raw": {
+      "get": {
+        "operationId": "expandAttachmentForMachines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentArchiveImpl"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (expandAttachmentForMachines)",
+        "x-gidora-item": "A24"
+      }
+    },
     "/rest/api/3/auditing/record": {
       "get": {
         "operationId": "getAuditRecords",
@@ -4015,6 +4103,86 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkOperationProgress)",
         "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/changelog/bulkfetch": {
+      "post": {
+        "operationId": "getBulkChangelogs",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkChangelogRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkChangelogResponseBean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkChangelogs)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/comment/list": {
+      "post": {
+        "operationId": "getCommentsByIds",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCommentListRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanComment"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCommentsByIds)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/comment/{commentId}/properties": {
@@ -9882,6 +10050,75 @@
         "x-gidora-item": "C4"
       }
     },
+    "/rest/api/3/issue/picker": {
+      "get": {
+        "operationId": "getIssuePickerResource",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "currentJQL",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "currentIssueKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "currentProjectId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "showSubTasks",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "showSubTaskParent",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuePickerSuggestions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssuePickerResource)",
+        "x-gidora-item": "A24"
+      }
+    },
     "/rest/api/3/issue/properties": {
       "post": {
         "operationId": "bulkSetIssuesPropertiesList",
@@ -10604,6 +10841,54 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getChangeLogs)",
         "x-gidora-item": "W3"
+      }
+    },
+    "/rest/api/3/issue/{issueIdOrKey}/changelog/list": {
+      "post": {
+        "operationId": "getChangeLogsByIds",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueChangelogIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfChangelogs"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getChangeLogsByIds)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/issue/{issueIdOrKey}/comment": {
@@ -15740,6 +16025,43 @@
       }
     },
     "/rest/api/3/jql/autocompletedata": {
+      "post": {
+        "operationId": "getAutoCompletePost",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchAutoCompleteFilter"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JQLReferenceData"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAutoCompletePost)",
+        "x-gidora-item": "A24"
+      },
       "get": {
         "operationId": "getAutoComplete",
         "parameters": [],
@@ -15831,6 +16153,42 @@
         "x-gidora-item": "F10"
       }
     },
+    "/rest/api/3/jql/match": {
+      "post": {
+        "operationId": "matchIssues",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssuesAndJQLQueries"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueMatches"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (matchIssues)",
+        "x-gidora-item": "A24"
+      }
+    },
     "/rest/api/3/jql/parse": {
       "post": {
         "operationId": "parseJqlQueries",
@@ -15890,6 +16248,69 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (parseJqlQueries)",
         "x-gidora-item": "Q1"
+      }
+    },
+    "/rest/api/3/jql/sanitize": {
+      "post": {
+        "operationId": "sanitiseJqlQueries",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JqlQueriesToSanitize"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SanitizedJqlQueries"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (sanitiseJqlQueries)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/label": {
@@ -22259,6 +22680,44 @@
         "x-gidora-item": "A1"
       }
     },
+    "/rest/api/3/status/{idOrName}": {
+      "get": {
+        "operationId": "getStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "idOrName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusDetails"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatus)",
+        "x-gidora-item": "A24"
+      }
+    },
     "/rest/api/3/statuscategory": {
       "get": {
         "operationId": "getStatusCategories",
@@ -22286,6 +22745,44 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatusCategories)",
         "x-gidora-item": "A1"
+      }
+    },
+    "/rest/api/3/statuscategory/{idOrKey}": {
+      "get": {
+        "operationId": "getStatusCategory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "idOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusCategory"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatusCategory)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/statuses": {
@@ -22459,6 +22956,57 @@
         "x-gidora-item": "S2"
       }
     },
+    "/rest/api/3/statuses/byNames": {
+      "get": {
+        "operationId": "getStatusesByName",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JiraStatus"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getStatusesByName)",
+        "x-gidora-item": "A24"
+      }
+    },
     "/rest/api/3/statuses/search": {
       "get": {
         "operationId": "search",
@@ -22534,6 +23082,194 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (search)",
         "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/statuses/{statusId}/project/{projectId}/issueTypeUsages": {
+      "get": {
+        "operationId": "getProjectIssueTypeUsagesForStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statusId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusProjectIssueTypeUsageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectIssueTypeUsagesForStatus)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/statuses/{statusId}/projectUsages": {
+      "get": {
+        "operationId": "getProjectUsagesForStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statusId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusProjectUsageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectUsagesForStatus)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/statuses/{statusId}/workflowUsages": {
+      "get": {
+        "operationId": "getWorkflowUsagesForStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statusId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusWorkflowUsageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorkflowUsagesForStatus)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/task/{taskId}": {
@@ -24357,6 +25093,92 @@
         "x-gidora-item": "A8"
       }
     },
+    "/rest/api/3/workflow/history": {
+      "post": {
+        "operationId": "readWorkflowFromHistory",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowHistoryReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowHistoryReadResponseDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (readWorkflowFromHistory)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/workflow/history/list": {
+      "post": {
+        "operationId": "listWorkflowHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowHistoryListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowHistoryListResponseDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (listWorkflowHistory)",
+        "x-gidora-item": "A24"
+      }
+    },
     "/rest/api/3/workflow/{entityId}": {
       "delete": {
         "operationId": "deleteInactiveWorkflow",
@@ -24403,6 +25225,195 @@
         "x-gidora-item": "S2"
       }
     },
+    "/rest/api/3/workflow/{workflowId}/project/{projectId}/issueTypeUsages": {
+      "get": {
+        "operationId": "getWorkflowProjectIssueTypeUsages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflowId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowProjectIssueTypeUsageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorkflowProjectIssueTypeUsages)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/workflow/{workflowId}/projectUsages": {
+      "get": {
+        "operationId": "getProjectUsagesForWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflowId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowProjectUsageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectUsagesForWorkflow)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/workflow/{workflowId}/workflowSchemes": {
+      "get": {
+        "operationId": "getWorkflowSchemeUsagesForWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflowId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowSchemeUsageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorkflowSchemeUsagesForWorkflow)",
+        "x-gidora-item": "A24"
+      }
+    },
     "/rest/api/3/workflows": {
       "post": {
         "operationId": "readWorkflows",
@@ -24440,6 +25451,102 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (readWorkflows)",
         "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/workflows/capabilities": {
+      "get": {
+        "operationId": "workflowCapabilities",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workflowId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issueTypeId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowCapabilities"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (workflowCapabilities)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/workflows/copy": {
+      "post": {
+        "operationId": "copyWorkflow",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCopyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowCreateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (copyWorkflow)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/workflows/create": {
@@ -24482,6 +25589,87 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createWorkflows)",
         "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/workflows/create/validation": {
+      "post": {
+        "operationId": "validateCreateWorkflows",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCreateValidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowValidationErrorList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (validateCreateWorkflows)",
+        "x-gidora-item": "A24"
+      }
+    },
+    "/rest/api/3/workflows/preview": {
+      "post": {
+        "operationId": "readWorkflowPreviews",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowPreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (readWorkflowPreviews)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/workflows/search": {
@@ -24613,6 +25801,45 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateWorkflows)",
         "x-gidora-item": "S2"
+      }
+    },
+    "/rest/api/3/workflows/update/validation": {
+      "post": {
+        "operationId": "validateUpdateWorkflows",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowUpdateValidateRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowValidationErrorList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (validateUpdateWorkflows)",
+        "x-gidora-item": "A24"
       }
     },
     "/rest/api/3/workflowscheme": {
@@ -36600,6 +37827,21 @@
         ],
         "type": "object"
       },
+      "ApprovalConfigurationPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "string"
+          },
+          "transitionApproved": {
+            "type": "string"
+          },
+          "transitionRejected": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ArchiveIssueAsyncRequest": {
         "additionalProperties": false,
         "properties": {
@@ -36774,6 +38016,103 @@
           "thumbnail": {
             "readOnly": true,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AttachmentArchiveEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "abbreviatedName": {
+            "type": "string"
+          },
+          "entryIndex": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AttachmentArchiveImpl": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentArchiveEntry"
+            },
+            "type": "array"
+          },
+          "totalEntryCount": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AttachmentArchiveItemReadable": {
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "label": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "mediaType": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "path": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "size": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AttachmentArchiveMetadataReadable": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentArchiveItemReadable"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "mediaType": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "totalEntryCount": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -37355,6 +38694,151 @@
         ],
         "type": "object"
       },
+      "AvailableWorkflowConnectRule": {
+        "additionalProperties": false,
+        "properties": {
+          "addonKey": {
+            "type": "string"
+          },
+          "createUrl": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "editUrl": {
+            "type": "string"
+          },
+          "moduleKey": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleKey": {
+            "type": "string"
+          },
+          "ruleType": {
+            "enum": [
+              "Condition",
+              "Validator",
+              "Function",
+              "Screen"
+            ],
+            "type": "string"
+          },
+          "viewUrl": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AvailableWorkflowForgeRule": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleKey": {
+            "type": "string"
+          },
+          "ruleType": {
+            "enum": [
+              "Condition",
+              "Validator",
+              "Function",
+              "Screen"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AvailableWorkflowSystemRule": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "incompatibleRuleKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "isAvailableForInitialTransition": {
+            "type": "boolean"
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ruleKey": {
+            "type": "string"
+          },
+          "ruleType": {
+            "enum": [
+              "Condition",
+              "Validator",
+              "Function",
+              "Screen"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "incompatibleRuleKeys",
+          "isAvailableForInitialTransition",
+          "isVisible",
+          "name",
+          "ruleKey",
+          "ruleType"
+        ],
+        "type": "object"
+      },
+      "AvailableWorkflowTriggerTypes": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AvailableWorkflowTriggers": {
+        "additionalProperties": false,
+        "properties": {
+          "availableTypes": {
+            "items": {
+              "$ref": "#/components/schemas/AvailableWorkflowTriggerTypes"
+            },
+            "type": "array"
+          },
+          "ruleKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "availableTypes",
+          "ruleKey"
+        ],
+        "type": "object"
+      },
       "AvatarUrlsBean": {
         "additionalProperties": false,
         "properties": {
@@ -37558,6 +39042,59 @@
           "autofixName",
           "newOwner"
         ],
+        "type": "object"
+      },
+      "BulkChangelogRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "issueIdsOrKeys": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "maxResults": {
+            "default": 1000,
+            "format": "int32",
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "nextPageToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueIdsOrKeys"
+        ],
+        "type": "object"
+      },
+      "BulkChangelogResponseBean": {
+        "additionalProperties": false,
+        "properties": {
+          "issueChangeLogs": {
+            "items": {
+              "$ref": "#/components/schemas/IssueChangeLog"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "nextPageToken": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "BulkCustomFieldOptionCreateRequest": {
@@ -41930,6 +43467,57 @@
         ],
         "type": "object"
       },
+      "IssueChangeLog": {
+        "additionalProperties": false,
+        "properties": {
+          "changeHistories": {
+            "items": {
+              "$ref": "#/components/schemas/Changelog"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "issueId": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IssueChangelogIds": {
+        "additionalProperties": false,
+        "properties": {
+          "changelogIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "changelogIds"
+        ],
+        "type": "object"
+      },
+      "IssueCommentListRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
       "IssueCount": {
         "type": "object",
         "required": [
@@ -42490,6 +44078,88 @@
         "required": [
           "issueIds"
         ],
+        "type": "object"
+      },
+      "IssueMatches": {
+        "additionalProperties": false,
+        "properties": {
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/IssueMatchesForJQL"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "matches"
+        ],
+        "type": "object"
+      },
+      "IssueMatchesForJQL": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "matchedIssues": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "errors",
+          "matchedIssues"
+        ],
+        "type": "object"
+      },
+      "IssuePickerSuggestions": {
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/IssuePickerSuggestionsIssueType"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "IssuePickerSuggestionsIssueType": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedIssue"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "label": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "msg": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "sub": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "IssueScreen": {
@@ -44206,6 +45876,30 @@
         },
         "type": "object"
       },
+      "IssuesAndJQLQueries": {
+        "additionalProperties": false,
+        "properties": {
+          "issueIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "jqls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "issueIds",
+          "jqls"
+        ],
+        "type": "object"
+      },
       "IssuesUpdateBean": {
         "additionalProperties": true,
         "properties": {
@@ -45285,6 +46979,38 @@
         },
         "type": "object"
       },
+      "JiraWorkflowPreviewStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rawName": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowPreviewScope"
+          },
+          "statusCategory": {
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "type": "string"
+          },
+          "statusReference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "JiraWorkflowStatus": {
         "additionalProperties": false,
         "properties": {
@@ -45323,6 +47049,22 @@
               "type": "string"
             },
             "minLength": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "queries"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "JqlQueriesToSanitize": {
+        "additionalProperties": false,
+        "properties": {
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/JqlQueryToSanitize"
+            },
             "type": "array"
           }
         },
@@ -45486,6 +47228,24 @@
           "field"
         ],
         "type": "object"
+      },
+      "JqlQueryToSanitize": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "maxLength": 128,
+            "nullable": true,
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object",
+        "writeOnly": true
       },
       "JqlQueryUnitaryOperand": {
         "anyOf": [
@@ -46702,6 +48462,48 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/Changelog"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanComment": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/Comment"
             },
             "readOnly": true,
             "type": "array"
@@ -48860,6 +50662,63 @@
           }
         }
       },
+      "PreviewConditionGroupConfiguration": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "conditionGroups": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewConditionGroupConfiguration"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRuleConfiguration"
+            },
+            "type": "array"
+          },
+          "operation": {
+            "enum": [
+              "ANY",
+              "ALL"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PreviewRuleConfiguration": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "ruleKey": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PreviewTrigger": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ruleKey": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Priority": {
         "additionalProperties": true,
         "properties": {
@@ -49968,6 +51827,21 @@
         ],
         "type": "object"
       },
+      "ProjectIssueTypeQueryContext": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "project": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ProjectIssueTypesHierarchyLevel": {
         "additionalProperties": false,
         "properties": {
@@ -51012,6 +52886,43 @@
           }
         }
       },
+      "SanitizedJqlQueries": {
+        "additionalProperties": false,
+        "properties": {
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/SanitizedJqlQuery"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SanitizedJqlQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "maxLength": 128,
+            "nullable": true,
+            "type": "string"
+          },
+          "errors": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCollection"
+              }
+            ]
+          },
+          "initialQuery": {
+            "type": "string"
+          },
+          "sanitizedQuery": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Scope": {
         "additionalProperties": true,
         "properties": {
@@ -51426,6 +53337,23 @@
               "$ref": "#/components/schemas/SearchWarning"
             },
             "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SearchAutoCompleteFilter": {
+        "additionalProperties": false,
+        "properties": {
+          "includeCollapsedFields": {
+            "default": false,
+            "type": "boolean"
+          },
+          "projectIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
             "type": "array"
           }
         },
@@ -53943,6 +55871,81 @@
         ],
         "type": "object"
       },
+      "StatusProjectIssueTypeUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatusProjectIssueTypeUsageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypes": {
+            "$ref": "#/components/schemas/StatusProjectIssueTypeUsagePage"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "statusId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatusProjectIssueTypeUsagePage": {
+        "additionalProperties": false,
+        "properties": {
+          "nextPageToken": {
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/StatusProjectIssueTypeUsage"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "StatusProjectUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatusProjectUsageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "projects": {
+            "$ref": "#/components/schemas/StatusProjectUsagePage"
+          },
+          "statusId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StatusProjectUsagePage": {
+        "additionalProperties": false,
+        "properties": {
+          "nextPageToken": {
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/StatusProjectUsage"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "StatusReplacement": {
         "type": "object",
         "required": [
@@ -54049,6 +56052,42 @@
         ],
         "type": "object"
       },
+      "StatusWorkflowUsageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "statusId": {
+            "type": "string"
+          },
+          "workflows": {
+            "$ref": "#/components/schemas/StatusWorkflowUsagePage"
+          }
+        },
+        "type": "object"
+      },
+      "StatusWorkflowUsagePage": {
+        "additionalProperties": false,
+        "properties": {
+          "nextPageToken": {
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/StatusWorkflowUsageWorkflow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "StatusWorkflowUsageWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "StatusesPerWorkflow": {
         "additionalProperties": false,
         "properties": {
@@ -54076,6 +56115,37 @@
         "additionalProperties": false,
         "properties": {
           "taskId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SuggestedIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "img": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "key": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "keyHtml": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "summary": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "summaryText": {
+            "readOnly": true,
             "type": "string"
           }
         },
@@ -54293,6 +56363,82 @@
             "format": "int64",
             "readOnly": true,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TransitionLink": {
+        "additionalProperties": false,
+        "properties": {
+          "fromPort": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "fromStatusReference": {
+            "type": "string"
+          },
+          "toPort": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TransitionPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRuleConfiguration"
+            },
+            "type": "array"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/PreviewConditionGroupConfiguration"
+          },
+          "customIssueEventId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionLink"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "toStatusReference": {
+            "type": "string"
+          },
+          "transitionScreen": {
+            "$ref": "#/components/schemas/PreviewRuleConfiguration"
+          },
+          "triggers": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewTrigger"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "INITIAL",
+              "GLOBAL",
+              "DIRECTED"
+            ],
+            "type": "string"
+          },
+          "validators": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRuleConfiguration"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -55129,6 +57275,40 @@
         },
         "type": "object"
       },
+      "ValidationOptionsForCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "levels": {
+            "items": {
+              "enum": [
+                "WARNING",
+                "ERROR"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ValidationOptionsForUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "levels": {
+            "items": {
+              "enum": [
+                "WARNING",
+                "ERROR"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ValueOperand": {
         "properties": {
           "encodedValue": {
@@ -55715,6 +57895,97 @@
         },
         "type": "object"
       },
+      "WorkflowCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "connectRules": {
+            "items": {
+              "$ref": "#/components/schemas/AvailableWorkflowConnectRule"
+            },
+            "type": "array"
+          },
+          "editorScope": {
+            "enum": [
+              "PROJECT",
+              "GLOBAL"
+            ],
+            "type": "string"
+          },
+          "forgeRules": {
+            "items": {
+              "$ref": "#/components/schemas/AvailableWorkflowForgeRule"
+            },
+            "type": "array"
+          },
+          "projectTypes": {
+            "items": {
+              "enum": [
+                "software",
+                "service_desk",
+                "product_discovery",
+                "business",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "systemRules": {
+            "items": {
+              "$ref": "#/components/schemas/AvailableWorkflowSystemRule"
+            },
+            "type": "array"
+          },
+          "triggerRules": {
+            "items": {
+              "$ref": "#/components/schemas/AvailableWorkflowTriggers"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowChangeSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "fromVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "writtenAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowCopyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string"
+          },
+          "workflowId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "workflowName": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflowId",
+          "workflowName"
+        ],
+        "type": "object"
+      },
       "WorkflowCreate": {
         "additionalProperties": false,
         "maximum": 20,
@@ -55790,6 +58061,115 @@
             },
             "type": "array",
             "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowCreateValidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "payload": {
+            "$ref": "#/components/schemas/WorkflowCreateRequest"
+          },
+          "validationOptions": {
+            "$ref": "#/components/schemas/ValidationOptionsForCreate"
+          }
+        },
+        "required": [
+          "payload"
+        ],
+        "type": "object"
+      },
+      "WorkflowDocumentDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "changeSummary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowChangeSummary"
+              }
+            ]
+          },
+          "created": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastUpdateAuthorAAID": {
+            "type": "string"
+          },
+          "loopedTransitionContainerLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowScope"
+          },
+          "startPointLayout": {
+            "$ref": "#/components/schemas/WorkflowLayout"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowReferenceStatus"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTransitions"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "updated": {
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersion"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowDocumentStatusDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowScope"
+          },
+          "statusCategory": {
+            "type": "string"
+          },
+          "statusReference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowDocumentVersionBean": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "versionNumber": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -55977,6 +58357,107 @@
           }
         }
       },
+      "WorkflowElementReference": {
+        "additionalProperties": false,
+        "properties": {
+          "propertyKey": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "statusMappingReference": {
+            "$ref": "#/components/schemas/ProjectAndIssueTypePair"
+          },
+          "statusReference": {
+            "type": "string"
+          },
+          "transitionId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowHistoryItemDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "changeSummary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowChangeSummary"
+              }
+            ]
+          },
+          "isIntermediate": {
+            "type": "boolean"
+          },
+          "workflowId": {
+            "type": "string"
+          },
+          "workflowVersion": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "writtenAt": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowHistoryListRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "workflowId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowHistoryListResponseDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowHistoryItemDTO"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowHistoryReadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "workflowId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowHistoryReadResponseDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDocumentStatusDTO"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDocumentDTO"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
       "WorkflowLayout": {
         "additionalProperties": false,
         "nullable": true,
@@ -56051,6 +58532,214 @@
             "format": "int64"
           }
         }
+      },
+      "WorkflowPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "loopedTransitionContainerLayout": {
+            "$ref": "#/components/schemas/WorkflowPreviewLayout"
+          },
+          "name": {
+            "type": "string"
+          },
+          "queryContext": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectIssueTypeQueryContext"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowPreviewScope"
+          },
+          "startPointLayout": {
+            "$ref": "#/components/schemas/WorkflowPreviewLayout"
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowPreviewStatus"
+            },
+            "type": "array"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionPreview"
+            },
+            "type": "array"
+          },
+          "version": {
+            "$ref": "#/components/schemas/WorkflowDocumentVersionBean"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowPreviewLayout": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowPreviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 25,
+            "minItems": 0,
+            "type": "array"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "workflowIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 25,
+            "minItems": 0,
+            "type": "array"
+          },
+          "workflowNames": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 25,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "projectId"
+        ],
+        "type": "object"
+      },
+      "WorkflowPreviewResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/JiraWorkflowPreviewStatus"
+            },
+            "type": "array"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowPreview"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowPreviewScope": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/WorkflowProjectIdScope"
+          },
+          "type": {
+            "enum": [
+              "PROJECT",
+              "GLOBAL"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowPreviewStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalConfiguration": {
+            "$ref": "#/components/schemas/ApprovalConfigurationPreview"
+          },
+          "deprecated": {
+            "type": "boolean"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/WorkflowPreviewLayout"
+          },
+          "statusReference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowProjectIdScope": {
+        "additionalProperties": false,
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowProjectIssueTypeUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowProjectIssueTypeUsageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypes": {
+            "$ref": "#/components/schemas/WorkflowProjectIssueTypeUsagePage"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "workflowId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowProjectIssueTypeUsagePage": {
+        "additionalProperties": false,
+        "properties": {
+          "nextPageToken": {
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowProjectIssueTypeUsage"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowProjectUsageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "projects": {
+            "$ref": "#/components/schemas/ProjectUsagePage"
+          },
+          "workflowId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "WorkflowReadRequest": {
         "additionalProperties": false,
@@ -56466,6 +59155,42 @@
         },
         "type": "object"
       },
+      "WorkflowSchemeUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowSchemeUsageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "workflowId": {
+            "type": "string"
+          },
+          "workflowSchemes": {
+            "$ref": "#/components/schemas/WorkflowSchemeUsagePage"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowSchemeUsagePage": {
+        "additionalProperties": false,
+        "properties": {
+          "nextPageToken": {
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowSchemeUsage"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "WorkflowScope": {
         "additionalProperties": false,
         "properties": {
@@ -56776,6 +59501,73 @@
             },
             "type": "array",
             "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowUpdateValidateRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "payload": {
+            "$ref": "#/components/schemas/WorkflowUpdateRequest"
+          },
+          "validationOptions": {
+            "$ref": "#/components/schemas/ValidationOptionsForUpdate"
+          }
+        },
+        "required": [
+          "payload"
+        ],
+        "type": "object"
+      },
+      "WorkflowValidationError": {
+        "additionalProperties": false,
+        "properties": {
+          "additionalDetails": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "elementReference": {
+            "$ref": "#/components/schemas/WorkflowElementReference"
+          },
+          "level": {
+            "enum": [
+              "WARNING",
+              "ERROR"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "RULE",
+              "STATUS",
+              "STATUS_LAYOUT",
+              "STATUS_PROPERTY",
+              "WORKFLOW",
+              "TRANSITION",
+              "TRANSITION_PROPERTY",
+              "SCOPE",
+              "STATUS_MAPPING",
+              "TRIGGER"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowValidationErrorList": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowValidationError"
+            },
+            "type": "array"
           }
         },
         "type": "object"

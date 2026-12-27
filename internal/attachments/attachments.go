@@ -55,6 +55,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	const one = "/rest/api/3/attachment"
 	s.making = make(chan struct{}, 2)
 	mux.HandleFunc("POST /rest/api/3/issue/{issueIdOrKey}/attachments", s.Auth.Require(s.add))
+	mux.HandleFunc("GET "+one+"/{id}/expand/raw", s.Auth.Require(s.expand))
+	mux.HandleFunc("GET "+one+"/{id}/expand/human", s.Auth.Require(s.expand))
 	mux.HandleFunc("GET "+one+"/meta", s.Auth.Require(s.settings))
 	mux.HandleFunc("GET "+one+"/content/{id}", s.Auth.Require(s.content))
 	mux.HandleFunc("GET "+one+"/thumbnail/{id}", s.Auth.Require(s.thumbnail))

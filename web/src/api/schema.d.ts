@@ -548,6 +548,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/attachment/{id}/expand/human": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expandAttachmentForHumans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/attachment/{id}/expand/raw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expandAttachmentForMachines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/auditing/record": {
         parameters: {
             query?: never;
@@ -654,6 +686,38 @@ export interface paths {
         get: operations["getBulkOperationProgress"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/changelog/bulkfetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getBulkChangelogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/comment/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getCommentsByIds"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1668,6 +1732,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/issue/picker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssuePickerResource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/issue/properties": {
         parameters: {
             query?: never;
@@ -1806,6 +1886,22 @@ export interface paths {
         get: operations["getChangeLogs"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/{issueIdOrKey}/changelog/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getChangeLogsByIds"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2637,7 +2733,7 @@ export interface paths {
         };
         get: operations["getAutoComplete"];
         put?: never;
-        post?: never;
+        post: operations["getAutoCompletePost"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2660,6 +2756,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/jql/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["matchIssues"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/jql/parse": {
         parameters: {
             query?: never;
@@ -2670,6 +2782,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["parseJqlQueries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/jql/sanitize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sanitiseJqlQueries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3860,6 +3988,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/status/{idOrName}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/statuscategory": {
         parameters: {
             query?: never;
@@ -3868,6 +4012,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getStatusCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/statuscategory/{idOrKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStatusCategory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3892,6 +4052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/statuses/byNames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStatusesByName"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/statuses/search": {
         parameters: {
             query?: never;
@@ -3900,6 +4076,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/statuses/{statusId}/project/{projectId}/issueTypeUsages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectIssueTypeUsagesForStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/statuses/{statusId}/projectUsages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectUsagesForStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/statuses/{statusId}/workflowUsages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowUsagesForStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4276,6 +4500,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/workflow/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readWorkflowFromHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflow/history/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["listWorkflowHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/workflow/{entityId}": {
         parameters: {
             query?: never;
@@ -4287,6 +4543,54 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteInactiveWorkflow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflow/{workflowId}/project/{projectId}/issueTypeUsages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowProjectIssueTypeUsages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflow/{workflowId}/projectUsages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectUsagesForWorkflow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflow/{workflowId}/workflowSchemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowSchemeUsagesForWorkflow"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4308,6 +4612,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/workflows/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflowCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["copyWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/workflows/create": {
         parameters: {
             query?: never;
@@ -4318,6 +4654,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["createWorkflows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows/create/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["validateCreateWorkflows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readWorkflowPreviews"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4350,6 +4718,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["updateWorkflows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflows/update/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["validateUpdateWorkflows"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6782,6 +7166,11 @@ export interface components {
             transitionApproved: string;
             transitionRejected: string;
         } | null;
+        ApprovalConfigurationPreview: {
+            active?: string;
+            transitionApproved?: string;
+            transitionRejected?: string;
+        };
         ArchiveIssueAsyncRequest: {
             jql?: string;
         };
@@ -6832,6 +7221,37 @@ export interface components {
             readonly thumbnail?: string;
         } & {
             [key: string]: unknown;
+        };
+        AttachmentArchiveEntry: {
+            abbreviatedName?: string;
+            /** Format: int64 */
+            entryIndex?: number;
+            mediaType?: string;
+            name?: string;
+            /** Format: int64 */
+            size?: number;
+        };
+        AttachmentArchiveImpl: {
+            entries?: components["schemas"]["AttachmentArchiveEntry"][];
+            /** Format: int32 */
+            totalEntryCount?: number;
+        };
+        AttachmentArchiveItemReadable: {
+            /** Format: int64 */
+            readonly index?: number;
+            readonly label?: string;
+            readonly mediaType?: string;
+            readonly path?: string;
+            readonly size?: string;
+        };
+        AttachmentArchiveMetadataReadable: {
+            readonly entries?: components["schemas"]["AttachmentArchiveItemReadable"][];
+            /** Format: int64 */
+            readonly id?: number;
+            readonly mediaType?: string;
+            readonly name?: string;
+            /** Format: int64 */
+            readonly totalEntryCount?: number;
         };
         AttachmentMetadata: {
             readonly author?: components["schemas"]["User"];
@@ -7025,6 +7445,45 @@ export interface components {
         AvailableDashboardGadgetsResponse: {
             readonly gadgets: components["schemas"]["AvailableDashboardGadget"][];
         };
+        AvailableWorkflowConnectRule: {
+            addonKey?: string;
+            createUrl?: string;
+            description?: string;
+            editUrl?: string;
+            moduleKey?: string;
+            name?: string;
+            ruleKey?: string;
+            /** @enum {string} */
+            ruleType?: "Condition" | "Validator" | "Function" | "Screen";
+            viewUrl?: string;
+        };
+        AvailableWorkflowForgeRule: {
+            description?: string;
+            id?: string;
+            name?: string;
+            ruleKey?: string;
+            /** @enum {string} */
+            ruleType?: "Condition" | "Validator" | "Function" | "Screen";
+        };
+        AvailableWorkflowSystemRule: {
+            description: string;
+            incompatibleRuleKeys: string[];
+            isAvailableForInitialTransition: boolean;
+            isVisible: boolean;
+            name: string;
+            ruleKey: string;
+            /** @enum {string} */
+            ruleType: "Condition" | "Validator" | "Function" | "Screen";
+        };
+        AvailableWorkflowTriggerTypes: {
+            description?: string;
+            name?: string;
+            type?: string;
+        };
+        AvailableWorkflowTriggers: {
+            availableTypes: components["schemas"]["AvailableWorkflowTriggerTypes"][];
+            ruleKey: string;
+        };
         AvatarUrlsBean: {
             /** Format: uri */
             "16x16"?: string;
@@ -7086,6 +7545,20 @@ export interface components {
         BulkChangeOwnerDetails: {
             autofixName: boolean;
             newOwner: string;
+        };
+        BulkChangelogRequestBean: {
+            fieldIds?: string[];
+            issueIdsOrKeys: string[];
+            /**
+             * Format: int32
+             * @default 1000
+             */
+            maxResults: number;
+            nextPageToken?: string;
+        };
+        BulkChangelogResponseBean: {
+            readonly issueChangeLogs?: components["schemas"]["IssueChangeLog"][];
+            readonly nextPageToken?: string;
         };
         BulkCustomFieldOptionCreateRequest: {
             options?: components["schemas"]["CustomFieldOptionCreate"][];
@@ -8247,6 +8720,16 @@ export interface components {
         IssueBulkWatchOrUnwatchPayload: {
             selectedIssueIdsOrKeys: string[];
         };
+        IssueChangeLog: {
+            readonly changeHistories?: components["schemas"]["Changelog"][];
+            readonly issueId?: string;
+        };
+        IssueChangelogIds: {
+            changelogIds: number[];
+        };
+        IssueCommentListRequestBean: {
+            ids: number[];
+        };
         IssueCount: {
             name: string;
             /** Format: int64 */
@@ -8389,6 +8872,23 @@ export interface components {
         };
         IssueList: {
             issueIds: string[];
+        };
+        IssueMatches: {
+            matches: components["schemas"]["IssueMatchesForJQL"][];
+        };
+        IssueMatchesForJQL: {
+            errors: string[];
+            matchedIssues: number[];
+        };
+        IssuePickerSuggestions: {
+            readonly sections?: components["schemas"]["IssuePickerSuggestionsIssueType"][];
+        };
+        IssuePickerSuggestionsIssueType: {
+            readonly id?: string;
+            readonly issues?: components["schemas"]["SuggestedIssue"][];
+            readonly label?: string;
+            readonly msg?: string;
+            readonly sub?: string;
         };
         IssueScreen: {
             tabs?: components["schemas"]["ScreenableTab"][];
@@ -8910,6 +9410,10 @@ export interface components {
                 [key: string]: components["schemas"]["FieldMetadata"];
             };
         };
+        IssuesAndJQLQueries: {
+            issueIds: number[];
+            jqls: string[];
+        };
         IssuesUpdateBean: {
             issueUpdates?: components["schemas"]["IssueUpdateDetails"][];
         } & {
@@ -9165,6 +9669,16 @@ export interface components {
             updated?: string | null;
             version?: components["schemas"]["DocumentVersion"];
         };
+        JiraWorkflowPreviewStatus: {
+            description?: string;
+            id?: string;
+            name?: string;
+            rawName?: string;
+            scope?: components["schemas"]["WorkflowPreviewScope"];
+            /** @enum {string} */
+            statusCategory?: "TODO" | "IN_PROGRESS" | "DONE";
+            statusReference?: string;
+        };
         JiraWorkflowStatus: {
             description?: string;
             id?: string;
@@ -9176,6 +9690,9 @@ export interface components {
         };
         JqlQueriesToParse: {
             queries: string[];
+        };
+        JqlQueriesToSanitize: {
+            queries: components["schemas"]["JqlQueryToSanitize"][];
         };
         JqlQuery: {
             orderBy?: components["schemas"]["JqlQueryOrderByClause"];
@@ -9207,6 +9724,10 @@ export interface components {
             /** @enum {string} */
             direction?: "asc" | "desc";
             field: components["schemas"]["JqlQueryField"];
+        };
+        JqlQueryToSanitize: {
+            accountId?: string | null;
+            query: string;
         };
         JqlQueryUnitaryOperand: components["schemas"]["ValueOperand"] | components["schemas"]["FunctionOperand"] | components["schemas"]["KeywordOperand"];
         JsonNode: {
@@ -9560,6 +10081,20 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["Changelog"][];
+        };
+        PageBeanComment: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["Comment"][];
         };
         PageBeanComponentWithIssueCount: {
             readonly isLast?: boolean;
@@ -10260,6 +10795,23 @@ export interface components {
             managedBy?: components["schemas"]["SignInProvider"];
             deactivatedByProvider?: boolean;
         };
+        PreviewConditionGroupConfiguration: {
+            conditionGroups?: components["schemas"]["PreviewConditionGroupConfiguration"][];
+            conditions?: components["schemas"]["PreviewRuleConfiguration"][];
+            /** @enum {string} */
+            operation?: "ANY" | "ALL";
+        } | null;
+        PreviewRuleConfiguration: {
+            id?: string;
+            parameters?: {
+                [key: string]: string;
+            };
+            ruleKey?: string;
+        } | null;
+        PreviewTrigger: {
+            id?: string;
+            ruleKey?: string;
+        };
         Priority: {
             /** Format: int64 */
             avatarId?: number;
@@ -10547,6 +11099,10 @@ export interface components {
         };
         ProjectIssueTypeMappings: {
             mappings: components["schemas"]["ProjectIssueTypeMapping"][];
+        };
+        ProjectIssueTypeQueryContext: {
+            issueTypes?: string[];
+            project?: string;
         };
         ProjectIssueTypesHierarchyLevel: {
             /** Format: uuid */
@@ -10849,6 +11405,15 @@ export interface components {
             admin: boolean;
             self: string;
         };
+        SanitizedJqlQueries: {
+            queries?: components["schemas"]["SanitizedJqlQuery"][];
+        };
+        SanitizedJqlQuery: {
+            accountId?: string | null;
+            errors?: components["schemas"]["ErrorCollection"];
+            initialQuery?: string;
+            sanitizedQuery?: string | null;
+        };
         Scope: {
             readonly project?: components["schemas"]["ProjectDetails"];
             /** @enum {string} */
@@ -10965,6 +11530,11 @@ export interface components {
                 [key: string]: components["schemas"]["JsonTypeBean"];
             };
             readonly warnings?: components["schemas"]["SearchWarning"][];
+        };
+        SearchAutoCompleteFilter: {
+            /** @default false */
+            includeCollapsedFields: boolean;
+            projectIds?: number[];
         };
         SearchWarning: {
             details?: components["schemas"]["SearchWarningLimitDetails"];
@@ -11684,6 +12254,29 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        StatusProjectIssueTypeUsage: {
+            id?: string;
+        };
+        StatusProjectIssueTypeUsageDTO: {
+            issueTypes?: components["schemas"]["StatusProjectIssueTypeUsagePage"];
+            projectId?: string;
+            statusId?: string;
+        };
+        StatusProjectIssueTypeUsagePage: {
+            nextPageToken?: string;
+            values?: components["schemas"]["StatusProjectIssueTypeUsage"][];
+        };
+        StatusProjectUsage: {
+            id?: string;
+        };
+        StatusProjectUsageDTO: {
+            projects?: components["schemas"]["StatusProjectUsagePage"];
+            statusId?: string;
+        };
+        StatusProjectUsagePage: {
+            nextPageToken?: string;
+            values?: components["schemas"]["StatusProjectUsage"][];
+        };
         StatusReplacement: {
             from: string;
             to: string;
@@ -11713,6 +12306,17 @@ export interface components {
         StatusUpdateRequest: {
             statuses: components["schemas"]["StatusUpdate"][];
         };
+        StatusWorkflowUsageDTO: {
+            statusId?: string;
+            workflows?: components["schemas"]["StatusWorkflowUsagePage"];
+        };
+        StatusWorkflowUsagePage: {
+            nextPageToken?: string;
+            values?: components["schemas"]["StatusWorkflowUsageWorkflow"][];
+        };
+        StatusWorkflowUsageWorkflow: {
+            id?: string;
+        };
         StatusesPerWorkflow: {
             initialStatusId?: string;
             statuses?: string[];
@@ -11721,6 +12325,15 @@ export interface components {
         StringList: Record<string, never>;
         SubmittedBulkOperation: {
             taskId?: string;
+        };
+        SuggestedIssue: {
+            /** Format: int64 */
+            readonly id?: number;
+            readonly img?: string;
+            readonly key?: string;
+            readonly keyHtml?: string;
+            readonly summary?: string;
+            readonly summaryText?: string;
         };
         TaskProgressBeanJsonNode: {
             description?: string;
@@ -11790,6 +12403,28 @@ export interface components {
             readonly timeSpent?: string;
             /** Format: int64 */
             readonly timeSpentSeconds?: number;
+        };
+        TransitionLink: {
+            /** Format: int32 */
+            fromPort?: number;
+            fromStatusReference?: string;
+            /** Format: int32 */
+            toPort?: number;
+        };
+        TransitionPreview: {
+            actions?: components["schemas"]["PreviewRuleConfiguration"][];
+            conditions?: components["schemas"]["PreviewConditionGroupConfiguration"];
+            customIssueEventId?: string;
+            description?: string;
+            id?: string;
+            links?: components["schemas"]["TransitionLink"][];
+            name?: string;
+            toStatusReference?: string;
+            transitionScreen?: components["schemas"]["PreviewRuleConfiguration"];
+            triggers?: components["schemas"]["PreviewTrigger"][];
+            /** @enum {string} */
+            type?: "INITIAL" | "GLOBAL" | "DIRECTED";
+            validators?: components["schemas"]["PreviewRuleConfiguration"][];
         };
         TransitionUpdateDTO: {
             actions?: components["schemas"]["WorkflowRuleConfiguration"][];
@@ -12027,6 +12662,12 @@ export interface components {
             key?: string;
             name?: string;
         };
+        ValidationOptionsForCreate: {
+            levels?: ("WARNING" | "ERROR")[];
+        };
+        ValidationOptionsForUpdate: {
+            levels?: ("WARNING" | "ERROR")[];
+        };
         ValueOperand: {
             encodedValue?: string;
             value: string;
@@ -12225,6 +12866,26 @@ export interface components {
             newStatusId?: string;
             oldStatusId?: string;
         };
+        WorkflowCapabilities: {
+            connectRules?: components["schemas"]["AvailableWorkflowConnectRule"][];
+            /** @enum {string} */
+            editorScope?: "PROJECT" | "GLOBAL";
+            forgeRules?: components["schemas"]["AvailableWorkflowForgeRule"][];
+            projectTypes?: ("software" | "service_desk" | "product_discovery" | "business" | "unknown")[];
+            systemRules?: components["schemas"]["AvailableWorkflowSystemRule"][];
+            triggerRules?: components["schemas"]["AvailableWorkflowTriggers"][];
+        };
+        WorkflowChangeSummary: {
+            /** Format: int64 */
+            fromVersion?: number;
+            summary?: string;
+            writtenAt?: string;
+        };
+        WorkflowCopyRequest: {
+            description?: string;
+            workflowId: string;
+            workflowName: string;
+        };
         WorkflowCreate: {
             description?: string;
             loopedTransitionContainerLayout?: components["schemas"]["WorkflowLayout"];
@@ -12241,6 +12902,38 @@ export interface components {
         WorkflowCreateResponse: {
             statuses?: components["schemas"]["JiraWorkflowStatus"][];
             workflows?: components["schemas"]["JiraWorkflow"][];
+        };
+        WorkflowCreateValidateRequest: {
+            payload: components["schemas"]["WorkflowCreateRequest"];
+            validationOptions?: components["schemas"]["ValidationOptionsForCreate"];
+        };
+        WorkflowDocumentDTO: {
+            changeSummary?: components["schemas"]["WorkflowChangeSummary"];
+            created?: string;
+            description?: string;
+            id?: string;
+            lastUpdateAuthorAAID?: string;
+            loopedTransitionContainerLayout?: components["schemas"]["WorkflowLayout"];
+            name?: string;
+            scope?: components["schemas"]["WorkflowScope"];
+            startPointLayout?: components["schemas"]["WorkflowLayout"];
+            statuses?: components["schemas"]["WorkflowReferenceStatus"][];
+            transitions?: components["schemas"]["WorkflowTransitions"][];
+            updated?: string;
+            version?: components["schemas"]["DocumentVersion"];
+        };
+        WorkflowDocumentStatusDTO: {
+            description?: string;
+            id?: string;
+            name?: string;
+            scope?: components["schemas"]["WorkflowScope"];
+            statusCategory?: string;
+            statusReference?: string;
+        };
+        WorkflowDocumentVersionBean: {
+            id?: string;
+            /** Format: int64 */
+            versionNumber?: number;
         };
         WorkflowDraft: {
             workflowId: string;
@@ -12289,6 +12982,36 @@ export interface components {
             statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
             seen?: components["schemas"]["StatusSeen"];
         };
+        WorkflowElementReference: {
+            propertyKey?: string;
+            ruleId?: string;
+            statusMappingReference?: components["schemas"]["ProjectAndIssueTypePair"];
+            statusReference?: string;
+            transitionId?: string;
+        };
+        WorkflowHistoryItemDTO: {
+            changeSummary?: components["schemas"]["WorkflowChangeSummary"];
+            isIntermediate?: boolean;
+            workflowId?: string;
+            /** Format: int64 */
+            workflowVersion?: number;
+            writtenAt?: string;
+        };
+        WorkflowHistoryListRequest: {
+            workflowId?: string;
+        };
+        WorkflowHistoryListResponseDTO: {
+            entries?: components["schemas"]["WorkflowHistoryItemDTO"][];
+        };
+        WorkflowHistoryReadRequest: {
+            /** Format: int64 */
+            version?: number;
+            workflowId?: string;
+        };
+        WorkflowHistoryReadResponseDTO: {
+            statuses?: components["schemas"]["WorkflowDocumentStatusDTO"][];
+            workflows?: components["schemas"]["WorkflowDocumentDTO"][];
+        };
         WorkflowLayout: {
             /** Format: double */
             x?: number;
@@ -12310,6 +13033,64 @@ export interface components {
             name: string;
             /** Format: int64 */
             version: number;
+        };
+        WorkflowPreview: {
+            description?: string;
+            id?: string;
+            loopedTransitionContainerLayout?: components["schemas"]["WorkflowPreviewLayout"];
+            name?: string;
+            queryContext?: components["schemas"]["ProjectIssueTypeQueryContext"][];
+            scope?: components["schemas"]["WorkflowPreviewScope"];
+            startPointLayout?: components["schemas"]["WorkflowPreviewLayout"];
+            statuses?: components["schemas"]["WorkflowPreviewStatus"][];
+            transitions?: components["schemas"]["TransitionPreview"][];
+            version?: components["schemas"]["WorkflowDocumentVersionBean"];
+        };
+        WorkflowPreviewLayout: {
+            /** Format: double */
+            x?: number;
+            /** Format: double */
+            y?: number;
+        };
+        WorkflowPreviewRequest: {
+            issueTypeIds?: string[];
+            projectId: string;
+            workflowIds?: string[];
+            workflowNames?: string[];
+        };
+        WorkflowPreviewResponse: {
+            statuses?: components["schemas"]["JiraWorkflowPreviewStatus"][];
+            workflows?: components["schemas"]["WorkflowPreview"][];
+        };
+        WorkflowPreviewScope: {
+            project?: components["schemas"]["WorkflowProjectIdScope"];
+            /** @enum {string} */
+            type?: "PROJECT" | "GLOBAL";
+        };
+        WorkflowPreviewStatus: {
+            approvalConfiguration?: components["schemas"]["ApprovalConfigurationPreview"];
+            deprecated?: boolean;
+            layout?: components["schemas"]["WorkflowPreviewLayout"];
+            statusReference?: string;
+        };
+        WorkflowProjectIdScope: {
+            id?: string;
+        } | null;
+        WorkflowProjectIssueTypeUsage: {
+            id?: string;
+        };
+        WorkflowProjectIssueTypeUsageDTO: {
+            issueTypes?: components["schemas"]["WorkflowProjectIssueTypeUsagePage"];
+            projectId?: string;
+            workflowId?: string;
+        };
+        WorkflowProjectIssueTypeUsagePage: {
+            nextPageToken?: string;
+            values?: components["schemas"]["WorkflowProjectIssueTypeUsage"][];
+        };
+        WorkflowProjectUsageDTO: {
+            projects?: components["schemas"]["ProjectUsagePage"];
+            workflowId?: string;
         };
         WorkflowReadRequest: {
             projectAndIssueTypes?: components["schemas"]["ProjectAndIssueTypePair"][];
@@ -12419,6 +13200,17 @@ export interface components {
             statuses?: components["schemas"]["StatusMetadata"][];
             statusesPerWorkflow?: components["schemas"]["StatusesPerWorkflow"][];
         };
+        WorkflowSchemeUsage: {
+            id?: string;
+        };
+        WorkflowSchemeUsageDTO: {
+            workflowId?: string;
+            workflowSchemes?: components["schemas"]["WorkflowSchemeUsagePage"];
+        };
+        WorkflowSchemeUsagePage: {
+            nextPageToken?: string;
+            values?: components["schemas"]["WorkflowSchemeUsage"][];
+        };
         WorkflowScope: {
             project?: components["schemas"]["ProjectId"];
             /** @enum {string} */
@@ -12507,6 +13299,23 @@ export interface components {
             statuses?: components["schemas"]["JiraWorkflowStatus"][];
             taskId?: string | null;
             workflows?: components["schemas"]["JiraWorkflow"][];
+        };
+        WorkflowUpdateValidateRequestBean: {
+            payload: components["schemas"]["WorkflowUpdateRequest"];
+            validationOptions?: components["schemas"]["ValidationOptionsForUpdate"];
+        };
+        WorkflowValidationError: {
+            additionalDetails?: string;
+            code?: string;
+            elementReference?: components["schemas"]["WorkflowElementReference"];
+            /** @enum {string} */
+            level?: "WARNING" | "ERROR";
+            message?: string;
+            /** @enum {string} */
+            type?: "RULE" | "STATUS" | "STATUS_LAYOUT" | "STATUS_PROPERTY" | "WORKFLOW" | "TRANSITION" | "TRANSITION_PROPERTY" | "SCOPE" | "STATUS_MAPPING" | "TRIGGER";
+        };
+        WorkflowValidationErrorList: {
+            errors?: components["schemas"]["WorkflowValidationError"][];
         };
         Worklog: {
             readonly author?: components["schemas"]["UserDetails"];
@@ -15193,6 +16002,106 @@ export interface operations {
             };
         };
     };
+    expandAttachmentForHumans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentArchiveMetadataReadable"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    expandAttachmentForMachines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentArchiveImpl"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getAuditRecords: {
         parameters: {
             query?: {
@@ -15641,6 +16550,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BulkOperationErrorResponse"];
                 };
+            };
+        };
+    };
+    getBulkChangelogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkChangelogRequestBean"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkChangelogResponseBean"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCommentsByIds: {
+        parameters: {
+            query?: {
+                expand?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCommentListRequestBean"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanComment"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -20097,6 +21070,40 @@ export interface operations {
             };
         };
     };
+    getIssuePickerResource: {
+        parameters: {
+            query?: {
+                query?: string;
+                currentJQL?: string;
+                currentIssueKey?: string;
+                currentProjectId?: string;
+                showSubTasks?: boolean;
+                showSubTaskParent?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuePickerSuggestions"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     bulkSetIssuesPropertiesList: {
         parameters: {
             query?: never;
@@ -20671,6 +21678,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PageBeanChangelog"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getChangeLogsByIds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueChangelogIds"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfChangelogs"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -25123,6 +26170,44 @@ export interface operations {
             };
         };
     };
+    getAutoCompletePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchAutoCompleteFilter"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JQLReferenceData"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getFieldAutoCompleteForQueryString: {
         parameters: {
             query?: {
@@ -25156,6 +26241,37 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    matchIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssuesAndJQLQueries"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueMatches"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25202,6 +26318,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sanitiseJqlQueries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JqlQueriesToSanitize"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SanitizedJqlQueries"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
             };
         };
     };
@@ -30354,6 +31521,42 @@ export interface operations {
             };
         };
     };
+    getStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idOrName: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getStatusCategories: {
         parameters: {
             query?: never;
@@ -30374,6 +31577,42 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStatusCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusCategory"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30549,6 +31788,43 @@ export interface operations {
             };
         };
     };
+    getStatusesByName: {
+        parameters: {
+            query: {
+                name: string[];
+                projectId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraStatus"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     search: {
         parameters: {
             query?: {
@@ -30583,6 +31859,151 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectIssueTypeUsagesForStatus: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                statusId: string;
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusProjectIssueTypeUsageDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectUsagesForStatus: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                statusId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusProjectUsageDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflowUsagesForStatus: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                statusId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusWorkflowUsageDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31941,6 +33362,84 @@ export interface operations {
             };
         };
     };
+    readWorkflowFromHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowHistoryReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowHistoryReadResponseDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listWorkflowHistory: {
+        parameters: {
+            query?: {
+                expand?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowHistoryListRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowHistoryListResponseDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     deleteInactiveWorkflow: {
         parameters: {
             query?: never;
@@ -31995,6 +33494,151 @@ export interface operations {
             };
         };
     };
+    getWorkflowProjectIssueTypeUsages: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                workflowId: string;
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowProjectIssueTypeUsageDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectUsagesForWorkflow: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                workflowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowProjectUsageDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflowSchemeUsagesForWorkflow: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                workflowId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSchemeUsageDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     readWorkflows: {
         parameters: {
             query?: never;
@@ -32026,6 +33670,96 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    workflowCapabilities: {
+        parameters: {
+            query?: {
+                workflowId?: string;
+                projectId?: string;
+                issueTypeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowCapabilities"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    copyWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCopyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowCreateResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -32071,6 +33805,89 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    validateCreateWorkflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCreateValidateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowValidationErrorList"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readWorkflowPreviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowPreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -32159,6 +33976,44 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    validateUpdateWorkflows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowUpdateValidateRequestBean"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowValidationErrorList"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

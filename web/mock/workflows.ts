@@ -26,7 +26,7 @@ export function flow(s: State, id: string) {
 }
 export const schemeOf = (s: State, p: string) => s.workflowSchemes.find(x => x.id === (s.assignedSchemes.get(p) ?? '1'))!
 export const flowOf = (s: State, p: string, k = '') => flow(s, schemeOf(s, p).types[k] ?? schemeOf(s, p).flow)
-function uses(s: State, p: string, f: Flow) {
+export function uses(s: State, p: string, f: Flow) {
   return flowOf(s, p) === f || Object.values(schemeOf(s, p).types).includes(f.id)
 }
 function assignment(s: State, p: string) {
@@ -39,12 +39,19 @@ const ways = (s: State, i: MockIssue) => !can(s, 'TRANSITION_ISSUES', i.projectI
   t.toStatusReference !== i.statusId && (t.type === 'GLOBAL' || t.links?.some((l) => l.fromStatusReference === i.statusId)))
 export const offered = (s: State, i: MockIssue) => ways(s, i).filter((t) => !needs(s, i, t.conditions).length)
 export const unavailable = (s: State, i: MockIssue) => ways(s, i).map((t) => ({ ...t, needs: needs(s, i, t.conditions) })).filter((t) => t.needs.length)
-function details(s: State, flows: Flow[]) {
+export function details(s: State, flows: Flow[]) {
   const ids = new Set(flows.flatMap((f) => f.statuses.map((x) => x.statusReference)))
   return {
     workflows: flows.map((f) => ({ ...f, scope, isEditable: true })),
     statuses: [...ids].map((id) => ({ ...present(lookup(s, id)), statusReference: id })),
   }
+}
+
+export function snapshot(s: State, f: Flow) {
+  const entries = s.workflowHistory.get(f.id) ?? []
+  const document = structuredClone({ workflows: [{ ...f, scope }], statuses: details(s, [f]).statuses })
+  const version = f.version.versionNumber
+  s.workflowHistory.set(f.id, [{ version, writtenAt: new Date().toISOString(), document }, ...entries.filter(e => e.version !== version)].slice(0, 20))
 }
 
 function page<T>(q: URLSearchParams, all: T[], limit = 100) {
@@ -125,10 +132,13 @@ export function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpd
     refs.set(x.statusReference, id)
   }
   const resolve = (ref = '') => refs.get(ref) ?? ref
+  const seen = new Set<string>()
   const saved = body.workflows.map((input) => {
     check(input)
     const update = input as S['WorkflowUpdate']
     if (create && update.id) throw new ApiError(400, 'Supply a workflow name without an ID.')
+    if (!create && seen.has(update.id)) throw new ApiError(400, 'Supply each workflow only once.')
+    seen.add(update.id)
     const old = create ? undefined : flow(s, update.id)
     if (old && !update.version?.versionNumber) throw new ApiError(400, 'Supply versionNumber.')
     if (old && (old.version.versionNumber !== update.version.versionNumber || (update.version.id && update.version.id !== old.id))) throw new ApiError(409, 'Reload the workflow.')
@@ -174,6 +184,7 @@ export function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpd
       for (const p of s.projects) if (uses(s, p.id, old)) remap(s, p.id, next, (update.defaultStatusMappings ?? []).map(normalize), record, overrides)
       Object.assign(old, next)
     } else s.workflows.push(next)
+    snapshot(s, next)
     return next
   })
   return details(s, saved)
@@ -262,6 +273,7 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
       if (s.workflows.some((x) => x !== f && x.name.toLowerCase() === name.toLowerCase())) throw new ApiError(400, '', { name: 'Another workflow uses this name.' })
       f.name = name
       f.version.versionNumber++
+      snapshot(s, f)
       const draft = s.drafts.get(f.id)
       if (draft?.baseVersion === body.version) draft.baseVersion++
       return { name, version: f.version.versionNumber }
@@ -306,6 +318,7 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
       if (f.id === defaultFlow || s.projects.some(p => uses(s, p.id, f)) || s.workflowSchemes.some(x => !x.automatic && (x.flow === f.id || Object.values(x.types).includes(f.id)))) throw new ApiError(409, 'Workflow in use.')
       s.workflowSchemes = s.workflowSchemes.filter(x => x.flow !== f.id)
       s.workflows = s.workflows.filter((w) => w !== f)
+      s.workflowHistory.delete(f.id)
       s.drafts.delete(f.id)
       return undefined
     },

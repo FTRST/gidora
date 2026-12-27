@@ -152,6 +152,7 @@
   "audit.to": "Até (UTC), inclusive",
   "audit.trashed": "Movido para a lixeira",
   "audit.try": "Use menos filtros ou amplie o intervalo de datas.",
+  "audit.version": "Número da versão",
   "audit.words": "Termos de busca",
   "automation.about": "Uma regra age sozinha quando algo acontece com um item deste projeto. Por exemplo, ela atribui itens novos ou move um item quando alguém comenta.",
   "automation.actionMissing": "Adicione pelo menos uma ação.",

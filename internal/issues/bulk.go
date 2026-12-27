@@ -47,9 +47,7 @@ func validNames(names []string, limit int) bool {
 	return true
 }
 
-// Resolve the whole list in one snapshot. Zero stands for either missing
-// or hidden. Never save the caller's key as a result.
-func (s *Service) bulkIDs(r *http.Request, u auth.User, names []string) ([]int64, error) {
+func issueNames(names []string) ([]int64, []string, []int) {
 	ids := make([]int64, len(names))
 	keys := make([]string, len(names))
 	numbers := make([]int, len(names))
@@ -61,10 +59,19 @@ func (s *Service) bulkIDs(r *http.Request, u auth.User, names []string) ([]int64
 			ids[n] = id
 		}
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT coalesce(i.id,0)
+	return ids, keys, numbers
+}
+
+var namedIssues = `SELECT coalesce(i.id,0)
 		FROM unnest($2::bigint[],$3::text[],$4::integer[]) WITH ORDINALITY a(id,key,number,pos)
 		LEFT JOIN issues i ON (i.id=a.id OR (a.key<>'' AND i.project_id=project_with_key(a.key) AND i.number=a.number))
-		AND `+access.VisibleIssue("i", "$1")+` ORDER BY a.pos`, u.AccountID, ids, keys, numbers)
+		AND ` + access.VisibleIssue("i", "$1")
+
+// Resolve the whole list in one snapshot. Zero stands for either missing
+// or hidden. Never save the caller's key as a result.
+func (s *Service) bulkIDs(r *http.Request, u auth.User, names []string) ([]int64, error) {
+	ids, keys, numbers := issueNames(names)
+	rows, err := s.DB.Query(r.Context(), namedIssues+" ORDER BY a.pos", u.AccountID, ids, keys, numbers)
 	if err != nil {
 		return nil, err
 	}

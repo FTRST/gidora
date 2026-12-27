@@ -152,6 +152,7 @@
   "audit.to": "Through (UTC)",
   "audit.trashed": "Moved to trash",
   "audit.try": "Try fewer filters or a wider date range.",
+  "audit.version": "Version number",
   "audit.words": "Search words",
   "automation.about": "A rule acts on its own when something happens to an issue of this project. For example, it assigns new issues or moves an issue when someone comments.",
   "automation.actionMissing": "Add at least one action.",
