@@ -3,6 +3,7 @@ package mail
 import (
 	"encoding/json"
 	"html"
+	"html/template"
 	"regexp"
 	"strings"
 	"sync"
@@ -88,6 +89,28 @@ func (p Phrase) text(language string) string {
 
 func (p Phrase) html(language string) string {
 	return p.fill(language, html.EscapeString, func(s string) string { return "<bdi>" + html.EscapeString(s) + "</bdi>" })
+}
+
+// quote puts mark before each line of what someone wrote, as a reply by email
+// does with the message it answers.
+func quote(text, mark string) string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimRight(mark+line, " ")
+	}
+	return strings.Join(lines, "\n")
+}
+
+// quoteHTML keeps the line breaks, and breaks a long word or address rather
+// than leave the frame. The language is the writer's and not the reader's, so
+// the direction comes from the text itself.
+func quoteHTML(text string) template.HTML {
+	if text == "" {
+		return ""
+	}
+	const style = "margin:8px 0;padding:8px 16px;border:1px solid #767676;white-space:pre-wrap;overflow-wrap:anywhere"
+	return template.HTML(`<blockquote dir="auto" style="` + style + `">` +
+		strings.ReplaceAll(html.EscapeString(text), "\n", "<br>") + `</blockquote>`)
 }
 
 // clean puts text that people chose on one line. A line break in a header

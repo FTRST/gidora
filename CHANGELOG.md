@@ -8,6 +8,12 @@
 - [Faster with large projects](docs/designs/p13-large-projects.md): searches for watchers,
   words, sprints and people no longer slow down or time out with 100,000 issues. A board
   with more than 1,000 issues shows more of each column on demand, so every card can be reached.
+- [More choices for emails](docs/designs/n8-email-choices.md): Gidora can sign in to a mail server with OAuth 2.0.
+  Server administrators can put the text of comments in emails, which is off at first. While
+  passwords are turned off, they can send people an invitation instead of a password link.
+- [Mention groups](docs/designs/n10-more-mentions.md): type @ and a group's name to tell its members about an
+  issue. This works for groups with a role in the project, and for up to 50 people who can see
+  the text. Long text fields can mention people and groups too.
 - [Your own issue types](docs/designs/a5-issue-types.md): server administrators add, rename
   and delete issue types and choose their icons. Schemes say which types a project offers,
   in which order, and which one new issues start with. Deleting a type gives its issues

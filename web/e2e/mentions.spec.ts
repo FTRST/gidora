@@ -4,7 +4,7 @@ import { doc, newIssue, open } from './helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const box = (page: Page) => page.getByRole('textbox', { name: 'Comment' })
-const list = (page: Page) => page.getByRole('listbox', { name: 'People to mention' })
+const list = (page: Page) => page.getByRole('listbox', { name: 'People and groups to mention' })
 const mention = (id: string, text: string) => ({ type: 'paragraph', content: [{ type: 'mention', attrs: { id, text } }] })
 
 async function comment(page: Page) {

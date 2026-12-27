@@ -71,6 +71,12 @@ Settings, from the environment:
   GIDORA_SMTP_USERNAME       leave empty if the server needs no sign-in
   GIDORA_SMTP_PASSWORD       paired with GIDORA_SMTP_USERNAME
   GIDORA_SMTP_TLS            off for a server on a private network without TLS
+  GIDORA_SMTP_OAUTH_TOKEN_URL      token endpoint for sign-in with OAuth, such as https://login.example.com/oauth/token
+  GIDORA_SMTP_OAUTH_CLIENT_ID      client ID at the token endpoint, with the secret below
+  GIDORA_SMTP_OAUTH_CLIENT_SECRET  client secret at the token endpoint
+  GIDORA_SMTP_OAUTH_SCOPES         scopes to ask for, separated by spaces
+  GIDORA_SMTP_OAUTH_REFRESH_TOKEN  refresh token, when one was got elsewhere; without it the client
+                                   credentials grant is used
 `
 
 func main() {
@@ -149,6 +155,13 @@ func run(ctx context.Context, ready func(address string)) error {
 		Username: os.Getenv("GIDORA_SMTP_USERNAME"),
 		Password: os.Getenv("GIDORA_SMTP_PASSWORD"),
 		TLS:      os.Getenv("GIDORA_SMTP_TLS"),
+		OAuth: mail.OAuth{
+			TokenURL:     os.Getenv("GIDORA_SMTP_OAUTH_TOKEN_URL"),
+			ClientID:     os.Getenv("GIDORA_SMTP_OAUTH_CLIENT_ID"),
+			ClientSecret: os.Getenv("GIDORA_SMTP_OAUTH_CLIENT_SECRET"),
+			Scopes:       strings.Fields(os.Getenv("GIDORA_SMTP_OAUTH_SCOPES")),
+			RefreshToken: os.Getenv("GIDORA_SMTP_OAUTH_REFRESH_TOKEN"),
+		},
 	}, site)
 	if err != nil {
 		return err

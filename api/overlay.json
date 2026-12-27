@@ -798,6 +798,26 @@
         }
       }
     },
+    "MentionableGroup": {
+      "type": "object",
+      "required": [
+        "groupId",
+        "name",
+        "tooLarge"
+      ],
+      "properties": {
+        "groupId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "tooLarge": {
+          "type": "boolean",
+          "description": "A mention of this group there would tell more people than one mention may, so it tells nobody."
+        }
+      }
+    },
     "ProviderGroup": {
       "type": "object",
       "required": [
@@ -815,10 +835,12 @@
     },
     "EmailSettings": {
       "type": "object",
-      "description": "Both are empty if email isn't set up.",
+      "description": "The server and the sender are empty if email isn't set up.",
       "required": [
         "server",
-        "from"
+        "from",
+        "commentText",
+        "signIn"
       ],
       "properties": {
         "server": {
@@ -826,6 +848,26 @@
         },
         "from": {
           "type": "string"
+        },
+        "commentText": {
+          "type": "boolean",
+          "description": "Whether an email about a comment has the comment's text."
+        },
+        "signIn": {
+          "type": "string",
+          "enum": ["none", "password", "oauth"],
+          "description": "How Gidora signs in to the mail server: not at all, with a password, or with OAuth."
+        }
+      }
+    },
+    "EmailChange": {
+      "type": "object",
+      "required": [
+        "commentText"
+      ],
+      "properties": {
+        "commentText": {
+          "type": "boolean"
         }
       }
     },
@@ -4195,6 +4237,63 @@
         "x-gidora-item": "P5"
       }
     },
+    "/rest/gidora/1/group/mention/search": {
+      "get": {
+        "operationId": "findGroupsToMention",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issueKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 50,
+              "description": "At most 100."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MentionableGroup"
+                  }
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N10"
+      }
+    },
     "/rest/gidora/1/email-notifications": {
       "get": {
         "operationId": "getEmailNotifications",
@@ -4273,6 +4372,27 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N5"
+      },
+      "put": {
+        "operationId": "changeEmailSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N8"
       }
     },
     "/rest/gidora/1/email/test": {
@@ -4335,6 +4455,31 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/people/{accountId}/invitation": {
+      "post": {
+        "operationId": "emailInvitation",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {},
+          "502": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N8"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/access": {

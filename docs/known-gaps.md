@@ -42,7 +42,8 @@ nothing limits repeated sign-in attempts.
   It covers whole issues. Fields have no separate restrictions.
 - [Comments for a role or group](designs/p11-private-comments.md) don't change the
   issue's update time, so programs that ask for recent changes miss them. The
-  list of people to mention doesn't say who can't read the comment. Files
+  list of people and groups to mention doesn't say who can't read the comment, and it
+  counts a group's members who can see the issue, not those who can read the comment. Files
   belong to the issue, even if only a limited comment refers to them.
 - [Permission schemes](designs/p9-scheme-choices.md) support people fields.
   There are no group fields. Security levels cannot use field values.
@@ -73,9 +74,14 @@ nothing limits repeated sign-in attempts.
   aren't shown. A new issue can only get them after it is created. Everyone who can see
   the issue finds them among its files, also those from a limited comment or from a text
   that was never saved.
-- The text editor has no tables, and [mentions](designs/n4-mentions.md) work in
-  descriptions and comments only. Text that contains something it
+- The text editor has no tables. Text that contains something it
   can't edit is shown but can't be changed in the web app.
+- [Mentions](designs/n4-mentions.md) of [groups](designs/n10-more-mentions.md) can't reach
+  everyone: `gidora-users` can't be mentioned, and a group tells nobody when more than 50
+  of its members can see the issue. Such a mention is saved without an error, as is one
+  of a group without a role in the project. A group can be mentioned where it has a role
+  in the project, not where it reaches the project only through a permission scheme or a
+  security level. People can't turn off mentions of groups apart from other mentions.
 - Search results show at most ten [columns](designs/f9-search-columns.md) besides the key
   and the summary. With more than eight columns they are cards, without headings to sort by.
   Not every heading can sort.

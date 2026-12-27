@@ -1,4 +1,4 @@
-import { securityOf, seesComment, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
+import { inGroup, projectGroups, securityOf, seesComment, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { findProject } from './permissions.ts'
 import type { components } from '../src/api/schema'
@@ -16,6 +16,17 @@ export function mentioned(doc: Doc | null | undefined, before?: Doc | null) {
   return [...mentions(doc)].filter((id) => !old.has(id))
 }
 
+/** How many people one mention of a group tells at most: MostTold in internal/notifications. */
+const mostTold = 50
+type Group = State['groups'][number]
+/** The groups that a text in a project can mention: those with a role there, but not the one that everyone is in. */
+export const mentionable = (state: State, project: string) => projectGroups(state, project).map((x) => x.group).filter((g) => g.groupId !== 'group-everyone')
+/** The members of a group who see the text, or undefined if there are more than a mention tells. */
+export function groupReaders(state: State, group: Group, sees: (id: string) => boolean) {
+  const all = state.users.map((u) => u.accountId).filter((id) => inGroup(state, group, id) && sees(id))
+  return all.length > mostTold ? undefined : all
+}
+
 const seesCommentOf = (state: State, issue: MockIssue, commentId: string | undefined, id: string) => {
   const comment = commentId && issue.comments.find((c) => c.id === commentId)
   return !comment || seesComment(state, issue, comment, id)
@@ -29,23 +40,36 @@ export function forget(state: State, issue: MockIssue, commentId: string) {
   tell(state)
 }
 
+/** The people that mentions tell. A person stands for themselves, and a group that the text can mention for
+ * its members who see the text. One that is too large stands for nobody, and so does any other ID. */
+function peopleTold(state: State, issue: MockIssue, ids: string[] = [], commentId?: string) {
+  const groups = mentionable(state, issue.projectId)
+  const sees = (id: string) => seesIssue(state, issue, id) && seesCommentOf(state, issue, commentId, id)
+  return ids.flatMap((id) => {
+    const group = groups.find((g) => g.groupId === id)
+    return group ? groupReaders(state, group, sees) ?? [] : [id]
+  })
+}
+
 export function notify(state: State, issue: MockIssue, event: Event) {
+  const mentioned = peopleTold(state, issue, event.mentioned)
+  const inComment = peopleTold(state, issue, event.inComment, event.commentId)
   const recipients = new Set((event.commentId && !event.edited) || event.status ? watcherIds(state, issue) : [])
   if (event.assignee && seesIssue(state, issue, event.assignee)) recipients.add(event.assignee)
-  for (const id of [...event.mentioned ?? [], ...event.inComment ?? []]) if (seesIssue(state, issue, id)) recipients.add(id)
+  for (const id of [...mentioned, ...inComment]) if (seesIssue(state, issue, id)) recipients.add(id)
   recipients.delete(state.me)
   const created = new Date().toISOString()
   for (const recipient of recipients) {
     const allowed = seesCommentOf(state, issue, event.commentId, recipient)
-    const inComment = allowed && !!event.inComment?.includes(recipient)
+    const about = allowed && inComment.includes(recipient)
     const watching = watcherIds(state, issue).includes(recipient)
     // Each person hears about the first of these that they didn't turn off.
     const kind = [
-      recipient === event.assignee && 'assignment', (inComment || event.mentioned?.includes(recipient)) && 'mention',
+      recipient === event.assignee && 'assignment', (about || mentioned.includes(recipient)) && 'mention',
       watching && event.status && 'status', watching && allowed && event.commentId && !event.edited && 'comment',
     ].find((k): k is MockNotification['kind'] => !!k && (state.projectNotify.get(`${recipient} ${issue.projectId}`)?.[k] ?? state.notify.get(recipient)?.[k]) !== 'none')
     if (!kind) continue
-    const commentId = kind === 'comment' || (kind === 'mention' && inComment) ? event.commentId : undefined
+    const commentId = kind === 'comment' || (kind === 'mention' && about) ? event.commentId : undefined
     const told = event.edited && issue.notifications.find((n) => n.commentId === event.commentId && n.recipient === recipient)
     if (told) {
       if (told.kind !== 'mention') Object.assign(told, { kind: 'mention', created, read: false })
