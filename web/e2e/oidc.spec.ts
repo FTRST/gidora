@@ -1,17 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { open } from './helpers'
+import { answerWith, open } from './helpers'
 
 const root = '/rest/gidora/1/oidc'
 async function provider(page: Page, name = 'Example') {
   const handle = createMockServer(name)
   await handle(new Request('http://localhost/rest/gidora/1/session', { method: 'DELETE' }))
-  await page.route('**/rest/**', async (route) => {
-    const req = route.request()
-    const reply = await handle(new Request(req.url(), { method: req.method(), body: req.postData() }))
-    await route.fulfill({ status: reply.status, headers: Object.fromEntries(reply.headers), body: await reply.text() })
-  })
+  await answerWith(page, handle)
 }
 
 /** Answers for the server, which would say that nobody is signed in. */

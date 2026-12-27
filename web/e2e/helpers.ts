@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import type { createMockServer } from '../mock/server'
 
 /** Opens a page with a language and theme already chosen. */
 export async function open(page: Page, path: string, locale = 'en', theme = 'light') {
@@ -9,6 +10,17 @@ export async function open(page: Page, path: string, locale = 'en', theme = 'lig
   await page.goto(path)
   await page.locator('h1').waitFor()
   await page.evaluate(() => document.fonts.ready)
+}
+
+/** Lets a mock server of its own answer a page. */
+export async function answerWith(page: Page, handle: ReturnType<typeof createMockServer>) {
+  await page.route('**/rest/**', async (route) => {
+    const req = route.request()
+    // The stream of news never ends, but a route can only be answered as a whole.
+    if (req.url().endsWith('/rest/gidora/1/news')) return route.fulfill({ status: 503 })
+    const reply = await handle(new Request(req.url(), { method: req.method(), body: req.postData() }))
+    await route.fulfill({ status: reply.status, headers: Object.fromEntries(reply.headers), body: await reply.text() })
+  })
 }
 
 export const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
