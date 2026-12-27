@@ -49,7 +49,7 @@ func TestIssueVisibilitySQL(t *testing.T) {
 		"../issues/versions.go":    {"DELETE FROM issue_versions iv USING issues"},                        // The version goes away for everyone.
 		"../boards/sprints.go":     {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.
 		"../issues/sprints.go":     {"UPDATE issues i SET sprint_id = $3"},                                // Empty the entire sprint.
-		"../attachments/limits.go": {"coalesce(sum(a.size), 0)"},                                          // A project's files fill the server, also on hidden issues.
+		"../attachments/limits.go": {"sum(a.size) AS size"},                                               // A project's files fill the server, also on hidden issues.
 	}
 	for _, name := range files("../*/*.go") {
 		if strings.HasSuffix(name, "_test.go") {

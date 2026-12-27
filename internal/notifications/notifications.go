@@ -156,10 +156,13 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, live *Live) {
 	s.deviceRoutes(mux)
 }
 
-var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
-	AND ` + access.VisibleIssue("i", "$1") + ` AND i.id = n.issue_id
+// visible is SQL for the notifications n that account $1 can see. The subquery
+// makes PostgreSQL check them one by one, so that a page or a count can stop
+// early. With a join it checks them all first.
+var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + ` AND (SELECT true FROM issues i WHERE i.id = n.issue_id
+	AND ` + access.VisibleIssue("i", "$1") + `
 	AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND ` + access.VisibleComment("c", "i", "$1") + `))
-	AND ` + seesWork("$1")
+	AND ` + seesWork("$1") + `)`
 
 // updated is SQL for what an update was. A summary of many changes doesn't say.
 const updated = `CASE WHEN n.kind = 'update' THEN coalesce(n.event, 'updated') END`
@@ -225,14 +228,16 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, l.name, n.kind, `+updated+`,
 			n.actor, a.display_name, n.created_at, n.read_at IS NOT NULL, n.comment_id::text,
 			status.item->>'fromString', status.item->>'toString', ARRAY(SELECT x.id::text FROM issues x WHERE x.id=ANY(n.bulk_ids) AND `+access.VisibleIssue("x", "$1")+`), n.rule_name, n.project_key, n.message
-		FROM notifications n JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
+		FROM (SELECT n.* FROM notifications n
+			WHERE `+visible+` AND (NOT $2 OR n.read_at IS NULL)
+				AND ($3::timestamptz IS NULL OR (n.created_at, n.id) < ($3, $4))
+			ORDER BY n.created_at DESC, n.id DESC LIMIT $5) n
+		JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
 		LEFT JOIN security_levels l ON l.id = i.level_id
 		JOIN users a ON a.account_id = n.actor
 		LEFT JOIN issue_changes c ON c.id = n.change_id AND c.issue_id = i.id AND n.kind = 'status'
 		LEFT JOIN LATERAL jsonb_array_elements(c.items) status(item) ON status.item->>'field' = 'status'
-		WHERE `+visible+` AND (NOT $2 OR n.read_at IS NULL)
-			AND ($3::timestamptz IS NULL OR (n.created_at, n.id) < ($3, $4))
-		ORDER BY n.created_at DESC, n.id DESC LIMIT $5`, u.AccountID, unread, before, id, size+1)
+		ORDER BY n.created_at DESC, n.id DESC`, u.AccountID, unread, before, id, size+1)
 	if err != nil {
 		return err
 	}
@@ -265,7 +270,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 func (s service) count(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	var count int
 	err := s.DB.QueryRow(r.Context(), `SELECT count(*) FROM (
-		SELECT 1 FROM notifications n, issues i WHERE `+visible+` AND n.read_at IS NULL LIMIT 100) unread`, u.AccountID).Scan(&count)
+		SELECT 1 FROM notifications n WHERE `+visible+` AND n.read_at IS NULL LIMIT 100) unread`, u.AccountID).Scan(&count)
 	if err != nil {
 		return err
 	}
@@ -291,7 +296,7 @@ func (s service) setRead(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 	tag, err := s.DB.Exec(r.Context(), `UPDATE notifications n
 		SET read_at = CASE WHEN $3 THEN COALESCE(n.read_at, statement_timestamp()) END
-		FROM issues i WHERE `+visible+` AND n.id = $2`, u.AccountID, id, *body.Read)
+		WHERE `+visible+` AND n.id = $2`, u.AccountID, id, *body.Read)
 	if err != nil {
 		return err
 	}
@@ -315,9 +320,9 @@ func (s service) readThrough(w http.ResponseWriter, r *http.Request, u auth.User
 	}
 	var found bool
 	err = s.DB.QueryRow(r.Context(), `WITH boundary AS (
-			SELECT n.created_at, n.id FROM notifications n, issues i WHERE `+visible+` AND n.id = $2
+			SELECT n.created_at, n.id FROM notifications n WHERE `+visible+` AND n.id = $2
 		), marked AS (
-			UPDATE notifications n SET read_at = statement_timestamp() FROM issues i, boundary b
+			UPDATE notifications n SET read_at = statement_timestamp() FROM boundary b
 			WHERE `+visible+` AND n.read_at IS NULL AND (n.created_at, n.id) <= (b.created_at, b.id)
 		) SELECT EXISTS(SELECT 1 FROM boundary)`, u.AccountID, id).Scan(&found)
 	if err != nil {
