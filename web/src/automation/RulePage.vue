@@ -16,6 +16,7 @@ import ActionList from './ActionList.vue'
 import RuleDialog from './RuleDialog.vue'
 import RuleRuns from './RuleRuns.vue'
 import { message, one, useRuleNames, useRuleState, type Change, type Rule } from './rules'
+import RuleSchedule from './RuleSchedule.vue'
 import RuleState from './RuleState.vue'
 import RuleTrial from './RuleTrial.vue'
 import ServerText from './ServerText.vue'
@@ -160,7 +161,7 @@ function toggle() {
     </div>
 
     <dl class="mt-4 grid gap-3">
-      <div><dt class="font-bold">{{ t('automation.when') }}</dt><dd>{{ t(message('event', rule.event)) }}</dd></div>
+      <div><dt class="font-bold">{{ t('automation.when') }}</dt><dd>{{ t(message('event', rule.event)) }} <RuleSchedule :rule="rule" /></dd></div>
       <div v-if="!rule.jqlHidden"><dt class="font-bold">{{ t('automation.condition') }}</dt><dd><bdi v-if="rule.jql" dir="ltr">{{ rule.jql }}</bdi><template v-else>{{ t('automation.everyIssue') }}</template></dd></div>
       <div><dt class="font-bold">{{ t('automation.actions') }}</dt><dd><ActionList :actions="rule.actions" :names="names" /></dd></div>
       <div><dt class="font-bold">{{ t('automation.actsFor') }}</dt><dd><bdi>{{ rule.person.displayName }}</bdi><p class="text-muted">{{ t('automation.actsForHint') }}</p></dd></div>

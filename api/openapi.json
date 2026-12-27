@@ -17888,13 +17888,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "issue"
-                ],
                 "properties": {
                   "issue": {
                     "type": "string",
-                    "description": "The ID or key of an issue of the project."
+                    "description": "Required except for scheduled rules. Send {} for a scheduled trial."
                   }
                 }
               }
@@ -20273,9 +20270,10 @@
           "created",
           "changed",
           "moved",
-          "commented"
+          "commented",
+          "scheduled"
         ],
-        "description": "changed: each new entry in the history of an issue, moves too."
+        "description": "changed includes moves. scheduled requires a schedule and a nonempty JQL query."
       },
       "AutomationField": {
         "type": "object",
@@ -20330,7 +20328,7 @@
           },
           "jql": {
             "type": "string",
-            "description": "Limits the issues. Empty for all."
+            "description": "Limits the issues. Only rules without a schedule can leave this empty."
           },
           "jqlHidden": {
             "type": "boolean",
@@ -20379,6 +20377,13 @@
           "changed": {
             "type": "string",
             "format": "date-time"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/AutomationSchedule"
+          },
+          "nextRun": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -20411,6 +20416,9 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/AutomationSchedule"
           }
         }
       },
@@ -20452,6 +20460,10 @@
           "problem": {
             "type": "string",
             "description": "What went wrong. Left out if it worked."
+          },
+          "limited": {
+            "type": "boolean",
+            "description": "The schedule selected the first 100 of more matches."
           }
         }
       },
@@ -20489,6 +20501,43 @@
           }
         }
       },
+      "AutomationSchedule": {
+        "type": "object",
+        "description": "Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.",
+        "required": [
+          "days",
+          "time",
+          "timeZone"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Select all seven days to run daily.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+              ]
+            }
+          },
+          "time": {
+            "type": "string",
+            "description": "Local time in HH:mm, in steps of 15 minutes."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "IANA time zone."
+          }
+        }
+      },
       "AutomationTrial": {
         "type": "object",
         "required": [
@@ -20520,6 +20569,17 @@
             "type": "integer",
             "format": "int32",
             "description": "How many comments it would add."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "First five matching keys for a schedule."
           }
         }
       },
@@ -26471,6 +26531,9 @@
           "active": {
             "type": "boolean",
             "description": "True if left out."
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/AutomationSchedule"
           }
         }
       },

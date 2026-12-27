@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Scheduled rules](docs/automation.md#schedules) can remind people or update up to 100 matching issues on the days you choose.
+
 - [Versions](docs/designs/a8-versions.md): plan what a project releases, with dates and an order, and see how
   far each version is. Issues say which versions they affect and which fix them. Releasing a version can
   move its unfinished issues to another one, and two versions can become one. JQL has `fixVersion`,

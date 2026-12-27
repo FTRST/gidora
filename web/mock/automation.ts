@@ -95,16 +95,50 @@ function check(state: State, r: MockRule) {
   return errors
 }
 
+const week = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+/** Start yesterday so even a repeated hour today counts only once. */
+function nextRun(schedule: Schemas['AutomationSchedule']) {
+  const clock = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: schedule.timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  })
+  const now = Date.now()
+  let last = ''
+  for (let at = Math.floor(now / 60000) * 60000 - 86400000; at < now + 9 * 86400000; at += 60000) {
+    const shown = clock.format(at)
+    const day = shown.slice(0, 10)
+    if (day === last || shown.slice(-5) < schedule.time) continue
+    last = day
+    if (at > now && schedule.days.some((d) => d === week[new Date(day).getUTCDay()])) return new Date(at).toISOString()
+  }
+}
+
 function apply(state: State, r: MockRule, body: Partial<Schemas['NewAutomationRule']>): MockRule {
   const { name = r.name, event = r.event, jql = r.jql, active = r.active } = body
   const actions = (body.actions ?? r.actions).map((a) => ({ ...a, parameters: a.parameters ?? {} }))
-  const next = { ...r, name: name.trim(), event, jql: jql.trim(), active, actions, personId: state.me, stopped: undefined, problem: undefined }
+  const schedule = body.schedule ?? (event === 'scheduled' ? r.schedule : undefined)
+  const next: MockRule = { ...r, schedule, nextRun: undefined, name: name.trim(), event, jql: jql.trim(), active, actions, personId: state.me, stopped: undefined, problem: undefined }
   const errors: Record<string, string> = {}
   if (!next.name || [...next.name].length > 100) errors.name = 'Enter a name of up to 100 characters.'
-  if (!['created', 'changed', 'moved', 'commented'].includes(event)) errors.event = 'Choose created, changed, moved or commented.'
+  if (!['created', 'changed', 'moved', 'commented', 'scheduled'].includes(event)) errors.event = 'Choose an event.'
+  if (next.jql.includes('\0')) errors.jql = 'Remove null characters.'
+  if (event === 'scheduled' && !next.jql) errors.jql = 'Enter a JQL query for the schedule.'
+  if (event === 'scheduled' && !schedule) errors.schedule = 'Choose a schedule.'
+  if (schedule) {
+    if (event !== 'scheduled') errors.schedule = 'Only scheduled rules can have a schedule.'
+    if (!schedule.days?.length || new Set(schedule.days).size !== schedule.days.length || schedule.days.some((d) => !week.includes(d))) errors.days = 'Choose different days.'
+    if (!/^([01]\d|2[0-3]):(00|15|30|45)$/.test(schedule.time)) errors.time = 'Choose a quarter hour.'
+    try {
+      if (!schedule.timeZone || !/^[A-Z]/.test(schedule.timeZone)) throw new RangeError()
+      new Intl.DateTimeFormat('en', { timeZone: schedule.timeZone })
+    } catch {
+      errors.timeZone = 'Choose an IANA time zone.'
+    }
+  }
   if (!actions.length || actions.length > 10) errors.actions = 'Choose 1 to 10 actions.'
   const all = { ...(Object.keys(errors).length ? {} : check(state, next)), ...errors }
   if (Object.keys(all).length) throw new ApiError(400, '', all)
+  if (active && schedule) next.nextRun = nextRun(schedule)
   return next
 }
 
@@ -161,7 +195,7 @@ export const automationHandlers = (record: Recorder) => ({
     const { version, ...change } = c.body
     if (version !== r.version) throw new ApiError(409, 'Someone else changed this rule. Load it again.')
     const before = r.personId
-    if (change.active === false && Object.keys(change).length === 1) r.active = false
+    if (change.active === false && Object.keys(change).length === 1) Object.assign(r, { active: false, nextRun: undefined })
     else {
       if (change.jql === undefined && !readable(c.state, r)) {
         throw new ApiError(400, '', { jql: 'The rule would act for you, and its condition names something that you can’t see. Enter another condition.' })
@@ -185,15 +219,21 @@ export const automationHandlers = (record: Recorder) => ({
     const values = all.slice(startAt, startAt + maxResults)
     return { values, startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length }
   },
-  tryAutomationRule(c: Request & { body: { issue: string } }): Schemas['AutomationTrial'] {
+  tryAutomationRule(c: Request & { body: { issue?: string } }): Schemas['AutomationTrial'] {
     const { state } = c
     const r = find(c)
     if (!readable(state, r)) throw new ApiError(409, 'The condition of this rule names something that you can’t see, so you can’t try it.')
-    const issue = state.issues.find((i) => (i.id === c.body.issue || i.key === c.body.issue) && i.projectId === r.projectId && seesIssue(state, i))
-    if (!issue) throw notFound('The issue')
     const nothing = { matches: false, changes: [], comments: 0 }
     const wrong = Object.entries(check(state, r)).map(([field, text]) => `${field}: ${text}`).join(' ')
     if (wrong) return { ...nothing, problem: wrong }
+    if (r.schedule) {
+      const query = parse(r.jql, state).orderBy ? r.jql : r.jql + ' ORDER BY updated ASC, key ASC'
+      const found = mockSearch(state, query).filter((i) => i.projectId === r.projectId)
+      return { ...nothing, matches: !!found.length, total: found.length, keys: found.slice(0, 5).map((i) => i.key) }
+    }
+    if (c.body.issue === undefined || c.body.issue.includes('\0')) throw new ApiError(400, '', { issue: 'Choose an issue.' })
+    const issue = state.issues.find((i) => (i.id === c.body.issue || i.key === c.body.issue) && i.projectId === r.projectId && seesIssue(state, i))
+    if (!issue) throw notFound('The issue')
     if (r.jql && !mockSearch(state, r.jql).includes(issue)) return nothing
     const copy: MockIssue = { ...structuredClone(issue), changes: [] }
     let comments = 0

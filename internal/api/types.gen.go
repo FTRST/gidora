@@ -136,6 +136,7 @@ const (
 	AutomationEventCommented AutomationEvent = "commented"
 	AutomationEventCreated   AutomationEvent = "created"
 	AutomationEventMoved     AutomationEvent = "moved"
+	AutomationEventScheduled AutomationEvent = "scheduled"
 )
 
 // Valid indicates whether the value is a known member of the AutomationEvent enum.
@@ -148,6 +149,8 @@ func (e AutomationEvent) Valid() bool {
 	case AutomationEventCreated:
 		return true
 	case AutomationEventMoved:
+		return true
+	case AutomationEventScheduled:
 		return true
 	default:
 		return false
@@ -178,6 +181,39 @@ func (e AutomationRuleStopped) Valid() bool {
 	case AutomationRuleStoppedInvalidQuery:
 		return true
 	case AutomationRuleStoppedPermission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationScheduleDays.
+const (
+	AutomationScheduleDaysFriday    AutomationScheduleDays = "friday"
+	AutomationScheduleDaysMonday    AutomationScheduleDays = "monday"
+	AutomationScheduleDaysSaturday  AutomationScheduleDays = "saturday"
+	AutomationScheduleDaysSunday    AutomationScheduleDays = "sunday"
+	AutomationScheduleDaysThursday  AutomationScheduleDays = "thursday"
+	AutomationScheduleDaysTuesday   AutomationScheduleDays = "tuesday"
+	AutomationScheduleDaysWednesday AutomationScheduleDays = "wednesday"
+)
+
+// Valid indicates whether the value is a known member of the AutomationScheduleDays enum.
+func (e AutomationScheduleDays) Valid() bool {
+	switch e {
+	case AutomationScheduleDaysFriday:
+		return true
+	case AutomationScheduleDaysMonday:
+		return true
+	case AutomationScheduleDaysSaturday:
+		return true
+	case AutomationScheduleDaysSunday:
+		return true
+	case AutomationScheduleDaysThursday:
+		return true
+	case AutomationScheduleDaysTuesday:
+		return true
+	case AutomationScheduleDaysWednesday:
 		return true
 	default:
 		return false
@@ -2052,31 +2088,31 @@ func (e ProvisioningProblem) Valid() bool {
 
 // Defines values for QuietHoursDays.
 const (
-	Friday    QuietHoursDays = "friday"
-	Monday    QuietHoursDays = "monday"
-	Saturday  QuietHoursDays = "saturday"
-	Sunday    QuietHoursDays = "sunday"
-	Thursday  QuietHoursDays = "thursday"
-	Tuesday   QuietHoursDays = "tuesday"
-	Wednesday QuietHoursDays = "wednesday"
+	QuietHoursDaysFriday    QuietHoursDays = "friday"
+	QuietHoursDaysMonday    QuietHoursDays = "monday"
+	QuietHoursDaysSaturday  QuietHoursDays = "saturday"
+	QuietHoursDaysSunday    QuietHoursDays = "sunday"
+	QuietHoursDaysThursday  QuietHoursDays = "thursday"
+	QuietHoursDaysTuesday   QuietHoursDays = "tuesday"
+	QuietHoursDaysWednesday QuietHoursDays = "wednesday"
 )
 
 // Valid indicates whether the value is a known member of the QuietHoursDays enum.
 func (e QuietHoursDays) Valid() bool {
 	switch e {
-	case Friday:
+	case QuietHoursDaysFriday:
 		return true
-	case Monday:
+	case QuietHoursDaysMonday:
 		return true
-	case Saturday:
+	case QuietHoursDaysSaturday:
 		return true
-	case Sunday:
+	case QuietHoursDaysSunday:
 		return true
-	case Thursday:
+	case QuietHoursDaysThursday:
 		return true
-	case Tuesday:
+	case QuietHoursDaysTuesday:
 		return true
-	case Wednesday:
+	case QuietHoursDaysWednesday:
 		return true
 	default:
 		return false
@@ -3868,7 +3904,7 @@ type AutomationAction struct {
 // AutomationActionRuleKey defines model for AutomationAction.RuleKey.
 type AutomationActionRuleKey string
 
-// AutomationEvent changed: each new entry in the history of an issue, moves too.
+// AutomationEvent changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 type AutomationEvent string
 
 // AutomationField A field that an action can set.
@@ -3892,20 +3928,24 @@ type AutomationRule struct {
 	Changed time.Time          `json:"changed"`
 	Created time.Time          `json:"created"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event AutomationEvent `json:"event"`
 	Id    string          `json:"id"`
 
-	// Jql Limits the issues. Empty for all.
+	// Jql Limits the issues. Only rules without a schedule can leave this empty.
 	Jql *string `json:"jql,omitempty"`
 
 	// JqlHidden The JQL names something that the caller can't see, so jql is left out.
-	JqlHidden *bool  `json:"jqlHidden,omitempty"`
-	Name      string `json:"name"`
-	Person    User   `json:"person"`
+	JqlHidden *bool      `json:"jqlHidden,omitempty"`
+	Name      string     `json:"name"`
+	NextRun   *time.Time `json:"nextRun,omitempty"`
+	Person    User       `json:"person"`
 
 	// Problem The key of the permission, or what is wrong with the action or the JQL.
 	Problem *string `json:"problem,omitempty"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 
 	// Stopped Why the server turned it off. account, access, permission: what the person lost.
 	Stopped *AutomationRuleStopped `json:"stopped,omitempty"`
@@ -3923,10 +3963,13 @@ type AutomationRuleChange struct {
 	Actions *[]AutomationAction `json:"actions,omitempty"`
 	Active  *bool               `json:"active,omitempty"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event *AutomationEvent `json:"event,omitempty"`
 	Jql   *string          `json:"jql,omitempty"`
 	Name  *string          `json:"name,omitempty"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 
 	// Version The version that this changes. 409 if it isn't the present one.
 	Version int32 `json:"version"`
@@ -3942,6 +3985,9 @@ type AutomationRun struct {
 		Key string `json:"key"`
 	} `json:"issue"`
 
+	// Limited The schedule selected the first 100 of more matches.
+	Limited *bool `json:"limited,omitempty"`
+
 	// Problem What went wrong. Left out if it worked.
 	Problem *string   `json:"problem,omitempty"`
 	Time    time.Time `json:"time"`
@@ -3956,6 +4002,21 @@ type AutomationRuns struct {
 	Values     []AutomationRun `json:"values"`
 }
 
+// AutomationSchedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+type AutomationSchedule struct {
+	// Days Select all seven days to run daily.
+	Days []AutomationScheduleDays `json:"days"`
+
+	// Time Local time in HH:mm, in steps of 15 minutes.
+	Time string `json:"time"`
+
+	// TimeZone IANA time zone.
+	TimeZone string `json:"timeZone"`
+}
+
+// AutomationScheduleDays defines model for AutomationSchedule.Days.
+type AutomationScheduleDays string
+
 // AutomationTrial What the rule would do now for the caller. Nothing of it stays.
 type AutomationTrial struct {
 	// Action Which action went wrong, from 1.
@@ -3965,9 +4026,13 @@ type AutomationTrial struct {
 	// Comments How many comments it would add.
 	Comments int32 `json:"comments"`
 
+	// Keys First five matching keys for a schedule.
+	Keys *[]string `json:"keys,omitempty"`
+
 	// Matches Whether the condition fits the issue.
 	Matches bool    `json:"matches"`
 	Problem *string `json:"problem,omitempty"`
+	Total   *int64  `json:"total,omitempty"`
 }
 
 // AvailableDashboardGadget defines model for AvailableDashboardGadget.
@@ -5958,12 +6023,15 @@ type NewAutomationRule struct {
 	// Active True if left out.
 	Active *bool `json:"active,omitempty"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event AutomationEvent `json:"event"`
 	Jql   *string         `json:"jql,omitempty"`
 
 	// Name At most 100 characters.
 	Name string `json:"name"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 }
 
 // NewDevice defines model for NewDevice.
@@ -9521,8 +9589,8 @@ type GetAutomationRunsParams struct {
 
 // TryAutomationRuleJSONBody defines body for TryAutomationRule for application/json ContentType.
 type TryAutomationRuleJSONBody struct {
-	// Issue The ID or key of an issue of the project.
-	Issue string `json:"issue"`
+	// Issue Required except for scheduled rules. Send {} for a scheduled trial.
+	Issue *string `json:"issue,omitempty"`
 }
 
 // GetStatusHistoryParams defines parameters for GetStatusHistory.
