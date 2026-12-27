@@ -32,6 +32,10 @@ addFormats(ajv)
 ajv.addSchema(plain(contract) as object, 'contract')
 const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponent(p.replaceAll('~', '~0').replaceAll('/', '~1'))).join('')
 
+const dashboards = '/rest/api/3/dashboard'
+const dashboard = dashboards + '/51000'
+const properties = dashboard + '/items/51001/properties'
+const details = { name: 'Team', sharePermissions: [], editPermissions: [] }
 const issue = '/rest/api/3/issue/DEMO-1'
 const remote = issue + '/remotelink'
 const webLink = { globalId: 'doc', object: { title: 'Guide', url: 'https://example.org' } }
@@ -174,6 +178,25 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   searchAndReconsileIssuesUsingJql: ['/rest/api/3/search/jql?jql=project%20%3D%20DEMO&maxResults=3'],
   searchAndReconsileIssuesUsingJqlPost: ['/rest/api/3/search/jql', { jql: 'project = DEMO', fields: ['summary'] }],
   countIssues: ['/rest/api/3/search/approximate-count', { jql: 'project = DEMO' }],
+  getAllDashboards: [dashboards],
+  createDashboard: [dashboards, details],
+  getDashboard: [dashboard],
+  updateDashboard: [dashboard, details],
+  copyDashboard: [dashboard + '/copy', details],
+  deleteDashboard: [dashboard],
+  getDashboardsPaginated: [dashboards + '/search'],
+  bulkEditDashboards: [dashboards + '/bulk/edit', { action: 'changePermission', entityIds: [51000], permissionDetails: { sharePermissions: [], editPermissions: [] } }],
+  setDashboardFavourite: ['/rest/gidora/1/dashboard/51000/favourite'],
+  deleteDashboardFavourite: ['/rest/gidora/1/dashboard/51000/favourite'],
+  getAllAvailableDashboardGadgets: [dashboards + '/gadgets'],
+  getAllGadgets: [dashboard + '/gadget'],
+  addGadget: [dashboard + '/gadget', { moduleKey: 'gidora:text' }],
+  updateGadget: [dashboard + '/gadget/51001', { title: 'Notes' }],
+  removeGadget: [dashboard + '/gadget/51001'],
+  getDashboardItemPropertyKeys: [properties],
+  setDashboardItemProperty: [properties + '/notes', { text: 'Hello' }],
+  getDashboardItemProperty: [properties + '/config'],
+  deleteDashboardItemProperty: [properties + '/config'],
   createFilter: ['/rest/api/3/filter', { name: 'New', jql: 'status = Done' }],
   getFilter: ['/rest/api/3/filter/50000'],
   updateFilter: ['/rest/api/3/filter/50000', { name: 'Renamed', jql: '' }],
@@ -1668,6 +1691,23 @@ describe('components', () => {
     await call('POST', api + '/project/DEMO/restore')
     expect(await names('DEMO-1')).toEqual(['Cart'])
   })
+})
+
+it('keeps copied dashboard settings private and independent', async () => {
+  const shared = { ...details, sharePermissions: [{ type: 'loggedin' }] }
+  expect((await call('PUT', dashboard, shared)).status).toBe(200)
+  await call('POST', ...examples.signIn)
+  expect((await call('DELETE', properties + '/config')).status).toBe(403)
+  const copy = (await call('POST', dashboard + '/copy', details)).body
+  expect(copy.sharePermissions).toEqual([])
+  const path = dashboards + '/' + copy.id
+  const item = (await call('GET', path + '/gadget')).body.gadgets[0].id
+  expect(item).not.toBe(51001)
+  const config = path + '/items/' + item + '/properties/config'
+  expect((await call('PUT', config, { text: 'Mine' })).status).toBe(200)
+  expect((await call('GET', properties + '/config')).body.value.text).toBe('Notes')
+  await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+  expect((await call('GET', config)).status).toBe(404)
 })
 
 it('counts one vote per person in searches', async () => {

@@ -2440,6 +2440,1180 @@
         "x-gidora-item": "F1"
       }
     },
+    "/rest/api/3/dashboard": {
+      "get": {
+        "operationId": "getAllDashboards",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "enum": [
+                "my",
+                "favourite"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfDashboards"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllDashboards)",
+        "x-gidora-item": "R4"
+      },
+      "post": {
+        "operationId": "createDashboard",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "extendAdminPermissions",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createDashboard)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/bulk/edit": {
+      "put": {
+        "operationId": "bulkEditDashboards",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkEditShareableEntityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkEditShareableEntityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkEditDashboards)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/gadgets": {
+      "get": {
+        "operationId": "getAllAvailableDashboardGadgets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableDashboardGadgetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllAvailableDashboardGadgets)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/search": {
+      "get": {
+        "operationId": "getDashboardsPaginated",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dashboardName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "owner",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupname",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "default": "name",
+              "enum": [
+                "description",
+                "-description",
+                "+description",
+                "favorite_count",
+                "-favorite_count",
+                "+favorite_count",
+                "id",
+                "-id",
+                "+id",
+                "is_favorite",
+                "-is_favorite",
+                "+is_favorite",
+                "name",
+                "-name",
+                "+name",
+                "owner",
+                "-owner",
+                "+owner"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "active",
+              "enum": [
+                "active",
+                "archived",
+                "deleted"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overrideSharePermissions",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanDashboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboardsPaginated)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/{dashboardId}/gadget": {
+      "get": {
+        "operationId": "getAllGadgets",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "moduleKey",
+            "schema": {
+              "items": {
+                "default": "",
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "uri",
+            "schema": {
+              "items": {
+                "default": "",
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "gadgetId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardGadgetResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllGadgets)",
+        "x-gidora-item": "R4"
+      },
+      "post": {
+        "operationId": "addGadget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardGadgetSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardGadget"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addGadget)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/{dashboardId}/gadget/{gadgetId}": {
+      "delete": {
+        "operationId": "removeGadget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "gadgetId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeGadget)",
+        "x-gidora-item": "R4"
+      },
+      "put": {
+        "operationId": "updateGadget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "gadgetId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardGadgetUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateGadget)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/{dashboardId}/items/{itemId}/properties": {
+      "get": {
+        "operationId": "getDashboardItemPropertyKeys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyKeys"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboardItemPropertyKeys)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/{dashboardId}/items/{itemId}/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteDashboardItemProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteDashboardItemProperty)",
+        "x-gidora-item": "R4"
+      },
+      "get": {
+        "operationId": "getDashboardItemProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityProperty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboardItemProperty)",
+        "x-gidora-item": "R4"
+      },
+      "put": {
+        "operationId": "setDashboardItemProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dashboardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "itemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setDashboardItemProperty)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/{id}": {
+      "delete": {
+        "operationId": "deleteDashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteDashboard)",
+        "x-gidora-item": "R4"
+      },
+      "get": {
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDashboard)",
+        "x-gidora-item": "R4"
+      },
+      "put": {
+        "operationId": "updateDashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "extendAdminPermissions",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateDashboard)",
+        "x-gidora-item": "R4"
+      }
+    },
+    "/rest/api/3/dashboard/{id}/copy": {
+      "post": {
+        "operationId": "copyDashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "extendAdminPermissions",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (copyDashboard)",
+        "x-gidora-item": "R4"
+      }
+    },
     "/rest/api/3/field": {
       "get": {
         "operationId": "getFields",
@@ -12894,6 +14068,60 @@
         "x-gidora-item": "S12"
       }
     },
+    "/rest/gidora/1/dashboard/{id}/favourite": {
+      "put": {
+        "operationId": "setDashboardFavourite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R4"
+      },
+      "delete": {
+        "operationId": "deleteDashboardFavourite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R4"
+      }
+    },
     "/rest/gidora/1/device-settings": {
       "get": {
         "operationId": "getDeviceSettings",
@@ -18583,6 +19811,43 @@
           }
         }
       },
+      "AvailableDashboardGadget": {
+        "additionalProperties": false,
+        "properties": {
+          "moduleKey": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "title": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "uri": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "AvailableDashboardGadgetsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "gadgets": {
+            "items": {
+              "$ref": "#/components/schemas/AvailableDashboardGadget"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "gadgets"
+        ],
+        "type": "object"
+      },
       "AvatarUrlsBean": {
         "additionalProperties": false,
         "properties": {
@@ -18740,6 +20005,22 @@
           }
         }
       },
+      "BulkChangeOwnerDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "autofixName": {
+            "type": "boolean"
+          },
+          "newOwner": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "autofixName",
+          "newOwner"
+        ],
+        "type": "object"
+      },
       "BulkCustomFieldOptionCreateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -18765,6 +20046,96 @@
         },
         "type": "object",
         "writeOnly": true
+      },
+      "BulkEditActionError": {
+        "additionalProperties": false,
+        "properties": {
+          "errorMessages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "errorMessages",
+          "errors"
+        ],
+        "type": "object"
+      },
+      "BulkEditShareableEntityRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "changeOwner",
+              "changePermission",
+              "addPermission",
+              "removePermission"
+            ],
+            "type": "string"
+          },
+          "changeOwnerDetails": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BulkChangeOwnerDetails"
+              }
+            ]
+          },
+          "entityIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "extendAdminPermissions": {
+            "type": "boolean"
+          },
+          "permissionDetails": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PermissionDetails"
+              }
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "entityIds"
+        ],
+        "type": "object"
+      },
+      "BulkEditShareableEntityResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "changeOwner",
+              "changePermission",
+              "addPermission",
+              "removePermission"
+            ],
+            "type": "string"
+          },
+          "entityErrors": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BulkEditActionError"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
       },
       "BulkPermissionGrants": {
         "additionalProperties": false,
@@ -19860,6 +21231,250 @@
               "$ref": "#/components/schemas/CustomFieldOptionUpdate"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Dashboard": {
+        "additionalProperties": false,
+        "properties": {
+          "automaticRefreshMs": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "editPermissions": {
+            "items": {
+              "$ref": "#/components/schemas/SharePermission"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "isFavourite": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "isWritable": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "name": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserBean"
+              }
+            ],
+            "readOnly": true
+          },
+          "popularity": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "rank": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "sharePermissions": {
+            "items": {
+              "$ref": "#/components/schemas/SharePermission"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "systemDashboard": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "view": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DashboardDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "editPermissions": {
+            "items": {
+              "$ref": "#/components/schemas/SharePermission"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sharePermissions": {
+            "items": {
+              "$ref": "#/components/schemas/SharePermission"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "editPermissions",
+          "name",
+          "sharePermissions"
+        ],
+        "type": "object"
+      },
+      "DashboardGadget": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "enum": [
+              "blue",
+              "red",
+              "yellow",
+              "green",
+              "cyan",
+              "purple",
+              "gray",
+              "white"
+            ],
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "moduleKey": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardGadgetPosition"
+              }
+            ],
+            "readOnly": true
+          },
+          "title": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "uri": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "color",
+          "id",
+          "position",
+          "title"
+        ],
+        "type": "object"
+      },
+      "DashboardGadgetPosition": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "column",
+          "row"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "DashboardGadgetResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "gadgets": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardGadget"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "required": [
+          "gadgets"
+        ],
+        "type": "object"
+      },
+      "DashboardGadgetSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "ignoreUriAndModuleKeyValidation": {
+            "type": "boolean",
+            "writeOnly": true
+          },
+          "moduleKey": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardGadgetPosition"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "uri": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "DashboardGadgetUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardGadgetPosition"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "writeOnly": true
           }
         },
         "type": "object"
@@ -24604,6 +26219,48 @@
         },
         "type": "object"
       },
+      "PageBeanDashboard": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/Dashboard"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "PageBeanField": {
         "additionalProperties": false,
         "properties": {
@@ -25318,6 +26975,42 @@
         },
         "type": "object"
       },
+      "PageOfDashboards": {
+        "additionalProperties": false,
+        "properties": {
+          "dashboards": {
+            "items": {
+              "$ref": "#/components/schemas/Dashboard"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "next": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "prev": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "PageOfStatuses": {
         "additionalProperties": false,
         "properties": {
@@ -25474,6 +27167,28 @@
             "type": "string"
           }
         }
+      },
+      "PermissionDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "editPermissions": {
+            "items": {
+              "$ref": "#/components/schemas/SharePermission"
+            },
+            "type": "array"
+          },
+          "sharePermissions": {
+            "items": {
+              "$ref": "#/components/schemas/SharePermission"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "editPermissions",
+          "sharePermissions"
+        ],
+        "type": "object"
       },
       "PermissionGrant": {
         "additionalProperties": true,
@@ -26580,6 +28295,33 @@
             "maxLength": 128,
             "readOnly": true,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PropertyKey": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PropertyKeys": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/PropertyKey"
+            },
+            "readOnly": true,
+            "type": "array"
           }
         },
         "type": "object"

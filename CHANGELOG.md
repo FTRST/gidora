@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
+  share a dashboard and make a private copy. The page and reports will follow.
+
 - [Web links](docs/designs/a11-web-links.md) let you add, edit and remove links on an issue. Each title shows the destination host beside it.
 - [Issue votes](docs/designs/a12-issue-likes.md) let readers vote, withdraw a vote and see who voted.
   Search with `voter = currentUser()` or `votes > 0` and sort by the Votes column.

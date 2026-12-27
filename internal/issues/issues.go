@@ -365,7 +365,7 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			*fields.Subtasks = append(*fields.Subtasks, sub.linked(origin))
 		}
 		for _, sprint := range sprints[i.id] {
-			if out := sprint.API(origin); sprint.State == api.Closed {
+			if out := sprint.API(origin); sprint.State == api.SprintStateClosed {
 				*fields.ClosedSprints = append(*fields.ClosedSprints, out)
 			} else {
 				fields.Sprint = &out

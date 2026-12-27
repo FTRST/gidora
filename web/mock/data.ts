@@ -119,6 +119,10 @@ export interface MockFilter {
   shares: MockShare[]
   columns?: string[]
 }
+export interface MockDashboard extends Omit<MockFilter, 'jql' | 'columns'> {
+  gadgets: components['schemas']['DashboardGadget'][]
+  settings: Map<number, Map<string, unknown>>
+}
 export interface MockSprint {
   id: number
   projectId: string
@@ -402,6 +406,11 @@ export function seed() {
     projects,
     issues,
     filters,
+    dashboards: [{
+      id: '51000', name: 'Overview', owner: 'user-ada', description: '', stars: new Set<string>(), shares: [],
+      gadgets: [{ id: 51001, moduleKey: 'gidora:text', color: 'blue', title: 'Text', position: { column: 0, row: 0 } }],
+      settings: new Map([[51001, new Map([['config', { text: 'Notes' }]])]]),
+    }] as MockDashboard[],
     /** Whose new filters are shared with everyone, unless they say otherwise. */
     sharing: new Set<string>(),
     usualColumns: undefined as string[] | undefined,
