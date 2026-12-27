@@ -136,6 +136,10 @@ Files are stored in the database, so a backup of it is complete. Each can have u
 25 MiB. `GIDORA_ATTACHMENT_MB` changes that, and 0 turns uploads off. A proxy in front
 of Gidora may have a lower limit of its own.
 
+Server administrators can limit what the files of each project use together: the page
+Limits for files, linked from Projects, sets a default and a limit for single projects.
+A project at its limit takes no new files and keeps the ones it has.
+
 ## Taking part
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLEAN_ROOM.md](CLEAN_ROOM.md)

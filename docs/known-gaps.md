@@ -37,8 +37,8 @@ nothing limits repeated sign-in attempts.
   the project get the button to change one.
 - [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
   pictures up to about 50 megapixels. Server administrators can
-  [limit the files of each project](designs/w8-file-storage.md), for now only through the
-  API. Nothing limits the files of one person or of the whole server.
+  [limit the files of each project](designs/w8-file-storage.md). Nothing limits the
+  files of one person or of the whole server.
   [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.
 - [Notifications](designs/n3-notification-list.md) cover what the project's
