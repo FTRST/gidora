@@ -5,13 +5,14 @@ import { reference } from '../../mock/suggestions'
 import { scan } from './scan'
 import { asks, insert, readReference, suggest, valueOption, type Option } from './suggestions'
 
-const option = (id: string, value: string) => ({ id, value, disabled: false })
+const option = (id: string, value: string) => ({ id, value, disabled: false, context: '10002' })
 function start(me = 'user-ada') {
   const state = seed()
   state.me = me
   for (const [i, [name, kind]] of ([['Tech lead', 'userpicker'], ['Colour', 'select'], ['Order', 'float'], ['Notes', 'textarea'], ['Due', 'datepicker'], ['Launch', 'datetime']] as const).entries()) {
     const context = String(10001 + i)
-    state.fields.push({ id: 'customfield_' + context, context, name, kind, description: '', trashed: false, options: kind === 'select' ? [option('10001', 'Red')] : [] })
+    state.fields.push({ id: 'customfield_' + context, context, name, kind, description: '', trashed: false,
+      contexts: [{ id: context, projects: null, types: [], value: '' }], options: kind === 'select' ? [option('10001', 'Red')] : [] })
   }
   return { state, data: readReference(reference(state)) }
 }

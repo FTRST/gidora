@@ -10,9 +10,11 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [Single sign-on](single-sign-on.md) takes groups from one provider only. Changes to
-  groups there arrive when someone signs in again through it, and it doesn't deactivate
-  accounts. Nobody is told by email about a new link to their account. An older invitation
+- [Single sign-on](single-sign-on.md) takes groups from one provider only. Without
+  [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
+  someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
+  provider, has no groups inside groups, and can't give the address of a deleted person to
+  a new one. Nobody is told by email about a new link to their account. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - [Sprints](designs/b4-sprints.md) have no reports. A board shows
@@ -55,8 +57,9 @@ nothing limits repeated sign-in attempts.
   statuses or moves of its workflow.
 - A project has one board. Only saved columns can have
   [limits](designs/s11-column-limits.md).
-- [Custom fields](https://github.com/occupysaas/gidora/issues/147) share one
-  definition across projects. Unless you choose [columns](designs/f9-search-columns.md),
+- [Custom fields](designs/f8-field-contexts.md) have one default value for each group of
+  projects, and none for people. Nothing replaces a choice on all issues at once.
+  Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
@@ -140,8 +143,9 @@ in English.
   skips files over the limit, unavailable files, files of the wrong size and
   watches Jira hides. Pictures inside
   texts show only their description, though their files come over. The check uses
-  file sizes and watch counts only. Review the default permission scheme and global field
-  names and choices before importing, including choices from restricted issues.
+  file sizes and watch counts only. Review the default permission scheme, field names
+  and choices before importing, including choices from restricted issues. Other projects
+  get them too until you limit the fields.
   Database copies contain original issue data. Tests use a made-up Jira.
   The [import page](designs/j5-import-page.md) accepts only sites directly under
   atlassian.net. Enter the token again after a restart. Clearing the report

@@ -18,9 +18,10 @@ const rows = computed(() => props.order.map(key => ({ key, f: props.fields.find(
 const initial = props.initial
 const changes = ref<Record<string, Draft>>({})
 const dirty = computed(() => Object.keys(changes.value).length > 0)
-const before = (f: Custom) => draftFor(f, initial?.[f.key])
+const given = (f: Custom) => initial ? initial[f.key] : f.start
+const before = (f: Custom) => draftFor(f, given(f))
 const draftOf = (f: Custom) => f.key in changes.value ? changes.value[f.key]! : before(f)
-const hint = (f: Custom) => f.kind === 'datetime' ? t('custom.timeZone', { zone: timeZone(draftOf(f), initial?.[f.key]) }) : undefined
+const hint = (f: Custom) => f.kind === 'datetime' ? t('custom.timeZone', { zone: timeZone(draftOf(f), given(f)) }) : undefined
 const locked = (f: Custom) => f.kind === 'textarea' && !toEditor(before(f) as Doc | null)
 
 function update(f: Custom, draft: Draft) {
@@ -35,6 +36,17 @@ watch(() => props.members, members => {
     if (peopleField(f) && Array.isArray(draft)) update(f, draft.filter(o => members.some(m => m.value === o.value)))
   }
 })
+// Another project or type can offer other choices. Those that it lacks go away.
+watch(() => props.fields, fields => {
+  if (initial) return
+  for (const f of fields) {
+    const draft = changes.value[f.key]
+    if (!f.kind.endsWith('select') || !Array.isArray(draft) || !draft.length) continue
+    const rest = draft.filter(o => f.options.some(x => x.value === o.value))
+    if (!rest.length) delete changes.value[f.key]
+    else if (rest.length < draft.length) update(f, rest)
+  }
+})
 watch(() => props.errors, errors => {
   if (props.fields.some(f => errors[f.key])) expanded.value = true
 })
@@ -43,10 +55,10 @@ function collect(errors: Errors) {
   const values: Fields = {}
   for (const f of props.fields) {
     if (!(f.key in changes.value)) {
-      if (!initial && props.required.includes(f.key)) errors[f.key] = t('screens.missing')
+      if (!initial && f.start == null && props.required.includes(f.key)) errors[f.key] = t('screens.missing')
       continue
     }
-    const { value, error } = encode(f, changes.value[f.key]!, locale.value, initial?.[f.key])
+    const { value, error } = encode(f, changes.value[f.key]!, locale.value, given(f))
     if (error) errors[f.key] = t(error)
     else if (props.required.includes(f.key) && (value == null || (typeof value === 'string' && !value.trim()))) errors[f.key] = t('screens.missing')
     else values[f.key] = value

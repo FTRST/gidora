@@ -11,6 +11,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import ManagedBy from './ManagedBy.vue'
 import SendEmail from './SendEmail.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -111,6 +112,14 @@ async function submit() {
         open.value = false
         void catchFocus(() => document.getElementById('person-' + accountId))
       } else error.value = 'issue.saveFailed'
+    } else if (action.value === 'people.release') {
+      const { response } = await api.DELETE('/rest/gidora/1/people/{accountId}/provider', { params })
+      // 404: someone else was faster, or the provider gave it up.
+      if (response.ok || response.status === 404) {
+        person.managedBy = person.deactivatedByProvider = undefined
+        open.value = false
+        void catchFocus(() => document.getElementById('person-' + accountId))
+      } else error.value = 'issue.saveFailed'
     } else {
       const body = ['people.activate', 'people.deactivate'].includes(action.value)
         ? { active: !person.user.active }
@@ -125,7 +134,7 @@ async function submit() {
           await session.load()
           if (!session.administrator) await router.replace('/')
         }
-      } else error.value = response.status === 400 ? 'people.last' : 'issue.saveFailed'
+      } else error.value = response.status === 400 ? 'people.last' : response.status === 409 ? 'people.ended' : 'issue.saveFailed'
     }
   } catch {
     error.value = 'issue.saveFailed'
@@ -156,9 +165,14 @@ async function submit() {
       <li v-for="p in found" :key="p.user.accountId" class="border-t border-hair py-4 wrap-anywhere">
         <p class="font-bold"><bdi tabindex="-1" :id="`person-${p.user.accountId}`">{{ p.user.displayName }}</bdi> · {{ t(p.administrator ? 'people.admin' : 'people.user') }} · {{ t(p.user.active ? 'people.active' : 'people.inactive') }}</p>
         <p><bdi :id="`email-${p.user.accountId}`">{{ p.user.emailAddress }}</bdi></p>
+        <template v-if="p.managedBy">
+          <i18n-t v-if="p.deactivatedByProvider" keypath="people.endedBy" tag="p"><template #name><bdi>{{ p.managedBy.name }}</bdi></template></i18n-t>
+          <ManagedBy v-else :provider="p.managedBy.name" />
+        </template>
         <div class="mt-2 flex flex-wrap gap-2">
-          <AppButton v-for="(key, n) in [p.user.active ? 'people.deactivate' : 'people.activate', p.administrator ? 'people.demote' : 'people.promote']" :key="n" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start(key, p)">{{ t(key) }}</AppButton>
+          <AppButton v-for="(key, n) in [p.user.active ? 'people.deactivate' : p.deactivatedByProvider ? 'people.release' : 'people.activate', p.administrator ? 'people.demote' : 'people.promote']" :key="n" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start(key, p)">{{ t(key) }}</AppButton>
           <AppButton v-if="p.user.active" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('people.reset', p)">{{ t('people.reset') }}</AppButton>
+          <AppButton v-if="p.managedBy && (p.user.active || !p.deactivatedByProvider)" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('people.release', p)">{{ t('people.release') }}</AppButton>
           <AppButton v-if="p.oidcLinked && p.user.accountId !== session.user?.accountId" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('oidc.remove', p)">{{ t('oidc.remove') }}</AppButton>
         </div>
       </li>
@@ -181,7 +195,8 @@ async function submit() {
         <FormField :label="t('people.level')"><SelectInput v-model="level" :options="['user', 'admin'].map(value => ({ value, label: t(value === 'admin' ? 'people.admin' : 'people.user') }))" /></FormField>
       </template>
       <p v-if="action === 'oidc.remove'" class="mt-3">{{ t('oidc.adminWarning') }}</p>
-      <p role="alert" class="text-accent">{{ ['people.last', 'issue.saveFailed', 'signIn.passwordsOff'].includes(error) ? t(error) : '' }}</p>
+      <p v-if="action === 'people.release'" class="mt-3">{{ t('people.releaseText') }}</p>
+      <p role="alert" class="text-accent">{{ ['people.last', 'people.ended', 'issue.saveFailed', 'signIn.passwordsOff'].includes(error) ? t(error) : '' }}</p>
     </form>
     <template #footer="{ close }">
       <AppButton v-if="link" @click="open = false">{{ t('action.close') }}</AppButton>

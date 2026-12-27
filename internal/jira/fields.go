@@ -136,10 +136,12 @@ func (p *importProject) mapField(ctx context.Context, tx pgx.Tx, id string, f fi
 	if base == "" {
 		base = shorten(id, 255)
 	}
+	// Every issue needs a place for its values, so the field has to exist for all types.
 	err := tx.QueryRow(ctx, `SELECT f.id,f.name FROM custom_fields f
  LEFT JOIN jira_ids j ON j.site=$1 AND j.kind='field' AND j.jira_id=$2 AND j.local_id=f.id::text
  WHERE NOT f.trashed AND f.kind=$3 AND (j.local_id IS NOT NULL OR lower(f.name)=lower($4))
- ORDER BY j.local_id IS NULL,f.id LIMIT 1 FOR UPDATE OF f`, p.site, id, f.Kind, base).Scan(&f.ID, &f.Name)
+ AND EXISTS (SELECT 1 FROM field_context(f.id,$5,NULL) AS here(id) JOIN field_contexts c ON c.id=here.id WHERE c.type_ids='{}')
+ ORDER BY j.local_id IS NULL,f.id LIMIT 1 FOR UPDATE OF f`, p.site, id, f.Kind, base, p.id).Scan(&f.ID, &f.Name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		f.Name = base
 		for n := 2; ; n++ {
@@ -180,10 +182,12 @@ func (p *importProject) option(ctx context.Context, tx pgx.Tx, key string, f fie
 		return "", nil
 	}
 	var id string
-	err := tx.QueryRow(ctx, "SELECT id::text FROM custom_options WHERE field_id=$1 AND folded=lower($2)", f.ID, value).Scan(&id)
+	err := tx.QueryRow(ctx, `SELECT id::text FROM custom_options
+ WHERE field_id=$1 AND folded=lower($2) AND context_id IN (SELECT field_context($1,$3,NULL))`, f.ID, value, p.id).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = tx.QueryRow(ctx, `INSERT INTO custom_options(field_id,value,position)
- SELECT $1,$2,coalesce(max(position),0)+1 FROM custom_options WHERE field_id=$1 HAVING count(*)<1000 RETURNING id::text`, f.ID, value).Scan(&id)
+		err = tx.QueryRow(ctx, `INSERT INTO custom_options(field_id,context_id,value,position)
+ SELECT $1,here.id,$2,coalesce(max(o.position),0)+1 FROM field_context($1,$3,NULL) AS here(id) LEFT JOIN custom_options o ON o.context_id=here.id
+ GROUP BY here.id HAVING count(o.id)<1000 RETURNING id::text`, f.ID, value, p.id).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			p.add(behind, "Options above the server limit", 1, key)
 			return "", nil

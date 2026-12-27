@@ -44,6 +44,7 @@ export const router = createRouter({
     { path: '/resolutions', name: 'resolutions', meta: { title: 'resolution.title' }, component: () => import('./fields/ResolutionsPage.vue') },
     { path: '/fields', name: 'fields', meta: { title: 'fields.title' }, component: () => import('./fields/FieldsPage.vue') },
     { path: '/fields/:id', name: 'choices', meta: { title: 'fields.choices' }, component: () => import('./fields/ChoicesPage.vue') },
+    { path: '/fields/:id/settings', name: 'fieldSettings', meta: { title: 'fields.settings' }, component: () => import('./fields/SettingsPage.vue') },
     { path: '/workflows/:id?/:draft(draft)?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
     { path: '/password', meta: { title: 'password.set', public: true }, component: PasswordForm, props: { reset: true } },
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },

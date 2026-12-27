@@ -1,7 +1,7 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import { act } from './actions.ts'
-import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
+import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
@@ -14,6 +14,7 @@ import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleU
 import { ApiError, notFound } from './errors.ts'
 import { forget, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
+import { managerOf, provisioningHandlers } from './provisioning.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
@@ -24,7 +25,7 @@ import { jira } from './jira.ts'
 import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
-import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
+import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import { checkPictures } from './pictures.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
 import { readers, type Views } from './views.ts'
@@ -257,7 +258,6 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
     input[key] = ops[0].set
   }
-  setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
   if ('watches' in input) throw new ApiError(400, '', { watches: 'This field cannot be set.' })
   if ('reporter' in input) {
     const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
@@ -278,6 +278,8 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   }
   if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
+  if (creating) issue.custom = defaults(state, issue)
+  setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
   if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
   const levels = securityOf(state, issue.projectId)?.levels ?? []
   if ('security' in input) {
@@ -434,7 +436,7 @@ const readOnlyFields = [
 ]
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
-  const all = [...editableFields(view), ...customMeta(state, view.api),
+  const all = [...editableFields(view), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
@@ -569,14 +571,16 @@ export const handlers: Handlers = {
       .filter((d, i, all) => all.findIndex((x) => x.domain === d.domain && x.provider === d.provider) === i)
     if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d.domain))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
     if (state.signInSettings.passwords && !body.passwords && !state.viaProvider) throw new ApiError(409, 'Sign in through the provider first, to be sure that it works.')
-    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups, groupsProvider = state.signInSettings.groupsProvider } = body
+    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups, groupsProvider = state.signInSettings.groupsProvider, groupsSource = state.signInSettings.groupsSource } = body
     const known = [...state.providers.map((p) => p.id), ...state.signInSettings.accountDomains.map((d) => d.provider), state.signInSettings.groupsProvider]
     if (!known.includes(groupsProvider)) throw new ApiError(400, '', { groupsProvider: 'Choose a provider that is set up.' })
     if (!accountDomains.every((d) => known.includes(d.provider))) throw new ApiError(400, '', { accountDomains: 'Choose a provider that is set up.' })
+    const { groupsProvider: before, groupsSource: way } = state.signInSettings
+    if (groupsSource === 'scim' && !state.scimAccess.has(groupsProvider) && (before !== groupsProvider || way !== groupsSource)) throw new ApiError(400, '', { groupsSource: 'Make an access token for the provider first.' })
     const named = (name: string) => !!name.trim() && [...name].length <= 255
     if (groups.length > 500 || !groups.every((m) => named(m.providerGroup) && state.groups.some((g) => g.groupId === m.groupId && !g.builtIn))) throw new ApiError(400, '', { groups: "Choose groups that exist and aren't built in." })
     if (administratorGroups.length > 100 || !administratorGroups.every(named)) throw new ApiError(400, '', { administratorGroups: 'Enter groups with 1 to 255 characters.' })
-    state.signInSettings = { passwords: body.passwords, accountDomains, groupsProvider, groups, administratorGroups }
+    state.signInSettings = { passwords: body.passwords, accountDomains, groupsProvider, groupsSource, groups, administratorGroups }
     return undefined
   },
   // Every provider has Mei signed in.
@@ -669,7 +673,7 @@ export const handlers: Handlers = {
   listPeople: ({ state, view, query }) => {
     admin(state)
     const all = state.users.filter((u) => matches(query.get('query'), u.displayName, u.emailAddress)).sort((a, b) => a.displayName.localeCompare(b.displayName))
-    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: linksOf(state, u.accountId).size > 0 }))
+    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: linksOf(state, u.accountId).size > 0, ...managerOf(state, u.accountId) }))
   },
   invitePerson: ({ state, body }) => {
     const user = addUser(state, body.name, body.email)
@@ -688,6 +692,7 @@ export const handlers: Handlers = {
     const active = body.active ?? u.active
     const administrator = body.administrator ?? state.admins.has(id)
     if (!(active && administrator) && !state.users.some((v) => v.accountId !== id && v.active && state.admins.has(v.accountId))) throw new ApiError(400, 'Keep one active administrator.')
+    if (body.active && state.managed.get(id)?.active === false) throw new ApiError(409, 'The sign-in provider deactivated this account. Manage it in Gidora first.')
     u.active = active
     if (administrator) state.admins.add(id)
     else state.admins.delete(id)
@@ -804,7 +809,8 @@ export const handlers: Handlers = {
     }
     requireAccess(state, projectOf(c).id)
     const gone = trash(state, projectOf(c))
-    if (!forever) state.trash.push(gone)
+    if (forever) forgetProject(state, gone.project.id)
+    else state.trash.push(gone)
     return undefined
   },
 
@@ -1162,6 +1168,7 @@ export const handlers: Handlers = {
   },
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
   ...groupHandlers,
+  ...provisioningHandlers,
   bulkGetGroups: ({ state, view, query }) => page(query, [...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map(view.group)),
   getUsersFromGroup: ({ state, view, query }) => {
     admin(state)
