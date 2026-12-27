@@ -198,6 +198,12 @@ test('optional translations report gaps and changed English', () => {
   assert.match(r.stdout, /1 missing, 1 outdated/)
 })
 
+test('Thai sentences end without a mark', () => {
+  const check = (text) => locales({ 'locales/en.json': '{"a":"Saved."}', 'locales/th.json': JSON.stringify({ a: text }) })
+  assert.equal(check('บันทึกแล้ว').status, 0)
+  assert.match(check('บันทึกแล้ว.').stderr, /punctuation/)
+})
+
 test('notes must cover ambiguous words and refer to real keys', () => {
   const r = locales({ 'locales/en.json': '{"a":"Open"}', 'locales/notes.json': '{"b":"Opens a file"}' })
   assert.equal(r.status, 1)
