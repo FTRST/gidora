@@ -202,7 +202,7 @@ func sanitize(v any, key string) bool {
 	return true
 }
 
-var issueKey = regexp.MustCompile(`^\w{1,255}-[0-9]{1,255}$`)
+var issueKey = regexp.MustCompile(`^[\p{L}0-9_]{1,256}-[0-9]{1,255}$`)
 var issueID = regexp.MustCompile(`^[0-9]{1,255}$`)
 var entityID = regexp.MustCompile(`^[a-zA-Z0-9_.~-]+$`)
 

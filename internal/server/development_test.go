@@ -11,7 +11,7 @@ import (
 
 const development = "/rest/gidora/1/issue/DEMO-1/development"
 const buildPath = "/rest/builds/0.1/"
-const buildData = `{"properties":{"team":"red"},"builds":[{"pipelineId":"main","buildNumber":2,"updateSequenceNumber":4,"displayName":"Package","state":"successful","lastUpdated":"2026-12-01T10:00:00Z","url":"https://example.org/run","issueKeys":["DEMO-1","NONE-5"]}]}`
+const buildData = `{"properties":{"team":"red"},"builds":[{"pipelineId":"main","buildNumber":2,"updateSequenceNumber":4,"displayName":"Package","state":"successful","lastUpdated":"2026-12-01T10:00:00Z","url":"https://example.org/run","issueKeys":["DEMO-1","NONE-5","MÜLL-7"]}]}`
 
 func sender(t *testing.T, admin, person *client, scope string) (*client, string) {
 	t.Helper()
