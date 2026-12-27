@@ -63,11 +63,13 @@ export const usePeople = defineStore('mentionedPeople', () => {
 /** People who can see the text, by a part of their name. */
 export async function findPeople(place: Place, query: string, signal: AbortSignal): Promise<Person[]> {
   const { data } = await api.GET('/rest/api/3/user/viewissue/search', { params: { query: { ...place, query, maxResults: 8 } }, signal })
-  return (data ?? []).map((user: Schemas['User']) => ({ id: user.accountId!, name: user.displayName! }))
+  if (!data) throw new Error()
+  return data.map((user: Schemas['User']) => ({ id: user.accountId!, name: user.displayName! }))
 }
 
 /** Groups that the text can mention, by a part of their name. */
 export async function findGroups(place: Place, query: string, signal: AbortSignal): Promise<Group[]> {
   const { data } = await api.GET('/rest/gidora/1/group/mention/search', { params: { query: { ...place, query, maxResults: 8 } }, signal })
-  return (data ?? []).map((group: Schemas['MentionableGroup']) => ({ id: group.groupId, name: group.name, tooLarge: group.tooLarge }))
+  if (!data) throw new Error()
+  return data.map((group: Schemas['MentionableGroup']) => ({ id: group.groupId, name: group.name, tooLarge: group.tooLarge }))
 }

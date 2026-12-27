@@ -3,7 +3,7 @@ import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, checkPage, newIssue, open } from './helpers'
+import { answerWith, checkPage, choose, newIssue, open, searchOptions } from './helpers'
 
 const main = (page: Page) => page.getByRole('main')
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -85,7 +85,7 @@ test('release a version, and move what isn’t finished', async ({ page }) => {
   const move = dialog(page).getByLabel('Move unfinished issues to')
   await expect(move).toHaveAccessibleDescription(/with this fix version: 1\./)
   await expect(dialog(page).getByLabel('Release date')).toHaveValue(/^\d{4}-\d\d-\d\d$/)
-  await move.selectOption({ label: '2.0' })
+  await choose(move, '2.0')
   await dialog(page).getByRole('button', { name: 'Release', exact: true }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(names(page)).toHaveText(['2.0'])
@@ -96,7 +96,7 @@ test('release a version, and move what isn’t finished', async ({ page }) => {
   await expect(item(page, '1.0')).toContainText('This version is released.')
   await item(page, '1.0').getByRole('button', { name: 'Delete' }).click()
   await expect(dialog(page)).toContainText('0 with this as a fix version, 1 with this as an affected version')
-  await dialog(page).getByLabel('Give the issues another version').selectOption({ label: '2.0' })
+  await choose(dialog(page).getByLabel('Give the issues another version'), '2.0')
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(names(page)).toHaveText(['2.0'])
@@ -115,9 +115,10 @@ test('give an issue versions, and read them in the history', async ({ page }) =>
   await page.getByRole('button', { name: 'Create issue' }).click()
   await dialog(page).getByLabel('Summary *').fill('A broken window')
   const affected = dialog(page).getByLabel('Affected versions', { exact: true })
-  await expect(affected.getByRole('option')).toHaveCount(3)
-  await affected.selectOption({ label: '1.0' })
-  await dialog(page).getByLabel('Fix versions', { exact: true }).selectOption({ label: '2.0' })
+  await affected.click()
+  await expect(searchOptions(affected)).toHaveCount(2)
+  await choose(affected, '1.0')
+  await choose(dialog(page).getByLabel('Fix versions', { exact: true }), '2.0')
   await dialog(page).getByRole('button', { name: 'Create', exact: true }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('A broken window')

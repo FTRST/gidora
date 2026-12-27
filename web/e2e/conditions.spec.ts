@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 /** Adds a workflow in which only these people can start or finish an issue. */
 async function restricted(request: APIRequestContext, parameters: object) {
@@ -58,7 +58,7 @@ test('choose who can make a move with the keyboard, save it and copy it', async 
   await page.getByRole('button', { name: 'Add workflow' }).click()
   const copy = crypto.randomUUID()
   await dialog.getByLabel('Workflow name').fill(copy)
-  await dialog.getByLabel('Copy from').selectOption({ label: name })
+  await choose(dialog.getByLabel('Copy from'), name)
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByRole('heading', { name: copy })).toBeVisible()
   await expect(done.getByRole('listitem')).toContainText(/Only for\s*·\s*Any of these: \W*Role \W*Viewer\W*·\s*The assignee/)

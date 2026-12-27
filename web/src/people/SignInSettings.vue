@@ -13,6 +13,7 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -61,10 +62,7 @@ const rows = (settings: Schemas['SignInSettings']) => settings.groups.map((m) =>
 useUnsaved(() => !!saved.value && (JSON.stringify(domains.value) !== JSON.stringify(text(saved.value)) || decides.value !== decider(saved.value) || source.value !== saved.value.groupsSource || passwords.value !== saved.value.passwords
   || admins.value !== saved.value.administratorGroups.join('\n')
   || JSON.stringify(mappings.value.map((m) => [m.name, m.group])) !== JSON.stringify(rows(saved.value))))
-const choices = computed(() => [
-  { value: '', label: t('groups.chooseGroup') },
-  ...groups.value.filter((g) => !g.builtIn).map((g) => ({ value: g.groupId, label: g.name })),
-])
+const choices = computed(() => groups.value.filter((g) => !g.builtIn).map((g) => ({ value: g.groupId, label: g.name })))
 // Without a provider, this page is still the way to give the groups back.
 const usable = computed(() => !!saved.value && (!!saved.value.providers.length || !!saved.value.accountDomains.length || !saved.value.passwords || !!saved.value.groups.length || !!saved.value.administratorGroups.length))
 // An entry without anything in it is left out.
@@ -174,13 +172,13 @@ async function save() {
       <FormField v-if="sends || source === 'scim' || saved.groupsSource === 'scim'" :label="t('signIn.source')" :hint="access && !sends && source === 'scim' ? t('signIn.sourceGone') : ''" :error="wrong === 'source' ? t('signIn.sourceWrong') : ''">
         <SelectInput v-model="source" :options="sources" />
       </FormField>
-      <p v-if="choices.length === 1" class="mb-4"><RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/groups">{{ t('groups.add') }}</RouterLink></p>
+      <p v-if="!choices.length" class="mb-4"><RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/groups">{{ t('groups.add') }}</RouterLink></p>
       <FormRow v-for="(m, i) in mappings" :key="m.key" :data-mapping="m.key" class="border-t border-hair pt-3">
         <FormField :label="t('signIn.providerGroup')" :error="tried && nameWrong(m) ? t('groups.nameWrong') : ''">
           <TextInput v-model="m.name" dir="auto" autocomplete="off" />
         </FormField>
         <FormField :label="t('signIn.ownGroup')" :error="tried && groupWrong(m) ? t('groups.chooseGroup') : ''">
-          <SelectInput v-model="m.group" dir="auto" :options="choices" />
+          <SearchInput v-model="m.group" :options="choices" />
         </FormField>
         <FormActions><AppButton :aria-label="`${t('signIn.unmap')}, ${m.name || i + 1}`" @click="remove(m.key)">{{ t('signIn.unmap') }}</AppButton></FormActions>
       </FormRow>

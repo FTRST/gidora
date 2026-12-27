@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const messages = { en, de, he }
 const rule = (parameters: object) => ({ ruleKey: 'system:restrict-issue-transition', parameters })
@@ -54,7 +54,7 @@ test('combine rules with the keyboard, with errors at the field', async ({ page 
   await expect(target).toHaveAccessibleDescription(/Choose a group/)
 
   // A chosen rule that hasn't been added doesn't get lost.
-  await target.selectOption({ label: group.name })
+  await choose(target, group.name)
   await dialog.getByRole('button', { name: 'Apply' }).press('Enter')
   await expect(kind).toBeFocused()
   await expect(kind).toHaveAccessibleDescription(/Add this rule first/)
@@ -67,10 +67,8 @@ test('combine rules with the keyboard, with errors at the field', async ({ page 
   await add.press('Enter')
   await kind.selectOption({ label: 'Person' })
   const person = dialog.getByLabel('Person', { exact: true })
-  await expect(person.getByRole('option', { name: /Ada Bello/ }).first()).toBeAttached()
   const { accountId } = await (await page.request.get('/rest/api/3/myself')).json()
-  await dialog.getByLabel('Find by name or email').fill(process.env.E2E_EMAIL!)
-  await person.selectOption(accountId)
+  await choose(person, process.env.E2E_EMAIL!, { value: accountId })
   await add.press('Enter')
   await dialog.getByRole('button', { name: 'Apply' }).press('Enter')
   await expect(dialog).toBeHidden()

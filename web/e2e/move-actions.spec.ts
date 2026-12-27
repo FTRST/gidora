@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open, searchOptions } from './helpers'
 
 const messages = { en, de, he }
 const update = (field: string, mode: string, value: string) => ({ ruleKey: 'system:update-field', parameters: { field, mode, value } })
@@ -65,20 +65,22 @@ test('build actions with the keyboard and see their result on the issue', async 
   await kind.selectOption({ label: 'Add to a field' })
   await add.press('Enter')
   await expect(field).toBeFocused()
-  await expect(field.getByRole('option', { name: 'Priority' })).toHaveCount(0)
-  await field.selectOption({ label: 'Labels' })
+  await field.click()
+  await expect(searchOptions(field).filter({ hasText: 'Labels' }).first()).toBeVisible()
+  await expect(searchOptions(field).filter({ hasText: 'Priority' })).toHaveCount(0)
+  await choose(field, 'Labels')
   await add.press('Enter')
   await expect(value).toBeFocused()
   await expect(value).toHaveAccessibleDescription(/Enter a value/)
   await value.fill('shipped')
   await add.press('Enter')
   await kind.selectOption({ label: 'Set a field' })
-  await field.selectOption('priority')
+  await choose(field, 'Priority', { value: 'priority' })
   await value.selectOption({ label: 'Highest' })
   await add.press('Enter')
   await kind.selectOption({ label: 'Set a field' })
-  await field.selectOption(choice.id)
-  await value.selectOption({ label: '\u2068Blue\u2069' })
+  await choose(field, choice.name, { value: choice.id })
+  await choose(value, 'Blue', { name: /Blue/ })
   await add.press('Enter')
   const items = section.getByRole('listitem')
   await expect(items).toHaveCount(4)
@@ -154,8 +156,7 @@ test('a person who was chosen for a new issue can be exchanged', async ({ page }
   await section.getByRole('button', { name: 'Add action' }).click()
   const person = section.getByLabel('Person', { exact: true })
   await expect(person).toBeFocused()
-  await section.getByLabel('Find by name or email').fill(process.env.E2E_EMAIL!)
-  await person.selectOption(me.accountId)
+  await choose(person, process.env.E2E_EMAIL!, { value: me.accountId })
   await expect(section.getByRole('button', { name: new RegExp('^Remove .*' + me.displayName) })).toBeVisible()
   await section.getByRole('button', { name: 'Add action' }).click()
   await expect(section.getByRole('listitem')).toContainText(me.displayName)
@@ -185,7 +186,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       await check()
     }
     await section.getByLabel(text['actions.new']).selectOption('append')
-    await section.getByLabel(text['actions.field'], { exact: true }).selectOption('description')
+    await choose(section.getByLabel(text['actions.field'], { exact: true }), text['issue.description'], { value: 'description' })
     await section.getByRole('button', { name: text['actions.add'], exact: true }).click()
     await expect(section.getByLabel(text['actions.value'], { exact: true })).toBeFocused()
     await fitting()

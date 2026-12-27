@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, open } from './helpers'
+import { answerWith, checkPage, choose, open } from './helpers'
 
 type Managed = { accountId: string; provider: string; active: boolean }[]
 /** A server of its own with a provider, where Ada, an administrator, is signed in. */
@@ -83,7 +83,7 @@ test('groups can come with SCIM once the provider has a token', async ({ page })
   await source.selectOption('scim')
   await page.getByRole('button', { name: 'Add entry' }).click()
   await page.getByLabel('Group at the provider').fill('Team A')
-  await page.getByLabel('Group in Gidora').selectOption({ label: 'Customer support' })
+  await choose(page.getByLabel('Group in Gidora'), 'Customer support')
   await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ status: 400, json: { errorMessages: [], errors: { groupsSource: 'No.' } } }), { times: 1 })
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(source).toBeFocused()

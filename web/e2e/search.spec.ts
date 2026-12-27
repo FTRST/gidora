@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { checkDialog, checkPage, newIssue, open } from './helpers'
+import { checkDialog, checkPage, choose, newIssue, open } from './helpers'
 
 test('controls, sorting, reload and Back keep the query', async ({ page, isMobile }) => {
   const key = await newIssue(page.request)
   const project = key.split('-')[0]!
   await open(page, '/search')
   if (isMobile) await page.getByRole('button', { name: 'Filters (0)', exact: true }).click()
-  await page.getByLabel('Project', { exact: true }).selectOption(project)
+  await choose(page.getByLabel('Project', { exact: true }), project, { value: project })
   await expect(page.getByRole('link', { name: new RegExp(key) })).toBeVisible()
-  await page.getByLabel('Assignee', { exact: true }).selectOption('empty')
+  await choose(page.getByLabel('Assignee', { exact: true }), 'Nobody', { value: 'empty' })
   await expect(page.getByText('Showing 1 of 1')).toBeVisible()
   await page.getByLabel('Words').pressSequentially('unmatched')
   await page.getByLabel('Words').press('Enter')

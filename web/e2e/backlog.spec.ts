@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 async function putInBacklog(page: Page, issues: string[]) {
   const project = issues[0]!.split('-')[0]!
@@ -86,7 +86,7 @@ test('changing projects replaces the list and keeps the choice in the address', 
   await open(page, `/backlog?project=${first.split('-')[0]}`)
   await expect(link(page, first)).toBeVisible()
   const key = other.split('-')[0]!
-  await page.getByLabel('Project').selectOption(key)
+  await choose(page.getByLabel('Project'), key, { value: key })
   await expect(page).toHaveURL(`/backlog?project=${key}`)
   await expect(page.getByText('The backlog is empty')).toBeVisible()
   await expect(link(page, first)).toHaveCount(0)

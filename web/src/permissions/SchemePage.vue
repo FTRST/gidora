@@ -14,6 +14,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -70,8 +71,7 @@ const kindName: Record<typeof grantKinds[number], string> = {
 const kinds = computed(() => grantKinds.map((value) => ({ value, label: t(kindName[value]) })))
 const roleOptions = computed(() => [{ value: '', label: t('schemes.chooseRole') },
   ...roles.value.filter((r) => String(r.id) !== leadRole).map((r) => ({ value: String(r.id), label: roleName(r) }))])
-const groupOptions = computed(() => [{ value: '', label: t('groups.chooseGroup') }, ...(groups.value ?? []).map((g) => ({ value: g.groupId, label: g.name }))])
-const fieldOptions = computed(() => [{ value: '', label: t(fields.value.length ? 'schemes.chooseField' : 'schemes.noFields') }, ...fields.value])
+const groupOptions = computed(() => (groups.value ?? []).map((g) => ({ value: g.groupId, label: g.name })))
 const holder = computed(() => ({ userCustomField: field.value, projectRole: role.value, group: group.value, user: person.value })[kind.value])
 const holds = (key: string) => grants.value.some((g) => g.permission === key && g.holder?.type === kind.value && (g.holder.value ?? '') === (holder.value ?? ''))
 const chosen = computed(() => Object.keys(checked.value).filter((key) => checked.value[key] && canHold(kind.value, key) && !holds(key)))
@@ -166,9 +166,9 @@ async function save() {
         <template v-else>
           <FormField :label="t('schemes.holder')"><SelectInput v-model="kind" :options="kinds" /></FormField>
           <FormField v-if="kind === 'projectRole'" :label="t('members.role')" :error="fieldError && t(fieldError)"><SelectInput v-model="role" dir="auto" :options="roleOptions" /></FormField>
-          <FormField v-else-if="kind === 'group'" :label="t('groups.group')" :error="fieldError && t(fieldError)"><SelectInput v-model="group" dir="auto" :options="groupOptions" /></FormField>
-          <FormField v-else-if="kind === 'userCustomField'" :label="t('schemes.field')" :hint="t('schemes.warning')" :error="fieldError && t(fieldError)">
-            <SelectInput v-model="field" dir="auto" :options="fieldOptions" />
+          <FormField v-else-if="kind === 'group'" :label="t('groups.group')" :error="fieldError && t(fieldError)"><SearchInput v-model="group" :options="groupOptions" /></FormField>
+          <FormField v-else-if="kind === 'userCustomField'" :label="t('schemes.field')" :hint="t(fields.length ? 'schemes.warning' : 'schemes.noFields')" :error="fieldError && t(fieldError)">
+            <SearchInput v-model="field" :options="fields" />
           </FormField>
           <PersonPicker v-else-if="kind === 'user'" v-model="person" :error="fieldError && t(fieldError)" />
           <fieldset v-for="g in permissionGroups" :key="g.title" class="mt-4 min-w-0 border-t border-rule">

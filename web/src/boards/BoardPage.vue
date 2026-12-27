@@ -15,7 +15,7 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import { listBoards, type Board } from './boards'
 import BoardCards from './BoardCards.vue'
 import SprintDialog from './SprintDialog.vue'
@@ -455,10 +455,10 @@ watch([wanted, status, title, boardId], ([key, state, title, id]) => {
   </PageHeader>
   <FormRow v-if="boards.length" class="max-w-4xl">
     <FormField class="max-w-md" :label="t('issue.project')">
-      <SelectInput dir="auto" :model-value="wanted" :options="projects" @update:model-value="router.push({ query: { project: $event } })" />
+      <SearchInput :model-value="wanted" :options="projects" @update:model-value="router.push({ query: { project: $event } })" />
     </FormField>
     <FormField v-if="siblings.length > 1" class="max-w-md" :label="t('nav.board')">
-      <SelectInput dir="auto" :model-value="asked || String(siblings[0]!.id)" :options="siblings.map((b) => ({ value: String(b.id), label: b.name }))"
+      <SearchInput :model-value="asked || String(siblings[0]!.id)" :options="siblings.map((b) => ({ value: String(b.id), label: b.name }))"
         @update:model-value="router.push({ query: { project: wanted, ...($event !== String(siblings[0]!.id) && { board: $event }) } })" />
     </FormField>
   </FormRow>

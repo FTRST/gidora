@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { checkPage, doc, newIssue, open, paragraph } from './helpers'
+import { checkPage, choose, doc, newIssue, open, paragraph, searchOptions } from './helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const readers = (page: Page) => page.getByRole('combobox', { name: 'Who can read it' })
@@ -31,8 +31,8 @@ test('a comment for a role stays hidden from others until it is opened', async (
   await open(page, '/browse/' + key)
   await button(page, 'Add comment').click()
   await page.getByRole('textbox', { name: 'Comment' }).fill('Only for us')
-  await expect(readers(page)).toHaveValue('')
-  await readers(page).selectOption({ label: 'Role: \u2068Administrator\u2069' })
+  await expect(readers(page)).toHaveValue('Everyone who can see the issue')
+  await choose(readers(page), 'Role: \u2068Administrator\u2069')
   await expect(readers(page)).toHaveAccessibleDescription('You and server administrators can read it too.')
   await button(page, 'Add comment').click()
   await expect(comments(page)).toContainText('Only for us')
@@ -44,12 +44,12 @@ test('a comment for a role stays hidden from others until it is opened', async (
 
   // The next comment is for everyone again.
   await button(page, 'Add comment').click()
-  await expect(readers(page)).toHaveValue('')
+  await expect(readers(page)).toHaveValue('Everyone who can see the issue')
   await button(page, 'Cancel').click()
 
   // Editing the text alone keeps the limit.
   await button(page, 'Edit comment').click()
-  await expect(readers(page)).toHaveValue('role/Administrator')
+  await expect(readers(page)).toHaveAttribute('data-value', 'role/Administrator')
   await page.getByRole('textbox', { name: 'Comment' }).fill('Still only for us')
   await button(page, 'Save').click()
   await expect(comments(page)).toContainText('Still only for us')
@@ -58,7 +58,7 @@ test('a comment for a role stays hidden from others until it is opened', async (
   await expect(other.getByText('No comments yet')).toBeVisible()
 
   await button(page, 'Edit comment').click()
-  await readers(page).selectOption({ label: 'Everyone who can see the issue' })
+  await choose(readers(page), 'Everyone who can see the issue')
   await expect(readers(page)).toHaveAccessibleDescription('Everyone who can see the issue will be able to read this comment.')
   await button(page, 'Save').click()
   await expect(comments(page)).not.toContainText('Only for the role')
@@ -72,7 +72,7 @@ test('a role that is refused keeps the text', async ({ page }) => {
   await open(page, '/browse/' + key)
   await button(page, 'Add comment').click()
   await page.getByRole('textbox', { name: 'Comment' }).fill('Please keep me')
-  await readers(page).selectOption('role/Administrator')
+  await choose(readers(page), 'Administrator', { value: 'role/Administrator' })
   await page.route('**/comment', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 400, json: { errors: { visibility: 'Refused' } } }) : route.continue()))
   await button(page, 'Add comment').click()
   await expect(readers(page)).toHaveAttribute('aria-invalid', 'true')
@@ -110,8 +110,8 @@ test('a move can add a comment for a role', async ({ page, browser }) => {
   await main.getByRole('button', { name: 'Save', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Comment').fill('Closed for a reason')
-  await expect(dialog.getByLabel('Who can read it')).toHaveValue('')
-  await dialog.getByLabel('Who can read it').selectOption('role/Administrator')
+  await expect(dialog.getByLabel('Who can read it')).toHaveValue('Everyone who can see the issue')
+  await choose(dialog.getByLabel('Who can read it'), 'Administrator', { value: 'role/Administrator' })
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(comments(page)).toContainText('Closed for a reason')
@@ -130,9 +130,10 @@ for (const [locale, theme, t] of [['en', 'dark', en], ['de', 'light', de], ['he'
     await open(page, '/browse/' + key, locale, theme)
     await expect(page.locator('[data-limited]')).toBeVisible()
     await button(page, t['comment.edit']).click()
-    const select = page.getByRole('combobox', { name: t['comment.readers'] })
-    await expect(select).toHaveValue('role/Administrator')
-    await expect(select.getByRole('option')).not.toHaveCount(1)
+    const box = page.getByRole('combobox', { name: t['comment.readers'] })
+    await expect(box).toHaveAttribute('data-value', 'role/Administrator')
+    await box.click()
+    await expect(searchOptions(box).nth(2)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     await checkPage(page)
   })

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, open } from './helpers'
+import { answerWith, checkPage, choose, open } from './helpers'
 
 const address = '/search?filter=50000' // "Open bugs", which belongs to Ada Bello
 
@@ -33,7 +33,7 @@ test('share a filter, and use it as someone else', async ({ page }) => {
   await expect(project).toBeFocused()
 
   await dialog.getByLabel('Share with').selectOption('projectRole')
-  await project.selectOption({ index: 1 })
+  await choose(project, 'DEMO', { name: /\(DEMO\)/ })
   await dialog.getByLabel('Project role').selectOption({ index: 1 })
   await share.click()
   await expect(dialog.getByRole('listitem')).toHaveText(/^Role /)
@@ -93,7 +93,7 @@ test('an administrator gives a filter to someone else', async ({ page }) => {
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Give filter' }).click()
   await expect(dialog.getByLabel('Person', { exact: true })).toBeFocused()
-  await dialog.getByLabel('Person', { exact: true }).selectOption('user-ada')
+  await choose(dialog.getByLabel('Person', { exact: true }), 'Ada', { value: 'user-ada' })
   await dialog.getByRole('button', { name: 'Give filter' }).click()
   await expect(page.getByText('Your filter', { exact: true })).toBeVisible()
 })

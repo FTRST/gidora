@@ -12,6 +12,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -190,12 +191,12 @@ const search = (id?: string) => ({ path: '/search', query: { jql: `component = $
       <template v-if="removing">
         <p class="font-bold"><bdi>{{ chosen?.name }}</bdi></p>
         <p class="mb-4">{{ t('component.deleteText', { count: n(chosen?.issueCount ?? 0) }) }}</p>
-        <FormField v-if="others.length > 1" :label="t('component.replacement')"><SelectInput v-model="next" :options="others" /></FormField>
+        <FormField v-if="others.length > 1" :label="t('component.replacement')"><SearchInput v-model="next" :options="others" /></FormField>
       </template>
       <template v-else>
         <FormField :label="t('project.name') + ' *'" :error="errors.name"><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></FormField>
         <FormField :label="t('issue.description')" :error="errors.description"><TextArea v-model="draft.description" dir="auto" /></FormField>
-        <FormField :label="t('component.lead')" :hint="leadsFailed ? t('issue.loadChoicesFailed') : undefined" :error="errors.lead"><SelectInput v-model="draft.lead" :options="leads" /></FormField>
+        <FormField :label="t('component.lead')" :hint="leadsFailed ? t('issue.loadChoicesFailed') : undefined" :error="errors.lead"><SearchInput v-model="draft.lead" people :options="leads" /></FormField>
         <FormField :label="t('component.rule')" :hint="t('component.ruleHint')"><SelectInput v-model="draft.rule" :options="rules" /></FormField>
       </template>
       <p role="alert" class="text-accent">{{ error && t(error) }}</p>

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, newIssue, open } from './helpers'
+import { answerWith, checkPage, choose, newIssue, open } from './helpers'
 
 const base = '/rest/api/3/dashboard'
 
@@ -16,7 +16,7 @@ test('choose a board and period, then open the same report', async ({ page }) =>
   await save.click()
   const board = form.getByLabel('Board', { exact: true })
   await expect(board).toBeFocused()
-  await board.selectOption(String(values[0].id))
+  await choose(board, key, { value: String(values[0].id) })
   await form.getByLabel('Period').selectOption('30')
   await save.click()
   await expect(page.getByRole('img', { name: 'Issues by status' })).toBeVisible()

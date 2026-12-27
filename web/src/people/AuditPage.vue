@@ -13,7 +13,9 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import { actors } from '../ui/sources'
 import TextInput from '../ui/TextInput.vue'
 
 const { t } = useI18n()
@@ -61,6 +63,12 @@ const total = ref(0)
 const failed = ref(false)
 const busy = ref(false)
 let request = 0
+const names = ref<Record<string, string>>({})
+/** Names the person that the address has, once an entry says who it is. */
+const actor = computed(() => {
+  const value = query('actor')
+  return value ? [{ value, label: names.value[value] ?? entries.value.find((e) => e.authorKey === value)?.description ?? value }] : []
+})
 
 async function load(offset = 0) {
   const current = ++request
@@ -102,7 +110,7 @@ function more() {
   <form id="audit-search" class="max-w-4xl" @submit.prevent="search">
     <FormRow>
       <FormField :label="t('audit.words')"><TextInput v-model="form.filter" type="search" dir="auto" /></FormField>
-      <FormField :label="t('audit.person')"><TextInput v-model="form.actor" dir="auto" /></FormField>
+      <FormField :label="t('members.person')"><SearchInput v-model="form.actor" people clearable :options="actor" :search="actors" @choose="names[$event.value] = $event.label" /></FormField>
       <FormField :label="t('workflow.category')"><SelectInput v-model="form.category" :options="options" /></FormField>
     </FormRow>
     <FormRow>
