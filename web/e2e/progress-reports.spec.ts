@@ -81,6 +81,8 @@ test('shows one status, and keeps the choices in the address', async ({ page }) 
   await section.getByLabel('Show', { exact: true }).selectOption({ label: 'Old name' })
   await expect(section.locator('figure').getByRole('listitem')).toHaveText(['Old name'])
   const asked = page.waitForRequest((request) => request.url().includes('status-history'))
+  // Choosing through Playwright doesn't focus the field, a person's choice does.
+  await section.getByLabel('Period').focus()
   await section.getByLabel('Period').selectOption({ label: 'Last 30 days' })
   const query = new URL((await asked).url()).searchParams
   expect(Date.parse(query.get('to')!) - Date.parse(query.get('from')!)).toBe(29 * 864e5)
