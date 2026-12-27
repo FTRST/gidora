@@ -143,7 +143,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
 
     await handle(new Request('http://localhost/rest/gidora/1/session', { method: 'POST', body: JSON.stringify({ email: 'ada@example.com', password: 'any' }) }))
     await open(page, '/people/sign-in', locale, theme)
-    await expect(page.locator('#mappings [role=combobox]')).toBeVisible()
+    await expect(page.locator('#mappings select')).toBeVisible()
     await check()
   })
 }
