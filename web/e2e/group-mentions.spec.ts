@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { doc, newIssue, open } from './helpers'
+import { checkPage, doc, newIssue, open } from './helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const box = (page: Page) => page.getByRole('textbox', { name: 'Comment' })
@@ -139,6 +138,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(options.filter({ hasText: team })).toHaveAttribute('aria-selected', 'true')
     await expect(options.filter({ hasText: large.name })).toHaveAttribute('aria-disabled', 'true')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

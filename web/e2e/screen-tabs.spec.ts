@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 test('a second screen tab can be named with the keyboard', async ({ page }) => {
   await open(page, '/screens')
@@ -17,13 +16,13 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await open(page, '/screens', locale, theme)
     await page.locator('main li').first().waitFor()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     await page.locator('main li').first().getByRole('button').first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('checkbox').first()).toBeVisible()
     expect(await dialog.evaluate(d => Math.max(d.scrollWidth - d.clientWidth, ...[...d.querySelectorAll('div')]
       .filter(e => getComputedStyle(e).overflowY === 'auto').map(e => e.scrollWidth - e.clientWidth)))).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }
 

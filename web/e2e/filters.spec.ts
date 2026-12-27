@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 test('save, star, rename, update, copy and delete', async ({ page }) => {
   const key = await newIssue(page.request)
@@ -62,6 +61,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.locator('main button[aria-expanded]').first().click()
     await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

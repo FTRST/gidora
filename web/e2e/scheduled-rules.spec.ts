@@ -1,10 +1,9 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 for (const [locale, theme, messages] of [['en', 'dark', en], ['de', 'light', de], ['he', 'light', he]] as const) {
   test(`schedules, tries and enables a rule in ${locale}`, async ({ page, isMobile }) => {
@@ -14,7 +13,7 @@ for (const [locale, theme, messages] of [['en', 'dark', en], ['de', 'light', de]
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await button(messages['webhook.turnOff']).click()
     await expect(button(messages['webhook.turnOn'])).toBeVisible()

@@ -182,8 +182,10 @@ async function remove() {
       <AppButton @click="edit()">{{ t('schemes.add') }}</AppButton>
       <div v-for="s in schemes" :key="s.id" class="border-b border-rule py-2">
         <bdi v-if="s.id === '1'">{{ s.name }}</bdi>
-        <AppButton v-else :id="'workflow-scheme-' + s.id" @click="edit(s)"><bdi>{{ s.name }}</bdi></AppButton>
-        <AppButton v-if="s.id !== '1' && !usage(s.id).length" class="ms-2" :aria-describedby="'workflow-scheme-' + s.id" @click="removing = s; error = ''; deleting = true">{{ t('schemes.delete') }}</AppButton>
+        <div v-else class="flex flex-wrap gap-2">
+          <AppButton :id="'workflow-scheme-' + s.id" @click="edit(s)"><bdi>{{ s.name }}</bdi></AppButton>
+          <AppButton v-if="!usage(s.id).length" :aria-describedby="'workflow-scheme-' + s.id" @click="removing = s; error = ''; deleting = true">{{ t('schemes.delete') }}</AppButton>
+        </div>
         <p><bdi>{{ s.description }}</bdi></p>
         <p>{{ t('workflow.schemeUsage', { total: usage(s.id).length }) }}</p>
         <bdi v-for="p in usage(s.id)" :key="p.key" class="me-2">{{ p.key }}</bdi>

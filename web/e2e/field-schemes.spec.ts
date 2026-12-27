@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 test('look up fields by project and type with the keyboard', async ({ page }) => {
   await answerWith(page, createMockServer())
@@ -39,6 +38,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await open(page, '/fields/projects', locale, theme)
     await page.locator('main li').first().waitFor()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

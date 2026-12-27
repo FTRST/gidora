@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { doc, newIssue, open } from './helpers'
+import { checkPage, doc, newIssue, open } from './helpers'
 
 const path = '/rest/api/3/field'
 const longText = 'com.atlassian.jira.plugin.system.customfieldtypes:textarea'
@@ -151,7 +150,7 @@ for (const [locale, theme] of [['en', 'dark'], ['he', 'light']] as const) {
       await page.locator('[contenteditable=true]').pressSequentially('@')
       await expect(page.getByRole('listbox').getByRole('option').first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     })
   })
 }

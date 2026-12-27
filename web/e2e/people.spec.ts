@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkDialog, checkPage, newIssue, open } from './helpers'
 import { password } from './setup'
 
 test('invite a viewer, set a password, change the role and revoke access', async ({ page, browser, baseURL }) => {
@@ -75,7 +74,8 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       await open(page, path, locale, theme)
       if (path === '/people') await expect(page.locator('main li').first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
+      if (path === '/people') await checkDialog(page, 'new person')
     }
   })
 }

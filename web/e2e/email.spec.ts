@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 /** This server has no mail server, so the answers about email are made up. */
 async function withEmail(page: Page) {
@@ -118,7 +117,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       await page.locator('main button[type=submit]').click()
       await expect(page.locator('main form [role=status]')).not.toBeEmpty()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
   })
 }
@@ -141,7 +140,7 @@ test('send a test message and see why it failed', async ({ page }) => {
   const send = page.getByRole('button', { name: 'Send yourself a test message' })
   await send.click()
   await expect(page.getByRole('alert').filter({ hasText: '535 wrong password' })).toBeVisible()
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await checkPage(page)
   status = 204
   await send.click()
   await expect(page.getByText(/The mail server accepted the message/)).toBeVisible()

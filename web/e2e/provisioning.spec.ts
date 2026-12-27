@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 type Managed = { accountId: string; provider: string; active: boolean }[]
 /** A server of its own with a provider, where Ada, an administrator, is signed in. */
@@ -144,7 +143,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.route(provisioning, (route) => route.fulfill({ json: [access, { id: 'former', name: 'former', available: false, accounts: 1 }] }))
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, settings, locale, theme)
     const buttons = page.locator('li:has(#scim-main) button')

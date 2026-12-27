@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 /** A field with the choices Red and Blue, and an issue in each of two projects. */
 async function start(request: APIRequestContext, name: string, choices = ['Red', 'Blue']) {
@@ -164,7 +163,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       await page.request.post(all, { data: { name: 'W'.repeat(100), projectIds: [project], issueTypeIds: ['1', '2'], defaultValue: '' } })
       const check = async () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+        await checkPage(page)
       }
       await open(page, `/fields/${id}/settings`, locale, theme)
       const rows = page.locator('main li')

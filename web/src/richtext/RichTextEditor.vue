@@ -396,22 +396,26 @@ function removeLink() {
 
 <template>
   <div ref="root" class="relative rounded border bg-bg focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus" :class="field?.invalid.value ? 'border-accent' : 'border-rule'">
-    <div class="flex flex-wrap items-center gap-1 border-b border-hair p-1">
-      <div class="w-36"><SelectInput v-model="style" :options="styles" :aria-label="t('editor.style')" /></div>
-      <div role="toolbar" :aria-label="t('editor.tools')" class="flex flex-wrap" @keydown="move">
-        <IconButton
-          v-for="(tool, i) in tools"
-          :key="tool.icon"
-          :icon="tool.icon"
-          :label="tool.label"
-          :aria-pressed="tool.pressed"
-          :disabled="tool.disabled"
-          :tabindex="i === stop ? 0 : -1"
-          @mousedown.prevent
-          @click="use(tool, i)"
-        />
-      </div>
-    </div>
+    <FormRow toolbar class="border-b border-hair p-1">
+      <FormField class="w-36" :label="t('editor.style')">
+        <SelectInput v-model="style" :options="styles" />
+      </FormField>
+      <FormActions>
+        <div role="toolbar" :aria-label="t('editor.tools')" class="flex flex-wrap" @keydown="move">
+          <IconButton
+            v-for="(tool, i) in tools"
+            :key="tool.icon"
+            :icon="tool.icon"
+            :label="tool.label"
+            :aria-pressed="tool.pressed"
+            :disabled="tool.disabled"
+            :tabindex="i === stop ? 0 : -1"
+            @mousedown.prevent
+            @click="use(tool, i)"
+          />
+        </div>
+      </FormActions>
+    </FormRow>
     <div v-if="linking" ref="linkRow" class="border-b border-hair px-3 pt-2" @keydown.esc.stop.prevent="closeLink" @keydown.enter="($event.target as HTMLElement).tagName === 'INPUT' && ($event.preventDefault(), applyLink())">
       <FormRow>
         <FormField :label="t('editor.linkAddress')" :error="addressError"><TextInput v-model="address" dir="ltr" autocomplete="off" inputmode="url" /></FormField>

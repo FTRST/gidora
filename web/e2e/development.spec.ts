@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
   test('development fits and is accessible in ' + locale, async ({ page }) => {
@@ -25,7 +24,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await section.getByRole('button').press('Enter')
     await expect(section.getByRole('link').last()).toContainText('Change 0')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }
 

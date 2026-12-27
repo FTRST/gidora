@@ -22,7 +22,8 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   `FormField` around each input and `FormActions` around the buttons. They share
   lines for labels, controls and messages, so a button stays level with its
   input whatever the labels, hints and errors do. Never align a row by hand
-  **(checked)**.
+  **(checked)**. The editor uses `<FormRow toolbar>` for the style list and
+  its tools. Let groups of buttons wrap onto another line when space runs out.
 - Use `TextInput`, `DateTimeInput`, `TextArea`, `SelectInput` and `RichTextEditor`, not raw elements **(checked)**. If you need
   another control, add it to `web/src/ui/` with `controlClass` from `field.ts`,
   so it has the same height.
@@ -88,5 +89,7 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 ## Tests
 
 Browser tests find things by role and name, and wait for something to appear
-rather than for a time. New pages get the same width and accessibility checks as
-`web/e2e/shell.spec.ts`.
+rather than for a time. Check width as in `web/e2e/shell.spec.ts` and call
+`checkPage(page)` from `web/e2e/helpers.ts` after the page or dialog has loaded.
+It checks accessibility and compares the tops and heights of controls on
+each line, allowing one pixel for rounding.

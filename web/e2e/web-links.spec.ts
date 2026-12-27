@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 test('add, edit and remove a web link with the keyboard', async ({ page }) => {
   const key = await newIssue(page.request)
@@ -71,7 +70,7 @@ for (const [locale, theme, edit] of [
     await open(page, `/browse/${key}`, locale, theme)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     const button = page.getByRole('button', { name: edit })
     await expect(button).toBeVisible()

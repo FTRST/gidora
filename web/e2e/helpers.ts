@@ -1,5 +1,7 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 import type { createMockServer } from '../mock/server'
+import { misaligned } from './alignment'
 
 /** Opens a page with a language and theme already chosen. */
 export async function open(page: Page, path: string, locale = 'en', theme = 'light') {
@@ -33,4 +35,27 @@ export async function newIssue(request: APIRequestContext, fields: object = {}) 
   const reply = await request.post('/rest/api/3/issue', { data: { fields: { project: { key }, issuetype: { name: 'Bug' }, summary: 'It breaks', ...fields } } })
   expect(reply.status(), await reply.text()).toBe(201)
   return `${key}-1`
+}
+
+/** Check the page or open dialog after its contents have loaded. */
+export async function checkPage(page: Page) {
+  expect(await misaligned(page)).toEqual([])
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+}
+
+/** Open the same forms in the language checks and the keyboard checks. */
+const openers = {
+  'new project': 'main button',
+  'new member': 'main section:has([id^="member-"]) > button',
+  move: '[data-drag]',
+  'new filter': 'main button[aria-expanded] + button',
+  'new person': 'main button',
+  'new token': 'main section h2 + button:visible',
+}
+export async function checkDialog(page: Page, name: keyof typeof openers) {
+  await page.locator(openers[name]).first().click()
+  const dialog = page.locator('dialog[open]')
+  await expect(dialog.locator('input, select').first()).toBeVisible()
+  await expect(dialog.getByRole('status')).toHaveCount(0)
+  expect(await misaligned(page)).toEqual([])
 }

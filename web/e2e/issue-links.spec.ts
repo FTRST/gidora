@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const types = '/rest/api/3/issueLinkType'
 // All specs share the list of types, so each test adds one of its own.
@@ -174,7 +173,7 @@ for (const [locale, theme, section, add, remove, title, addType_] of [
     await open(page, `/browse/${first}?activity=history`, locale, theme)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await expect(links(page, section).getByRole('listitem')).toHaveCount(2)
     await expect(page.locator('ol > li')).toHaveCount(3)

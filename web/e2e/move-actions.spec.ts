@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const messages = { en, de, he }
 const update = (field: string, mode: string, value: string) => ({ ruleKey: 'system:update-field', parameters: { field, mode, value } })
@@ -174,7 +173,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     const id = await workflow(page.request, [mover, update('labels', 'append', 'x'.repeat(60)), update('duedate', 'replace', '2027-01-31'), update('description', 'append', 'One line and another. '.repeat(20))])
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, '/workflows/' + id, locale, theme)
     await check()

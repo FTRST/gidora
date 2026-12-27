@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkDialog, checkPage, newIssue, open } from './helpers'
 
 test('controls, sorting, reload and Back keep the query', async ({ page, isMobile }) => {
   const key = await newIssue(page.request)
@@ -65,6 +64,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(page.getByRole('link', { name: new RegExp(key) })).toBeVisible()
     if (isMobile) await page.locator('main button[aria-expanded]').last().click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
+    await checkDialog(page, 'new filter')
   })
 }

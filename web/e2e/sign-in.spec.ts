@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 import { password } from './setup'
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -90,6 +89,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
   test(`the sign-in page in ${locale}, ${theme}: fits the window and passes accessibility checks`, async ({ page }) => {
     await open(page, '/sign-in', locale, theme)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

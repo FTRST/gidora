@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import type { Schemas } from '../src/api/client'
-import { doc, newIssue, open, paragraph } from './helpers'
+import { checkPage, doc, newIssue, open, paragraph } from './helpers'
 
 const path = '/rest/gidora/1/notifications'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -158,7 +157,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(page.getByText('99+', { exact: true })).toBeVisible()
     await expect(page.getByText('DEMO-1')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     rows.unshift(event('101', 'NEW-1'))
     await visibility(page, false)
     const showNew = { en: 'Show new notifications', de: 'Neue Benachrichtigungen anzeigen', he: 'הצגת התראות חדשות' }

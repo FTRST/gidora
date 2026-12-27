@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { doc, newIssue, open, paragraph } from './helpers'
+import { checkPage, doc, newIssue, open, paragraph } from './helpers'
 
 const edit = (page: Page, field: string) => page.getByRole('button', { name: `Edit: ${field}` })
 const save = (page: Page) => page.getByRole('button', { name: 'Save' }).click()
@@ -146,7 +145,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(long)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await fits()
     for (const button of await page.locator('[data-edit]').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)

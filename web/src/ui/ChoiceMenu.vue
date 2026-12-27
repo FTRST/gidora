@@ -41,7 +41,7 @@ function onFocusOut(event: FocusEvent) {
 </script>
 
 <template>
-  <div ref="root" class="relative" @focusout="onFocusOut" @keydown.esc="open && hide()">
+  <div ref="root" class="relative flex" @focusout="onFocusOut" @keydown.esc="open && hide()">
     <IconButton ref="button" :icon="icon" :label="label" aria-haspopup="menu" :aria-expanded="open" @mousedown.prevent @click="open ? hide() : show()" />
     <div
       v-if="open"

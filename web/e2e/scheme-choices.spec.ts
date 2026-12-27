@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 const schemes = '/rest/api/3/permissionscheme'
 async function setup(request: APIRequestContext) {
@@ -68,7 +67,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.getByRole('listitem').filter({ hasText: name }).getByRole('button').first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     await page.goto('/people/permissions/' + id)
     const give = { en: 'Give permissions', de: 'Berechtigungen erteilen', he: 'הענקת הרשאות' }
     await page.getByRole('button', { name: give[locale] }).click()
@@ -77,7 +76,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await dialog.getByRole('combobox').last().selectOption(field)
     expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     await page.request.post('/rest/api/3/field/' + field + '/trash')
     await page.request.delete('/rest/api/3/field/' + field)
   })
