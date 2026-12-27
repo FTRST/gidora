@@ -65,6 +65,7 @@ export interface MockDevice {
 }
 
 export interface MockNotification {
+  bulkIds?: string[]
   id: string
   recipient: string
   actor: string
@@ -402,6 +403,7 @@ export function seed() {
     signedIn: true,
     tokens,
     nextId: 60000,
+    bulkJobs: [] as { owner: string; job: components['schemas']['BulkJob']; created: number; processed: string[] }[],
     users,
     projects,
     issues,

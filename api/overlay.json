@@ -500,6 +500,12 @@
         },
         "commentId": {
           "type": "string"
+        },
+        "bulkIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -3438,6 +3444,59 @@
           "type": "integer",
           "format": "int32",
           "description": "How many comments it would add."
+        }
+      }
+    },
+    "BulkFailure": {
+      "type": "object",
+      "required": [
+        "key",
+        "reason"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "BulkJob": {
+      "type": "object",
+      "required": [
+        "id",
+        "action",
+        "status",
+        "done",
+        "failed",
+        "left",
+        "failures"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "integer"
+        },
+        "left": {
+          "type": "integer"
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/BulkFailure"
+          }
         }
       }
     }
@@ -7322,6 +7381,27 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "M2"
+      }
+    },
+    "/rest/gidora/1/bulk": {
+      "get": {
+        "operationId": "getBulkJobs",
+        "responses": {
+          "200": {
+            "description": "Recent jobs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BulkJob"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-gidora-item": "A14"
       }
     }
   }

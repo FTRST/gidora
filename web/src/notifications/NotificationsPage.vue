@@ -40,7 +40,7 @@ const entries = computed(() => {
   const groups: Entry[] = []
   for (const row of rows.value) {
     const last = groups.at(-1)
-    if (row.fresh && last?.first.fresh && last.first.issueKey === row.issueKey) last.events.push(row)
+    if (!row.bulkIds && row.fresh && last?.first.fresh && !last.first.bulkIds && last.first.issueKey === row.issueKey) last.events.push(row)
     else groups.push({ first: row, events: [row], read: true })
   }
   for (const entry of groups) entry.read = entry.events.every((row) => row.read)
@@ -48,6 +48,7 @@ const entries = computed(() => {
 })
 
 function destination(entry: Entry) {
+  if (entry.first.bulkIds) return '/search?jql=' + encodeURIComponent('id in (' + entry.first.bulkIds.join(',') + ')')
   const comment = entry.events.find((row) => row.commentId)
   return `/browse/${entry.first.issueKey}` + (comment ? `#comment-${comment.commentId}` : '')
 }
@@ -193,11 +194,15 @@ async function open(event: MouseEvent, entry: Entry) {
         <li v-for="entry in entries" :key="entry.first.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
           <div class="min-w-0 grow basis-80">
             <RouterLink :id="`notification-${entry.first.id}`" :to="destination(entry)" :class="{ 'font-bold': !entry.read }" class="flex min-h-11 flex-wrap items-center gap-x-2 text-accent hover:underline" @click.capture="open($event, entry)" @auxclick.middle="open($event, entry)">
-              <bdi>{{ entry.first.issueKey }}</bdi><bdi>{{ entry.first.summary }}</bdi>
-              <SecurityTag :name="entry.first.securityLevel" />
+              <template v-if="entry.first.bulkIds">{{ t('bulk.changed', { count: entry.first.bulkIds.length }) }}</template>
+              <template v-else>
+                <bdi>{{ entry.first.issueKey }}</bdi><bdi>{{ entry.first.summary }}</bdi>
+                <SecurityTag :name="entry.first.securityLevel" />
+              </template>
             </RouterLink>
             <p v-for="row in entry.events" :key="row.id">
-              <i18n-t :keypath="`notification.${row.kind}`">
+              <bdi v-if="row.bulkIds">{{ row.actor.displayName }}</bdi>
+              <i18n-t v-else :keypath="`notification.${row.kind}`">
                 <template #actor><bdi>{{ row.actor.displayName }}</bdi></template>
                 <template #from><bdi>{{ name('status', row.fromStatus) }}</bdi></template>
                 <template #to><bdi>{{ name('status', row.toStatus) }}</bdi></template>

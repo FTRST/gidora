@@ -62,6 +62,7 @@ export const router = createRouter({
     { path: '/projects/:key/sprints/:id(\\d+)', meta: { title: 'report.title' }, component: () => import('./boards/SprintReportPage.vue') },
     { path: '/projects/:key/sprints', meta: { title: 'sprint.closedTitle' }, component: () => import('./boards/ClosedSprintsPage.vue') },
     { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },
+    { path: '/bulk/:id?', meta: { title: 'bulk.title' }, component: () => import('./search/BulkPage.vue') },
     { path: '/filters', meta: { title: 'filter.title' }, component: () => import('./search/FiltersPage.vue') },
     { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },

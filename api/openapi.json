@@ -2123,6 +2123,504 @@
         "x-gidora-item": "W4"
       }
     },
+    "/rest/api/3/bulk/issues/delete": {
+      "post": {
+        "operationId": "submitBulkDelete",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBulkDeletePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBulkOperation"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkDelete)",
+        "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/bulk/issues/fields": {
+      "get": {
+        "operationId": "getBulkEditableFields",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "issueIdsOrKeys",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "searchText",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endingBefore",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startingAfter",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkEditGetFields"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkEditableFields)",
+        "x-gidora-item": "A14"
+      },
+      "post": {
+        "operationId": "submitBulkEdit",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBulkEditPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBulkOperation"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkEdit)",
+        "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/bulk/issues/transition": {
+      "get": {
+        "operationId": "getAvailableTransitions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "issueIdsOrKeys",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endingBefore",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startingAfter",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkTransitionGetAvailableTransitions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAvailableTransitions)",
+        "x-gidora-item": "A14"
+      },
+      "post": {
+        "operationId": "submitBulkTransition",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBulkTransitionPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBulkOperation"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkTransition)",
+        "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/bulk/issues/unwatch": {
+      "post": {
+        "operationId": "submitBulkUnwatch",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBulkWatchOrUnwatchPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBulkOperation"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkUnwatch)",
+        "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/bulk/issues/watch": {
+      "post": {
+        "operationId": "submitBulkWatch",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBulkWatchOrUnwatchPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBulkOperation"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (submitBulkWatch)",
+        "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/bulk/queue/{taskId}": {
+      "get": {
+        "operationId": "getBulkOperationProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationProgress"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkOperationErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkOperationProgress)",
+        "x-gidora-item": "A14"
+      }
+    },
     "/rest/api/3/component": {
       "get": {
         "operationId": "findComponentsForProjects",
@@ -6895,6 +7393,85 @@
         "x-gidora-item": "C4"
       }
     },
+    "/rest/api/3/issue/bulk": {
+      "post": {
+        "operationId": "createIssues",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssuesUpdateBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedIssues"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedIssues"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssues)",
+        "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/issue/bulkfetch": {
+      "post": {
+        "operationId": "bulkFetchIssues",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkFetchIssueRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkIssueResults"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkFetchIssues)",
+        "x-gidora-item": "A14"
+      }
+    },
     "/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes": {
       "get": {
         "operationId": "getCreateIssueMetaIssueTypes",
@@ -7015,6 +7592,39 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCreateIssueMetaIssueTypeId)",
         "x-gidora-item": "C4"
+      }
+    },
+    "/rest/api/3/issue/watching": {
+      "post": {
+        "operationId": "getIsWatchingIssueBulk",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkIssueIsWatching"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIsWatchingIssueBulk)",
+        "x-gidora-item": "A14"
       }
     },
     "/rest/api/3/issue/{issueIdOrKey}": {
@@ -13117,6 +13727,123 @@
         "x-gidora-item": "S2"
       }
     },
+    "/rest/api/3/task/{taskId}": {
+      "get": {
+        "operationId": "getTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskProgressBeanObject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getTask)",
+        "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/task/{taskId}/cancel": {
+      "post": {
+        "operationId": "cancelTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (cancelTask)",
+        "x-gidora-item": "A14"
+      }
+    },
     "/rest/api/3/user": {
       "get": {
         "operationId": "getUser",
@@ -14066,6 +14793,27 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S12"
+      }
+    },
+    "/rest/gidora/1/bulk": {
+      "get": {
+        "operationId": "getBulkJobs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BulkJob"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-gidora-item": "A14"
       }
     },
     "/rest/gidora/1/dashboard/{id}/favourite": {
@@ -20069,6 +20817,27 @@
         ],
         "type": "object"
       },
+      "BulkEditGetFields": {
+        "additionalProperties": false,
+        "properties": {
+          "endingBefore": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/IssueBulkEditField"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "startingAfter": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BulkEditShareableEntityRequest": {
         "additionalProperties": false,
         "properties": {
@@ -20135,6 +20904,223 @@
         "required": [
           "action"
         ],
+        "type": "object"
+      },
+      "BulkFailure": {
+        "type": "object",
+        "required": [
+          "key",
+          "reason"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "BulkFetchIssueRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "expand": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fieldsByKeys": {
+            "type": "boolean"
+          },
+          "issueIdsOrKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "properties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "issueIdsOrKeys"
+        ],
+        "type": "object"
+      },
+      "BulkIssueIsWatching": {
+        "additionalProperties": false,
+        "properties": {
+          "issuesIsWatching": {
+            "additionalProperties": {
+              "readOnly": true,
+              "type": "boolean"
+            },
+            "readOnly": true,
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "BulkIssueResults": {
+        "additionalProperties": false,
+        "properties": {
+          "issueErrors": {
+            "items": {
+              "$ref": "#/components/schemas/IssueError"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueBean"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BulkJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "action",
+          "status",
+          "done",
+          "failed",
+          "left",
+          "failures"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "done": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "left": {
+            "type": "integer"
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulkFailure"
+            }
+          }
+        }
+      },
+      "BulkOperationErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorMessage"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "BulkOperationErrorResult": {
+        "additionalProperties": false,
+        "properties": {
+          "elementErrors": {
+            "$ref": "#/components/schemas/ErrorCollection"
+          },
+          "failedElementNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BulkOperationProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "failedAccessibleIssues": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "invalidOrInaccessibleIssueCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "processedAccessibleIssues": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "progressPercent": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "started": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ENQUEUED",
+              "RUNNING",
+              "COMPLETE",
+              "FAILED",
+              "CANCEL_REQUESTED",
+              "CANCELLED",
+              "DEAD"
+            ],
+            "type": "string"
+          },
+          "submittedBy": {
+            "$ref": "#/components/schemas/User"
+          },
+          "taskId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "totalIssueCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updated": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "BulkPermissionGrants": {
@@ -20245,6 +21231,50 @@
           "permissions"
         ],
         "type": "object"
+      },
+      "BulkTransitionGetAvailableTransitions": {
+        "additionalProperties": false,
+        "properties": {
+          "availableTransitions": {
+            "items": {
+              "$ref": "#/components/schemas/IssueBulkTransitionForWorkflow"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "endingBefore": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "startingAfter": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BulkTransitionSubmitInput": {
+        "additionalProperties": false,
+        "properties": {
+          "selectedIssueIdsOrKeys": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "transitionId": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "selectedIssueIdsOrKeys",
+          "transitionId"
+        ],
+        "type": "object",
+        "writeOnly": true
       },
       "ChangeDetails": {
         "additionalProperties": false,
@@ -21011,6 +22041,26 @@
         },
         "type": "object"
       },
+      "CreatedIssues": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/BulkOperationErrorResult"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/CreatedIssue"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "CreatedProvisioningToken": {
         "type": "object",
         "required": [
@@ -21653,6 +22703,15 @@
           "status": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -22676,6 +23735,12 @@
           },
           "commentId": {
             "type": "string"
+          },
+          "bulkIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -23055,6 +24120,196 @@
         },
         "type": "object"
       },
+      "IssueBulkDeletePayload": {
+        "additionalProperties": false,
+        "properties": {
+          "selectedIssueIdsOrKeys": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "sendBulkNotification": {
+            "default": true,
+            "nullable": true,
+            "type": "boolean",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "selectedIssueIdsOrKeys"
+        ],
+        "type": "object"
+      },
+      "IssueBulkEditField": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "fieldOptions": {
+            "items": {
+              "$ref": "#/components/schemas/IssueBulkOperationsFieldOption"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "multiSelectFieldOptions": {
+            "items": {
+              "enum": [
+                "ADD",
+                "REMOVE",
+                "REPLACE",
+                "REMOVE_ALL"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "searchUrl": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "unavailableMessage": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IssueBulkEditPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "editedFieldsInput": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JiraIssueFields"
+              }
+            ]
+          },
+          "selectedActions": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "selectedIssueIdsOrKeys": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "sendBulkNotification": {
+            "default": true,
+            "nullable": true,
+            "type": "boolean",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "editedFieldsInput",
+          "selectedActions",
+          "selectedIssueIdsOrKeys"
+        ],
+        "type": "object"
+      },
+      "IssueBulkOperationsFieldOption": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "IssueBulkTransitionForWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "isTransitionsFiltered": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "issues": {
+            "items": {
+              "readOnly": true,
+              "type": "string"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/SimplifiedIssueTransition"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "IssueBulkTransitionPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "bulkTransitionInputs": {
+            "items": {
+              "$ref": "#/components/schemas/BulkTransitionSubmitInput"
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "sendBulkNotification": {
+            "default": true,
+            "nullable": true,
+            "type": "boolean",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "bulkTransitionInputs"
+        ],
+        "type": "object"
+      },
+      "IssueBulkWatchOrUnwatchPayload": {
+        "additionalProperties": false,
+        "properties": {
+          "selectedIssueIdsOrKeys": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "selectedIssueIdsOrKeys"
+        ],
+        "type": "object"
+      },
+      "IssueError": {
+        "additionalProperties": false,
+        "properties": {
+          "errorMessage": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "IssueFields": {
         "type": "object",
         "additionalProperties": {},
@@ -23311,6 +24566,21 @@
         },
         "type": "object"
       },
+      "IssueList": {
+        "additionalProperties": false,
+        "properties": {
+          "issueIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "issueIds"
+        ],
+        "type": "object"
+      },
       "IssueScreen": {
         "type": "object",
         "required": [
@@ -23457,6 +24727,21 @@
               }
             ],
             "readOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "IssueTransitionStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "statusId": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "statusName": {
+            "readOnly": true,
+            "type": "string"
           }
         },
         "type": "object"
@@ -24762,6 +26047,18 @@
         },
         "type": "object"
       },
+      "IssuesUpdateBean": {
+        "additionalProperties": true,
+        "properties": {
+          "issueUpdates": {
+            "items": {
+              "$ref": "#/components/schemas/IssueUpdateDetails"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "JQLCountRequestBean": {
         "additionalProperties": false,
         "properties": {
@@ -24848,6 +26145,133 @@
           }
         }
       },
+      "JiraCascadingSelectField": {
+        "additionalProperties": false,
+        "properties": {
+          "childOptionValue": {
+            "$ref": "#/components/schemas/JiraSelectedOptionField"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "parentOptionValue": {
+            "$ref": "#/components/schemas/JiraSelectedOptionField"
+          }
+        },
+        "required": [
+          "fieldId",
+          "parentOptionValue"
+        ],
+        "type": "object"
+      },
+      "JiraColorField": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/JiraColorInput"
+          },
+          "fieldId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "color",
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "JiraColorInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "JiraComponentField": {
+        "additionalProperties": false,
+        "properties": {
+          "componentId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "componentId"
+        ],
+        "type": "object"
+      },
+      "JiraDateField": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "$ref": "#/components/schemas/JiraDateInput"
+          },
+          "fieldId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "JiraDateInput": {
+        "additionalProperties": false,
+        "properties": {
+          "formattedDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "formattedDate"
+        ],
+        "type": "object"
+      },
+      "JiraDateTimeField": {
+        "additionalProperties": false,
+        "properties": {
+          "dateTime": {
+            "$ref": "#/components/schemas/JiraDateTimeInput"
+          },
+          "fieldId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dateTime",
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "JiraDateTimeInput": {
+        "additionalProperties": false,
+        "properties": {
+          "formattedDateTime": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "formattedDateTime"
+        ],
+        "type": "object"
+      },
+      "JiraDurationField": {
+        "additionalProperties": false,
+        "properties": {
+          "originalEstimateField": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "originalEstimateField"
+        ],
+        "type": "object"
+      },
       "JiraFinding": {
         "type": "object",
         "required": [
@@ -24874,6 +26298,418 @@
           }
         }
       },
+      "JiraGroupInput": {
+        "additionalProperties": false,
+        "properties": {
+          "groupName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupName"
+        ],
+        "type": "object"
+      },
+      "JiraIssueFields": {
+        "additionalProperties": false,
+        "properties": {
+          "cascadingSelectFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraCascadingSelectField"
+            },
+            "type": "array"
+          },
+          "clearableNumberFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraNumberField"
+            },
+            "type": "array"
+          },
+          "colorFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraColorField"
+            },
+            "type": "array"
+          },
+          "datePickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraDateField"
+            },
+            "type": "array"
+          },
+          "dateTimePickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraDateTimeField"
+            },
+            "type": "array"
+          },
+          "issueType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JiraIssueTypeField"
+              }
+            ]
+          },
+          "labelsFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraLabelsField"
+            },
+            "type": "array"
+          },
+          "multipleGroupPickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraMultipleGroupPickerField"
+            },
+            "type": "array"
+          },
+          "multipleSelectClearableUserPickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraMultipleSelectUserPickerField"
+            },
+            "type": "array"
+          },
+          "multipleSelectFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraMultipleSelectField"
+            },
+            "type": "array"
+          },
+          "multipleVersionPickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraMultipleVersionPickerField"
+            },
+            "type": "array"
+          },
+          "multiselectComponents": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JiraMultiSelectComponentField"
+              }
+            ]
+          },
+          "originalEstimateField": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JiraDurationField"
+              }
+            ]
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JiraPriorityField"
+              }
+            ]
+          },
+          "richTextFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraRichTextField"
+            },
+            "type": "array"
+          },
+          "singleGroupPickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraSingleGroupPickerField"
+            },
+            "type": "array"
+          },
+          "singleLineTextFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraSingleLineTextField"
+            },
+            "type": "array"
+          },
+          "singleSelectClearableUserPickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraSingleSelectUserPickerField"
+            },
+            "type": "array"
+          },
+          "singleSelectFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraSingleSelectField"
+            },
+            "type": "array"
+          },
+          "singleVersionPickerFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraSingleVersionPickerField"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JiraStatusInput"
+          },
+          "timeTrackingField": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JiraTimeTrackingField"
+              }
+            ]
+          },
+          "urlFields": {
+            "items": {
+              "$ref": "#/components/schemas/JiraUrlField"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "writeOnly": true
+      },
+      "JiraIssueTypeField": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueTypeId"
+        ],
+        "type": "object"
+      },
+      "JiraLabelPropertiesInputJackson1": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "enum": [
+              "GREY_LIGHTEST",
+              "GREY_LIGHTER",
+              "GREY",
+              "GREY_DARKER",
+              "GREY_DARKEST",
+              "PURPLE_LIGHTEST",
+              "PURPLE_LIGHTER",
+              "PURPLE",
+              "PURPLE_DARKER",
+              "PURPLE_DARKEST",
+              "BLUE_LIGHTEST",
+              "BLUE_LIGHTER",
+              "BLUE",
+              "BLUE_DARKER",
+              "BLUE_DARKEST",
+              "TEAL_LIGHTEST",
+              "TEAL_LIGHTER",
+              "TEAL",
+              "TEAL_DARKER",
+              "TEAL_DARKEST",
+              "GREEN_LIGHTEST",
+              "GREEN_LIGHTER",
+              "GREEN",
+              "GREEN_DARKER",
+              "GREEN_DARKEST",
+              "LIME_LIGHTEST",
+              "LIME_LIGHTER",
+              "LIME",
+              "LIME_DARKER",
+              "LIME_DARKEST",
+              "YELLOW_LIGHTEST",
+              "YELLOW_LIGHTER",
+              "YELLOW",
+              "YELLOW_DARKER",
+              "YELLOW_DARKEST",
+              "ORANGE_LIGHTEST",
+              "ORANGE_LIGHTER",
+              "ORANGE",
+              "ORANGE_DARKER",
+              "ORANGE_DARKEST",
+              "RED_LIGHTEST",
+              "RED_LIGHTER",
+              "RED",
+              "RED_DARKER",
+              "RED_DARKEST",
+              "MAGENTA_LIGHTEST",
+              "MAGENTA_LIGHTER",
+              "MAGENTA",
+              "MAGENTA_DARKER",
+              "MAGENTA_DARKEST"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JiraLabelsField": {
+        "additionalProperties": false,
+        "properties": {
+          "bulkEditMultiSelectFieldOption": {
+            "enum": [
+              "ADD",
+              "REMOVE",
+              "REPLACE",
+              "REMOVE_ALL"
+            ],
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "labelProperties": {
+            "items": {
+              "$ref": "#/components/schemas/JiraLabelPropertiesInputJackson1"
+            },
+            "type": "array"
+          },
+          "labels": {
+            "items": {
+              "$ref": "#/components/schemas/JiraLabelsInput"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "bulkEditMultiSelectFieldOption",
+          "fieldId",
+          "labels"
+        ],
+        "type": "object"
+      },
+      "JiraLabelsInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "JiraMultiSelectComponentField": {
+        "additionalProperties": false,
+        "properties": {
+          "bulkEditMultiSelectFieldOption": {
+            "enum": [
+              "ADD",
+              "REMOVE",
+              "REPLACE",
+              "REMOVE_ALL"
+            ],
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/JiraComponentField"
+            },
+            "type": "array"
+          },
+          "fieldId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bulkEditMultiSelectFieldOption",
+          "components",
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "JiraMultipleGroupPickerField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/JiraGroupInput"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "fieldId",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "JiraMultipleSelectField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/JiraSelectedOptionField"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "fieldId",
+          "options"
+        ],
+        "type": "object"
+      },
+      "JiraMultipleSelectUserPickerField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/JiraUserField"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "JiraMultipleVersionPickerField": {
+        "additionalProperties": false,
+        "properties": {
+          "bulkEditMultiSelectFieldOption": {
+            "enum": [
+              "ADD",
+              "REMOVE",
+              "REPLACE",
+              "REMOVE_ALL"
+            ],
+            "type": "string"
+          },
+          "fieldId": {
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/JiraVersionField"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "bulkEditMultiSelectFieldOption",
+          "fieldId",
+          "versions"
+        ],
+        "type": "object"
+      },
+      "JiraNumberField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fieldId"
+        ],
+        "type": "object"
+      },
       "JiraPerson": {
         "type": "object",
         "required": [
@@ -24896,6 +26732,18 @@
             "type": "string"
           }
         }
+      },
+      "JiraPriorityField": {
+        "additionalProperties": false,
+        "properties": {
+          "priorityId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "priorityId"
+        ],
+        "type": "object"
       },
       "JiraProject": {
         "type": "object",
@@ -24943,6 +26791,32 @@
           }
         }
       },
+      "JiraRichTextField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "richText": {
+            "$ref": "#/components/schemas/JiraRichTextInput"
+          }
+        },
+        "required": [
+          "fieldId",
+          "richText"
+        ],
+        "type": "object"
+      },
+      "JiraRichTextInput": {
+        "additionalProperties": false,
+        "properties": {
+          "adfValue": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "JiraRun": {
         "type": "object",
         "required": [
@@ -24984,6 +26858,95 @@
           }
         }
       },
+      "JiraSelectedOptionField": {
+        "additionalProperties": false,
+        "properties": {
+          "optionId": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "JiraSingleGroupPickerField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/JiraGroupInput"
+          }
+        },
+        "required": [
+          "fieldId",
+          "group"
+        ],
+        "type": "object"
+      },
+      "JiraSingleLineTextField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId",
+          "text"
+        ],
+        "type": "object"
+      },
+      "JiraSingleSelectField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "option": {
+            "$ref": "#/components/schemas/JiraSelectedOptionField"
+          }
+        },
+        "required": [
+          "fieldId",
+          "option"
+        ],
+        "type": "object"
+      },
+      "JiraSingleSelectUserPickerField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/JiraUserField"
+          }
+        },
+        "required": [
+          "fieldId"
+        ],
+        "type": "object"
+      },
+      "JiraSingleVersionPickerField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/JiraVersionField"
+          }
+        },
+        "required": [
+          "fieldId",
+          "version"
+        ],
+        "type": "object"
+      },
       "JiraStatus": {
         "additionalProperties": false,
         "properties": {
@@ -25005,6 +26968,67 @@
               "IN_PROGRESS",
               "DONE"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JiraStatusInput": {
+        "additionalProperties": false,
+        "properties": {
+          "statusId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusId"
+        ],
+        "type": "object"
+      },
+      "JiraTimeTrackingField": {
+        "additionalProperties": false,
+        "properties": {
+          "timeRemaining": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "timeRemaining"
+        ],
+        "type": "object"
+      },
+      "JiraUrlField": {
+        "additionalProperties": false,
+        "properties": {
+          "fieldId": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fieldId",
+          "url"
+        ],
+        "type": "object"
+      },
+      "JiraUserField": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId"
+        ],
+        "type": "object"
+      },
+      "JiraVersionField": {
+        "additionalProperties": false,
+        "properties": {
+          "versionId": {
             "type": "string"
           }
         },
@@ -29775,6 +31799,29 @@
         },
         "type": "object"
       },
+      "SimplifiedIssueTransition": {
+        "additionalProperties": false,
+        "properties": {
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueTransitionStatus"
+              }
+            ],
+            "readOnly": true
+          },
+          "transitionId": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "transitionName": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SiteWebhook": {
         "type": "object",
         "required": [
@@ -31437,6 +33484,15 @@
       },
       "StringList": {
         "additionalProperties": false,
+        "type": "object"
+      },
+      "SubmittedBulkOperation": {
+        "additionalProperties": false,
+        "properties": {
+          "taskId": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "TaskProgressBeanObject": {
