@@ -39,6 +39,7 @@ import { setEstimates, workHandlers } from './worklogs.ts'
 import { webLinkHandlers } from './webLinks.ts'
 import { deleteFamily, epicHandlers, familyOf, follows, levelOf, parentChanges, setParent, takeParent } from './parents.ts'
 import { draftHandlers } from './drafts.ts'
+import { workflowSchemeHandlers } from './workflowSchemes.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { issueTypeHandlers } from './issueTypes.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
@@ -302,6 +303,17 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   }
   if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, typesOf(state, issue.projectId), 'issuetype', issue.typeId)
+  if (creating || before.typeId !== issue.typeId) {
+    const f = flowOf(state, issue.projectId, issue.typeId)
+    const initial = f.transitions.find(t => t.type === 'INITIAL')!.toStatusReference
+    if (creating) issue.statusId = initial
+    else if (!f.statuses.some(x => x.statusReference === issue.statusId)) {
+      const choice = (input.issuetype as { statusId?: string }).statusId
+      issue.statusId = choice || f.statuses.find(x => categoryOf(state, x.statusReference).key === categoryOf(state, issue.statusId).key)?.statusReference || initial
+      if (!f.statuses.some(x => x.statusReference === issue.statusId)) throw new ApiError(400, 'Choose a status.')
+      if (categoryOf(state, issue.statusId).key !== 'new') issue.inBacklog = false
+    }
+  }
   if (!move) setParent(state, issue, before, parent, creating, findIssue, record)
   if (creating) issue.custom = defaults(state, issue)
   setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
@@ -339,7 +351,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     issue.resolutionId = choose(input.resolution, state.resolutions, 'resolution', '')
   }
   if (comment) checkPictures(issue, 'comment', comment.body)
-  act(state, issue, move?.actions ?? (creating ? flowOf(state, issue.projectId).transitions.find((t) => t.type === 'INITIAL')?.actions : undefined), creating)
+  act(state, issue, move?.actions ?? (creating ? flowOf(state, issue.projectId, issue.typeId).transitions.find((t) => t.type === 'INITIAL')?.actions : undefined), creating)
   issue.updated = now()
   const added = comment && addComment(state, issue, comment)
   const changes = record(state, issue, before)
@@ -581,6 +593,7 @@ export const handlers: Handlers = {
   ...programHandlers,
   ...webhookHandlers,
   ...automationHandlers(record),
+  ...workflowSchemeHandlers(findProject, record),
   ...workflowHandlers(findProject, record),
   ...draftHandlers(record),
   getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),
@@ -1148,8 +1161,7 @@ export const handlers: Handlers = {
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
     const { id } = projectOf(c)
-    const statuses = columns(c.state, id)
-    return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: t.level === -1, statuses: statuses.map((s) => c.view.status(s.id)) }))
+    return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: t.level === -1, statuses: flowOf(c.state, id, t.id).statuses.map(s => c.view.status(s.statusReference)) }))
   },
   getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => isFound(state, i)).flatMap((i) => i.labels))].sort()),
 

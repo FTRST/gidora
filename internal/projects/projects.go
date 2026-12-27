@@ -218,17 +218,22 @@ func (s *Service) statuses(w http.ResponseWriter, r *http.Request, u auth.User) 
 	if err != nil {
 		return err
 	}
-	entries, err := metadata.ProjectStatuses(r.Context(), s.DB, u.AccountID, p.ID)
+	kinds := make([]int, len(p.Types))
+	for n, t := range p.Types {
+		kinds[n] = t.ID
+	}
+	byType, err := metadata.TypeStatuses(r.Context(), s.DB, u.AccountID, p.ID, kinds)
 	if err != nil {
 		return err
 	}
 	origin := s.Auth.Origin(r)
-	all := make([]api.StatusDetails, len(entries))
-	for n, e := range entries {
-		all[n] = e.API(origin)
-	}
 	out := make([]api.IssueTypeWithStatus, len(p.Types))
 	for i, t := range metadata.TypesAPI(p.Types, origin) {
+		entries := byType[p.Types[i].ID]
+		all := make([]api.StatusDetails, len(entries))
+		for n, e := range entries {
+			all[n] = e.API(origin)
+		}
 		out[i] = api.IssueTypeWithStatus{Self: t.Self, Id: t.Id, Name: t.Name, Subtask: t.Subtask, Statuses: &all}
 	}
 	httpapi.JSON(w, http.StatusOK, out)

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
@@ -179,7 +180,7 @@ type move struct {
 }
 
 func lockWorkflow(ctx context.Context, tx pgx.Tx, u auth.User, project int64) error {
-	_, err := tx.Exec(ctx, `SELECT FROM workflows w JOIN projects p ON p.workflow_id=w.id
+	_, err := tx.Exec(ctx, `SELECT FROM workflows w JOIN projects p ON w.id IN (SELECT workflow_id FROM scheme_workflows WHERE scheme_id=p.workflow_scheme_id)
 		WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)) FOR SHARE OF w`, project, u.AccountID)
 	return err
 }
@@ -196,7 +197,7 @@ func available(ctx context.Context, db metadata.Querier, u auth.User, i issue, i
 func moves(ctx context.Context, db metadata.Querier, u auth.User, i issue, initial bool) ([]move, error) {
 	// Read the current status, the moves and the person in one snapshot, even on GET.
 	rows, err := db.Query(ctx, `WITH here AS MATERIALIZED (
-        SELECT p.workflow_id, i.status_id, u.active, u.administrator,
+        SELECT issue_workflow(p,coalesce(i.type_id,$5::integer)) AS workflow_id, i.status_id, u.active, u.administrator,
             coalesce(i.assignee_account_id = u.account_id, false) AS assignee, coalesce(i.reporter_account_id = u.account_id, false) AS reporter,
             ARRAY(SELECT r.role_id::text FROM project_roles r WHERE r.project_id = p.id AND r.account_id = u.account_id) AS roles,
             ARRAY(SELECT g.group_id::text FROM group_people g WHERE g.account_id = u.account_id) AS groups,
@@ -216,7 +217,7 @@ func moves(ctx context.Context, db metadata.Querier, u auth.User, i issue, initi
         ELSE s.id <> h.status_id AND (t->>'type' = 'GLOBAL'
           OR t->'links' @> jsonb_build_array(jsonb_build_object('fromStatusReference', h.status_id::text)))
         END
-    ORDER BY n`, i.projectID, u.AccountID, i.id, initial)
+    ORDER BY n`, i.projectID, u.AccountID, i.id, initial, i.kind.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -305,5 +306,42 @@ func (s *Service) unavailable(w http.ResponseWriter, r *http.Request, u auth.Use
 		out.Moves = append(out.Moves, move)
 	}
 	httpapi.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+// A type edit can cross workflows without taking a transition.
+func (i *issue) changeWorkflow(ctx context.Context, tx pgx.Tx, u auth.User, choice string) error {
+	byType, err := metadata.TypeStatuses(ctx, tx, u.AccountID, i.projectID, []int{i.kind.ID})
+	if err != nil {
+		return err
+	}
+	all := byType[i.kind.ID]
+	if slices.ContainsFunc(all, func(s metadata.Status) bool { return s.ID == i.status.ID }) {
+		return nil
+	}
+	var next metadata.Status
+	for _, s := range all {
+		if choice != "" && strconv.Itoa(s.ID) == choice || choice == "" && s.Category == i.status.Category {
+			next = s
+			break
+		}
+	}
+	if next.ID == 0 {
+		if choice != "" {
+			return httpapi.Invalid(map[string]string{"status": "Choose a status of the new workflow."})
+		}
+		initial, err := moves(ctx, tx, u, issue{projectID: i.projectID, kind: i.kind}, true)
+		if err != nil {
+			return err
+		}
+		if len(initial) == 0 {
+			return httpapi.Fail(409, "Missing initial transition.")
+		}
+		next = initial[0].target
+	}
+	i.status = next
+	if next.Category != metadata.ToDo && !i.follows() {
+		i.inBacklog = false
+	}
 	return nil
 }

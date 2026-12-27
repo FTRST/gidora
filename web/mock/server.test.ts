@@ -393,6 +393,27 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteStatusesById: ['/rest/api/3/statuses?id=99'],
   getStatusesById: ['/rest/api/3/statuses?id=1'],
   search: ['/rest/api/3/statuses/search'],
+  getAllWorkflowSchemes: ['/rest/api/3/workflowscheme'],
+  createWorkflowScheme: ['/rest/api/3/workflowscheme', { name: 'Pair', issueTypeMappings: { '1': 'Default' } }],
+  getWorkflowSchemeProjectAssociations: ['/rest/api/3/workflowscheme/project?projectId=10000'],
+  assignSchemeToProject: ['/rest/api/3/workflowscheme/project', { projectId: '10000', workflowSchemeId: '1' }],
+  switchWorkflowSchemeForProject: ['/rest/api/3/workflowscheme/project/switch', { projectId: '10000', targetSchemeId: '1' }],
+  readWorkflowSchemes: ['/rest/api/3/workflowscheme/read', {}],
+  updateSchemes: ['/rest/api/3/workflowscheme/update', { id: '2', name: 'Pair', description: '', version: { id: '2', versionNumber: 1 } }],
+  getRequiredWorkflowSchemeMappings: ['/rest/api/3/workflowscheme/update/mappings', { id: '2', workflowsForIssueTypes: [] }],
+  deleteWorkflowScheme: ['/rest/api/3/workflowscheme/2'],
+  getWorkflowScheme: ['/rest/api/3/workflowscheme/2'],
+  updateWorkflowScheme: ['/rest/api/3/workflowscheme/2', { name: 'Pair' }],
+  deleteDefaultWorkflow: ['/rest/api/3/workflowscheme/2/default'],
+  getDefaultWorkflow: ['/rest/api/3/workflowscheme/2/default'],
+  updateDefaultWorkflow: ['/rest/api/3/workflowscheme/2/default', { workflow: 'Default' }],
+  deleteWorkflowSchemeIssueType: ['/rest/api/3/workflowscheme/2/issuetype/1'],
+  getWorkflowSchemeIssueType: ['/rest/api/3/workflowscheme/2/issuetype/1'],
+  setWorkflowSchemeIssueType: ['/rest/api/3/workflowscheme/2/issuetype/1', { workflow: 'Default' }],
+  deleteWorkflowMapping: ['/rest/api/3/workflowscheme/2/workflow?workflowName=Default'],
+  getWorkflow: ['/rest/api/3/workflowscheme/2/workflow?workflowName=Default'],
+  updateWorkflowMapping: ['/rest/api/3/workflowscheme/2/workflow?workflowName=Default', { workflow: 'Default' }],
+  getProjectUsagesForWorkflowScheme: ['/rest/api/3/workflowscheme/2/projectUsages'],
   getWorkflowProjects: ['/rest/gidora/1/workflow-projects'],
   getWorkflowDrafts: ['/rest/gidora/1/workflow-drafts'],
   saveWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`, {}],
@@ -555,6 +576,7 @@ describe('the contract', () => {
 
   // The stream of getNews has no end to wait for. It has a test of its own.
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (path.includes('/workflowscheme') && id !== 'createWorkflowScheme') await call('POST', ...examples.createWorkflowScheme)
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
     if (path.includes('{taskId}')) await call('POST', ...examples.submitBulkWatch)
     if (id === 'deleteScreen' || id === 'deleteScreenScheme' || id === 'deleteIssueTypeScreenScheme') {

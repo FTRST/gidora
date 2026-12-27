@@ -10,7 +10,7 @@ export async function readAssignment(projectIdOrKey: string) {
   const { data, response } = await api.GET(assignment, { params: { path: { projectIdOrKey } } })
   if (response.status === 404) return
   if (!data) throw new Error()
-  return { id: data.workflowId, name: data.workflowName }
+  return { id: data.workflowId, name: data.workflowName, schemeId: data.schemeId, types: data.issueTypeMappings ?? {} }
 }
 
 export function statusList(values: Schemas['JiraWorkflowStatus'][]): Status[] {
@@ -37,7 +37,7 @@ async function statuses() {
 async function projects() {
   const { data } = await api.GET('/rest/gidora/1/workflow-projects')
   if (!data) throw new Error()
-  return data.map(({ workflowId, ...p }) => ({ ...p, flow: workflowId }))
+  return data.flatMap(({ workflowId, issueTypeMappings, ...p }) => [...new Set([workflowId, ...Object.values(issueTypeMappings ?? {})])].map(flow => ({ ...p, flow })))
 }
 
 async function roles() {

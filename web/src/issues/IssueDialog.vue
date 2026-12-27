@@ -23,6 +23,7 @@ import CustomControl from './CustomControl.vue'
 import CustomFields from './CustomFields.vue'
 import { isPartField, partField, partFields, partOptions, type Custom, type PartField } from './customFields'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import { useTypeStatus } from './useTypeStatus'
 import { useChoices, type Lists, type Option } from './choices'
 import ParentPicker from './ParentPicker.vue'
 import { useSprints } from './useSprints'
@@ -242,6 +243,7 @@ const parentNow = computed(() => {
   const parent = props.issue?.fields.parent
   return parent ? { value: parent.key!, label: `${parent.key} ${parent.fields?.summary}` } : undefined
 })
+const { choices: typeStatuses, target: typeStatus, problem: typeProblem } = useTypeStatus(() => props.issue?.fields, () => open.value && !props.moving ? draft.value.issuetype : undefined)
 function changeType(value: string) {
   draft.value.issuetype = value
   if (!props.issue && draft.value.project) void loadChoices(draft.value.project)
@@ -267,7 +269,7 @@ function check(): typeof errors.value {
 function toFields(changed: Field[], extra: Fields): Partial<Fields> {
   const d = draft.value
   const all: Record<Field, unknown> = {
-    security: d.security ? { id: d.security } : null, project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
+    security: d.security ? { id: d.security } : null, project: { id: d.project }, issuetype: { id: d.issuetype, statusId: typeStatus.value || undefined }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
     reporter: { accountId: d.reporter }, assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
     timetracking: estimateChange(d.timetracking, before.value.timetracking),
     ...Object.fromEntries(partFields.map((f) => [f, d[f].map((c) => ({ id: c.value }))])) as Record<PartField, unknown>,
@@ -299,6 +301,7 @@ async function submit() {
   }
   problem.value = ''
   const wrong = check()
+  if (typeProblem.value) wrong.issuetype = typeProblem.value
   for (const f of fields) {
     if (!shown(f) || !required.value.includes(f) || (props.issue && !props.moving && !differs(f)) || wrong[f]) continue
     // Then the server knows whether a component names someone.
@@ -424,6 +427,7 @@ async function create(extra: Fields, mine: number) {
       <FormRow v-if="!moving">
         <FormField v-if="!issue" :label="t('issue.project') + ' *'" :error="errors.project"><SelectInput v-model="draft.project" :options="lists.project" /></FormField>
         <FormField :label="t('issue.type') + ' *'" :error="errors.issuetype"><SelectInput :model-value="draft.issuetype" @update:model-value="changeType" :options="lists.issuetype" /></FormField>
+        <FormField v-if="typeStatuses.length" :label="t('issue.status')"><SelectInput v-model="typeStatus" :options="typeStatuses" /></FormField>
       </FormRow>
       <FormField v-if="!moving" :label="t('issue.summary') + ' *'" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
       <!-- Also for a type without a parent, so that it notices when the level changes. -->

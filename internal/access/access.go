@@ -223,7 +223,7 @@ func LockRoles(ctx context.Context, tx pgx.Tx, viewer string, project int64, acc
 				OR g.id IN (SELECT s.group_id FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id WHERE p.id = $1)
 					OR g.id IN (SELECT m.group_id FROM security_members m JOIN security_levels l ON l.id=m.level_id
 					JOIN projects p ON p.security_scheme_id=l.scheme_id WHERE p.id=$1)
-				OR EXISTS (SELECT 1 FROM projects p JOIN workflows w ON w.id = p.workflow_id
+				OR EXISTS (SELECT 1 FROM projects p JOIN workflows w ON w.id IN (SELECT workflow_id FROM scheme_workflows WHERE scheme_id=p.workflow_scheme_id)
 					WHERE p.id = $1 AND g.id::text IN `+NamedInMoves("groupIds")+`)
 				OR g.id::text = ANY($4) OR lower(g.name) IN (SELECT lower(name) FROM unnest($4::text[]) name))
 			AND $1 IN (SELECT visible_projects($3))

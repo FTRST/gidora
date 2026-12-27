@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Workflow schemes](docs/designs/a18-workflow-schemes.md) let projects share a default workflow and choose different workflows for individual issue types.
+
 - [Screens](docs/designs/a19-screen-operations.md) now have tabs on issue forms, pages and workflow moves. Administrators can share screen choices across projects or make a project copy.
 
 - [OAuth programs](docs/oauth.md) can ask to act on your behalf. Review and revoke their access in Account.

@@ -173,6 +173,13 @@ func (c *catalog) status(r *http.Request) (any, error) {
 			}
 			if !include {
 				ids = members(f)
+				for _, flow := range c.overrides[q.Get("projectId")] {
+					for _, id := range members(c.find(flow)) {
+						if !slices.Contains(ids, id) {
+							ids = append(ids, id)
+						}
+					}
+				}
 			}
 		}
 	}
@@ -256,7 +263,7 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 		}
 	}
 	for _, m := range overrides {
-		if c.projects[m.ProjectId] != *old.Id {
+		if c.effective(m.ProjectId, m.IssueTypeId) != *old.Id {
 			return pgx.ErrNoRows
 		}
 		if _, ok := metadata.FindType(types, m.IssueTypeId, ""); !ok {
@@ -281,16 +288,27 @@ type step struct {
 // or /status.
 func (c *catalog) replace(project, flow string, keep []string, replacements map[string]string) (map[step][]int64, error) {
 	rows, err := c.tx.Query(c.ctx, `SELECT i.id,i.project_id::text,i.type_id::text,i.status_id::text,i.in_backlog AND NOT EXISTS (SELECT 1 FROM sprints s WHERE s.project_id=i.project_id) AND NOT `+issues.Follows("i")+`
- FROM issues i JOIN projects p ON p.id=i.project_id WHERE p.workflow_id=$1 AND ($2='' OR p.id::text=$2)
+ FROM issues i JOIN projects p ON p.id=i.project_id WHERE issue_workflow(p,i.type_id)=$1 AND ($2='' OR p.id::text=$2)
  AND `+access.VisibleIssue("i", "$3")+` AND NOT(i.status_id::text=ANY($4::text[])) ORDER BY i.id FOR UPDATE OF i`, flow, project, c.user.AccountID, keep)
 	if err != nil {
 		return nil, err
 	}
-	type affected struct {
-		ID                    int64
-		Project, Kind, Status string
-		Backlog               bool
-	}
+	return c.applySteps(rows, func(i affected) string {
+		id := replacements[i.Project+"/"+i.Kind+"/"+i.Status]
+		if id == "" {
+			id = replacements["/"+i.Status]
+		}
+		return id
+	})
+}
+
+type affected struct {
+	ID                    int64
+	Project, Kind, Status string
+	Backlog               bool
+}
+
+func (c *catalog) applySteps(rows pgx.Rows, target func(affected) string) (map[step][]int64, error) {
 	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[affected])
 	if err != nil {
 		return nil, err
@@ -299,9 +317,9 @@ func (c *catalog) replace(project, flow string, keep []string, replacements map[
 	steps := map[step][]int64{}
 	missing := []string{}
 	for _, i := range all {
-		id := replacements[i.Project+"/"+i.Kind+"/"+i.Status]
-		if id == "" {
-			id = replacements["/"+i.Status]
+		id := target(i)
+		if id == i.Status {
+			continue
 		}
 		before := c.statuses[i.Status]
 		if id == "" {

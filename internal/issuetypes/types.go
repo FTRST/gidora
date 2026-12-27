@@ -373,6 +373,9 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 			return err
 		}
 		if next.ID != 0 {
+			if err := workflows.ReplaceType(ctx, tx, u, old.ID, next.ID); err != nil {
+				return err
+			}
 			if err := replace(ctx, tx, u, old, next); err != nil {
 				return err
 			}
@@ -399,6 +402,13 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 // checkRemoval says why old can't be deleted, if next takes its place.
 func (s service) checkRemoval(ctx context.Context, tx pgx.Tx, u auth.User, old, next metadata.Type) error {
 	// A scheme needs a type that isn't a sub-task, so only such a type can be the last.
+	var usedBy []string
+	if err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM workflow_schemes WHERE id IN (SELECT scheme_id FROM workflow_overrides WHERE type_id=$1))`, old.ID).Scan(&usedBy); err != nil {
+		return err
+	}
+	if len(usedBy) > 0 {
+		return httpapi.Fail(409, "Used by "+strings.Join(usedBy, ", "))
+	}
 	var alone []string
 	if err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM issue_type_schemes s
 		WHERE $2 AND EXISTS (SELECT 1 FROM issue_type_scheme_items i WHERE i.scheme_id = s.id AND i.type_id = $1)

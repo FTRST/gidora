@@ -23,7 +23,7 @@ func (p *importProject) workflow(ctx context.Context, tx pgx.Tx, in []Status) er
 	var flow string
 	var version int64
 	err := tx.QueryRow(ctx, `SELECT w.id::text,j.workflow_version FROM jira_imports j
- JOIN workflows w ON w.id=j.workflow_id JOIN projects p ON p.id=j.project_id AND p.workflow_id=w.id
+ JOIN workflows w ON w.id=j.workflow_id JOIN projects p ON p.id=j.project_id AND p.workflow_id=w.id AND NOT EXISTS (SELECT FROM workflow_overrides WHERE scheme_id=p.workflow_scheme_id)
  WHERE j.project_id=$1 AND j.project_id IN (SELECT visible_projects($2))
  AND (j.workflow_version=0 OR w.version=j.workflow_version) FOR UPDATE OF w`, p.id, p.admin).Scan(&flow, &version)
 	if err != nil {

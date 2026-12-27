@@ -93,6 +93,11 @@ for (const [source, items] of Object.entries(wanted)) {
       ids.add(operationId)
       const op = renameRefsIf(source, strip(found.op))
       op.operationId = operationId
+      // A18 switches in one transaction without a background task.
+      if (id === 'switchWorkflowSchemeForProject') {
+        delete op.responses['303']
+        op.responses['204'] = {}
+      }
       const scopes = found.op['x-atlassian-oauth2-scopes']?.find((s) => s.state === 'Current')?.scopes
       if (scopes?.length) op['x-oauth-scopes'] = scopes
       if (id === 'getAuditRecords') {

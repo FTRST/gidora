@@ -112,9 +112,11 @@ func StatusesAPI(ctx context.Context, db Querier, origin string) ([]api.StatusDe
 // ProjectStatuses follows the project's column order.
 func ProjectStatuses(ctx context.Context, db Querier, viewer string, project int64) ([]Status, error) {
 	rows, err := db.Query(ctx, `SELECT s.id,s.name,s.description,s.category::text
- FROM projects p JOIN workflow_statuses ws ON ws.workflow_id=p.workflow_id
+ FROM projects p JOIN scheme_workflows sw ON sw.scheme_id=p.workflow_scheme_id
+ JOIN workflow_statuses ws ON ws.workflow_id=sw.workflow_id
  JOIN statuses s ON s.id=ws.status_id
- WHERE p.id=$1 AND p.id IN (SELECT visible_projects($2)) ORDER BY ws.position,s.id`, project, viewer)
+ WHERE p.id=$1 AND p.id IN (SELECT visible_projects($2))
+ GROUP BY s.id ORDER BY min(ws.position),s.id`, project, viewer)
 	if err != nil {
 		return nil, err
 	}
@@ -122,4 +124,24 @@ func ProjectStatuses(ctx context.Context, db Querier, viewer string, project int
 		err = row.Scan(&s.ID, &s.Name, &s.Description, &s.Category)
 		return s, err
 	})
+}
+
+// TypeStatuses reads the workflows of all requested types in one snapshot.
+func TypeStatuses(ctx context.Context, db Querier, viewer string, project int64, kinds []int) (map[int][]Status, error) {
+	rows, err := db.Query(ctx, `SELECT k.id,s.id,s.name,s.description,s.category::text
+ FROM projects p CROSS JOIN unnest($3::integer[]) AS k(id)
+ JOIN workflow_statuses ws ON ws.workflow_id=issue_workflow(p,k.id) JOIN statuses s ON s.id=ws.status_id
+ WHERE p.id=$1 AND p.id IN (SELECT visible_projects($2))
+ ORDER BY k.id,ws.position,s.id`, project, viewer, kinds)
+	if err != nil {
+		return nil, err
+	}
+	all := map[int][]Status{}
+	var k int
+	var s Status
+	_, err = pgx.ForEachRow(rows, []any{&k, &s.ID, &s.Name, &s.Description, &s.Category}, func() error {
+		all[k] = append(all[k], s)
+		return nil
+	})
+	return all, err
 }

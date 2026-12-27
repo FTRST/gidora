@@ -11,6 +11,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import { catalog, type Catalog } from './catalog'
+import Schemes from './Schemes.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
 import WorkflowList from './WorkflowList.vue'
 
@@ -74,5 +75,5 @@ watch([missing, current], () => {
     <LoadingSpinner v-else />
   </template>
   <WorkflowEditor v-else-if="current" :flow="current" :draft="draft" :editing="!!route.params.draft && !!draft" :notice="notice" :choices="data.choices" :named="data.named" :screens="data.screens" :count="data.usage.filter(p => p.flow === current?.id).length" @reload="load" @go="go" />
-  <WorkflowList v-else :catalog="data" @reload="load" />
+  <template v-else><WorkflowList :catalog="data" @reload="load" /><Schemes @saved="load" /></template>
 </template>

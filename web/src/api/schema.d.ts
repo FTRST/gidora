@@ -3508,6 +3508,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/workflowscheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllWorkflowSchemes"];
+        put?: never;
+        post: operations["createWorkflowScheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowSchemeProjectAssociations"];
+        put: operations["assignSchemeToProject"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/project/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["switchWorkflowSchemeForProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readWorkflowSchemes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateSchemes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/update/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getRequiredWorkflowSchemeMappings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowScheme"];
+        put: operations["updateWorkflowScheme"];
+        post?: never;
+        delete: operations["deleteWorkflowScheme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDefaultWorkflow"];
+        put: operations["updateDefaultWorkflow"];
+        post?: never;
+        delete: operations["deleteDefaultWorkflow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/{id}/issuetype/{issueType}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowSchemeIssueType"];
+        put: operations["setWorkflowSchemeIssueType"];
+        post?: never;
+        delete: operations["deleteWorkflowSchemeIssueType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/{id}/workflow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflow"];
+        put: operations["updateWorkflowMapping"];
+        post?: never;
+        delete: operations["deleteWorkflowMapping"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/workflowscheme/{workflowSchemeId}/projectUsages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectUsagesForWorkflowScheme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/worklog/deleted": {
         parameters: {
             query?: never;
@@ -6002,6 +6178,9 @@ export interface components {
             revision?: string;
             location?: string;
         };
+        ContainerOfWorkflowSchemeAssociations: {
+            values: components["schemas"]["WorkflowSchemeAssociations"][];
+        };
         ContextDefaultValueUpdate: {
             /** Format: int64 */
             contextId: number;
@@ -6226,6 +6405,10 @@ export interface components {
         DefaultShareScope: {
             /** @enum {string} */
             scope: "GLOBAL" | "AUTHENTICATED" | "PRIVATE";
+        };
+        DefaultWorkflow: {
+            updateDraftIfNeeded?: boolean;
+            workflow: string;
         };
         DeleteAndReplaceVersionBean: {
             customFieldReplacementList?: components["schemas"]["CustomFieldReplacement"][];
@@ -7355,6 +7538,17 @@ export interface components {
             readonly statuses: components["schemas"]["StatusDetails"][];
             readonly subtask: boolean;
         };
+        IssueTypeWorkflowMapping: {
+            issueType?: string;
+            updateDraftIfNeeded?: boolean;
+            workflow?: string;
+        };
+        IssueTypesWorkflowMapping: {
+            defaultMapping?: boolean;
+            issueTypes?: string[];
+            updateDraftIfNeeded?: boolean;
+            workflow?: string;
+        };
         IssueUpdateDetails: {
             fields?: {
                 [key: string]: unknown;
@@ -7732,6 +7926,15 @@ export interface components {
             projects: number;
             managed: boolean;
             schemes: number;
+        };
+        MappingsByIssueTypeOverride: {
+            issueTypeId?: string;
+            statusMappings?: components["schemas"]["WorkflowAssociationStatusMapping"][];
+        };
+        MappingsByWorkflow: {
+            newWorkflowId: string;
+            oldWorkflowId: string;
+            statusMappings: components["schemas"]["WorkflowAssociationStatusMapping"][];
         };
         MentionableGroup: {
             groupId: string;
@@ -8394,6 +8597,20 @@ export interface components {
             readonly total?: number;
             readonly values?: components["schemas"]["Version"][];
         };
+        PageBeanWorkflowScheme: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["WorkflowScheme"][];
+        };
         PageOfChangelogs: {
             readonly histories?: components["schemas"]["Changelog"][];
             /** Format: int32 */
@@ -8837,6 +9054,13 @@ export interface components {
         ProjectRoleUser: {
             readonly accountId?: string;
         };
+        ProjectUsage: {
+            id?: string;
+        };
+        ProjectUsagePage: {
+            nextPageToken?: string;
+            values?: components["schemas"]["ProjectUsage"][];
+        };
         PropertyKey: {
             readonly key?: string;
             readonly self?: string;
@@ -8917,6 +9141,15 @@ export interface components {
             after?: string;
             ids: string[];
             position?: string;
+        };
+        RequiredMappingByIssueType: {
+            issueTypeId?: string;
+            statusIds?: string[];
+        };
+        RequiredMappingByWorkflows: {
+            sourceWorkflowId?: string;
+            statusIds?: string[];
+            targetWorkflowId?: string;
         };
         Resolution: {
             description?: string;
@@ -9797,6 +10030,12 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        StatusMetadata: {
+            /** @enum {string} */
+            category?: "TODO" | "IN_PROGRESS" | "DONE";
+            id?: string;
+            name?: string;
+        };
         StatusMigration: {
             newStatusReference: string;
             oldStatusReference: string;
@@ -9831,6 +10070,11 @@ export interface components {
         };
         StatusUpdateRequest: {
             statuses: components["schemas"]["StatusUpdate"][];
+        };
+        StatusesPerWorkflow: {
+            initialStatusId?: string;
+            statuses?: string[];
+            workflowId?: string;
         };
         StringList: Record<string, never>;
         SubmittedBulkOperation: {
@@ -10252,6 +10496,10 @@ export interface components {
             status?: number;
             problem?: components["schemas"]["WebhookProblem"];
         };
+        WorkflowAssociationStatusMapping: {
+            newStatusId?: string;
+            oldStatusId?: string;
+        };
         WorkflowCreate: {
             description?: string;
             loopedTransitionContainerLayout?: components["schemas"]["WorkflowLayout"];
@@ -10322,6 +10570,16 @@ export interface components {
             /** Format: double */
             y?: number;
         } | null;
+        WorkflowMetadataAndIssueTypeRestModel: {
+            issueTypeIds: string[];
+            workflow: components["schemas"]["WorkflowMetadataRestModel"];
+        };
+        WorkflowMetadataRestModel: {
+            description: string;
+            id: string;
+            name: string;
+            version: components["schemas"]["DocumentVersion"];
+        };
         /** @description A workflow's name and version. Send the version that was read. */
         WorkflowName: {
             name: string;
@@ -10353,6 +10611,89 @@ export interface components {
             };
             ruleKey: string;
         } | null;
+        WorkflowScheme: {
+            defaultWorkflow?: string;
+            description?: string;
+            readonly draft?: boolean;
+            /** Format: int64 */
+            readonly id?: number;
+            issueTypeMappings?: {
+                [key: string]: string;
+            };
+            readonly issueTypes?: {
+                [key: string]: components["schemas"]["IssueTypeDetails"];
+            };
+            readonly lastModified?: string;
+            readonly lastModifiedUser?: components["schemas"]["User"];
+            name?: string;
+            readonly originalDefaultWorkflow?: string;
+            readonly originalIssueTypeMappings?: {
+                [key: string]: string;
+            };
+            /** Format: uri */
+            readonly self?: string;
+            updateDraftIfNeeded?: boolean;
+        };
+        WorkflowSchemeAssociation: {
+            issueTypeIds: string[];
+            workflowId: string;
+        };
+        WorkflowSchemeAssociations: {
+            projectIds: string[];
+            workflowScheme: components["schemas"]["WorkflowScheme"];
+        };
+        WorkflowSchemeProjectAssociation: {
+            projectId: string;
+            workflowSchemeId?: string;
+        };
+        WorkflowSchemeProjectSwitchBean: {
+            mappingsByIssueTypeOverride?: components["schemas"]["MappingsByIssueTypeOverride"][];
+            projectId?: string;
+            targetSchemeId?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        WorkflowSchemeProjectUsageDTO: {
+            projects?: components["schemas"]["ProjectUsagePage"];
+            workflowSchemeId?: string;
+        };
+        WorkflowSchemeReadRequest: {
+            projectIds?: (string | null)[] | null;
+            workflowSchemeIds?: (string | null)[] | null;
+        };
+        WorkflowSchemeReadResponse: {
+            defaultWorkflow?: components["schemas"]["WorkflowMetadataRestModel"];
+            description?: string | null;
+            id: string;
+            name: string;
+            scope: components["schemas"]["WorkflowScope"];
+            taskId?: string | null;
+            version: components["schemas"]["DocumentVersion"];
+            workflowsForIssueTypes: components["schemas"]["WorkflowMetadataAndIssueTypeRestModel"][];
+        };
+        WorkflowSchemeUpdateRequest: {
+            defaultWorkflowId?: string;
+            description: string;
+            id: string;
+            name: string;
+            statusMappingsByIssueTypeOverride?: components["schemas"]["MappingsByIssueTypeOverride"][];
+            statusMappingsByWorkflows?: components["schemas"]["MappingsByWorkflow"][];
+            version: components["schemas"]["DocumentVersion"];
+            workflowsForIssueTypes?: components["schemas"]["WorkflowSchemeAssociation"][];
+        } & {
+            [key: string]: unknown;
+        };
+        WorkflowSchemeUpdateRequiredMappingsRequest: {
+            defaultWorkflowId?: string | null;
+            id: string;
+            workflowsForIssueTypes: components["schemas"]["WorkflowSchemeAssociation"][];
+        };
+        WorkflowSchemeUpdateRequiredMappingsResponse: {
+            statusMappingsByIssueTypes?: components["schemas"]["RequiredMappingByIssueType"][];
+            statusMappingsByWorkflows?: components["schemas"]["RequiredMappingByWorkflows"][];
+            statuses?: components["schemas"]["StatusMetadata"][];
+            statusesPerWorkflow?: components["schemas"]["StatusesPerWorkflow"][];
+        };
         WorkflowScope: {
             project?: components["schemas"]["ProjectId"];
             /** @enum {string} */
@@ -26006,6 +26347,1023 @@ export interface operations {
             };
         };
     };
+    getAllWorkflowSchemes: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanWorkflowScheme"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createWorkflowScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowScheme"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflowSchemeProjectAssociations: {
+        parameters: {
+            query: {
+                projectId: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerOfWorkflowSchemeAssociations"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    assignSchemeToProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSchemeProjectAssociation"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    switchWorkflowSchemeForProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSchemeProjectSwitchBean"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    readWorkflowSchemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSchemeReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSchemeReadResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateSchemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSchemeUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description See Other */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskProgressBeanObject"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRequiredWorkflowSchemeMappings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSchemeUpdateRequiredMappingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSchemeUpdateRequiredMappingsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflowScheme: {
+        parameters: {
+            query?: {
+                returnDraftIfExists?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateWorkflowScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowScheme"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteWorkflowScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getDefaultWorkflow: {
+        parameters: {
+            query?: {
+                returnDraftIfExists?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultWorkflow"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateDefaultWorkflow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefaultWorkflow"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteDefaultWorkflow: {
+        parameters: {
+            query?: {
+                updateDraftIfNeeded?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflowSchemeIssueType: {
+        parameters: {
+            query?: {
+                returnDraftIfExists?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+                issueType: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeWorkflowMapping"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setWorkflowSchemeIssueType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                issueType: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeWorkflowMapping"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteWorkflowSchemeIssueType: {
+        parameters: {
+            query?: {
+                updateDraftIfNeeded?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+                issueType: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflow: {
+        parameters: {
+            query?: {
+                workflowName?: string;
+                returnDraftIfExists?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypesWorkflowMapping"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateWorkflowMapping: {
+        parameters: {
+            query: {
+                workflowName: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypesWorkflowMapping"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteWorkflowMapping: {
+        parameters: {
+            query: {
+                workflowName: string;
+                updateDraftIfNeeded?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectUsagesForWorkflowScheme: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                workflowSchemeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSchemeProjectUsageDTO"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getIdsOfWorklogsDeletedSince: {
         parameters: {
             query?: {
@@ -30576,6 +31934,10 @@ export interface operations {
                         /** Format: uuid */
                         workflowId: string;
                         workflowName: string;
+                        schemeId?: string;
+                        issueTypeMappings?: {
+                            [key: string]: string;
+                        };
                     };
                 };
             };
@@ -30598,6 +31960,8 @@ export interface operations {
                     statusMappings?: components["schemas"]["StatusMigration"][];
                     /** Format: uuid */
                     seenWorkflowId?: string;
+                    seenSchemeId?: string;
+                    mappingsByIssueTypeOverride?: components["schemas"]["MappingsByIssueTypeOverride"][];
                 };
             };
         };
@@ -32038,6 +33402,10 @@ export interface operations {
                         name: string;
                         /** Format: uuid */
                         workflowId: string;
+                        schemeId?: string;
+                        issueTypeMappings?: {
+                            [key: string]: string;
+                        };
                     }[];
                 };
             };

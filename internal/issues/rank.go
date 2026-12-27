@@ -91,7 +91,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			// Force a serializable retry if this snapshot predates that change.
 			if place.Backlog {
 				if _, err := tx.Exec(ctx, `SELECT FROM statuses s JOIN workflow_statuses ws ON ws.status_id = s.id
-                    JOIN projects p ON p.workflow_id = ws.workflow_id
+                    JOIN projects p ON ws.workflow_id IN (SELECT workflow_id FROM scheme_workflows WHERE scheme_id=p.workflow_scheme_id)
                     WHERE p.id = $1 AND p.id IN (SELECT visible_projects($2)) FOR SHARE OF s`, project, u.AccountID); err != nil {
 					return err
 				}
