@@ -62,3 +62,7 @@ CREATE TABLE message_usage (
     targets integer NOT NULL
 );
 CREATE INDEX message_usage_sender ON message_usage (sender, used_at);
+
+SELECT audit_table('settings','notification_schemes','id','name','','description');
+SELECT audit_table('settings','notification_lines','id',NULL,'scheme_id event kind role_id group_id account_id field_id','','scheme_id');
+SELECT audit_table('projects','projects','id','name','key lead_account_id workflow_id permission_scheme_id security_scheme_id issue_type_scheme_id notification_scheme_id','description url');

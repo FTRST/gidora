@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -65,6 +66,9 @@ func (s service) restore(ctx context.Context, u auth.User, idOrKey string, newKe
 		return out, adminsOnly
 	}
 	err = pgx.BeginFunc(ctx, s.auth.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		// The order of an import. Both of these come before projects and keys.
 		if err := workflows.LockChanges(ctx, tx); err != nil {
 			return err

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -98,7 +99,7 @@ func (s service) options(w http.ResponseWriter, r *http.Request, _ auth.User) er
 	return page(w, r, s.Origin(r), out)
 }
 
-func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+func (s service) mutate(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	ctx := r.Context()
 	var out []Option
 	var create api.BulkCustomFieldOptionCreateRequest
@@ -118,6 +119,9 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		return err
 	}
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		field, id, all, err := choices(r, tx, true)
 		if err != nil {
 			return err

@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -47,7 +48,7 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 	draftRoutes(mux, a)
 	for _, pattern := range []string{
 		"GET " + projectPath, "PUT " + projectPath,
-		"PUT /rest/gidora/1/statuses", "PUT /rest/gidora/1/workflow/{id}/name",
+		"GET /rest/gidora/1/workflow-projects", "PUT /rest/gidora/1/statuses", "PUT /rest/gidora/1/workflow/{id}/name",
 		"GET /rest/api/3/statuses", "DELETE /rest/api/3/statuses", "PUT /rest/api/3/statuses", "POST /rest/api/3/statuses", "GET /rest/api/3/statuses/search",
 		"POST /rest/api/3/workflows", "GET /rest/api/3/workflows/search", "POST /rest/api/3/workflows/create", "POST /rest/api/3/workflows/update", "DELETE /rest/api/3/workflow/{entityId}",
 	} {
@@ -59,6 +60,11 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				opts.IsoLevel = pgx.RepeatableRead
 			}
 			err := pgx.BeginTxFunc(r.Context(), a.DB, opts, func(tx pgx.Tx) error {
+				if write {
+					if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+						return err
+					}
+				}
 				c := newCatalog(r.Context(), tx, u)
 				key := r.PathValue("projectIdOrKey")
 				var project string
@@ -77,6 +83,16 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				}
 				if !access.Administer.Allows(u.Administrator, nil) && (write || key == "" && !strings.Contains(pattern, "/statuses")) {
 					return httpapi.Fail(403, "Only server administrators can do this.")
+				}
+				if strings.HasSuffix(pattern, "/workflow-projects") {
+					// One answer for all, because a server can have hundreds of projects.
+					rows, err := tx.Query(c.ctx, `SELECT key, name, workflow_id::text AS "workflowId" FROM projects
+ WHERE id IN (SELECT visible_projects($1)) ORDER BY lower(name), id`, u.AccountID)
+					if err != nil {
+						return err
+					}
+					out, err = pgx.CollectRows(rows, pgx.RowToMap)
+					return err
 				}
 				if r.Method == "PUT" || r.Method == "POST" {
 					var err error

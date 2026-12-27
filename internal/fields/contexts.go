@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -89,6 +90,9 @@ func (s service) read(r *http.Request, u auth.User) (Field, []fieldContext, erro
 func (s service) edit(r *http.Request, u auth.User, projects []string, change func(pgx.Tx, Field, []fieldContext, []int64) (*fieldContext, error)) error {
 	ctx := r.Context()
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		named, err := lockProjects(ctx, tx, u.AccountID, projects)
 		if err != nil {
 			return err

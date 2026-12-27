@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -163,7 +164,7 @@ func valid(text string) bool {
 	return text != "" && utf8.RuneCountInString(text) <= 255 && !strings.ContainsRune(text, 0)
 }
 
-func (s service) create(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+func (s service) create(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	b, err := httpapi.Read[api.CustomFieldDefinitionJsonBean](w, r)
 	if err != nil {
 		return err
@@ -176,6 +177,9 @@ func (s service) create(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		return httpapi.Invalid(map[string]string{"type": "Choose a supported field type."})
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		return Create(r.Context(), tx, &f, b.Description)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -209,7 +213,7 @@ func Create(ctx context.Context, tx pgx.Tx, f *Field, description *string) error
 	return err
 }
 
-func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+func (s service) change(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	key := r.PathValue("fieldId")
 	var b api.UpdateCustomFieldDetails
 	if r.Method == "PUT" {
@@ -233,6 +237,9 @@ func (s service) change(w http.ResponseWriter, r *http.Request, _ auth.User) err
 	}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if r.Method != "PUT" {
 			if err := changeRevision(ctx, tx); err != nil {
 				return err

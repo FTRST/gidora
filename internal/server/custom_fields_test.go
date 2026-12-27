@@ -133,7 +133,7 @@ func TestCustomFieldAdministration(t *testing.T) {
 	ada.want(204, "PUT", opts+"/move", `{"customFieldOptionIds":["`+blue+`"],"position":"First"}`)
 	equal(t, "reordered", ada.want(200, "GET", opts+"?maxResults=1", "").at("values", 0, "id"), blue)
 	equal(t, "choice", mei.want(200, "GET", "/rest/api/3/customFieldOption/"+blue, "").at("value"), "Blue")
-	meta := mei.want(200, "GET", issuePath+"/createmeta/DEMO/issuetypes/1?startAt=9", "")
+	meta := mei.want(200, "GET", issuePath+"/createmeta/DEMO/issuetypes/1?startAt=10", "")
 	equal(t, "field", meta.at("fields", 0, "fieldId"), id)
 	equal(t, "first", meta.at("fields", 0, "allowedValues", 0, "id"), blue)
 	mei.want(201, "POST", issuePath, newIssueBody("One"))

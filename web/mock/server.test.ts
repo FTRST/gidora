@@ -61,6 +61,13 @@ const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:0
 const selected = { selectedIssueIdsOrKeys: ['DEMO-1'] }
 const bulk = '/rest/api/3/bulk/issues/'
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getAuditRecords: ['/rest/api/3/auditing/record'],
+  getServerConfiguration: ['/rest/api/3/configuration'],
+  getAnnouncement: ['/rest/gidora/1/announcement'],
+  getBanner: ['/rest/api/3/announcementBanner'],
+  setBanner: ['/rest/api/3/announcementBanner', { message: 'Welcome' }],
+  getServerSettings: ['/rest/gidora/1/server-settings'],
+  setServerSettings: ['/rest/gidora/1/server-settings', { days: 60 }],
   getSharedTimeTrackingConfiguration: [tracking],
   setSharedTimeTrackingConfiguration: [tracking, { workingHoursPerDay: 8, workingDaysPerWeek: 5, defaultUnit: 'minute', timeFormat: 'pretty' }],
   getIssueWorklog: [work],
@@ -340,6 +347,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteStatusesById: ['/rest/api/3/statuses?id=99'],
   getStatusesById: ['/rest/api/3/statuses?id=1'],
   search: ['/rest/api/3/statuses/search'],
+  getWorkflowProjects: ['/rest/gidora/1/workflow-projects'],
   getWorkflowDrafts: ['/rest/gidora/1/workflow-drafts'],
   saveWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`, {}],
   discardWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`],
@@ -493,7 +501,9 @@ describe('the contract', () => {
     const listed = JSON.parse(readFileSync('../api/operations.json', 'utf8')) as Record<string, Record<string, string[]>>
     const { paths } = JSON.parse(readFileSync('../api/overlay.json', 'utf8')) as { paths: Record<string, Record<string, { operationId: string }>> }
     const own = Object.values(paths).flatMap((methods) => Object.values(methods).map((o) => o.operationId))
-    const ids = [...Object.values(listed).flatMap((items) => Object.values(items).flat()), ...own]
+    // Two published APIs have an operation of this name.
+    const named = (source: string, id: string) => source === 'platform' && id === 'getConfiguration' ? 'getServerConfiguration' : id
+    const ids = [...Object.entries(listed).flatMap(([source, items]) => Object.values(items).flat().map((id) => named(source, id))), ...own]
     expect(operationList.map((o) => o.id).sort()).toEqual(ids.sort())
   })
 

@@ -49,6 +49,24 @@ func (e AccessReasonType) Valid() bool {
 	}
 }
 
+// Defines values for AnnouncementBannerConfigurationVisibility.
+const (
+	Private AnnouncementBannerConfigurationVisibility = "private"
+	Public  AnnouncementBannerConfigurationVisibility = "public"
+)
+
+// Valid indicates whether the value is a known member of the AnnouncementBannerConfigurationVisibility enum.
+func (e AnnouncementBannerConfigurationVisibility) Valid() bool {
+	switch e {
+	case Private:
+		return true
+	case Public:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalConfigurationActive.
 const (
 	ApprovalConfigurationActiveFalse ApprovalConfigurationActive = "false"
@@ -4444,6 +4462,26 @@ type AddNotificationsDetails struct {
 	AdditionalProperties     map[string]any                    `json:"-"`
 }
 
+// AnnouncementBannerConfiguration defines model for AnnouncementBannerConfiguration.
+type AnnouncementBannerConfiguration struct {
+	HashId        *string                                    `json:"hashId,omitempty"`
+	IsDismissible *bool                                      `json:"isDismissible,omitempty"`
+	IsEnabled     *bool                                      `json:"isEnabled,omitempty"`
+	Message       *string                                    `json:"message,omitempty"`
+	Visibility    *AnnouncementBannerConfigurationVisibility `json:"visibility,omitempty"`
+}
+
+// AnnouncementBannerConfigurationVisibility defines model for AnnouncementBannerConfiguration.Visibility.
+type AnnouncementBannerConfigurationVisibility string
+
+// AnnouncementBannerConfigurationUpdate defines model for AnnouncementBannerConfigurationUpdate.
+type AnnouncementBannerConfigurationUpdate struct {
+	IsDismissible *bool   `json:"isDismissible,omitempty"`
+	IsEnabled     *bool   `json:"isEnabled,omitempty"`
+	Message       *string `json:"message,omitempty"`
+	Visibility    *string `json:"visibility,omitempty"`
+}
+
 // ApiToken defines model for ApiToken.
 type ApiToken struct {
 	Created  time.Time  `json:"created"`
@@ -4498,6 +4536,15 @@ type ApprovalConfigurationConditionType string
 // ApprovalConfigurationExclude defines model for ApprovalConfiguration.Exclude.
 type ApprovalConfigurationExclude string
 
+// AssociatedItemBean defines model for AssociatedItemBean.
+type AssociatedItemBean struct {
+	Id         *string `json:"id,omitempty"`
+	Name       *string `json:"name,omitempty"`
+	ParentId   *string `json:"parentId,omitempty"`
+	ParentName *string `json:"parentName,omitempty"`
+	TypeName   *string `json:"typeName,omitempty"`
+}
+
 // Attachment defines model for Attachment.
 type Attachment struct {
 	Author               *UserDetails   `json:"author,omitempty"`
@@ -4530,6 +4577,29 @@ type AttachmentMetadata struct {
 type AttachmentSettings struct {
 	Enabled     *bool  `json:"enabled,omitempty"`
 	UploadLimit *int64 `json:"uploadLimit,omitempty"`
+}
+
+// AuditRecordBean defines model for AuditRecordBean.
+type AuditRecordBean struct {
+	AssociatedItems *[]AssociatedItemBean `json:"associatedItems,omitempty"`
+	AuthorKey       *string               `json:"authorKey,omitempty"`
+	Category        *string               `json:"category,omitempty"`
+	ChangedValues   *[]ChangedValueBean   `json:"changedValues,omitempty"`
+	Created         *time.Time            `json:"created,omitempty"`
+	Description     *string               `json:"description,omitempty"`
+	EventSource     *string               `json:"eventSource,omitempty"`
+	Id              *int64                `json:"id,omitempty"`
+	ObjectItem      *AssociatedItemBean   `json:"objectItem,omitempty"`
+	RemoteAddress   *string               `json:"remoteAddress,omitempty"`
+	Summary         *string               `json:"summary,omitempty"`
+}
+
+// AuditRecords defines model for AuditRecords.
+type AuditRecords struct {
+	Limit   *int32             `json:"limit,omitempty"`
+	Offset  *int32             `json:"offset,omitempty"`
+	Records *[]AuditRecordBean `json:"records,omitempty"`
+	Total   *int64             `json:"total,omitempty"`
 }
 
 // AutoCompleteSuggestion defines model for AutoCompleteSuggestion.
@@ -4955,6 +5025,13 @@ type ChangeFilterOwner struct {
 	AccountId string `json:"accountId"`
 }
 
+// ChangedValueBean defines model for ChangedValueBean.
+type ChangedValueBean struct {
+	ChangedFrom *string `json:"changedFrom,omitempty"`
+	ChangedTo   *string `json:"changedTo,omitempty"`
+	FieldName   *string `json:"fieldName,omitempty"`
+}
+
 // ChangedWorklog defines model for ChangedWorklog.
 type ChangedWorklog struct {
 	Properties  *[]EntityProperty `json:"properties,omitempty"`
@@ -5092,6 +5169,18 @@ type ConditionGroupUpdate struct {
 
 // ConditionGroupUpdateOperation defines model for ConditionGroupUpdate.Operation.
 type ConditionGroupUpdateOperation string
+
+// Configuration defines model for Configuration.
+type Configuration struct {
+	AttachmentsEnabled        *bool                      `json:"attachmentsEnabled,omitempty"`
+	IssueLinkingEnabled       *bool                      `json:"issueLinkingEnabled,omitempty"`
+	SubTasksEnabled           *bool                      `json:"subTasksEnabled,omitempty"`
+	TimeTrackingConfiguration *TimeTrackingConfiguration `json:"timeTrackingConfiguration,omitempty"`
+	TimeTrackingEnabled       *bool                      `json:"timeTrackingEnabled,omitempty"`
+	UnassignedIssuesAllowed   *bool                      `json:"unassignedIssuesAllowed,omitempty"`
+	VotingEnabled             *bool                      `json:"votingEnabled,omitempty"`
+	WatchingEnabled           *bool                      `json:"watchingEnabled,omitempty"`
+}
 
 // ContextDefaultValueUpdate defines model for ContextDefaultValueUpdate.
 type ContextDefaultValueUpdate struct {
@@ -8507,6 +8596,13 @@ type ServerInformation struct {
 	VersionNumbers                  *[]int32             `json:"versionNumbers,omitempty"`
 }
 
+// ServerSettings defines model for ServerSettings.
+type ServerSettings struct {
+	Banner   *AnnouncementBannerConfiguration `json:"banner,omitempty"`
+	Days     int                              `json:"days"`
+	TimeZone *string                          `json:"timeZone,omitempty"`
+}
+
 // Session defines model for Session.
 type Session struct {
 	Administrator bool `json:"administrator"`
@@ -10062,6 +10158,17 @@ type GetAttachmentThumbnailParams struct {
 	Height            *int32 `form:"height,omitempty" json:"height,omitempty"`
 }
 
+// GetAuditRecordsParams defines parameters for GetAuditRecords.
+type GetAuditRecordsParams struct {
+	Offset   *int32  `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit    *int32  `form:"limit,omitempty" json:"limit,omitempty"`
+	Filter   *string `form:"filter,omitempty" json:"filter,omitempty"`
+	From     *string `form:"from,omitempty" json:"from,omitempty"`
+	To       *string `form:"to,omitempty" json:"to,omitempty"`
+	Actor    *string `form:"actor,omitempty" json:"actor,omitempty"`
+	Category *string `form:"category,omitempty" json:"category,omitempty"`
+}
+
 // GetBulkEditableFieldsParams defines parameters for GetBulkEditableFields.
 type GetBulkEditableFieldsParams struct {
 	IssueIdsOrKeys string  `form:"issueIdsOrKeys" json:"issueIdsOrKeys"`
@@ -11220,6 +11327,9 @@ type MoveIssuesToSprintAndRankJSONRequestBody MoveIssuesToSprintAndRankJSONBody
 // SwapSprintJSONRequestBody defines body for SwapSprint for application/json ContentType.
 type SwapSprintJSONRequestBody SwapSprintJSONBody
 
+// SetBannerJSONRequestBody defines body for SetBanner for application/json ContentType.
+type SetBannerJSONRequestBody = AnnouncementBannerConfigurationUpdate
+
 // SubmitBulkDeleteJSONRequestBody defines body for SubmitBulkDelete for application/json ContentType.
 type SubmitBulkDeleteJSONRequestBody = IssueBulkDeletePayload
 
@@ -11621,6 +11731,9 @@ type ChangeScreensJSONRequestBody = ScreenChange
 
 // SaveIssueSecurityJSONRequestBody defines body for SaveIssueSecurity for application/json ContentType.
 type SaveIssueSecurityJSONRequestBody = IssueSecurityChange
+
+// SetServerSettingsJSONRequestBody defines body for SetServerSettings for application/json ContentType.
+type SetServerSettingsJSONRequestBody = ServerSettings
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignInDetails

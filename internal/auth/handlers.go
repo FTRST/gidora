@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -106,6 +107,11 @@ func (s *Service) startSession(w http.ResponseWriter, r *http.Request, issuer st
 	secret := newSecret()
 	var life time.Duration
 	err := s.begin(ctx, func(tx pgx.Tx) error {
+		if issuer != "" {
+			if err := audit.Record(ctx, tx, "", "provider"); err != nil {
+				return err
+			}
+		}
 		id, lasts, err := identify(tx)
 		if err != nil {
 			return err
