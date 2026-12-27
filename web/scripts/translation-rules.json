@@ -6,6 +6,7 @@
     { "en": "components?", "de": "Komponente", "fr": "composant", "he": "רכיב", "pt-BR": "componente" },
     { "en": "versions?", "de": "Version", "fr": "version", "he": "גרס", "pt-BR": "vers(ão|ões)" },
     { "en": "boards?", "de": "board", "fr": "tableau", "he": "לוח", "pt-BR": "quadro" },
+    { "en": "dashboards?", "de": "Dashboard", "fr": "tableaux? de bord", "he": "לוח(ות)? ה?מחוונים", "pt-BR": "pain(el|éis)" },
     { "en": "backlog", "de": "Backlog", "fr": "backlog", "he": "צבר", "pt-BR": "backlog" },
     { "en": "sprints?", "de": "Sprint", "fr": "sprint", "he": "ספרינט", "pt-BR": "sprint" },
     { "en": "workflows?", "de": "Arbeitsabl[aä]uf", "fr": "flux de travail", "he": "תהלי(ך|כי) ה?עבודה", "pt-BR": "fluxos? de trabalho" },

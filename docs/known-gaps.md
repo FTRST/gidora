@@ -99,8 +99,9 @@ nothing limits repeated sign-in attempts.
 - [Reports over time](designs/r3-progress-reports.md) go back 400 days at most, and velocity shows the last ten closed
   sprints. Velocity is that of a project, whatever the filter of a board. The report of a filter counts the issues that it finds today, not those
   that it would have found then. Nothing lists the issues behind a number.
-- [Dashboards](designs/r4-dashboards.md) have an API for layouts and settings. The page and what gadgets show
-  are still missing. The home page is almost empty.
+- [Dashboards](designs/r5-dashboard-pages.md) show the results of a filter, numbers of issues, and plain text. Reports
+  can't be shown on them yet. Gadgets move through their menu, not by dragging, and nothing refreshes by itself.
+  The color that the API can give a gadget isn't shown.
 - People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they

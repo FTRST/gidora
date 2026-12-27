@@ -13,6 +13,8 @@
 | Epic | Epic | Masculine: un epic. |
 | Sub-task | Sous-tâche | Its parent is the ticket parent. |
 | Board | Tableau | The Kanban view. Keep Backlog for the queue. |
+| Dashboard | Tableau de bord | Keep distinct from Tableau, the board. |
+| Gadget | Gadget | One part of a dashboard. |
 | API token | Jeton d’API | Use the same term when warning about deletion. |
 
 Use vous in instructions and infinitives for actions. Keep accents on capitals.

@@ -19,8 +19,11 @@
   planned and finished in the last ten closed sprints, and with its issues by status on each day. Each saved
   filter has a page with the issues created and finished by week or day. Open them from the board, the backlog, the
   closed sprints and the search.
-- The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
-  share a dashboard and make a private copy. The page and reports will follow.
+- [Dashboards](docs/designs/r5-dashboard-pages.md): put the results of a filter, your open issues, the number of issues for
+  each status, person, label or other value, and texts on one page. Arrange them in up to three
+  columns, also by keyboard and on a phone. Share a dashboard, copy one, or use it as your home page. Without one,
+  the home page shows your open issues, recent changes and your projects. The [dashboard API](docs/designs/r4-dashboards.md)
+  can do the same. Reports on dashboards will follow.
 - [Web links](docs/designs/a11-web-links.md) let you add, edit and remove links on an issue. Each title shows the destination host beside it.
 - [Issue votes](docs/designs/a12-issue-likes.md) let readers vote, withdraw a vote and see who voted.
   Search with `voter = currentUser()` or `votes > 0` and sort by the Votes column.
