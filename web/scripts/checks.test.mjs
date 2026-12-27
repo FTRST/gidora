@@ -12,6 +12,10 @@ const run = (script, arg) =>
 function locales(files) {
   const dir = mkdtempSync(join(tmpdir(), 'gidora-'))
   mkdirSync(join(dir, 'locales'))
+  mkdirSync(join(dir, 'locales/source'))
+  const codes = Object.keys(files).filter((name) => /^locales\/[a-z]{2}(-[A-Z]{2})?\.json$/.test(name)).map((name) => name.slice(8, -5))
+  writeFileSync(join(dir, 'locales/languages.json'), JSON.stringify(codes.map((code) => ({ code, name: code, dir: 'ltr', required: true }))))
+  writeFileSync(join(dir, 'locales/notes.json'), '{}')
   for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content)
   return run('check-locales.mjs', dir)
 }
@@ -180,5 +184,34 @@ for (const [name, packages, status] of [
     writeFileSync(file, JSON.stringify({ packages: { '': { dependencies: { x: '1' } }, ...packages } }))
     const r = run('check-licenses.mjs', file)
     assert.equal(r.status, status, r.stderr)
+  })
+}
+
+test('optional translations report gaps and changed English', () => {
+  const r = locales({
+    'locales/languages.json': JSON.stringify(['en', 'ja'].map(code => ({ code, name: code, dir: 'ltr', required: code === 'en' }))),
+    'locales/en.json': '{"a":"New wording","b":"Another message"}',
+    'locales/ja.json': '{"a":"Translated"}',
+    'locales/source/ja.json': '{"a":"old"}',
+  })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /1 missing, 1 outdated/)
+})
+
+test('notes must cover ambiguous words and refer to real keys', () => {
+  const r = locales({ 'locales/en.json': '{"a":"Open"}', 'locales/notes.json': '{"b":"Opens a file"}' })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /"a" needs a note/)
+  assert.match(r.stderr, /"b" is not in en/)
+})
+
+for (const [code, message] of [['pl', 'a | b | c'], ['sl', 'a | b | c | d'], ['ja', 'a']]) {
+  test(`checks every form for ${code}`, () => {
+    const check = (text) => locales({ 'locales/en.json': '{"a":"{count} item | {count} items"}',
+      [`locales/${code}.json`]: JSON.stringify({ a: text }) })
+    const translated = message.replace(/[a-d]/g, '{count} $&')
+    assert.equal(check(translated).status, 0)
+    assert.match(check(translated + ' | {count} more').stderr, /forms/)
+    assert.match(check(translated.replace('{count} ', '')).stderr, /placeholders/)
   })
 }

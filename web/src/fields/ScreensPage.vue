@@ -202,7 +202,7 @@ async function save() {
           <span v-else-if="used(s)" class="ms-2 text-muted">{{ t('screens.used') }}</span>
         </p>
         <AppButton :aria-describedby="'screen-' + s.id" @click="start('update', s)">{{ t('screens.update') }}</AppButton>
-        <AppButton :aria-describedby="'screen-' + s.id" @click="start('create', s)">{{ t('tokens.copy') }}</AppButton>
+        <AppButton :aria-describedby="'screen-' + s.id" @click="start('create', s)">{{ t('action.duplicate') }}</AppButton>
         <AppButton v-if="s.id !== '1' && !used(s)" :aria-describedby="'screen-' + s.id" @click="start('delete', s)">{{ t('action.delete') }}</AppButton>
       </li>
     </ul>
@@ -234,9 +234,9 @@ async function save() {
           <FormRow v-for="(tab, i) in tabs" :id="'screen-tab-' + tab.id" :key="tab.id">
             <FormField :label="t('screens.tabName')" :error="invalidTab === tab.id ? t('screens.invalid') : ''"><TextInput v-model="tab.name" dir="auto" /></FormField>
             <FormActions v-if="tabs.length > 1">
-              <AppButton :disabled="!i" :aria-label="t('fields.up') + ' ' + isolate(tab.name)" @click="changeTab(i, -1)">{{ t('fields.up') }}</AppButton>
-              <AppButton :disabled="i === tabs.length - 1" :aria-label="t('fields.down') + ' ' + isolate(tab.name)" @click="changeTab(i, 1)">{{ t('fields.down') }}</AppButton>
-              <AppButton :aria-label="t('action.delete') + ' ' + isolate(tab.name)" @click="changeTab(i, 0)">{{ t('action.delete') }}</AppButton>
+              <AppButton :disabled="!i" :aria-label="t('screens.up', { name: isolate(tab.name) })" @click="changeTab(i, -1)">{{ t('fields.up') }}</AppButton>
+              <AppButton :disabled="i === tabs.length - 1" :aria-label="t('screens.down', { name: isolate(tab.name) })" @click="changeTab(i, 1)">{{ t('fields.down') }}</AppButton>
+              <AppButton :aria-label="t('action.deleteNamed', { name: isolate(tab.name) })" @click="changeTab(i, 0)">{{ t('action.delete') }}</AppButton>
             </FormActions>
           </FormRow>
           <AppButton class="mb-4" @click="addTab">{{ t('screens.addTab') }}</AppButton>

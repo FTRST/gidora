@@ -153,7 +153,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     </div>
     <InlineEdit :label="t('project.key')" :hint="t('project.keyChangeHint')" :save="ifAllowed(saveKey)" @start="draft.key = project.key ?? ''" @saved="followKey">
       <bdi class="font-bold">{{ project.key }}</bdi>
-      <template #editor><TextInput v-model="draft.key" dir="ltr" autocomplete="off" autocapitalize="characters" class="uppercase" /></template>
+      <template #editor><TextInput v-model="draft.key" dir="ltr" autocomplete="off" autocapitalize="characters" /></template>
     </InlineEdit>
     <InlineEdit :label="t('project.lead')" :hint="t('project.leadHint')" :save="members && ifAllowed(saveLead)" @start="draft.lead = project.lead?.accountId ?? ''" @saved="reload">
       <bdi>{{ project.lead?.displayName }}</bdi>

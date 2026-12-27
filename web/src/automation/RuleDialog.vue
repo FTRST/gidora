@@ -25,7 +25,7 @@ import ServerText from './ServerText.vue'
 const props = defineProps<{ project: string; rule?: Rule }>()
 const emit = defineEmits<{ saved: [rule: Rule, names?: ActionNames] }>()
 const open = defineModel<boolean>('open', { required: true })
-const { t } = useI18n()
+const { t, n } = useI18n()
 const session = useSessionStore()
 const { formatClock, formatWeekday } = useDates()
 const times = computed(() => Array.from({ length: 96 }, (_, i) => {
@@ -187,7 +187,7 @@ async function submit() {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" :title="t(rule ? 'automation.edit' : 'rules.add')" :dirty="dirty" wide>
+  <AppDialog v-model:open="open" :title="t(rule ? 'automation.edit' : 'automation.add')" :dirty="dirty" wide>
     <form v-if="open" id="rule-form" class="wrap-anywhere" novalidate @submit.prevent="submit">
       <!-- Also read out when it changes, because someone else saved the rule. -->
       <div role="status" class="mb-4 border-s-4 border-accent ps-3">
@@ -199,7 +199,7 @@ async function submit() {
         <div role="alert">
           <p v-if="theirs" class="font-bold text-accent">{{ t('automation.conflict') }}</p>
           <p v-if="errors.actions" class="font-bold text-accent">{{ errors.actions }}</p>
-          <p v-if="error" class="font-bold text-accent">{{ t(error, { max: maxRules }) }}</p>
+          <p v-if="error" class="font-bold text-accent">{{ t(error, { max: n(maxRules) }, maxRules) }}</p>
           <ServerText :text="refused" class="font-bold text-accent" />
         </div>
         <template v-if="theirs?.length && seen">

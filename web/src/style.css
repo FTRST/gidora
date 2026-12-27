@@ -61,12 +61,16 @@
   --color-selected-ink: var(--selected-ink);
   --color-selected-rule: var(--selected-rule);
   --color-focus: var(--focus);
-  /* The font has no Hebrew, so Hebrew uses the system's. */
   --font-sans: 'Glacial Indifference', system-ui, sans-serif;
 }
 
 @layer base {
+  :is(html, [lang]):is(:lang(he), :lang(vi), :lang(bg), :lang(uk), :lang(el), :lang(hi), :lang(th)) { font-family: system-ui, sans-serif; }
+  :is(html, [lang]):lang(zh-CN) { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
+  :is(html, [lang]):lang(ja) { font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", system-ui, sans-serif; }
+  :is(html, [lang]):lang(ko) { font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", system-ui, sans-serif; }
   body {
+    overflow-wrap: break-word;
     background: var(--bg);
     color: var(--ink);
   }
@@ -88,8 +92,9 @@
     letter-spacing: 0.05em;
     overflow-wrap: anywhere;
   }
-  :lang(he):is(h1, h2),
-  :lang(he) :is(h1, h2) {
+  /* Scripts without capitals, or whose letters belong together. */
+  :lang(he, hi, th, ja, ko, zh):is(h1, h2),
+  :lang(he, hi, th, ja, ko, zh) :is(h1, h2) {
     letter-spacing: 0;
   }
 }

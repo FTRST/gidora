@@ -182,9 +182,9 @@ async function save(reset = false) {
           </FormField>
         </FormRow>
         <div class="flex flex-wrap gap-2">
-          <AppButton v-if="i" :aria-label="`${t('workflow.up')}, ${t('columns.name', { number: i + 1 })}`" @click="reorder(i, -1)">{{ t('workflow.up') }}</AppButton>
-          <AppButton v-if="i + 1 < columns.length" :aria-label="`${t('workflow.down')}, ${t('columns.name', { number: i + 1 })}`" @click="reorder(i, 1)">{{ t('workflow.down') }}</AppButton>
-          <AppButton v-if="columns.length > 1" :aria-label="`${t('columns.remove')}, ${t('columns.name', { number: i + 1 })}`" @click="remove(i)">{{ t('columns.remove') }}</AppButton>
+          <AppButton v-if="i" :aria-label="t('columns.moveUp', { number: i + 1 })" @click="reorder(i, -1)">{{ t('workflow.up') }}</AppButton>
+          <AppButton v-if="i + 1 < columns.length" :aria-label="t('columns.moveDown', { number: i + 1 })" @click="reorder(i, 1)">{{ t('workflow.down') }}</AppButton>
+          <AppButton v-if="columns.length > 1" :aria-label="t('columns.removeNamed', { number: i + 1 })" @click="remove(i)">{{ t('columns.remove') }}</AppButton>
         </div>
       </li>
     </ol>

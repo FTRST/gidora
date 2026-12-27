@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n'
 import IconButton from '../ui/IconButton.vue'
 import { useNotificationCount } from './count'
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 const notifications = useNotificationCount()
-const number = computed(() => notifications.count === 100 ? '99+' : notifications.count)
+const number = computed(() => notifications.count === 100 ? n(99) + '+' : notifications.count && n(notifications.count))
 
 // Read aloud when the reader pauses, and rarely, however many arrive.
 const spoken = ref('')

@@ -111,7 +111,7 @@ async function save() {
     title: [...name].length > 255 ? t('dashboard.titleWrong') : undefined,
     board: withBoard.value && !config.value.boardId ? t('dashboard.chooseBoard') : undefined,
     filter: needsFilter.value && !filterId ? t('dashboard.filterMissing') : undefined,
-    columns: withColumns.value && columns.length > most ? t('results.limit', { max: n(most), count: n(columns.length) }) : undefined,
+    columns: withColumns.value && columns.length > most ? t('results.limit', { max: n(most), count: n(columns.length) }, most) : undefined,
     text: !uses('gidora:text') ? undefined : !text.trim() ? t('dashboard.textMissing') : tooLong(settings) ? t('dashboard.textTooLong') : undefined,
   }
   if (Object.values(errors.value).some(Boolean)) return focusError('#gadget-form')
@@ -172,7 +172,7 @@ async function save() {
           </div>
         </div>
       </template>
-      <FormField v-if="uses('gidora:text')" :label="t('editor.text')" :hint="t('dashboard.textHint')" :error="errors.text"><TextArea v-model="config.text" /></FormField>
+      <FormField v-if="uses('gidora:text')" :label="t('dashboard.text')" :hint="t('dashboard.textHint')" :error="errors.text"><TextArea v-model="config.text" /></FormField>
     </form>
     <template #footer="{ close }">
       <p role="alert" class="min-w-0 grow basis-60 font-bold text-accent">{{ error }}</p>

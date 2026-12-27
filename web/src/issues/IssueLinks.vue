@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lower, sameText } from '../i18n'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
@@ -25,7 +26,7 @@ const groups = computed(() => {
   const all = new Map<string, { text: string; links: Link[] }>()
   for (const link of props.links) {
     const text = linkText(link)
-    const key = `${link.type.id} ${text.toLowerCase()}`
+    const key = `${link.type.id} ${lower(text)}`
     if (!all.has(key)) all.set(key, { text, links: [] })
     all.get(key)!.links.push(link)
   }
@@ -45,7 +46,7 @@ const relations = computed(() => {
   const all = kinds.value.flatMap((k) => [
     { value: `${k.id} outward`, text: k.outward!, kind: k.name },
     // The same from both sides: one choice is enough.
-    ...(k.inward!.toLowerCase() === k.outward!.toLowerCase() ? [] : [{ value: `${k.id} inward`, text: k.inward!, kind: k.name }]),
+    ...(sameText(k.inward!, k.outward!) ? [] : [{ value: `${k.id} inward`, text: k.inward!, kind: k.name }]),
   ])
   const shared = (text: string) => all.filter((r) => r.text === text).length > 1
   return [

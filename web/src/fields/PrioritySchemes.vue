@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collator } from '../i18n'
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
@@ -36,7 +37,7 @@ const others = (s: Scheme) => props.priorities.filter((x) => !s.priorityIds.incl
 const allProjects = computed(() => {
   const seen = new Map<string, { id: string; key: string; name: string }>()
   for (const s of props.schemes) for (const p of s.projects) seen.set(p.id, p)
-  return [...seen.values()].sort((a, b) => a.key.localeCompare(b.key))
+  return [...seen.values()].sort((a, b) => collator.value.compare(a.key, b.key))
 })
 const othersProjects = (s: Scheme) => allProjects.value.filter((p) => !s.projects.some((x) => x.id === p.id)).map((p) => ({ value: p.id, label: `${p.key} ${p.name}` }))
 const adding = ref<Record<string, string>>({})

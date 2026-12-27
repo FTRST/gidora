@@ -1,4 +1,12 @@
 {
+  "sharedWords": {
+    "de": ["Administrator", "Backlog", "Board", "Boards", "Branches", "Builds", "Code", "Commits", "Dashboard", "Dashboards", "Details", "Epic", "Filter", "Gadget", "Link", "Name", "Person", "Sprint", "Sprints", "Status", "Story", "Text", "Position", "Webhook", "Webhooks"],
+    "fr": ["Activation", "Backlog", "Bug", "Code", "Commits", "Condition", "Description", "Document", "Epic", "Gadget", "Modification", "Sprint", "Sprints", "Type", "Position", "Versions", "Webhook", "Webhooks"],
+    "pt-BR": ["Backlog", "Commits", "Gadget", "Link", "Sprint", "Sprints", "Status", "Webhook", "Webhooks"],
+    "he": []
+  },
+  "quotes": { "de": ["„", "“"], "fr": ["«", "»"], "pt-BR": ["“", "”"] },
+  "ambiguous": ["open", "watch", "archive", "order", "free", "none", "light", "star", "apply", "release", "default", "key", "lead", "move", "try", "issue", "link", "close", "clear", "active", "done", "start", "change", "type", "group", "field", "role", "level", "position", "status", "project", "filter", "show", "report", "work", "log", "rule", "board"],
   "terms": [
     { "en": "issue types?", "de": "Vorgangstyp", "fr": "types? de ticket", "he": "סוגי? ה?משימ", "pt-BR": "tipos? de ite(m|ns)" },
     { "en": "issues?", "de": "Vorg[aä]ng", "fr": "ticket", "he": "משימ", "pt-BR": "ite(m|ns)(?!\\p{L})", "except": ["home.summary"] },

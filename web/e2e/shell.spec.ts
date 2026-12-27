@@ -6,7 +6,12 @@ test('the language menu works by keyboard, and the choice survives a reload', as
   await page.getByRole('button', { name: 'Language' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menuitemradio', { name: 'English' })).toBeFocused()
-  await page.keyboard.press('ArrowDown')
+  const names = await page.getByRole('menuitemradio').allTextContents()
+  await page.keyboard.press('Home')
+  for (const name of names) {
+    if (name.trim() === 'Deutsch') break
+    await page.keyboard.press('ArrowDown')
+  }
   await page.keyboard.press('Enter')
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Startseite')

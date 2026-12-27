@@ -388,7 +388,7 @@ async function save() {
           <p v-if="!reached.has(s.id)" role="alert" class="font-bold text-accent">{{ t('workflow.unreachable') }}</p>
           <p class="my-2"><strong class="me-1">{{ t('workflow.out') }}</strong>
             <template v-for="(dest, j) in out" :key="dest.id">{{ j ? ' · ' : '' }}<bdi>{{ display('status', dest.name) }}</bdi></template>
-            <span v-if="!out.length">{{ t('issue.none') }}</span>
+            <span v-if="!out.length">{{ t('workflow.noMoves') }}</span>
           </p>
           <div class="flex flex-wrap gap-2">
             <AppButton :aria-describedby="'status-' + s.id" @click="statusDialog?.show(s)">{{ t('workflow.editStatus') }}</AppButton>
@@ -398,7 +398,7 @@ async function save() {
             <AppButton v-if="draft.statuses.length > 1" :aria-describedby="'status-' + s.id" @click="remove(i)">{{ t('workflow.removeStatus') }}</AppButton>
           </div>
           <h3 class="mt-4 font-bold">{{ t('workflow.in') }}</h3>
-          <p v-if="!incoming.length">{{ t('issue.none') }}</p>
+          <p v-if="!incoming.length">{{ t('workflow.noMoves') }}</p>
           <ul v-else>
             <li v-for="move in incoming" :key="move.id" class="flex flex-wrap items-center gap-2 py-1">
               <div class="min-w-0 grow basis-40"><bdi :id="'move-' + move.id">{{ move.name }}</bdi> ·

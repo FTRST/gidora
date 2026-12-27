@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collator } from '../i18n'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IconButton from '../ui/IconButton.vue'
@@ -14,7 +15,7 @@ const order = ({ recipient }: Line) => kinds.indexOf(recipient.notificationType 
 const events = computed(() => schemeEvents.map((event) => ({
   ...event,
   lines: props.lines.filter((l) => l.event === event.id).map((line) => ({ line, name: recipientName(line.recipient) }))
-    .sort((a, b) => order(a.line) - order(b.line) || a.name.localeCompare(b.name)),
+    .sort((a, b) => order(a.line) - order(b.line) || collator.value.compare(a.name, b.name)),
 })))
 </script>
 

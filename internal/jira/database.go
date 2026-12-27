@@ -24,7 +24,7 @@ type comparison struct {
 
 // builtIn stands for the types of a server that isn't there yet.
 var builtIn = []metadata.Type{{Entry: metadata.Entry{Name: "Task"}}, {Entry: metadata.Entry{Name: "Bug"}}, {Entry: metadata.Entry{Name: "Story"}},
-	{Entry: metadata.Entry{Name: "Epic"}, Level: metadata.EpicLevel}}
+	{Entry: metadata.Entry{Name: "Epic"}, Level: metadata.EpicLevel}, {Entry: metadata.Entry{Name: "Sub-task"}, Level: metadata.SubtaskLevel}}
 
 // builtInPriorities stands for the priorities of a server that isn't there yet.
 var builtInPriorities = []metadata.Priority{
@@ -90,7 +90,7 @@ func KeyTaken(ctx context.Context, db *pgxpool.Pool, viewer, key string) (bool, 
 
 func (d comparison) account(ctx context.Context, email string) (bool, error) {
 	var found bool
-	err := d.db.QueryRow(ctx, "SELECT EXISTS (SELECT FROM users WHERE lower(email)=lower($1))", email).Scan(&found)
+	err := d.db.QueryRow(ctx, "SELECT EXISTS (SELECT FROM users WHERE email_matches(email, $1))", email).Scan(&found)
 	if err != nil {
 		return false, errors.New("cannot check Gidora accounts")
 	}

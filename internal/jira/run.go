@@ -111,7 +111,7 @@ const aliveSQL = `EXISTS(SELECT FROM pg_locks WHERE locktype='advisory' AND gran
 func (s *Runner) load(ctx context.Context, viewer string, forChange bool) (run, error) {
 	j := run{JiraRun: idle(), known: people{}}
 	var alive bool
-	err := s.db.QueryRow(ctx, `SELECT id,site,email,step,importing,problem,projects,
+	err := s.db.QueryRow(ctx, `SELECT id,site,email::text,step,importing,problem,projects,
  CASE WHEN $1 OR step='checked' THEN people ELSE '{}'::jsonb END, `+aliveSQL+`
  FROM jira_run`, forChange).Scan(&j.Id, &j.Site, &j.Email, &j.Step, &j.importing, &j.Problem, &j.Projects, &j.known, &alive)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -169,24 +169,24 @@ func (j *run) match(ctx context.Context, db *pgxpool.Pool, viewer string, addres
 		ids = append(ids, id)
 		emails = append(emails, strings.TrimSpace(addresses[id]))
 	}
-	rows, err := db.Query(ctx, `SELECT a.id,coalesce(m.local_id,''),coalesce(u.display_name,'')
+	rows, err := db.Query(ctx, `SELECT a.id,lower(a.email),coalesce(m.local_id,''),coalesce(u.display_name,'')
  FROM unnest($1::text[],$2::text[]) WITH ORDINALITY a(id,email,n)
  LEFT JOIN jira_ids m ON m.site=$3 AND m.kind='person' AND m.jira_id=a.id
- LEFT JOIN users u ON lower(u.email)=lower(a.email) AND u.account_id IN (SELECT visible_users($4))
+ LEFT JOIN users u ON email_matches(u.email, a.email) AND u.account_id IN (SELECT visible_users($4))
  ORDER BY n`, ids, emails, j.Site, viewer)
 	if err != nil {
 		return err
 	}
-	var id, mapped, name string
+	var id, email, mapped, name string
 	used := 0
-	_, err = pgx.ForEachRow(rows, []any{&id, &mapped, &name}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&id, &email, &mapped, &name}, func() error {
 		if mapped != "" {
 			return nil
 		}
 		person := j.known[id]
-		if v, ok := addresses[id]; ok {
+		if _, ok := addresses[id]; ok {
 			used++
-			person.EmailAddress = strings.TrimSpace(v)
+			person.EmailAddress = email
 			if person.EmailAddress != "" && !validEmail(person.EmailAddress) {
 				return httpapi.Invalid(map[string]string{"address." + id: "email"})
 			}
@@ -305,7 +305,10 @@ func (s *Runner) change(ctx context.Context, viewer string, in api.JiraAction) (
 		if j.Step != "idle" {
 			return empty, conflict
 		}
-		j.Site, j.Email = strings.ToLower(in.Site), in.Email
+		j.Site = strings.ToLower(in.Site)
+		if err := conn.QueryRow(ctx, "SELECT lower($1)", in.Email).Scan(&j.Email); err != nil {
+			return empty, err
+		}
 		if in.Action == "check" {
 			if validateKeys(in.Keys) != nil {
 				return empty, httpapi.Invalid(map[string]string{"keys": "invalidKey"})

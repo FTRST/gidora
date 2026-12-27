@@ -122,18 +122,14 @@ func (o *openID) changeSettings(w http.ResponseWriter, r *http.Request, u User) 
 	if err != nil {
 		return err
 	}
-	domains := []api.AccountDomain{}
+	var domains, providers []string
 	for _, d := range body.AccountDomains {
-		d.Domain = strings.ToLower(strings.TrimSpace(d.Domain))
-		if !validDomain(d.Domain) {
+		domain := strings.TrimSpace(d.Domain)
+		if !validDomain(domain) {
 			return httpapi.Invalid(map[string]string{"accountDomains": "Enter domains such as example.com."})
 		}
-		if !slices.Contains(domains, d) {
-			domains = append(domains, d)
-		}
-	}
-	if len(domains) > maxDomains {
-		return httpapi.Invalid(map[string]string{"accountDomains": "Enter at most 100 domains."})
+		domains = append(domains, domain)
+		providers = append(providers, d.Provider)
 	}
 	if err := checkGroups(body); err != nil {
 		return err
@@ -164,16 +160,19 @@ func (o *openID) changeSettings(w http.ResponseWriter, r *http.Request, u User) 
 		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET passwords = $1", body.Passwords); err != nil {
 			return err
 		}
-		if err := o.checkProviders(ctx, tx, domains, body.GroupsProvider); err != nil {
+		if err := o.checkProviders(ctx, tx, body.AccountDomains, body.GroupsProvider); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, "DELETE FROM account_domains"); err != nil {
 			return err
 		}
-		for _, d := range domains {
-			if _, err := tx.Exec(ctx, "INSERT INTO account_domains (domain, provider) VALUES ($1, $2)", d.Domain, d.Provider); err != nil {
-				return err
-			}
+		added, err := tx.Exec(ctx, `INSERT INTO account_domains (domain, provider)
+			SELECT DISTINCT lower(domain), provider FROM unnest($1::text[], $2::text[]) AS d(domain, provider)`, domains, providers)
+		if err != nil {
+			return err
+		}
+		if added.RowsAffected() > maxDomains {
+			return httpapi.Invalid(map[string]string{"accountDomains": "Enter at most 100 domains."})
 		}
 		return o.mapGroups(ctx, tx, body)
 	})
@@ -208,8 +207,8 @@ func (o *openID) checkProviders(ctx context.Context, tx pgx.Tx, domains []api.Ac
 // domainTrust says if the settings list the address's domain, and if they trust
 // the provider with it.
 func domainTrust(ctx context.Context, tx pgx.Tx, email, provider string) (listed, trusted bool, err error) {
-	domain := strings.ToLower(email[strings.LastIndexByte(email, '@')+1:])
-	err = tx.QueryRow(ctx, "SELECT count(*) > 0, coalesce(bool_or(provider = $2), false) FROM account_domains WHERE domain = $1", domain, provider).Scan(&listed, &trusted)
+	domain := email[strings.LastIndexByte(email, '@')+1:]
+	err = tx.QueryRow(ctx, "SELECT count(*) > 0, coalesce(bool_or(provider = $2), false) FROM account_domains WHERE domain = lower($1)", domain, provider).Scan(&listed, &trusted)
 	return listed, trusted, err
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sameText } from '../i18n'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
@@ -100,7 +101,7 @@ async function submit() {
     <ul>
       <li v-for="item in items" :key="item.id" class="border-t border-hair py-4">
         <bdi :id="'link-type-' + item.id" class="font-bold" tabindex="-1">{{ names('linkType', item.name) }}</bdi>
-        <p><bdi>{{ names('link', item.outward) }}</bdi><template v-if="item.inward.toLowerCase() !== item.outward.toLowerCase()"> · <bdi>{{ names('link', item.inward) }}</bdi></template></p>
+        <p><bdi>{{ names('link', item.outward) }}</bdi><template v-if="!sameText(item.inward, item.outward)"> · <bdi>{{ names('link', item.inward) }}</bdi></template></p>
         <p class="text-sm text-muted">{{ t('linkTypes.count', { count: n(item.links) }) }}</p>
         <p v-if="item.id === blocks" class="text-sm text-muted">{{ t('linkTypes.blocks') }}</p>
         <div class="mt-2 flex flex-wrap gap-2">

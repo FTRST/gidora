@@ -1,7 +1,7 @@
 # Import from Jira
 
 Gidora can copy projects from a Jira Cloud site: issues with their keys, comments, history, files,
-sprints and custom fields. It only reads from Jira and changes nothing there. Try it first with a
+sprints, links, work logs and custom fields. It only reads from Jira and changes nothing there. Try it first with a
 Gidora server that nobody uses yet.
 
 > **The import brings a project over once.** It doesn't update it later. Decide on a day when people
@@ -60,7 +60,10 @@ If you store files outside the database, set the same variables as for the serve
 | Restricted comments | Only if Gidora has a role or group with the same name. Jira often says Administrators where Gidora says Administrator, so create a group named Administrators to keep them |
 | Issues with a security level | Only the project's administrators see them |
 | Members | People with a role of their own in the project. Members of groups have to be added by hand. Apps are left out |
-| Epics and parents, links between issues, work logs, votes, order on the board | Stay behind |
+| Epics and sub-tasks | Keep their parent if it is in the same project. A sub-task whose parent isn't there becomes a Task |
+| Links between issues | Come over. Links between two projects appear once both are imported, also on different days. Missing link types are added |
+| Work logs, estimates, votes, links to web pages | The same. Restricted work logs follow the rule for comments. A vote counts once the account is active |
+| Order on the board, levels above epics | Stay behind |
 | Workflow rules, permissions, filters, dashboards, automation | Stay behind |
 
 Names and choices of custom fields are visible in other projects too. Gidora keeps

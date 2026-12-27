@@ -182,6 +182,9 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 			if err := c.Comments(ctx, i, func(comment Comment) { r.comment(i.Key, comment) }); err != nil {
 				return err
 			}
+			if err := r.worklogs(ctx, c, i, func(Worklog) {}); err != nil {
+				return err
+			}
 		}
 		if err := c.Histories(ctx, batch, r.history); err != nil {
 			return err

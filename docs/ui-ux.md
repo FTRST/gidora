@@ -6,8 +6,8 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 
 ## Look
 
-- The font is Glacial Indifference. It has no Hebrew, so Hebrew uses the
-  system's font.
+- Use Glacial Indifference where it covers the language. Otherwise use the
+  [local fonts](translations/README.md#fonts) for that script.
 - Black, white and thick rules carry the layout. **Red** is for links, actions
   and errors. **Green** is for where you are and for what is done. Never rely on
   color alone.
@@ -82,7 +82,7 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
 
 ## Languages and small screens
 
-- All text comes from `web/src/locales/`, in every language. Text that people
+- All text comes from `web/src/locales/`, in every required language. Text that people
   wrote goes in `<bdi>` or gets `dir="auto"`, because it may run the other way.
 - Names of built-in types, statuses and priorities go through `useNames`. Dates
   go through `useDates`.

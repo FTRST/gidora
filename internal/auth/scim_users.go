@@ -33,7 +33,7 @@ var scimUserColumns = map[string]string{
 	"username":    "lower(s.user_name) = lower(?)",
 	"externalid":  "s.external_id = ?",
 	"displayname": "lower(u.display_name) = lower(?)",
-	"emails":      "lower(u.email) = lower(?)",
+	"emails":      "email_matches(u.email, ?)",
 }
 
 type querier interface {
@@ -42,7 +42,7 @@ type querier interface {
 
 func (c *scimCaller) users(ctx context.Context, db querier, where string, args ...any) ([]*scimUser, error) {
 	rows, err := db.Query(ctx, `SELECT s.account_id, s.user_name, coalesce(s.external_id, ''), s.display_name, s.formatted_name,
-		s.given_name, s.family_name, s.email_type, s.active, u.email, u.display_name, u.active, s.created_at, s.updated_at`+scimUsersFrom+where, args...)
+		s.given_name, s.family_name, s.email_type, s.active, u.email::text, u.display_name, u.active, s.created_at, s.updated_at`+scimUsersFrom+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -126,13 +126,19 @@ func getScimUser(w http.ResponseWriter, r *http.Request, c *scimCaller) error {
 	return nil
 }
 
+func (u *scimUser) apply(ctx context.Context, tx pgx.Tx, changes []scimOperation) error {
+	return applySCIM("User", changes, func(op string, t scimTarget, value json.RawMessage) error {
+		return u.set(ctx, tx, op, t, value)
+	})
+}
+
 // set changes one attribute. Ones that Gidora doesn't have are ignored.
-func (u *scimUser) set(op string, t scimTarget, value json.RawMessage) (err error) {
+func (u *scimUser) set(ctx context.Context, tx pgx.Tx, op string, t scimTarget, value json.RawMessage) (err error) {
 	if op == "remove" {
 		value = nil
 	}
 	if t.attr == "emails" {
-		return u.setEmails(op, t, value)
+		return u.setEmails(ctx, tx, op, t, value)
 	}
 	if t.attr == "name" && t.filter == "" {
 		return u.setName(op, t.sub, value)
@@ -220,7 +226,7 @@ type scimEmail struct {
 var scimEmailFilter = regexp.MustCompile(`(?i)^\s*(type|value|primary)\s+eq\s+("(?:[^"\\]|\\.)*"|true|false)\s*$`)
 
 // setEmails keeps one address, and its type so that a later path can name it.
-func (u *scimUser) setEmails(op string, t scimTarget, value json.RawMessage) error {
+func (u *scimUser) setEmails(ctx context.Context, tx pgx.Tx, op string, t scimTarget, value json.RawMessage) error {
 	if t.sub != "" && t.sub != "value" {
 		return nil // such as the type alone
 	}
@@ -231,20 +237,38 @@ func (u *scimUser) setEmails(op string, t scimTarget, value json.RawMessage) err
 			return errScimFilter
 		}
 		var wanted any
-		if json.Unmarshal([]byte(strings.ToLower(m[2])), &wanted) != nil {
+		raw := m[2]
+		if raw[0] != '"' {
+			raw = strings.ToLower(raw)
+		}
+		if json.Unmarshal([]byte(raw), &wanted) != nil {
 			return errScimFilter
 		}
-		switch name, text := strings.ToLower(m[1]), ""; name {
+		switch strings.ToLower(m[1]) {
 		case "primary":
 			if on, ok := wanted.(bool); !ok || !on {
 				return nil // there is only the primary one
 			}
 		case "value":
-			if text, _ = wanted.(string); !strings.EqualFold(text, u.email) {
+			text, ok := wanted.(string)
+			if !ok {
+				return errScimFilter
+			}
+			// An earlier operation in this PATCH may have changed either value.
+			address := u.email
+			if address == "" {
+				address = u.userName
+			}
+			var same bool
+			if err := tx.QueryRow(ctx, "SELECT lower($1) = lower($2)", text, address).Scan(&same); err != nil {
+				return err
+			}
+			if !same {
 				return invalidSCIM("noTarget", "There is no such address.")
 			}
 		default:
-			text, _ = wanted.(string)
+			text, _ := wanted.(string)
+			text = strings.ToLower(text)
 			if text == "" {
 				return errScimFilter
 			}
@@ -341,12 +365,12 @@ func createScimUser(w http.ResponseWriter, r *http.Request, c *scimCaller) error
 		return err
 	}
 	u := &scimUser{active: true}
-	if err := applySCIM("User", changes, u.set); err != nil {
-		return err
-	}
 	ctx := r.Context()
 	var saved *scimUser
 	err = c.write(ctx, func(tx pgx.Tx) error {
+		if err := u.apply(ctx, tx, changes); err != nil {
+			return err
+		}
 		id, err := c.claim(ctx, tx, u)
 		if err != nil {
 			return err
@@ -392,7 +416,7 @@ func (c *scimCaller) claim(ctx context.Context, tx pgx.Tx, u *scimUser) (id stri
 			coalesce(s.provider, ''), coalesce(s.external_id, ''), coalesce(s.deleted, false),
 			EXISTS (SELECT FROM oidc_links l WHERE l.account_id = u.account_id AND l.issuer = $2),
 			EXISTS (SELECT FROM oidc_links l WHERE l.account_id = u.account_id AND l.issuer <> $2)
-		FROM users u LEFT JOIN scim_users s USING (account_id) WHERE lower(u.email) = lower($1)
+		FROM users u LEFT JOIN scim_users s USING (account_id) WHERE email_matches(u.email, $1)
 		FOR NO KEY UPDATE OF u`, email, issuer).Scan(&id, &active, &guarded, &manager, &externalID, &deleted, &here, &elsewhere)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if name == "" {
@@ -442,13 +466,12 @@ func (c *scimCaller) save(ctx context.Context, tx pgx.Tx, id string, u *scimUser
 	if err != nil {
 		return err
 	}
-	var old string
-	var active, administrator, blocked bool
-	if err := tx.QueryRow(ctx, `SELECT u.email, u.active, u.administrator, s.blocked FROM users u JOIN scim_users s USING (account_id)
-		WHERE u.account_id = $1 AND s.provider = $2 FOR NO KEY UPDATE OF u`, id, c.provider).Scan(&old, &active, &administrator, &blocked); err != nil {
+	var same, active, administrator, blocked bool
+	if err := tx.QueryRow(ctx, `SELECT email_matches(u.email, $3), u.active, u.administrator, s.blocked FROM users u JOIN scim_users s USING (account_id)
+		WHERE u.account_id = $1 AND s.provider = $2 FOR NO KEY UPDATE OF u`, id, c.provider, email).Scan(&same, &active, &administrator, &blocked); err != nil {
 		return err
 	}
-	if !strings.EqualFold(old, email) {
+	if !same {
 		if err := c.trusted(ctx, tx, email); err != nil {
 			return err
 		}
@@ -467,8 +490,8 @@ func (c *scimCaller) save(ctx context.Context, tx pgx.Tx, id string, u *scimUser
 	}
 	// A password link may have gone to the old address.
 	if _, err := tx.Exec(ctx, `UPDATE users SET email = $2, display_name = coalesce(nullif($3, ''), display_name),
-		reset_hash = CASE WHEN lower(email) = lower($2) THEN reset_hash END,
-		reset_until = CASE WHEN lower(email) = lower($2) THEN reset_until END WHERE account_id = $1`, id, email, name); err != nil {
+		reset_hash = CASE WHEN $4 THEN reset_hash END,
+		reset_until = CASE WHEN $4 THEN reset_until END WHERE account_id = $1`, id, email, name, same); err != nil {
 		return err
 	}
 	var kind *string
@@ -517,7 +540,7 @@ func changeScimUser(w http.ResponseWriter, r *http.Request, c *scimCaller) error
 			// Leaving these two out must not let anyone in or lose the connection.
 			u = &scimUser{active: u.active, externalID: u.externalID}
 		}
-		if err := applySCIM("User", changes, u.set); err != nil {
+		if err := u.apply(ctx, tx, changes); err != nil {
 			return err
 		}
 		if err := c.save(ctx, tx, id, u); err != nil {

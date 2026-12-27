@@ -68,7 +68,7 @@ func (p *importProject) match(ctx context.Context, tx pgx.Tx, people people) err
 		}
 		made = int(tag.RowsAffected())
 		rows, err := tx.Query(ctx, `SELECT a.id,u.account_id FROM unnest($1::text[],$2::text[]) AS a(id,email)
- JOIN users u ON lower(u.email)=lower(a.email) WHERE u.account_id IN (SELECT visible_users($3)) FOR SHARE OF u`, real, emails, p.admin)
+ JOIN users u ON email_matches(u.email, a.email) WHERE u.account_id IN (SELECT visible_users($3)) FOR SHARE OF u`, real, emails, p.admin)
 		if err != nil {
 			return err
 		}

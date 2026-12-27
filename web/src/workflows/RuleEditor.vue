@@ -19,7 +19,7 @@ const rules = defineModel<Rules>({ required: true })
 /** The kind of a rule that is being added. */
 const kind = defineModel<string>('kind', { required: true })
 const emit = defineEmits<{ person: [id: string, name: string] }>()
-const { t } = useI18n()
+const { t, n } = useI18n()
 const roleName = useRoleName()
 const permission = usePermissionNames()
 const text = useRuleText(() => props.named)
@@ -58,7 +58,7 @@ function add() {
   const fixed = kind.value.includes(':')
   const choice: Choice = fixed ? kind.value : `${kind.value}:${target.value}`
   const wrong = rules.value.rows.some((r) => r.length === 1 && r[0] === choice) ? t('rules.taken')
-    : total.value >= maxNames ? t('rules.full', { max: maxNames }) : ''
+    : total.value >= maxNames ? t('rules.full', { max: n(maxNames) }) : ''
   if (!kind.value) kindError.value = t('rules.chooseKind')
   else if (fixed) kindError.value = wrong
   else targetError.value = target.value ? wrong : t(list.value?.choose ?? 'groups.choose')

@@ -72,7 +72,7 @@ func (c *Client) Import(ctx context.Context, keys []string, path, admin string, 
 	}
 	var viewer string
 	err = db.QueryRow(ctx, `SELECT min(account_id) FROM users WHERE active AND administrator
- AND ($1='' OR lower(email)=lower($1)) HAVING count(*)=1`, admin).Scan(&viewer)
+ AND ($1='' OR email_matches(email, $1)) HAVING count(*)=1`, admin).Scan(&viewer)
 	if err != nil {
 		return errors.New("choose one active Gidora server administrator with -admin ADDRESS")
 	}

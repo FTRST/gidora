@@ -44,7 +44,7 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 		FROM users u LEFT JOIN scim_users m USING (account_id)
 		WHERE u.account_id IN (SELECT visible_users($1)) AND EXISTS
         (SELECT 1 FROM users v WHERE v.account_id = $1 AND v.administrator AND v.active) AND
-		(strpos(lower(u.display_name), lower($2)) > 0 OR strpos(lower(u.email), lower($2)) > 0)
+		(strpos(lower(u.display_name), lower($2)) > 0 OR strpos(u.email::text, lower($2)) > 0)
 		ORDER BY lower(u.display_name), u.account_id LIMIT $3 OFFSET $4`, u.AccountID, q.Get("query"), size, start)
 	if err != nil {
 		return err
@@ -127,7 +127,7 @@ func (s *Service) createPerson(w http.ResponseWriter, r *http.Request, u User) e
 	token := newSecret()
 	err := s.administer(ctx, u, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `INSERT INTO users(email, display_name, password_hash, administrator)
-		VALUES ($1, $2, $3, $4) RETURNING account_id, time_zone`, person.Email, person.DisplayName, "", person.Administrator).Scan(&person.AccountID, &person.TimeZone)
+		VALUES ($1, $2, $3, $4) RETURNING account_id, email::text, time_zone`, person.Email, person.DisplayName, "", person.Administrator).Scan(&person.AccountID, &person.Email, &person.TimeZone)
 		if err != nil || !invite {
 			return err
 		}
