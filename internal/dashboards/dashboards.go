@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
-	"github.com/occupysaas/gidora/internal/filters"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -41,7 +40,9 @@ func Routes(mux *http.ServeMux, accounts *auth.Service) {
 		mux.HandleFunc(method+base+"/{id}/gadget/{gadgetId}", s.Require(s.changeGadget))
 		mux.HandleFunc(method+properties+"/{propertyKey}", s.Require(s.property))
 		mux.HandleFunc(method+"/rest/gidora/1/dashboard/{id}/favourite", s.Require(s.star))
+		mux.HandleFunc(method+"/rest/gidora/1/dashboard/{id}/home", s.Require(s.setHome))
 	}
+	mux.HandleFunc("GET /rest/gidora/1/home", s.Require(s.home))
 }
 
 var missing = httpapi.Fail(404, "Dashboard not found.")
@@ -156,7 +157,7 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 				}
 			}
 		}
-		shares, err := filters.DashboardShares(ctx, tx, u, in.SharePermissions)
+		shares, kept, err := replacement(ctx, tx, u, []int64{id}, in.SharePermissions)
 		if err != nil {
 			return err
 		}
@@ -176,7 +177,7 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 				return err
 			}
 		}
-		if err := changeShares(ctx, tx, []int64{id}, "changePermission", shares); err != nil {
+		if err := changeShares(ctx, tx, []int64{id}, "changePermission", shares, kept...); err != nil {
 			return err
 		}
 		out, err = s.readOne(r, tx, u, id)

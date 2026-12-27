@@ -5016,6 +5016,11 @@ type HistoryMetadataParticipant struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// HomePage defines model for HomePage.
+type HomePage struct {
+	DashboardId *string `json:"dashboardId,omitempty"`
+}
+
 // Icon defines model for Icon.
 type Icon struct {
 	Link                 *string        `json:"link,omitempty"`
@@ -5060,6 +5065,31 @@ type IssueBean struct {
 	Self                     *string                    `json:"self,omitempty"`
 	Transitions              *[]IssueTransition         `json:"transitions,omitempty"`
 	VersionedRepresentations *map[string]map[string]any `json:"versionedRepresentations,omitempty"`
+}
+
+// IssueCount defines model for IssueCount.
+type IssueCount struct {
+	Count   int64   `json:"count"`
+	Jql     string  `json:"jql"`
+	Name    string  `json:"name"`
+	Project *string `json:"project,omitempty"`
+}
+
+// IssueCounts defines model for IssueCounts.
+type IssueCounts struct {
+	Empty  *IssuesWithoutValue    `json:"empty,omitempty"`
+	Jql    string                 `json:"jql"`
+	Others *IssuesWithOtherValues `json:"others,omitempty"`
+	Total  int64                  `json:"total"`
+	Values []IssueCount           `json:"values"`
+}
+
+// IssueCountsRequest defines model for IssueCountsRequest.
+type IssueCountsRequest struct {
+	Field     string  `json:"field"`
+	FilterId  *string `json:"filterId,omitempty"`
+	Jql       *string `json:"jql,omitempty"`
+	MaxValues *int32  `json:"maxValues,omitempty"`
 }
 
 // IssueFields defines model for IssueFields.
@@ -5645,6 +5675,18 @@ type IssueUpdateDetails struct {
 // IssueUpdateMetadata defines model for IssueUpdateMetadata.
 type IssueUpdateMetadata struct {
 	Fields *map[string]FieldMetadata `json:"fields,omitempty"`
+}
+
+// IssuesWithOtherValues defines model for IssuesWithOtherValues.
+type IssuesWithOtherValues struct {
+	Count  int64 `json:"count"`
+	Values int64 `json:"values"`
+}
+
+// IssuesWithoutValue defines model for IssuesWithoutValue.
+type IssuesWithoutValue struct {
+	Count int64  `json:"count"`
+	Jql   string `json:"jql"`
 }
 
 // JQLCountRequestBean defines model for JQLCountRequestBean.
@@ -9926,6 +9968,9 @@ type ChangeFieldSettingsJSONRequestBody = FieldSettings
 
 // RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
 type RenameGroupJSONRequestBody = GroupChange
+
+// CountIssuesByFieldJSONRequestBody defines body for CountIssuesByField for application/json ContentType.
+type CountIssuesByFieldJSONRequestBody = IssueCountsRequest
 
 // ChangeJiraRunJSONRequestBody defines body for ChangeJiraRun for application/json ContentType.
 type ChangeJiraRunJSONRequestBody = JiraAction

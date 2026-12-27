@@ -65,11 +65,17 @@ func (s service) bulk(w http.ResponseWriter, r *http.Request, u auth.User) error
 			if p == nil || p.SharePermissions == nil || len(p.EditPermissions) > 0 || in.ChangeOwnerDetails != nil {
 				return invalid("permissionDetails", "Supply only view permissions.")
 			}
-			shares, err := filters.DashboardShares(ctx, tx, u, p.SharePermissions)
+			var shares []filters.Share
+			var kept []int64
+			if in.Action == "changePermission" {
+				shares, kept, err = replacement(ctx, tx, u, ids, p.SharePermissions)
+			} else {
+				shares, err = filters.DashboardShares(ctx, tx, u, p.SharePermissions)
+			}
 			if err != nil {
 				return err
 			}
-			return changeShares(ctx, tx, ids, in.Action, shares)
+			return changeShares(ctx, tx, ids, in.Action, shares, kept...)
 		default:
 			return invalid("action", "Unknown dashboard action.")
 		}
@@ -81,9 +87,33 @@ func (s service) bulk(w http.ResponseWriter, r *http.Request, u auth.User) error
 	return nil
 }
 
-func changeShares(ctx context.Context, tx pgx.Tx, ids []int64, action api.BulkEditShareableEntityRequestAction, shares []filters.Share) error {
+// replacement checks the entries that replace all others. Someone who sends back what they
+// read may have lost sight of a project since. They can't name it, so its entry
+// comes with its ID and stays: those are the IDs that this returns.
+func replacement(ctx context.Context, tx pgx.Tx, u auth.User, ids []int64, list []api.SharePermission) ([]filters.Share, []int64, error) {
+	unknown, known := []int64{}, []api.SharePermission{}
+	for _, p := range list {
+		if p.Type == api.SharePermissionTypeProjectUnknown && p.Id != nil {
+			unknown = append(unknown, *p.Id)
+		} else {
+			known = append(known, p)
+		}
+	}
+	shares, err := filters.DashboardShares(ctx, tx, u, known)
+	if err != nil || len(unknown) == 0 {
+		return shares, nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT s.id FROM dashboard_shares s WHERE s.dashboard_id = ANY($1) AND s.id = ANY($2)`, ids, unknown)
+	if err != nil {
+		return nil, nil, err
+	}
+	kept, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	return shares, kept, err
+}
+
+func changeShares(ctx context.Context, tx pgx.Tx, ids []int64, action api.BulkEditShareableEntityRequestAction, shares []filters.Share, kept ...int64) error {
 	if action == "changePermission" || action == "addPermission" && slices.Contains(shares, filters.Share{}) {
-		if _, err := tx.Exec(ctx, "DELETE FROM dashboard_shares WHERE dashboard_id = ANY($1)", ids); err != nil {
+		if _, err := tx.Exec(ctx, "DELETE FROM dashboard_shares WHERE dashboard_id = ANY($1) AND id <> ALL(coalesce($2, '{}'::bigint[]))", ids, kept); err != nil {
 			return err
 		}
 	}
@@ -98,7 +128,7 @@ func changeShares(ctx context.Context, tx pgx.Tx, ids []int64, action api.BulkEd
 			return err
 		}
 	}
-	if action != "addPermission" {
+	if action == "removePermission" {
 		return nil
 	}
 	var invalidList bool

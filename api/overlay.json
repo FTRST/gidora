@@ -3612,6 +3612,127 @@
           "description": "How many comments it would add."
         }
       }
+    },
+    "HomePage": {
+      "type": "object",
+      "properties": {
+        "dashboardId": {
+          "type": "string"
+        }
+      }
+    },
+    "IssueCountsRequest": {
+      "type": "object",
+      "required": [
+        "field"
+      ],
+      "properties": {
+        "filterId": {
+          "type": "string"
+        },
+        "jql": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "maxValues": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "IssueCount": {
+      "type": "object",
+      "required": [
+        "name",
+        "count",
+        "jql"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "jql": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        }
+      }
+    },
+    "IssuesWithoutValue": {
+      "type": "object",
+      "required": [
+        "count",
+        "jql"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "jql": {
+          "type": "string"
+        }
+      }
+    },
+    "IssuesWithOtherValues": {
+      "type": "object",
+      "required": [
+        "count",
+        "values"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "values": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        }
+      }
+    },
+    "IssueCounts": {
+      "type": "object",
+      "required": [
+        "total",
+        "jql",
+        "values"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "jql": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueCount"
+          }
+        },
+        "empty": {
+          "$ref": "#/components/schemas/IssuesWithoutValue"
+        },
+        "others": {
+          "$ref": "#/components/schemas/IssuesWithOtherValues"
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -7638,6 +7759,99 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "M2"
+      }
+    },
+    "/rest/gidora/1/home": {
+      "get": {
+        "operationId": "getHomePage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomePage"
+                }
+              }
+            }
+          },
+          "401": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R5"
+      }
+    },
+    "/rest/gidora/1/dashboard/{id}/home": {
+      "put": {
+        "operationId": "setHomeDashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R5"
+      },
+      "delete": {
+        "operationId": "deleteHomeDashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R5"
+      }
+    },
+    "/rest/gidora/1/issue-counts": {
+      "post": {
+        "operationId": "countIssuesByField",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCountsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCounts"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R5"
       }
     }
   }

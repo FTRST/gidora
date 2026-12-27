@@ -14,9 +14,9 @@ const placeholders = (text) => (text.match(/\{[^}]*\}/g) ?? []).sort().join(' ')
 const sentence = (text) => /[.!?…][“”’»]*$/u.test(text)
 
 const sharedWords = {
-  de: ['Administrator', 'Backlog', 'Board', 'Boards', 'Code', 'Details', 'Epic', 'Link', 'Name', 'Person', 'Sprint', 'Sprints', 'Status', 'Story', 'Text', 'Position', 'Webhook', 'Webhooks'],
-  fr: ['Backlog', 'Bug', 'Code', 'Condition', 'Description', 'Document', 'Epic', 'Sprint', 'Sprints', 'Type', 'Position', 'Versions', 'Webhook', 'Webhooks'],
-  'pt-BR': ['Backlog', 'Link', 'Sprint', 'Sprints', 'Status', 'Webhook', 'Webhooks'],
+  de: ['Administrator', 'Backlog', 'Board', 'Boards', 'Code', 'Dashboard', 'Dashboards', 'Details', 'Epic', 'Filter', 'Gadget', 'Link', 'Name', 'Person', 'Sprint', 'Sprints', 'Status', 'Story', 'Text', 'Position', 'Webhook', 'Webhooks'],
+  fr: ['Backlog', 'Bug', 'Code', 'Condition', 'Description', 'Document', 'Epic', 'Gadget', 'Sprint', 'Sprints', 'Type', 'Position', 'Versions', 'Webhook', 'Webhooks'],
+  'pt-BR': ['Backlog', 'Gadget', 'Link', 'Sprint', 'Sprints', 'Status', 'Webhook', 'Webhooks'],
   he: [],
 }
 const withoutHebrew = []

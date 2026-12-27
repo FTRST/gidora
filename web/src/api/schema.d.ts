@@ -2740,6 +2740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/dashboard/{id}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setHomeDashboard"];
+        post?: never;
+        delete: operations["deleteHomeDashboard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/device-settings": {
         parameters: {
             query?: never;
@@ -2990,6 +3006,38 @@ export interface paths {
         get?: never;
         put: operations["renameGroup"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHomePage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/issue-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["countIssuesByField"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5276,6 +5324,9 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        HomePage: {
+            dashboardId?: string;
+        };
         Icon: {
             link?: string;
             title?: string;
@@ -5326,6 +5377,28 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+        };
+        IssueCount: {
+            name: string;
+            /** Format: int64 */
+            count: number;
+            jql: string;
+            project?: string;
+        };
+        IssueCounts: {
+            /** Format: int64 */
+            total: number;
+            jql: string;
+            values: components["schemas"]["IssueCount"][];
+            empty?: components["schemas"]["IssuesWithoutValue"];
+            others?: components["schemas"]["IssuesWithOtherValues"];
+        };
+        IssueCountsRequest: {
+            filterId?: string;
+            jql?: string;
+            field: string;
+            /** Format: int32 */
+            maxValues?: number;
         };
         IssueFields: {
             summary?: string;
@@ -5841,6 +5914,17 @@ export interface components {
             readonly fields?: {
                 [key: string]: components["schemas"]["FieldMetadata"];
             };
+        };
+        IssuesWithOtherValues: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            values: number;
+        };
+        IssuesWithoutValue: {
+            /** Format: int64 */
+            count: number;
+            jql: string;
         };
         JQLCountRequestBean: {
             jql?: string;
@@ -20524,6 +20608,74 @@ export interface operations {
             };
         };
     };
+    setHomeDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteHomeDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getDeviceSettings: {
         parameters: {
             query?: never;
@@ -21441,6 +21593,85 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getHomePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    countIssuesByField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCountsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCounts"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

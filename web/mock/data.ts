@@ -419,6 +419,8 @@ export function seed() {
       gadgets: [{ id: 51001, moduleKey: 'gidora:text', color: 'blue', title: 'Text', position: { column: 0, row: 0 } }],
       settings: new Map([[51001, new Map([['config', { text: 'Notes' }]])]]),
     }] as MockDashboard[],
+    /** The dashboard that each person chose for their home page. */
+    homes: new Map<string, string>(),
     /** Whose new filters are shared with everyone, unless they say otherwise. */
     sharing: new Set<string>(),
     usualColumns: undefined as string[] | undefined,

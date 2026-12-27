@@ -188,6 +188,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   bulkEditDashboards: [dashboards + '/bulk/edit', { action: 'changePermission', entityIds: [51000], permissionDetails: { sharePermissions: [], editPermissions: [] } }],
   setDashboardFavourite: ['/rest/gidora/1/dashboard/51000/favourite'],
   deleteDashboardFavourite: ['/rest/gidora/1/dashboard/51000/favourite'],
+  getHomePage: ['/rest/gidora/1/home'],
+  setHomeDashboard: ['/rest/gidora/1/dashboard/51000/home'],
+  deleteHomeDashboard: ['/rest/gidora/1/dashboard/51000/home'],
+  countIssuesByField: ['/rest/gidora/1/issue-counts', { filterId: '50000', field: 'status' }],
   getAllAvailableDashboardGadgets: [dashboards + '/gadgets'],
   getAllGadgets: [dashboard + '/gadget'],
   addGadget: [dashboard + '/gadget', { moduleKey: 'gidora:text' }],
@@ -1832,6 +1836,31 @@ it('keeps copied dashboard settings private and independent', async () => {
   expect((await call('GET', properties + '/config')).body.value.text).toBe('Notes')
   await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
   expect((await call('GET', config)).status).toBe(404)
+})
+
+it('counts issues by the values of a field', async () => {
+  const counts = async (body: object) => (await call('POST', '/rest/gidora/1/issue-counts', body)).body
+  expect(await counts({ jql: 'project = LANG ORDER BY key', field: 'priority', maxValues: 1 })).toEqual({
+    total: 4, jql: 'project = LANG', values: [{ name: 'Medium', count: 2, jql: 'priority = "3"' }], others: { count: 2, values: 2 },
+  })
+  const labels = await counts({ jql: 'project = DEMO', field: 'labels' })
+  expect(labels.values[0]).toEqual({ name: 'checkout', count: 2, jql: 'labels = "checkout"' })
+  expect(labels.empty).toEqual({ count: 3, jql: 'labels IS EMPTY' })
+  expect((await call('POST', '/rest/gidora/1/issue-counts', { field: 'summary' })).body.errors).toHaveProperty('field')
+  expect((await call('POST', '/rest/gidora/1/issue-counts', { filterId: '99', field: 'status' })).status).toBe(404)
+})
+
+it('keeps the home page only while its dashboard can be seen', async () => {
+  const home = '/rest/gidora/1/home'
+  expect((await call('PUT', dashboard, { ...details, sharePermissions: [{ type: 'loggedin' }] })).status).toBe(200)
+  await call('POST', ...examples.signIn)
+  expect((await call('PUT', '/rest/gidora/1/dashboard/51000/home')).status).toBe(204)
+  expect((await call('GET', home)).body).toEqual({ dashboardId: '51000' })
+  await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
+  expect((await call('GET', home)).body).toEqual({})
+  await call('PUT', dashboard, details)
+  await call('POST', ...examples.signIn)
+  expect((await call('GET', home)).body).toEqual({})
 })
 
 it('counts one vote per person in searches', async () => {
