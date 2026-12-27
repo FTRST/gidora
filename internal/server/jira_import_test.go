@@ -87,7 +87,7 @@ func TestJiraImport(t *testing.T) {
 		{"Plain", []any{"customfield_10003", 1, "value"}}, {"Current", []any{"sprint", "name"}},
 		{"2026-12-25T12:00:00.000+0000", []any{"customfield_10004"}},
 		{"Past", []any{"closedSprints", 0, "name"}},
-		{"Fix the cart", []any{"summary"}}, {"Task", []any{"issuetype", "name"}}, {"Medium", []any{"priority", "name"}},
+		{"Fix the cart", []any{"summary"}}, {"Epic", []any{"issuetype", "name"}}, {"Medium", []any{"priority", "name"}},
 		{"To Do (SHOP)", []any{"status", "name"}}, {"new", []any{"status", "statusCategory", "key"}},
 		{"Restricted in Jira", []any{"security", "name"}}, {noamID, []any{"assignee", "accountId"}}, {s.ada, []any{"reporter", "accountId"}},
 		{"2027-01-31", []any{"duedate"}}, {"2026-12-25T12:00:00.000+0000", []any{"created"}},
@@ -98,7 +98,7 @@ func TestJiraImport(t *testing.T) {
 	} {
 		equal(t, fmt.Sprint(v.path), got.at(append([]any{"fields"}, v.path...)...), v.want)
 	}
-	equal(t, "labels", fmt.Sprint(got.at("fields", "labels")), "[two-words jira-type-epic]")
+	equal(t, "labels", fmt.Sprint(got.at("fields", "labels")), "[two-words]")
 	if strings.Contains(fmt.Sprint(got.body), "javascript:") {
 		t.Fatal("kept unsafe link")
 	}

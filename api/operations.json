@@ -28,7 +28,8 @@
     "W5": ["getAttachmentThumbnail"],
     "F8": ["createCustomFieldContext", "updateCustomFieldContext", "deleteCustomFieldContext", "assignProjectsToCustomFieldContext", "removeCustomFieldContextFromProjects", "addIssueTypesToContext", "removeIssueTypesFromContext", "getProjectContextMapping", "getIssueTypeMappingsForContexts", "getCustomFieldContextsForProjectsAndIssueTypes", "getContextDefaultValues", "setContextDefaultValues"],
     "A5": ["createIssueType", "getIssueTypesForProject", "getIssueType", "updateIssueType", "deleteIssueType", "getAlternativeIssueTypes", "getAllIssueTypeSchemes", "createIssueTypeScheme", "updateIssueTypeScheme", "deleteIssueTypeScheme", "getIssueTypeSchemesMapping", "getIssueTypeSchemeForProjects", "assignIssueTypeSchemeToProject", "addIssueTypesToIssueTypeScheme", "reorderIssueTypesInIssueTypeScheme", "removeIssueTypeFromIssueTypeScheme"],
-    "A4": ["linkIssues", "deleteIssueLink", "getIssueLink", "getIssueLinkTypes", "createIssueLinkType", "deleteIssueLinkType", "getIssueLinkType", "updateIssueLinkType"]
+    "A4": ["linkIssues", "deleteIssueLink", "getIssueLink", "getIssueLinkTypes", "createIssueLinkType", "deleteIssueLinkType", "getIssueLinkType", "updateIssueLinkType"],
+    "A6": ["getHierarchy"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
@@ -36,6 +37,7 @@
     "B3": ["getIssuesForBacklogJSIS", "moveIssuesToBacklogForBoard", "moveIssuesToBoard"],
     "B4": ["getAllSprints", "createSprint", "getSprint", "partiallyUpdateSprint", "updateSprint", "deleteSprint", "getIssuesForSprintJSIS", "moveIssuesToSprintAndRank"],
     "B5": ["swapSprint"],
-    "B7": ["getIssueEstimationForBoard", "estimateIssueForBoard"]
+    "B7": ["getIssueEstimationForBoard", "estimateIssueForBoard"],
+    "A6": ["getEpics", "getEpic", "moveIssuesToEpic", "removeIssuesFromEpic", "getIssuesForEpicJSIS"]
   }
 }

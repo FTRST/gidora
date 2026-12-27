@@ -58,7 +58,7 @@ async function save() {
   try {
     const { response, error: problem } = await api.PUT('/rest/api/3/issuetypescheme/project', { body: { projectId: props.project, issueTypeSchemeId: scheme.id } })
     if (response.ok) {
-      emit('changed', offered.value.map(({ id, name, description, avatarId }) => ({ id, name, description, avatarId })))
+      emit('changed', offered.value.map(({ id, name, description, avatarId, hierarchyLevel }) => ({ id, name, description, avatarId, hierarchyLevel, subtask: hierarchyLevel < 0 })))
       open.value = false
       return
     }

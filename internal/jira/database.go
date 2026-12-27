@@ -22,7 +22,8 @@ type comparison struct {
 }
 
 // builtIn stands for the types of a server that isn't there yet.
-var builtIn = []metadata.Type{{Entry: metadata.Entry{Name: "Task"}}, {Entry: metadata.Entry{Name: "Bug"}}, {Entry: metadata.Entry{Name: "Story"}}}
+var builtIn = []metadata.Type{{Entry: metadata.Entry{Name: "Task"}}, {Entry: metadata.Entry{Name: "Bug"}}, {Entry: metadata.Entry{Name: "Story"}},
+	{Entry: metadata.Entry{Name: "Epic"}, Level: metadata.EpicLevel}}
 
 func readLimits(ctx context.Context, db metadata.Querier) (limits, error) {
 	rows, err := db.Query(ctx, "SELECT 'role/' || lower(name), id::text FROM roles UNION ALL SELECT 'group/' || lower(name), id::text FROM groups")

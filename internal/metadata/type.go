@@ -14,18 +14,26 @@ import (
 type Type struct {
 	Entry
 	Icon    int
+	Level   int  // see the constants
 	Default bool // for new issues, in the project that it was read for
 }
 
+// The levels of types. An epic is above other issues, and a sub-task below one.
+const (
+	SubtaskLevel  = -1
+	StandardLevel = 0
+	EpicLevel     = 1
+)
+
 // ReadTypes returns the issue types that viewer may know.
 func ReadTypes(ctx context.Context, db Querier, viewer string) ([]Type, error) {
-	rows, err := db.Query(ctx, `SELECT id, name, description, icon FROM issue_types
+	rows, err := db.Query(ctx, `SELECT id, name, description, icon, level FROM issue_types
 		WHERE id IN (SELECT visible_issue_types($1)) ORDER BY id`, viewer)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (t Type, err error) {
-		err = row.Scan(&t.ID, &t.Name, &t.Description, &t.Icon)
+		err = row.Scan(&t.ID, &t.Name, &t.Description, &t.Icon, &t.Level)
 		return t, err
 	})
 }
@@ -33,7 +41,7 @@ func ReadTypes(ctx context.Context, db Querier, viewer string) ([]Type, error) {
 // ProjectTypes returns the types that projects offer, in the order people see
 // them. Without IDs it does so for every project that viewer sees.
 func ProjectTypes(ctx context.Context, db Querier, viewer string, projects ...int64) (map[int64][]Type, error) {
-	rows, err := db.Query(ctx, `SELECT p.id, t.id, t.name, t.description, t.icon, t.id IS NOT DISTINCT FROM s.default_type_id
+	rows, err := db.Query(ctx, `SELECT p.id, t.id, t.name, t.description, t.icon, t.level, t.id IS NOT DISTINCT FROM s.default_type_id
 		FROM projects p JOIN issue_type_schemes s ON s.id = p.issue_type_scheme_id
 		JOIN issue_type_scheme_items i ON i.scheme_id = s.id JOIN issue_types t ON t.id = i.type_id
 		WHERE p.id IN (SELECT visible_projects($1)) AND (cardinality($2::bigint[]) = 0 OR p.id = ANY($2)) ORDER BY i.position, t.id`,
@@ -44,7 +52,7 @@ func ProjectTypes(ctx context.Context, db Querier, viewer string, projects ...in
 	all := map[int64][]Type{}
 	var project int64
 	var t Type
-	_, err = pgx.ForEachRow(rows, []any{&project, &t.ID, &t.Name, &t.Description, &t.Icon, &t.Default}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&project, &t.ID, &t.Name, &t.Description, &t.Icon, &t.Level, &t.Default}, func() error {
 		all[project] = append(all[project], t)
 		return nil
 	})
@@ -53,14 +61,14 @@ func ProjectTypes(ctx context.Context, db Querier, viewer string, projects ...in
 
 // NewProjectTypes returns the types that a new project offers.
 func NewProjectTypes(ctx context.Context, db Querier) ([]Type, error) {
-	rows, err := db.Query(ctx, `SELECT t.id, t.name, t.description, t.icon, t.id IS NOT DISTINCT FROM s.default_type_id
+	rows, err := db.Query(ctx, `SELECT t.id, t.name, t.description, t.icon, t.level, t.id IS NOT DISTINCT FROM s.default_type_id
 		FROM issue_type_schemes s JOIN issue_type_scheme_items i ON i.scheme_id = s.id JOIN issue_types t ON t.id = i.type_id
 		WHERE s.id = 1 ORDER BY i.position, t.id`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (t Type, err error) {
-		err = row.Scan(&t.ID, &t.Name, &t.Description, &t.Icon, &t.Default)
+		err = row.Scan(&t.ID, &t.Name, &t.Description, &t.Icon, &t.Level, &t.Default)
 		return t, err
 	})
 }
@@ -94,6 +102,12 @@ func FirstType(all []Type) Type {
 			return t
 		}
 	}
+	// A sub-task needs a parent, so it's no start.
+	for _, t := range all {
+		if t.Level != SubtaskLevel {
+			return t
+		}
+	}
 	return all[0]
 }
 
@@ -101,7 +115,7 @@ func FirstType(all []Type) Type {
 func (t Type) API(origin string) api.IssueTypeDetails {
 	return api.IssueTypeDetails{
 		Self: ptr(fmt.Sprintf("%s/rest/api/3/issuetype/%d", origin, t.ID)), Id: ptr(strconv.Itoa(t.ID)), AvatarId: ptr(int64(t.Icon)),
-		Name: &t.Name, Description: &t.Description, Subtask: ptr(false), HierarchyLevel: ptr(int32(0)),
+		Name: &t.Name, Description: &t.Description, Subtask: ptr(t.Level == SubtaskLevel), HierarchyLevel: ptr(int32(t.Level)),
 	}
 }
 

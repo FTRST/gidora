@@ -224,6 +224,70 @@ func TestResolutionsMigration(t *testing.T) {
 	}
 }
 
+// What projects offer stays as it is, and new ones get epics and sub-tasks.
+func TestEpicsMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if strings.HasSuffix(name, "_epics_subtasks.sql") {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run("INSERT INTO issue_types (name) VALUES ('EPIC'), ('epic 2')")
+	run("INSERT INTO issue_type_schemes (id, name) VALUES (50, 'Few'), (51, 'without epics and sub-tasks')")
+	run("INSERT INTO issue_type_scheme_items (scheme_id, type_id, position) VALUES (50, 2, 1), (51, 2, 1)")
+	run("UPDATE issue_type_scheme_items SET position = 9 WHERE scheme_id = 1 AND type_id = 1")
+	run("UPDATE issue_type_schemes SET default_type_id = 2 WHERE id = 1")
+	run(`INSERT INTO projects (key, name, lead_account_id, issue_type_scheme_id, deleted_at)
+		VALUES ('LIVE', 'Live', 'ada', 1, NULL), ('GONE', 'Gone', 'ada', 1, now()), ('FEW', 'Few', 'ada', 50, NULL)`)
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	const types = "SELECT string_agg(type_id::text, ',' ORDER BY position) FROM issue_type_scheme_items i JOIN projects p ON p.issue_type_scheme_id = i.scheme_id WHERE p.key = "
+	for _, tc := range []struct{ sql, want string }{
+		{types + "'LIVE'", "2,3,1"},
+		{types + "'GONE'", "2,3,1"},
+		{types + "'FEW'", "2"},
+		{"SELECT concat_ws(':', s.name, s.default_type_id) FROM issue_type_schemes s JOIN projects p ON p.issue_type_scheme_id = s.id WHERE p.key = 'LIVE'", "Without epics and sub-tasks 2:2"},
+		{"SELECT string_agg(type_id::text, ',' ORDER BY position) FROM issue_type_scheme_items WHERE scheme_id = 1", "2,3,1,4,5"},
+		{"SELECT string_agg(concat_ws(':', id, name, level), ',' ORDER BY id) FROM issue_types WHERE id IN (3, 4, 5)", "3:Story:0,4:Epic 3:1,5:Sub-task:-1"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+}
+
 // Existing issues, contexts and screens keep their types, and no issue changes.
 func TestIssueTypesMigration(t *testing.T) {
 	t.Parallel()
@@ -272,8 +336,8 @@ func TestIssueTypesMigration(t *testing.T) {
 		{"SELECT string_agg(concat(p.key, t.name), ',' ORDER BY p.key DESC, t.id) FROM issues i JOIN projects p ON p.id = i.project_id JOIN issue_types t ON t.id = i.type_id",
 			"LIVETask,LIVEBug,LIVEStory,GONETask,GONEBug,GONEStory"},
 		{"SELECT count(*)::text FROM issues WHERE updated_at <> '2026-01-01'", "0"},
-		{"SELECT string_agg(DISTINCT issue_type_scheme_id::text, ',') FROM projects", "1"},
-		{"SELECT string_agg(type_id::text, ',' ORDER BY position) FROM issue_type_scheme_items WHERE scheme_id = 1", "1,2,3"},
+		{"SELECT string_agg(DISTINCT issue_type_scheme_id::text, ',') FROM projects", "10000"},
+		{"SELECT string_agg(type_id::text, ',' ORDER BY position) FROM issue_type_scheme_items WHERE scheme_id = 10000", "1,2,3"},
 		{"SELECT count(*)::text FROM screen_assignments", "2"},
 		{"SELECT type_ids::text FROM field_contexts", "{3}"},
 		{"INSERT INTO issue_types (name) VALUES ('Risk') RETURNING id::text", "10000"},

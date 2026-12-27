@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
@@ -26,7 +27,7 @@ import (
 )
 
 // icons is how many drawings the web app has. Their numbers start at 1.
-const icons = 12
+const icons = 13
 
 type service struct{ *auth.Service }
 
@@ -40,6 +41,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service) {
 	mux.HandleFunc("PUT "+path+"/{id}", accounts.Require(s.update))
 	mux.HandleFunc("DELETE "+path+"/{id}", accounts.Require(s.remove))
 	mux.HandleFunc("GET "+path+"/{id}/alternatives", accounts.Require(s.alternatives))
+	mux.HandleFunc("GET /rest/api/3/project/{projectId}/hierarchy", accounts.Require(s.hierarchy))
 	s.schemeRoutes(mux)
 }
 
@@ -90,10 +92,41 @@ func (s service) ofProject(w http.ResponseWriter, r *http.Request, u auth.User) 
 	if len(all[id]) == 0 {
 		return httpapi.Fail(http.StatusNotFound, "The project was not found.")
 	}
-	if q.Has("level") && q.Get("level") != "0" {
-		all[id] = nil // there are no sub-tasks and epics yet
+	types := slices.DeleteFunc(all[id], func(t metadata.Type) bool { return q.Has("level") && q.Get("level") != strconv.Itoa(t.Level) })
+	httpapi.JSON(w, http.StatusOK, metadata.TypesAPI(types, s.Origin(r)))
+	return nil
+}
+
+// hierarchy answers with the types that a project offers by level, in the order of
+// the published example. A level without types is left out.
+func (s service) hierarchy(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	id, err := strconv.ParseInt(r.PathValue("projectId"), 10, 64)
+	if err != nil {
+		return httpapi.Fail(http.StatusBadRequest, "projectId must be a whole number.")
 	}
-	httpapi.JSON(w, http.StatusOK, metadata.TypesAPI(all[id], s.Origin(r)))
+	all, err := metadata.ProjectTypes(r.Context(), s.DB, u.AccountID, id)
+	if err != nil {
+		return err
+	}
+	if len(all[id]) == 0 {
+		return httpapi.Fail(http.StatusNotFound, "The project was not found.")
+	}
+	levels := []api.ProjectIssueTypesHierarchyLevel{}
+	for _, l := range []struct {
+		level int
+		name  string
+	}{{metadata.StandardLevel, "Base"}, {metadata.EpicLevel, "Epic"}, {metadata.SubtaskLevel, "Subtask"}} {
+		types := []api.IssueTypeInfo{}
+		for _, t := range all[id] {
+			if t.Level == l.level {
+				types = append(types, api.IssueTypeInfo{Id: new(int64(t.ID)), Name: &t.Name, AvatarId: new(int64(t.Icon))})
+			}
+		}
+		if len(types) > 0 {
+			levels = append(levels, api.ProjectIssueTypesHierarchyLevel{Level: new(int32(l.level)), Name: &l.name, IssueTypes: &types})
+		}
+	}
+	httpapi.JSON(w, http.StatusOK, api.ProjectIssueTypeHierarchy{ProjectId: &id, Hierarchy: &levels})
 	return nil
 }
 
@@ -199,19 +232,29 @@ func (s service) create(w http.ResponseWriter, r *http.Request, u auth.User) err
 		in.Name = new("")
 	}
 	errs := in.checkType()
-	if in.HierarchyLevel != nil && *in.HierarchyLevel != 0 {
-		errs["hierarchyLevel"] = "Only level 0 is supported."
+	t := metadata.Type{Entry: metadata.Entry{Name: *in.Name}}
+	if in.HierarchyLevel != nil {
+		t.Level = *in.HierarchyLevel
+		if t.Level < metadata.SubtaskLevel || t.Level > metadata.EpicLevel {
+			errs["hierarchyLevel"] = "Use -1 for a sub-task, 0, or 1 for an epic."
+		}
 	}
-	if in.Type != nil && *in.Type != "standard" {
-		errs["type"] = "Sub-tasks are not supported."
+	if in.Type != nil {
+		subtask := *in.Type == "subtask"
+		if !subtask && *in.Type != "standard" {
+			errs["type"] = "Use standard or subtask."
+		} else if in.HierarchyLevel != nil && subtask != (t.Level == metadata.SubtaskLevel) {
+			errs["type"] = "The type and the hierarchyLevel don't fit together. Send one of them."
+		} else if subtask {
+			t.Level = metadata.SubtaskLevel
+		}
 	}
 	if len(errs) > 0 {
 		return httpapi.Invalid(errs)
 	}
-	t := metadata.Type{Entry: metadata.Entry{Name: *in.Name}}
 	err = s.change(r.Context(), u, func(tx pgx.Tx) error {
-		return saved(tx.QueryRow(r.Context(), "INSERT INTO issue_types (name, description) VALUES ($1, coalesce($2, '')) RETURNING id, description, icon",
-			in.Name, in.Description).Scan(&t.ID, &t.Description, &t.Icon), http.StatusConflict)
+		return saved(tx.QueryRow(r.Context(), "INSERT INTO issue_types (name, description, level) VALUES ($1, coalesce($2, ''), $3) RETURNING id, description, icon",
+			in.Name, in.Description, t.Level).Scan(&t.ID, &t.Description, &t.Icon), http.StatusConflict)
 	})
 	if err != nil {
 		return err
@@ -239,7 +282,7 @@ func (s service) update(w http.ResponseWriter, r *http.Request, u auth.User) err
 	var t metadata.Type
 	err = s.change(r.Context(), u, func(tx pgx.Tx) error {
 		err := tx.QueryRow(r.Context(), `UPDATE issue_types SET name = coalesce($2, name), description = coalesce($3, description), icon = coalesce($4, icon)
-			WHERE id::text = $1 RETURNING id, name, description, icon`, r.PathValue("id"), in.Name, in.Description, in.AvatarID).Scan(&t.ID, &t.Name, &t.Description, &t.Icon)
+			WHERE id::text = $1 RETURNING id, name, description, icon, level`, r.PathValue("id"), in.Name, in.Description, in.AvatarID).Scan(&t.ID, &t.Name, &t.Description, &t.Icon, &t.Level)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return missing
 		}
@@ -252,7 +295,8 @@ func (s service) update(w http.ResponseWriter, r *http.Request, u auth.User) err
 	return nil
 }
 
-// alternatives lists the types that every project with issues of this type offers.
+// alternatives lists the types of the same level that every project with issues of
+// this type offers.
 func (s service) alternatives(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	old, all, err := named(r, s.DB, u.AccountID)
 	if err != nil {
@@ -269,7 +313,9 @@ func (s service) alternatives(w http.ResponseWriter, r *http.Request, u auth.Use
 	if err != nil {
 		return err
 	}
-	all = slices.DeleteFunc(all, func(t metadata.Type) bool { return t.ID == old.ID || !slices.Contains(fits, t.ID) })
+	all = slices.DeleteFunc(all, func(t metadata.Type) bool {
+		return t.ID == old.ID || t.Level != old.Level || !slices.Contains(fits, t.ID)
+	})
 	httpapi.JSON(w, http.StatusOK, metadata.TypesAPI(all, s.Origin(r)))
 	return nil
 }
@@ -312,6 +358,9 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 			if next.ID == old.ID {
 				return field(http.StatusConflict, parameter, "Choose another issue type than the one to delete.")
 			}
+			if next.Level != old.Level {
+				return field(http.StatusBadRequest, parameter, "Choose an issue type of the same level. Otherwise parents and sub-tasks no longer fit.")
+			}
 		}
 		if err := s.checkRemoval(ctx, tx, u, old, next); err != nil {
 			return err
@@ -342,15 +391,17 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 
 // checkRemoval says why old can't be deleted, if next takes its place.
 func (s service) checkRemoval(ctx context.Context, tx pgx.Tx, u auth.User, old, next metadata.Type) error {
+	// A scheme needs a type that isn't a sub-task, so only such a type can be the last.
 	var alone []string
 	if err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM issue_type_schemes s
-		WHERE EXISTS (SELECT 1 FROM issue_type_scheme_items i WHERE i.scheme_id = s.id AND i.type_id = $1)
-		AND NOT EXISTS (SELECT 1 FROM issue_type_scheme_items i WHERE i.scheme_id = s.id AND i.type_id <> $1) ORDER BY lower(name))`, old.ID).Scan(&alone); err != nil {
+		WHERE $2 AND EXISTS (SELECT 1 FROM issue_type_scheme_items i WHERE i.scheme_id = s.id AND i.type_id = $1)
+		AND NOT EXISTS (SELECT 1 FROM issue_type_scheme_items i JOIN issue_types t ON t.id = i.type_id
+			WHERE i.scheme_id = s.id AND i.type_id <> $1 AND t.level > -1) ORDER BY lower(name))`, old.ID, old.Level != metadata.SubtaskLevel).Scan(&alone); err != nil {
 		return err
 	}
 	if len(alone) > 0 {
 		list := strings.Join(alone, ", ")
-		return &httpapi.Error{Status: http.StatusBadRequest, Message: "This is the only issue type of these schemes. First add another one: " + list + ".",
+		return &httpapi.Error{Status: http.StatusBadRequest, Message: "Without this issue type, these schemes would have only sub-tasks or nothing. First add another one: " + list + ".",
 			Fields: map[string]string{"schemes": list}}
 	}
 	if err := access.InTrash(ctx, tx, "EXISTS (SELECT 1 FROM issues i WHERE i.project_id = p.id AND i.type_id = $1)", old.ID); err != nil {

@@ -69,6 +69,17 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 					return httpapi.Fail(http.StatusBadRequest, "Choose an anchor in this project.")
 				}
 				project = at.projectID
+				// Other issues go before or after a whole family.
+				if at.follows() {
+					at.id = *at.parent
+				}
+				first, last, err := familyRanks(ctx, tx, u, at.id, 0)
+				if err != nil {
+					return err
+				}
+				if at.rank = first; in.RankAfterIssue != nil {
+					at.rank = last
+				}
 			}
 			if _, err := access.Require(ctx, tx, u.AccountID, project, access.ScheduleIssues); err != nil {
 				return err
@@ -107,6 +118,9 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 				if i.projectID != project || i.id == at.id || slices.Contains(ids, i.id) {
 					return httpapi.Fail(http.StatusBadRequest, "Choose distinct issues in the same project.")
 				}
+				if i.follows() {
+					return httpapi.Invalid(map[string]string{"issues": "A sub-task stays with its parent. Move the parent instead."})
+				}
 				if hasSprints {
 					err = setSprint(ctx, tx, u, i, sprint)
 				} else if projectID != 0 && i.inBacklog != place.Backlog {
@@ -129,6 +143,10 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			}
 			if anchor == nil {
 				return nil
+			}
+			ids, err := families(ctx, tx, u, ids)
+			if err != nil {
+				return err
 			}
 			return insert(ctx, tx, u, at, in.RankAfterIssue != nil, ids)
 		})

@@ -23,7 +23,10 @@ import CustomField from './CustomField.vue'
 import { useIssueMetadata } from './useIssueMetadata'
 import IssueAttachments from './IssueAttachments.vue'
 import IssueActivity from './IssueActivity.vue'
+import IssueChildren from './IssueChildren.vue'
 import IssueLinks from './IssueLinks.vue'
+import IssueParent from './IssueParent.vue'
+import { levels } from './levels'
 import { openBlockers } from './links'
 import TransitionDialog from './TransitionDialog.vue'
 import UnavailableMoves from './UnavailableMoves.vue'
@@ -62,6 +65,7 @@ const listed = computed(() => {
 })
 const blockers = computed(() => openBlockers(fields.value.issuelinks))
 const canEdit = computed(() => can('EDIT_ISSUES'))
+const level = computed(() => fields.value.issuetype?.hierarchyLevel ?? levels.standard)
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
 const editingAll = ref(false)
@@ -139,7 +143,10 @@ const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loa
 
 type Listed = 'issuetype' | 'priority'
 const startListed = (field: Listed) => startChoosing(field, option(field === 'issuetype' ? 'type' : field, fields.value[field]), async () => (await editMetadata())?.[field])
-const saveListed = (field: Listed) => store({ [field]: { id: draft.value[field] } })
+async function saveListed(field: Listed) {
+  const errors = await save({ [field]: { id: draft.value[field] } })
+  if (errors) return t(errors.parent || field === 'issuetype' && errors.issuetype ? 'parent.typeRefused' : errors[field] ? 'issue.refused' : 'issue.saveFailed')
+}
 
 const moveDialog = useTemplateRef('moveDialog')
 // In a v-for, so this is a list.
@@ -276,12 +283,14 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         </InlineEdit>
         <CustomField v-else-if="f.field" :class="part === 'text' && n > 0 && 'mt-6'" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :place="{ issueKey: id }" :save="f.edit && canEdit ? save : undefined" />
       </template>
+      <IssueParent v-if="part === 'first' && level < levels.epic" :fields="fields" :save="canEdit && metadata?.order.includes('parent') ? save : undefined" />
       <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
+      <IssueChildren v-if="part === 'text' && level > levels.subtask" :key="level" class="mt-8" :issue="id" :fields="fields" :can-create="can('CREATE_ISSUES')" :refresh="refreshAfterMove" />
       <IssueLinks v-if="part === 'text'" class="mt-8" :issue="id" :links="fields.issuelinks ?? []" :can-link="can('LINK_ISSUES')" :refresh="refreshAfterMove" />
       <IssueActivity v-if="part === 'text'" ref="activity" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
       <template v-if="part === 'rest'">
-        <SprintField :issue="id" :in-backlog="inBacklog" :fields="fields" :allowed="can('SCHEDULE_ISSUES')" :refresh="refreshAfterMove" />
+        <SprintField :issue="id" :in-backlog="inBacklog" :fields="fields" :allowed="can('SCHEDULE_ISSUES') && level > levels.subtask" :refresh="refreshAfterMove" />
         <InlineEdit :label="t('issue.project')"><RouterLink :to="`/projects/${fields.project?.key}`" class="text-accent underline hover:text-accent-hover"><bdi>{{ fields.project?.name }}</bdi></RouterLink></InlineEdit>
         <InlineEdit :label="t('issue.created')">{{ fields.created && formatTime(fields.created) }}</InlineEdit>
         <InlineEdit :label="t('issue.updated')">{{ fields.updated && formatTime(fields.updated) }}</InlineEdit>

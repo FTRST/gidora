@@ -40,6 +40,8 @@ type report struct {
 // kind returns the type for a type in Jira, and whether it has the same name.
 func (r *report) kind(name string) (metadata.Type, bool) {
 	t, same := metadata.FindType(r.types, "", name)
+	// A sub-task needs a parent, and the import leaves those out.
+	same = same && t.Level != metadata.SubtaskLevel
 	if !same {
 		var ok bool
 		if t, ok = metadata.FindType(r.types, "", "Task"); !ok {

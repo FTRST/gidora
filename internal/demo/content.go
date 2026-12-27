@@ -46,6 +46,9 @@ const blocks, relates = "1", "3"
 // issue is a To Do of medium priority unless it says otherwise.
 type issue struct {
 	kind, summary      string
+	level              int               // of an epic or a sub-task, in place of its kind
+	parent             int               // number of an earlier issue, for a sub-task
+	epicOf             []int             // numbers of earlier issues
 	status             metadata.Category // of the first status that has it
 	priority           string
 	reporter, assignee string

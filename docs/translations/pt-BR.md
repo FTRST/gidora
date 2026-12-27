@@ -8,6 +8,8 @@
 | Assignee | Responsável | Use Ninguém for an unassigned item. |
 | Reporter | Relatado por | Introduces a name without specifying gender. Informado por can be read as "informed by". |
 | Label | Etiqueta | A tag used to group items. |
+| Epic | Épico | An issue that others are in. |
+| Sub-task | Subtarefa | Its parent is the item pai. |
 | Board | Quadro | For the Kanban view. Keep Backlog for the queue. |
 | API token | Token de API | Use tokens de API in the plural. |
 

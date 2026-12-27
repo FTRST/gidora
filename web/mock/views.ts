@@ -3,6 +3,7 @@ import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockLinkType, MockProject, MockSprint, MockUser, State } from './data.ts'
 import { presentLinks } from './links.ts'
+import { parentOf, subtasksOf } from './parents.ts'
 import { levelInfo } from './security.ts'
 import { presentResolution, resolutionOf } from './resolutions.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
@@ -76,8 +77,8 @@ export function views(state: State, origin: string) {
     return { self: `${api}/status/${id}`, id, name: s.name, description: s.description, iconUrl: `${origin}/`, statusCategory: category(s.category) }
   }
   const issueType = (id: string): S['IssueTypeDetails'] => {
-    const { name, description, icon } = state.types.find((x) => x.id === id)!
-    return { self: `${api}/issuetype/${id}`, id, name, description, avatarId: icon, subtask: false, hierarchyLevel: 0 }
+    const { name, description, icon, level } = state.types.find((x) => x.id === id)!
+    return { self: `${api}/issuetype/${id}`, id, name, description, avatarId: icon, subtask: level === -1, hierarchyLevel: level }
   }
   const priority = (id: string): S['Priority'] => {
     const p = priorities.find((x) => x.id === id)!
@@ -118,6 +119,8 @@ export function views(state: State, origin: string) {
     sprint: state.sprints.filter((s) => s.id === i.sprintId).map(sprint)[0] ?? null,
     closedSprints: state.sprints.filter((s) => s.issues.has(i.id)).map(sprint),
     attachment: i.files.map(file),
+    ...(parentOf(state, i) && { parent: linked(parentOf(state, i)!) }),
+    subtasks: subtasksOf(state, i).map(linked),
     issuelinks: presentLinks(state, i, { api, linkType, linked }),
     ...renderCustom(state, i, api, person),
   })

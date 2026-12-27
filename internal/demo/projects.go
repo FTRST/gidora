@@ -52,6 +52,12 @@ var projects = []project{
 				text: []object{p(text("Without people in them, so that we don't have to ask everyone for permission."))},
 			},
 			{kind: "Story", summary: "Show which bikes are in stock", backlog: true, priority: "Low", reporter: caio},
+			{
+				level: metadata.EpicLevel, summary: "Online booking", status: metadata.InProgress, priority: "High", reporter: mei, assignee: mei, labels: []string{"booking"},
+				text: []object{p(text("Everything that customers need to book a repair without calling us."))}, epicOf: []int{1, 3},
+			},
+			{level: metadata.SubtaskLevel, parent: 1, summary: "Draw the form for choosing a day", status: metadata.Finished, reporter: greta, assignee: greta},
+			{level: metadata.SubtaskLevel, parent: 1, summary: "Send the confirmation by email", reporter: greta, assignee: noam, due: 6},
 		},
 	},
 	{

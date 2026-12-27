@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Epics and sub-tasks](docs/designs/a6-epics-subtasks.md): put issues in an epic, and divide an
+  issue into sub-tasks. Pages of issues show what is above and below, cards show their epic, and
+  JQL finds children with `parent = DEMO-1`. Sub-tasks stay in the sprint of their parent.
+  Existing projects keep their types: to get the new ones, choose the default issue type
+  scheme on the project's page. Deleting an issue that has sub-tasks now needs `deleteSubtasks=true`.
 - [Several boards for a project](docs/designs/s12-several-boards.md): administrators of a project
   add, rename and delete boards, each with columns and limits of its own and, if they like,
   a JQL filter. Sprints, the backlog and the order of the issues stay shared. The present

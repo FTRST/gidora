@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 // a priority, and that must not be translated.
 const keys = {
   role: new Map([['Administrator', 'name.administrator'], ['Member', 'name.member'], ['Viewer', 'name.viewer']]),
-  type: new Map([['Task', 'name.task'], ['Bug', 'name.bug'], ['Story', 'name.story']]),
+  type: new Map([['Task', 'name.task'], ['Bug', 'name.bug'], ['Story', 'name.story'], ['Epic', 'name.epic'], ['Sub-task', 'name.subtask']]),
   status: new Map([['To Do', 'name.toDo'], ['In Progress', 'name.inProgress'], ['Done', 'name.done']]),
   resolution: new Map([['Done', 'name.done']]),
   linkType: new Map([['Blocks', 'name.blocks'], ['Duplicate', 'name.duplicate'], ['Relates', 'name.relates'], ['Causes', 'name.causes']]),

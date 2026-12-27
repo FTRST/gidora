@@ -58,8 +58,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 
 type issue struct {
 	id, projectID, rank                int64
-	inBacklog                          bool // only for a board without sprints
-	hasSprints                         bool // whether the board has any
+	parent                             *int64 // also one that the viewer can't see, so only parentsOf shows it
+	inBacklog                          bool   // only for a board without sprints
+	hasSprints                         bool   // whether the board has any
 	sprint                             *int64
 	sprintName                         string
 	leftOut                            bool // of a backlog below sprints
@@ -113,7 +114,7 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 	rows, err := db.Query(ctx, `SELECT i.id, i.rank, i.in_backlog, EXISTS (SELECT 1 FROM sprints s WHERE s.project_id = i.project_id), i.sprint_id,
 			coalesce((SELECT s.name FROM sprints s WHERE s.id = i.sprint_id), ''), `+leftOut+`, i.project_id, i.number, p.key, p.name, i.type_id, i.priority_id,
 			st.id, st.name, st.description, st.category::text, i.summary, i.description, i.assignee_account_id, i.reporter_account_id, i.labels, i.due_date, i.created_at, i.updated_at, watcher_ids(i.id, i.project_id),coalesce(l.id::text,''),coalesce(l.name,''),coalesce(l.description,''),
-			coalesce(re.id, 0), coalesce(re.name, ''), coalesce(re.description, ''), t.name, t.description, t.icon
+			coalesce(re.id, 0), coalesce(re.name, ''), coalesce(re.description, ''), t.name, t.description, t.icon, t.level, i.parent_id
 		FROM issues i JOIN issue_types t ON t.id = i.type_id JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id LEFT JOIN security_levels l ON l.id=i.level_id
 			LEFT JOIN issue_resolutions ir ON ir.issue_id = i.id LEFT JOIN resolutions re ON re.id = ir.resolution_id
 		WHERE `+access.VisibleIssue("i", "$1")+` `+rest, append([]any{viewer.AccountID}, args...)...)
@@ -123,7 +124,7 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (i issue, err error) {
 		err = row.Scan(&i.id, &i.rank, &i.inBacklog, &i.hasSprints, &i.sprint, &i.sprintName, &i.leftOut, &i.projectID, &i.number, &i.projectKey, &i.projectName, &i.kind.ID, &i.priorityID,
 			&i.status.ID, &i.status.Name, &i.status.Description, &i.status.Category, &i.summary, &i.description, &i.assignee, &i.reporter, &i.labels, &i.due, &i.created, &i.updated, &i.watchers, &i.level, &i.levelName, &i.levelDescription,
-			&i.resolution.ID, &i.resolution.Name, &i.resolution.Description, &i.kind.Name, &i.kind.Description, &i.kind.Icon)
+			&i.resolution.ID, &i.resolution.Name, &i.resolution.Description, &i.kind.Name, &i.kind.Description, &i.kind.Icon, &i.kind.Level, &i.parent)
 		return i, err
 	})
 }
@@ -297,6 +298,20 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			return nil, err
 		}
 	}
+	var parents map[int64]issue
+	if wanted.has("parent") {
+		var err error
+		if parents, err = parentsOf(r.Context(), db, viewer, found); err != nil {
+			return nil, err
+		}
+	}
+	var subtasks map[int64][]issue
+	if wanted.has("subtasks") {
+		var err error
+		if subtasks, err = subtasksOf(r.Context(), db, viewer, found); err != nil {
+			return nil, err
+		}
+	}
 	custom, data, err := customPage(r.Context(), db, viewer.AccountID, found, wanted, ids)
 	if err != nil {
 		return nil, err
@@ -326,7 +341,15 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 		fields := api.IssueFields{
 			Security: i.security(origin), Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
 			Resolution: metadata.ResolutionAPI(i.resolution, origin), Reporter: person(i.reporter), Labels: &i.labels,
-			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{}, Issuelinks: linkEnds(linked, i.id, origin),
+			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{}, Issuelinks: linkEnds(linked, i.id, origin), Subtasks: &[]api.LinkedIssue{},
+		}
+		if i.parent != nil {
+			if parent, seen := parents[*i.parent]; seen {
+				fields.Parent = new(parent.linked(origin))
+			}
+		}
+		for _, sub := range subtasks[i.id] {
+			*fields.Subtasks = append(*fields.Subtasks, sub.linked(origin))
 		}
 		for _, sprint := range sprints[i.id] {
 			if out := sprint.API(origin); sprint.State == api.Closed {
@@ -477,6 +500,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if err != nil {
 		return err
 	}
+	parent, err := in.takeParent()
+	if err != nil {
+		return err
+	}
 	i := issue{
 		projectID: project.ID, projectKey: project.Key,
 		priorityID: metadata.PriorityMedium, reporter: u.AccountID, labels: []string{},
@@ -536,6 +563,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if i.kind, still = metadata.FindType(i.offered, strconv.Itoa(i.kind.ID), ""); !still {
 			return httpapi.Invalid(map[string]string{"issuetype": badType})
 		}
+		if _, err := i.settleParent(r.Context(), tx, u, issue{}, parent); err != nil {
+			return err
+		}
 		if err := i.addDefaults(r.Context(), tx, u, custom); err != nil {
 			return err
 		}
@@ -551,6 +581,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		if err := invalid(wrong); err != nil {
+			return err
+		}
+		if err := i.inheritLevel(r.Context(), tx, u, in); err != nil {
 			return err
 		}
 		if err := i.checkSecurity(r.Context(), tx, u.AccountID, grants, issue{}, in); err != nil {
@@ -584,14 +617,17 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		err = tx.QueryRow(r.Context(), `INSERT INTO issues (project_id, number, type_id, status_id, priority_id, summary, description,
-				assignee_account_id, reporter_account_id, labels, due_date, rank, level_id, sprint_id)
-			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nullif($14::text,'')::bigint, $15
+				assignee_account_id, reporter_account_id, labels, due_date, rank, level_id, sprint_id, parent_id)
+			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nullif($14::text,'')::bigint, $15, $16
 			WHERE $1 IN (SELECT visible_projects($13)) RETURNING id`,
-			i.projectID, i.number, i.kind.ID, i.status.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, InitialRank(i.number), u.AccountID, i.level, i.sprint).Scan(&i.id)
+			i.projectID, i.number, i.kind.ID, i.status.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, InitialRank(i.number), u.AccountID, i.level, i.sprint, i.parent).Scan(&i.id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Invalid(map[string]string{"project": "Choose a project."})
 		}
 		if err != nil {
+			return err
+		}
+		if err := i.joinFamily(r.Context(), tx, u); err != nil {
 			return err
 		}
 		if err := i.saveResolution(r.Context(), tx); err != nil {
@@ -663,9 +699,13 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 // different fields at once from undoing each other.
 func (s *Service) change(r *http.Request, u auth.User, in input) error {
 	var linked []newLink
+	var parent *string
 	if in.transition == "" {
 		var err error
 		if linked, err = in.takeLinks(); err != nil {
+			return err
+		}
+		if parent, err = in.takeParent(); err != nil {
 			return err
 		}
 	}
@@ -673,7 +713,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		need := access.EditIssues
 		if in.transition != "" {
 			need = access.TransitionIssues
-		} else if len(in.Fields)+len(in.Update) == 1 && in.assigns() {
+		} else if len(in.Fields)+len(in.Update) == 1 && in.assigns() && parent == nil {
 			need = access.AssignIssues
 		}
 		var groups []string
@@ -728,7 +768,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 				}
 			}
 			i.status = all[n].target
-			i.inBacklog = false
+			i.inBacklog = i.inBacklog && i.follows() // a sub-task stays with its parent
 		}
 		i.labels = slices.Clone(before.labels)
 		if in.Fields["issuetype"] != nil || in.Update["issuetype"] != nil {
@@ -748,6 +788,10 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		}
 		maps.Copy(errs, wrong)
 		if err := invalid(errs); err != nil {
+			return err
+		}
+		family, err := i.settleParent(r.Context(), tx, u, before, parent)
+		if err != nil {
 			return err
 		}
 		if !in.assignment && (in.transition == "" || in.screen != "") {
@@ -796,14 +840,20 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			}
 		}
 		err = tx.QueryRow(r.Context(), `UPDATE issues SET level_id=nullif($13::text,'')::bigint,type_id = $2, priority_id = $3, summary = $4, description = $5,
-				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, in_backlog = $11, updated_at = clock_timestamp()
+				assignee_account_id = $6, reporter_account_id = $7, labels = $8, due_date = $9, status_id = $10, in_backlog = $11, parent_id = $14, updated_at = clock_timestamp()
 			WHERE id = $1 AND `+access.VisibleIssue("issues", "$12")+` RETURNING updated_at`,
-			i.id, i.kind.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.status.ID, i.inBacklog, u.AccountID, i.level).Scan(&i.updated)
+			i.id, i.kind.ID, i.priorityID, i.summary, i.description, i.assignee, i.reporter, i.labels, i.due, i.status.ID, i.inBacklog, u.AccountID, i.level, i.parent).Scan(&i.updated)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
 		}
 		if err != nil {
 			return err
+		}
+		if len(family) > 0 {
+			if err := i.joinFamily(r.Context(), tx, u); err != nil {
+				return err
+			}
+			extra = append(extra, family...)
 		}
 		mentioned := i.mentioned(before, changed)
 		if err := i.autoWatch(r.Context(), tx, u, before, mentioned); err != nil {
@@ -865,13 +915,10 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err != nil {
 			return err
 		}
-		if s.Deleting != nil {
-			if err := s.Deleting(r, tx, u, i.id); err != nil {
-				return err
-			}
+		if err := s.deleteSubtasks(r, tx, u, i); err != nil {
+			return err
 		}
-		_, err = tx.Exec(r.Context(), "DELETE FROM issues WHERE id = $1 AND "+access.VisibleIssue("issues", "$2"), i.id, u.AccountID)
-		return err
+		return s.delete(r, tx, u, i.id)
 	})
 	if err != nil {
 		return err

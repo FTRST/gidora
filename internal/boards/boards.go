@@ -42,6 +42,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+path, s.Auth.Require(s.create))
 	mux.HandleFunc("DELETE "+path+"/{boardId}", s.Auth.Require(s.remove))
 	mux.HandleFunc("GET /rest/software/1.0/board/{boardId}/issue", s.Auth.Require(s.cards(false)))
+	s.epicRoutes(mux)
 }
 
 func (s *Service) BacklogRoutes(mux *http.ServeMux) {

@@ -59,12 +59,24 @@ func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (f
 func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, error) {
 	out := slices.Clone(form.system)
 	types := []any{}
+	level, epics := 0, false
 	for _, t := range form.types[project] {
 		types = append(types, t.API(form.origin))
+		epics = epics || t.Level == metadata.EpicLevel
+		if t.ID == kind {
+			level = t.Level
+		}
 	}
+	// Only issues that can have a parent have the field.
+	out = slices.DeleteFunc(out, func(f api.FieldCreateMetadata) bool {
+		return *f.Key == "parent" && (level == metadata.EpicLevel || level == metadata.StandardLevel && !epics)
+	})
 	for n := range out {
 		if *out[n].Key == "issuetype" {
 			out[n].AllowedValues = &types
+		}
+		if *out[n].Key == "parent" {
+			out[n].Required = new(level == metadata.SubtaskLevel)
 		}
 	}
 	uses := form.uses.Of(project, kind)

@@ -35,6 +35,8 @@ const builtins: [id: string, message: string, sort?: string][] = [
   ['closedSprints', 'sprint.closedTitle'],
   ['attachment', 'attachment.title'],
   ['issuelinks', 'links.title'],
+  ['parent', 'parent.title'],
+  ['subtasks', 'parent.subtasks'],
   ['watches', 'results.watchers'],
   ['security', 'issue.security'],
   ['description', 'issue.description'],

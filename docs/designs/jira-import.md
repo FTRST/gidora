@@ -60,7 +60,7 @@ versions can use it, for example for links between issues.
 
 | In Jira | In Gidora |
 | --- | --- |
-| Issue types | The same name, or else Task with a label such as `jira-type-epic` |
+| Issue types | The same name, or else Task with a label such as `jira-type-sub-task` |
 | Statuses and workflow | Statuses by name and category, and one workflow for each project where every move is allowed. Rules don't come over |
 | Priorities | The same name, or else Medium |
 | Resolution | Finished issues keep theirs by name, or get the default. Missing names are added |

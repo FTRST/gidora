@@ -12,6 +12,8 @@ export interface Lists {
   required: string[]
   custom: Custom[]
   issuetype: Option[]
+  /** The IDs of the types for sub-tasks. */
+  subtasks: string[]
   /** The type a new issue starts with. */
   usualType: string
   priority: Option[]
@@ -44,7 +46,8 @@ export function useChoices() {
     return {
       order: fields.map(f => f.key).filter(k => !['project', 'issuetype', 'summary'].includes(k)),
       required: fields.filter(f => f.required).map(f => f.key),
-      custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority), resolution: all('resolution', resolution),
+      custom: customFields(fields), issuetype: all('type', type),
+      subtasks: ((type?.allowedValues ?? []) as Schemas['IssueTypeDetails'][]).filter(v => v.subtask).map(v => v.id!), priority: all('priority', priority), resolution: all('resolution', resolution),
       security: [...(defaultLevel === 'default' ? [{ value: 'default', label: t('security.default') }] : []), { value: '', label: t('security.open') }, ...levels.map(l => ({ value: l.id!, label: l.name! }))],
       defaultLevel,
       usualType: '',
@@ -66,7 +69,7 @@ export function useChoices() {
   async function forProject(projectIdOrKey: string, showTypes: (types: Option[], usual: string) => string) {
     try {
       const { data } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', { params: { path: { projectIdOrKey }, query: { maxResults: 200 } } })
-      const types = data?.issueTypes?.filter((type) => !type.subtask)
+      const types = data?.issueTypes
       if (!types?.[0]?.id) return
       const usualType = String((data as { defaultIssueTypeId?: string }).defaultIssueTypeId ?? types[0].id)
       const issueTypeId = showTypes(types.map(v => option('type', v)), usualType)

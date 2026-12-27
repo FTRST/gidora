@@ -294,10 +294,13 @@ func (s *Service) updateSprint(full bool) func(http.ResponseWriter, *http.Reques
 }
 
 // closeSprint keeps the finished issues with the sprint and moves the others to
-// another sprint, or to the backlog if to is nil. The project must be locked.
+// another sprint, or to the backlog if to is nil. A sub-task goes with its parent.
+// The project must be locked.
 func closeSprint(ctx context.Context, tx pgx.Tx, u auth.User, sprint *issues.Sprint, to *issues.Sprint) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO sprint_issues (sprint_id, issue_id, finished)
-		SELECT i.sprint_id, i.id, st.category = 'done' FROM issues i JOIN statuses st ON st.id = i.status_id
+		SELECT i.sprint_id, i.id, st.category = 'done' FROM issues i
+			LEFT JOIN issues parent ON parent.id = i.parent_id AND `+issues.Follows("i")+`
+			JOIN statuses st ON st.id = coalesce(parent.status_id, i.status_id)
 		WHERE i.sprint_id = $1 AND i.project_id IN (SELECT visible_projects($2))`, sprint.ID, u.AccountID); err != nil {
 		return err
 	}
@@ -386,7 +389,7 @@ func (s *Service) sprintIssues(w http.ResponseWriter, r *http.Request, u auth.Us
 // countSprint counts the issues of an active or future sprint.
 var countSprint = `SELECT count(*) FILTER (WHERE st.category = 'done'), count(*) FILTER (WHERE st.category <> 'done')
 	FROM issues i JOIN statuses st ON st.id = i.status_id
-	WHERE i.sprint_id = $1 AND ` + access.VisibleIssue("i", "$2")
+	WHERE i.sprint_id = $1 AND NOT ` + issues.Follows("i") + ` AND ` + access.VisibleIssue("i", "$2")
 
 func (s *Service) sprintCounts(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	sprint, err := s.findSprint(r, u)

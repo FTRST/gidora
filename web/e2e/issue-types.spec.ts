@@ -57,6 +57,29 @@ test('add, edit and delete an issue type', async ({ page }) => {
   await expect(entry(page, renamed)).toHaveCount(0)
 })
 
+test('a type gets its level when it is added', async ({ page }) => {
+  await open(page, '/issue-types')
+  const dialog = page.getByRole('dialog')
+  const name = unique('Step')
+  await main(page).getByRole('button', { name: 'Add issue type' }).click()
+  await dialog.getByLabel('Name *').fill(name)
+  await dialog.getByLabel('Level *').selectOption({ label: 'Sub-task: always belongs to another issue' })
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(entry(page, name)).toContainText('Sub-task: always belongs')
+  await entry(page, name).getByRole('button', { name: 'Edit issue type' }).click()
+  await expect(dialog.getByLabel('Name *')).toHaveValue(name)
+  await expect(dialog.getByLabel('Level *')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  // A scheme needs a type for other issues than sub-tasks.
+  await main(page).getByRole('button', { name: 'Add scheme' }).click()
+  await dialog.getByLabel('Name *').fill(unique('Steps'))
+  await dialog.getByRole('checkbox', { name }).check()
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog.getByText('Choose at least one type')).toBeVisible()
+})
+
 test('does not add a type twice when only its icon failed', async ({ page }) => {
   await open(page, '/issue-types')
   const dialog = page.getByRole('dialog')
@@ -107,8 +130,8 @@ test('a scheme decides what a project offers, in which order and with which defa
   await main(page).getByRole('button', { name: 'Add scheme' }).click()
   await dialog.getByLabel('Name *').fill(name)
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(dialog.getByText('Choose a type.')).toBeVisible()
-  await dialog.getByRole('checkbox', { name: 'Task' }).check()
+  await expect(dialog.getByText('Choose at least one type')).toBeVisible()
+  await dialog.getByRole('checkbox', { name: 'Task', exact: true }).check()
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog).toBeHidden()
 

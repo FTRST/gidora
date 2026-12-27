@@ -10,6 +10,8 @@
 | Summary | כותרת | The short title of an issue. תקציר suggests an abstract. |
 | In Progress | בתהליך | Easy to tell from לביצוע and בוצע beside it on a board. |
 | Label | תווית | A tag on an issue. |
+| Epic | אפיק | An issue that others are in. |
+| Sub-task | תת-משימה | Its parent is the משימת אב. |
 | Board | לוח | Use צבר משימות for the backlog. |
 | API token | אסימון API | Join a Hebrew prefix with a maqaf as in ה־API. |
 

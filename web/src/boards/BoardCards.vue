@@ -14,11 +14,13 @@ import SelectInput from '../ui/SelectInput.vue'
 import { useDrag } from './drag'
 import EstimateDialog from './EstimateDialog.vue'
 import { estimateOf, useEstimates, type EstimateField, type Sums } from './estimates'
-import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
+import { holds, inColumn, isSubtask, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
 const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; counts?: Record<string, number>; outside: Status[]; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean; fits?: (card: Card) => Promise<boolean> }>()
 const emit = defineEmits<{ refresh: []; changed: [] }>()
 const canMove = (card: Card) => props.backlog ? props.schedule : props.transitionAll || props.transitionIds.has(card.id!)
+/** On the board, a sub-task has the place of its parent. In the backlog there are only those that lost theirs. */
+const stays = (card: Card) => !props.backlog && isSubtask(card)
 defineSlots<{ header?(props: { column: Column; count: string; estimate?: string }): unknown; after?(props: { column: Column }): unknown }>()
 const { t } = useI18n()
 const name = useNames()
@@ -39,7 +41,7 @@ function submit(move: Move) {
     error.value = t('board.failed', { key: move.card.key, reason: t('board.denied') })
     return focus(move)
   }
-  enqueue({ ...move, keepRank: !props.schedule })
+  enqueue({ ...move, keepRank: !props.schedule || stays(move.card) })
 }
 // Say what just happened to the sprint. A status is only read out when it changes.
 onMounted(() => requestAnimationFrame(() => (message.value ||= props.notice ?? '')))
@@ -117,7 +119,7 @@ const destinations = computed(() => {
     const [status, column] = [name('status', s.name), name('status', c.name)]
     return { value: s.id!, label: status === column ? status : `\u2068${status}\u2069 · \u2068${column}\u2069` }
   }))
-  if (props.schedule && (props.sprints || selected.value?.fields?.status?.statusCategory?.key === 'new')) options.push({ value: 'backlog', label: t('nav.backlog') })
+  if (props.schedule && !(selected.value && stays(selected.value)) && (props.sprints || selected.value?.fields?.status?.statusCategory?.key === 'new')) options.push({ value: 'backlog', label: t('nav.backlog') })
   return options
 })
 const whole = computed(() => {
@@ -135,7 +137,7 @@ async function choose(card: Card) {
   if (!props.backlog) {
     if (choosing.value) return
     choosing.value = card.id
-    const found = await choices(card, props.columns.flatMap((c) => c.statuses), props.schedule)
+    const found = await choices(card, props.columns.flatMap((c) => c.statuses), props.schedule && !stays(card))
     choosing.value = undefined
     if (!found.length || !canMove(card)) return focusCard(card)
     if (open.value || asking.value) return
@@ -143,7 +145,7 @@ async function choose(card: Card) {
   }
   selected.value = card
   const current = sections.value ? home(card)?.id : card.fields?.status?.id
-  initial.value = props.schedule ? current ?? '' : destinations.value[0]!.value
+  initial.value = props.schedule && !stays(card) ? current ?? '' : destinations.value[0]!.value
   target.value = initial.value
   position.value = 'top'
   open.value = true
@@ -174,7 +176,7 @@ const possible = shallowRef<Status[]>([])
 const answer = ref('')
 async function dropped(move: Move) {
   const card = cards.value.find((c) => c.id === move.card.id)
-  if (!card || !canMove(card) || (!props.schedule && holds(move.column, card))) return
+  if (!card || !canMove(card) || ((!props.schedule || stays(card)) && holds(move.column, card))) return
   if (!move.column.id || move.column.place !== undefined || holds(move.column, card) || move.column.statuses.length === 1) return submit(move)
   if (!move.column.statuses.length) {
     error.value = t('board.failed', { key: card.key, reason: t('board.noStatus') })
@@ -254,6 +256,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
                 <span v-if="column.statuses.length > 1 || sections" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span><TypeName :type="card.fields?.issuetype" /></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name('priority', card.fields?.priority?.name) }}</span>
+                <span v-if="card.fields?.parent" class="min-w-0 rounded border border-rule px-2"><span class="sr-only">{{ t('parent.title') }} </span><bdi>{{ isSubtask(card) ? card.fields.parent.key : card.fields.parent.fields?.summary }}</bdi></span>
                 <span v-if="points(card) != null" class="min-w-0 rounded bg-tag px-2">{{ show(points(card)!) }}</span>
               </span>
               <span class="text-muted"><span class="sr-only">{{ t('issue.assignee') }} </span><bdi>{{ card.fields?.assignee?.displayName ?? t('issue.nobody') }}</bdi></span>
@@ -281,7 +284,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
     <FormField v-if="!backlog || sections" :label="t(sections ? 'sprint.place' : 'issue.status')" :hint="target === 'backlog' ? t('backlog.keepsStatus') : undefined">
       <SelectInput v-model="target" :dir="sections ? 'auto' : undefined" :options="destinations" @update:model-value="position = 'top'" />
     </FormField>
-    <FormField v-if="schedule && target !== 'backlog'" :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
+    <FormField v-if="schedule && target !== 'backlog' && selected && !stays(selected)" :label="t('board.position')"><SelectInput v-model="position" :options="positions" /></FormField>
     <template #footer="{ close }">
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
       <AppButton variant="primary" @click="apply">{{ t('board.move') }}</AppButton>

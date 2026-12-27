@@ -73,7 +73,7 @@ func (c *catalog) leaveBacklog(status int, project int64) (int, error) {
 	rows, err := c.tx.Query(c.ctx, `WITH left_backlog AS (
 		UPDATE issues SET in_backlog=false,updated_at=clock_timestamp()
 		WHERE in_backlog AND ($1::integer=0 OR status_id=$1) AND ($3::bigint=0 OR project_id=$3)
-			AND status_id IN (SELECT id FROM statuses WHERE category<>'new') AND `+access.VisibleIssue("issues", "$2")+` RETURNING id,project_id)
+			AND status_id IN (SELECT id FROM statuses WHERE category<>'new') AND NOT `+issues.Follows("issues")+` AND `+access.VisibleIssue("issues", "$2")+` RETURNING id,project_id)
 		SELECT id FROM left_backlog WHERE project_id NOT IN (SELECT project_id FROM sprints)`, status, c.user.AccountID, project)
 	if err != nil {
 		return 0, err
@@ -277,7 +277,7 @@ type step struct {
 // status if theirs is not in keep. The keys of replacements are project/type/status
 // or /status.
 func (c *catalog) replace(project, flow string, keep []string, replacements map[string]string) (map[step][]int64, error) {
-	rows, err := c.tx.Query(c.ctx, `SELECT i.id,i.project_id::text,i.type_id::text,i.status_id::text,i.in_backlog AND NOT EXISTS (SELECT 1 FROM sprints s WHERE s.project_id=i.project_id)
+	rows, err := c.tx.Query(c.ctx, `SELECT i.id,i.project_id::text,i.type_id::text,i.status_id::text,i.in_backlog AND NOT EXISTS (SELECT 1 FROM sprints s WHERE s.project_id=i.project_id) AND NOT `+issues.Follows("i")+`
  FROM issues i JOIN projects p ON p.id=i.project_id WHERE p.workflow_id=$1 AND ($2='' OR p.id::text=$2)
  AND `+access.VisibleIssue("i", "$3")+` AND NOT(i.status_id::text=ANY($4::text[])) ORDER BY i.id FOR UPDATE OF i`, flow, project, c.user.AccountID, keep)
 	if err != nil {

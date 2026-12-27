@@ -146,23 +146,42 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 			return fmt.Errorf("%s has no board", p.key)
 		}
 		var types struct {
-			IssueTypes         []struct{ ID, Name string }
+			IssueTypes []struct {
+				ID, Name       string
+				HierarchyLevel int
+			}
 			DefaultIssueTypeID string
 		}
 		if err := admin.send(ctx, "GET", "/rest/api/3/issue/createmeta/"+p.key+"/issuetypes?maxResults=200", nil, &types); err != nil {
 			return err
 		}
 		// The types can have been renamed since an earlier demo.
-		kinds := map[string]string{}
+		kinds, levels := map[string]string{}, map[int]string{}
 		for _, t := range types.IssueTypes {
+			if t.HierarchyLevel != metadata.StandardLevel {
+				levels[t.HierarchyLevel] = t.ID
+				continue
+			}
 			kinds[t.Name] = t.ID
 		}
 		backlog := fmt.Sprintf("/rest/agile/1.0/backlog/%d/issue", boards.Values[0].ID)
 		for _, i := range p.issues {
 			var created struct{ ID string }
 			kind := cmp.Or(kinds[i.kind], types.DefaultIssueTypeID)
+			if i.level != metadata.StandardLevel {
+				// Someone can have deleted these types. Then the project does without.
+				if kind = levels[i.level]; kind == "" {
+					continue
+				}
+			}
 			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue", object{"fields": i.fields(p.key, kind, ids)}, &created); err != nil {
 				return fmt.Errorf("%q: %w", i.summary, err)
+			}
+			for _, number := range i.epicOf {
+				child := fmt.Sprintf("/rest/api/3/issue/%s-%d", p.key, number)
+				if err := clients[i.reporter].send(ctx, "PUT", child, object{"fields": object{"parent": object{"id": created.ID}}}, nil); err != nil {
+					return fmt.Errorf("%q: %w", i.summary, err)
+				}
 			}
 			for _, said := range i.comments {
 				body := object{"body": object{"type": "doc", "version": 1, "content": said.text}}
@@ -238,6 +257,9 @@ func (i issue) fields(project, kind string, ids map[string]string) object {
 	fields := object{
 		"project": object{"key": project}, "issuetype": object{"id": kind},
 		"summary": i.summary, "labels": append([]string{}, i.labels...),
+	}
+	if i.parent != 0 {
+		fields["parent"] = object{"key": fmt.Sprintf("%s-%d", project, i.parent)}
 	}
 	if i.priority != "" {
 		fields["priority"] = object{"name": i.priority}

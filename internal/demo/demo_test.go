@@ -61,7 +61,7 @@ func TestLoad(t *testing.T) {
 			t.Errorf("%s-1 = %+v", p.key, first.Fields)
 		}
 	}
-	for from, want := range map[string]int{"issue_links": 8, "comments": 8, "issues WHERE in_backlog": 6} {
+	for from, want := range map[string]int{"issue_links": 8, "comments": 8, "issues WHERE in_backlog": 6, "issues WHERE parent_id IS NOT NULL": 4} {
 		if n := count(t, db, from); n != want {
 			t.Errorf("%d %s, want %d", n, from, want)
 		}
@@ -153,6 +153,21 @@ func TestResetRepairsAFailedLoad(t *testing.T) {
 	}
 	if err := Load(t.Context(), db, password, true); err != nil {
 		t.Error(err)
+	}
+}
+
+// Deleted types don't come back with a reset.
+func TestLoadWithoutEpics(t *testing.T) {
+	t.Parallel()
+	db := storetest.New(t)
+	if _, err := db.Exec(t.Context(), "DELETE FROM issue_type_scheme_items WHERE type_id IN (SELECT id FROM issue_types WHERE level <> 0)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Load(t.Context(), db, password, false); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, db, "issues i JOIN issue_types t ON t.id = i.type_id WHERE t.level <> 0"); n != 0 {
+		t.Errorf("%d epics and sub-tasks, want 0", n)
 	}
 }
 

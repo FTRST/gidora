@@ -25,8 +25,8 @@ func TestScreens(t *testing.T) {
 	a.want(204, "POST", path, fmt.Sprintf(`{"version":2,"action":"assign","id":%q,"projectId":%q,"issueTypeId":""}`, id, project))
 	a.want(409, "POST", path, fmt.Sprintf(`{"version":3,"action":"delete","id":%q}`, id))
 	meta := m.want(200, "GET", issuePath+"/createmeta/DEMO/issuetypes/1", "")
-	equal(t, "size", meta.at("total"), float64(4))
-	equal(t, "required", meta.at("fields", 3, "required"), true)
+	equal(t, "size", meta.at("total"), float64(5))
+	equal(t, "required", meta.at("fields", 4, "required"), true)
 	equal(t, "hidden", m.want(200, "GET", issue+"/editmeta", "").at("fields", "description"), nil)
 	if m.want(400, "POST", issuePath, newIssueBody("Missing")).at("errors", "labels") == nil {
 		t.Fatal("missing field error")

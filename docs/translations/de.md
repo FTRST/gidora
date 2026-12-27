@@ -8,6 +8,8 @@
 | Assignee | Zugewiesen an | Follow with a name or Niemand. |
 | Reporter | Gemeldet von | Keep distinct from the assignee. |
 | Label | Stichwort | A tag on a Vorgang. |
+| Epic | Epic | Neuter: das Epic. |
+| Sub-task | Unteraufgabe | Its parent is the übergeordneter Vorgang. |
 | Board | Board | Use the familiar Kanban term alongside Backlog. |
 | API token | API-Token | Use API-Tokens in the plural. |
 

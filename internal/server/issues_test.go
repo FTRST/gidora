@@ -132,7 +132,7 @@ func TestIssueErrors(t *testing.T) {
 		{"empty summary", `{"summary":" "}`, "summary"},
 		{"summary with lines", `{"summary":"a\nb"}`, "summary"},
 		{"long summary", `{"summary":"` + strings.Repeat("x", 256) + `"}`, "summary"},
-		{"unknown type", `{"issuetype":{"name":"Epic"}}`, "issuetype"},
+		{"unknown type", `{"issuetype":{"name":"Idea"}}`, "issuetype"},
 		{"unknown priority", `{"priority":{"id":"9"}}`, "priority"},
 		{"assignee outside the project", `{"assignee":{"accountId":"` + noamID + `"}}`, "assignee"},
 		{"reporter by a member", `{"reporter":{"accountId":"` + s.ada + `"}}`, "reporter"},
@@ -202,7 +202,7 @@ func TestIssueMetadata(t *testing.T) {
 	const meta = issuePath + "/createmeta/DEMO/issuetypes"
 	types := mei.want(200, "GET", meta+"?maxResults=2", "")
 	equal(t, "types on the page", len(types.at("issueTypes").([]any)), 2)
-	equal(t, "total", types.at("total"), 3.0)
+	equal(t, "total", types.at("total"), 5.0)
 	equal(t, "types past the end", len(mei.want(200, "GET", meta+"?startAt=9", "").at("issueTypes").([]any)), 0)
 	equal(t, "first field", mei.want(200, "GET", meta+"/1", "").at("fields", 0, "fieldId"), "project")
 	mei.want(404, "GET", meta+"/9", "")

@@ -21,6 +21,7 @@ import CustomFields from './CustomFields.vue'
 import type { Custom } from './customFields'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import { useChoices, type Lists, type Option } from './choices'
+import ParentPicker from './ParentPicker.vue'
 import { useSprints } from './useSprints'
 import type { Errors, Fields } from './useIssue'
 
@@ -40,7 +41,7 @@ const session = useSessionStore()
 const { option, person, nobody, forProject, people, projects, reporters } = useChoices()
 const LAST = 'gidora.project'
 
-const empty = { security: '', project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', duedate: '', comment: null as Doc | null, resolution: '' }
+const empty = { security: '', project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', duedate: '', parent: '', comment: null as Doc | null, resolution: '' }
 type Draft = typeof empty
 type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
@@ -54,6 +55,9 @@ const errors = ref<Errors>({})
 const custom = ref<InstanceType<typeof CustomFields>>()
 const order = ref<string[]>([])
 const required = ref<string[]>([])
+/** The IDs of the types for sub-tasks. */
+const subtasks = ref<string[]>([])
+const isSubtask = computed(() => subtasks.value.includes(draft.value.issuetype))
 const securityOptions = ref<Option[]>([])
 const reporterOptions = ref<Option[]>([])
 const labels: Record<string, string> = { duedate: 'issue.dueDate', comment: 'comment.text', resolution: 'results.resolution' }
@@ -71,6 +75,7 @@ const sprint = ref('')
 const scheduleProject = ref('')
 const { options: sprintOptions, loading: loadingSprints, failed: sprintFailed, load: loadSprints } = useSprints(() => scheduleProject.value)
 const files = ref<File[]>([])
+const parentQuery = ref('')
 const created = ref<{ id: string; key: string }>()
 const progress = ref('')
 let uploads: AbortController | undefined
@@ -101,6 +106,7 @@ watch(open, (isOpen) => {
   progress.value = ''
   files.value = []
   readers.value = undefined
+  parentQuery.value = ''
   scheduleProject.value = sprint.value = ''
   canAttach.value = false
   if (!isOpen) return
@@ -117,6 +123,7 @@ watch(open, (isOpen) => {
     ? {
         security: f.security?.id ?? '', project: f.project?.id ?? '', issuetype: f.issuetype?.id ?? '', summary: f.summary ?? '', description: f.description ?? null,
         reporter: f.reporter?.accountId ?? '', assignee: f.assignee?.accountId ?? '', priority: f.priority?.id ?? '', labels: (f.labels ?? []).join(' '), duedate: f.duedate ?? '',
+        parent: f.parent?.key ?? '',
         comment: null, resolution: f.resolution?.id ?? '',
       }
     : { ...empty, reporter: session.user?.accountId ?? '' }
@@ -192,6 +199,7 @@ async function loadChoices(project: string) {
   if (!f && !differs('security')) suggest('security', named.defaultLevel)
   order.value = named.order
   required.value = named.required
+  subtasks.value = named.subtasks
   errors.value = {}
   definitions.value = named.custom
   lists.value.issuetype = named.issuetype
@@ -216,15 +224,21 @@ watch(() => draft.value.project, (project) => {
   scheduleProject.value = sprint.value = ''
   delete errors.value.sprint
   suggest('security', '')
+  draft.value.parent = parentQuery.value = ''
   if (project) void loadChoices(project)
   else loadingFields.value = false
 }, { flush: 'sync' })
 
+/** The parent that the issue has now, for the list of parents. */
+const parentNow = computed(() => {
+  const parent = props.issue?.fields.parent
+  return parent ? { value: parent.key!, label: `${parent.key} ${parent.fields?.summary}` } : undefined
+})
 function changeType(value: string) {
   draft.value.issuetype = value
   if (!props.issue && draft.value.project) void loadChoices(draft.value.project)
 }
-const shown = (field: Field) => (!props.moving && ['project', 'issuetype', 'summary'].includes(field)) || order.value.includes(field)
+const shown = (field: Field) => (!props.moving && ['project', 'issuetype', 'summary', 'parent'].includes(field)) || order.value.includes(field)
 const noComment = () => !draft.value.comment || isBlank(draft.value.comment)
 const words = (text: string) => text.split(/\s+/).filter(Boolean)
 function check(): typeof errors.value {
@@ -237,6 +251,7 @@ function check(): typeof errors.value {
     ...(!props.moving && [...summary].length > 255 && { summary: t('issue.summaryTooLong') }),
     ...(shown('description') && textLength(d.description) > 32767 && { description: t('issue.descriptionTooLong') }),
     ...(shown('comment') && textLength(d.comment) > 32767 && { comment: t('comment.tooLong') }),
+    ...(!props.moving && isSubtask.value && !d.parent && (!props.issue || differs('issuetype') || differs('parent')) && { parent: t('parent.missing') }),
     ...(shown('labels') && words(d.labels).some((label) => [...label].length > 255) && { labels: t('issue.labelTooLong') }),
   }
 }
@@ -245,7 +260,7 @@ function toFields(changed: Field[], extra: Fields): Partial<Fields> {
   const all: Record<Field, unknown> = {
     security: d.security ? { id: d.security } : null, project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
     reporter: { accountId: d.reporter }, assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
-    comment: d.comment, resolution: { id: d.resolution },
+    comment: d.comment, resolution: { id: d.resolution }, parent: d.parent ? { key: d.parent } : null,
   }
   return { ...Object.fromEntries(changed.map((f) => [f, all[f]])), ...extra }
 }
@@ -262,7 +277,7 @@ function refused(found: Errors) {
   else if (props.moving && found.comment && !shown('comment')) problem.value = t('screens.commenting')
   else if (props.moving && found.transition) problem.value = t('board.stale')
   else if (known.length === 0) problem.value = t(found.security ? 'security.denied' : 'issue.saveFailed')
-  return showErrors(Object.fromEntries(known.map((f) => [f, t(f === 'security' ? 'security.denied' : 'issue.refused')])))
+  return showErrors(Object.fromEntries(known.map((f) => [f, t(f === 'security' ? 'security.denied' : f === 'parent' ? 'parent.refused' : f === 'issuetype' && props.issue ? 'parent.typeRefused' : 'issue.refused')])))
 }
 
 async function submit() {
@@ -341,7 +356,7 @@ async function create(extra: Fields, mine: number) {
     return draft.value[f] && (f !== 'assignee' || canAssign.value)
   })
   try {
-    const input = { ...toFields(given, extra), ...(sprint.value && { sprint: Number(sprint.value) }) }
+    const input = { ...toFields(given, extra), ...(sprint.value && !isSubtask.value && { sprint: Number(sprint.value) }) }
     const { data, error, response } = await api.POST('/rest/api/3/issue', { body: { fields: input } })
     if (mine !== latest) return
     if (data?.key) {
@@ -396,6 +411,8 @@ async function create(extra: Fields, mine: number) {
         <FormField :label="t('issue.type') + ' *'" :error="errors.issuetype"><SelectInput :model-value="draft.issuetype" @update:model-value="changeType" :options="lists.issuetype" /></FormField>
       </FormRow>
       <FormField v-if="!moving" :label="t('issue.summary') + ' *'" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
+      <!-- Also for a type without a parent, so that it notices when the level changes. -->
+      <ParentPicker v-if="!moving && draft.project && draft.issuetype" v-model="draft.parent" v-model:query="parentQuery" :project="draft.project" :type="draft.issuetype" :current="parentNow" :error="errors.parent" />
       <LoadingSpinner v-if="loadingFields" />
       <p v-else-if="moving && !loadFailed && !order.length">{{ t('issue.noMoveFields') }}</p>
       <CustomFields ref="custom" :order="loadingFields || loadFailed ? [] : order" :required="required" :fields="definitions"
@@ -422,7 +439,7 @@ async function create(extra: Fields, mine: number) {
         <p>{{ t('issue.choicesFailed') }}</p>
         <AppButton @click="loadSprints">{{ t('error.retry') }}</AppButton>
       </div>
-      <FormField v-else-if="sprintOptions.length > 1" :label="t('sprint.title')" :error="errors.sprint">
+      <FormField v-else-if="sprintOptions.length > 1 && !isSubtask" :label="t('sprint.title')" :error="errors.sprint">
         <SelectInput v-model="sprint" :options="sprintOptions" @update:model-value="delete errors.sprint" />
       </FormField>
       <DraftFiles v-if="!issue" v-model="files" :allowed="canAttach" :loading="loadingFields" />

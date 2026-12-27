@@ -2,6 +2,7 @@ import { computed, shallowRef, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useUnsaved } from '../app/unsaved'
+import { levels } from '../issues/levels'
 import { useNames } from '../issues/names'
 import { readIssue, transition, type Fields } from '../issues/useIssue'
 
@@ -14,6 +15,10 @@ export type Column = { id: string; name: string; statuses: Status[]; place?: num
 export const everything: Column = { id: '', name: '', statuses: [] }
 /** Without a status, the card keeps the one it has, or takes the column's first. */
 export type Move = { card: Card; column: Column; index: number; status?: Status; transfer?: boolean; keepRank?: boolean }
+
+export const isSubtask = (card: Card) => card.fields?.issuetype?.hierarchyLevel === levels.subtask
+/** A sub-task keeps next to its parent, so both have the same family. */
+const family = (card: Card) => (isSubtask(card) && card.fields?.parent?.id) || card.id
 
 export const holds = (column: Column, card: Card) => column.place !== undefined ? column.place === card.place
   : column.statuses.some((s) => s.id === card.fields?.status?.id)
@@ -40,14 +45,17 @@ export function place(cards: Card[], move: Move) {
   if (column.place !== undefined) saved[from] = { ...card, place: column.place }
   if (to) saved[from] = { ...card, fields: { ...card.fields, status: to } }
   if (move.keepRank || inColumn(cards, column).indexOf(card) === index) return { to, saved, ordered: saved }
-  const ordered = saved.slice()
-  const [moving] = ordered.splice(from, 1)
-  const others = inColumn(ordered, column)
-  const before = others[index]
-  const anchor = before ?? others.at(-1)
+  // Like on the server, sub-tasks move along, and nothing gets between them and their parent.
+  const moving = [saved[from]!, ...saved.filter((c) => c.id !== card.id && family(c) === card.id)]
+  const ordered = saved.filter((c) => !moving.includes(c))
+  const others = inColumn(saved.filter((c) => c.id !== card.id), column)
+  const stands = (c: Card) => !moving.includes(c)
+  const before = others.slice(index).find(stands)
+  const anchor = before ?? others.findLast(stands)
   if (!anchor) return { to, saved, ordered: saved }
-  const at = ordered.indexOf(anchor) + (before ? 0 : 1)
-  ordered.splice(at, 0, moving!)
+  const near = (c: Card) => family(c) === family(anchor)
+  const at = before ? ordered.findIndex(near) : ordered.findLastIndex(near) + 1
+  ordered.splice(at, 0, ...moving)
   const rank = before ? { rankBeforeIssue: anchor.id } : { rankAfterIssue: anchor.id }
   return { to, saved, ordered, rank }
 }

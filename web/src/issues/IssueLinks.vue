@@ -9,10 +9,9 @@ import FormField from '../ui/FormField.vue'
 import IconButton from '../ui/IconButton.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import IssuePicker from './IssuePicker.vue'
+import IssueRow from './IssueRow.vue'
 import { linkText, otherEnd } from './links'
 import { useNames } from './names'
-import StatusTag from './StatusTag.vue'
-import TypeName from './TypeName.vue'
 
 type Link = Schemas['IssueLinkEnd']
 const props = defineProps<{ issue: string; links: Link[]; canLink: boolean; /** Loads the issue again. */ refresh: () => Promise<unknown> }>()
@@ -140,13 +139,7 @@ async function remove() {
       <h3 class="font-bold tracking-normal wrap-anywhere normal-case"><bdi>{{ name('link', group.text) }}</bdi></h3>
       <ul>
         <li v-for="link in group.links" :key="link.id" class="flex items-center gap-3 border-b border-hair py-2">
-          <div class="flex min-w-0 grow flex-wrap items-center gap-x-3 gap-y-1">
-            <RouterLink :id="`link-${link.id}`" :to="`/browse/${otherEnd(link).key}`" class="inline-flex min-h-6 min-w-0 items-center text-accent underline wrap-anywhere hover:text-accent-hover">
-              <span class="min-w-0"><bdi class="font-bold">{{ otherEnd(link).key }}</bdi> <bdi>{{ otherEnd(link).fields?.summary }}</bdi></span>
-            </RouterLink>
-            <TypeName class="text-sm text-muted" :type="otherEnd(link).fields?.issuetype" />
-            <StatusTag v-if="otherEnd(link).fields?.status" class="text-sm" :status="otherEnd(link).fields!.status!" />
-          </div>
+          <IssueRow :id="`link-${link.id}`" :issue="otherEnd(link)" />
           <IconButton v-if="canLink" icon="trash" :label="t('links.remove')" :aria-describedby="`link-${link.id}`" @click="startRemoving(link)" />
         </li>
       </ul>
