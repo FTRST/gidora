@@ -29,11 +29,7 @@ export const operationList: Operation[] = Object.entries(contract.paths)
       path,
       pattern: new RegExp(`^${literal(path).replace(/\{\w+\}/g, '([^/]+)')}$`),
       names: [...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!),
-<<<<<<< HEAD
       status: [201, 202, 204, 200, 302, 303].find((s) => String(s) in op.responses)!,
-=======
-      status: [201, 204, 200, 302, 303, 202].find((s) => String(s) in op.responses)!,
->>>>>>> 5dc3608 (Mock priorities and priority schemes in the web)
     })),
   )
   // Fixed paths win over ones with parameters: /filter/my before /filter/{id}.

@@ -42,6 +42,12 @@ const paths = {
   bulb: 'M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM10 21h4',
   subtask: 'M4 4h7v7H4zM7.5 11v6H13M13 13h7v7h-7z',
   shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  priority1: 'M4 13l8-8 8 8M4 20l8-8 8 8',
+  priority2: 'M4 16l8-8 8 8',
+  priority3: 'M5 9h14M5 15h14',
+  priority4: 'M4 8l8 8 8-8',
+  priority5: 'M4 4l8 8 8-8M4 11l8 8 8-8',
+  priority6: 'M12 3l8 9-8 9-8-9z',
 }
 export type IconName = keyof typeof paths
 // These point along the line of text, so they turn around in Hebrew.

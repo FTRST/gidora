@@ -6,6 +6,8 @@ import { useNames, type Kind } from './names'
 export interface Option {
   value: string
   label: string
+  /** The priority behind an option, for its colour and drawing. */
+  priority?: Schemas['Priority']
 }
 export interface Lists {
   tabs?: Record<string, string>
@@ -34,7 +36,7 @@ type Field = { allowedValues?: unknown[] }
 export function useChoices() {
   const { t } = useI18n()
   const name = useNames()
-  const option = (kind: Kind, v?: Named | null): Option => ({ value: v?.id ?? '', label: name(kind, v?.name) })
+  const option = (kind: Kind, v?: Named | null): Option => ({ value: v?.id ?? '', label: name(kind, v?.name), ...(kind === 'priority' && v ? { priority: v } : {}) })
   const person = (user: Pick<Schemas['User'], 'accountId' | 'displayName'>): Option => ({ value: user.accountId ?? '', label: user.displayName ?? '' })
   const nobody = (): Option => ({ value: '', label: t('issue.nobody') })
 

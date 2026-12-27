@@ -26,6 +26,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import { useTypeStatus } from './useTypeStatus'
 import { useChoices, type Lists, type Option } from './choices'
 import ParentPicker from './ParentPicker.vue'
+import PriorityName from './PriorityName.vue'
 import { useSprints } from './useSprints'
 import type { Errors, Fields } from './useIssue'
 
@@ -51,6 +52,7 @@ type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
 const before = ref<Draft>({ ...empty })
 const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority' | 'resolution', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [], resolution: [] })
+const chosenPriority = computed(() => lists.value.priority.find((o) => o.value === draft.value.priority)?.priority)
 /** Who can read the comment, if it isn't everyone. */
 const readers = ref<Schemas['Visibility']>()
 const canAssign = ref(false)
@@ -444,7 +446,10 @@ async function create(extra: Fields, mine: number) {
         <FormField v-else-if="field === 'security'" :label="label(field)" :hint="t(draft.security ? 'security.restricted' : 'security.everyone')" :error="errors.security">
           <SelectInput v-model="draft.security" :options="securityOptions" />
         </FormField>
-        <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
+        <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority">
+          <PriorityName v-if="chosenPriority" :priority="chosenPriority" class="mb-2" />
+          <SelectInput v-model="draft.priority" :options="lists.priority" />
+        </FormField>
         <FormField v-else-if="field === 'resolution'" :label="label(field)" :error="errors.resolution"><SelectInput v-model="draft.resolution" :options="lists.resolution" /></FormField>
         <template v-else-if="field === 'comment'">
           <FormField :label="label(field)" :error="errors.comment"><RichTextEditor v-model="draft.comment" :place="{ issueKey: issue!.key }" /></FormField>
