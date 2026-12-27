@@ -33,7 +33,7 @@ nothing limits repeated sign-in attempts.
   pictures up to about 50 megapixels, and nothing limits the total size of files. [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
+  changes, new comments, mentions and messages from rules. People [choose](designs/n6-notification-settings.md) which
   of these reach them in the app and by [email](email.md), in general and for single projects.
   [Emails](designs/n7-quiet-notifications.md) can come once a day and pause in quiet hours,
   which are the same on each chosen day. If Gidora doesn't run for a day, it drops the
@@ -178,9 +178,10 @@ in English.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps).
 - [Automation rules](automation.md) can run once a day on chosen weekdays for up to 100 issues.
-  They can't send separate messages or look at what a field was
-  before. Changes to many issues at once start none, and nobody is told when the server turns a rule
-  off. What went wrong with a query, an action or a run is only said in English.
+  They can tell people and send signed web requests. They can't set request headers,
+  write custom request bodies or look at what a field was before. Changes to many issues
+  at once start none, and nobody is told when the server turns a rule off. Detailed server
+  errors for queries and actions are in English.
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.

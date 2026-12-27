@@ -57,7 +57,7 @@ func (r *rule) setNext(now time.Time, errs map[string]string) {
 
 // enqueueSchedule holds the project lock. Check again after taking it, since
 // another server may already have advanced the clock.
-func enqueueSchedule(ctx context.Context, tx pgx.Tx, project int64) error {
+func (s *Service) enqueueSchedule(ctx context.Context, tx pgx.Tx, project int64) error {
 	var id int64
 	var now time.Time
 	err := tx.QueryRow(ctx, `SELECT id, clock_timestamp() FROM automation_rules r
@@ -70,7 +70,7 @@ func enqueueSchedule(ctx context.Context, tx pgx.Tx, project int64) error {
 	if err != nil {
 		return err
 	}
-	r, reason, problem, err := load(ctx, tx, event{project: project, rule: id})
+	r, reason, problem, err := s.load(ctx, tx, event{project: project, rule: id})
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@ import { api, type Schemas } from '../api/client'
 import { focusError } from '../app/focus'
 import ChangeItems from '../issues/ChangeItems.vue'
 import IssuePicker from '../issues/IssuePicker.vue'
+import { isolate } from '../permissions/schemes'
 import AppButton from '../ui/AppButton.vue'
 import FormActions from '../ui/FormActions.vue'
 import FormRow from '../ui/FormRow.vue'
@@ -71,12 +72,14 @@ async function submit() {
           </ul>
         </template>
         <p v-else-if="!result.trial.matches">{{ t('automation.noMatch') }}</p>
-        <p v-else-if="!result.trial.changes.length && !result.trial.comments">{{ t('automation.noChange') }}</p>
-        <template v-else>
+        <p v-else-if="!result.trial.changes.length && !result.trial.comments && !result.trial.notify && !result.trial.hosts">{{ t('automation.noChange') }}</p>
+        <template v-else-if="result.trial.changes.length || result.trial.comments">
           <p>{{ t('automation.wouldChange') }}</p>
           <ChangeItems v-if="result.trial.changes.length" :items="result.trial.changes" />
           <p v-if="result.trial.comments">{{ t('automation.newComments', { count: result.trial.comments }) }}</p>
         </template>
+        <p v-if="result.trial.notify">{{ t('automation.wouldNotify') }}</p>
+        <p v-for="(host, i) in result.trial.hosts" :key="i">{{ t('automation.sendTo', { host: isolate(host) }) }}</p>
       </div>
     </div>
     <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>

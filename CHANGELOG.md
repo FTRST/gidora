@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Automation rules](docs/automation.md#tell-people) can notify people in the app and by email. Server administrators can also send signed web requests.
+
 - [Scheduled rules](docs/automation.md#schedules) can remind people or update up to 100 matching issues on the days you choose.
 
 - [Versions](docs/designs/a8-versions.md): plan what a project releases, with dates and an order, and see how

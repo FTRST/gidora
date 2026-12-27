@@ -71,6 +71,10 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 	if err != nil {
 		return err
 	}
+	return finish(ctx, tx, actor, rows)
+}
+
+func finish(ctx context.Context, tx pgx.Tx, actor string, rows pgx.Rows) error {
 	var ids []int64
 	var recipients []string
 	var id int64
@@ -84,7 +88,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 	if err := queueAlerts(ctx, tx, ids, recipients); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `DELETE FROM notifications WHERE id IN (
+	_, err := tx.Exec(ctx, `DELETE FROM notifications WHERE id IN (
 		SELECT n.id FROM notifications n JOIN issues i ON i.id = n.issue_id
 		WHERE n.created_at < `+cutoff+` AND `+access.VisibleIssue("i", "$1")+`
 		ORDER BY n.created_at LIMIT 100 FOR UPDATE OF n SKIP LOCKED)`, actor)
@@ -126,6 +130,9 @@ var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
 	AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND ` + access.VisibleComment("c", "i", "$1") + `))`
 
 type item struct {
+	RuleName      *string         `json:"ruleName,omitempty"`
+	ProjectKey    *string         `json:"projectKey,omitempty"`
+	Message       *string         `json:"message,omitempty"`
 	SecurityLevel *string         `json:"securityLevel,omitempty"`
 	ID            string          `json:"id"`
 	IssueKey      string          `json:"issueKey"`
@@ -180,7 +187,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 	}
 	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, l.name, n.kind,
 			n.actor, a.display_name, n.created_at, n.read_at IS NOT NULL, n.comment_id::text,
-			status.item->>'fromString', status.item->>'toString'
+			status.item->>'fromString', status.item->>'toString', n.rule_name, n.project_key, n.message
 		FROM notifications n JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
 		LEFT JOIN security_levels l ON l.id = i.level_id
 		JOIN users a ON a.account_id = n.actor
@@ -204,7 +211,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 		}
 		var v item
 		if err := rows.Scan(&v.ID, &v.IssueKey, &v.Summary, &v.SecurityLevel, &v.Kind, &v.Actor.AccountId, &v.Actor.DisplayName,
-			&v.Created, &v.Read, &v.CommentID, &v.FromStatus, &v.ToStatus); err != nil {
+			&v.Created, &v.Read, &v.CommentID, &v.FromStatus, &v.ToStatus, &v.RuleName, &v.ProjectKey, &v.Message); err != nil {
 			return err
 		}
 		v.Created = v.Created.UTC()
@@ -284,4 +291,19 @@ func (s service) readThrough(w http.ResponseWriter, r *http.Request, u auth.User
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// Tell includes the owner if chosen. A rule acts without their participation.
+func Tell(ctx context.Context, tx pgx.Tx, actor string, issue int64, targets []string, rule, project, message string) error {
+	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, rule_name, project_key, message)
+		SELECT u.account_id, i.id, 'rule', $1, $4, $5, $6 FROM issues i
+		JOIN users u ON u.account_id = ANY($3::text[]) AND u.active
+		WHERE i.id = $2 AND `+access.VisibleIssue("i", "$1")+`
+			AND `+access.VisibleIssue("i", "u.account_id")+`
+			AND `+choice("u.account_id", "i.project_id", "'rule'")+` <> 'none'
+		RETURNING id, recipient`, actor, issue, targets, rule, project, message)
+	if err != nil {
+		return err
+	}
+	return finish(ctx, tx, actor, rows)
 }

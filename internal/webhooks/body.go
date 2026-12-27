@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/attachments"
@@ -44,6 +45,9 @@ func (s *Service) body(ctx context.Context, j job) (data []byte, err error) {
 			return errOwner
 		}
 		out := map[string]any{"timestamp": j.happened.UnixMilli(), "webhookEvent": j.kind}
+		if j.ruleID != 0 {
+			out["rule"] = map[string]string{"id": strconv.FormatInt(j.ruleID, 10), "name": j.ruleName}
+		}
 		if actor, ok := people[j.actor]; ok {
 			out["user"] = actor.API(origin, viewer)
 		}

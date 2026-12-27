@@ -3,7 +3,7 @@ import { act, parseActions } from './actions.ts'
 import { contextFor, optionsOf } from './contexts.ts'
 import type { OperationId } from './contract.ts'
 import type { MockIssue, State } from './data.ts'
-import { seesIssue, typesOf } from './data.ts'
+import { inGroup, projectGroups, rolesOf, seesIssue, typesOf } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Context } from './handlers.ts'
 import { mockSearch, parse } from './jql.ts'
@@ -60,7 +60,20 @@ const readable = (state: State, r: MockRule) => !r.jql || r.personId === state.m
 
 function wrongAction(state: State, projectId: string, { ruleKey, parameters: p }: Schemas['AutomationAction']): string {
   const only = (name: string) => Object.keys(p).filter((k) => k !== name).map((k) => `unsupported parameter ${k}.`)[0] ?? ''
+  if (Object.values(p).some((v) => v.includes('\0') || [...v].length > 10000)) return 'Invalid action parameter.'
   switch (ruleKey) {
+    case 'gidora:notify': {
+      const valid = (target: string) => ['reporter', 'assignee', 'watchers'].includes(target)
+        || projectGroups(state, projectId).some(({ group }) => target === 'group:' + group.groupId)
+        || state.users.some((u) => target === 'user:' + u.accountId && rolesOf(state, projectId, u.accountId).length)
+      if (!p.recipients?.split(',').every(valid)) return 'Choose recipients.'
+      return Object.keys(p).length === 2 && p.text?.trim() && [...p.text].length <= 1000 && !/[{}]/.test(p.text.replace(/\{issue\.(key|summary|status|url)\}/g, '')) ? '' : 'Check the message and its placeholders.'
+    }
+    case 'gidora:request': {
+      const url = p.url && URL.canParse(p.url) && new URL(p.url)
+      if (!url || url.protocol !== 'https:' || url.username || url.password || p.url!.includes('#') || p.url!.length > 2048 || /^(localhost$|127\.|10\.|192\.168\.|169\.254\.|\[::1\])/.test(url.hostname)) return 'Choose a public HTTPS address.'
+      return Object.keys(p).length === 2 && p.secret && [...p.secret].length >= 16 && [...p.secret].length <= 255 ? '' : 'Enter a signing secret of 16 to 255 characters.'
+    }
     case 'gidora:move':
       return flowOf(state, projectId).statuses.some((s) => s.statusReference === p.statusId) ? only('statusId') : 'Choose a status of the project in statusId.'
     case 'gidora:comment':
@@ -79,6 +92,19 @@ function wrongAction(state: State, projectId: string, { ruleKey, parameters: p }
     if (e instanceof ApiError) return e.message.replace('Actions of the move "": ', '')
     throw e
   }
+}
+
+function targets(state: State, issue: MockIssue, recipients: string) {
+  const chosen = new Set(recipients.split(','))
+  const people = new Set<string>()
+  if (chosen.has('assignee') && issue.assignee) people.add(issue.assignee)
+  if (chosen.has('reporter')) people.add(issue.reporter)
+  if (chosen.has('watchers')) for (const [id, watching] of issue.watches) if (watching) people.add(id)
+  const groups = projectGroups(state, issue.projectId).filter(({ group }) => chosen.has('group:' + group.groupId))
+  for (const { accountId } of state.users) {
+    if (chosen.has('user:' + accountId) || groups.some(({ group }) => inGroup(state, group, accountId))) people.add(accountId)
+  }
+  return people.size
 }
 
 /** What stops a rule from working for whoever asks. */
@@ -116,6 +142,13 @@ function nextRun(schedule: Schemas['AutomationSchedule']) {
 function apply(state: State, r: MockRule, body: Partial<Schemas['NewAutomationRule']>): MockRule {
   const { name = r.name, event = r.event, jql = r.jql, active = r.active } = body
   const actions = (body.actions ?? r.actions).map((a) => ({ ...a, parameters: a.parameters ?? {} }))
+  if (!state.admins.has(state.me) && [...r.actions, ...actions].some((a) => a.ruleKey === 'gidora:request')) throw new ApiError(403, 'Only server administrators can save rules that send web requests.')
+  const requests = r.actions.filter((a) => a.ruleKey === 'gidora:request')
+  for (const a of actions) {
+    if (a.ruleKey !== 'gidora:request') continue
+    const index = requests.findIndex((x) => x.parameters.url === a.parameters.url)
+    if (index >= 0) a.parameters = { secret: requests.splice(index, 1)[0]!.parameters.secret!, ...a.parameters }
+  }
   const schedule = body.schedule ?? (event === 'scheduled' ? r.schedule : undefined)
   const next: MockRule = { ...r, schedule, nextRun: undefined, name: name.trim(), event, jql: jql.trim(), active, actions, personId: state.me, stopped: undefined, problem: undefined }
   const errors: Record<string, string> = {}
@@ -156,7 +189,12 @@ function find(c: Request) {
 function show({ state, view }: Request, r: MockRule): Schemas['AutomationRule'] {
   const { projectId: _, personId, runs: __, jql, problem, ...rest } = r
   const shown = readable(state, r)
-  return { ...rest, ...(shown ? { jql } : { jqlHidden: true }), ...(problem && (shown || r.stopped !== 'invalidQuery') && { problem }),
+  const actions = r.actions.map((a): Schemas['AutomationAction'] => {
+    if (a.ruleKey !== 'gidora:request') return a
+    const url = a.parameters.url!
+    return { ruleKey: a.ruleKey, parameters: state.admins.has(state.me) ? { url } : { host: new URL(url).host } }
+  })
+  return { ...rest, actions, ...(shown ? { jql } : { jqlHidden: true }), ...(problem && (shown || r.stopped !== 'invalidQuery') && { problem }),
     person: view.user(state.users.find((u) => u.accountId === personId)!) }
 }
 
@@ -224,12 +262,15 @@ export const automationHandlers = (record: Recorder) => ({
     const r = find(c)
     if (!readable(state, r)) throw new ApiError(409, 'The condition of this rule names something that you can’t see, so you can’t try it.')
     const nothing = { matches: false, changes: [], comments: 0 }
+    const hosts = r.actions.flatMap((a) => a.ruleKey === 'gidora:request' ? [new URL(a.parameters.url!).host] : [])
+    if (hosts.length && !state.admins.has(state.me)) return { ...nothing, problem: 'Only server administrators can try rules that send web requests.' }
+    const messages = { ...(hosts.length && { hosts }), ...(r.actions.some((a) => a.ruleKey === 'gidora:notify') && { notify: true }) }
     const wrong = Object.entries(check(state, r)).map(([field, text]) => `${field}: ${text}`).join(' ')
     if (wrong) return { ...nothing, problem: wrong }
     if (r.schedule) {
       const query = parse(r.jql, state).orderBy ? r.jql : r.jql + ' ORDER BY updated ASC, key ASC'
       const found = mockSearch(state, query).filter((i) => i.projectId === r.projectId)
-      return { ...nothing, matches: !!found.length, total: found.length, keys: found.slice(0, 5).map((i) => i.key) }
+      return { ...nothing, ...(found.length && messages), matches: !!found.length, total: found.length, keys: found.slice(0, 5).map((i) => i.key) }
     }
     if (c.body.issue === undefined || c.body.issue.includes('\0')) throw new ApiError(400, '', { issue: 'Choose an issue.' })
     const issue = state.issues.find((i) => (i.id === c.body.issue || i.key === c.body.issue) && i.projectId === r.projectId && seesIssue(state, i))
@@ -238,6 +279,11 @@ export const automationHandlers = (record: Recorder) => ({
     const copy: MockIssue = { ...structuredClone(issue), changes: [] }
     let comments = 0
     for (const [n, a] of r.actions.entries()) {
+      if (a.ruleKey === 'gidora:request') continue
+      if (a.ruleKey === 'gidora:notify') {
+        if (targets(state, copy, a.parameters.recipients!) > 100) return { ...nothing, matches: true, action: n + 1, problem: 'A rule action can tell at most 100 people.' }
+        continue
+      }
       if (a.ruleKey === 'gidora:comment') comments++
       else if (a.ruleKey !== 'gidora:move') act(state, copy, [{ id: null, ...a }])
       else if (copy.statusId !== a.parameters.statusId) {
@@ -247,6 +293,6 @@ export const automationHandlers = (record: Recorder) => ({
       }
     }
     record(state, copy, issue)
-    return { matches: true, changes: copy.changes.flatMap((x) => c.view.change(x).items ?? []), comments }
+    return { ...messages, matches: true, changes: copy.changes.flatMap((x) => c.view.change(x).items ?? []), comments }
   },
 })

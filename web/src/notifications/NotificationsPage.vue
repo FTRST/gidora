@@ -198,10 +198,13 @@ async function open(event: MouseEvent, entry: Entry) {
             </RouterLink>
             <p v-for="row in entry.events" :key="row.id">
               <i18n-t :keypath="`notification.${row.kind}`">
+                <template #rule><bdi>{{ row.ruleName }}</bdi></template>
+                <template #project><bdi>{{ row.projectKey }}</bdi></template>
                 <template #actor><bdi>{{ row.actor.displayName }}</bdi></template>
                 <template #from><bdi>{{ name('status', row.fromStatus) }}</bdi></template>
                 <template #to><bdi>{{ name('status', row.toStatus) }}</bdi></template>
               </i18n-t>
+              <bdi v-if="row.message" class="my-2 block border-s-4 border-rule ps-3 whitespace-pre-wrap wrap-anywhere">{{ row.message }}</bdi>
               <time class="ms-2 text-sm text-muted" :datetime="row.created">{{ formatTime(row.created) }}</time>
             </p>
           </div>

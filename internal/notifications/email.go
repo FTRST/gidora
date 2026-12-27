@@ -208,10 +208,11 @@ const (
 )
 
 type event struct {
-	id, project, issue    int64
-	kind, actor, from, to string
-	key, summary, name    string
-	created               time.Time
+	ruleName, projectKey, message string
+	id, project, issue            int64
+	kind, actor, from, to         string
+	key, summary, name            string
+	created                       time.Time
 	// said is the comment as a document, if emails have the text of comments.
 	said []byte
 }
@@ -224,6 +225,7 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 	// what the comment says now, and only for someone who can see it now.
 	rows, err := e.DB.Query(ctx, `SELECT u.email, coalesce(u.language, ''), u.email_stop, count(*) OVER (),
 			n.id, n.kind, a.display_name, n.created_at,
+			coalesce(n.rule_name, ''), coalesce(n.project_key, ''), coalesce(n.message, ''),
 			i.id, p.key || '-' || i.number, i.summary, p.id, p.name,
 			coalesce(status.item->>'fromString', ''), coalesce(status.item->>'toString', ''),
 			(SELECT said.body FROM comments said WHERE said.id = n.comment_id AND (SELECT comment_text FROM email_settings)
@@ -243,7 +245,7 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 		return m, err
 	}
 	events, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (v event, err error) {
-		err = row.Scan(&m.To, &m.Language, &stop, &total, &v.id, &v.kind, &v.actor, &v.created,
+		err = row.Scan(&m.To, &m.Language, &stop, &total, &v.id, &v.kind, &v.actor, &v.created, &v.ruleName, &v.projectKey, &v.message,
 			&v.issue, &v.key, &v.summary, &v.project, &v.name, &v.from, &v.to, &v.said)
 		return v, err
 	})
@@ -282,6 +284,9 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 func (e Emails) link(v event) string { return e.Site + "/browse/" + url.PathEscape(v.key) }
 
 func (v event) text(language string) mail.Phrase {
+	if v.kind == "rule" {
+		return mail.Phrase{Key: "notification.rule", Values: map[string]string{"rule": v.ruleName, "project": v.projectKey}}
+	}
 	name := func(status string) string {
 		if known := statusNames[status]; known != "" {
 			return mail.Translate(language, known)
@@ -291,9 +296,11 @@ func (v event) text(language string) mail.Phrase {
 	return mail.Phrase{Key: "notification." + v.kind, Values: map[string]string{"actor": v.actor, "from": name(v.from), "to": name(v.to)}}
 }
 
-// quote returns the text of the comment that v is about, and nothing if emails
-// don't have it.
+// quote returns a rule message or the comment text allowed in emails.
 func (v event) quote(language string, most int) string {
+	if v.kind == "rule" {
+		return shorten(v.message, most)
+	}
 	return shorten(plainText(v.said, mail.Translate(language, "email.notText")), most)
 }
 

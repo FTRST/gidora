@@ -121,6 +121,7 @@ func New(c Config) (http.Handler, error) {
 	if c.Automation == nil {
 		c.Automation = &automation.Service{DB: c.DB}
 	}
+	c.Automation.Hooks = c.Webhooks
 	c.Automation.Routes(mux, accounts, projectList, issueList)
 	perms := permissions{issueList}
 	mux.HandleFunc("GET /rest/api/3/permissions", accounts.Require(allPermissions))

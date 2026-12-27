@@ -45,19 +45,27 @@ export function rebase(before: Draft, mine: Draft, theirs: Draft): Draft {
 
 /** Reads the names of everything that actions of the project can stand for. */
 export function useRuleNames() {
+  const { t } = useI18n()
   const { people: assignable } = useChoices()
   return async (project: string, actions: Action[] = []): Promise<ActionNames> => {
     const params = { path: { projectIdOrKey: project } }
-    const [settable, types, priorities, found] = await Promise.all([
+    const [settable, types, priorities, found, peopleHere, groups] = await Promise.all([
       api.GET('/rest/gidora/1/project/{projectIdOrKey}/rule-fields', { params }),
       api.GET('/rest/api/3/project/{projectIdOrKey}/statuses', { params }),
       api.GET('/rest/api/3/priority/search', { params: { query: { maxResults: '50' } } }),
       assignable(project),
+      api.GET('/rest/gidora/1/project/{projectIdOrKey}/member', { params }),
+      api.GET('/rest/gidora/1/project/{projectIdOrKey}/group', { params }),
     ])
-    if (!settable.data || !types.data || !priorities.data?.values || !found) throw new Error('The choices could not be read.')
+    if (!settable.data || !types.data || !priorities.data?.values || !found || !peopleHere.data || !groups.data) throw new Error('The choices could not be read.')
     const custom = settable.data.filter((f) => !(f.id in core)).map((f) => ({ key: f.id, name: f.name ?? '', kind: f.kind, trashed: false, options: f.options }))
     // Each type has the same statuses, those of the project.
     const statuses = new Map(types.data.flatMap((type) => type.statuses ?? []).map((s) => [s.id!, s.name!]))
+    const targets = [
+      { value: 'assignee', label: t('issue.assignee') }, { value: 'reporter', label: t('issue.reporter') }, { value: 'watchers', label: t('results.watchers') },
+      ...groups.data.map((g) => ({ value: 'group:' + g.groupId, label: t('access.group', { group: isolate(g.name) }) })),
+      ...peopleHere.data.filter((p) => p.active).map((p) => ({ value: 'user:' + p.accountId, label: p.displayName })),
+    ]
     const members = found.filter((o) => o.value)
     const known = new Set(members.map((o) => o.value))
     const others = actionPeople(actions, (key) => kindIn({ fields: custom }, key)).filter((id) => !known.has(id))
@@ -65,7 +73,7 @@ export function useRuleNames() {
       fields: custom,
       priorities: priorities.data.values.map((p) => ({ id: p.id ?? '', name: p.name ?? '' })),
       people: { ...await people([...new Set(others)]), ...Object.fromEntries(members.map((o) => [o.value, { name: o.label, active: true }])) },
-      rule: { statuses: [...statuses].map(([id, name]) => ({ id, name })), assignable: members, core: settable.data.map((f) => f.id).filter((id) => id in core) },
+      rule: { targets, statuses: [...statuses].map(([id, name]) => ({ id, name })), assignable: members, core: settable.data.map((f) => f.id).filter((id) => id in core) },
     }
   }
 }
