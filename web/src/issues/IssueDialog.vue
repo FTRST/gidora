@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
 import { isBlank, textLength, type Doc } from '../richtext/doc'
 import RichTextEditor from '../richtext/RichTextEditor.vue'
+import type { Place } from '../richtext/people'
 import { toEditor } from '../richtext/schema'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
@@ -74,6 +75,9 @@ const created = ref<{ id: string; key: string }>()
 const progress = ref('')
 let uploads: AbortController | undefined
 onBeforeUnmount(() => uploads?.abort())
+
+/** Where the description and the long text fields are, which decides whom they can mention. */
+const place = computed<Place>(() => (props.issue ? { issueKey: props.issue.key } : { projectKey: draft.value.project }))
 
 const differs = (field: Field) => JSON.stringify(draft.value[field]) !== JSON.stringify(before.value[field])
 const fields = Object.keys(empty) as Field[]
@@ -395,9 +399,9 @@ async function create(extra: Fields, mine: number) {
       <LoadingSpinner v-if="loadingFields" />
       <p v-else-if="moving && !loadFailed && !order.length">{{ t('issue.noMoveFields') }}</p>
       <CustomFields ref="custom" :order="loadingFields || loadFailed ? [] : order" :required="required" :fields="definitions"
-        :initial="issue?.fields" :members="eligible" :errors="errors" v-slot="{ field }">
+        :initial="issue?.fields" :members="eligible" :errors="errors" :place="place" v-slot="{ field }">
         <p v-if="field === 'description' && locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
-        <FormField v-else-if="field === 'description'" :label="label(field)" :error="errors.description"><RichTextEditor v-model="draft.description" :place="issue ? { issueKey: issue.key } : { projectKey: draft.project }" /></FormField>
+        <FormField v-else-if="field === 'description'" :label="label(field)" :error="errors.description"><RichTextEditor v-model="draft.description" :place="place" /></FormField>
         <FormField v-else-if="field === 'assignee' && canAssign" :label="label(field)" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
         <p v-else-if="field === 'assignee' && required.includes(field) && !issue" class="mb-4 text-accent" role="alert">{{ t('screens.assignment') }}</p>
         <FormField v-else-if="field === 'reporter'" :label="label(field)" :error="errors.reporter"><SelectInput v-model="draft.reporter" :options="reporterOptions" /></FormField>
