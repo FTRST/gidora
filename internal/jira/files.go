@@ -164,12 +164,9 @@ func (p *importProject) files(ctx context.Context, c *Client, out io.Writer) err
 				if done {
 					continue
 				}
-				reason := "too large"
-				if *f.Size <= c.FileLimit {
-					reason, err = p.download(ctx, c, i, f)
-					if err != nil {
-						return fmt.Errorf("%s file %s: %w", i.Key, f.ID, err)
-					}
+				reason, err := p.file(ctx, c, i, f)
+				if err != nil {
+					return err
 				}
 				if reason != "" {
 					p.notes = append(p.notes, note{skipCode[reason], []string{i.Key, f.Filename}})
@@ -190,6 +187,29 @@ func (p *importProject) files(ctx context.Context, c *Client, out io.Writer) err
 	}
 }
 
+// full is why a file stays behind when the project's limit leaves no room for it.
+const full = "no room in the project"
+
+// file saves a file, or says why it stays behind.
+func (p *importProject) file(ctx context.Context, c *Client, i savedIssue, f attachment) (string, error) {
+	if *f.Size > c.FileLimit {
+		return "too large", nil
+	}
+	// Don't fetch what can't fit. storeFile checks again when it shows the file.
+	room, err := attachments.Room(ctx, p.db, p.admin, p.id)
+	if err != nil {
+		return "", writeError(ctx, err)
+	}
+	if room != nil && *f.Size > *room {
+		return full, nil
+	}
+	reason, err := p.download(ctx, c, i, f)
+	if err != nil {
+		return "", fmt.Errorf("%s file %s: %w", i.Key, f.ID, err)
+	}
+	return reason, nil
+}
+
 // The site lock allows only one pending transfer. Leave ordinary uploads alone.
 func (p *importProject) discardFile(ctx context.Context) error {
 	_, err := p.db.Exec(ctx, `WITH pending AS (
@@ -201,6 +221,7 @@ func (p *importProject) discardFile(ctx context.Context) error {
 }
 
 var wrongSize = errors.New("wrong size")
+var noRoom = errors.New(full)
 
 func (p *importProject) download(ctx context.Context, c *Client, i savedIssue, f attachment) (string, error) {
 	select {
@@ -235,11 +256,14 @@ func (p *importProject) download(ctx context.Context, c *Client, i savedIssue, f
 		if err == nil {
 			return "", nil
 		}
-		if err != temporary && err != wrongSize && err != io.ErrUnexpectedEOF {
+		if err != temporary && err != wrongSize && err != noRoom && err != io.ErrUnexpectedEOF {
 			return "", err
 		}
 		if cleanup := p.discardFile(ctx); cleanup != nil {
 			return "", cleanup
+		}
+		if err == noRoom {
+			return full, nil
 		}
 		if err == wrongSize || (err == io.ErrUnexpectedEOF && attempt == 3) {
 			return "wrong size", nil
@@ -293,7 +317,17 @@ func (p *importProject) storeFile(ctx context.Context, i savedIssue, f attachmen
 	if size != *f.Size {
 		return wrongSize
 	}
-	return p.write(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	fits := true
+	err = p.write(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		// As for an upload: write has locked the row of the project, so nobody
+		// else shows files in it until this ends. The check takes no lock.
+		room, err := attachments.Room(ctx, tx, p.admin, p.id)
+		if err != nil {
+			return err
+		}
+		if fits = room == nil || size <= *room; !fits {
+			return nil
+		}
 		tag, err := tx.Exec(ctx, `WITH saved AS (
  UPDATE attachments a SET created_at=$1 FROM issues i WHERE a.id=$2 AND a.issue_id=i.id AND i.project_id=$3
  AND a.created_at IS NULL AND `+access.VisibleIssue("i", "$4")+` RETURNING a.id)
@@ -304,6 +338,10 @@ func (p *importProject) storeFile(ctx context.Context, i savedIssue, f attachmen
 		}
 		return err
 	})
+	if err == nil && !fits {
+		return noRoom
+	}
+	return err
 }
 
 // Keep the original change groups and names, even for files that no longer exist.

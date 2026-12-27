@@ -46,6 +46,7 @@ import Votes from './Votes.vue'
 import Watchers from './Watchers.vue'
 import SecurityTag from './SecurityTag.vue'
 import TypeName from './TypeName.vue'
+import PriorityName from './PriorityName.vue'
 import SprintField from './SprintField.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
@@ -174,6 +175,7 @@ async function saveListed(field: Listed) {
   if (errors) return t(errors.parent || field === 'issuetype' && errors.issuetype ? 'parent.typeRefused' : errors[field] ? 'issue.refused' : 'issue.saveFailed')
 }
 
+const choicePriority = (field: string) => choices.value[field]?.find((o) => o.value === draft.value[field])?.priority
 const moveDialog = useTemplateRef('moveDialog')
 // In a v-for, so this is a list.
 const activity = useTemplateRef<{ reload: () => void }[]>('activity')
@@ -317,8 +319,11 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
         </InlineEdit>
         <InlineEdit v-else-if="f.key === 'priority'" :label="t('issue.priority') + (f.required ? ' *' : '')" :hint="choiceHint('priority')" :save="f.edit && canEdit ? (() => saveListed('priority')) : undefined" @start="startListed('priority')">
-          {{ name('priority', fields.priority?.name) }}
-          <template #editor><SelectInput v-model="draft.priority" :options="choices.priority ?? []" /></template>
+          <PriorityName :priority="fields.priority" />
+          <template #editor>
+            <PriorityName v-if="choicePriority('priority')" :priority="choicePriority('priority')" class="mb-2" />
+            <SelectInput v-model="draft.priority" :options="choices.priority ?? []" />
+          </template>
         </InlineEdit>
         <InlineEdit v-else-if="f.key === 'labels'" :label="t('issue.labels') + (f.required ? ' *' : '')" :hint="t('issue.labelsHint')" :save="f.edit && canEdit ? saveLabels : undefined" @start="draft.labels = (fields.labels ?? []).join(' ')">
           <span v-if="fields.labels?.length" class="flex flex-wrap gap-1"><bdi v-for="label in fields.labels" :key="label" class="rounded bg-tag px-2">{{ label }}</bdi></span>

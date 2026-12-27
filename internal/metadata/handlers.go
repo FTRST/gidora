@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
@@ -22,7 +21,6 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /rest/api/3/issuetype", s.Auth.Require(s.types))
 	mux.HandleFunc("GET /rest/api/3/status", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET /rest/api/3/statuscategory", s.Auth.Require(list(s, categoriesAPI)))
-	mux.HandleFunc("GET /rest/api/3/priority/search", s.Auth.Require(s.priorities))
 	mux.HandleFunc("GET /rest/api/3/resolution/search", s.Auth.Require(s.resolutions))
 }
 
@@ -73,28 +71,6 @@ func search(r *http.Request, all []Entry, defaultID int) ([]Entry, error) {
 		}
 	}
 	return found, nil
-}
-
-func (s *Service) priorities(w http.ResponseWriter, r *http.Request, _ auth.User) error {
-	startAt, maxResults, err := httpapi.Page(r.URL.Query(), 50, 100)
-	if err != nil {
-		return err
-	}
-	found, err := search(r, Priorities, PriorityMedium)
-	if err != nil {
-		return err
-	}
-	name := strings.ToLower(r.URL.Query().Get("priorityName"))
-	found = slices.DeleteFunc(found, func(e Entry) bool { return !strings.Contains(strings.ToLower(e.Name), name) })
-	origin, total, values := s.Auth.Origin(r), int64(len(found)), []api.Priority{}
-	for _, e := range httpapi.Slice(found, startAt, maxResults) {
-		values = append(values, PriorityAPI(e, origin))
-	}
-	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
-	httpapi.JSON(w, http.StatusOK, api.PageBeanPriority{
-		Self: self, NextPage: next, IsLast: last, StartAt: &startAt, MaxResults: &maxResults, Total: &total, Values: &values,
-	})
-	return nil
 }
 
 func (s *Service) resolutions(w http.ResponseWriter, r *http.Request, _ auth.User) error {

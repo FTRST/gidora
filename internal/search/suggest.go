@@ -174,7 +174,12 @@ func sharedValues(ctx context.Context, tx pgx.Tx, viewer string, field jql.Field
 		}
 		return out, err
 	case "priority":
-		return metadata.Priorities, nil
+		all, err := metadata.ReadPriorities(ctx, tx, viewer)
+		var out []metadata.Entry
+		for _, p := range all {
+			out = append(out, p.Entry)
+		}
+		return out, err
 	case "resolution":
 		all, err := metadata.ReadResolutions(ctx, tx)
 		var out []metadata.Entry

@@ -1684,6 +1684,177 @@
         "x-gidora-item": "A25"
       }
     },
+    "/rest/agile/1.0/board/{boardId}/properties": {
+      "get": {
+        "operationId": "getBoardPropertyKeys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getBoardPropertyKeys)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/agile/1.0/board/{boardId}/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteBoardProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteBoardProperty)",
+        "x-gidora-item": "A15"
+      },
+      "get": {
+        "operationId": "getBoardProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getBoardProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "setBoardProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (setBoardProperty)",
+        "x-gidora-item": "A15"
+      }
+    },
     "/rest/agile/1.0/board/{boardId}/quickfilter": {
       "get": {
         "operationId": "getAllQuickFilters",
@@ -2674,6 +2845,189 @@
         "x-gidora-item": "B4"
       }
     },
+    "/rest/agile/1.0/sprint/{sprintId}/properties": {
+      "get": {
+        "operationId": "getPropertiesKeys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sprintId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getPropertiesKeys)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/agile/1.0/sprint/{sprintId}/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sprintId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteProperty)",
+        "x-gidora-item": "A15"
+      },
+      "get": {
+        "operationId": "getProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sprintId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "setProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sprintId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (setProperty)",
+        "x-gidora-item": "A15"
+      }
+    },
     "/rest/agile/1.0/sprint/{sprintId}/swap": {
       "post": {
         "operationId": "swapSprint",
@@ -3661,6 +4015,209 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBulkOperationProgress)",
         "x-gidora-item": "A14"
+      }
+    },
+    "/rest/api/3/comment/{commentId}/properties": {
+      "get": {
+        "operationId": "getCommentPropertyKeys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyKeys"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCommentPropertyKeys)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/api/3/comment/{commentId}/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteCommentProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteCommentProperty)",
+        "x-gidora-item": "A15"
+      },
+      "get": {
+        "operationId": "getCommentProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityProperty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCommentProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "setCommentProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setCommentProperty)",
+        "x-gidora-item": "A15"
       }
     },
     "/rest/api/3/component": {
@@ -9325,6 +9882,236 @@
         "x-gidora-item": "C4"
       }
     },
+    "/rest/api/3/issue/properties": {
+      "post": {
+        "operationId": "bulkSetIssuesPropertiesList",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueEntityProperties"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "See Other"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkSetIssuesPropertiesList)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/api/3/issue/properties/multi": {
+      "post": {
+        "operationId": "bulkSetIssuePropertiesByIssue",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MultiIssueEntityProperties"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "See Other"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkSetIssuePropertiesByIssue)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/api/3/issue/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "bulkDeleteIssueProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueFilterForBulkPropertyDelete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "See Other"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkDeleteIssueProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "bulkSetIssueProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkIssuePropertyUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "303": {
+            "description": "See Other"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (bulkSetIssueProperty)",
+        "x-gidora-item": "A15"
+      }
+    },
     "/rest/api/3/issue/unarchive": {
       "put": {
         "operationId": "unarchiveIssues",
@@ -10236,6 +11023,188 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (notify)",
         "x-gidora-item": "A21"
+      }
+    },
+    "/rest/api/3/issue/{issueIdOrKey}/properties": {
+      "get": {
+        "operationId": "getIssuePropertyKeys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyKeys"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssuePropertyKeys)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/api/3/issue/{issueIdOrKey}/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteIssueProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueProperty)",
+        "x-gidora-item": "A15"
+      },
+      "get": {
+        "operationId": "getIssueProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityProperty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "setIssueProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setIssueProperty)",
+        "x-gidora-item": "A15"
       }
     },
     "/rest/api/3/issue/{issueIdOrKey}/remotelink": {
@@ -13264,6 +14233,200 @@
         "x-gidora-item": "A5"
       }
     },
+    "/rest/api/3/issuetype/{issueTypeId}/properties": {
+      "get": {
+        "operationId": "getIssueTypePropertyKeys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyKeys"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypePropertyKeys)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/api/3/issuetype/{issueTypeId}/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteIssueTypeProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueTypeProperty)",
+        "x-gidora-item": "A15"
+      },
+      "get": {
+        "operationId": "getIssueTypeProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityProperty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypeProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "setIssueTypeProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setIssueTypeProperty)",
+        "x-gidora-item": "A15"
+      }
+    },
     "/rest/api/3/issuetypescheme": {
       "get": {
         "operationId": "getAllIssueTypeSchemes",
@@ -16213,6 +17376,212 @@
         "x-gidora-item": "P6"
       }
     },
+    "/rest/api/3/priority": {
+      "post": {
+        "operationId": "createPriority",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePriorityDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriorityId"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitExceededResponseBean"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createPriority)",
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priority/default": {
+      "put": {
+        "operationId": "setDefaultPriority",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDefaultPriorityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setDefaultPriority)",
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priority/move": {
+      "put": {
+        "operationId": "movePriorities",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderIssuePriorities"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (movePriorities)",
+        "x-gidora-item": "A10"
+      }
+    },
     "/rest/api/3/priority/search": {
       "get": {
         "operationId": "searchPriorities",
@@ -16303,7 +17672,680 @@
           }
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (searchPriorities)",
-        "x-gidora-item": "A1"
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priority/{id}": {
+      "put": {
+        "operationId": "updatePriority",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePriorityDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updatePriority)",
+        "x-gidora-item": "A10"
+      },
+      "get": {
+        "operationId": "getPriority",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Priority"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getPriority)",
+        "x-gidora-item": "A10"
+      },
+      "delete": {
+        "operationId": "deletePriority",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskProgressBeanObject"
+                }
+              }
+            },
+            "description": "See Other"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deletePriority)",
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priorityscheme": {
+      "get": {
+        "operationId": "getPrioritySchemes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": "0",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": "50",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "priorityId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "schemeId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "schemeName",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "onlyDefault",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "default": "+name",
+              "enum": [
+                "name",
+                "+name",
+                "-name"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanPrioritySchemeWithPaginatedPrioritiesAndProjects"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getPrioritySchemes)",
+        "x-gidora-item": "A10"
+      },
+      "post": {
+        "operationId": "createPriorityScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrioritySchemeDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrioritySchemeId"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrioritySchemeId"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitExceededResponseBean"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createPriorityScheme)",
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priorityscheme/priorities/available": {
+      "get": {
+        "operationId": "getAvailablePrioritiesByPriorityScheme",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": "0",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": "50",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "exclude",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanPriorityWithSequence"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAvailablePrioritiesByPriorityScheme)",
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priorityscheme/{schemeId}": {
+      "put": {
+        "operationId": "updatePriorityScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePrioritySchemeRequestBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePrioritySchemeResponseBean"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitExceededResponseBean"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updatePriorityScheme)",
+        "x-gidora-item": "A10"
+      },
+      "delete": {
+        "operationId": "deletePriorityScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deletePriorityScheme)",
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priorityscheme/{schemeId}/priorities": {
+      "get": {
+        "operationId": "getPrioritiesByPriorityScheme",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": "0",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": "50",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanPriorityWithSequence"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getPrioritiesByPriorityScheme)",
+        "x-gidora-item": "A10"
+      }
+    },
+    "/rest/api/3/priorityscheme/{schemeId}/projects": {
+      "get": {
+        "operationId": "getProjectsByPriorityScheme",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": "0",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": "50",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "path",
+            "name": "schemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectsByPriorityScheme)",
+        "x-gidora-item": "A10"
       }
     },
     "/rest/api/3/project": {
@@ -16885,6 +18927,209 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectComponents)",
         "x-gidora-item": "A7"
+      }
+    },
+    "/rest/api/3/project/{projectIdOrKey}/properties": {
+      "get": {
+        "operationId": "getProjectPropertyKeys",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyKeys"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectPropertyKeys)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/api/3/project/{projectIdOrKey}/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteProjectProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteProjectProperty)",
+        "x-gidora-item": "A15"
+      },
+      "get": {
+        "operationId": "getProjectProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityProperty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "setProjectProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setProjectProperty)",
+        "x-gidora-item": "A15"
       }
     },
     "/rest/api/3/project/{projectIdOrKey}/restore": {
@@ -21091,6 +23336,268 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (findUsersForPicker)",
         "x-gidora-item": "A23"
+      }
+    },
+    "/rest/api/3/user/properties": {
+      "get": {
+        "operationId": "getUserPropertyKeys",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "userKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyKeys"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUserPropertyKeys)",
+        "x-gidora-item": "A15"
+      }
+    },
+    "/rest/api/3/user/properties/{propertyKey}": {
+      "delete": {
+        "operationId": "deleteUserProperty",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "userKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteUserProperty)",
+        "x-gidora-item": "A15"
+      },
+      "get": {
+        "operationId": "getUserProperty",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "userKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityProperty"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-user"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getUserProperty)",
+        "x-gidora-item": "A15"
+      },
+      "put": {
+        "operationId": "setUserProperty",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "userKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "propertyKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "405": {
+            "description": "Method Not Allowed"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setUserProperty)",
+        "x-gidora-item": "A15"
       }
     },
     "/rest/api/3/user/search": {
@@ -28322,6 +30829,60 @@
         "x-gidora-item": "F2"
       }
     },
+    "/rest/gidora/1/files": {
+      "get": {
+        "operationId": "getFileLimits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLimits"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      },
+      "put": {
+        "operationId": "setDefaultFileLimit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileLimitChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      }
+    },
     "/rest/gidora/1/filter/{id}/progress": {
       "get": {
         "operationId": "getFilterProgress",
@@ -30227,6 +32788,31 @@
         }
       }
     },
+    "/rest/gidora/1/priorities": {
+      "get": {
+        "operationId": "getPriorityCatalogue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriorityCatalogue"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A10"
+      }
+    },
     "/rest/gidora/1/project/{projectIdOrKey}/access": {
       "get": {
         "operationId": "getProjectAccess",
@@ -30868,6 +33454,86 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "B7"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/files": {
+      "get": {
+        "operationId": "getProjectFileUse",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      },
+      "put": {
+        "operationId": "setProjectFileLimit",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileLimitChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/group": {
@@ -35371,6 +38037,23 @@
         },
         "type": "object"
       },
+      "BulkIssuePropertyUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expression": {
+            "type": "string"
+          },
+          "filter": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueFilterForBulkPropertySet"
+              }
+            ]
+          },
+          "value": {}
+        },
+        "type": "object"
+      },
       "BulkIssueResults": {
         "additionalProperties": false,
         "properties": {
@@ -36504,6 +39187,120 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "CreatePriorityDetails": {
+        "additionalProperties": true,
+        "properties": {
+          "avatarId": {
+            "format": "int64",
+            "type": "integer",
+            "writeOnly": true
+          },
+          "description": {
+            "maxLength": 255,
+            "nullable": true,
+            "type": "string",
+            "writeOnly": true
+          },
+          "iconUrl": {
+            "enum": [
+              "/images/icons/priorities/blocker.png",
+              "/images/icons/priorities/critical.png",
+              "/images/icons/priorities/high.png",
+              "/images/icons/priorities/highest.png",
+              "/images/icons/priorities/low.png",
+              "/images/icons/priorities/lowest.png",
+              "/images/icons/priorities/major.png",
+              "/images/icons/priorities/medium.png",
+              "/images/icons/priorities/minor.png",
+              "/images/icons/priorities/trivial.png",
+              "/images/icons/priorities/blocker_new.png",
+              "/images/icons/priorities/critical_new.png",
+              "/images/icons/priorities/high_new.png",
+              "/images/icons/priorities/highest_new.png",
+              "/images/icons/priorities/low_new.png",
+              "/images/icons/priorities/lowest_new.png",
+              "/images/icons/priorities/major_new.png",
+              "/images/icons/priorities/medium_new.png",
+              "/images/icons/priorities/minor_new.png",
+              "/images/icons/priorities/trivial_new.png"
+            ],
+            "maxLength": 255,
+            "nullable": true,
+            "type": "string",
+            "writeOnly": true
+          },
+          "name": {
+            "maxLength": 60,
+            "type": "string",
+            "writeOnly": true
+          },
+          "statusColor": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name",
+          "statusColor"
+        ],
+        "type": "object"
+      },
+      "CreatePrioritySchemeDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultPriorityId": {
+            "format": "int64",
+            "type": "integer",
+            "writeOnly": true
+          },
+          "description": {
+            "maxLength": 4000,
+            "type": "string",
+            "writeOnly": true
+          },
+          "mappings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriorityMapping"
+              }
+            ]
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string",
+            "writeOnly": true
+          },
+          "priorityIds": {
+            "items": {
+              "format": "int64",
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "integer",
+              "writeOnly": true
+            },
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "array",
+            "writeOnly": true
+          },
+          "projectIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer",
+              "writeOnly": true
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "defaultPriorityId",
+          "name",
+          "priorityIds"
         ],
         "type": "object"
       },
@@ -38324,6 +41121,70 @@
         },
         "type": "object"
       },
+      "FileLimitChange": {
+        "type": "object",
+        "required": [
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "In bytes. Null removes the limit."
+          }
+        }
+      },
+      "FileLimits": {
+        "type": "object",
+        "required": [
+          "defaultLimit",
+          "projects"
+        ],
+        "properties": {
+          "defaultLimit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "In bytes, for projects without their own limit. Null for no limit."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectFileUse"
+            }
+          }
+        }
+      },
+      "FileUse": {
+        "type": "object",
+        "required": [
+          "used",
+          "limit",
+          "own"
+        ],
+        "properties": {
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "The bytes of the project's complete files."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "The limit that applies, in bytes. Null for no limit."
+          },
+          "own": {
+            "type": "boolean",
+            "description": "Whether the limit is the project's own and not the default."
+          }
+        }
+      },
       "Filter": {
         "additionalProperties": false,
         "properties": {
@@ -39553,6 +42414,50 @@
           }
         }
       },
+      "IssueEntityProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "entitiesIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 10000,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "properties": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonNode"
+            },
+            "maxProperties": 10,
+            "minProperties": 1,
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "IssueEntityPropertiesForMultiUpdate": {
+        "additionalProperties": false,
+        "maxProperties": 100,
+        "minProperties": 1,
+        "properties": {
+          "issueID": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "properties": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonNode"
+            },
+            "maxProperties": 10,
+            "minProperties": 1,
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
       "IssueError": {
         "additionalProperties": false,
         "properties": {
@@ -39732,6 +42637,39 @@
             ]
           }
         }
+      },
+      "IssueFilterForBulkPropertyDelete": {
+        "additionalProperties": false,
+        "properties": {
+          "currentValue": {},
+          "entityIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "IssueFilterForBulkPropertySet": {
+        "additionalProperties": false,
+        "properties": {
+          "currentValue": {},
+          "entityIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "hasProperty": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
       },
       "IssueIdOrKeysAssociation": {
         "required": [
@@ -42914,6 +45852,140 @@
         ],
         "type": "object"
       },
+      "JsonNode": {
+        "additionalProperties": false,
+        "maxProperties": 10,
+        "minProperties": 1,
+        "properties": {
+          "array": {
+            "type": "boolean"
+          },
+          "bigDecimal": {
+            "type": "boolean"
+          },
+          "bigInteger": {
+            "type": "boolean"
+          },
+          "bigIntegerValue": {
+            "type": "integer"
+          },
+          "binary": {
+            "type": "boolean"
+          },
+          "binaryValue": {
+            "items": {
+              "format": "byte",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "boolean": {
+            "type": "boolean"
+          },
+          "booleanValue": {
+            "type": "boolean"
+          },
+          "containerNode": {
+            "type": "boolean"
+          },
+          "decimalValue": {
+            "type": "number"
+          },
+          "double": {
+            "type": "boolean"
+          },
+          "doubleValue": {
+            "format": "double",
+            "type": "number"
+          },
+          "elements": {
+            "type": "object"
+          },
+          "fieldNames": {
+            "type": "object"
+          },
+          "fields": {
+            "type": "object"
+          },
+          "floatingPointNumber": {
+            "type": "boolean"
+          },
+          "int": {
+            "type": "boolean"
+          },
+          "intValue": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "integralNumber": {
+            "type": "boolean"
+          },
+          "long": {
+            "type": "boolean"
+          },
+          "longValue": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "missingNode": {
+            "type": "boolean"
+          },
+          "null": {
+            "type": "boolean"
+          },
+          "number": {
+            "type": "boolean"
+          },
+          "numberType": {
+            "enum": [
+              "INT",
+              "LONG",
+              "BIG_INTEGER",
+              "FLOAT",
+              "DOUBLE",
+              "BIG_DECIMAL"
+            ],
+            "type": "string"
+          },
+          "numberValue": {
+            "type": "number"
+          },
+          "object": {
+            "type": "boolean"
+          },
+          "pojo": {
+            "type": "boolean"
+          },
+          "textValue": {
+            "type": "string"
+          },
+          "textual": {
+            "type": "boolean"
+          },
+          "valueAsBoolean": {
+            "type": "boolean"
+          },
+          "valueAsDouble": {
+            "format": "double",
+            "type": "number"
+          },
+          "valueAsInt": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "valueAsLong": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "valueAsText": {
+            "type": "string"
+          },
+          "valueNode": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "JsonTypeBean": {
         "additionalProperties": false,
         "properties": {
@@ -43251,6 +46323,20 @@
             }
           }
         }
+      },
+      "MultiIssueEntityProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueEntityPropertiesForMultiUpdate"
+            },
+            "maxProperties": 100,
+            "minProperties": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
       },
       "MultipartFile": {
         "additionalProperties": false,
@@ -44898,6 +47984,90 @@
         },
         "type": "object"
       },
+      "PageBeanPrioritySchemeWithPaginatedPrioritiesAndProjects": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/PrioritySchemeWithPaginatedPrioritiesAndProjects"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanPriorityWithSequence": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/PriorityWithSequence"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "PageBeanProject": {
         "additionalProperties": false,
         "properties": {
@@ -46121,6 +49291,280 @@
         },
         "type": "object"
       },
+      "PriorityCatalogue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "priorities",
+          "schemes"
+        ],
+        "properties": {
+          "priorities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriorityInUse"
+            }
+          },
+          "schemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrioritySchemeInUse"
+            }
+          }
+        }
+      },
+      "PriorityId": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "PriorityInUse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "statusColor",
+          "avatarId",
+          "position",
+          "issues",
+          "inUse"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "statusColor": {
+            "type": "string"
+          },
+          "avatarId": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "issues": {
+            "type": "integer"
+          },
+          "inUse": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PriorityMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "in": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer",
+              "writeOnly": true
+            },
+            "type": "object",
+            "writeOnly": true
+          },
+          "out": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer",
+              "writeOnly": true
+            },
+            "type": "object",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "writeOnly": true
+      },
+      "PrioritySchemeChangesWithoutMappings": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "int64",
+              "type": "integer",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "PrioritySchemeId": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskProgressBeanJsonNode"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "PrioritySchemeInUse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "isDefault",
+          "priorityIds",
+          "projects"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "defaultPriorityId": {
+            "type": "string"
+          },
+          "priorityIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "key",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PrioritySchemeWithPaginatedPrioritiesAndProjects": {
+        "additionalProperties": true,
+        "properties": {
+          "default": {
+            "type": "boolean"
+          },
+          "defaultPriorityId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean",
+            "writeOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "priorities": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageBeanPriorityWithSequence"
+              }
+            ]
+          },
+          "projects": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageBeanProjectDetails"
+              }
+            ]
+          },
+          "self": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "PriorityWithSequence": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "iconUrl": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "self": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "string"
+          },
+          "statusColor": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Program": {
         "type": "object",
         "required": [
@@ -46711,6 +50155,45 @@
           }
         },
         "type": "object"
+      },
+      "ProjectFileUse": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "deleted",
+          "used",
+          "limit"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "Whether the project is in the trash."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "The bytes of its complete files."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "Its own limit in bytes. Null if the default applies."
+          }
+        }
       },
       "ProjectGroup": {
         "type": "object",
@@ -47595,6 +51078,31 @@
         "required": [
           "title",
           "url"
+        ],
+        "type": "object"
+      },
+      "ReorderIssuePriorities": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "ids": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "position": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "ids"
         ],
         "type": "object"
       },
@@ -48777,6 +52285,19 @@
         },
         "required": [
           "defaultValues"
+        ],
+        "type": "object"
+      },
+      "SetDefaultPriorityRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "id"
         ],
         "type": "object"
       },
@@ -50977,6 +54498,82 @@
         },
         "type": "object"
       },
+      "TaskProgressBeanJsonNode": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "elapsedRuntime": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finished": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastUpdate": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "progress": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            ]
+          },
+          "self": {
+            "format": "uri",
+            "type": "string"
+          },
+          "started": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ENQUEUED",
+              "RUNNING",
+              "COMPLETE",
+              "FAILED",
+              "CANCEL_REQUESTED",
+              "CANCELLED",
+              "DEAD"
+            ],
+            "type": "string"
+          },
+          "submitted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "submittedBy": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elapsedRuntime",
+          "id",
+          "lastUpdate",
+          "progress",
+          "self",
+          "status",
+          "submitted",
+          "submittedBy"
+        ],
+        "type": "object"
+      },
       "TaskProgressBeanObject": {
         "additionalProperties": false,
         "properties": {
@@ -51331,6 +54928,142 @@
         },
         "type": "object"
       },
+      "UpdatePrioritiesInSchemeRequestBean": {
+        "additionalProperties": true,
+        "properties": {
+          "add": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrioritySchemeChangesWithoutMappings"
+              }
+            ]
+          },
+          "remove": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrioritySchemeChangesWithoutMappings"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "writeOnly": true
+      },
+      "UpdatePriorityDetails": {
+        "additionalProperties": true,
+        "properties": {
+          "avatarId": {
+            "format": "int64",
+            "type": "integer",
+            "writeOnly": true
+          },
+          "description": {
+            "maxLength": 255,
+            "nullable": true,
+            "type": "string",
+            "writeOnly": true
+          },
+          "iconUrl": {
+            "enum": [
+              "/images/icons/priorities/blocker.png",
+              "/images/icons/priorities/critical.png",
+              "/images/icons/priorities/high.png",
+              "/images/icons/priorities/highest.png",
+              "/images/icons/priorities/low.png",
+              "/images/icons/priorities/lowest.png",
+              "/images/icons/priorities/major.png",
+              "/images/icons/priorities/medium.png",
+              "/images/icons/priorities/minor.png",
+              "/images/icons/priorities/trivial.png",
+              "/images/icons/priorities/blocker_new.png",
+              "/images/icons/priorities/critical_new.png",
+              "/images/icons/priorities/high_new.png",
+              "/images/icons/priorities/highest_new.png",
+              "/images/icons/priorities/low_new.png",
+              "/images/icons/priorities/lowest_new.png",
+              "/images/icons/priorities/major_new.png",
+              "/images/icons/priorities/medium_new.png",
+              "/images/icons/priorities/minor_new.png",
+              "/images/icons/priorities/trivial_new.png"
+            ],
+            "maxLength": 255,
+            "nullable": true,
+            "type": "string",
+            "writeOnly": true
+          },
+          "name": {
+            "maxLength": 60,
+            "nullable": true,
+            "type": "string",
+            "writeOnly": true
+          },
+          "statusColor": {
+            "nullable": true,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "UpdatePrioritySchemeRequestBean": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultPriorityId": {
+            "format": "int64",
+            "type": "integer",
+            "writeOnly": true
+          },
+          "description": {
+            "maxLength": 4000,
+            "type": "string",
+            "writeOnly": true
+          },
+          "mappings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriorityMapping"
+              }
+            ]
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string",
+            "writeOnly": true
+          },
+          "priorities": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdatePrioritiesInSchemeRequestBean"
+              }
+            ]
+          },
+          "projects": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateProjectsInSchemeRequestBean"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "UpdatePrioritySchemeResponseBean": {
+        "additionalProperties": true,
+        "properties": {
+          "priorityScheme": {
+            "$ref": "#/components/schemas/PrioritySchemeWithPaginatedPrioritiesAndProjects"
+          },
+          "task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskProgressBeanJsonNode"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
       "UpdateProjectDetails": {
         "additionalProperties": false,
         "properties": {
@@ -51389,6 +55122,27 @@
           }
         },
         "type": "object"
+      },
+      "UpdateProjectsInSchemeRequestBean": {
+        "additionalProperties": true,
+        "properties": {
+          "add": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrioritySchemeChangesWithoutMappings"
+              }
+            ]
+          },
+          "remove": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrioritySchemeChangesWithoutMappings"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "writeOnly": true
       },
       "UpdateResolutionDetails": {
         "additionalProperties": true,

@@ -11,7 +11,7 @@ import { parentOf, subtasksOf } from './parents.ts'
 import { levelInfo } from './security.ts'
 import { presentResolution, resolutionOf } from './resolutions.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
-import { securityOf, voterIds, watcherIds, projectGroups, typesOf, priorities, statusCategories } from './data.ts'
+import { securityOf, serverDefault, voterIds, watcherIds, projectGroups, typesOf, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 import { boardName } from './boards.ts'
 import { boardType, presentSprint } from './sprints.ts'
@@ -85,9 +85,13 @@ export function views(state: State, origin: string) {
     const { name, description, icon, level } = state.types.find((x) => x.id === id)!
     return { self: `${api}/issuetype/${id}`, id, name, description, avatarId: icon, subtask: level === -1, hierarchyLevel: level }
   }
-  const priority = (id: string): S['Priority'] => {
-    const p = priorities.find((x) => x.id === id)!
-    return { self: `${api}/priority/${id}`, ...p, description: '', iconUrl: `${origin}/`, isDefault: id === '3' }
+  const priority = (id: string, isDefault?: boolean): S['Priority'] => {
+    const p = state.priorities.find((x) => x.id === id)
+    if (!p) throw notFound('The priority')
+    return {
+      self: `${api}/priority/${id}`, id, name: p.name, description: p.description, statusColor: p.colour, avatarId: p.icon,
+      isDefault: isDefault ?? serverDefault(state) === id,
+    }
   }
   const file = (f: MockFile): S['Attachment'] => ({
     self: `${api}/attachment/${f.id}`, id: f.id, filename: f.name, author: author(f.author), created: f.created,

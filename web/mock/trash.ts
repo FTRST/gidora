@@ -8,6 +8,7 @@ import { unarchiveProject } from './archive.ts'
 import { can } from './permissions.ts'
 import { flowOf } from './workflows.ts'
 import { settle } from './resolutions.ts'
+import { forgetProjectProperties } from './properties.ts'
 
 export type Trashed = { project: MockProject; issues: MockIssue[]; boards: MockBoard[]; sprints: MockSprint[]; components: MockComponent[]; versions: MockVersion[]; by: string; date: string }
 
@@ -36,12 +37,14 @@ export function trash(state: State, project: MockProject): Trashed {
 /** Its rules go too. Fields that were only in a project that is gone for good don't come to the others. */
 export function forgetProject(state: State, project: string) {
   state.rules = state.rules.filter((r) => r.projectId !== project)
+  state.projectPrioritySchemes.delete(project)
   for (const c of state.fields.flatMap((f) => f.contexts)) c.projects &&= c.projects.filter((id) => id !== project)
 }
 
 /** Deletes a project in the trash for good. */
 export function purge(state: State, id: unknown) {
   if (!can(state, 'ADMINISTER') || !state.trash.some((x) => x.project.id === id)) throw notFound('The project')
+  forgetProjectProperties(state, state.trash.find((x) => x.project.id === id)!)
   state.trash = state.trash.filter((x) => x.project.id !== id)
   forgetProject(state, id as string)
 }

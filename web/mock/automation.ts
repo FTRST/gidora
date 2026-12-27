@@ -1,4 +1,5 @@
 import type { components } from '../src/api/schema'
+import { prioritiesOf } from './data.ts'
 import { act, parseActions } from './actions.ts'
 import { contextFor, optionsOf } from './contexts.ts'
 import type { OperationId } from './contract.ts'
@@ -86,7 +87,7 @@ function wrongAction(state: State, projectId: string, { ruleKey, parameters: p }
     default: return 'this rule isn’t supported.'
   }
   try {
-    parseActions(state, '', [{ ruleKey, parameters: p }])
+    parseActions(state, '', [{ ruleKey, parameters: p }], prioritiesOf(state, projectId))
     return ''
   } catch (e) {
     if (e instanceof ApiError) return e.message.replace('Actions of the move "": ', '')

@@ -7,6 +7,7 @@ import { ApiError, notFound } from './errors.ts'
 import { sprintReport } from './reports.ts'
 import { follows } from './parents.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
+import { forgetProperties } from './properties.ts'
 import type { OperationId } from './contract.ts'
 
 type Request = Pick<Context<OperationId>, 'state' | 'params'>
@@ -167,6 +168,7 @@ export function sprintHandlers(record: Record_) {
       requireAccess(c.state, sprint.projectId, 'MANAGE_SPRINTS_PERMISSION')
       if (sprint.state === 'closed') requireAccess(c.state, sprint.projectId, 'ADMINISTER_PROJECTS')
       for (const i of issuesOf(c.state, sprint)) setSprint(c.state, i, undefined, record)
+      forgetProperties(c.state, `sprint:${sprint.id}`)
       c.state.sprints = c.state.sprints.filter((s) => s !== sprint)
       return undefined
     },

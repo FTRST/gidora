@@ -9,6 +9,7 @@ import CustomValue from '../issues/CustomValue.vue'
 import { otherEnd } from '../issues/links'
 import { useNames } from '../issues/names'
 import TypeName from '../issues/TypeName.vue'
+import PriorityName from '../issues/PriorityName.vue'
 import RichText from '../richtext/RichText'
 import type { Doc } from '../richtext/doc'
 import type { Column } from './columns'
@@ -53,6 +54,7 @@ const list = computed(() => props.column.id === 'labels' ? fields.value?.labels
   <CustomValue v-if="column.custom" :field="column.custom" :value="fields?.[column.id]" />
   <RichText v-else-if="column.id === 'description' && fields?.description" :doc="fields.description as Doc" />
   <TypeName v-else-if="column.id === 'issuetype' && fields?.issuetype" :type="fields.issuetype" />
+  <PriorityName v-else-if="column.id === 'priority' && fields?.priority" :priority="fields.priority" />
   <span v-else-if="list?.length" class="flex min-w-0 flex-wrap gap-1">
     <bdi v-for="(item, index) in list" :key="index" class="min-w-0 rounded bg-tag px-2">{{ item }}</bdi>
   </span>

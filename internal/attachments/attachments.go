@@ -25,6 +25,7 @@ import (
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/s3"
 )
 
 const (
@@ -39,6 +40,12 @@ type Service struct {
 	Auth *auth.Service
 	// Limit is the largest file in bytes. With 0 nobody can add files.
 	Limit int64
+	// Store is the bucket that files move to. Nil keeps every file in the
+	// database.
+	Store *s3.Client
+	// KeepDays is how many days an object stays after its file goes. With 0
+	// it is 7.
+	KeepDays int
 	// making has a place for each preview that is made at the same time.
 	making chan struct{}
 }
@@ -53,6 +60,11 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+one+"/thumbnail/{id}", s.Auth.Require(s.thumbnail))
 	mux.HandleFunc("GET "+one+"/{id}", s.Auth.Require(s.get))
 	mux.HandleFunc("DELETE "+one+"/{id}", s.Auth.Require(s.remove))
+	const all, project = "/rest/gidora/1/files", "/rest/gidora/1/project/{projectIdOrKey}/files"
+	mux.HandleFunc("GET "+all, s.Auth.Require(s.fileLimits))
+	mux.HandleFunc("PUT "+all, s.Auth.Require(s.setDefaultLimit))
+	mux.HandleFunc("GET "+project, s.Auth.Require(s.projectUse))
+	mux.HandleFunc("PUT "+project, s.Auth.Require(s.setProjectLimit))
 }
 
 var errNotFound = httpapi.Fail(http.StatusNotFound, "The attachment was not found.")
@@ -129,7 +141,7 @@ func (s *Service) content(w http.ResponseWriter, r *http.Request, u auth.User) e
 	}
 	careful(w.Header(), kind, strconv.FormatInt(a.ID, 10))
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(place, map[string]string{"filename": a.Filename}))
-	http.ServeContent(w, r, "", a.Created, &file{ctx: r.Context(), db: s.DB, viewer: u.AccountID, id: a.ID, size: a.Size, held: -1})
+	http.ServeContent(w, r, "", a.Created, &file{ctx: r.Context(), db: s.DB, store: s.Store, viewer: u.AccountID, id: a.ID, size: a.Size, key: a.StorageKey, held: -1})
 	return nil
 }
 
@@ -143,15 +155,19 @@ func careful(h http.Header, kind, version string) {
 	h.Set("ETag", `"`+version+`"`)
 }
 
-// file reads the pieces of an attachment one at a time.
+// file reads the pieces of an attachment one at a time, or the ranges of its
+// object in storage.
 type file struct {
 	ctx      context.Context
 	db       *pgxpool.Pool
+	store    *s3.Client
 	viewer   string
 	id, size int64
-	at       int64
-	piece    []byte
-	held     int64 // the number of piece, or -1
+	// key names the object in storage. It is empty while the pieces are here.
+	key   string
+	at    int64
+	piece []byte
+	held  int64 // the number of piece, or -1
 }
 
 func (f *file) Seek(offset int64, whence int) (int64, error) {
@@ -172,13 +188,26 @@ func (f *file) Read(p []byte) (int, error) {
 	if f.at >= f.size {
 		return 0, io.EOF
 	}
-	if number := f.at / pieceSize; number != f.held {
-		err := f.db.QueryRow(f.ctx, `SELECT p.data FROM attachment_pieces p JOIN attachments a ON a.id = p.attachment_id JOIN issues i ON i.id = a.issue_id
-			WHERE p.attachment_id = $1 AND p.number = $2 AND `+access.VisibleIssue("i", "$3"), f.id, number, f.viewer).Scan(&f.piece)
-		if err != nil {
-			return 0, err
+	number := f.at / pieceSize
+	if number != f.held {
+		if f.key != "" {
+			if err := f.loadStored(number); err != nil {
+				return 0, err
+			}
+		} else {
+			err := f.db.QueryRow(f.ctx, `SELECT p.data FROM attachment_pieces p JOIN attachments a ON a.id = p.attachment_id JOIN issues i ON i.id = a.issue_id
+				WHERE p.attachment_id = $1 AND p.number = $2 AND `+access.VisibleIssue("i", "$3"), f.id, number, f.viewer).Scan(&f.piece)
+			if errors.Is(err, pgx.ErrNoRows) {
+				// The pieces went away because the file moved meanwhile.
+				if err := f.loadStored(number); err != nil {
+					return 0, err
+				}
+			} else if err != nil {
+				return 0, err
+			} else {
+				f.held = number
+			}
 		}
-		f.held = number
 	}
 	start := f.at % pieceSize
 	if start >= int64(len(f.piece)) {
@@ -187,6 +216,50 @@ func (f *file) Read(p []byte) (int, error) {
 	n := copy(p, f.piece[start:])
 	f.at += int64(n)
 	return n, nil
+}
+
+// findStored checks again that viewer may see the file, and reads where it is
+// in storage.
+func (f *file) findStored() error {
+	if f.store == nil {
+		return errors.New("the file is in storage but no bucket is set up")
+	}
+	var key string
+	err := f.db.QueryRow(f.ctx, `SELECT coalesce(a.storage_key, '') FROM attachments a JOIN issues i ON i.id = a.issue_id
+		WHERE a.id = $1 AND `+access.VisibleIssue("i", "$2"), f.id, f.viewer).Scan(&key)
+	if err != nil {
+		return err
+	}
+	if key == "" {
+		return errors.New("the file is no longer in the database or in storage")
+	}
+	f.key = key
+	return nil
+}
+
+// loadStored reads one piece of the object in storage. As with a piece from
+// the database, it checks the right to see the file in the database first.
+func (f *file) loadStored(number int64) error {
+	if err := f.findStored(); err != nil {
+		return err
+	}
+	start := number * pieceSize
+	end := min(start+pieceSize, f.size) - 1
+	body, err := f.store.Read(f.ctx, f.key, fmt.Sprintf("bytes=%d-%d", start, end))
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+	data, err := io.ReadAll(io.LimitReader(body, pieceSize))
+	if err != nil {
+		return err
+	}
+	if int64(len(data)) != end-start+1 {
+		return io.ErrUnexpectedEOF
+	}
+	f.piece = data
+	f.held = number
+	return nil
 }
 
 // add stores the files in the form. Nobody sees them before all are complete.
@@ -202,6 +275,14 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 	})
 	if err != nil {
 		return err
+	}
+	// And everyone, if the project is full. receive checks whether the files fit.
+	room, err := Room(r.Context(), s.DB, u.AccountID, issue.ProjectID)
+	if err != nil {
+		return err
+	}
+	if room != nil && *room == 0 {
+		return errFull
 	}
 	if _, err := s.DB.Exec(r.Context(), "DELETE FROM attachments WHERE created_at IS NULL AND started_at < now() - interval '1 day'"); err != nil {
 		return err
@@ -230,6 +311,7 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 		return nil, httpapi.Fail(http.StatusUnsupportedMediaType, "Send the files as multipart/form-data.")
 	}
 	broken := httpapi.Fail(http.StatusBadRequest, "The form with the files is not complete.")
+	var total int64
 	for {
 		part, err := form.NextPart()
 		if err == io.EOF {
@@ -259,6 +341,7 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 			}
 			return nil, err
 		}
+		total += size
 	}
 	if len(*ids) == 0 {
 		return nil, httpapi.Fail(http.StatusBadRequest, "Send at least one file in a form field named file.")
@@ -270,6 +353,19 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 		issue, err := issues.FindToChange(r, tx, u, access.CreateAttachments)
 		if err != nil {
 			return err
+		}
+		// Two uploads at once must not both take the last room. FindToChange has
+		// locked the row of the project, so the uploads to one project get here
+		// one at a time, and each adds up what the ones before it have shown.
+		// It took that lock before there were limits, and the check takes none
+		// of its own. So no lock is new and none comes in a new order, and
+		// nothing can deadlock that couldn't before.
+		room, err := Room(r.Context(), tx, u.AccountID, issue.ProjectID)
+		if err != nil {
+			return err
+		}
+		if room != nil && total > *room {
+			return errNoFit
 		}
 		if _, err := tx.Exec(r.Context(), `UPDATE attachments a SET created_at = clock_timestamp() FROM issues i
 			WHERE a.id = ANY($1) AND a.issue_id = $2 AND i.id = a.issue_id AND `+access.VisibleIssue("i", "$3"), *ids, issue.ID, u.AccountID); err != nil {

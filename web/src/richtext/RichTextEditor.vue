@@ -127,11 +127,11 @@ async function addPictures(files: File[], pos = state.value.selection.to) {
     else if (limit.value && file.size > limit.value) refuse(tooLarge(file, limit.value))
     else {
       progress.value = t('attachment.uploading', { name })
-      const saved = await upload(pictures!.issue(), file, uploads.signal)
+      const { saved, problem } = await upload(pictures!.issue(), file, uploads.signal)
       if (uploads.signal.aborted) return
       progress.value = saved?.thumbnail ? t('attachment.added', { name }) : ''
       if (saved) added = true
-      if (!saved) refuse(t('attachment.failed', { name }))
+      if (!saved) refuse(t(problem, { name }))
       // The server looks at the content, not at the name.
       else if (!saved.thumbnail) refuse(t('editor.pictureType', { name }))
       else show(saved.id!, place)

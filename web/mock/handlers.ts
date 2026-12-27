@@ -15,7 +15,7 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockBoard, MockComment, MockFile, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesComment, seesIssue, isFound, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, isFound, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, prioritiesOf, defaultPriorityOf, visiblePriorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { chooseNotifications, notificationSchemeHandlers } from './notificationSchemes.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
@@ -42,8 +42,11 @@ import { draftHandlers } from './drafts.ts'
 import { workflowSchemeHandlers } from './workflowSchemes.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { issueTypeHandlers } from './issueTypes.ts'
+import { priorityHandlers } from './priorities.ts'
+import { forgetProjectProperties, forgetProperties, propertyHandlers } from './properties.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
+import { fileHandlers, room } from './files.ts'
 import { checkPictures } from './pictures.ts'
 import { automationHandlers } from './automation.ts'
 import { developmentHandlers } from './development.ts'
@@ -209,7 +212,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     archived: (i) => i.archived ? 'Archived' : '',
     location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
     sprint: (i) => state.sprints.find((s) => s.id === i.sprintId)?.name ?? '',
-    priority: (i) => nameOf(priorities, i.priorityId),
+    priority: (i) => nameOf(state.priorities, i.priorityId),
     reporter: (i) => state.users.find((u) => u.accountId === i.reporter)?.displayName ?? '',
     assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
     labels: (i) => i.labels.join(' '),
@@ -222,6 +225,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     field, from: text(before), to: text(issue),
     ...(field === 'security' && { fromId: before.level, toId: issue.level }),
     ...(field === 'resolution' && { fromId: before.resolutionId, toId: issue.resolutionId }),
+    ...(field === 'priority' && { fromId: before.priorityId, toId: issue.priorityId }),
     ...(field === 'sprint' && { fromId: String(before.sprintId ?? ''), toId: String(issue.sprintId ?? '') }),
   })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
@@ -319,7 +323,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   if (!move) setParent(state, issue, before, parent, creating, findIssue, record)
   if (creating) issue.custom = defaults(state, issue)
   setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
-  if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
+  if ('priority' in input) issue.priorityId = choose(input.priority, prioritiesOf(state, issue.projectId), 'priority', defaultPriorityOf(state, issue.projectId).id)
   const levels = securityOf(state, issue.projectId)?.levels ?? []
   if ('security' in input) {
     requireAccess(state, issue.projectId, 'SET_ISSUE_SECURITY', creating ? undefined : before)
@@ -485,13 +489,15 @@ function boardIssues(c: Any, place: Place, statuses?: string[], count = false) {
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
-function editableFields(view: Views, types: { id: string }[], level?: number, parts: components['schemas']['ProjectComponent'][] = [], shipped: components['schemas']['Version'][] = []) {
+function editableFields(state: State, view: Views, types: { id: string }[], level?: number, parts: components['schemas']['ProjectComponent'][] = [], shipped: components['schemas']['Version'][] = [], project?: string) {
+  const list = project ? prioritiesOf(state, project) : visiblePriorities(state)
+  const usual = project ? defaultPriorityOf(state, project) : prioritiesOf(state, '1')[0] ?? visiblePriorities(state)[0]!
   return [
     { key: 'summary', name: 'Summary', required: true, operations: ['set'], schema: schema('string', 'summary') },
     { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: types.map((t) => view.issueType(t.id)) },
     ...(level === 1 ? [] : [{ key: 'parent', name: 'Parent', required: level === -1, operations: ['set'], schema: schema('issuelink', 'parent') }]),
     { key: 'description', name: 'Description', required: false, operations: ['set'], schema: schema('string', 'description') },
-    { key: 'priority', name: 'Priority', required: false, operations: ['set'], schema: schema('priority', 'priority'), allowedValues: priorities.map((p) => view.priority(p.id)), hasDefaultValue: true, defaultValue: view.priority('3') },
+    { key: 'priority', name: 'Priority', required: false, operations: ['set'], schema: schema('priority', 'priority'), allowedValues: list.map((p) => view.priority(p.id, p.id === usual.id)), hasDefaultValue: true, defaultValue: view.priority(usual.id, true) },
     { key: 'assignee', name: 'Assignee', required: false, operations: ['set'], schema: schema('user', 'assignee') },
     { key: 'labels', name: 'Labels', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'labels', 'string') },
     { key: 'timetracking', name: 'Time tracking', required: false, operations: ['set'], schema: schema('timetracking', 'timetracking') },
@@ -523,8 +529,8 @@ const readOnlyFields = [
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
   const level = levelOf(state, type)
-  const all = [...editableFields(view, typesOf(state, project), level, componentsOf(state, project).map((c) => shortComponent(view.api, c)),
-    versionsOf(state, project).filter((v) => !v.archived).map((v) => shortVersion(view.api, v))), ...customMeta(state, view.api, project, type),
+  const all = [...editableFields(state, view, typesOf(state, project), level, componentsOf(state, project).map((c) => shortComponent(view.api, c)),
+    versionsOf(state, project).filter((v) => !v.archived).map((v) => shortVersion(view.api, v)), project), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
@@ -555,7 +561,7 @@ const emailing = (state: State) => {
 }
 
 const columnNames = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) => new Map([
-  ['issuekey', 'Key'], ...[...editableFields(view, []), ...readOnlyFields].map((f) => [f.key, f.name] as const), ...activeFields(state).map((f) => [f.id, f.name] as const),
+  ['issuekey', 'Key'], ...[...editableFields(state, view, []), ...readOnlyFields].map((f) => [f.key, f.name] as const), ...activeFields(state).map((f) => [f.id, f.name] as const),
 ])
 
 export const handlers: Handlers = {
@@ -839,6 +845,7 @@ export const handlers: Handlers = {
     const id = newId(state)
     state.projectSchemes.set(id, state.defaultScheme)
     chooseNotifications(state, id, body.notificationScheme)
+    state.projectPrioritySchemes.set(id, '1')
     state.projects.push({ id, key: body.key, name: body.name.trim(), description: body.description ?? '', leadAccountId: lead.accountId })
     state.boards.push({ id: Number(newId(state)), projectId: id, jql: '' })
     state.roleMembers.add(`${id}/1/${lead.accountId}`)
@@ -874,8 +881,10 @@ export const handlers: Handlers = {
     }
     if (!can(state, 'ADMINISTER_PROJECTS', projectOf(c).id, state.me, undefined, true)) requireAccess(state, projectOf(c).id)
     const gone = trash(state, projectOf(c))
-    if (forever) forgetProject(state, gone.project.id)
-    else state.trash.push(gone)
+    if (forever) {
+      forgetProject(state, gone.project.id)
+      forgetProjectProperties(state, gone)
+    } else state.trash.push(gone)
     return undefined
   },
 
@@ -888,7 +897,7 @@ export const handlers: Handlers = {
     const last = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map((i) => Number(i.key.split('-')[1])))
     const time = now()
     const issue: MockIssue = {
-      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
+      id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: defaultPriorityOf(state, project.id).id,
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], versions: [], fixVersions: [], created: time, updated: time, duedate: null,
       inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(), voters: new Set(),
     }
@@ -995,6 +1004,10 @@ export const handlers: Handlers = {
     const files = c.files
     if (!files?.length) throw new ApiError(400, 'Send at least one file in a form field named file.')
     if (files.length > 20 || files.some(f => f.data.length > 25 << 20)) throw new ApiError(413, 'Send up to 20 files of at most 25 MiB each.')
+    // Like the server, `room` says whether any is left. The web app reads it.
+    const left = room(c.state, issue.projectId)
+    if (left === 0) throw new ApiError(413, 'This project has no room for more files. Delete some, or ask a server administrator for more room.', { room: 'none' })
+    if (left !== undefined && files.reduce((sum, f) => sum + f.data.length, 0) > left) throw new ApiError(413, 'These files don’t fit in the room that this project has left. Send fewer or smaller files, or ask a server administrator for more room.', { room: 'some' })
     const added = files.map((f) => ({ id: newId(c.state), author: c.state.me, created: now(), ...f }))
     issue.files.push(...added)
     issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: added.map((f) => ({ field: 'attachment', from: '', to: f.name, toId: f.id })) })
@@ -1070,6 +1083,7 @@ export const handlers: Handlers = {
     const comment = commentOf(c)
     if (!can(c.state, 'DELETE_ALL_COMMENTS', issue.projectId, c.state.me, issue)) requireAccess(c.state, issue.projectId, comment.author === c.state.me ? 'DELETE_OWN_COMMENTS' : 'DELETE_ALL_COMMENTS', issue)
     issue.comments = issue.comments.filter((x) => x !== comment)
+    forgetProperties(c.state, `comment:${comment.id}`)
     issue.notifications = issue.notifications.filter((n) => n.commentId !== comment.id)
     if (!comment.limit) issue.updated = now()
     return undefined
@@ -1155,23 +1169,24 @@ export const handlers: Handlers = {
   }, (c, ids, apply) => submit(c, 'archive', ids, apply)),
   ...filterHandlers(columnNames),
 
-  ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
+  ...fieldHandlers((view, state) => [...editableFields(state, view, []), ...readOnlyFields].map((f) => ({
     id: f.key, key: f.key, name: f.name, schema: f.schema,
   }))),
   getFields: ({ view, state }) => [
-    ...[...editableFields(view, []), ...readOnlyFields].map((f) => ({
+    ...[...editableFields(state, view, []), ...readOnlyFields].map((f) => ({
       id: f.key, key: f.key, name: f.name, custom: false, navigable: true, schema: f.schema,
     })),
     ...activeFields(state).map(details),
   ],
   getIssueAllTypes: ({ state, view }) => visibleTypes(state).map((t) => view.issueType(t.id)),
-  searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
+  ...priorityHandlers(admin, page, record),
   ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
   ...componentHandlers(record),
   ...workHandlers(issueOf, limitOf, commentBody),
   ...versionHandlers(record),
   ...webLinkHandlers(issueOf),
+  ...propertyHandlers(findIssue),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
     const comment = addComment(state, issue, newComment(state, issue, input))
@@ -1248,6 +1263,7 @@ export const handlers: Handlers = {
   },
   ...roleHandlers,
   ...trashHandlers,
+  ...fileHandlers,
   ...schemeHandlers,
   ...notificationSchemeHandlers,
   ...securityHandlers,

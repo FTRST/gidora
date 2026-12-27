@@ -57,7 +57,7 @@ func (c *Client) Check(ctx context.Context, keys []string, path string, db *pgxp
 		if !visible[key] {
 			return fmt.Errorf("project %s: %w", key, missing)
 		}
-		r := &report{fileLimit: c.FileLimit, people: people{}, defs: defs, statuses: map[string]Status{}, findings: map[string]*finding{}, limits: d.limits, types: d.types}
+		r := &report{fileLimit: c.FileLimit, people: people{}, defs: defs, statuses: map[string]Status{}, findings: map[string]*finding{}, limits: d.limits, types: d.types, priorities: d.priorities}
 		if err = c.project(ctx, key, r); err != nil {
 			return fmt.Errorf("check project %s: %w", key, err)
 		}

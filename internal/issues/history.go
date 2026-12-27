@@ -115,8 +115,9 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	if !i.hasSprints {
 		text("location", before.location(), i.location())
 	}
-	priority := func(id int) string { return metadata.ByID(metadata.Priorities, id).Name }
-	add("priority", strconv.Itoa(before.priorityID), priority(before.priorityID), strconv.Itoa(i.priorityID), priority(i.priorityID))
+	if i.priority.ID != before.priority.ID || i.priority.Name != before.priority.Name {
+		changes = append(changes, PriorityChange(before.priority, i.priority))
+	}
 	if from, to := deref(before.assignee), deref(i.assignee); from != to {
 		names, err := namesOf(ctx, tx, from, to)
 		if err != nil {

@@ -13,7 +13,7 @@ type note struct {
 	Args []string
 }
 
-var skipCode = map[string]string{"too large": "large", "wrong size": "size", "HTTP 403": "forbidden", "HTTP 404": "gone"}
+var skipCode = map[string]string{"too large": "large", full: "full", "wrong size": "size", "HTTP 403": "forbidden", "HTTP 404": "gone"}
 
 func english(value any) string {
 	n, ok := value.(note)
@@ -79,6 +79,7 @@ var codes = map[string]string{
 	"Issues changed to another type with a type label":                   "otherType",
 	"Issues keeping their type":                                          "types",
 	"Issues with priority changed to Medium":                             "medium",
+	"Issues with priority changed to another priority":                   "otherPriority",
 	"Issues keeping their priority":                                      "priorities",
 	"Resolutions changed to follow status":                               "resolution",
 	"Secured issues limited to project administrators":                   "secured",

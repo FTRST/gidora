@@ -26,6 +26,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import { useTypeStatus } from './useTypeStatus'
 import { useChoices, type Lists, type Option } from './choices'
 import ParentPicker from './ParentPicker.vue'
+import PriorityName from './PriorityName.vue'
 import { useSprints } from './useSprints'
 import type { Errors, Fields } from './useIssue'
 
@@ -51,6 +52,7 @@ type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
 const before = ref<Draft>({ ...empty })
 const lists = ref<Record<'project' | 'issuetype' | 'assignee' | 'priority' | 'resolution', Option[]>>({ project: [], issuetype: [], assignee: [], priority: [], resolution: [] })
+const chosenPriority = computed(() => lists.value.priority.find((o) => o.value === draft.value.priority)?.priority)
 /** Who can read the comment, if it isn't everyone. */
 const readers = ref<Schemas['Visibility']>()
 const canAssign = ref(false)
@@ -82,6 +84,8 @@ const scheduleProject = ref('')
 const { options: sprintOptions, loading: loadingSprints, failed: sprintFailed, load: loadSprints } = useSprints(() => scheduleProject.value)
 const files = ref<File[]>([])
 const parentQuery = ref('')
+/** The key of the message for each file that wasn't added. */
+const reasons = ref(new Map<File, string>())
 const created = ref<{ id: string; key: string }>()
 const progress = ref('')
 let uploads: AbortController | undefined
@@ -111,6 +115,7 @@ watch(open, (isOpen) => {
   created.value = undefined
   progress.value = ''
   files.value = []
+  reasons.value.clear()
   readers.value = undefined
   parentQuery.value = ''
   scheduleProject.value = sprint.value = ''
@@ -352,9 +357,11 @@ async function sendFiles() {
   document.querySelector<HTMLElement>('#created-issue')?.focus()
   for (const file of files.value) {
     progress.value = t('attachment.uploading', { name: isolate(file.name) })
-    const ok = await upload(id, file, controller.signal)
+    const { problem: reason } = await upload(id, file, controller.signal)
     if (controller.signal.aborted) return
-    if (!ok) failed.push(file)
+    if (!reason) continue
+    failed.push(file)
+    reasons.value.set(file, reason)
   }
   uploads = undefined
   files.value = failed
@@ -411,7 +418,7 @@ async function create(extra: Fields, mine: number) {
       <RouterLink id="created-issue" :to="`/browse/${created.key}`" class="inline-flex min-h-11 items-center font-bold text-accent underline"><bdi>{{ created.key }}</bdi></RouterLink>
       <p role="status" class="wrap-anywhere">{{ progress }}</p>
       <div role="alert" class="wrap-anywhere font-bold text-accent">
-        <p v-for="(file, i) in busy ? [] : files" :key="i">{{ t('attachment.failed', { name: isolate(file.name) }) }}</p>
+        <p v-for="(file, i) in busy ? [] : files" :key="i">{{ t(reasons.get(file) ?? 'attachment.failed', { name: isolate(file.name) }) }}</p>
       </div>
     </template>
     <p v-else-if="noProjects">{{ session.administrator ? t('issue.noProjectsAdmin') : t('issue.noProjects') }}</p>
@@ -444,7 +451,10 @@ async function create(extra: Fields, mine: number) {
         <FormField v-else-if="field === 'security'" :label="label(field)" :hint="t(draft.security ? 'security.restricted' : 'security.everyone')" :error="errors.security">
           <SelectInput v-model="draft.security" :options="securityOptions" />
         </FormField>
-        <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority"><SelectInput v-model="draft.priority" :options="lists.priority" /></FormField>
+        <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority">
+          <PriorityName v-if="chosenPriority" :priority="chosenPriority" class="mb-2" />
+          <SelectInput v-model="draft.priority" :options="lists.priority" />
+        </FormField>
         <FormField v-else-if="field === 'resolution'" :label="label(field)" :error="errors.resolution"><SelectInput v-model="draft.resolution" :options="lists.resolution" /></FormField>
         <template v-else-if="field === 'comment'">
           <FormField :label="label(field)" :error="errors.comment"><RichTextEditor v-model="draft.comment" :place="{ issueKey: issue!.key }" /></FormField>

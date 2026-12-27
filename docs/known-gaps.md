@@ -36,7 +36,10 @@ nothing limits repeated sign-in attempts.
   also after an import from Jira. On the backlog only people who can edit every issue of
   the project get the button to change one.
 - [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
-  pictures up to about 50 megapixels, and nothing limits the total size of files. [Search](designs/w7-search-files.md) checks whether an issue
+  pictures up to about 50 megapixels. Server administrators can
+  [limit the files of each project](designs/w8-file-storage.md). Nothing limits the
+  files of one person or of the whole server.
+  [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.
 - [Notifications](designs/n3-notification-list.md) cover what the project's
   [scheme](designs/a21-notification-schemes.md) names, mentions, and messages from people and rules.
@@ -176,6 +179,7 @@ in English.
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
   are in the way. You can change their type from search.
 
+- [Priorities](designs/a10-priorities.md) have six fixed drawings, no uploaded icons and English names only; names per language are left for later. Every scheme follows the one global priority order, so a project can't order its priorities differently, and priorities have no properties yet. Computed priorities are not available.
 - [Workflow schemes](designs/a18-workflow-schemes.md) have no drafts or background publication.
   Restore deleted projects before editing their shared scheme. Workflow changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
@@ -210,7 +214,8 @@ in English.
   [Custom fields and sprints](designs/j3-import-fields-sprints.md) exclude
   unsupported types and sprints outside visible Scrum boards. Only one sprint
   stays active. [File and watcher import](designs/j4-import-files-watchers.md)
-  skips files over the limit, unavailable files, files of the wrong size and
+  skips files over the limit, files that the project has no room for, unavailable
+  files, files of the wrong size and
   watches Jira hides. The history of an issue's sprints
   stays behind. Pictures inside
   texts show only their description, though their files come over. The check uses

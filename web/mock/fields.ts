@@ -112,11 +112,11 @@ function page<T>(query: URLSearchParams, all: T[]) {
   return { values, startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length }
 }
 
-export function fieldHandlers(system: (view: Views) => S['Field'][]) {
+export function fieldHandlers(system: (view: Views, state: State) => S['Field'][]) {
   const search = (trashed: boolean) => ({ state, view, query }: { state: State; view: Views; query: URLSearchParams }) => {
     if (!state.admins.has(state.me)) throw new ApiError(403)
     const matches = (key: string, value: string) => !query.has(key) || query.getAll(key).flatMap((s) => s.split(',')).includes(value)
-    const all = !trashed && matches('type', 'system') ? system(view) : []
+    const all = !trashed && matches('type', 'system') ? system(view, state) : []
     if (matches('type', 'custom')) {
       for (const f of state.fields.filter((x) => x.trashed === trashed)) all.push({ id: f.id, key: f.id, description: f.description, contextsCount: f.contexts.length, name: f.name, schema: details(f).schema })
     }

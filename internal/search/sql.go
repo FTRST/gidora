@@ -17,7 +17,7 @@ var columns = map[jql.Field]string{
 	"level": "i.level_id", "project": "i.project_id", "key": "i.id", "type": "i.type_id", "status": "i.status_id",
 	"statusCategory": "(SELECT category FROM statuses WHERE id = i.status_id)",
 	"resolution":     "(SELECT r.resolution_id FROM issue_resolutions r WHERE r.issue_id = i.id)",
-	"priority":       "(-i.priority_id)",
+	"priority":       "(-(SELECT position FROM priorities WHERE id = i.priority_id))",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
 	"voter":     "nullif(" + access.VoterIDs(true) + ", '{}')",
 	"timeSpent": worktime.Spent, "originalEstimate": "i.original_estimate", "remainingEstimate": "i.remaining_estimate",

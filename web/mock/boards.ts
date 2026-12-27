@@ -4,6 +4,7 @@ import type { MockBoard, MockIssue, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { mockSearch, parse } from './jql.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
+import { forgetProperties } from './properties.ts'
 import type { OperationId } from './contract.ts'
 
 type Asked = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
@@ -137,6 +138,7 @@ export const boardHandlers = {
     const board = boardOf(c)
     requireAccess(c.state, board.projectId)
     if (boardsOf(c.state, board.projectId).length === 1) throw new ApiError(403, 'A project needs at least one board.')
+    forgetProperties(c.state, `board:${board.id}`)
     c.state.boards = c.state.boards.filter((b) => b !== board)
     return undefined
   },

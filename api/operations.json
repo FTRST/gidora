@@ -1,61 +1,573 @@
 {
   "platform": {
-    "A18": ["getAllWorkflowSchemes", "createWorkflowScheme", "getWorkflowSchemeProjectAssociations", "assignSchemeToProject", "switchWorkflowSchemeForProject", "readWorkflowSchemes", "updateSchemes", "getRequiredWorkflowSchemeMappings", "deleteWorkflowScheme", "getWorkflowScheme", "updateWorkflowScheme", "deleteDefaultWorkflow", "getDefaultWorkflow", "updateDefaultWorkflow", "deleteWorkflowSchemeIssueType", "getWorkflowSchemeIssueType", "setWorkflowSchemeIssueType", "deleteWorkflowMapping", "getWorkflow", "updateWorkflowMapping", "getProjectUsagesForWorkflowScheme"],
-    "A19": ["getScreensForField", "getIssueTypeScreenSchemes", "createIssueTypeScreenScheme", "getIssueTypeScreenSchemeMappings", "getIssueTypeScreenSchemeProjectAssociations", "assignIssueTypeScreenSchemeToProject", "deleteIssueTypeScreenScheme", "updateIssueTypeScreenScheme", "appendMappingsForIssueTypeScreenScheme", "updateDefaultScreenScheme", "removeMappingsFromIssueTypeScreenScheme", "getProjectsForIssueTypeScreenScheme", "getScreens", "createScreen", "addFieldToDefaultScreen", "getBulkScreenTabs", "deleteScreen", "updateScreen", "getAvailableScreenFields", "getAllScreenTabs", "addScreenTab", "deleteScreenTab", "renameScreenTab", "getAllScreenTabFields", "addScreenTabField", "removeScreenTabField", "moveScreenTabField", "moveScreenTab", "getScreenSchemes", "createScreenScheme", "deleteScreenScheme", "updateScreenScheme"],
-    "A22": ["getAuditRecords", "getBanner", "setBanner", "getConfiguration"],
-    "A23": ["findUsersAndGroups", "getSecurityLevels", "setDefaultLevels", "searchProjectsUsingSecuritySchemes", "associateSchemesToProjects", "searchSecuritySchemes", "updateIssueSecurityScheme", "getIssueSecurityLevelMembers", "addSecurityLevel", "removeLevel", "updateSecurityLevel", "addSecurityLevelMembers", "removeMemberFromSecurityLevel", "removePreference", "getPreference", "setPreference", "getLocale", "getPermittedProjects", "setActors", "getProjectRoleDetails", "findBulkAssignableUsers", "findUsersWithAllPermissions", "findUsersForPicker", "findUsersByQuery", "getAllUsersDefault"],
-    "C3": ["getServerInfo", "getCurrentUser", "searchProjects", "createProject", "getProject", "updateProject", "deleteProject"],
-    "C4": ["createIssue", "getIssue", "editIssue", "deleteIssue", "assignIssue", "getEditIssueMeta", "getCreateIssueMetaIssueTypes", "getCreateIssueMetaIssueTypeId"],
-    "W3": ["getComments", "addComment", "getComment", "updateComment", "deleteComment", "getChangeLogs"],
-    "B2": ["getTransitions", "doTransition"],
-    "Q1": ["parseJqlQueries"],
-    "Q2": ["searchAndReconsileIssuesUsingJql", "searchAndReconsileIssuesUsingJqlPost", "countIssues"],
-    "Q4": ["createFilter", "getFilter", "updateFilter", "deleteFilter", "getMyFilters", "getFavouriteFilters", "getFiltersPaginated", "setFavouriteForFilter", "deleteFavouriteForFilter"],
-    "R4": ["getAllDashboards", "createDashboard", "bulkEditDashboards", "getAllAvailableDashboardGadgets", "getDashboardsPaginated", "getAllGadgets", "addGadget", "removeGadget", "updateGadget", "getDashboardItemPropertyKeys", "deleteDashboardItemProperty", "getDashboardItemProperty", "setDashboardItemProperty", "deleteDashboard", "getDashboard", "updateDashboard", "copyDashboard"],
-    "A14": ["submitBulkDelete", "getBulkEditableFields", "submitBulkEdit", "getAvailableTransitions", "submitBulkTransition", "submitBulkUnwatch", "submitBulkWatch", "getBulkOperationProgress", "createIssues", "bulkFetchIssues", "getIsWatchingIssueBulk", "getTask", "cancelTask"],
-    "A13": ["getDefaultShareScope", "setDefaultShareScope", "changeFilterOwner", "getSharePermissions", "addSharePermission", "deleteSharePermission", "getSharePermission", "getIssueNavigatorDefaultColumns", "setIssueNavigatorDefaultColumns"],
-    "A1": ["getFields", "getIssueAllTypes", "searchPriorities", "searchResolutions", "getStatuses", "getStatusCategories", "getAllStatuses", "getAllLabels"],
-    "A2": ["getUser", "findUsers", "findAssignableUsers", "getAllUsers", "findGroups", "bulkGetGroups", "getUsersFromGroup", "getMyPermissions"],
-    "P2": ["createUser", "getAllProjectRoles", "getProjectRoles", "getProjectRole", "addActorUsers", "deleteActor"],
-    "S2": ["createStatuses", "updateStatuses", "deleteStatusesById", "getStatusesById", "search", "searchWorkflows", "readWorkflows", "createWorkflows", "updateWorkflows", "deleteInactiveWorkflow"],
-    "F1": ["createCustomField", "updateCustomField", "trashCustomField", "restoreCustomField", "deleteCustomField", "getFieldsPaginated", "getContextsForField", "getOptionsForContext", "createCustomFieldOption", "updateCustomFieldOption", "reorderCustomFieldOptions", "deleteCustomFieldOption", "getCustomFieldOption"],
-    "P3": ["getAllPermissions", "getBulkPermissions"],
-    "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"],
-    "A12": ["getVotes", "addVote", "removeVote"],
-    "F2": ["getTrashedFieldsPaginated"],
-    "P4": ["createProjectRole", "getProjectRoleById", "partialUpdateProjectRole", "fullyUpdateProjectRole", "deleteProjectRole"],
-    "P5": ["createGroup", "removeGroup", "addUserToGroup", "removeUserFromGroup", "getUserGroups"],
-    "N4": ["findUsersWithBrowsePermission", "bulkGetUsers"],
-    "P6": ["getAllPermissionSchemes", "createPermissionScheme", "getPermissionScheme", "updatePermissionScheme", "deletePermissionScheme", "getPermissionSchemeGrants", "createPermissionGrant", "getPermissionSchemeGrant", "deletePermissionSchemeEntity", "getAssignedPermissionScheme", "assignPermissionScheme"],
-    "P7": ["getIssueSecuritySchemes", "createIssueSecurityScheme", "getIssueSecurityScheme", "deleteSecurityScheme", "getSecurityLevelMembers", "getProjectIssueSecurityScheme", "getSecurityLevelsForProject", "getIssueSecurityLevel"],
-    "W4": ["addAttachment", "getAttachment", "removeAttachment", "getAttachmentContent", "getAttachmentMeta"],
-    "P8": ["restore"],
-    "F9": ["getColumns", "setColumns", "resetColumns"],
-    "S8": ["createResolution", "getResolution", "updateResolution", "deleteResolution", "setDefaultResolution", "moveResolutions"],
-    "F10": ["getAutoComplete", "getFieldAutoCompleteForQueryString"],
-    "W5": ["getAttachmentThumbnail"],
-    "F8": ["createCustomFieldContext", "updateCustomFieldContext", "deleteCustomFieldContext", "assignProjectsToCustomFieldContext", "removeCustomFieldContextFromProjects", "addIssueTypesToContext", "removeIssueTypesFromContext", "getProjectContextMapping", "getIssueTypeMappingsForContexts", "getCustomFieldContextsForProjectsAndIssueTypes", "getContextDefaultValues", "setContextDefaultValues"],
-    "A5": ["createIssueType", "getIssueTypesForProject", "getIssueType", "updateIssueType", "deleteIssueType", "getAlternativeIssueTypes", "getAllIssueTypeSchemes", "createIssueTypeScheme", "updateIssueTypeScheme", "deleteIssueTypeScheme", "getIssueTypeSchemesMapping", "getIssueTypeSchemeForProjects", "assignIssueTypeSchemeToProject", "addIssueTypesToIssueTypeScheme", "reorderIssueTypesInIssueTypeScheme", "removeIssueTypeFromIssueTypeScheme"],
-    "A4": ["linkIssues", "deleteIssueLink", "getIssueLink", "getIssueLinkTypes", "createIssueLinkType", "deleteIssueLinkType", "getIssueLinkType", "updateIssueLinkType"],
-    "A11": ["deleteRemoteIssueLinkByGlobalId", "getRemoteIssueLinks", "createOrUpdateRemoteIssueLink", "deleteRemoteIssueLinkById", "getRemoteIssueLinkById", "updateRemoteIssueLink"],
-    "A6": ["getHierarchy"],
-    "A9": ["getSharedTimeTrackingConfiguration", "setSharedTimeTrackingConfiguration", "getIssueWorklog", "addWorklog", "deleteWorklog", "getWorklog", "updateWorklog", "getIdsOfWorklogsDeletedSince", "getWorklogsForIds", "getIdsOfWorklogsModifiedSince", "getWorklogsByIssueIdAndWorklogId"],
-    "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"],
-    "A8": ["createVersion", "getVersion", "updateVersion", "moveVersion", "mergeVersions", "deleteAndReplaceVersion", "getVersionRelatedIssues", "getVersionUnresolvedIssues", "getProjectVersionsPaginated", "getProjectVersions"],
-    "A21": ["getEvents", "notify", "getNotificationSchemes", "createNotificationScheme", "getNotificationSchemeToProjectMappings", "getNotificationScheme", "updateNotificationScheme", "addNotifications", "deleteNotificationScheme", "removeNotificationFromNotificationScheme", "getNotificationSchemeForProject"],
-    "H4": ["deleteWebhookById", "getDynamicWebhooksForApp", "registerDynamicWebhooks", "getFailedWebhooks", "refreshWebhooks"],
-    "A17": ["archiveIssues", "unarchiveIssues", "archiveIssuesAsync", "archiveProject"]
+    "A18": [
+      "getAllWorkflowSchemes",
+      "createWorkflowScheme",
+      "getWorkflowSchemeProjectAssociations",
+      "assignSchemeToProject",
+      "switchWorkflowSchemeForProject",
+      "readWorkflowSchemes",
+      "updateSchemes",
+      "getRequiredWorkflowSchemeMappings",
+      "deleteWorkflowScheme",
+      "getWorkflowScheme",
+      "updateWorkflowScheme",
+      "deleteDefaultWorkflow",
+      "getDefaultWorkflow",
+      "updateDefaultWorkflow",
+      "deleteWorkflowSchemeIssueType",
+      "getWorkflowSchemeIssueType",
+      "setWorkflowSchemeIssueType",
+      "deleteWorkflowMapping",
+      "getWorkflow",
+      "updateWorkflowMapping",
+      "getProjectUsagesForWorkflowScheme"
+    ],
+    "A19": [
+      "getScreensForField",
+      "getIssueTypeScreenSchemes",
+      "createIssueTypeScreenScheme",
+      "getIssueTypeScreenSchemeMappings",
+      "getIssueTypeScreenSchemeProjectAssociations",
+      "assignIssueTypeScreenSchemeToProject",
+      "deleteIssueTypeScreenScheme",
+      "updateIssueTypeScreenScheme",
+      "appendMappingsForIssueTypeScreenScheme",
+      "updateDefaultScreenScheme",
+      "removeMappingsFromIssueTypeScreenScheme",
+      "getProjectsForIssueTypeScreenScheme",
+      "getScreens",
+      "createScreen",
+      "addFieldToDefaultScreen",
+      "getBulkScreenTabs",
+      "deleteScreen",
+      "updateScreen",
+      "getAvailableScreenFields",
+      "getAllScreenTabs",
+      "addScreenTab",
+      "deleteScreenTab",
+      "renameScreenTab",
+      "getAllScreenTabFields",
+      "addScreenTabField",
+      "removeScreenTabField",
+      "moveScreenTabField",
+      "moveScreenTab",
+      "getScreenSchemes",
+      "createScreenScheme",
+      "deleteScreenScheme",
+      "updateScreenScheme"
+    ],
+    "A22": [
+      "getAuditRecords",
+      "getBanner",
+      "setBanner",
+      "getConfiguration"
+    ],
+    "A23": [
+      "findUsersAndGroups",
+      "getSecurityLevels",
+      "setDefaultLevels",
+      "searchProjectsUsingSecuritySchemes",
+      "associateSchemesToProjects",
+      "searchSecuritySchemes",
+      "updateIssueSecurityScheme",
+      "getIssueSecurityLevelMembers",
+      "addSecurityLevel",
+      "removeLevel",
+      "updateSecurityLevel",
+      "addSecurityLevelMembers",
+      "removeMemberFromSecurityLevel",
+      "removePreference",
+      "getPreference",
+      "setPreference",
+      "getLocale",
+      "getPermittedProjects",
+      "setActors",
+      "getProjectRoleDetails",
+      "findBulkAssignableUsers",
+      "findUsersWithAllPermissions",
+      "findUsersForPicker",
+      "findUsersByQuery",
+      "getAllUsersDefault"
+    ],
+    "C3": [
+      "getServerInfo",
+      "getCurrentUser",
+      "searchProjects",
+      "createProject",
+      "getProject",
+      "updateProject",
+      "deleteProject"
+    ],
+    "C4": [
+      "createIssue",
+      "getIssue",
+      "editIssue",
+      "deleteIssue",
+      "assignIssue",
+      "getEditIssueMeta",
+      "getCreateIssueMetaIssueTypes",
+      "getCreateIssueMetaIssueTypeId"
+    ],
+    "W3": [
+      "getComments",
+      "addComment",
+      "getComment",
+      "updateComment",
+      "deleteComment",
+      "getChangeLogs"
+    ],
+    "B2": [
+      "getTransitions",
+      "doTransition"
+    ],
+    "Q1": [
+      "parseJqlQueries"
+    ],
+    "Q2": [
+      "searchAndReconsileIssuesUsingJql",
+      "searchAndReconsileIssuesUsingJqlPost",
+      "countIssues"
+    ],
+    "Q4": [
+      "createFilter",
+      "getFilter",
+      "updateFilter",
+      "deleteFilter",
+      "getMyFilters",
+      "getFavouriteFilters",
+      "getFiltersPaginated",
+      "setFavouriteForFilter",
+      "deleteFavouriteForFilter"
+    ],
+    "R4": [
+      "getAllDashboards",
+      "createDashboard",
+      "bulkEditDashboards",
+      "getAllAvailableDashboardGadgets",
+      "getDashboardsPaginated",
+      "getAllGadgets",
+      "addGadget",
+      "removeGadget",
+      "updateGadget",
+      "getDashboardItemPropertyKeys",
+      "deleteDashboardItemProperty",
+      "getDashboardItemProperty",
+      "setDashboardItemProperty",
+      "deleteDashboard",
+      "getDashboard",
+      "updateDashboard",
+      "copyDashboard"
+    ],
+    "A14": [
+      "submitBulkDelete",
+      "getBulkEditableFields",
+      "submitBulkEdit",
+      "getAvailableTransitions",
+      "submitBulkTransition",
+      "submitBulkUnwatch",
+      "submitBulkWatch",
+      "getBulkOperationProgress",
+      "createIssues",
+      "bulkFetchIssues",
+      "getIsWatchingIssueBulk",
+      "getTask",
+      "cancelTask"
+    ],
+    "A13": [
+      "getDefaultShareScope",
+      "setDefaultShareScope",
+      "changeFilterOwner",
+      "getSharePermissions",
+      "addSharePermission",
+      "deleteSharePermission",
+      "getSharePermission",
+      "getIssueNavigatorDefaultColumns",
+      "setIssueNavigatorDefaultColumns"
+    ],
+    "A1": [
+      "getFields",
+      "getIssueAllTypes",
+      "searchResolutions",
+      "getStatuses",
+      "getStatusCategories",
+      "getAllStatuses",
+      "getAllLabels"
+    ],
+    "A2": [
+      "getUser",
+      "findUsers",
+      "findAssignableUsers",
+      "getAllUsers",
+      "findGroups",
+      "bulkGetGroups",
+      "getUsersFromGroup",
+      "getMyPermissions"
+    ],
+    "P2": [
+      "createUser",
+      "getAllProjectRoles",
+      "getProjectRoles",
+      "getProjectRole",
+      "addActorUsers",
+      "deleteActor"
+    ],
+    "S2": [
+      "createStatuses",
+      "updateStatuses",
+      "deleteStatusesById",
+      "getStatusesById",
+      "search",
+      "searchWorkflows",
+      "readWorkflows",
+      "createWorkflows",
+      "updateWorkflows",
+      "deleteInactiveWorkflow"
+    ],
+    "F1": [
+      "createCustomField",
+      "updateCustomField",
+      "trashCustomField",
+      "restoreCustomField",
+      "deleteCustomField",
+      "getFieldsPaginated",
+      "getContextsForField",
+      "getOptionsForContext",
+      "createCustomFieldOption",
+      "updateCustomFieldOption",
+      "reorderCustomFieldOptions",
+      "deleteCustomFieldOption",
+      "getCustomFieldOption"
+    ],
+    "P3": [
+      "getAllPermissions",
+      "getBulkPermissions"
+    ],
+    "N1": [
+      "getIssueWatchers",
+      "addWatcher",
+      "removeWatcher"
+    ],
+    "A12": [
+      "getVotes",
+      "addVote",
+      "removeVote"
+    ],
+    "F2": [
+      "getTrashedFieldsPaginated"
+    ],
+    "P4": [
+      "createProjectRole",
+      "getProjectRoleById",
+      "partialUpdateProjectRole",
+      "fullyUpdateProjectRole",
+      "deleteProjectRole"
+    ],
+    "P5": [
+      "createGroup",
+      "removeGroup",
+      "addUserToGroup",
+      "removeUserFromGroup",
+      "getUserGroups"
+    ],
+    "N4": [
+      "findUsersWithBrowsePermission",
+      "bulkGetUsers"
+    ],
+    "P6": [
+      "getAllPermissionSchemes",
+      "createPermissionScheme",
+      "getPermissionScheme",
+      "updatePermissionScheme",
+      "deletePermissionScheme",
+      "getPermissionSchemeGrants",
+      "createPermissionGrant",
+      "getPermissionSchemeGrant",
+      "deletePermissionSchemeEntity",
+      "getAssignedPermissionScheme",
+      "assignPermissionScheme"
+    ],
+    "P7": [
+      "getIssueSecuritySchemes",
+      "createIssueSecurityScheme",
+      "getIssueSecurityScheme",
+      "deleteSecurityScheme",
+      "getSecurityLevelMembers",
+      "getProjectIssueSecurityScheme",
+      "getSecurityLevelsForProject",
+      "getIssueSecurityLevel"
+    ],
+    "W4": [
+      "addAttachment",
+      "getAttachment",
+      "removeAttachment",
+      "getAttachmentContent",
+      "getAttachmentMeta"
+    ],
+    "P8": [
+      "restore"
+    ],
+    "F9": [
+      "getColumns",
+      "setColumns",
+      "resetColumns"
+    ],
+    "S8": [
+      "createResolution",
+      "getResolution",
+      "updateResolution",
+      "deleteResolution",
+      "setDefaultResolution",
+      "moveResolutions"
+    ],
+    "F10": [
+      "getAutoComplete",
+      "getFieldAutoCompleteForQueryString"
+    ],
+    "W5": [
+      "getAttachmentThumbnail"
+    ],
+    "F8": [
+      "createCustomFieldContext",
+      "updateCustomFieldContext",
+      "deleteCustomFieldContext",
+      "assignProjectsToCustomFieldContext",
+      "removeCustomFieldContextFromProjects",
+      "addIssueTypesToContext",
+      "removeIssueTypesFromContext",
+      "getProjectContextMapping",
+      "getIssueTypeMappingsForContexts",
+      "getCustomFieldContextsForProjectsAndIssueTypes",
+      "getContextDefaultValues",
+      "setContextDefaultValues"
+    ],
+    "A5": [
+      "createIssueType",
+      "getIssueTypesForProject",
+      "getIssueType",
+      "updateIssueType",
+      "deleteIssueType",
+      "getAlternativeIssueTypes",
+      "getAllIssueTypeSchemes",
+      "createIssueTypeScheme",
+      "updateIssueTypeScheme",
+      "deleteIssueTypeScheme",
+      "getIssueTypeSchemesMapping",
+      "getIssueTypeSchemeForProjects",
+      "assignIssueTypeSchemeToProject",
+      "addIssueTypesToIssueTypeScheme",
+      "reorderIssueTypesInIssueTypeScheme",
+      "removeIssueTypeFromIssueTypeScheme"
+    ],
+    "A4": [
+      "linkIssues",
+      "deleteIssueLink",
+      "getIssueLink",
+      "getIssueLinkTypes",
+      "createIssueLinkType",
+      "deleteIssueLinkType",
+      "getIssueLinkType",
+      "updateIssueLinkType"
+    ],
+    "A11": [
+      "deleteRemoteIssueLinkByGlobalId",
+      "getRemoteIssueLinks",
+      "createOrUpdateRemoteIssueLink",
+      "deleteRemoteIssueLinkById",
+      "getRemoteIssueLinkById",
+      "updateRemoteIssueLink"
+    ],
+    "A6": [
+      "getHierarchy"
+    ],
+    "A9": [
+      "getSharedTimeTrackingConfiguration",
+      "setSharedTimeTrackingConfiguration",
+      "getIssueWorklog",
+      "addWorklog",
+      "deleteWorklog",
+      "getWorklog",
+      "updateWorklog",
+      "getIdsOfWorklogsDeletedSince",
+      "getWorklogsForIds",
+      "getIdsOfWorklogsModifiedSince",
+      "getWorklogsByIssueIdAndWorklogId"
+    ],
+    "A7": [
+      "findComponentsForProjects",
+      "createComponent",
+      "deleteComponent",
+      "getComponent",
+      "updateComponent",
+      "getComponentRelatedIssues",
+      "getProjectComponentsPaginated",
+      "getProjectComponents"
+    ],
+    "A8": [
+      "createVersion",
+      "getVersion",
+      "updateVersion",
+      "moveVersion",
+      "mergeVersions",
+      "deleteAndReplaceVersion",
+      "getVersionRelatedIssues",
+      "getVersionUnresolvedIssues",
+      "getProjectVersionsPaginated",
+      "getProjectVersions"
+    ],
+    "A21": [
+      "getEvents",
+      "notify",
+      "getNotificationSchemes",
+      "createNotificationScheme",
+      "getNotificationSchemeToProjectMappings",
+      "getNotificationScheme",
+      "updateNotificationScheme",
+      "addNotifications",
+      "deleteNotificationScheme",
+      "removeNotificationFromNotificationScheme",
+      "getNotificationSchemeForProject"
+    ],
+    "A17": [
+      "archiveIssues",
+      "unarchiveIssues",
+      "archiveIssuesAsync",
+      "archiveProject"
+    ],
+    "A10": [
+      "createPriority",
+      "updatePriority",
+      "getPriority",
+      "deletePriority",
+      "movePriorities",
+      "setDefaultPriority",
+      "getPrioritySchemes",
+      "createPriorityScheme",
+      "updatePriorityScheme",
+      "deletePriorityScheme",
+      "getPrioritiesByPriorityScheme",
+      "getProjectsByPriorityScheme",
+      "getAvailablePrioritiesByPriorityScheme",
+      "searchPriorities"
+    ],
+    "A15": [
+      "getIssuePropertyKeys",
+      "deleteIssueProperty",
+      "getIssueProperty",
+      "setIssueProperty",
+      "getCommentPropertyKeys",
+      "deleteCommentProperty",
+      "getCommentProperty",
+      "setCommentProperty",
+      "getProjectPropertyKeys",
+      "deleteProjectProperty",
+      "getProjectProperty",
+      "setProjectProperty",
+      "getUserPropertyKeys",
+      "deleteUserProperty",
+      "getUserProperty",
+      "setUserProperty",
+      "getIssueTypePropertyKeys",
+      "deleteIssueTypeProperty",
+      "getIssueTypeProperty",
+      "setIssueTypeProperty",
+      "bulkSetIssuesPropertiesList",
+      "bulkSetIssuePropertiesByIssue",
+      "bulkDeleteIssueProperty",
+      "bulkSetIssueProperty"
+    ],
+    "H4": [
+      "deleteWebhookById",
+      "getDynamicWebhooksForApp",
+      "registerDynamicWebhooks",
+      "getFailedWebhooks",
+      "refreshWebhooks"
+    ]
   },
   "software": {
-    "A26": ["storeDevelopmentInformation", "getRepository", "deleteRepository", "deleteByProperties", "existsByProperties", "deleteEntity", "submitDeployments", "deleteDeploymentsByProperty", "getDeploymentByKey", "deleteDeploymentByKey", "getDeploymentGatingStatusByKey", "submitBuilds", "deleteBuildsByProperty", "getBuildByKey", "deleteBuildByKey"],
-    "A25": ["moveIssuesToBacklog", "getBoardByFilterId", "getApproximateIssueCountForBacklog", "getFeaturesForBoard", "toggleFeatures", "getApproximateIssueCountForBoard", "getProjects", "getProjectsFull", "getAllQuickFilters", "getQuickFilter", "getReportsForBoard", "getBoardIssuesForSprintJSIS"],
-    "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
-    "B2": ["rankIssues"],
-    "B3": ["getIssuesForBacklogJSIS", "moveIssuesToBacklogForBoard", "moveIssuesToBoard"],
-    "B4": ["getAllSprints", "createSprint", "getSprint", "partiallyUpdateSprint", "updateSprint", "deleteSprint", "getIssuesForSprintJSIS", "moveIssuesToSprintAndRank"],
-    "B5": ["swapSprint"],
-    "B7": ["getIssueEstimationForBoard", "estimateIssueForBoard"],
-    "A6": ["getEpics", "getEpic", "moveIssuesToEpic", "removeIssuesFromEpic", "getIssuesForEpicJSIS"],
-    "A8": ["getAllVersions"]
+    "A26": [
+      "storeDevelopmentInformation",
+      "getRepository",
+      "deleteRepository",
+      "deleteByProperties",
+      "existsByProperties",
+      "deleteEntity",
+      "submitDeployments",
+      "deleteDeploymentsByProperty",
+      "getDeploymentByKey",
+      "deleteDeploymentByKey",
+      "getDeploymentGatingStatusByKey",
+      "submitBuilds",
+      "deleteBuildsByProperty",
+      "getBuildByKey",
+      "deleteBuildByKey"
+    ],
+    "A25": [
+      "moveIssuesToBacklog",
+      "getBoardByFilterId",
+      "getApproximateIssueCountForBacklog",
+      "getFeaturesForBoard",
+      "toggleFeatures",
+      "getApproximateIssueCountForBoard",
+      "getProjects",
+      "getProjectsFull",
+      "getAllQuickFilters",
+      "getQuickFilter",
+      "getReportsForBoard",
+      "getBoardIssuesForSprintJSIS"
+    ],
+    "B1": [
+      "getAllBoards",
+      "createBoard",
+      "getBoard",
+      "deleteBoard",
+      "getConfiguration",
+      "getIssuesForBoardJSIS"
+    ],
+    "B2": [
+      "rankIssues"
+    ],
+    "B3": [
+      "getIssuesForBacklogJSIS",
+      "moveIssuesToBacklogForBoard",
+      "moveIssuesToBoard"
+    ],
+    "B4": [
+      "getAllSprints",
+      "createSprint",
+      "getSprint",
+      "partiallyUpdateSprint",
+      "updateSprint",
+      "deleteSprint",
+      "getIssuesForSprintJSIS",
+      "moveIssuesToSprintAndRank"
+    ],
+    "B5": [
+      "swapSprint"
+    ],
+    "B7": [
+      "getIssueEstimationForBoard",
+      "estimateIssueForBoard"
+    ],
+    "A6": [
+      "getEpics",
+      "getEpic",
+      "moveIssuesToEpic",
+      "removeIssuesFromEpic",
+      "getIssuesForEpicJSIS"
+    ],
+    "A8": [
+      "getAllVersions"
+    ],
+    "A15": [
+      "getBoardPropertyKeys",
+      "deleteBoardProperty",
+      "getBoardProperty",
+      "setBoardProperty",
+      "getPropertiesKeys",
+      "deleteProperty",
+      "getProperty",
+      "setProperty"
+    ]
   }
 }
