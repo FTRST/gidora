@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Searches with custom fields answer faster and no longer time out on a busy server. Gidora
+  turns off PostgreSQL's query compilation (`jit`) for its own connections. To keep it, add
+  `?jit=on` to the database address.
 - [Different choices for each project](docs/designs/f8-field-contexts.md): give a custom
   field other choices and a default value for some projects or issue types, or limit it to
   them. Values that no longer fit are kept. Choices for some projects

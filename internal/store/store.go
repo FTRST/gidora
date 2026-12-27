@@ -19,7 +19,20 @@ const migrationLock = 4_710_233_901
 
 // Open connects to the database at url and applies missing migrations.
 func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
-	db, err := pgxpool.New(ctx, url)
+	config, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, fmt.Errorf("connect to the database: %w", err)
+	}
+	if config.ConnConfig.RuntimeParams["jit"] == "" {
+		// PostgreSQL overrates what a search costs. Compiling one takes longer than
+		// running it. An address with ?jit=on keeps that. Set it afterwards, because
+		// connection poolers refuse connections with parameters that they don't know.
+		config.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
+			_, err := conn.Exec(ctx, "SET jit = off")
+			return err
+		}
+	}
+	db, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		return nil, fmt.Errorf("connect to the database: %w", err)
 	}
