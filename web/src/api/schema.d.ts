@@ -2804,6 +2804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/project/{projectIdOrKey}/board-issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A page of the visible board issues with any of these statuses, in the board's order. */
+        get: operations["getColumnIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
         parameters: {
             query?: never;
@@ -3151,6 +3168,39 @@ export interface paths {
         put: operations["changeWebhook"];
         post?: never;
         delete: operations["deleteWebhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/webhook/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWebhookDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/webhook/{id}/deliveries/{deliveryId}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Puts the event back into the queue. If it can't be sent, errors has one of the keys waiting, off, owner, jql and gone. */
+        post: operations["sendWebhookAgain"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6586,6 +6636,54 @@ export interface components {
             active?: boolean;
             /** @description Makes the caller the owner, whose view is sent. */
             takeOver?: boolean;
+        };
+        WebhookDeliveries: {
+            values: components["schemas"]["WebhookDelivery"][];
+            /** Format: int64 */
+            startAt: number;
+            /** Format: int32 */
+            maxResults: number;
+            /** Format: int64 */
+            total: number;
+            isLast: boolean;
+        };
+        /** @description One try to send an event. Neither what was sent nor what the receiver wrote is kept. */
+        WebhookDelivery: {
+            id: string;
+            /** @description As in X-Atlassian-Webhook-Identifier, the same in every try. */
+            identifier: string;
+            event: components["schemas"]["WebhookEvent"];
+            about: {
+                /** @enum {string} */
+                type: "issue" | "sprint" | "project";
+                id: string;
+                /** @description The key of the issue or the name, if the caller can see it now. */
+                name?: string;
+            };
+            /** Format: date-time */
+            happened: string;
+            /**
+             * Format: date-time
+             * @description When it was tried.
+             */
+            time: string;
+            /**
+             * Format: int32
+             * @description How long the try took.
+             */
+            milliseconds: number;
+            /**
+             * Format: int32
+             * @description The number of the try, from 1.
+             */
+            attempt: number;
+            /** Format: int32 */
+            status?: number;
+            problem?: components["schemas"]["WebhookProblem"];
+            /** @description This was the last try so far, and there will be another. */
+            waiting: boolean;
+            /** @description Whether the event can be sent again while the webhook is on. Only the last try of an event says so. */
+            again: boolean;
         };
         /** @enum {string} */
         WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_deleted";
@@ -18472,6 +18570,54 @@ export interface operations {
             };
         };
     };
+    getColumnIssues: {
+        parameters: {
+            query: {
+                status: string[];
+                nextPageToken?: string;
+                maxResults?: number;
+                fields?: string[];
+            };
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoftwareIssueResults"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getClosedSprints: {
         parameters: {
             query?: {
@@ -19980,6 +20126,108 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWebhookDeliveries: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveries"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendWebhookAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

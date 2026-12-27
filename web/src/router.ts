@@ -38,6 +38,8 @@ export const router = createRouter({
     { path: '/people/device-alerts', name: 'deviceSettings', meta: { title: 'device.title' }, component: () => import('./notifications/DeviceSettings.vue') },
     { path: '/people/email', name: 'emailSettings', meta: { title: 'email.title' }, component: () => import('./people/EmailSettings.vue') },
     { path: '/people/jira-import', name: 'jiraImport', meta: { title: 'jira.title' }, component: () => import('./people/JiraImport.vue') },
+    { path: '/people/webhooks', name: 'webhooks', meta: { title: 'webhook.title' }, component: () => import('./webhooks/WebhooksPage.vue') },
+    { path: '/people/webhooks/:id', name: 'webhook', meta: { title: 'webhook.one' }, component: () => import('./webhooks/WebhookPage.vue') },
     { path: '/email/stop/:token', meta: { title: 'email.stop', public: true }, component: () => import('./notifications/StopEmails.vue') },
     { path: '/people', name: 'people', meta: { title: 'people.title' }, component: () => import('./people/PeoplePage.vue') },
     { path: '/screens', name: 'screens', meta: { title: 'screens.title' }, component: () => import('./fields/ScreensPage.vue') },
@@ -73,7 +75,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'fields', 'screens', 'choices', 'issueTypes', 'resolutions', 'linkTypes', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'webhooks', 'webhook', 'fields', 'screens', 'choices', 'issueTypes', 'resolutions', 'linkTypes', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

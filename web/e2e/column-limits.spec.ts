@@ -41,16 +41,17 @@ test('save limits, move outside them and back', async ({ page, isMobile }) => {
   await expect(heading).toBeVisible()
 })
 
-test('a column counts cards beyond the display cap', async ({ page }) => {
+test('a column of a large board counts cards that aren’t loaded', async ({ page }) => {
   const key = (await newIssue(page.request)).split('-')[0]!
   await page.route('**/board-columns', (route) => route.fulfill({ json: {
     automatic: false, columns: [{ name: 'Work', statuses: ['1', '2'], max: 1000 }, { name: 'Later', statuses: ['3'], max: 1 }],
     statuses: [{ id: '1' }, { id: '2' }, { id: '3' }], counts: { 1: 1000, 2: 1, 3: 2 },
   } }))
   let n = 0
-  await page.route('**/rest/software/1.0/board/*/issue*', (route) => {
-    const issues = Array.from({ length: 100 }, () => ({ id: String(++n), key: `${key}-${n}`, fields: { status: { id: '1' } } }))
-    return route.fulfill({ json: { issues, isLast: false, nextPageToken: String(n) } })
+  await page.route('**/board-issues?*', (route) => {
+    const status = new URL(route.request().url()).searchParams.get('status')!
+    const issues = Array.from({ length: 2 }, () => ({ id: String(++n), key: `${key}-${n}`, fields: { status: { id: status } } }))
+    return route.fulfill({ json: status === '3' ? { issues, isLast: true } : { issues, isLast: false, nextPageToken: String(n) } })
   })
   await open(page, `/board?project=${key}`)
   await expect(page.getByRole('heading', { name: /Work.*1001.*Above maximum/ })).toBeVisible()

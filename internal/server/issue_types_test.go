@@ -149,7 +149,10 @@ func TestIssuesWithNewType(t *testing.T) {
 	mei.want(204, "PUT", issuePath+"/"+key, `{"fields":{"`+field+`":"Here"}}`)
 	mei.want(204, "PUT", issuePath+"/"+key, retype("2"))
 	mei.wantValue(key, field, "none")
-	mei.want(204, "PUT", issuePath+"/"+key, `{"fields":{"issuetype":{"id":"`+id+`"},"`+field+`":"Back"}}`)
+	both := `{"fields":{"issuetype":{"id":"` + id + `"},"` + field + `":"Back"}}`
+	mei.want(400, "PUT", issuePath+"/"+key, both) // Bug doesn't have the field.
+	mei.want(204, "PUT", issuePath+"/"+key, retype(id))
+	mei.want(204, "PUT", issuePath+"/"+key, both)
 	equal(t, "value", mei.value(key, field), "Back")
 	ada.want(404, "POST", contextsOf(field), `{"name":"None","projectIds":[],"issueTypeIds":["4"]}`)
 	ada.want(204, "POST", "/rest/gidora/1/screens", fmt.Sprintf(`{"version":%v,"action":"assign","id":"1","projectId":%q,"issueTypeId":%q}`,

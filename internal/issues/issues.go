@@ -148,7 +148,7 @@ func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64
 	if err != nil {
 		return nil, "", err
 	}
-	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4)"+filter+" ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1, arg)
+	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4)"+filter+" AND ($7::bigint[] IS NULL OR i.status_id = ANY($7)) ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1, arg, place.Statuses)
 	if err != nil {
 		return nil, "", err
 	}

@@ -2597,6 +2597,125 @@
         }
       }
     },
+    "WebhookDelivery": {
+      "type": "object",
+      "required": [
+        "id",
+        "identifier",
+        "event",
+        "about",
+        "happened",
+        "time",
+        "milliseconds",
+        "attempt",
+        "waiting",
+        "again"
+      ],
+      "description": "One try to send an event. Neither what was sent nor what the receiver wrote is kept.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "identifier": {
+          "type": "string",
+          "description": "As in X-Atlassian-Webhook-Identifier, the same in every try."
+        },
+        "event": {
+          "$ref": "#/components/schemas/WebhookEvent"
+        },
+        "about": {
+          "type": "object",
+          "required": [
+            "type",
+            "id"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "issue",
+                "sprint",
+                "project"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string",
+              "description": "The key of the issue or the name, if the caller can see it now."
+            }
+          }
+        },
+        "happened": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was tried."
+        },
+        "milliseconds": {
+          "type": "integer",
+          "format": "int32",
+          "description": "How long the try took."
+        },
+        "attempt": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The number of the try, from 1."
+        },
+        "status": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "problem": {
+          "$ref": "#/components/schemas/WebhookProblem"
+        },
+        "waiting": {
+          "type": "boolean",
+          "description": "This was the last try so far, and there will be another."
+        },
+        "again": {
+          "type": "boolean",
+          "description": "Whether the event can be sent again while the webhook is on. Only the last try of an event says so."
+        }
+      }
+    },
+    "WebhookDeliveries": {
+      "type": "object",
+      "required": [
+        "values",
+        "startAt",
+        "maxResults",
+        "total",
+        "isLast"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WebhookDelivery"
+          }
+        },
+        "startAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "maxResults": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "total": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "isLast": {
+          "type": "boolean"
+        }
+      }
+    },
     "NewWebhook": {
       "type": "object",
       "required": [
@@ -3977,6 +4096,74 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S4"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/board-issues": {
+      "get": {
+        "operationId": "getColumnIssues",
+        "description": "A page of the visible board issues with any of these statuses, in the board's order.",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "nextPageToken",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareIssueResults"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "P13"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/group": {
@@ -5681,6 +5868,87 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}/deliveries": {
+      "get": {
+        "operationId": "getWebhookDeliveries",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveries"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H2"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}/deliveries/{deliveryId}/send": {
+      "post": {
+        "operationId": "sendWebhookAgain",
+        "description": "Puts the event back into the queue. If it can't be sent, errors has one of the keys waiting, off, owner, jql and gone.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H2"
       }
     }
   }

@@ -57,6 +57,8 @@ func (s *Service) Routes(mux *http.ServeMux, accounts *auth.Service, list *issue
 	mux.HandleFunc("PUT "+path+"/{id}", accounts.Require(s.change))
 	mux.HandleFunc("DELETE "+path+"/{id}", accounts.Require(s.remove))
 	mux.HandleFunc("POST "+path+"/{id}/test", accounts.Require(s.test))
+	mux.HandleFunc("GET "+path+"/{id}/deliveries", accounts.Require(s.deliveries))
+	mux.HandleFunc("POST "+path+"/{id}/deliveries/{deliveryId}/send", accounts.Require(s.again))
 }
 
 var (

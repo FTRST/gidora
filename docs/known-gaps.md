@@ -69,9 +69,11 @@ nothing limits repeated sign-in attempts.
   `issueLinkType`.
 - No [reports or dashboards](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
-- The board shows at most 1,000 issues and has no filters. Column counts
-  include all visible issues on the board. Changes by other people appear
-  after reloading.
+- The board has no filters. With [more than 1,000 issues](designs/p13-large-projects.md) it
+  shows the first 100 of each column and more on demand. "Bottom" is then only offered
+  when a column is loaded to its end. For people who can't change the order, a card that they
+  move may appear in another place of the new column until they reload.
+  Changes by other people appear after reloading.
 - [Pictures in texts](designs/w5-pictures.md) can't be resized or aligned, and captions
   aren't shown. A new issue can only get them after it is created. Everyone who can see
   the issue finds them among its files, also those from a limited comment or from a text
@@ -142,7 +144,7 @@ in English.
   [the decisions](compat/decisions.md) say where they differ.
   [More will follow](paths/README.md#rest-api).
 - One client has been tested, [jira-cli](compat/clients.md).
-- [Webhooks](webhooks.md) have no page yet and show no past deliveries. They send everything that
+- [Webhooks](webhooks.md) list past deliveries without what was sent. They send everything that
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps), and no

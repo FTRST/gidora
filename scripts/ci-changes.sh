@@ -22,6 +22,7 @@ while IFS= read -r file; do
 	web/package.json | web/package-lock.json | web/licenses.ts | web/vite.config.ts) web=true browser=true image=true ;;
 	web/*) web=true browser=true ;;
 	compat/*) clients=true ;;
+	scripts/large/* | .github/workflows/large.yml) go=true ;;
 	*_test.go) go=true ;;
 	go.mod | go.sum) all ;;
 	internal/auth/*.go | cmd/*.go) go=true browser=true clients=true provider=true ;;
