@@ -132,7 +132,8 @@ test('a field that is gone has to be chosen again', async ({ page }) => {
   await actions.getByRole('button', { name: 'Update action', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
   await expect(main(page).getByText('The rule is off.')).toBeVisible()
-  await expect(main(page).getByText('Move to In Progress')).toBeVisible()
+  // Invisible marks around the name keep its direction.
+  await expect(main(page).getByText(/^Move to .In Progress.$/)).toBeVisible()
 })
 
 test('when someone else saved the rule, nothing typed is lost', async ({ page }) => {
