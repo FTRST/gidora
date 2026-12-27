@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Reports over time](docs/designs/r3-progress-reports.md): each project has a page with its velocity, which compares what was
+  planned and finished in the last ten closed sprints, and with its issues by status on each day. Each saved
+  filter has a page with the issues created and finished by week or day. Open them from the board, the backlog, the
+  closed sprints and the search.
 - [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
   commented on, a rule can set fields, assign it, move it and add a comment, if a JQL query matches.
   Administrators of a project set rules up with the API, as the [guide](docs/automation.md) shows. The page

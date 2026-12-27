@@ -17,6 +17,7 @@ import { forget, groupReaders, mentionable, mentioned, notificationHandlers, not
 import { filterHandlers } from './filters.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { managerOf, provisioningHandlers } from './provisioning.ts'
+import { reportHandlers } from './reports.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { boardHandlers, boardIn, boardName, boardOf, fitsBoard } from './boards.ts'
@@ -1283,6 +1284,7 @@ export const handlers: Handlers = {
   moveIssuesToBoard: (c) => rankIssues(c, 'board'),
   moveIssuesToSprintAndRank: (c) => rankIssues(c, sprintOf(c)),
   ...sprintHandlers(record),
+  ...reportHandlers,
   ...epicHandlers(findIssue, record, boardOf, (state, project) => state.issues.filter((i) => i.projectId === project).sort((a, b) => rankOf(a) - rankOf(b))),
   ...estimateHandlers(issueOf, applyFields),
 }

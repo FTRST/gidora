@@ -28,7 +28,10 @@ func (s *site) past(viewer, sprint string, moments ...time.Time) string {
 	if err := s.db.QueryRow(s.t.Context(), "SELECT id FROM projects WHERE key = 'DEMO'").Scan(&project); err != nil {
 		s.t.Fatal(err)
 	}
-	only, _ := strconv.ParseInt(sprint, 10, 64)
+	var only []int64
+	if id, err := strconv.ParseInt(sprint, 10, 64); err == nil {
+		only = []int64{id}
+	}
 	var lines []string
 	err := reports.Read(s.t.Context(), s.db, auth.User{AccountID: viewer}, project, only, moments, func(_ int64, states []reports.State) error {
 		var line []string
@@ -88,7 +91,7 @@ func TestPastOfAnIssue(t *testing.T) {
 		equal(t, fmt.Sprint("moment ", n), s.past(s.mei, "", moment), want[n])
 	}
 	equal(t, "no moments", s.past(s.mei, ""), "")
-	err := reports.Read(t.Context(), s.db, auth.User{AccountID: s.mei}, 1, 0, []time.Time{moments[1], moments[0]}, nil)
+	err := reports.Read(t.Context(), s.db, auth.User{AccountID: s.mei}, 1, nil, []time.Time{moments[1], moments[0]}, nil)
 	if err == nil {
 		t.Error("took moments that aren't in order")
 	}

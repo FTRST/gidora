@@ -1,7 +1,7 @@
 <script lang="ts">
 /** `values` has one entry for each label. Exact decimals can be text, and undefined leaves a gap.
  * `look` tells the series apart without their colors. */
-export type Series = { name: string; values: (number | string | undefined)[]; look: 'main' | 'done' | 'guide' }
+export type Series = { name: string; values: (number | string | undefined)[]; look: 'main' | 'middle' | 'done' | 'guide' }
 </script>
 
 <script setup lang="ts">
@@ -45,10 +45,12 @@ const every = computed(() => Math.max(1, Math.ceil((Math.max(...labels.map((l) =
 const path = (values: (number | undefined)[]) =>
   values.map((v, n) => v === undefined ? '' : `${n && values[n - 1] !== undefined ? 'L' : 'M'}${x(n)} ${y(v)}`).join('')
 const bar = computed(() => Math.min(28, band.value * 0.8 / Math.max(1, series.length)))
-const markers = computed(() => band.value >= 9)
+/** Every so many points have a marker. On a long chart only some do, but never none, because they tell the lines apart. */
+const markers = computed(() => band.value >= 9 ? 1 : Math.ceil(24 / (band.value || 1)))
 
-const colors = { main: 'text-ink', done: 'text-selected-rule', guide: 'text-muted' }
-const strokes = { main: 3, done: 2, guide: 2 }
+const colors = { main: 'text-ink', middle: 'text-muted', done: 'text-selected-rule', guide: 'text-muted' }
+const strokes = { main: 3, middle: 3, done: 2, guide: 2 }
+const dashes: Record<string, string> = { middle: '2 4', guide: '6 4' }
 
 const at = ref<number>()
 function point(event: PointerEvent) {
@@ -69,8 +71,9 @@ const tableLabel = computed(() => t(table.value ? 'chart.hideTable' : 'chart.sho
         <svg aria-hidden="true" width="32" height="14" class="shrink-0" :class="colors[s.look]">
           <rect v-if="bars" x="9" y="1" width="13" height="12" stroke="currentColor" stroke-width="2" :fill="s.look === 'main' ? 'currentColor' : 'none'" />
           <template v-else>
-            <line x1="0" x2="32" y1="7" y2="7" stroke="currentColor" :stroke-width="strokes[s.look]" :stroke-dasharray="s.look === 'guide' ? '6 4' : undefined" />
-            <circle v-if="s.look === 'main'" cx="16" cy="7" r="4" fill="currentColor" />
+            <line x1="0" x2="32" y1="7" y2="7" stroke="currentColor" :stroke-width="strokes[s.look]" :stroke-dasharray="dashes[s.look]" />
+            <path v-if="s.look === 'middle'" d="M16 1l6 6-6 6-6-6z" fill="currentColor" />
+            <circle v-else-if="s.look === 'main'" cx="16" cy="7" r="4" fill="currentColor" />
             <rect v-else-if="s.look === 'done'" x="12" y="3" width="8" height="8" fill="currentColor" />
           </template>
         </svg>
@@ -98,11 +101,11 @@ const tableLabel = computed(() => t(table.value ? 'chart.hideTable' : 'chart.sho
             </template>
           </template>
           <template v-else>
-            <path :d="path(numbers[i]!)" fill="none" stroke="currentColor" :stroke-width="strokes[s.look]" stroke-linejoin="round" :stroke-dasharray="s.look === 'guide' ? '6 4' : undefined" />
+            <path :d="path(numbers[i]!)" fill="none" stroke="currentColor" :stroke-width="strokes[s.look]" stroke-linejoin="round" :stroke-dasharray="dashes[s.look]" />
             <template v-for="(v, n) in s.look === 'guide' ? [] : numbers[i]" :key="n">
-              <!-- A single point has no line, so it always needs its marker. -->
-              <template v-if="v !== undefined && (markers || labels.length === 1 || n === at)">
+              <template v-if="v !== undefined && (n % markers === 0 || n === at)">
                 <circle v-if="s.look === 'main'" :cx="x(n)" :cy="y(v)" r="4" fill="currentColor" />
+                <path v-else-if="s.look === 'middle'" :d="`M${x(n)} ${y(v) - 6}l6 6-6 6-6-6z`" fill="currentColor" />
                 <rect v-else :x="x(n) - 4" :y="y(v) - 4" width="8" height="8" fill="currentColor" />
               </template>
             </template>

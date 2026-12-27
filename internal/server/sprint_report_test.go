@@ -28,6 +28,7 @@ func (s *site) dayPasses() {
 	const day = " - interval '24 hours'"
 	s.exec("UPDATE issue_changes SET created_at = created_at" + day)
 	s.exec("UPDATE issues SET created_at = created_at" + day)
+	s.exec("UPDATE status_categories SET since = since" + day)
 	s.exec("UPDATE sprints SET started_at = started_at" + day + ", start_at = start_at" + day + ", end_at = end_at" + day + ", completed_at = completed_at" + day)
 }
 

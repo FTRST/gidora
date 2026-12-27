@@ -13061,6 +13061,72 @@
         "x-gidora-item": "F2"
       }
     },
+    "/rest/gidora/1/filter/{id}/progress": {
+      "get": {
+        "operationId": "getFilterProgress",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterProgress"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R3"
+      }
+    },
     "/rest/gidora/1/group": {
       "get": {
         "operationId": "getManagedGroups",
@@ -15644,6 +15710,109 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "M1"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/status-history": {
+      "get": {
+        "operationId": "getStatusHistory",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusHistory"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R3"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/velocity": {
+      "get": {
+        "operationId": "getVelocity",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Velocity"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R3"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/workflow": {
@@ -18386,6 +18555,31 @@
         ],
         "type": "object"
       },
+      "CategoryCounts": {
+        "type": "object",
+        "required": [
+          "category",
+          "counts"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "new",
+              "indeterminate",
+              "done",
+              "unknown"
+            ]
+          },
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
       "ChangeDetails": {
         "additionalProperties": false,
         "properties": {
@@ -20335,6 +20529,49 @@
           "name"
         ],
         "type": "object"
+      },
+      "FilterProgress": {
+        "type": "object",
+        "required": [
+          "name",
+          "days",
+          "guessed"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FilterProgressDay"
+            }
+          },
+          "guessed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FilterProgressDay": {
+        "type": "object",
+        "required": [
+          "day",
+          "created",
+          "finished"
+        ],
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "finished": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       },
       "FilterSubscription": {
         "additionalProperties": false,
@@ -28758,6 +28995,28 @@
         },
         "type": "object"
       },
+      "StatusCounts": {
+        "type": "object",
+        "required": [
+          "name",
+          "counts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
       "StatusCreate": {
         "additionalProperties": false,
         "properties": {
@@ -28886,6 +29145,38 @@
             "items": {
               "$ref": "#/components/schemas/StatusEdit"
             }
+          }
+        }
+      },
+      "StatusHistory": {
+        "type": "object",
+        "required": [
+          "days",
+          "categories",
+          "statuses",
+          "guessed"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryCounts"
+            }
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusCounts"
+            }
+          },
+          "guessed": {
+            "type": "boolean"
           }
         }
       },
@@ -29701,6 +29992,44 @@
           "value"
         ],
         "type": "object"
+      },
+      "Velocity": {
+        "type": "object",
+        "required": [
+          "guessed",
+          "sprints"
+        ],
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/EstimateField"
+          },
+          "guessed": {
+            "type": "boolean"
+          },
+          "sprints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VelocitySprint"
+            }
+          }
+        }
+      },
+      "VelocitySprint": {
+        "type": "object",
+        "required": [
+          "sprint"
+        ],
+        "properties": {
+          "sprint": {
+            "$ref": "#/components/schemas/Sprint"
+          },
+          "planned": {
+            "$ref": "#/components/schemas/SprintWork"
+          },
+          "finished": {
+            "$ref": "#/components/schemas/SprintWork"
+          }
+        }
       },
       "Version": {
         "additionalProperties": false,
