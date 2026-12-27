@@ -821,7 +821,7 @@
   "files.limit": "Obergrenze: {limit}",
   "files.limitOf": "Obergrenze für {key}",
   "files.makeRoom": "Um Platz zu schaffen, löschen Sie Dateien oder bitten Sie die Administration des Servers um eine höhere Obergrenze.",
-  "files.none": "Keine Obergrenze",
+  "files.none": "Keine Einschränkung",
   "files.own": "{limit}, eigene Obergrenze",
   "files.ownHint": "Eine ganze Zahl in MiB. Lassen Sie das Feld leer, damit der Standard gilt.",
   "files.title": "Obergrenzen für Dateien",
