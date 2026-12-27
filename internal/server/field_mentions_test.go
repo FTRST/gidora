@@ -125,7 +125,8 @@ func TestMentionInAHiddenField(t *testing.T) {
 	notes := addField(ada, "textarea")
 	finish := moveScreen(ada, moveField(notes, false))
 	version := ada.want(200, "GET", moveScreens, "").at("version")
-	ada.want(204, "POST", moveScreens, fmt.Sprintf(`{"version":%v,"action":"update","id":"1","fields":[]}`, version))
+	ada.want(204, "POST", moveScreens, fmt.Sprintf(`{"version":%v,"action":"update","id":"1","fields":[
+ {"key":"description","create":true,"edit":true,"page":true,"required":false}]}`, version))
 	ada.want(201, "POST", issuePath, newIssueBody("One"))
 	equal(t, "on the form", ada.want(200, "GET", watchedIssue+"/editmeta", "").at("fields", notes), nil)
 	fields := `"fields":{` + mentionIn(notes, s.mei) + `}`
