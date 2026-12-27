@@ -138,8 +138,10 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(page.locator('main li').first()).toBeVisible()
     await check()
     await page.goto(`/projects/${key}`)
-    await page.locator('main summary').first().click()
-    await expect(page.locator('main details li').first()).toBeVisible()
+    // The project has another list like this, and either can load first.
+    const who = page.locator('main details').filter({ hasText: { en: 'Who has which permission', de: 'Wer welche Berechtigung hat', he: 'למי יש איזו הרשאה' }[locale] })
+    await who.locator('summary').click()
+    await expect(who.locator('li').first()).toBeVisible()
     await check()
     await page.goto(`/people/permissions/${id}`)
     await expect(page.locator('main li button').first()).toBeVisible()

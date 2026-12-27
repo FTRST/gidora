@@ -19,7 +19,7 @@ test('an issue goes to the archive and comes back', async ({ page }) => {
   await expect(notice(page)).toBeFocused()
   await expect(notice(page)).toHaveAccessibleName(/Archived: .+, by .*Ada Bello/)
   await expect(page.getByRole('button', { name: 'Edit all' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Watch/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^(Watch|Stop watching) \(/ })).toHaveCount(0)
   const count = async () => (await (await page.request.post('/rest/api/3/search/approximate-count', { data: { jql: 'project = ' + project } })).json()).count
   expect(await count()).toBe(0)
 
@@ -73,7 +73,7 @@ test('those who don’t manage the project only read about the archive', async (
   await expect(notice(page)).toContainText('Nobody can change this issue')
   await expect(notice(page).getByRole('button')).toHaveCount(0)
   await page.goto('/browse/DEMO-2')
-  await page.getByRole('button', { name: /^Watch|^Stop watching/ }).waitFor()
+  await page.getByRole('button', { name: /^(Watch|Stop watching) \(/ }).waitFor()
   await expect(page.getByRole('button', { name: 'Archive', exact: true })).toHaveCount(0)
   await page.goto('/projects/DEMO/archived')
   await expect(page.locator('main').getByRole('link', { name: /DEMO-1/ })).toBeVisible()
