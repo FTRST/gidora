@@ -23,12 +23,15 @@ const dialog = () => root.querySelector('dialog')!
 const status = () => dialog().querySelector('[role=status]')?.textContent
 
 /** Opens the page on a server with Ada and with Sam, who is deactivated. It takes
- * every invitation. `listed` is whether someone who was just added can be found. */
-async function show(passwords: boolean, email: boolean, listed = true) {
+ * every invitation. Without `passwords` it fails to say whether it has them, and
+ * it says so only after `said`. `listed` is whether someone who was just added can be found. */
+async function show(passwords: boolean | undefined, email: boolean, listed = true, said: Promise<void> = Promise.resolve()) {
   const people = [person('ada', 'Ada Bello'), person('sam', 'Sam Former', false)]
   vi.mocked(api.GET).mockImplementation((async (path: string, options?: { params: { query: { query: string } } }) => {
-    if (path !== '/rest/gidora/1/people') return { data: { passwords, providers: [] } }
-    return { data: people.filter((p) => p.user.emailAddress.includes(options!.params.query.query)) }
+    if (path === '/rest/gidora/1/people') return { data: people.filter((p) => p.user.emailAddress.includes(options!.params.query.query)) }
+    await said
+    if (passwords === undefined) throw new Error()
+    return { data: { passwords, providers: [] } }
   }) as never)
   vi.mocked(api.POST).mockImplementation((async (path: string) => {
     if (path !== '/rest/gidora/1/people') return { response: { ok: true, status: 204 } }
@@ -75,6 +78,23 @@ it.each([[true, true], [true, false], [false, false]])('offers a password link i
   await show(passwords, email)
   expect(named(row('Ada Bello'), 'Reset password')).toBeTruthy()
   expect(named(root, 'Send invitation')).toBeUndefined()
+})
+
+it('offers a password link when the server fails to say whether it has passwords', async () => {
+  await show(undefined, true)
+  expect(api.GET).toHaveBeenCalledWith('/rest/gidora/1/oidc')
+  expect(named(row('Ada Bello'), 'Reset password')).toBeTruthy()
+  expect(named(root, 'Send invitation')).toBeUndefined()
+})
+
+it('shows people once it knows whether passwords are on, so that no row offers the wrong one first', async () => {
+  let say!: () => void
+  await show(false, true, true, new Promise<void>((resolve) => (say = resolve)))
+  expect(root.querySelector('li')).toBeNull()
+  say()
+  await settle()
+  expect(named(row('Ada Bello'), 'Send invitation')).toBeTruthy()
+  expect(named(root, 'Reset password')).toBeUndefined()
 })
 
 it('offers an invitation in its place while passwords are off, to people who can sign in', async () => {

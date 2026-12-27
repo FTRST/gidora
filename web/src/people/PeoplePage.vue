@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Schemas } from '../api/client'
@@ -34,6 +34,18 @@ const list = useTemplateRef<HTMLElement>('list')
 const failed = ref(false)
 let latest = 0
 
+/** Whether people sign in with a password here. Without an answer the page
+ * offers password links, which the server refuses while passwords are off. */
+const passwords = ref(true)
+async function readPasswords() {
+  try {
+    passwords.value = (await api.GET('/rest/gidora/1/oidc')).data?.passwords ?? true
+  } catch {
+    // It stays as it is.
+  }
+}
+const passwordsRead = readPasswords()
+
 async function load(more = false) {
   const mine = ++latest
   failed.value = false
@@ -41,6 +53,8 @@ async function load(more = false) {
   const previous = found.value ?? []
   try {
     const { data } = await api.GET(path, { params: { query: { query: query.value, startAt: previous.length, maxResults: 21 } } })
+    // A row offers a password link or an invitation, so it waits to know which.
+    await passwordsRead
     if (mine !== latest) return
     if (data) {
       hasMore.value = data.length > 20
@@ -67,15 +81,6 @@ const chosen = ref<Person>()
 const action = ref('')
 const dirty = computed(() => action.value === 'people.add' && !link.value && !!(name.value || email.value || level.value !== 'user'))
 
-/** Whether people sign in with a password here. Until the server says, the page offers password links. */
-const passwords = ref(true)
-onMounted(async () => {
-  try {
-    passwords.value = (await api.GET('/rest/gidora/1/oidc')).data?.passwords ?? true
-  } catch {
-    // The server still refuses a password link while passwords are off.
-  }
-})
 // Without passwords the account is all that someone needs. An invitation takes the link's place.
 const offer = computed(() => !passwords.value && session.email ? 'people.invite' : 'people.reset')
 /** The account that the dialog offers to invite. */
