@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -44,6 +45,9 @@ func (s *Service) Unarchive(ctx context.Context, u auth.User, idOrKey string) (P
 // setArchived changes nothing about the issues. Triggers drop the work of rules
 // that waits.
 func setArchived(ctx context.Context, tx pgx.Tx, u auth.User, project int64, away bool) error {
+	if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+		return err
+	}
 	if _, err := access.RequireEvenArchived(ctx, tx, u.AccountID, project, 0, access.AdministerProjects); err != nil {
 		return err
 	}

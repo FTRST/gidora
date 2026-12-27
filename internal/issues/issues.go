@@ -53,6 +53,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT "+one, s.Auth.Require(s.edit))
 	mux.HandleFunc("DELETE "+one, s.Auth.Require(s.remove))
 	mux.HandleFunc("PUT "+one+"/assignee", s.Auth.Require(s.assign))
+	mux.HandleFunc("POST "+one+"/notify", s.Auth.Require(s.tell))
 	mux.HandleFunc("GET "+one+"/editmeta", s.Auth.Require(s.editMeta))
 	mux.HandleFunc("GET "+one+"/changelog", s.Auth.Require(s.history))
 	mux.HandleFunc("GET /rest/api/3/field", s.Auth.Require(s.fields))
@@ -722,7 +723,7 @@ func (s *Service) createOne(r *http.Request, u auth.User, in input) (api.Created
 		if err := events.Queue(r.Context(), tx, events.Event{Kind: events.IssueCreated, Actor: u.AccountID, Issue: i.id}); err != nil {
 			return err
 		}
-		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee), Mentioned: mentioned})
+		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Created: true, Assignee: deref(i.assignee), Mentioned: mentioned})
 	})
 	if err != nil {
 		return api.CreatedIssue{}, err
@@ -981,14 +982,16 @@ func (s *Service) changeIn(r *http.Request, db beginner, u auth.User, in input) 
 		if err != nil {
 			return err
 		}
-		id, err := Record(r.Context(), tx, i.id, u, append(changes, extra...)...)
+		changes = append(changes, extra...)
+		id, err := Record(r.Context(), tx, i.id, u, changes...)
 		if err != nil {
 			return err
 		}
-		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Mentioned: mentioned,
-			CommentID: commentID, InComment: inComment}
+		finished, was := i.status.Category == metadata.Finished, before.status.Category == metadata.Finished
+		event := notifications.Event{ChangeID: id, Status: i.status.ID != before.status.ID, Resolved: finished && !was, Reopened: was && !finished,
+			Updated: slices.ContainsFunc(changes, Change.edits), Mentioned: mentioned, CommentID: commentID, InComment: inComment}
 		if deref(i.assignee) != deref(before.assignee) {
-			event.Assignee = deref(i.assignee)
+			event.Assignee, event.Unassigned = deref(i.assignee), i.assignee == nil
 		}
 		return notifications.Send(r.Context(), tx, u.AccountID, i.id, event)
 	})

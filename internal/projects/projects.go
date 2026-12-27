@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -75,10 +76,10 @@ func (p Project) api(origin string, viewer auth.User) api.Project {
 		out.Url = &p.URL
 	}
 	if p.Deleted != nil {
-		out.Deleted, out.DeletedDate = &yes, p.Deleted
+		out.Deleted, out.DeletedDate = &yes, new(p.Deleted.UTC())
 	}
 	if p.Archived != nil {
-		out.Archived, out.ArchivedDate = &yes, p.Archived
+		out.Archived, out.ArchivedDate = &yes, new(p.Archived.UTC())
 	}
 	return out
 }
@@ -385,7 +386,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		}
 		err := tx.QueryRow(r.Context(), `INSERT INTO projects (key, name, description, url, lead_account_id)
 			VALUES ($1, $2, coalesce($3, ''), coalesce($4, ''), $5) RETURNING id`, c.key, c.name, c.description, c.url, c.lead).Scan(&id)
-		return id, err
+		if err != nil {
+			return 0, err
+		}
+		return id, chooseNotifications(r.Context(), tx, u, id, body.NotificationScheme)
 	})
 	if err != nil {
 		return err
@@ -418,13 +422,38 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 			description = coalesce($4, description), url = coalesce($5, url), lead_account_id = coalesce($6, lead_account_id)
 		WHERE id = $1 AND id IN (SELECT visible_projects($7))`,
 			p.ID, c.key, c.name, c.description, c.url, c.lead, u.AccountID)
-		return p.ID, err
+		if err != nil {
+			return 0, err
+		}
+		return p.ID, chooseNotifications(r.Context(), tx, u, p.ID, body.NotificationScheme)
 	})
 	if err != nil {
 		return err
 	}
 	r.SetPathValue("projectIdOrKey", strconv.FormatInt(p.ID, 10)) // the key may have changed
 	return s.Get(w, r, u)
+}
+
+// chooseNotifications gives the project another notification scheme, which only
+// server administrators may do. The scheme is locked after the project and what
+// its permissions depend on, so nobody deletes it meanwhile.
+func chooseNotifications(ctx context.Context, tx pgx.Tx, u auth.User, project int64, scheme *int64) error {
+	if scheme == nil {
+		return nil
+	}
+	if _, err := access.Require(ctx, tx, u.AccountID, project, access.Administer); err != nil {
+		return err
+	}
+	var id int64
+	err := tx.QueryRow(ctx, "SELECT id FROM notification_schemes WHERE id = $1 FOR SHARE", *scheme).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return httpapi.Invalid(map[string]string{"notificationScheme": "Choose an existing notification scheme."})
+	}
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, "UPDATE projects SET notification_scheme_id = $2 WHERE id = $1 AND id IN (SELECT visible_projects($3))", project, id, u.AccountID)
+	return err
 }
 
 // TakeKey makes sure that no other project had this key, and remembers the one
@@ -452,6 +481,9 @@ func TakeKey(ctx context.Context, tx pgx.Tx, viewer string, projectID int64, key
 // save runs write, which returns the project's ID, and makes the lead an administrator.
 func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *string, write func(pgx.Tx) (int64, error)) error {
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if project != 0 {
 			if _, err := access.Require(ctx, tx, u.AccountID, project, access.AdministerProjects); err != nil {
 				return err
@@ -517,6 +549,9 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return httpapi.Fail(http.StatusBadRequest, "enableUndo must be true or false.")
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if _, err := access.RequireEvenArchived(r.Context(), tx, u.AccountID, p.ID, 0, access.AdministerProjects); err != nil {
 			return err
 		}
@@ -545,6 +580,9 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 // several projects in the trash can have had the same key.
 func (s *Service) purge(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		found, err := list(r.Context(), tx, "p.id::text = $2 AND "+trashed+" FOR UPDATE OF p", u.AccountID, r.PathValue("projectIdOrKey"))
 		if err != nil {
 			return err

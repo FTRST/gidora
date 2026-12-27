@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -117,6 +118,9 @@ func read(w http.ResponseWriter, r *http.Request, u auth.User, partial bool) (ap
 // change runs do for someone who still is an administrator.
 func (s service) change(ctx context.Context, u auth.User, do func(tx pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		var admin bool
 		if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1 FOR SHARE", u.AccountID).Scan(&admin); err != nil {
 			return err

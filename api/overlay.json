@@ -1,5 +1,22 @@
 {
   "schemas": {
+    "ServerSettings": {
+      "type": "object",
+      "required": [
+        "days"
+      ],
+      "properties": {
+        "days": {
+          "type": "integer"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "banner": {
+          "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+        }
+      }
+    },
     "IssueFields": {
       "type": "object",
       "additionalProperties": {},
@@ -495,7 +512,20 @@
             "status",
             "comment",
             "mention",
-            "rule"
+            "rule",
+            "message",
+            "update"
+          ]
+        },
+        "event": {
+          "type": "string",
+          "description": "What happened, for the kind update.",
+          "enum": [
+            "created",
+            "updated",
+            "assigned",
+            "commentEdited",
+            "workLogged"
           ]
         },
         "actor": {
@@ -1160,6 +1190,22 @@
           ]
         },
         "rule": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "enum": [
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "update": {
           "type": "string",
           "enum": [
             "all",
@@ -2455,6 +2501,24 @@
           ]
         },
         "rule": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "enum": [
+            "general",
+            "all",
+            "app",
+            "none"
+          ]
+        },
+        "update": {
           "type": "string",
           "enum": [
             "general",
@@ -4009,11 +4073,82 @@
       }
     }
   },
+  "notificationSchemeProperties": {
+    "version": {
+      "type": "integer",
+      "format": "int64",
+      "readOnly": true
+    },
+    "default": {
+      "type": "boolean",
+      "readOnly": true
+    }
+  },
   "issueFieldsIn": [
     "IssueBean",
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/server-settings": {
+      "get": {
+        "operationId": "getServerSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22"
+      },
+      "put": {
+        "operationId": "setServerSettings",
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerSettings"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/announcement": {
+      "get": {
+        "operationId": "getAnnouncement",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+                }
+              }
+            }
+          },
+          "204": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22"
+      }
+    },
     "/rest/gidora/1/dashboard/{id}/favourite": {
       "put": {
         "operationId": "setDashboardFavourite",
@@ -6882,6 +7017,46 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N7"
+      }
+    },
+    "/rest/gidora/1/workflow-projects": {
+      "get": {
+        "operationId": "getWorkflowProjects",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "key",
+                      "name",
+                      "workflowId"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "workflowId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
       }
     },
     "/rest/gidora/1/workflow-drafts": {

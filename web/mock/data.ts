@@ -7,6 +7,7 @@ import type { MockField } from './fields.ts'
 import { initialScreens } from './screens.ts'
 import type { Trashed } from './trash.ts'
 import { initialRules } from './automation.ts'
+import { initialAudit } from './administration.ts'
 import { initialWebhooks } from './webhooks.ts'
 
 export interface MockUser {
@@ -80,7 +81,9 @@ export interface MockNotification {
   id: string
   recipient: string
   actor: string
-  kind: 'assignment' | 'comment' | 'status' | 'mention' | 'rule'
+  kind: 'assignment' | 'comment' | 'status' | 'mention' | 'rule' | 'message' | 'update'
+  /** What happened, for the kind update. */
+  event?: components['schemas']['GidoraNotification']['event']
   ruleName?: string
   projectKey?: string
   message?: string
@@ -88,6 +91,7 @@ export interface MockNotification {
   read: boolean
   changeId?: string
   commentId?: string
+  workId?: string
 }
 export interface MockIssue {
   webLinks?: (components['schemas']['RemoteIssueLinkRequest'] & { id: number; self: string })[]
@@ -252,6 +256,15 @@ function initialSchemes(): Scheme[] {
   const grants = [projectPermissions, member, ['BROWSE_PROJECTS']].flatMap((keys, n) => keys.map((permission) => ({ permission, type: 'projectRole', value: String(n + 1) })))
   return [{ id: 1, name: 'Default', description: '', version: 1, grants: grants.map((g, n) => ({ ...g, id: n + 1 })) }]
 }
+/** Who hears of an event. The value is the ID of a role, a group, a person or a field. */
+export type NotificationScheme = {
+  id: number; name: string; description: string; version: number
+  lines: { id: number; event: number; kind: NonNullable<components['schemas']['EventNotification']['notificationType']>; value?: string }[]
+}
+const initialNotificationSchemes = (): NotificationScheme[] => [{ id: 1, name: 'Default', description: '', version: 1, lines: [
+  { id: 1, event: 3, kind: 'CurrentAssignee' }, { id: 2, event: 4, kind: 'AllWatchers' }, { id: 3, event: 6, kind: 'AllWatchers' },
+  { id: 4, event: 7, kind: 'AllWatchers' }, { id: 5, event: 13, kind: 'AllWatchers' },
+] }]
 type MockGroup = { groupId: string; name: string; builtIn: boolean; members: Set<string> }
 const groups = (): MockGroup[] => [
   { groupId: 'group-everyone', name: 'gidora-users', builtIn: true, members: new Set() },
@@ -376,6 +389,9 @@ export function seed() {
     ],
   }]
   return { types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3', '4', '5'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
+    audit: initialAudit(),
+    auditDays: 180,
+    banner: { message: '', isEnabled: false, isDismissible: true, visibility: 'private', hashId: '1' } as components['schemas']['AnnouncementBannerConfiguration'],
     webhooks: initialWebhooks(),
     rules: initialRules(),
     news: new Set<() => void>(),
@@ -395,6 +411,11 @@ export function seed() {
     roles: initialRoles(),
     schemes: initialSchemes(),
     defaultScheme: 1,
+    notificationSchemes: initialNotificationSchemes(),
+    /** The notification scheme of each project that doesn't use the default. */
+    projectNotifications: new Map<string, number>(),
+    /** When each person sent messages about issues. */
+    messagesSent: new Map<string, number[]>(),
     projectSchemes: new Map(projects.map(p => [p.id, 1])),
     providers: [] as { id: string; name: string }[],
     signsOutThere: new Set<string>(),

@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
@@ -133,6 +134,9 @@ func (s service) hierarchy(w http.ResponseWriter, r *http.Request, u auth.User) 
 // change runs do for an administrator, with types and schemes locked.
 func (s service) change(ctx context.Context, u auth.User, do func(tx pgx.Tx) error) error {
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if err := administrator(ctx, tx, u); err != nil {
 			return err
 		}
@@ -327,6 +331,9 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 	}
 	ctx := r.Context()
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		// This changes issues in any project. The order is that of a workflow change.
 		if err := workflows.LockChanges(ctx, tx); err != nil {
 			return err

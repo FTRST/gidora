@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/comments"
 	"github.com/occupysaas/gidora/internal/events"
@@ -362,6 +363,9 @@ func failed(ctx context.Context, tx pgx.Tx, e event, action *int, problem string
 
 // stop turns a rule off and says why.
 func stop(ctx context.Context, tx pgx.Tx, rule int64, reason, problem string) error {
+	if err := audit.Record(ctx, tx, "", "system"); err != nil {
+		return err
+	}
 	slog.Warn("an automation rule was turned off", "rule", rule, "reason", reason)
 	if _, err := tx.Exec(ctx, "UPDATE automation_rules SET active = false, next_run = NULL, stopped = $2, problem = nullif($3, '') WHERE id = $1", rule, reason, problem); err != nil {
 		return err

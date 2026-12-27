@@ -38,12 +38,15 @@ nothing limits repeated sign-in attempts.
 - [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
   pictures up to about 50 megapixels, and nothing limits the total size of files. [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.
-- [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes, new comments, mentions and messages from rules. People [choose](designs/n6-notification-settings.md) which
-  of these reach them in the app and by [email](email.md), in general and for single projects.
-  [Emails](designs/n7-quiet-notifications.md) can come once a day and pause in quiet hours,
-  which are the same on each chosen day. If Gidora doesn't run for a day, it drops the
-  emails that were due. The time zone someone chooses only counts for emails and alerts.
+- [Notifications](designs/n3-notification-list.md) cover what the project's
+  [scheme](designs/a21-notification-schemes.md) names, mentions, and messages from people and rules.
+  Schemes have no events for links, attachments, sprints and deleted issues or entries, and can't
+  name the lead of a component or a group field. The default for new projects can't be changed.
+  People [choose](designs/n6-notification-settings.md) which of these reach them in the app and by
+  [email](email.md), in general and for single projects. [Emails](designs/n7-quiet-notifications.md)
+  can come once a day and pause in quiet hours, which are the same on each chosen day. If Gidora
+  doesn't run for a day, it drops the emails that were due. The time zone someone chooses only
+  counts for emails and alerts.
 - [Alerts on devices](designs/n9-live-notifications.md) don't work on phones that allow
   them only for installed apps, or if the server reaches the internet through a proxy. One
   that is already on a screen stays there when the notification is read elsewhere. An open

@@ -169,6 +169,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
       state.screens.version++
       for (const s of state.screens.screens) s.fields = s.fields.filter(x => x.key !== f.id)
       for (const s of state.schemes) s.grants = s.grants.filter(g => g.type !== 'userCustomField' || g.value !== f.id)
+      for (const s of state.notificationSchemes) s.lines = s.lines.filter(l => l.kind !== 'UserCustomField' || l.value !== f.id)
       state.fields = state.fields.filter((x) => x !== f)
       for (const i of state.issues) delete i.custom?.[f.id]
       const now = Date.now()
@@ -176,7 +177,7 @@ export function fieldHandlers(system: (view: Views) => S['Field'][]) {
     },
     getFieldUsage: ({ state, params }) => {
       const f = field(state, params.fieldId, true)
-      const schemes = state.schemes.filter(s => s.grants.some(g => g.type === 'userCustomField' && g.value === f.id)).length
+      const schemes = state.schemes.filter(s => s.grants.some(g => g.type === 'userCustomField' && g.value === f.id)).length + state.notificationSchemes.filter(s => s.lines.some(l => l.kind === 'UserCustomField' && l.value === f.id)).length
       return { schemes, count: state.issues.filter((i) => i.custom?.[f.id]?.length && seesIssue(state, i)).length }
     },
     getFieldsPaginated: search(false),

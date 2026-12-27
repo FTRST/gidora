@@ -75,6 +75,13 @@ func (i issue) location() string {
 	return "Board"
 }
 
+// edits says whether this is news for the event "Issue edited". The status and the
+// assignee have events of their own, and the resolution follows the status. A
+// changed link is no news, because not everyone who is told can see its other end.
+func (c Change) edits() bool {
+	return c.Linked == 0 && !slices.Contains([]string{"status", "resolution", "assignee", "location"}, c.Field)
+}
+
 // changesFrom lists the fields that differ from before.
 func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Change, error) {
 	var changes []Change

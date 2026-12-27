@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
@@ -85,6 +86,9 @@ func (s *Service) roleAdmin(w http.ResponseWriter, r *http.Request, u auth.User)
 	}
 	var out roleDetails
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		var admin bool
 		if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1 FOR SHARE", u.AccountID).Scan(&admin); err != nil {
 			return err
@@ -121,7 +125,7 @@ func (s *Service) roleAdmin(w http.ResponseWriter, r *http.Request, u auth.User)
 		}
 		var v role
 		err := tx.QueryRow(ctx, `SELECT `+roleColumns+`, version,
-			(SELECT count(DISTINCT scheme_id) FROM permission_grants WHERE role_id = $1) + (SELECT count(DISTINCT l.scheme_id) FROM security_members m JOIN security_levels l ON l.id=m.level_id WHERE m.role_id=$1),
+			(SELECT count(DISTINCT scheme_id) FROM permission_grants WHERE role_id = $1) + (SELECT count(DISTINCT l.scheme_id) FROM security_members m JOIN security_levels l ON l.id=m.level_id WHERE m.role_id=$1) + (SELECT count(DISTINCT scheme_id) FROM notification_lines WHERE role_id = $1),
 			(SELECT count(*) FROM (SELECT project_id FROM project_members WHERE role_id = $1
 				UNION ALL SELECT project_id FROM project_groups WHERE role_id = $1) used
 				WHERE project_id IN (SELECT visible_projects($2)))

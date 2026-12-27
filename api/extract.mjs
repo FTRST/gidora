@@ -70,6 +70,7 @@ const position = schemas.DashboardGadgetPosition
 position.properties = { column: { type: 'integer', format: 'int32' }, row: { type: 'integer', format: 'int32' } }
 position.required = ['column', 'row']
 Object.assign(schemas.SecurityScheme.properties, overlay.securitySchemeProperties)
+Object.assign(schemas.NotificationScheme.properties, overlay.notificationSchemeProperties)
 for (const name of overlay.issueFieldsIn) schemas[name].properties.fields = { $ref: `${refPrefix}IssueFields` }
 
 const paths = {}
@@ -84,10 +85,18 @@ for (const [source, items] of Object.entries(wanted)) {
     for (const id of operationIds) {
       const found = byId.get(id)
       if (!found) throw new Error(`${source}: no operation ${id}`)
-      if (found.op.deprecated) throw new Error(`${source}: ${id} is deprecated`)
-      if (ids.has(id)) throw new Error(`${id} is listed twice`)
-      ids.add(id)
+      // A22 keeps the published audit wire format for existing clients.
+      if (found.op.deprecated && id !== 'getAuditRecords') throw new Error(`${source}: ${id} is deprecated`)
+      // The Agile board API already uses getConfiguration.
+      const operationId = source === 'platform' && id === 'getConfiguration' ? 'getServerConfiguration' : id
+      if (ids.has(operationId)) throw new Error(`${id} is listed twice`)
+      ids.add(operationId)
       const op = renameRefsIf(source, strip(found.op))
+      op.operationId = operationId
+      if (id === 'getAuditRecords') {
+        for (const name of ['actor', 'category']) op.parameters.push({ in: 'query', name, schema: { type: 'string' } })
+        op.responses['400'] = {}
+      }
       if (found.shared) op.parameters = [...strip(found.shared), ...(op.parameters ?? [])]
       for (const [status, response] of Object.entries(op.responses)) response.description = STATUS_CODES[status] ?? 'Any other status'
       ;(paths[found.path] ??= {})[found.method] = { ...op, 'x-source': `${url} (${id})`, 'x-gidora-item': item }

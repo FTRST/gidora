@@ -360,11 +360,10 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		}
 		open := before.visibility.Everyone() || c.visibility.Everyone()
 		mentioned := issues.Mentioned(in.Body, before.body)
-		if len(mentioned) == 0 {
-			return open, nil
-		}
-		if err := issues.AutoWatch(ctx, tx, u, issue.ID, c.id, mentioned...); err != nil {
-			return false, err
+		if len(mentioned) > 0 {
+			if err := issues.AutoWatch(ctx, tx, u, issue.ID, c.id, mentioned...); err != nil {
+				return false, err
+			}
 		}
 		return open, notifications.Send(ctx, tx, u.AccountID, issue.ID, notifications.Event{CommentID: c.id, InComment: mentioned, Edited: true})
 	})

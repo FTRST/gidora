@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -189,6 +190,9 @@ func (s *Service) administer(ctx context.Context, u auth.User, change func(pgx.T
 		return adminsOnly
 	}
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('webhooks'))"); err != nil {
 			return err
 		}
@@ -367,6 +371,11 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request, u auth.User) er
 // stop turns a webhook off and drops what waits. reason is empty if a person
 // did it.
 func stop(ctx context.Context, tx pgx.Tx, id int64, reason, queryProblem string) error {
+	if reason != "" {
+		if err := audit.Record(ctx, tx, "", "system"); err != nil {
+			return err
+		}
+	}
 	// Everyone locks a webhook before its events.
 	if _, err := tx.Exec(ctx, "SELECT FROM webhooks WHERE id = $1 FOR NO KEY UPDATE", id); err != nil {
 		return err

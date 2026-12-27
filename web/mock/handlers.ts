@@ -1,5 +1,6 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
+import { administrationHandlers } from './administration.ts'
 import { archiveHandlers, archiveOf } from './archive.ts'
 import { bulkHandlers, submit } from './bulk.ts'
 import { act } from './actions.ts'
@@ -16,6 +17,7 @@ import type { Doc, Flow, MockBoard, MockComment, MockFile, MockIssue, State } fr
 import { levelInfo, securityHandlers } from './security.ts'
 import { securityOf, seesComment, seesIssue, isFound, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { chooseNotifications, notificationSchemeHandlers } from './notificationSchemes.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { countHandlers } from './counts.ts'
 import { dashboardHandlers } from './dashboards.ts'
@@ -56,7 +58,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'createOrUpdateRemoteIssueLink' | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getAnnouncement' | 'createOrUpdateRemoteIssueLink' | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -189,7 +191,7 @@ function choose(value: unknown, from: { id: string; name: string }[], field: str
   if (!found) throw new ApiError(400, '', { [field]: 'Choose one of the listed values.' })
   return found.id
 }
-/** Adds what is different from before to the issue's history, as one entry. */
+/** Adds what is different from before to the issue's history, as one entry, and returns it. */
 function record(state: State, issue: MockIssue, before: MockIssue) {
   if (before.assignee !== issue.assignee) autoWatch(state, issue, issue.assignee)
   if (before.reporter !== issue.reporter) autoWatch(state, issue, issue.reporter)
@@ -222,6 +224,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
   items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue), ...componentChanges(state, before, issue), ...versionChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
+  return items as MockIssue['changes'][number]['items']
 }
 /** The people that the description and the long text fields mention and didn't before, each once. */
 function newlyMentioned(state: State, issue: MockIssue, before?: MockIssue) {
@@ -230,11 +233,14 @@ function newlyMentioned(state: State, issue: MockIssue, before?: MockIssue) {
   return [...new Set([...mentioned(issue.description, before?.description), ...long.flatMap((f) => mentioned(text(issue, f.id), text(before, f.id)))])]
 }
 /** Tells people about an edit. Changing a workflow stays quiet. */
-function announce(state: State, issue: MockIssue, before: MockIssue, comment?: MockComment) {
+function announce(state: State, issue: MockIssue, before: MockIssue, changes: ReturnType<typeof record>, comment?: MockComment) {
   const assignee = before.assignee !== issue.assignee ? issue.assignee : null
   const people = newlyMentioned(state, issue, before)
   for (const id of people) autoWatch(state, issue, id)
-  notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
+  const finished = (i: MockIssue) => state.statuses.find((s) => s.id === i.statusId)?.category === 3
+  const updated = changes.some((x) => !x.linked && !['status', 'resolution', 'assignee', 'location'].includes(x.field))
+  notify(state, issue, { assignee, unassigned: !!before.assignee && !issue.assignee, updated, finished: finished(issue) && !finished(before), reopened: finished(before) && !finished(issue),
+    mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
     commentId: comment?.id, inComment: mentioned(comment?.body) })
 }
 function applyFields(state: State, before: MockIssue, input: Record<string, unknown> = {}, update: components['schemas']['IssueUpdateDetails']['update'] = {}, creating = false, move?: Flow['transitions'][number], comment?: NewComment) {
@@ -335,8 +341,8 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   act(state, issue, move?.actions ?? (creating ? flowOf(state, issue.projectId).transitions.find((t) => t.type === 'INITIAL')?.actions : undefined), creating)
   issue.updated = now()
   const added = comment && addComment(state, issue, comment)
-  record(state, issue, before)
-  if (!creating) announce(state, issue, before, added)
+  const changes = record(state, issue, before)
+  if (!creating) announce(state, issue, before, changes, added)
   const joins = !creating && before.parent !== issue.parent
   Object.assign(before, issue)
   if (joins) joinFamily(state, before)
@@ -521,6 +527,7 @@ const columnNames = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view
 ])
 
 export const handlers: Handlers = {
+  ...administrationHandlers,
   getJiraRun: ({ state }) => { admin(state); return jira(state) },
   changeJiraRun: ({ state, body }) => { admin(state); return jira(state, body) },
   getScreens: ({ state }) => { admin(state); return catalogue(state) },
@@ -795,6 +802,7 @@ export const handlers: Handlers = {
     const lead = userOf(state, body.leadAccountId ?? state.me)
     const id = newId(state)
     state.projectSchemes.set(id, state.defaultScheme)
+    chooseNotifications(state, id, body.notificationScheme)
     state.projects.push({ id, key: body.key, name: body.name.trim(), description: body.description ?? '', leadAccountId: lead.accountId })
     state.boards.push({ id: Number(newId(state)), projectId: id, jql: '' })
     state.roleMembers.add(`${id}/1/${lead.accountId}`)
@@ -807,6 +815,7 @@ export const handlers: Handlers = {
   updateProject: (c) => {
     requireAccess(c.state, projectOf(c).id)
     const p = projectOf(c)
+    chooseNotifications(c.state, p.id, c.body.notificationScheme)
     const { key } = c.body
     if (key && key !== p.key) {
       if (keyTaken(c.state, key, p.id)) throw new ApiError(400, '', { projectKey: 'Another project uses this key.' })
@@ -860,7 +869,7 @@ export const handlers: Handlers = {
     issue.changes = []
     const people = newlyMentioned(state, issue)
     for (const id of people) autoWatch(state, issue, id)
-    notify(state, issue, { assignee: issue.assignee, mentioned: people })
+    notify(state, issue, { created: true, assignee: issue.assignee, mentioned: people })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
     joinFamily(state, issue)
@@ -924,8 +933,7 @@ export const handlers: Handlers = {
     const issue = issueOf(c)
     const before = { ...issue }
     assign(c.state, issue, c.body.accountId ?? null)
-    record(c.state, issue, before)
-    announce(c.state, issue, before)
+    announce(c.state, issue, before, record(c.state, issue, before))
     return undefined
   },
   getEditIssueMeta: (c) => {
@@ -1016,7 +1024,7 @@ export const handlers: Handlers = {
       forget(c.state, issue, comment.id)
     }
     for (const id of people) if (seesComment(c.state, issue, comment, id)) autoWatch(c.state, issue, id)
-    if (people.length) notify(c.state, issue, { commentId: comment.id, inComment: people, edited: true })
+    notify(c.state, issue, { commentId: comment.id, inComment: people, edited: true })
     comment.updated = now()
     if (open) issue.updated = comment.updated
     return c.view.comment(issue, comment)
@@ -1206,6 +1214,7 @@ export const handlers: Handlers = {
   ...roleHandlers,
   ...trashHandlers,
   ...schemeHandlers,
+  ...notificationSchemeHandlers,
   ...securityHandlers,
   getProjectRoles: (c) => {
     const { id } = projectOf(c)

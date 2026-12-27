@@ -20,6 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/occupysaas/gidora/internal/audit"
 )
 
 // SCIM 2.0 (RFC 7643 and RFC 7644): a sign-in provider creates, changes and
@@ -197,6 +198,9 @@ func (o *openID) scimCaller(r *http.Request) (*scimCaller, error) {
 // works then. change can run again after a deadlock.
 func (c *scimCaller) write(ctx context.Context, change func(pgx.Tx) error) error {
 	return c.accounts.begin(ctx, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, "", "provider"); err != nil {
+			return err
+		}
 		if err := lockAdministration(ctx, tx); err != nil {
 			return err
 		}

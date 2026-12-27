@@ -19,62 +19,72 @@ import (
 
 // Event describes only what changed. An assignment on creation has no ChangeID.
 type Event struct {
-	Assignee            string
-	Status              bool
-	ChangeID, CommentID int64
+	// The new assignee, or that nobody is one any more.
+	Assignee   string
+	Unassigned bool
+	// Resolved and Reopened say more about a new status.
+	Status, Resolved, Reopened     bool
+	Created, Updated               bool
+	ChangeID, CommentID, WorklogID int64
 	// The accounts and groups that the description or a long text field, and the
 	// comment, didn't mention before, by ID.
-	// Edited says that the comment isn't new, so only they hear about it.
+	// Edited says that the comment isn't new.
 	Mentioned, InComment []string
 	Edited               bool
 }
 
 const cutoff = "statement_timestamp() - interval '90 days'"
 
-// Send runs after automatic watching, with the issue still locked.
+// Send runs after automatic watching, with the issue saved and still locked. The
+// scheme of the project says who hears of a change, and everyone's own choices
+// and access can only take away from that. Mentions don't depend on the scheme.
 func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) error {
-	if e.Assignee == "" && !e.Status && (e.CommentID == 0 || e.Edited) && len(e.Mentioned)+len(e.InComment) == 0 {
+	var about, ranks []int64
+	var kinds, whats []string
+	for _, n := range e.news() {
+		about, ranks = append(about, n.event), append(ranks, int64(n.rank))
+		kinds, whats = append(kinds, n.kind), append(whats, n.what)
+	}
+	if len(about)+len(e.Mentioned)+len(e.InComment) == 0 {
 		return nil
 	}
 	candidates := `
 		-- Each person hears about the first of these events that they didn't turn off.
 		SELECT DISTINCT ON (u.account_id) u.account_id, i.id, candidates.kind, $1,
-			CASE WHEN candidates.kind <> 'comment' THEN NULLIF($5::bigint, 0) END, CASE WHEN candidates.about_comment THEN NULLIF($6::bigint, 0) END
+			CASE WHEN candidates.kind <> 'comment' THEN NULLIF($4::bigint, 0) END, CASE WHEN candidates.about = 'comment' THEN NULLIF($5::bigint, 0) END,
+			CASE WHEN candidates.about = 'work' THEN NULLIF($8::bigint, 0) END, NULLIF(candidates.what, '')
 		FROM issues i
 		CROSS JOIN LATERAL (
-			SELECT 1 AS rank, 'assignment' AS kind, $3::text AS account_id, false AS about_comment WHERE $3 <> ''
+			SELECT 2 AS rank, 'mention' AS kind, unnest($7::text[]) AS account_id, 'comment' AS about, '' AS what
 			UNION ALL
-			SELECT 2, 'mention', unnest($9::text[]), true
+			` + throughGroups(2, "$7", "$5") + `
 			UNION ALL
-			` + throughGroups(2, "$9", "$6") + `
+			SELECT 3, 'mention', unnest($6::text[]), '', ''
 			UNION ALL
-			SELECT 3, 'mention', unnest($7::text[]), false
+			` + throughGroups(3, "$6", "") + `
 			UNION ALL
-			` + throughGroups(3, "$7", "") + `
-			UNION ALL
-			SELECT 4, 'status', w.account_id, false FROM issue_watchers w WHERE w.issue_id = i.id AND w.watching AND $4
-			UNION ALL
-			SELECT 5, 'comment', w.account_id, true FROM issue_watchers w WHERE w.issue_id = i.id AND w.watching AND $6::bigint <> 0 AND NOT $8
+			` + throughScheme("$9", "$10", "$11", "$12", "$3") + `
 		) candidates
 		JOIN users u USING (account_id)
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
 			AND u.active AND u.account_id <> $1 AND ` + access.VisibleIssue("i", "u.account_id") + `
-			AND (NOT candidates.about_comment OR EXISTS (SELECT 1 FROM comments c WHERE c.id = $6 AND ` + access.VisibleComment("c", "i", "u.account_id") + `))
+			AND (candidates.about <> 'comment' OR EXISTS (SELECT 1 FROM comments c WHERE c.id = $5 AND ` + access.VisibleComment("c", "i", "u.account_id") + `))
+			AND (candidates.about <> 'work' OR EXISTS (SELECT 1 FROM worklogs w WHERE w.id = $8 AND ` + access.VisibleComment("w", "i", "u.account_id") + `))
 			AND ` + choice("u.account_id", "i.project_id", "candidates.kind") + ` <> 'none'
 		ORDER BY u.account_id, candidates.rank`
-	args := []any{actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited, e.InComment}
+	args := []any{actor, issueID, e.Assignee, e.ChangeID, e.CommentID, e.Mentioned, e.InComment, e.WorklogID, about, ranks, kinds, whats}
 	if job, bulk := events.BulkJob(ctx); bulk {
 		if job == 0 {
 			return nil
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO bulk_recipients(job,recipient,issue_id,kind,change_id)
-			SELECT $10,recipient,issue_id,kind,change_id FROM (`+candidates+`) AS picked(recipient,issue_id,kind,actor,change_id,comment_id)`, append(args, job)...)
+			SELECT $13,recipient,issue_id,kind,change_id FROM (`+candidates+`) AS picked(recipient,issue_id,kind,actor,change_id,comment_id,worklog_id,event)`, append(args, job)...)
 		return err
 	}
-	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
+	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id, worklog_id, event)
 		`+candidates+`
 		-- Someone who heard about the comment is told once if an edit mentions them.
-		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL DO UPDATE
+		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL AND kind <> 'update' DO UPDATE
 			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL,
 				email_at = excluded.email_at, email_attempts = 0, email_held_until = NULL
 			WHERE notifications.kind <> 'mention'
@@ -117,6 +127,15 @@ func Forget(ctx context.Context, tx pgx.Tx, actor string, commentID int64) error
 	return err
 }
 
+// ForgetWork does the same for an entry of work, also after its deletion. Run it
+// after the change.
+func ForgetWork(ctx context.Context, tx pgx.Tx, actor string, worklogID int64) error {
+	_, err := tx.Exec(ctx, `DELETE FROM notifications n USING worklogs w, issues i
+		WHERE n.worklog_id = $1 AND w.id = n.worklog_id AND i.id = w.issue_id AND `+access.VisibleIssue("i", "$2")+`
+			AND (w.deleted OR NOT `+access.VisibleComment("w", "i", "n.recipient")+`)`, worklogID, actor)
+	return err
+}
+
 type service struct{ *auth.Service }
 
 // Routes adds the operations. Without live, pages have to ask from time to time.
@@ -139,7 +158,11 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, live *Live) {
 
 var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
 	AND ` + access.VisibleIssue("i", "$1") + ` AND i.id = n.issue_id
-	AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND ` + access.VisibleComment("c", "i", "$1") + `))`
+	AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND ` + access.VisibleComment("c", "i", "$1") + `))
+	AND ` + seesWork("$1")
+
+// updated is SQL for what an update was. A summary of many changes doesn't say.
+const updated = `CASE WHEN n.kind = 'update' THEN coalesce(n.event, 'updated') END`
 
 type item struct {
 	RuleName      *string         `json:"ruleName,omitempty"`
@@ -151,6 +174,7 @@ type item struct {
 	IssueKey      string          `json:"issueKey"`
 	Summary       string          `json:"summary"`
 	Kind          string          `json:"kind"`
+	Event         *string         `json:"event,omitempty"`
 	Actor         api.UserDetails `json:"actor"`
 	Created       time.Time       `json:"created"`
 	Read          bool            `json:"read"`
@@ -198,7 +222,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return bad
 		}
 	}
-	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, l.name, n.kind,
+	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, l.name, n.kind, `+updated+`,
 			n.actor, a.display_name, n.created_at, n.read_at IS NOT NULL, n.comment_id::text,
 			status.item->>'fromString', status.item->>'toString', ARRAY(SELECT x.id::text FROM issues x WHERE x.id=ANY(n.bulk_ids) AND `+access.VisibleIssue("x", "$1")+`), n.rule_name, n.project_key, n.message
 		FROM notifications n JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
@@ -223,7 +247,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 			break
 		}
 		var v item
-		if err := rows.Scan(&v.ID, &v.IssueKey, &v.Summary, &v.SecurityLevel, &v.Kind, &v.Actor.AccountId, &v.Actor.DisplayName,
+		if err := rows.Scan(&v.ID, &v.IssueKey, &v.Summary, &v.SecurityLevel, &v.Kind, &v.Event, &v.Actor.AccountId, &v.Actor.DisplayName,
 			&v.Created, &v.Read, &v.CommentID, &v.FromStatus, &v.ToStatus, &v.BulkIDs, &v.RuleName, &v.ProjectKey, &v.Message); err != nil {
 			return err
 		}
@@ -308,13 +332,22 @@ func (s service) readThrough(w http.ResponseWriter, r *http.Request, u auth.User
 
 // Tell includes the owner if chosen. A rule acts without their participation.
 func Tell(ctx context.Context, tx pgx.Tx, actor string, issue int64, targets []string, rule, project, message string) error {
+	return write(ctx, tx, "rule", actor, issue, targets, &rule, &project, message)
+}
+
+// Message is Tell for something that the actor wrote, who gets no copy.
+func Message(ctx context.Context, tx pgx.Tx, actor string, issue int64, targets []string, message string) error {
+	return write(ctx, tx, "message", actor, issue, targets, nil, nil, message)
+}
+
+func write(ctx context.Context, tx pgx.Tx, kind, actor string, issue int64, targets []string, rule, project *string, message string) error {
 	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, rule_name, project_key, message)
-		SELECT u.account_id, i.id, 'rule', $1, $4, $5, $6 FROM issues i
-		JOIN users u ON u.account_id = ANY($3::text[]) AND u.active
+		SELECT u.account_id, i.id, $7::text, $1, $4, $5, $6 FROM issues i
+		JOIN users u ON u.account_id = ANY($3::text[]) AND u.active AND ($7 = 'rule' OR u.account_id <> $1)
 		WHERE i.id = $2 AND `+access.VisibleIssue("i", "$1")+`
 			AND `+access.VisibleIssue("i", "u.account_id")+`
-			AND `+choice("u.account_id", "i.project_id", "'rule'")+` <> 'none'
-		RETURNING id, recipient`, actor, issue, targets, rule, project, message)
+			AND `+choice("u.account_id", "i.project_id", "$7")+` <> 'none'
+		RETURNING id, recipient`, actor, issue, targets, rule, project, message, kind)
 	if err != nil {
 		return err
 	}

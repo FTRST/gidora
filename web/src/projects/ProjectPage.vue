@@ -14,6 +14,7 @@ import { usePermissions } from './permissions'
 import ProjectGroups from './ProjectGroups.vue'
 import ProjectMembers from './ProjectMembers.vue'
 import ProjectTypes from './ProjectTypes.vue'
+import ProjectNotificationScheme from '../notifications/ProjectNotificationScheme.vue'
 import ProjectPermissions from '../permissions/ProjectPermissions.vue'
 import ProjectSecurity from '../permissions/ProjectSecurity.vue'
 import ProjectWorkflow from '../workflows/ProjectWorkflow.vue'
@@ -166,6 +167,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" :fixed="project.archived" @missing="status = 'missing'" />
     <ProjectPermissions v-if="project.id && manage" :key="project.id" :project="project.id" @changed="reload" />
     <ProjectSecurity v-if="project.id && manage" :key="'security-' + project.id" :project="project.id" />
+    <ProjectNotificationScheme v-if="project.id && manage" :key="'notifications-' + project.id" :project="project.id" />
     <EmptyState v-if="failed || permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="reload">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!members" />
     <template v-else>

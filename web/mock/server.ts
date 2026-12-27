@@ -27,7 +27,7 @@ export function createMockServer(providers: string | { id: string; name: string;
     if (!operation) return matching.length > 0 ? failure(405, 'This method is not allowed here.') : failure(404, 'There is nothing at this address.')
     if (!state.signedIn && url.pathname.startsWith('/rest/api/3/filter')) return failure(401, 'Sign in first.')
 
-    if (!state.signedIn && !['getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'finishOidcAt', 'finishSignOut', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
+    if (!state.signedIn && !['getAnnouncement', 'getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'finishOidcAt', 'finishSignOut', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
 
     if (url.pathname === '/rest/gidora/1/jira-import' && request.headers.has('Authorization')) return failure(403, 'administrator')
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)

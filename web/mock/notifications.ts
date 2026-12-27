@@ -1,10 +1,14 @@
-import { inGroup, projectGroups, securityOf, seesComment, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
+import { inGroup, projectGroups, securityOf, seesComment, seesIssue, type MockIssue, type MockNotification, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { throughScheme } from './recipients.ts'
 import { findProject } from './permissions.ts'
 import type { components } from '../src/api/schema'
 import { nodes, type Doc, type Node } from '../src/richtext/doc.ts'
 
-type Event = { assignee?: string | null; status?: boolean; changeId?: string; commentId?: string; mentioned?: string[]; inComment?: string[]; edited?: boolean }
+type Event = {
+  assignee?: string | null; unassigned?: boolean; status?: boolean; finished?: boolean; reopened?: boolean; created?: boolean; updated?: boolean
+  changeId?: string; commentId?: string; workId?: string; mentioned?: string[]; inComment?: string[]; edited?: boolean
+}
 
 const mentions = (doc: Doc | null | undefined) => {
   const read = (parts: Node[]): string[] => parts.flatMap((n) => [...(n.type === 'mention' && typeof n.attrs?.id === 'string' ? [n.attrs.id] : []), ...read(n.content ?? [])])
@@ -31,12 +35,22 @@ const seesCommentOf = (state: State, issue: MockIssue, commentId: string | undef
   const comment = commentId && issue.comments.find((c) => c.id === commentId)
   return !comment || seesComment(state, issue, comment, id)
 }
+const seesWorkOf = (state: State, issue: MockIssue, workId: string | undefined, id: string) => {
+  const work = workId && issue.work?.find((w) => w.id === workId)
+  return !workId || (!!work && !work.deleted && seesComment(state, issue, work, id))
+}
 /** Lets the open pages read again. */
 const tell = (state: State) => state.news.forEach((send) => send())
 
 /** Deletes the messages about a comment for those who can't see it. */
 export function forget(state: State, issue: MockIssue, commentId: string) {
   issue.notifications = issue.notifications.filter((n) => n.commentId !== commentId || seesCommentOf(state, issue, commentId, n.recipient))
+  tell(state)
+}
+
+/** Does the same for an entry of work, also after its deletion. */
+export function forgetWork(state: State, issue: MockIssue, workId: string) {
+  issue.notifications = issue.notifications.filter((n) => n.workId !== workId || seesWorkOf(state, issue, workId, n.recipient))
   tell(state)
 }
 
@@ -51,37 +65,67 @@ function peopleTold(state: State, issue: MockIssue, ids: string[] = [], commentI
   })
 }
 
+/** Who doesn't want to hear about this kind of event in the project. */
+const muted = (state: State, issue: MockIssue, id: string, kind: MockNotification['kind']) =>
+  (state.projectNotify.get(`${id} ${issue.projectId}`)?.[kind] ?? state.notify.get(id)?.[kind]) === 'none'
+
+/** What a change means for people through the scheme of the project: the published event and the kind, the most important first. */
+const news = (event: Event) => [
+  !!event.status && { id: event.finished ? 4 : event.reopened ? 7 : 13, kind: 'status' as const },
+  !!event.commentId && !event.edited && { id: 6, kind: 'comment' as const },
+  !!event.created && { id: 1, kind: 'update' as const, what: 'created' as const },
+  (!!event.assignee || !!event.unassigned) && { id: 3, kind: 'update' as const, what: 'assigned' as const },
+  !!event.workId && { id: 10, kind: 'update' as const, what: 'workLogged' as const },
+  !!event.commentId && !!event.edited && { id: 14, kind: 'update' as const, what: 'commentEdited' as const },
+  !!event.updated && { id: 2, kind: 'update' as const, what: 'updated' as const },
+].filter((n) => !!n)
+
 export function notify(state: State, issue: MockIssue, event: Event) {
   const mentioned = peopleTold(state, issue, event.mentioned)
   const inComment = peopleTold(state, issue, event.inComment, event.commentId)
-  const recipients = new Set((event.commentId && !event.edited) || event.status ? watcherIds(state, issue) : [])
-  if (event.assignee && seesIssue(state, issue, event.assignee)) recipients.add(event.assignee)
-  for (const id of [...mentioned, ...inComment]) if (seesIssue(state, issue, id)) recipients.add(id)
+  const about = news(event)
+  const told = throughScheme(state, issue, about.map((n) => n.id))
+  const recipients = new Set([...told.map((t) => t.id), ...mentioned, ...inComment])
   recipients.delete(state.me)
   const created = new Date().toISOString()
   for (const recipient of recipients) {
+    if (!seesIssue(state, issue, recipient)) continue
     const allowed = seesCommentOf(state, issue, event.commentId, recipient)
-    const about = allowed && inComment.includes(recipient)
-    const watching = watcherIds(state, issue).includes(recipient)
+    const hears = (id: number) => told.some((t) => t.event === id && t.id === recipient)
+    const mine = recipient === event.assignee && hears(3)
+    const here = allowed && inComment.includes(recipient)
     // Each person hears about the first of these that they didn't turn off.
-    const kind = [
-      recipient === event.assignee && 'assignment', (about || mentioned.includes(recipient)) && 'mention',
-      watching && event.status && 'status', watching && allowed && event.commentId && !event.edited && 'comment',
-    ].find((k): k is MockNotification['kind'] => !!k && (state.projectNotify.get(`${recipient} ${issue.projectId}`)?.[k] ?? state.notify.get(recipient)?.[k]) !== 'none')
-    if (!kind) continue
-    const commentId = kind === 'comment' || (kind === 'mention' && about) ? event.commentId : undefined
-    const told = event.edited && issue.notifications.find((n) => n.commentId === event.commentId && n.recipient === recipient)
-    if (told) {
-      if (told.kind !== 'mention') Object.assign(told, { kind: 'mention', created, read: false })
+    const found = [
+      mine && { kind: 'assignment' as const },
+      here && { kind: 'mention' as const, commentId: event.commentId },
+      mentioned.includes(recipient) && { kind: 'mention' as const },
+      ...about.map((n) => {
+        if (!hears(n.id) || (n.id === 3 && mine)) return false
+        const { kind, what } = n
+        if ((kind === 'comment' || what === 'commentEdited') && !allowed) return false
+        if (what === 'workLogged' && !seesWorkOf(state, issue, event.workId, recipient)) return false
+        return { kind, event: what, ...((kind === 'comment' || what === 'commentEdited') && { commentId: event.commentId }), ...(what === 'workLogged' && { workId: event.workId }) }
+      }),
+    ].find((n) => n && !muted(state, issue, recipient, n.kind))
+    if (!found) continue
+    const before = found.kind === 'mention' && event.edited && issue.notifications.find((n) => n.commentId === event.commentId && n.recipient === recipient && n.kind !== 'update')
+    if (before) {
+      if (before.kind !== 'mention') Object.assign(before, { kind: 'mention', created, read: false })
       continue
     }
-    issue.notifications.push({
-      id: String(state.nextId++), recipient, actor: state.me, created, read: false,
-      kind,
-      commentId, changeId: event.changeId,
-    })
+    issue.notifications.push({ id: String(state.nextId++), recipient, actor: state.me, created, read: false, changeId: event.changeId, ...found })
   }
   if (recipients.size) tell(state)
+}
+
+/** Puts a message that someone wrote about the issue in the inboxes of those who can see it. */
+export function send(state: State, issue: MockIssue, targets: string[], message: string) {
+  const created = new Date().toISOString()
+  for (const recipient of targets) {
+    if (!seesIssue(state, issue, recipient) || muted(state, issue, recipient, 'message')) continue
+    issue.notifications.push({ id: String(state.nextId++), recipient, actor: state.me, created, read: false, kind: 'message', message })
+  }
+  tell(state)
 }
 
 function visible(state: State) {
@@ -89,7 +133,7 @@ function visible(state: State) {
   return state.issues.flatMap((issue) => {
     if (!seesIssue(state, issue, state.me)) return []
     issue.notifications = issue.notifications.filter((n) => Date.parse(n.created) >= cutoff)
-    return issue.notifications.filter((n) => n.recipient === state.me && seesCommentOf(state, issue, n.commentId, state.me)).map((n) => ({ n, issue }))
+    return issue.notifications.filter((n) => n.recipient === state.me && seesCommentOf(state, issue, n.commentId, state.me) && seesWorkOf(state, issue, n.workId, state.me)).map((n) => ({ n, issue }))
   }).sort((a, b) => Date.parse(b.n.created) - Date.parse(a.n.created) || Number(b.n.id) - Number(a.n.id))
 }
 
@@ -102,6 +146,7 @@ function item(state: State, issue: MockIssue, n: MockNotification) {
     bulkIds: n.bulkIds?.filter(id => state.issues.some(i => i.id === id && seesIssue(state, i))),
     actor: { accountId, displayName }, commentId: n.commentId,
     ...(n.kind === 'rule' && { ruleName: n.ruleName, projectKey: n.projectKey, message: n.message }),
+    ...(n.kind === 'message' && { message: n.message }), ...(n.kind === 'update' && { event: n.event ?? 'updated' }),
     ...(status && { fromStatus: status.from, toStatus: status.to }),
   }
 }
@@ -110,7 +155,7 @@ const invalid = () => new ApiError(400, 'Invalid notification request.')
 const positive = (s: unknown): s is string => typeof s === 'string' && /^[1-9]\d{0,18}$/.test(s) && BigInt(s) <= 9223372036854775807n
 const micros = (n: MockNotification) => Date.parse(n.created) * 1000
 
-const events = ['assignment', 'mention', 'status', 'comment', 'rule']
+const events = ['assignment', 'mention', 'status', 'comment', 'update', 'message', 'rule']
 type Choice = 'all' | 'app' | 'none'
 type Schedule = components['schemas']['EmailSchedule']
 const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']

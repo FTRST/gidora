@@ -187,7 +187,7 @@ export function changeStatuses(s: State, list: S['StatusUpdate'][], record: Reco
   return undefined
 }
 
-type Operations = 'getProjectWorkflow' | 'setProjectWorkflow' | 'createStatuses' | 'updateStatuses' | 'deleteStatusesById' | 'getStatusesById' |
+type Operations = 'getProjectWorkflow' | 'getWorkflowProjects' | 'setProjectWorkflow' | 'createStatuses' | 'updateStatuses' | 'deleteStatusesById' | 'getStatusesById' |
   'saveStatuses' | 'renameWorkflow' | 'search' | 'searchWorkflows' | 'readWorkflows' | 'createWorkflows' | 'updateWorkflows' | 'deleteInactiveWorkflow'
 
 export function workflowHandlers(project: (s: State, key: unknown) => { id: string }, record: RecordChange): Pick<Handlers, Operations> {
@@ -200,6 +200,10 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     getProjectWorkflow: ({ state, params }) => {
       const f = flowOf(state, project(state, params.projectIdOrKey).id)
       return { workflowId: f.id, workflowName: f.name }
+    },
+    getWorkflowProjects: ({ state }) => {
+      if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only server administrators can do this.')
+      return state.projects.filter((p) => can(state, 'BROWSE_PROJECTS', p.id)).map((p) => ({ key: p.key, name: p.name, workflowId: flowOf(state, p.id).id }))
     },
     setProjectWorkflow: ({ state, params, body }) => {
       const p = project(state, params.projectIdOrKey).id

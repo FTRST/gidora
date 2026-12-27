@@ -86,3 +86,5 @@ BEGIN
 END $$;
 CREATE TRIGGER keep_archived_link BEFORE INSERT OR UPDATE OR DELETE ON issue_links
     FOR EACH ROW EXECUTE FUNCTION keep_archived_link();
+
+SELECT audit_table('projects','projects','id','name','key lead_account_id workflow_id permission_scheme_id security_scheme_id issue_type_scheme_id notification_scheme_id archived_at','description url');

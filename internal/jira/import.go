@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/store"
 	"github.com/occupysaas/gidora/internal/workflows"
@@ -127,6 +128,9 @@ func (c *Client) importProjects(ctx context.Context, keys []string, known people
 	}
 	var key string
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, viewer, "import"); err != nil {
+			return err
+		}
 		if err := workflows.LockChanges(ctx, tx); err != nil {
 			return err
 		}
