@@ -156,7 +156,7 @@ test('a priority scheme chooses priorities, order, default and projects', async 
 
   let mine = scheme(page, name)
   const order = () => mine.getByRole('list').last().getByRole('listitem').allTextContents()
-  await mine.getByLabel('Priority').selectOption({ label: 'High' })
+  await mine.getByLabel('Priority', { exact: true }).selectOption({ label: 'High' })
   await mine.getByRole('button', { name: 'Add to scheme' }).click()
   await expect.poll(async () => (await order()).length).toBe(3)
   const added = mine.getByRole('listitem').filter({ hasText: 'High' }).filter({ hasNotText: 'Highest' })
@@ -182,7 +182,7 @@ test('a priority scheme chooses priorities, order, default and projects', async 
   mine = scheme(page, renamed)
   await expect(mine).toContainText('For requests from the shop.')
 
-  await mine.getByLabel('Project').selectOption({ label: `${key} Demo shop` })
+  await mine.getByLabel('Project', { exact: true }).selectOption({ label: `${key} Demo shop` })
   await mine.getByRole('button', { name: 'Add project' }).click()
   await expect(mine.getByRole('link', { name: 'Demo shop' })).toBeVisible()
   await mine.getByRole('button', { name: 'Remove project' }).click()
@@ -289,7 +289,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await fits()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
-    await main(page).getByRole('button', { name: t['schemes.add'] }).click()
+    await main(page).getByRole('button', { name: t['schemes.add'], exact: true }).click()
     await expect(dialog.getByRole('textbox').first()).toBeVisible()
     await fits()
     await page.keyboard.press('Escape')
