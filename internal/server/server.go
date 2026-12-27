@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/netip"
 	"path"
 	"strings"
 	"time"
@@ -60,6 +61,8 @@ type Config struct {
 	OIDC []auth.OIDCConfig
 	// Mail is nil if email isn't set up.
 	Mail *mail.Sender
+	// Proxies are the networks of proxies whose X-Forwarded-For is true.
+	Proxies []netip.Prefix
 	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.
 	FileLimit int64
 	// S3 is the bucket that files move to. Nil keeps every file in the database.
@@ -109,7 +112,7 @@ func New(c Config) (http.Handler, error) {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		httpapi.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	accounts := &auth.Service{DB: c.DB, Origin: origin, Mail: c.Mail}
+	accounts := &auth.Service{DB: c.DB, Origin: origin, Mail: c.Mail, Proxies: c.Proxies}
 	accounts.Routes(mux)
 	accounts.OAuthRoutes(mux)
 	devinfo.Routes(mux, accounts)

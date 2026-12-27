@@ -61,6 +61,8 @@ Settings, from the environment:
   GIDORA_DATABASE_URL        the PostgreSQL database, optional for import-jira -check
   GIDORA_ADDR                the address to listen on, 127.0.0.1:8080 by default
   GIDORA_URL                 the site's public address, needed behind a proxy, for HTTPS or OpenID Connect
+  GIDORA_PROXIES             networks of your proxies, such as 172.18.0.0/16. Their X-Forwarded-For
+                             header says where a request comes from, which limits sign-in attempts
   GIDORA_OIDC_ISSUER         provider URL, paired with GIDORA_OIDC_CLIENT_ID
   GIDORA_OIDC_CLIENT_ID      registered client ID
   GIDORA_OIDC_CLIENT_SECRET  leave empty for a public client
@@ -224,6 +226,10 @@ func run(ctx context.Context, ready func(address string)) error {
 	if err != nil {
 		return fmt.Errorf("GIDORA_WEBHOOK_NETWORKS: %w", err)
 	}
+	proxies, err := outbound.ReadNetworks(os.Getenv("GIDORA_PROXIES"))
+	if err != nil {
+		return fmt.Errorf("GIDORA_PROXIES: %w", err)
+	}
 	addr := os.Getenv("GIDORA_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
@@ -246,7 +252,7 @@ func run(ctx context.Context, ready func(address string)) error {
 	handler, err := server.New(server.Config{
 		Jira: imports,
 		App:  web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
-		OIDC: providers, Live: live, Webhooks: hooks, Automation: automatic, S3: bucket, S3KeepDays: keep,
+		OIDC: providers, Live: live, Webhooks: hooks, Automation: automatic, S3: bucket, S3KeepDays: keep, Proxies: proxies,
 	})
 	if err != nil {
 		return err

@@ -4359,7 +4359,10 @@
         "id"
       ],
       "properties": {
-        "webhookCount": { "type": "integer", "format": "int32" },
+        "webhookCount": {
+          "type": "integer",
+          "format": "int32"
+        },
         "name": {
           "type": "string"
         },
@@ -4400,7 +4403,10 @@
         "scopes"
       ],
       "properties": {
-        "webhookCount": { "type": "integer", "format": "int32" },
+        "webhookCount": {
+          "type": "integer",
+          "format": "int32"
+        },
         "id": {
           "type": "string"
         },
@@ -4890,7 +4896,8 @@
             }
           },
           "400": {},
-          "401": {}
+          "401": {},
+          "429": {}
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "C3"
@@ -5259,7 +5266,8 @@
           "204": {},
           "400": {},
           "401": {},
-          "403": {}
+          "403": {},
+          "429": {}
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P2"
@@ -5279,7 +5287,8 @@
         },
         "responses": {
           "204": {},
-          "400": {}
+          "400": {},
+          "429": {}
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P2",
@@ -5677,6 +5686,7 @@
           "403": {},
           "404": {},
           "409": {},
+          "429": {},
           "503": {}
         },
         "x-source": "Gidora's own operation",
@@ -5708,7 +5718,8 @@
           "401": {},
           "403": {},
           "404": {},
-          "409": {}
+          "409": {},
+          "429": {}
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L2"

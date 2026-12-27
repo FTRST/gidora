@@ -44,7 +44,8 @@ async function save() {
         await session.load()
         await router.replace('/sign-in')
       }
-    } else if (response.status !== 400) message.value = response.status === 403 ? 'signIn.passwordsOff' : 'issue.saveFailed'
+    } else if (response.status === 429) message.value = 'signIn.limited'
+    else if (response.status !== 400) message.value = response.status === 403 ? 'signIn.passwordsOff' : 'issue.saveFailed'
     else if (props.reset) message.value = 'password.expired'
     else {
       wrong.value = true

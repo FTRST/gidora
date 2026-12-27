@@ -17,6 +17,8 @@ services:
     environment:
       GIDORA_DATABASE_URL: postgres://gidora@db/gidora?passfile=/run/database-password/pgpass
       GIDORA_URL: ${GIDORA_URL:-}
+      # Networks of proxies in front of Gidora: see docs/sign-in-limits.md.
+      GIDORA_PROXIES: ${GIDORA_PROXIES:-}
       # Sign-in with an OpenID Connect provider. It also needs GIDORA_URL.
       GIDORA_OIDC_ISSUER: ${GIDORA_OIDC_ISSUER:-}
       GIDORA_OIDC_CLIENT_ID: ${GIDORA_OIDC_CLIENT_ID:-}

@@ -75,11 +75,11 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  async function signIn(email: string, password: string): Promise<'done' | 'wrong' | 'failed'> {
+  async function signIn(email: string, password: string): Promise<'done' | 'wrong' | 'limited' | 'failed'> {
     try {
       const { data, response } = await api.POST(PATH, { body: { email, password } })
       if (data) set(data)
-      return data ? 'done' : response.status === 401 ? 'wrong' : 'failed'
+      return data ? 'done' : response.status === 401 ? 'wrong' : response.status === 429 ? 'limited' : 'failed'
     } catch {
       return 'failed'
     }

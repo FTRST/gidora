@@ -312,6 +312,11 @@ func (s *Service) exchange(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if problem == "invalid_client" {
+		if err := s.wrongSecret(w, r, nil); err == errTooMany {
+			return fail(429, "temporarily_unavailable")
+		} else if err != nil {
+			return err
+		}
 		return fail(401, problem)
 	}
 	if problem != "" {

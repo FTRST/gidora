@@ -70,7 +70,7 @@ func confirm(ctx context.Context, tx pgx.Tx, id string, session []byte, current 
 		return false, nil
 	}
 	if current != nil && (*current == "" || len(*current) > 4000 || !h.matches(*current)) {
-		return false, httpapi.Invalid(map[string]string{"current": "Enter your current password."})
+		return false, errCurrent
 	}
 	return true, nil
 }
@@ -104,7 +104,7 @@ func (o *openID) startLink(w http.ResponseWriter, r *http.Request, u User) error
 	}
 	// The browser may be signed in there as someone else, so the provider asks.
 	a := p.newAttempt(about, "", oauth2.SetAuthURLParam("prompt", "login"))
-	err = pgx.BeginFunc(ctx, o.accounts.DB, func(tx pgx.Tx) error {
+	err = o.accounts.change(w, r, u, body.Current, func(tx pgx.Tx) error {
 		if _, err := confirm(ctx, tx, u.AccountID, session, &body.Current); err != nil {
 			return err
 		}
@@ -191,7 +191,7 @@ func (o *openID) unlink(w http.ResponseWriter, r *http.Request, u User) error {
 	}
 	ctx, id := r.Context(), u.AccountID
 	keep := hashSecret(cookie.Value)
-	err = pgx.BeginFunc(ctx, o.accounts.DB, func(tx pgx.Tx) error {
+	err = o.accounts.change(w, r, u, body.Current, func(tx pgx.Tx) error {
 		password, err := confirm(ctx, tx, id, keep, &body.Current)
 		if err != nil {
 			return err
