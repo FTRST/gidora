@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 /** A project whose move to Done has a screen, and one more resolution. */
 async function setup(page: Page, required = false) {
@@ -47,8 +47,8 @@ test('a move from the issue saves the comment and the resolution', async ({ page
   await main.getByRole('button', { name: 'Save', exact: true }).click()
   const dialog = page.getByRole('dialog')
   // Not required: the default is chosen already.
-  await expect(dialog.getByLabel('Resolution').locator('option:checked')).toHaveText('Done')
-  await dialog.getByLabel('Resolution').selectOption({ label: resolution })
+  await expect(dialog.getByLabel('Resolution')).toHaveValue('Done')
+  await choose(dialog.getByLabel('Resolution'), resolution)
   await dialog.getByLabel('Comment').fill('Nobody needs this any more.')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -70,7 +70,7 @@ test('a move from the board asks for what is required', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog.getByLabel('Resolution *')).toHaveAttribute('aria-invalid', 'true')
   await expect(dialog.getByLabel('Resolution *')).toBeFocused()
-  await dialog.getByLabel('Resolution *').selectOption(resolutionId)
+  await choose(dialog.getByLabel('Resolution *'), resolution, { value: resolutionId })
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog.getByText('Write a comment first.')).toBeVisible()
   await expect(dialog.getByLabel('Comment *')).toBeFocused()

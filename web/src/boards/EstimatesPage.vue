@@ -12,7 +12,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import type { EstimateField } from './estimates'
 
 const path = '/rest/gidora/1/project/{projectIdOrKey}/estimation'
@@ -80,7 +80,7 @@ const create = () => send(async () => {
   if (!data?.id) throw new Error()
   fields.value = [{ id: data.id, name }]
   chosen.value = data.id
-  void catchFocus(() => document.querySelector<HTMLElement>('#estimates select'))
+  void catchFocus(() => document.querySelector<HTMLElement>('#estimates [role=combobox]'))
   return t('estimate.created', { name })
 })
 </script>
@@ -104,7 +104,7 @@ const create = () => send(async () => {
     </template>
     <template v-else>
       <FormField :label="t('estimate.field')" :hint="t('estimate.screens')">
-        <SelectInput v-model="chosen" dir="auto" :options="options" @update:model-value="message = error = ''" />
+        <SearchInput v-model="chosen" :options="options" @update:model-value="message = error = ''" />
       </FormField>
       <AppButton type="submit" variant="primary">{{ t('action.save') }}</AppButton>
     </template>

@@ -25,8 +25,15 @@ ID or have to read hundreds of options to pick one.
   a choice to the whole directory. Only the server matches addresses.
   Hidden and absent people both give “Nobody found that you can see”.
 - Project members lose the ID fallback. Keep the ID on the account page.
-  The log also looks up an exact former name through the audit actor
-  parameter. The active directory alone would lose those people.
+  The log searches the administrators' list of people, which has those who
+  left. It also looks up an exact former name in the log itself.
+- Typed text that isn't a choice stops a form from being sent. Buttons that
+  save without a form ask `unchosen` first. A field outside forms, such as the
+  project of a board, goes back to its choice when it loses the focus.
+- Keep a drop-down where the list stays small: sprints that aren't closed,
+  columns of a board, tabs of a screen, sign-in providers.
+- Tell people has one field for people and groups instead of a search
+  field above a list.
 
 ## What changes
 
@@ -37,17 +44,17 @@ Menus, rich text mentions and JQL completion keep their own navigation.
 |---|---|---|
 | account/EmailSchedule, NotificationSettings, ProjectNotifications | project | frequency, times, zone, delivery |
 | automation/MessageEditor, RuleDialog, RuleTrial | recipient, issue | event, time, zone |
-| boards/BoardCards, BoardPage, ColumnsPage, EstimatesPage, SprintDialog | sprint, project, board, column, estimate field | status, position |
+| boards/BoardCards, BoardPage, ColumnsPage, EstimatesPage, SprintDialog | project, board, estimate field | status, position, sprint, column |
 | boards/BurndownChart, FilterReport, StatusReport, VelocityReport | | count, period, interval, status |
 | dashboards/DashboardsPage, GadgetDialog, ReportSettings | filter, field, board, sprint | view, gadget, sizes, period, interval, status, count |
 | fields/FieldsPage, IssueTypeSchemes, IssueTypesPage, PrioritiesPage, PrioritySchemes | project | kind, type, level, priority |
-| fields/ProjectFields, ResolutionsPage, ScreensPage, SettingsPage | project, resolution, screens including overrides, tab | type, scope |
+| fields/ProjectFields, ResolutionsPage, ScreensPage, SettingsPage | project, resolution, screens including overrides, default choice | type, scope, tab |
 | issues/CommentReaders, CustomControl, TellPeople | audience including groups, custom options, versions, components, people and recipients | |
-| issues/IssueChildren, IssueDialog, IssuePage, SprintField, Worklogs | project, assignee, reporter, security, resolution, sprint | type, priority, status, estimate adjustment |
+| issues/IssueChildren, IssueDialog, IssuePage, SprintField, Worklogs | project, assignee, reporter, security, resolution | type, priority, status, sprint, estimate adjustment |
 | issues/IssueLinks, IssuePicker, ParentPicker, IssueParent | relation, issue, parent | |
 | notifications/NotificationSchemePage, NotificationSchemesPage, ProjectNotificationScheme | group, person, field, scheme | recipient kind, role |
 | pages/ComponentsPage, richtext/RichTextEditor, webhooks/SecretChoice | | sample status and delivery, style, secret mode |
-| people/AuditPage, GroupPage, PeoplePage, RolesPage, SignInSettings | actor, person, group, provider | category, account level, role, source |
+| people/AuditPage, GroupPage, PeoplePage, RolesPage, SignInSettings | actor, person, group | category, account level, role, provider, source |
 | permissions/AccessReasons, PersonPicker, LevelMapping, ProjectPermissions, ProjectSecurity, SchemePage, SchemesPage, SecurityPage | person, group, field, level, scheme | holder kind, role |
 | projects/ComponentsPage, ProjectGroups, ProjectMembers, ProjectPage, ProjectTypes, VersionsPage | component, lead, group, member, scheme, version | assignment rule, role, version state |
 | search/BulkDialog, GiveDialog, ShareDialog, SimpleSearch | field, person, project, group, assignee | action, move, mode, share kind, role, type, status, attachment state |
@@ -61,5 +68,5 @@ Escape in a dialog, translated labels, alignment and accessibility at 320px.
 
 ## Left for later
 
-The audit service has no partial historical name search. Some forms still
-need all choices to check defaults or dependencies when a project changes.
+The log has no search for part of a former name. Some forms still load the
+whole list, because they check defaults or what depends on a choice.

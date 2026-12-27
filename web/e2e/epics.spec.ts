@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, clear, newIssue, open } from './helpers'
 
 const main = (page: Page) => page.getByRole('main')
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
@@ -27,9 +27,8 @@ test('choose an epic for an issue, and take it away', async ({ page }) => {
 
   const epic = await add(page, issue, 'Epic', 'Online booking')
   await page.getByRole('button', { name: 'Choose a parent' }).click()
-  await dialog(page).getByLabel('Find a parent by key or summary').fill('booking')
-  await expect(parent.getByRole('option')).toHaveText(['None', `${epic} Online booking`])
-  await parent.selectOption(epic)
+  await expect(parent).toHaveValue('None')
+  await choose(parent, 'booking', { name: `${epic} Online booking` })
   await dialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(dialog(page)).toBeHidden()
   await main(page).getByRole('link', { name: `${epic} Online booking` }).click()
@@ -38,7 +37,7 @@ test('choose an epic for an issue, and take it away', async ({ page }) => {
 
   await region(page, 'Issues in this epic').getByRole('link').click()
   await page.getByRole('button', { name: 'Change parent' }).click()
-  await parent.selectOption('')
+  await clear(parent)
   await dialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(page.getByRole('button', { name: 'Choose a parent' })).toBeFocused()
@@ -66,7 +65,7 @@ test('add a sub-task on the page of its issue', async ({ page }) => {
   await expect(main(page).getByRole('link', { name: `${issue} It breaks` })).toBeVisible()
   // It can go to another issue, but not be without one.
   await page.getByRole('button', { name: 'Change parent' }).click()
-  await dialog(page).getByLabel('Parent *').selectOption('')
+  await clear(dialog(page).getByLabel('Parent *'))
   await dialog(page).getByRole('button', { name: 'Save' }).click()
   await expect(dialog(page).getByText('Choose a parent. A sub-task can’t be without one.')).toBeVisible()
 })
@@ -84,7 +83,7 @@ test('create a sub-task in the dialog for all issues', async ({ page }) => {
   const create = dialog(page).getByRole('button', { name: 'Create', exact: true })
   await create.click()
   await expect(parent).toHaveAttribute('aria-invalid', 'true')
-  await parent.selectOption(issue)
+  await choose(parent, issue, { value: issue })
   await create.click()
   await expect(dialog(page)).toBeHidden()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order the parts')
@@ -136,7 +135,7 @@ for (const [locale, theme, text] of [['en', 'dark', en], ['de', 'light', de], ['
     await expect(region(page, text['parent.subtasks']).getByRole('listitem')).toHaveCount(1)
     await fits()
     await page.getByRole('button', { name: text['parent.change'] }).click()
-    await expect(dialog(page).getByLabel(text['parent.title'], { exact: true })).toHaveValue(epic)
+    await expect(dialog(page).getByLabel(text['parent.title'], { exact: true })).toHaveValue(`${epic} ${long}`)
     await fits()
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: text['parent.addSubtask'] }).click()

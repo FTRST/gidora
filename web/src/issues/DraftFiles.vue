@@ -44,7 +44,7 @@ function remove(index: number) {
   files.value = files.value.filter((_, i) => i !== index)
   problems.value = []
   void catchFocus(() => root.value?.querySelector<HTMLElement>(props.allowed ? '[data-add-files]' : 'button')
-    ?? document.querySelector('#issue-form select'))
+    ?? document.querySelector('#issue-form :is(select, [role=combobox])'))
 }
 </script>
 

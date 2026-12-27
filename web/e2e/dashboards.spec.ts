@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, newIssue, open } from './helpers'
+import { answerWith, checkPage, choose, newIssue, open } from './helpers'
 
 const base = '/rest/api/3/dashboard'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -9,7 +9,7 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const menu = (page: Page, title: string) => button(page, `Actions for \u2068${title}\u2069`)
 const gadget = (page: Page, title: string) => page.getByRole('article', { name: title, exact: true })
 const titles = (page: Page) => page.getByRole('article').getByRole('heading', { level: 2 })
-async function choose(page: Page, from: ReturnType<typeof button>, action: string) {
+async function pick(page: Page, from: ReturnType<typeof button>, action: string) {
   await from.click()
   await page.getByRole('menuitem', { name: action, exact: true }).click()
 }
@@ -40,21 +40,21 @@ test('create, rename, star, copy and delete a dashboard', async ({ page }) => {
   await button(page, 'Create').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   await expect(page.getByText('This dashboard is still empty')).toBeVisible()
-  await choose(page, button(page, 'Dashboard actions'), 'Edit name and description')
+  await pick(page, button(page, 'Dashboard actions'), 'Edit name and description')
   await dialog(page).getByLabel('Description').fill('For each morning')
   await dialog(page).getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('For each morning')).toBeVisible()
   await button(page, 'Star').click()
   await expect(button(page, 'Remove star')).toBeVisible()
 
-  await choose(page, button(page, 'Dashboard actions'), 'Copy dashboard')
+  await pick(page, button(page, 'Dashboard actions'), 'Copy dashboard')
   await dialog(page).getByLabel('Name').fill(name)
   await button(page, 'Copy').click()
   await expect(dialog(page).getByText(/already have a dashboard/)).toBeVisible()
   await dialog(page).getByLabel('Name').fill(name + ' copy')
   await button(page, 'Copy').click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name + ' copy')
-  await choose(page, button(page, 'Dashboard actions'), 'Delete dashboard')
+  await pick(page, button(page, 'Dashboard actions'), 'Delete dashboard')
   await dialog(page).getByRole('button', { name: 'Delete dashboard', exact: true }).click()
   await expect(page).toHaveURL(/\/dashboards$/)
 
@@ -80,7 +80,7 @@ test('add gadgets that show a filter, numbers and a text', async ({ page }) => {
   await save.click()
   await expect(dialog(page).getByText('Choose a filter.')).toBeVisible()
   await expect(dialog(page).getByLabel('Filter', { exact: true })).toBeFocused()
-  await dialog(page).getByLabel('Filter', { exact: true }).selectOption(project)
+  await choose(dialog(page).getByLabel('Filter', { exact: true }), project)
   await dialog(page).getByLabel('Labels').check()
   await save.click()
   const results = gadget(page, 'Filter results')
@@ -90,8 +90,8 @@ test('add gadgets that show a filter, numbers and a text', async ({ page }) => {
 
   await button(page, 'Add gadget').click()
   await dialog(page).getByLabel('Gadget', { exact: true }).selectOption('Issues by field')
-  await dialog(page).getByLabel('Filter', { exact: true }).selectOption(project)
-  await dialog(page).getByLabel('Field', { exact: true }).selectOption('Labels')
+  await choose(dialog(page).getByLabel('Filter', { exact: true }), project)
+  await choose(dialog(page).getByLabel('Field', { exact: true }), 'Labels')
   await save.click()
   const counts = gadget(page, 'Issues by field')
   await expect(counts.getByRole('listitem').filter({ hasText: 'wine' })).toContainText('1')
@@ -124,11 +124,11 @@ test('move and remove gadgets by keyboard', async ({ page, isMobile }) => {
   if (isMobile) {
     await expect(place).toContainText('position 2 of 3')
     // One column on a phone: down goes on into the next one.
-    await choose(page, menu(page, 'One'), 'Move down')
+    await pick(page, menu(page, 'One'), 'Move down')
     await expect(titles(page)).toHaveText(['Two', 'Three', 'One'])
   } else {
     await expect(place).toContainText('column 1, position 2 of 2')
-    await choose(page, menu(page, 'One'), 'Move to the next column')
+    await pick(page, menu(page, 'One'), 'Move to the next column')
     await expect(titles(page)).toHaveText(['Two', 'Three', 'One'])
     await expect(place).toContainText('column 2, position 2 of 2')
   }
@@ -136,7 +136,7 @@ test('move and remove gadgets by keyboard', async ({ page, isMobile }) => {
   await page.reload()
   await expect(titles(page)).toHaveText(['Two', 'Three', 'One'])
 
-  await choose(page, menu(page, 'Three'), 'Remove gadget')
+  await pick(page, menu(page, 'Three'), 'Remove gadget')
   await dialog(page).getByRole('button', { name: 'Remove gadget' }).click()
   await expect(titles(page)).toHaveText(['Two', 'One'])
   await expect(gadget(page, 'One').getByRole('heading')).toBeFocused()
@@ -144,7 +144,7 @@ test('move and remove gadgets by keyboard', async ({ page, isMobile }) => {
 
 test('share a dashboard and stop again', async ({ page }) => {
   await open(page, '/dashboards/' + await newDashboard(page.request, await newIssue(page.request)))
-  await choose(page, button(page, 'Dashboard actions'), 'Share')
+  await pick(page, button(page, 'Dashboard actions'), 'Share')
   await expect(dialog(page).getByText('Only you can see this dashboard.')).toBeVisible()
   await dialog(page).getByLabel('Share with').selectOption('Everyone signed in')
   await dialog(page).getByRole('button', { name: 'Share', exact: true }).click()
@@ -220,13 +220,13 @@ test('a dashboard on the home page, and the usual one without it', async ({ page
   await expect(gadget(page, 'My open issues').getByText('Loading…')).toHaveCount(0)
   await page.getByRole('link', { name: 'Find dashboards' }).click()
   await page.getByRole('link', { name: 'Overview' }).click()
-  await choose(page, button(page, 'Dashboard actions'), 'Use as my home page')
+  await pick(page, button(page, 'Dashboard actions'), 'Use as my home page')
   await expect(page.getByText('This dashboard is now your home page.')).toBeVisible()
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Overview')
   await expect(page.getByText('Notes')).toBeVisible()
   await page.getByRole('link', { name: 'Open the dashboard' }).click()
-  await choose(page, button(page, 'Dashboard actions'), 'Delete dashboard')
+  await pick(page, button(page, 'Dashboard actions'), 'Delete dashboard')
   await dialog(page).getByRole('button', { name: 'Delete dashboard', exact: true }).click()
   await expect(page).toHaveURL(/\/dashboards$/)
   await page.goto('/')

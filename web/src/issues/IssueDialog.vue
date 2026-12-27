@@ -12,6 +12,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import { isolate, upload } from './attachments'
@@ -159,7 +160,7 @@ async function load() {
   noProjects.value = all.length === 0
   keys.value = Object.fromEntries(all.map((p) => [p.value, p.key]))
   const wanted = [props.project, localStorage.getItem(LAST)].map((key) => all.find((p) => p.key === key)).find(Boolean) ?? (all.length === 1 ? all[0] : undefined)
-  lists.value.project = wanted ? all : [{ value: '', label: t('issue.chooseProject') }, ...all]
+  lists.value.project = all
   if (draft.value.project) void loadChoices(draft.value.project)
   else if (wanted) suggest('project', wanted.value) // the watcher below goes on
   else lists.value.issuetype = lists.value.priority = [{ value: '', label: '–' }]
@@ -217,7 +218,7 @@ async function loadChoices(project: string) {
   lists.value.priority = named.priority
   // People should think about a required resolution, so it starts empty.
   const undecided = !draft.value.resolution && required.value.includes('resolution')
-  lists.value.resolution = [...(undecided ? [{ value: '', label: t('resolution.choose') }] : []), ...named.resolution]
+  lists.value.resolution = named.resolution
   if (!undecided && !named.resolution.some(o => o.value === draft.value.resolution)) suggest('resolution', named.usualResolution)
   const has = (field: 'issuetype' | 'priority') => lists.value[field].some((o) => o.value === draft.value[field])
   if (!props.moving && !has('issuetype')) suggest('issuetype', named.usualType || (named.issuetype[0]?.value ?? ''))
@@ -430,7 +431,7 @@ async function create(extra: Fields, mine: number) {
       <p v-if="moving && destination" class="mb-4 wrap-anywhere">{{ t('workflow.target') }} <bdi>{{ destination }}</bdi></p>
       <p v-if="issue && !moving" class="mb-4 wrap-anywhere">{{ t('issue.project') }} * <bdi>{{ issue.fields.project?.name }}</bdi></p>
       <FormRow v-if="!moving">
-        <FormField v-if="!issue" :label="t('issue.project') + ' *'" :error="errors.project"><SelectInput v-model="draft.project" :options="lists.project" /></FormField>
+        <FormField v-if="!issue" :label="t('issue.project') + ' *'" :error="errors.project"><SearchInput v-model="draft.project" :options="lists.project" /></FormField>
         <FormField :label="t('issue.type') + ' *'" :error="errors.issuetype"><SelectInput :model-value="draft.issuetype" @update:model-value="changeType" :options="lists.issuetype" /></FormField>
         <FormField v-if="typeStatuses.length" :label="t('issue.status')"><SelectInput v-model="typeStatus" :options="typeStatuses" /></FormField>
       </FormRow>
@@ -443,17 +444,17 @@ async function create(extra: Fields, mine: number) {
         :initial="issue?.fields" :members="eligible" :errors="errors" :place="place" v-slot="{ field }">
         <p v-if="field === 'description' && locked" class="mb-4 text-sm text-muted">{{ t('issue.descriptionLocked') }}</p>
         <FormField v-else-if="field === 'description'" :label="label(field)" :error="errors.description"><RichTextEditor v-model="draft.description" :place="place" /></FormField>
-        <FormField v-else-if="field === 'assignee' && canAssign" :label="label(field)" :hint="!issue && order.includes('components') ? t('component.assigneeHint') : undefined" :error="errors.assignee"><SelectInput v-model="draft.assignee" :options="lists.assignee" /></FormField>
+        <FormField v-else-if="field === 'assignee' && canAssign" :label="label(field)" :hint="!issue && order.includes('components') ? t('component.assigneeHint') : undefined" :error="errors.assignee"><SearchInput v-model="draft.assignee" people :options="lists.assignee" /></FormField>
         <p v-else-if="field === 'assignee' && required.includes(field) && !issue && !draft.components.length" class="mb-4 text-accent" role="alert">{{ t('screens.assignment') }}</p>
-        <FormField v-else-if="field === 'reporter'" :label="label(field)" :error="errors.reporter"><SelectInput v-model="draft.reporter" :options="reporterOptions" /></FormField>
+        <FormField v-else-if="field === 'reporter'" :label="label(field)" :error="errors.reporter"><SearchInput v-model="draft.reporter" people :options="reporterOptions" /></FormField>
         <FormField v-else-if="field === 'security'" :label="label(field)" :hint="t(draft.security ? 'security.restricted' : 'security.everyone')" :error="errors.security">
-          <SelectInput v-model="draft.security" :options="securityOptions" />
+          <SearchInput v-model="draft.security" :options="securityOptions" />
         </FormField>
         <FormField v-else-if="field === 'priority'" :label="label(field)" :error="errors.priority">
           <PriorityName v-if="chosenPriority" :priority="chosenPriority" class="mb-2" />
           <SelectInput v-model="draft.priority" :options="lists.priority" />
         </FormField>
-        <FormField v-else-if="field === 'resolution'" :label="label(field)" :error="errors.resolution"><SelectInput v-model="draft.resolution" :options="lists.resolution" /></FormField>
+        <FormField v-else-if="field === 'resolution'" :label="label(field)" :error="errors.resolution"><SearchInput v-model="draft.resolution" :options="lists.resolution" /></FormField>
         <template v-else-if="field === 'comment'">
           <FormField :label="label(field)" :error="errors.comment"><RichTextEditor v-model="draft.comment" :place="{ issueKey: issue!.key }" /></FormField>
           <CommentReaders v-model="readers" :issue="issue!.key" />

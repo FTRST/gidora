@@ -22,7 +22,7 @@ const members = ref<Schemas['UserDetails'][]>([])
 const hasMore = ref(false)
 const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
 const list = useTemplateRef<HTMLElement>('list')
-const name = ref('')
+const name = ref<string>()
 const person = ref('')
 const busy = ref(false)
 const error = ref('')
@@ -85,7 +85,7 @@ async function change(accountId: string, name: string, add: boolean) {
     busy.value = false
   }
 }
-const add = () => change(person.value, name.value, true)
+const add = () => change(person.value, name.value ?? '', true)
 </script>
 
 <template>

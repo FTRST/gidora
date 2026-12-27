@@ -7,6 +7,7 @@ import { useNames } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import { fields, type Controls } from './query'
@@ -62,7 +63,7 @@ onMounted(load)
 const root = useTemplateRef<HTMLElement>('root')
 async function retry() {
   await load()
-  void catchFocus(() => root.value?.querySelector('select'))
+  void catchFocus(() => root.value?.querySelector<HTMLElement>('[role=combobox]'))
 }
 
 const labels = { project: 'issue.project', type: 'issue.type', status: 'issue.status', assignee: 'issue.assignee', attachments: 'attachment.title' }
@@ -84,7 +85,8 @@ function options(key: (typeof fields)[number]) {
   <div ref="root" :class="{ 'max-md:hidden': !expanded }">
     <FormRow>
       <FormField v-for="key in fields" class="grid-cols-1" :key="key" :label="t(labels[key])">
-        <SelectInput dir="auto" :options="options(key)" :model-value="values[key]" @update:model-value="emit('change', { ...values, [key]: $event })" />
+        <SearchInput v-if="key === 'project' || key === 'assignee'" :people="key === 'assignee'" :options="options(key)" :model-value="values[key]" @update:model-value="emit('change', { ...values, [key]: $event })" />
+        <SelectInput v-else dir="auto" :options="options(key)" :model-value="values[key]" @update:model-value="emit('change', { ...values, [key]: $event })" />
       </FormField>
       <FormField :label="t('search.words')">
         <TextInput dir="auto" type="search" v-model="words" @change="emit('change', { ...values, text: words })" />

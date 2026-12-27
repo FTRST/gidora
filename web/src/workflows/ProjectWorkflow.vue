@@ -10,7 +10,8 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
+import { unchosen } from '../ui/search'
 import { assignment, definitions, readAssignment } from './catalog'
 import { migrations, missingNames, type Flow } from './graph'
 import Replacements from './Replacements.vue'
@@ -65,11 +66,11 @@ watch(selected, () => {
 
 async function reload() {
   await load(true)
-  void catchFocus(() => document.querySelector<HTMLElement>('dialog[open] select'))
+  void catchFocus(() => document.querySelector<HTMLElement>('dialog[open] [role=combobox]'))
 }
 
 async function save() {
-  if (busy.value || !next.value || conflict.value) return
+  if (busy.value || !next.value || conflict.value || unchosen('dialog[open]')) return
   if (next.value.id === current.value?.id) {
     open.value = false
     return
@@ -121,7 +122,7 @@ async function save() {
     <LoadingSpinner v-if="busy && !open" />
     <AppDialog v-model:open="open" :title="t('workflow.change')" :dirty="selected !== current?.id">
       <FormField :label="t('workflow.one')">
-        <SelectInput v-model="selected" dir="auto" :disabled="busy" :options="flows.map(f => ({ value: f.id, label: f.name }))" />
+        <SearchInput v-model="selected" :disabled="busy" :options="flows.map(f => ({ value: f.id, label: f.name }))" />
       </FormField>
       <Replacements v-if="next" :inert="busy" v-model="targets" :removed="removed" :choices="next.statuses" :attempted="attempted" />
       <p v-if="conflict" role="alert" class="text-accent">{{ t('workflow.assignConflict') }}</p>

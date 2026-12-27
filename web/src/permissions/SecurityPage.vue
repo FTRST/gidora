@@ -20,6 +20,7 @@ import FormRow from '../ui/FormRow.vue'
 import IconButton from '../ui/IconButton.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -120,7 +121,7 @@ const holderError = ref('')
 const labels = { projectRole: 'members.role', group: 'groups.group', user: 'members.person', projectLead: 'access.lead', reporter: 'workflow.reporter', assignee: 'workflow.assignee' }
 const kinds = computed(() => holderKinds.map(value => ({ value, label: t(labels[value]) })))
 const roleOptions = computed(() => [{ value: '', label: t('schemes.chooseRole') }, ...roles.value.map(r => ({ value: String(r.id), label: roleName(r) }))])
-const groupOptions = computed(() => [{ value: '', label: t('groups.chooseGroup') }, ...groups.value.map(g => ({ value: g.groupId, label: g.name }))])
+const groupOptions = computed(() => groups.value.map(g => ({ value: g.groupId, label: g.name })))
 watch(kind, () => { value.value = holderError.value = '' })
 function start(l: Level) {
   adding.value = l
@@ -255,7 +256,7 @@ const refocus = () => catchFocus(() => document.querySelector<HTMLElement>('#add
     <form id="member" @submit.prevent="addMember">
       <FormField :label="t('security.member')" :error="holderError"><SelectInput v-model="kind" :options="kinds" /></FormField>
       <FormField v-if="kind === 'projectRole'" :label="t('members.role')"><SelectInput v-model="value" :options="roleOptions" /></FormField>
-      <FormField v-else-if="kind === 'group'" :label="t('groups.group')"><SelectInput v-model="value" :options="groupOptions" /></FormField>
+      <FormField v-else-if="kind === 'group'" :label="t('groups.group')"><SearchInput v-model="value" :options="groupOptions" /></FormField>
       <PersonPicker v-else-if="kind === 'user'" v-model="value" />
     </form>
     <template #footer="{ close }">

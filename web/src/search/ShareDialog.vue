@@ -11,7 +11,6 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import SearchInput from '../ui/SearchInput.vue'
 import { groups, projects } from '../ui/sources'
-
 import { useShareName, type Share } from './share'
 
 const searchGroups = groups()

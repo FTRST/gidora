@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const form = (page: Page) => page.getByRole('dialog', { name: 'Create issue' })
 /** Opens the form on an issue's page, so its project is suggested. */
@@ -9,7 +9,7 @@ async function start(page: Page) {
   await page.getByRole('heading', { name: 'It breaks' }).waitFor()
   await page.getByRole('button', { name: 'Create issue' }).click()
   await expect(form(page).getByLabel('Project')).toBeFocused()
-  await expect(form(page).getByLabel('Project').locator('option:checked')).toHaveText(`Demo shop (${key.split('-')[0]})`)
+  await expect(form(page).getByLabel('Project')).toHaveValue(`Demo shop (${key.split('-')[0]})`)
   await expect(form(page).getByLabel('Priority').locator('option:checked')).toHaveText('Medium')
   return key
 }
@@ -20,7 +20,7 @@ test('creates an issue and opens it', async ({ page }) => {
   await dialog.getByLabel('Type').selectOption({ label: 'Story' })
   await dialog.getByLabel('Summary').fill('Save a basket')
   await dialog.getByRole('textbox', { name: 'Description' }).pressSequentially('For **later**')
-  await dialog.getByLabel('Assignee').selectOption({ label: 'Ada Bello' })
+  await choose(dialog.getByLabel('Assignee'), 'Ada Bello')
   await dialog.getByLabel('Labels').fill('shop basket')
   await dialog.getByLabel('Due date').fill('2027-01-31')
   await dialog.getByRole('button', { name: 'Create', exact: true }).click()
@@ -127,7 +127,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.locator('article').waitFor()
     await page.locator('header').getByRole('button', { name: { en: 'Create issue', de: 'Vorgang erstellen', he: 'יצירת משימה' }[locale] }).click()
     const dialog = page.locator('dialog[open]')
-    await expect(dialog.locator('select').first()).not.toHaveValue('')
+    await expect(dialog.getByRole('combobox').first()).not.toHaveAttribute('data-value', '')
     await dialog.locator('[role=textbox]').pressSequentially('Datenschutzgrundverordnung'.repeat(6))
     // The link row, the one place in the form with a button beside an input.
     await dialog.locator('[role=toolbar] button').nth(4).click()

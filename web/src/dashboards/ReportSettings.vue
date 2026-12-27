@@ -12,6 +12,7 @@ import { allPages } from '../search/pages'
 import AppButton from '../ui/AppButton.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import type { Config } from './settings'
 
@@ -29,7 +30,6 @@ const failed = ref(false)
 const loading = ref(false)
 const retry = ref(0)
 const boardOptions = computed(() => [
-  { value: '', label: t('dashboard.chooseBoard') },
   ...(config.value.boardId && !boards.value.some((b) => String(b.id) === config.value.boardId)
     ? [{ value: config.value.boardId, label: t('boards.notFound') }] : []),
   ...boards.value.map((b) => ({ value: String(b.id), label: `${isolate(b.name)} · ${isolate(b.key)}` })),
@@ -92,10 +92,10 @@ watch([() => module, () => config.value.boardId, () => config.value.days, retry]
 
 <template>
   <FormField v-if="!filter" :label="t('nav.board')" :hint="t('dashboard.wholeProject')" :error="error">
-    <SelectInput dir="auto" :model-value="config.boardId" :options="boardOptions" @update:model-value="chooseBoard" />
+    <SearchInput :model-value="config.boardId" :options="boardOptions" @update:model-value="chooseBoard" />
   </FormField>
   <FormField v-if="module === 'gidora:sprint-burndown'" :label="t('sprint.title')">
-    <SelectInput v-model="config.sprint" dir="auto" :options="sprintOptions" />
+    <SearchInput v-model="config.sprint" :options="sprintOptions" />
   </FormField>
   <FormField v-if="filter || statuses" :label="t('progress.period')">
     <SelectInput :model-value="String(config.days)" :options="periods" @update:model-value="config.days = Number($event)" />

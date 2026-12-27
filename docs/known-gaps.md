@@ -17,6 +17,9 @@ The five current languages are complete. [Additional languages](designs/i6-many-
   the value. Status changes need a common transition and cannot fill in a form.
   There is no undo or move between projects. The mock finishes jobs immediately.
 
+- [Search to choose](designs/u2-search-to-choose.md) finds people by a former name in the
+  administration log only if the whole name is typed. Groups, projects and filters show the
+  first 20 matches at most.
 - [Email addresses](designs/d1-lowercase-emails.md) lose their original capitals.
   Gidora cannot distinguish mailboxes that differ only in case.
 - [Single sign-on](single-sign-on.md) takes groups from one provider only. Without

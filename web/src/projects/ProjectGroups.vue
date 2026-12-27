@@ -8,7 +8,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
 import SearchInput from '../ui/SearchInput.vue'
-import { groups } from '../ui/sources'
+import { groups as findGroups } from '../ui/sources'
 import SelectInput from '../ui/SelectInput.vue'
 
 type Group = Schemas['ProjectGroup']
@@ -31,7 +31,7 @@ const title = computed(() => t(removing.value ? 'groups.takeRole' : chosen.value
 const section = useTemplateRef<HTMLElement>('section')
 watch(() => props.groups, () => catchFocus(() => section.value?.querySelector('button')))
 
-const search = computed(() => groups(props.groups.map(g => g.groupId!)))
+const search = computed(() => findGroups(props.groups.map(g => g.groupId)))
 function start(group?: Group, remove = false) {
   if (busy.value) return
   chosen.value = group

@@ -116,10 +116,14 @@ watch(open, (shown, _, cleanup) => {
     }
   }
   place()
+  // The field gets narrower when the button that clears it appears.
+  const size = new ResizeObserver(place)
+  size.observe(box.value!)
   window.addEventListener('scroll', place, true)
   window.addEventListener('resize', place)
   window.visualViewport?.addEventListener('resize', place)
   cleanup(() => {
+    size.disconnect()
     window.removeEventListener('scroll', place, true)
     window.removeEventListener('resize', place)
     window.visualViewport?.removeEventListener('resize', place)
@@ -133,6 +137,8 @@ function choose(option: Choice) {
   model.value = option.value
   emit('choose', option)
   box.value?.focus()
+  // Typing again replaces the name.
+  void nextTick(() => { if (document.activeElement === box.value) box.value?.select() })
   box.value?.parentElement?.dispatchEvent(new Event('input', { bubbles: true }))
 }
 function type(event: Event) {
@@ -168,22 +174,23 @@ function keys(event: KeyboardEvent) {
 function leave(event: FocusEvent) {
   if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return
   open.value = false
-  refused.value = pending.value
-  if (!pending.value) reset()
+  // Without a form or dialog there is nothing to save, so what was chosen stands.
+  if (pending.value && (dialog || box.value?.form)) refused.value = true
+  else reset()
 }
 </script>
 
 <template>
-  <div dir="inherit" class="min-w-0" @focusout="leave">
+  <div class="min-w-0" @focusout="leave">
     <div class="flex min-w-0">
       <input ref="box" :id="field?.id" role="combobox" aria-autocomplete="list" autocomplete="off" dir="auto"
-        :value="text ?? chosen?.label ?? ''" :data-value="model" :disabled="disabled"
+        :value="text ?? chosen?.label ?? ''" :data-value="model" :data-unchosen="pending || undefined" :disabled="disabled"
         :aria-expanded="open" :aria-controls="open ? id : undefined"
         :aria-activedescendant="open && active >= 0 ? id + '-' + active : undefined"
         :aria-invalid="invalid || undefined"
         :aria-describedby="[field?.describedBy.value, refused && id + '-error'].filter(Boolean).join(' ') || undefined"
         :class="[controlClass, 'min-w-0', invalid ? 'border-accent' : 'border-rule']"
-        @click="show" @input="type" @keydown="keys" />
+        @focus="text === undefined && box?.select()" @click="show" @input="type" @keydown="keys" />
       <IconButton v-if="!disabled && (pending || (model && (blank || clearable)))" icon="close"
         :label="t('picker.clear', { field: field?.label.value })"
         @click="pending ? (reset(), box?.focus()) : choose(blank ?? { value: '', label: '' })" />

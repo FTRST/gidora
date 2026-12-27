@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import AppButton from '../ui/AppButton.vue'
 import FormField from '../ui/FormField.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import { useReaders } from './readers'
 
 // Chooses who can read a comment or a work entry. Undefined is everyone who can see the issue.
@@ -47,7 +47,7 @@ onMounted(load)
 
 <template>
   <div data-readers>
-    <FormField :label="t(work ? 'work.readers' : 'comment.readers')" :hint="hint" :error="error"><SelectInput v-model="chosen" :options="options" /></FormField>
+    <FormField :label="t(work ? 'work.readers' : 'comment.readers')" :hint="hint" :error="error"><SearchInput v-model="chosen" :options="options" /></FormField>
     <div role="alert">
       <div v-if="failed" class="mb-4 flex flex-wrap items-center gap-4">
         <p class="min-w-0 grow">{{ t('issue.choicesFailed') }}</p>

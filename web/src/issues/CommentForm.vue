@@ -50,7 +50,7 @@ async function submit() {
     if (saved === 'readers') {
       error.value = ''
       refused.value = t('comment.limitRefused')
-      root.value?.querySelector<HTMLElement>('[data-readers] select')?.focus()
+      root.value?.querySelector<HTMLElement>('[data-readers] [role=combobox]')?.focus()
       return
     }
     error.value = saved ? '' : t('issue.saveFailed')

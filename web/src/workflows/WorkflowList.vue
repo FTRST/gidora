@@ -13,7 +13,9 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import { unchosen } from '../ui/search'
 import TextInput from '../ui/TextInput.vue'
 import type { Catalog } from './catalog'
 import { definition, type Flow } from './graph'
@@ -47,7 +49,7 @@ function show(flow?: Flow) {
 }
 
 async function submit() {
-  if (busy.value) return
+  if (busy.value || unchosen('dialog[open]')) return
   const value = name.value.trim()
   const source = props.catalog.flows.find(f => f.id === copy.value)
   error.value = trash.value = nameError.value = ''
@@ -112,7 +114,7 @@ async function submit() {
     </template>
     <template v-else>
       <FormField :label="t('workflow.name')" :error="nameError"><TextInput v-model="name" :disabled="busy" dir="auto" /></FormField>
-      <FormField :label="t('workflow.copy')"><SelectInput v-model="copy" :disabled="busy" dir="auto" :options="sources" /></FormField>
+      <FormField :label="t('workflow.copy')"><SearchInput v-model="copy" :disabled="busy" :options="sources" /></FormField>
       <FormField v-if="!copy" :label="t('workflow.start')"><SelectInput v-model="start" :disabled="busy" dir="auto" :options="statuses" /></FormField>
     </template>
     <p role="alert" class="font-bold text-accent">{{ error }}</p>

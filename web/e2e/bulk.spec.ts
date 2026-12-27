@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, newIssue, open } from './helpers'
+import { answerWith, checkPage, choose, newIssue, open } from './helpers'
 
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
   test(`bulk selection in ${locale}, ${theme}`, async ({ page, isMobile }) => {
@@ -37,7 +37,7 @@ test('review a label change, return to its progress and confirm the delete count
   const dialog = page.getByRole('dialog')
   const next = dialog.getByRole('button', { name: 'Next' })
   await next.click()
-  await dialog.getByLabel('Field to change').selectOption('labels')
+  await choose(dialog.getByLabel('Field to change'), 'Labels', { value: 'labels' })
   await dialog.getByLabel('Labels', { exact: true }).fill('followup')
   await next.click()
   await expect(dialog.getByText('Issues selected: 1')).toBeVisible()

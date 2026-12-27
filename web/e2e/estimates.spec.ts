@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const type = 'com.atlassian.jira.plugin.system.customfieldtypes:float'
 const fields: string[] = []
@@ -59,17 +59,17 @@ test('an administrator creates a field with one button and chooses it', async ({
   await said(page, 'Created the field “Estimate”. Save to use it in this project.')
   const choice = page.getByRole('combobox', { name: 'Field with the estimate' })
   await expect(choice).toBeFocused()
-  await expect(choice).toHaveValue(id)
+  await expect(choice).toHaveAttribute('data-value', id)
   await button(page, 'Save').press('Enter')
   await said(page, 'Estimates setting saved.')
   await page.reload()
-  await expect(choice).toHaveValue(id)
+  await expect(choice).toHaveAttribute('data-value', id)
 
   await main(page).getByRole('link', { name: 'Board', exact: true }).click()
   const column = page.locator('section[data-column="1"]')
   await expect(column).toContainText('Estimate 0 · 1 without an estimate')
   await main(page).getByRole('link', { name: 'Estimates', exact: true }).click()
-  await choice.selectOption({ label: 'No estimates' })
+  await choose(choice, 'No estimates')
   await button(page, 'Save').click()
   await said(page, 'Estimates setting saved.')
   await main(page).getByRole('link', { name: 'Board', exact: true }).click()

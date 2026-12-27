@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import de from '../src/locales/de.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const path = '/rest/api/3/priority'
 const schemes = '/rest/api/3/priorityscheme'
@@ -181,7 +181,7 @@ test('a priority scheme chooses priorities, order, default and projects', async 
   mine = scheme(page, renamed)
   await expect(mine).toContainText('For requests from the shop.')
 
-  await mine.getByLabel('Project', { exact: true }).selectOption({ label: `${key} Demo shop` })
+  await choose(mine.getByLabel('Project', { exact: true }), `${key} Demo shop`)
   await mine.getByRole('button', { name: 'Add project' }).click()
   await expect(mine.getByRole('link', { name: 'Demo shop' })).toBeVisible()
   await mine.getByRole('button', { name: 'Remove project' }).click()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkDialog, checkPage, newIssue, open } from './helpers'
+import { checkDialog, checkPage, choose, newIssue, open } from './helpers'
 import { password } from './setup'
 
 test('invite a viewer, set a password, change the role and revoke access', async ({ page, browser, baseURL }) => {
@@ -21,7 +21,7 @@ test('invite a viewer, set a password, change the role and revoke access', async
   const [person] = await (await page.request.get('/rest/gidora/1/people?query=' + email)).json()
   await page.goto(project)
   await page.getByRole('button', { name: 'Add member' }).click()
-  await dialog.getByLabel('Person').selectOption(person.user.accountId)
+  await choose(dialog.getByLabel('Person'), email, { value: person.user.accountId })
   await dialog.getByLabel('Project role').selectOption('Viewer')
   await dialog.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByText(/Mei Tanaka · Viewer/)).toBeVisible()

@@ -33,7 +33,7 @@ const above = computed(() => types.value?.filter((x) => level.value !== undefine
 const required = computed(() => level.value === levels.subtask)
 const search = computed(() => issues(`project = ${props.project} AND type in (${above.value.join(', ')})`))
 const options = computed(() => [
-  { value: '', label: t(required.value ? 'links.choose' : 'issue.none') },
+  ...(required.value ? [] : [{ value: '', label: t('issue.none') }]),
   ...(props.current ? [props.current] : []),
 ])
 
@@ -72,7 +72,7 @@ watch([above, attempt], async ([ids], _, cleanup) => {
 
 <template>
   <FormField v-if="above.length && (required || some || parent)" :label="t('parent.title') + (required ? ' *' : '')" :hint="t('parent.find')" :error="error">
-    <SearchInput v-model="parent" :options="options" :search="search" />
+    <SearchInput v-model="parent" clearable :options="options" :search="search" />
   </FormField>
   <p v-else-if="explain && some === false">{{ t('parent.noEpics') }}</p>
   <div role="alert">

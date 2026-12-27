@@ -9,7 +9,7 @@ import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import LevelMapping from './LevelMapping.vue'
 import { securityPath, savePath, type Security } from './security'
 import { useHolders } from './schemes'
@@ -90,7 +90,7 @@ async function save() {
         </ul>
       </template>
       <form v-if="session.administrator" id="project-security" class="mt-3" @submit.prevent="save">
-        <FormField :label="t('security.scheme')"><SelectInput v-model="selected" :options="options" /></FormField>
+        <FormField :label="t('security.scheme')"><SearchInput v-model="selected" :options="options" /></FormField>
         <LevelMapping v-model="mapping" :removed="removed" :choices="choices" :submitted="submitted" />
         <p v-if="error" role="alert" class="text-accent">{{ t(error) }}</p>
         <AppButton v-if="dirty" type="submit" variant="primary">{{ t('security.save') }}</AppButton>

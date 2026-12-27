@@ -8,7 +8,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
 import IconButton from '../ui/IconButton.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import IssuePicker from './IssuePicker.vue'
 import IssueRow from './IssueRow.vue'
 import WebLinks from './WebLinks.vue'
@@ -48,10 +48,7 @@ const relations = computed(() => {
     ...(sameText(k.inward!, k.outward!) ? [] : [{ value: `${k.id} inward`, text: k.inward!, kind: k.name }]),
   ])
   const shared = (text: string) => all.filter((r) => r.text === text).length > 1
-  return [
-    { value: '', label: t(kindsFailed.value ? 'issue.loadChoicesFailed' : 'links.chooseRelation') },
-    ...all.map(({ value, text, kind }) => ({ value, label: name('link', text) + (shared(text) ? ` (${name('linkType', kind)})` : '') })),
-  ]
+  return all.map(({ value, text, kind }) => ({ value, label: name('link', text) + (shared(text) ? ` (${name('linkType', kind)})` : '') }))
 })
 let busy = false
 
@@ -150,7 +147,7 @@ async function remove() {
 
     <AppDialog v-model:open="open" :title="t('links.add')" :dirty="!!(relation || other)">
       <form v-if="open" id="link-form" class="wrap-anywhere" novalidate @submit.prevent="add">
-        <FormField :label="t('links.relation') + ' *'" :error="errors.relation"><SelectInput v-model="relation" :options="relations" /></FormField>
+        <FormField :label="t('links.relation') + ' *'" :hint="kindsFailed ? t('issue.loadChoicesFailed') : undefined" :error="errors.relation"><SearchInput v-model="relation" :options="relations" /></FormField>
         <IssuePicker v-model="other" :error="errors.issue" :except="issue" />
         <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
       </form>
