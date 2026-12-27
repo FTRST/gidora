@@ -282,6 +282,13 @@ func (c *catalog) assign(p string) (any, error) {
 	if old == "" {
 		return nil, pgx.ErrNoRows
 	}
+	var archived bool
+	if err := c.tx.QueryRow(c.ctx, "SELECT archived_at IS NOT NULL FROM projects WHERE id::text=$1 AND id IN (SELECT visible_projects($2))", p, c.user.AccountID).Scan(&archived); err != nil {
+		return nil, err
+	}
+	if archived {
+		return nil, httpapi.Archived
+	}
 	in, err := decode[struct {
 		WorkflowID string                `json:"workflowId"`
 		Seen       *string               `json:"seenWorkflowId"`

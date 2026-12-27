@@ -34,8 +34,14 @@ func Routes(mux *http.ServeMux, a *auth.Service, p *projects.Service) {
 
 var adminsOnly = httpapi.Fail(http.StatusForbidden, "Only server administrators can restore projects.")
 
-// published is Jira's operation. It can't take another key.
+// published is Jira's operation, which also brings archived projects back. It can't
+// take another key.
 func (s service) published(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	if _, found, err := s.projects.Unarchive(r.Context(), u, r.PathValue("projectIdOrKey")); err != nil {
+		return err
+	} else if found {
+		return s.projects.Get(w, r, u)
+	}
 	out, err := s.restore(r.Context(), u, r.PathValue("projectIdOrKey"), nil)
 	if err != nil {
 		return err

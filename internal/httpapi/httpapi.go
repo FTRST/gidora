@@ -45,6 +45,10 @@ func Handle(h func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
 	}
 }
 
+// Archived is the answer to a change of something archived. The database refuses
+// with GA001 what gets past package access.
+var Archived = Fail(http.StatusConflict, "This is archived and can't be changed. Bring it back first.")
+
 // WriteError answers with err.
 func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	var known *Error
@@ -53,6 +57,8 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &known):
 	case errors.As(err, &pg) && (pg.Code == "22021" || pg.Code == "22P05"):
 		known = Fail(http.StatusBadRequest, "The request contains characters that can't be stored.")
+	case errors.As(err, &pg) && pg.Code == "GA001":
+		known = Archived
 	default:
 		if r.Context().Err() == nil {
 			slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)

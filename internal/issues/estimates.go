@@ -60,7 +60,7 @@ func BacklogSums(ctx context.Context, db metadata.Querier, viewer auth.User, pro
 	rows, err := db.Query(ctx, `SELECT coalesce(i.sprint_id, 0)::text, `+EstimateSum+`
 		FROM issues i JOIN projects p ON p.id = i.project_id JOIN statuses st ON st.id = i.status_id
 		LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $3 AND `+fields.Exists("v.field_id", "i")+`
-		WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+`
+		WHERE i.project_id = $2 AND `+access.InProject("i")+` AND `+access.VisibleIssue("i", "$1")+`
 		AND NOT `+Follows("i")+`
 		AND CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = $2)
 			THEN i.sprint_id IS NOT NULL OR NOT `+leftOut+`

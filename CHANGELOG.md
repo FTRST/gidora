@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Archive](docs/designs/a17-archive.md) issues or whole projects that you no longer need. They leave searches, boards and
+  lists, and nobody can change them, but links to them keep working. Those who manage the project can
+  bring them back at any time.
 - [Notification schemes](docs/notifications.md#who-hears-of-what) let administrators choose for each project who hears of which
   changes, including new and edited issues, edited comments and logged work. Every project starts with a scheme that
   works as before. [Tell people](docs/notifications.md#tell-people-about-an-issue) sends a message about an issue without a comment.

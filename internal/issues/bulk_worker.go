@@ -98,6 +98,9 @@ func BulkStep(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 				return watchOne(r, one, u, i, owner, action == "watch")
 			case "delete":
 				return s.removeOne(r, one, u)
+			case "archive":
+				_, err := archiveOne(r.Context(), one, u, id, true)
+				return err
 			default:
 				return s.changeIn(r, one, u, in)
 			}
@@ -126,6 +129,12 @@ func BulkStep(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 				}
 				if known.Fields["subtasks"] != "" {
 					message = "subtasks"
+				}
+				if errors.Is(known, errOnlyWithParent) {
+					message = "withParent"
+				}
+				if known == httpapi.Archived || errors.Is(known, errArchivedProject) {
+					message = "archived"
 				}
 			}
 		}

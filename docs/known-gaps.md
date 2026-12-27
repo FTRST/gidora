@@ -138,6 +138,9 @@ nothing limits repeated sign-in attempts.
 - Dates in searches count in UTC, also for [fields with a date and a time](designs/f7-date-time-fields.md).
   Those show the time zone of the browser. In the hour that repeats when clocks go back,
   a new value gets the first of the two times. The API can set the second.
+- [Archived issues](designs/a17-archive.md) are brought back one at a time. The API can bring back up to 1,000 at once.
+  Each project has its own list of them; no search covers the archives of several projects.
+  An archived issue must be brought back before it can be deleted.
 
 ## Accessibility
 
@@ -213,6 +216,8 @@ in English.
   atlassian.net. Enter the token again after a restart. Clearing the report
   leaves imported records in place. Resume unfinished projects with the command
   if you cleared the report.
+- The [archive](designs/a17-archive.md) has no export of archived issues, and `archiveIssuesAsync` takes up to 10,000 issues.
+  The import from Jira doesn't mark anything as archived.
 
 ## Running it
 

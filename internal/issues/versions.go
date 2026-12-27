@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -165,6 +166,9 @@ func replacement(ctx context.Context, tx pgx.Tx, u auth.User, v versions.Version
 // or only from those that aren't finished. They get next instead, if there is one.
 // The caller has locked the project.
 func replaceVersion(ctx context.Context, tx pgx.Tx, u auth.User, old versions.Version, next *versions.Version, fixes, unfinished bool) error {
+	if err := access.Upkeep(ctx, tx); err != nil {
+		return err
+	}
 	had, err := issueIDs(tx.Query(ctx, `DELETE FROM issue_versions iv USING issues i JOIN statuses st ON st.id = i.status_id
 		WHERE i.id = iv.issue_id AND i.project_id IN (SELECT visible_projects($1)) AND iv.version_id = $2 AND iv.fixes = $3
 			AND NOT ($4 AND st.category = 'done') RETURNING iv.issue_id`, u.AccountID, old.ID, fixes, unfinished))

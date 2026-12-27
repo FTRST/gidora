@@ -1,6 +1,6 @@
 import type { Handlers } from './handlers.ts'
 import type { MockIssue, State } from './data.ts'
-import { seesIssue, holds } from './data.ts'
+import { seesIssue, holds, isArchived } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 
 const names = {
@@ -44,9 +44,10 @@ function permission(key: string) {
   return key as Permission
 }
 
-export function can(state: State, key: Permission, project = '', id = state.me, issue?: MockIssue) {
+export function can(state: State, key: Permission, project = '', id = state.me, issue?: MockIssue, evenArchived = false) {
   const admin = state.admins.has(id)
   if (global(key)) return admin || key === 'USER_PICKER'
+  if (!evenArchived && key !== 'BROWSE_PROJECTS' && (state.projects.some((p) => p.id === project && p.archived) || issue && isArchived(state, issue))) return false
   if (admin && key !== 'ASSIGNABLE_USER') return true
   // Nothing counts for someone who can't see the project.
   return holds(state, key, project, id, issue) && (admin || holds(state, 'BROWSE_PROJECTS', project, id))
@@ -60,7 +61,11 @@ export function findProject(state: State, idOrKey: unknown) {
 
 export function requireAccess(state: State, project: string, key: Permission = 'ADMINISTER_PROJECTS', issue?: MockIssue) {
   if (!can(state, 'BROWSE_PROJECTS', project)) throw notFound('The project')
-  if (!can(state, key, project, state.me, issue)) throw new ApiError(403, 'You don’t have permission to make this change.')
+  if (!can(state, key, project, state.me, issue, true)) throw new ApiError(403, 'You don’t have permission to make this change.')
+  refuseArchived(state, project, issue)
+}
+export function refuseArchived(state: State, project: string, issue?: MockIssue) {
+  if (!state.reading && (state.projects.some((p) => p.id === project && p.archived) || issue?.archived)) throw new ApiError(409, 'This is archived and can’t be changed. Bring it back first.')
 }
 
 function describe(key: Permission) {
@@ -76,7 +81,7 @@ export function mine(state: State, query: URLSearchParams, project?: string, iss
   return { permissions: Object.fromEntries(keys.map(value => {
     const key = permission(value.trim())
     const havePermission = global(key) ? can(state, key) : project ? can(state, key, project, state.me, issue)
-      : state.projects.some(p => can(state, 'BROWSE_PROJECTS', p.id) && can(state, key, p.id))
+      : state.projects.some(p => !p.archived && can(state, 'BROWSE_PROJECTS', p.id) && can(state, key, p.id))
     return [key, { ...describe(key), havePermission }]
   })) }
 }

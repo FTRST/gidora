@@ -44,6 +44,7 @@ func TestIssueVisibilitySQL(t *testing.T) {
 		"../issues/parents.go": { // A hidden parent or child keeps its place in the data.
 			"SELECT p.key || '-' || i.number FROM issues i", "UPDATE issues i SET parent_id = NULL", "SELECT min(i.rank), max(i.rank)", "SELECT i.id FROM unnest($1::bigint[])",
 		},
+		"../issues/archive.go":  {"UPDATE issues i SET archived_at", "SELECT max(rank) FROM issues"},   // Hidden sub-tasks go along with their parent.
 		"../issues/rank.go":     {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.
 		"../issues/versions.go": {"DELETE FROM issue_versions iv USING issues"},                        // The version goes away for everyone.
 		"../boards/sprints.go":  {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.

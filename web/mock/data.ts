@@ -29,7 +29,10 @@ export interface MockProject {
   name: string
   description: string
   leadAccountId: string
+  archived?: MockArchive
 }
+/** Who archived something, and when. */
+export type MockArchive = { by: string; date: string }
 export interface MockFile {
   id: string
   author: string
@@ -104,6 +107,7 @@ export interface MockIssue {
   /** The ID of the issue above it. */
   parent?: string
   level?: string
+  archived?: MockArchive
   notifications: MockNotification[]
   custom?: Record<string, unknown[]>
   rank?: number
@@ -443,6 +447,8 @@ export function seed() {
     links: new Map<string, { hash: string; until: number }>(),
     passwords: new Map<string, string>(),
     me: 'user-ada',
+    /** Whether this request changes nothing. */
+    reading: false,
     signedIn: true,
     tokens,
     nextId: 60000,
@@ -533,6 +539,11 @@ export const holds = (state: State, key: string, project: string, id: string, is
 export function canWatch(state: State, project: string, id: string) {
   return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || holds(state, 'BROWSE_PROJECTS', project, id))
 }
+
+/** Whether nobody can change the issue, because it or its project is archived. */
+export const isArchived = (state: State, issue: MockIssue) => !!issue.archived || state.projects.some((p) => p.id === issue.projectId && p.archived)
+/** Whether searches find it for this person. */
+export const isFound = (state: State, issue: MockIssue) => seesIssue(state, issue) && !isArchived(state, issue)
 
 export function voterIds(state: State, issue: MockIssue) {
   return [...issue.voters].filter((id) => seesIssue(state, issue, id)).sort()

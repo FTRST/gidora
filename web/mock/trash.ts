@@ -3,6 +3,7 @@ import type { MockVersion } from './versions.ts'
 import type { Handlers } from './handlers.ts'
 import type { MockBoard, MockIssue, MockProject, MockSprint, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
+import { unarchiveProject } from './archive.ts'
 import { can } from './permissions.ts'
 import { flowOf } from './workflows.ts'
 import { settle } from './resolutions.ts'
@@ -84,6 +85,6 @@ function restore(state: State, idOrKey: unknown, wanted?: string) {
 }
 
 export const trashHandlers = {
-  restore: ({ state, view, params }) => view.project(restore(state, params.projectIdOrKey).project),
+  restore: ({ state, view, params }) => view.project(unarchiveProject(state, params.projectIdOrKey) ?? restore(state, params.projectIdOrKey).project),
   restoreProject: ({ state, params, body }) => restore(state, params.projectIdOrKey, body.key).answer,
 } satisfies Partial<Handlers>

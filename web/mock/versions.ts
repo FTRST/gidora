@@ -91,7 +91,7 @@ export function versionHandlers(record: (state: State, issue: MockIssue, before:
     return found
   }
   function progress(state: State, v: MockVersion, field: Field = 'fixVersions') {
-    const found = state.issues.filter((i) => i[field].includes(v.id) && seesIssue(state, i)).map((i) => categoryOf(state, i.statusId).key)
+    const found = state.issues.filter((i) => i[field].includes(v.id) && !i.archived && seesIssue(state, i)).map((i) => categoryOf(state, i.statusId).key)
     const count = (key: string) => found.filter((k) => k === key).length
     return { toDo: count('new'), inProgress: count('indeterminate'), done: count('done'), unmapped: 0, total: found.length }
   }

@@ -41,6 +41,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+project, s.Auth.Require(s.Get))
 	mux.HandleFunc("PUT "+project, s.Auth.Require(s.update))
 	mux.HandleFunc("DELETE "+project, s.Auth.Require(s.remove))
+	mux.HandleFunc("POST "+project+"/archive", s.Auth.Require(s.archive))
 	mux.HandleFunc("GET "+project+"/statuses", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET "+member, s.Auth.Require(s.members))
 	mux.HandleFunc("GET /rest/gidora/1/project/{projectIdOrKey}/group", s.Auth.Require(s.groups))
@@ -56,7 +57,10 @@ type Project struct {
 	// Only projects in the trash have a time. DeletedBy is empty if unknown.
 	Deleted   *time.Time
 	DeletedBy string
-	Types     []metadata.Type // that it offers, in order
+	// Only archived projects have a time. They can be in the trash too.
+	Archived   *time.Time
+	ArchivedBy string
+	Types      []metadata.Type // that it offers, in order
 }
 
 func (p Project) api(origin string, viewer auth.User) api.Project {
@@ -72,7 +76,10 @@ func (p Project) api(origin string, viewer auth.User) api.Project {
 		out.Url = &p.URL
 	}
 	if p.Deleted != nil {
-		out.Deleted, out.DeletedDate = &yes, p.Deleted
+		out.Deleted, out.DeletedDate = &yes, new(p.Deleted.UTC())
+	}
+	if p.Archived != nil {
+		out.Archived, out.ArchivedDate = &yes, new(p.Archived.UTC())
 	}
 	return out
 }
@@ -122,14 +129,14 @@ func (p Project) Event(origin string, viewer auth.User) map[string]any {
 }
 
 func list(ctx context.Context, db metadata.Querier, where string, args ...any) ([]Project, error) {
-	rows, err := db.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), "+types+", "+
+	rows, err := db.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), p.archived_at, coalesce(p.archived_by, ''), "+types+", "+
 		auth.Columns+tables+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Project, err error) {
 		l := &p.Lead
-		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &p.Types, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
+		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &p.Archived, &p.ArchivedBy, &p.Types, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
 		return p, err
 	})
 }
@@ -164,13 +171,30 @@ func (s *Service) Get(w http.ResponseWriter, r *http.Request, u auth.User) error
 	if err != nil {
 		return err
 	}
-	httpapi.JSON(w, http.StatusOK, p.api(s.Auth.Origin(r), u))
+	out, origin := p.api(s.Auth.Origin(r), u), s.Auth.Origin(r)
+	if p.Archived != nil {
+		people, err := s.Auth.Users(r.Context(), []string{p.ArchivedBy})
+		if err != nil {
+			return err
+		}
+		if person, ok := people[p.ArchivedBy]; ok {
+			out.ArchivedBy = new(person.API(origin, u))
+		}
+		var keys []string
+		if err := s.DB.QueryRow(r.Context(), `SELECT ARRAY(SELECT permission FROM project_permissions
+			WHERE project_id = $1 AND account_id = $2 AND project_id IN (SELECT visible_projects($2)))`, p.ID, u.AccountID).Scan(&keys); err != nil {
+			return err
+		}
+		out.Properties = &map[string]any{"canRestore": access.AdministerProjects.Allows(u.Administrator, keys)}
+	}
+	httpapi.JSON(w, http.StatusOK, out)
 	return nil
 }
 
-// Visible returns every project that u can see, by key. With keys, only those.
+// Visible returns every project that u can see and that isn't archived, by key.
+// With keys, only those.
 func (s *Service) Visible(ctx context.Context, u auth.User, keys []string) ([]Project, error) {
-	return s.list(ctx, visible+` AND (cardinality($2::text[]) = 0 OR p.id IN (SELECT project_with_key(k) FROM unnest($2::text[]) k))
+	return s.list(ctx, visible+` AND p.archived_at IS NULL AND (cardinality($2::text[]) = 0 OR p.id IN (SELECT project_with_key(k) FROM unnest($2::text[]) k))
 		ORDER BY p.key`, u.AccountID, append([]string{}, keys...))
 }
 
@@ -252,6 +276,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return httpapi.Fail(http.StatusBadRequest, "At most 50 values are allowed for id and for keys.")
 	}
 	live, deleted := !q.Has("status") || slices.Contains(q["status"], "live"), slices.Contains(q["status"], "deleted")
+	archived := slices.Contains(q["status"], "archived")
 	// Every project is of type software, and without a category.
 	none := q.Has("categoryId") ||
 		q.Has("typeKey") && !slices.Contains(strings.Split(q.Get("typeKey"), ","), "software")
@@ -266,23 +291,23 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return httpapi.Fail(http.StatusBadRequest, "action can be view, browse, edit or create.")
 	}
 
-	where := `($9 AND ` + visible + ` OR $10 AND ` + trashed + `) AND ($8 = '' OR EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)
+	where := `(($9 AND p.archived_at IS NULL OR $11 AND p.archived_at IS NOT NULL) AND ` + visible + ` OR $10 AND ` + trashed + `) AND ($8 = '' OR EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)
 		OR EXISTS (SELECT 1 FROM project_permissions g
 			WHERE g.project_id = p.id AND g.account_id = $1 AND g.permission = $8))
 		AND NOT $2 AND (strpos(lower(p.key), lower($3)) > 0 OR strpos(lower(p.name), lower($3)) > 0)
 		AND (NOT $4 OR p.id = ANY($5)) AND (NOT $6 OR p.key = ANY($7))`
-	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, need, live, deleted}
+	args := []any{u.AccountID, none, q.Get("query"), len(ids) > 0, ids, len(keys) > 0, keys, need, live, deleted, archived}
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+tables+where, args...).Scan(&total); err != nil {
 		return err
 	}
-	found, err := s.list(r.Context(), where+" ORDER BY "+order+" "+direction+", p.id LIMIT $11 OFFSET $12", append(args, maxResults, startAt)...)
+	found, err := s.list(r.Context(), where+" ORDER BY "+order+" "+direction+", p.id LIMIT $12 OFFSET $13", append(args, maxResults, startAt)...)
 	if err != nil {
 		return err
 	}
 	deleters := []string{}
 	for _, p := range found {
-		deleters = append(deleters, p.DeletedBy)
+		deleters = append(deleters, p.DeletedBy, p.ArchivedBy)
 	}
 	people, err := s.Auth.Users(r.Context(), deleters)
 	if err != nil {
@@ -294,6 +319,9 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		values[i] = p.api(origin, u)
 		if person, ok := people[p.DeletedBy]; ok {
 			values[i].DeletedBy = new(person.API(origin, u))
+		}
+		if person, ok := people[p.ArchivedBy]; ok {
+			values[i].ArchivedBy = new(person.API(origin, u))
 		}
 	}
 	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)
@@ -524,7 +552,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
 			return err
 		}
-		if _, err := access.Require(r.Context(), tx, u.AccountID, p.ID, access.AdministerProjects); err != nil {
+		if _, err := access.RequireEvenArchived(r.Context(), tx, u.AccountID, p.ID, 0, access.AdministerProjects); err != nil {
 			return err
 		}
 		// Its name may have changed before the lock.

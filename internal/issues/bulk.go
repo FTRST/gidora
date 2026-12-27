@@ -1,6 +1,7 @@
 package issues
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -19,6 +20,7 @@ func (s *Service) BulkRoutes(mux *http.ServeMux) {
 	for _, action := range []string{"delete", "watch", "unwatch", "fields", "transition"} {
 		mux.HandleFunc("POST "+path+action, s.Auth.Require(s.submitBulk))
 	}
+	mux.HandleFunc("POST /rest/gidora/1/bulk/archive", s.Auth.Require(s.submitBulk))
 	mux.HandleFunc("GET "+path+"fields", s.Auth.Require(s.bulkOptions))
 	mux.HandleFunc("GET "+path+"transition", s.Auth.Require(s.bulkOptions))
 	mux.HandleFunc("GET /rest/api/3/bulk/queue/{taskId}", s.Auth.Require(s.bulkProgress))
@@ -133,23 +135,36 @@ func (s *Service) submitBulk(w http.ResponseWriter, r *http.Request, u auth.User
 		targets = append(targets, id)
 		transitions = append(transitions, move)
 	}
-	var task string
-	err = s.DB.QueryRow(r.Context(), `WITH job AS (
+	task, err := s.enqueue(r.Context(), u, action, edits, notify == nil || *notify, targets, transitions)
+	if err != nil {
+		return err
+	}
+	if task == "" {
+		return httpapi.Fail(409, "A job is already running.")
+	}
+	httpapi.JSON(w, 201, api.SubmittedBulkOperation{TaskId: &task})
+	return nil
+}
+
+// Archive queues a job that archives these issues for u, and returns its ID. It is
+// empty if u has another job that still runs.
+func (s *Service) Archive(ctx context.Context, u auth.User, ids []int64) (task string, err error) {
+	return s.enqueue(ctx, u, "archive", input{}, false, ids, make([]string, len(ids)))
+}
+
+func (s *Service) enqueue(ctx context.Context, u auth.User, action string, edits input, notify bool, targets []int64, transitions []string) (task string, err error) {
+	err = s.DB.QueryRow(ctx, `WITH job AS (
 		INSERT INTO bulk_jobs(owner,action,edits,notify) VALUES ($1,$2,$3,$4)
 		ON CONFLICT DO NOTHING RETURNING id
 		), items AS (
 		INSERT INTO bulk_items(job,position,issue_id,transition)
 		SELECT job.id,a.pos,a.issue,a.move FROM job,
 		unnest($5::bigint[],$6::text[]) WITH ORDINALITY a(issue,move,pos))
-		SELECT id::text FROM job`, u.AccountID, action, edits, notify == nil || *notify, targets, transitions).Scan(&task)
+		SELECT id::text FROM job`, u.AccountID, action, edits, notify, targets, transitions).Scan(&task)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return httpapi.Fail(409, "A job is already running.")
+		return "", nil
 	}
-	if err != nil {
-		return err
-	}
-	httpapi.JSON(w, 201, api.SubmittedBulkOperation{TaskId: &task})
-	return nil
+	return task, err
 }
 
 func (s *Service) bulkCancel(w http.ResponseWriter, r *http.Request, u auth.User) error {

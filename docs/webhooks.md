@@ -53,7 +53,7 @@ everything that still waits. `"active": false` turns it off. There can be 50.
 | Comments | `comment_created`, `comment_updated`, `comment_deleted` |
 | Files | `attachment_created`, `attachment_deleted` |
 | Sprints | `sprint_created`, `sprint_updated`, `sprint_started`, `sprint_closed`, `sprint_deleted` |
-| Projects | `project_created`, `project_updated`, `project_soft_deleted` (to the trash), `project_restored_deleted`, `project_deleted` (for good) |
+| Projects | `project_created`, `project_updated`, `project_soft_deleted` (to the trash), `project_restored_deleted`, `project_archived`, `project_restored_archived`, `project_deleted` (for good) |
 
 The body has `webhookEvent`, `timestamp` in milliseconds, `user` who did it, and what it is about:
 
