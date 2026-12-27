@@ -11,6 +11,9 @@ export interface Custom {
   /** The default value for a new issue. */
   start?: unknown
 }
+/** The components of a project, for the control of a field with several choices. */
+export const componentField = (options: Option[]): Custom => ({ key: 'components', name: '', kind: 'multiselect', options })
+export const componentOptions = (list?: readonly Schemas['ProjectComponent'][]): Option[] => list?.map((c) => ({ value: c.id!, label: c.name! })) ?? []
 export type Draft = string | Doc | null | Option[]
 
 export function customFields(fields: Schemas['FieldMetadata'][]): Custom[] {

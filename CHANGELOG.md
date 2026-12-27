@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Components](docs/designs/a7-components.md): divide a project into parts such as “Shop”, and give an
+  issue one or more. A component can have a lead, and can choose who gets new issues created
+  without an assignee. JQL finds them with `component = Shop`, search results have a column for
+  them, and the import from Jira brings them along. The default screen gets the field, which shows only in
+  projects that have components. Other screens stay as they are until an administrator adds it.
 - [Epics and sub-tasks](docs/designs/a6-epics-subtasks.md): put issues in an epic, and divide an
   issue into sub-tasks. Pages of issues show what is above and below, cards show their epic, and
   JQL finds children with `parent = DEMO-1`. Sub-tasks stay in the sprint of their parent.

@@ -6,6 +6,11 @@ var projects = []project{
 	{
 		key: "BIKE", name: "Bike shop website", description: "The new website of a small bike shop.",
 		lead: mei, members: []string{noam, greta, caio},
+		components: []component{
+			{"Booking", "Choosing a day and booking a repair.", greta},
+			{"Shop", "Products, the cart and vouchers.", noam},
+			{"Texts and photos", "", mei},
+		},
 		links: []relation{{1, blocks, 3}, {5, blocks, 3}, {2, relates, 1}},
 		issues: []issue{
 			{
@@ -14,7 +19,7 @@ var projects = []project{
 					{greta, []object{p(text("Not at first. The workshop needs a day to order parts, so I’ll start with "), strong("tomorrow"), text(" as the earliest day."))}},
 				},
 				summary: "Customers can book a repair online", status: metadata.InProgress, priority: "High",
-				reporter: mei, assignee: greta, due: 9, labels: []string{"booking", "website"},
+				reporter: mei, assignee: greta, due: 9, labels: []string{"booking", "website"}, components: []string{"Booking"},
 				text: []object{
 					p(text("Today people call us to book a repair, and "), strong("half of the calls come while the shop is closed"), text(".")),
 					heading("What it needs"),
@@ -28,7 +33,7 @@ var projects = []project{
 					{noam, []object{p(text("Found it. The discount is added again each time the cart is opened."))}},
 				},
 				summary: "The total is wrong with two vouchers in the cart", priority: "Highest",
-				reporter: greta, assignee: noam, due: 2, labels: []string{"cart"},
+				reporter: greta, assignee: noam, due: 2, labels: []string{"cart"}, components: []string{"Shop"},
 				text: []object{
 					steps("Put a helmet in the cart.", "Add the voucher SPRING, then the voucher HELMET.", "Look at the total."),
 					p(text("The second voucher is taken off twice. The log shows this:")),
@@ -43,12 +48,12 @@ var projects = []project{
 			},
 			{
 				kind: "Task", summary: "Publish the opening hours for the holidays", priority: "High",
-				reporter: noam, assignee: mei, due: -2, labels: []string{"content"},
+				reporter: noam, assignee: mei, due: -2, labels: []string{"content"}, components: []string{"Texts and photos"},
 				text: []object{p(text("We close at 14:00 on the last two days of the year. "), strike("The workshop stays open."), text(" The workshop closes too."))},
 			},
 			{
 				kind: "Task", summary: "Take new photos of the workshop", status: metadata.Finished, priority: "Low",
-				reporter: mei, assignee: caio, labels: []string{"content"},
+				reporter: mei, assignee: caio, labels: []string{"content"}, components: []string{"Texts and photos"},
 				text: []object{p(text("Without people in them, so that we don't have to ask everyone for permission."))},
 			},
 			{kind: "Story", summary: "Show which bikes are in stock", backlog: true, priority: "Low", reporter: caio},
@@ -63,11 +68,12 @@ var projects = []project{
 	{
 		key: "GARTEN", name: "Gemeinschaftsgarten", description: "Planung für den Garten hinter dem Bürgerhaus.",
 		lead: greta, members: []string{mei, elodie},
-		links: []relation{{2, relates, 1}},
+		components: []component{{"Beete", "Alles, was wächst.", greta}, {"Wasser", "Regentonne, Leitungen und Gießplan.", mei}},
+		links:      []relation{{2, relates, 1}},
 		issues: []issue{
 			{
 				kind: "Task", summary: "Hochbeete vor dem ersten Frost abdecken", status: metadata.InProgress, priority: "High",
-				reporter: greta, assignee: greta, due: 5, labels: []string{"beete", "winter"},
+				reporter: greta, assignee: greta, due: 5, labels: []string{"beete", "winter"}, components: []string{"Beete", "Wasser"},
 				text: []object{
 					p(text("Das Vlies liegt im Schuppen, "), strong("rechts hinter der Schubkarre"), text(".")),
 					bullets("Kräuter zurückschneiden", "Vlies auslegen und mit Steinen beschweren", "Wasserhahn im Hof abdrehen"),
@@ -78,7 +84,7 @@ var projects = []project{
 					{greta, []object{p(text("Ich habe noch eine passende Dichtung im Keller und bringe sie am Samstag mit."))}},
 				},
 				summary: "Die Regentonne läuft am unteren Ventil aus", priority: "Highest",
-				reporter: mei, assignee: greta, due: 1, labels: []string{"wasser"},
+				reporter: mei, assignee: greta, due: 1, labels: []string{"wasser"}, components: []string{"Wasser"},
 				text: []object{
 					p(text("Über Nacht war die halbe Tonne leer. Ich habe vorerst einen Eimer daruntergestellt.")),
 					quote(p(text("Vermutlich ist nur die Dichtung spröde. Eine neue kostet nicht viel."))),

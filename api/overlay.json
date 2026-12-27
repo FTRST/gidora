@@ -90,6 +90,12 @@
             "$ref": "#/components/schemas/Attachment"
           }
         },
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ProjectComponent"
+          }
+        },
         "issuelinks": {
           "type": "array",
           "items": {

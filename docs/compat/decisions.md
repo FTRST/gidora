@@ -18,7 +18,7 @@ from them on purpose. Newest last.
 | `createIssue`, `editIssue` | Fields that Gidora doesn't have, such as custom fields, `parent` and `timetracking`, are refused with a message for that field. | Dropping them silently would lose data. |
 | `createIssue` | `issuetype` is required; `priority` is Medium if left out. | As the create metadata says. |
 | `createIssue` | `transition`, `properties` and `historyMetadata` are ignored. | Status changes use a separate operation. |
-| `createIssue`, `editIssue`, `assignIssue` | Assigning to `-1`, the default assignee, leaves the issue unassigned. | Projects have no default assignee. |
+| `createIssue`, `editIssue`, `assignIssue` | Assigning to `-1`, the default assignee, leaves the issue unassigned. A new issue can get someone from its components (A7). | Projects have no default assignee. |
 | `createIssue`, `editIssue` | Only administrators can choose the `reporter`. | It is for imports. Everyone else reports as themselves. |
 | `deleteIssue` | Administrators and the project lead can delete. Others who can see the issue get 403. | Deleting can't be undone. P2 adds roles. |
 | `getIssue` | `expand` and `properties` are ignored. | They need features that don't exist yet. |
@@ -569,3 +569,16 @@ from them on purpose. Newest last.
 | Filters of deactivated people | Nobody else sees them until the account is active or an administrator gives them away. | Nobody could change or withdraw them. |
 | Default columns | Everyone signed in can read `/rest/api/3/settings/columns`, only server administrators change it. An empty list goes back to Gidora's own. The rules for the columns of a filter apply, but an unknown field gives 404. | The web app needs them for everyone. A table without columns helps nobody. |
 | Reports about the past | They count what the reader can see today and leave out deleted issues, and always say so. Days are those of the reader's time zone. Estimates are those of the project's present field, and a status has the category of that time. | A note that only appears when something is hidden would reveal it. |
+| Names of components (A7) | 1 to 255 characters on one line, unique in the project ignoring case. In JQL an ID wins over a name, and a name finds the components of all visible projects that have it. | The description gives no rule. Sprints and levels work the same way. |
+| Lead of a component | A new lead must be active and see the project. Anyone else gives 400, like an unknown account. A lead who leaves later stays named, but gets no new issues. An empty `leadAccountId` removes the lead. | Readers should see that the component needs someone else. |
+| `PROJECT_DEFAULT` | Means nobody, and is the default for `assigneeType`. | A project in Gidora has no default assignee. |
+| Assignee from a component | Only for a new issue without `assignee`, or with `-1`. The first component by name whose person can be assigned and can see the issue decides. If there is none, nobody is assigned and there is no error. The creator doesn't need the permission to assign. An edit never assigns anyone. | A setting of the project shouldn't stop people from reporting something. |
+| `components` on issues | Only `self`, `id`, `name` and `description`, by name. Writing takes IDs or names of the issue's project. | An issue shouldn't repeat the settings of the project. |
+| Projects without components | They don't have the field, also when a screen requires it. | Otherwise nobody could create issues there. |
+| Deleting a component | Changes hidden issues too, without telling. Each issue gets an entry in its history. No webhooks and notifications. | The component goes away for everyone. Other bulk changes are silent as well. |
+| `moveIssuesTo` | A missing or hidden component, one of another project and the component itself give the same 404. | Nobody learns of a hidden component. |
+| `issueCount` of components | Counts only issues that the caller can see. | A larger number would tell of hidden issues. |
+| `updateComponent` with another project | 400. The present project may be sent. | A component stays in its project, and clients send back what they got. |
+| `componentSource` | `compass` gives an empty list. | Gidora has no other source of components. |
+| JQL `component` | `=`, `!=`, `IN`, `NOT IN` and `IS EMPTY`. Issues without components don't fit `!=`. No sorting and no functions. | The same rules as for other lists. |
+| Components in the Jira import | By name, with the description, if an imported issue has them. Names that differ only in case become one. Leads and rules stay behind. | Jira's answer about an issue has no more. |

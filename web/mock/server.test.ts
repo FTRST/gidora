@@ -230,6 +230,14 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteResolution: ['/rest/api/3/resolution/2?replaceWith=1'],
   setDefaultResolution: ['/rest/api/3/resolution/default', { id: '2' }],
   moveResolutions: ['/rest/api/3/resolution/move', { ids: ['2'], position: 'First' }],
+  findComponentsForProjects: ['/rest/api/3/component?projectIdsOrKeys=DEMO'],
+  createComponent: ['/rest/api/3/component', { project: 'DEMO', name: 'Shop', description: 'What people see', leadAccountId: 'user-mei', assigneeType: 'COMPONENT_LEAD' }],
+  getComponent: ['/rest/api/3/component/60000'],
+  updateComponent: ['/rest/api/3/component/60000', { name: 'Web shop' }],
+  deleteComponent: ['/rest/api/3/component/60000'],
+  getComponentRelatedIssues: ['/rest/api/3/component/60000/relatedIssueCounts'],
+  getProjectComponentsPaginated: ['/rest/api/3/project/DEMO/component?orderBy=-issueCount'],
+  getProjectComponents: ['/rest/api/3/project/DEMO/components'],
   linkIssues: ['/rest/api/3/issueLink', { type: { name: 'Blocks' }, inwardIssue: { key: 'DEMO-1' }, outwardIssue: { key: 'DEMO-2' } }],
   getIssueLink: ['/rest/api/3/issueLink/60000'],
   deleteIssueLink: ['/rest/api/3/issueLink/60000'],
@@ -444,6 +452,7 @@ describe('the contract', () => {
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
+    if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
     if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
@@ -1547,5 +1556,70 @@ describe('parents', () => {
     expect(await keys('backlog')).toContain(story)
     expect(await keys('backlog')).not.toContain(sub)
     expect(await keys('issue')).not.toContain(sub)
+  })
+})
+
+describe('components', () => {
+  const api = '/rest/api/3'
+  const add = async (name: string, more = {}) => (await call('POST', api + '/component', { project: 'DEMO', name, ...more })).body.id as string
+  const create = (fields = {}) => call('POST', api + '/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: 'New', ...fields } })
+  const fields = async (key: string) => (await call('GET', `${api}/issue/${key}`)).body.fields
+  const names = async (key: string) => (await fields(key)).components.map((c: { name: string }) => c.name)
+  const found = async (jql: string) => (await call('POST', api + '/search/jql', { jql: jql + ' ORDER BY key', fields: ['summary'] })).body.issues?.map((i: { key: string }) => i.key)
+  const signIn = (name: string) => call('POST', '/rest/gidora/1/session', { email: `${name}@example.com`, password: 'any' })
+
+  it('keeps names apart, and only lets those who manage the project change them', async () => {
+    const shop = await add('Shop')
+    expect((await call('POST', api + '/component', { project: 'DEMO', name: ' shop ' })).body.errors).toHaveProperty('name')
+    expect((await call('POST', api + '/component', { project: 'DEMO', name: ' ' })).body.errors).toHaveProperty('name')
+    expect((await call('POST', api + '/component', { project: 'DEMO', name: 'Cart', leadAccountId: 'user-former' })).body.errors).toHaveProperty('leadAccountId')
+    expect((await call('POST', api + '/component', { project: 'LANG', name: 'Shop' })).status).toBe(201)
+    await signIn('mei')
+    expect((await call('GET', `${api}/component/${shop}`)).body.name).toBe('Shop')
+    expect((await call('PUT', `${api}/component/${shop}`, { name: 'Mine' })).status).toBe(403)
+    expect((await call('DELETE', `${api}/component/${shop}`)).status).toBe(403)
+  })
+
+  it('is a field of projects that have some', async () => {
+    const listed = async () => Object.keys((await call('GET', issue + '/editmeta')).body.fields)
+    expect(await listed()).not.toContain('components')
+    const shop = await add('Shop'), cart = await add('Cart')
+    expect(await listed()).toContain('components')
+    expect((await call('PUT', issue, { fields: { components: [{ id: shop }, { name: 'cart' }] } })).status).toBe(204)
+    expect(await names('DEMO-1')).toEqual(['Cart', 'Shop'])
+    expect((await call('PUT', issue, { update: { components: [{ remove: { name: 'Shop' } }] } })).status).toBe(204)
+    expect(await names('DEMO-1')).toEqual(['Cart'])
+    expect((await call('PUT', issue, { fields: { components: [{ id: '1' }] } })).body.errors).toHaveProperty('components')
+    const log = await call('GET', issue + '/changelog')
+    expect(log.body.values.at(-1).items).toEqual([expect.objectContaining({ fieldId: 'components', from: shop, fromString: 'Shop' })])
+    expect(await found(`component = ${cart}`)).toEqual(['DEMO-1'])
+    expect(await found('component = Shop')).toEqual([])
+    expect(await found('component is not EMPTY')).toEqual(['DEMO-1'])
+    expect(await found('component = Nothing')).toBeUndefined()
+    const { results } = (await call('GET', api + '/jql/autocompletedata/suggestions?fieldName=component')).body
+    expect(results.map((r: { value: string }) => r.value)).toEqual(['Cart', 'Shop'])
+  })
+
+  it('gives new issues to someone, unless the request says who', async () => {
+    const cart = await add('Cart'), shop = await add('Shop', { leadAccountId: 'user-mei', assigneeType: 'COMPONENT_LEAD' })
+    const components = [{ id: cart }, { id: shop }]
+    const assignee = async (more = {}) => (await fields((await create({ components, ...more })).body.key)).assignee?.accountId
+    expect(await assignee()).toBe('user-mei')
+    expect(await assignee({ assignee: { accountId: '-1' } })).toBe('user-mei')
+    expect(await assignee({ assignee: null })).toBeUndefined()
+    expect(await assignee({ assignee: { accountId: 'user-noam' } })).toBe('user-noam')
+  })
+
+  it('moves the issues of a deleted component, and survives the trash', async () => {
+    const shop = await add('Shop'), cart = await add('Cart')
+    await call('PUT', issue, { fields: { components: [{ id: shop }] } })
+    expect((await call('DELETE', `${api}/component/${shop}?moveIssuesTo=${shop}`)).status).toBe(404)
+    expect((await call('DELETE', `${api}/component/${shop}?moveIssuesTo=${cart}`)).status).toBe(204)
+    expect(await names('DEMO-1')).toEqual(['Cart'])
+    expect((await call('GET', `${api}/component/${cart}/relatedIssueCounts`)).body.issueCount).toBe(1)
+    await call('DELETE', api + '/project/DEMO')
+    expect((await call('GET', `${api}/component/${cart}`)).status).toBe(404)
+    await call('POST', api + '/project/DEMO/restore')
+    expect(await names('DEMO-1')).toEqual(['Cart'])
   })
 })

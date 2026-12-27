@@ -1,5 +1,6 @@
 import type { Schemas } from '../src/api/client'
 import { knownLevels, canWatch, seesIssue, visibleUsers, visibleTypes, priorities, statusCategories, type State } from './data.ts'
+import { visibleComponents } from './components.ts'
 import { ApiError } from './errors.ts'
 import { knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
@@ -13,6 +14,7 @@ const match = ['~', '!~']
 const names: [string, string, string, string[]][] = [
   ['assignee', 'assignee', 'user', [...equality, ...empty]],
   ['attachments', 'attachments', 'attachment', empty],
+  ['component', 'component', 'component', [...equality, ...empty]],
   ['created', 'created', 'datetime', [...equality, ...compare]],
   ['createdDate', 'created', 'datetime', [...equality, ...compare]],
   ['description', 'description', 'string', [...match, ...empty]],
@@ -68,7 +70,7 @@ export function reference(state: State): Schemas['JQLReferenceData'] {
     visibleFieldNames: [
       ...names.map(([name, field, type, operators]) => ({
         value: name, displayName: name, operators, types: [type], searchable: 'true' as const,
-        auto: flag(!!values(state, field)), orderable: flag(!['text', 'attachments', 'parent'].includes(field)),
+        auto: flag(!!values(state, field)), orderable: flag(!['text', 'attachments', 'parent', 'component'].includes(field)),
       })),
       ...activeFields(state).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).map((f) => ({
         value: customName(state, f), displayName: `${f.name} - cf[${f.context}]`, cfid: `cf[${f.context}]`, searchable: 'true' as const,
@@ -117,6 +119,7 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
         .map((s) => ({ id: String(s.id), name: s.name })))
     }
     case 'level': return named([...new Map(state.projects.flatMap((p) => knownLevels(state, p.id)).map((l) => [l.id, l])).values()])
+    case 'component': return named(visibleComponents(state))
     case 'type': return named(visibleTypes(state))
     case 'status': return named(state.statuses)
     case 'priority': return named(priorities)

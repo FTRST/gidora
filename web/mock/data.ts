@@ -1,5 +1,6 @@
 // Made-up data for the mock server. Everyone and everything here is invented.
 import type { components } from '../src/api/schema'
+import type { MockComponent } from './components.ts'
 import { existsFor } from './contexts.ts'
 import type { MockField } from './fields.ts'
 import { initialScreens } from './screens.ts'
@@ -69,6 +70,8 @@ export interface MockNotification {
   commentId?: string
 }
 export interface MockIssue {
+  /** The IDs of its components. */
+  components: string[]
   /** The ID of the issue above it. */
   parent?: string
   level?: string
@@ -288,6 +291,7 @@ export function seed() {
       notifications: [],
       watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
+      components: [],
       created,
       updated: created,
       duedate: i % 4 === 0 ? '2027-01-15' : null,
@@ -337,6 +341,7 @@ export function seed() {
     push: false,
     devices: [] as MockDevice[],
     trash: [] as Trashed[],
+    components: [] as MockComponent[],
     security: [] as SecurityScheme[],
     projectSecurity: new Map<string, number>(),
     sprints: [] as MockSprint[],

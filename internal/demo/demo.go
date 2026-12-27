@@ -138,6 +138,13 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 				return err
 			}
 		}
+		for _, c := range p.components {
+			if err := admin.send(ctx, "POST", "/rest/api/3/component", object{
+				"project": p.key, "name": c.name, "description": c.description, "leadAccountId": ids[c.lead], "assigneeType": "COMPONENT_LEAD",
+			}, nil); err != nil {
+				return err
+			}
+		}
 		var boards struct{ Values []struct{ ID int } }
 		if err := admin.send(ctx, "GET", "/rest/agile/1.0/board?projectKeyOrId="+p.key, nil, &boards); err != nil {
 			return err
@@ -260,6 +267,13 @@ func (i issue) fields(project, kind string, ids map[string]string) object {
 	}
 	if i.parent != 0 {
 		fields["parent"] = object{"key": fmt.Sprintf("%s-%d", project, i.parent)}
+	}
+	if i.components != nil {
+		var named []object
+		for _, name := range i.components {
+			named = append(named, object{"name": name})
+		}
+		fields["components"] = named
 	}
 	if i.priority != "" {
 		fields["priority"] = object{"name": i.priority}

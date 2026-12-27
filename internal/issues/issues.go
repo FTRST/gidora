@@ -20,6 +20,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/components"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -78,6 +79,9 @@ type issue struct {
 	assignee                           *string
 	reporter                           string
 	labels, watchers                   []string
+	components                         []components.Component // only read for a save
+	componentSteps                     []componentStep
+	automatic                          bool // the request asks for the default assignee
 	due                                *time.Time
 	created, updated                   time.Time
 }
@@ -305,6 +309,13 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			return nil, err
 		}
 	}
+	var inComponents map[int64][]components.Component
+	if wanted.has("components") {
+		var err error
+		if inComponents, err = componentsOf(r.Context(), db, viewer, found); err != nil {
+			return nil, err
+		}
+	}
 	var subtasks map[int64][]issue
 	if wanted.has("subtasks") {
 		var err error
@@ -342,6 +353,7 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			Security: i.security(origin), Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
 			Resolution: metadata.ResolutionAPI(i.resolution, origin), Reporter: person(i.reporter), Labels: &i.labels,
 			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{}, Issuelinks: linkEnds(linked, i.id, origin), Subtasks: &[]api.LinkedIssue{},
+			Components: componentsAPI(inComponents[i.id], origin),
 		}
 		if i.parent != nil {
 			if parent, seen := parents[*i.parent]; seen {
@@ -569,9 +581,6 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := i.addDefaults(r.Context(), tx, u, custom); err != nil {
 			return err
 		}
-		if err := i.checkScreen(r.Context(), tx, u, in, custom, issue{}); err != nil {
-			return err
-		}
 		// It has no files yet, so this refuses every picture.
 		if err := CheckPictures(r.Context(), tx, u, 0, "description", i.description, nil); err != nil {
 			return err
@@ -587,6 +596,19 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		if err := i.checkSecurity(r.Context(), tx, u.AccountID, grants, issue{}, in); err != nil {
+			return err
+		}
+		if err := i.settleComponents(r.Context(), tx, u); err != nil {
+			return err
+		}
+		// After the level, which decides who can have the issue, and before the
+		// screen, which can require an assignee.
+		if i.automatic || !in.assigns() {
+			if err := i.assignByComponent(r.Context(), tx, u); err != nil {
+				return err
+			}
+		}
+		if err := i.checkScreen(r.Context(), tx, u, in, custom, issue{}); err != nil {
 			return err
 		}
 		moves, err := available(r.Context(), tx, u, i, true)
@@ -636,7 +658,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if _, err = i.saveCustom(r.Context(), tx, u, changed); err != nil {
 			return err
 		}
-		// Like everything else that a new issue starts with, they are no change to it.
+		// Like everything else that a new issue starts with, these are no change to it.
+		if _, err := i.saveComponents(r.Context(), tx, nil); err != nil {
+			return err
+		}
 		if _, err := i.saveLinks(r.Context(), tx, u, linked); err != nil {
 			return err
 		}
@@ -736,6 +761,11 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err := lockNewLinks(r.Context(), tx, u, grants, linked); err != nil {
 			return err
 		}
+		all, err := componentsOf(r.Context(), tx, u, []issue{before})
+		if err != nil {
+			return err
+		}
+		before.components = all[before.id]
 		i := before
 		var limits Limits
 		var actions []rules.Action
@@ -790,6 +820,9 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err := invalid(errs); err != nil {
 			return err
 		}
+		if err := i.settleComponents(r.Context(), tx, u); err != nil {
+			return err
+		}
 		family, err := i.settleParent(r.Context(), tx, u, before, parent)
 		if err != nil {
 			return err
@@ -822,6 +855,11 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return err
 		}
 		extra = append(extra, links...)
+		parts, err := i.saveComponents(r.Context(), tx, before.components)
+		if err != nil {
+			return err
+		}
+		extra = append(extra, parts...)
 		var commentID int64
 		if in.comment != nil {
 			if err := CheckPictures(r.Context(), tx, u, i.id, "comment", in.comment.Body, nil); err != nil {

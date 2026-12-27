@@ -2,6 +2,7 @@
 // contract, so a missing handler or a wrong shape fails type checking.
 import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
+import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
 import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
@@ -205,7 +206,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
-  items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue))
+  items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue), ...componentChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
 /** The people that the description and the long text fields mention and didn't before, each once. */
@@ -237,6 +238,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   input = { ...input }
   update = { ...update }
   const parent = move ? undefined : takeParent(input, update)
+  chooseComponents(state, issue, input, update)
   for (const [key, ops] of Object.entries(update ?? {})) {
     if (move && (!Array.isArray(ops) || !ops.length || ops.some(op => !isObject(op) || Object.keys(op).length !== 1))) throw new ApiError(400, '', { [key]: 'Invalid update.' })
     if (key !== 'security' && !key.startsWith('customfield_')) {
@@ -294,6 +296,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (person !== null && (!isObject(person) || (id !== null && typeof id !== 'string') || id === '')) throw new ApiError(400, '', { assignee: 'Choose a person.' })
     assign(state, issue, id === '-1' ? null : id as string | null)
   }
+  if (creating && (!('assignee' in input) || (isObject(input.assignee) && (input.assignee.accountId ?? input.assignee.id) === '-1'))) issue.assignee = componentAssignee(state, issue)
   if ('labels' in input) {
     if (input.labels === null) input.labels = []
     if (!Array.isArray(input.labels) || input.labels.some((l) => typeof l !== 'string' || !l || [...l].length > 255 || /\s/.test(l))) throw new ApiError(400, '', { labels: 'Labels can’t contain spaces.' })
@@ -426,7 +429,7 @@ function boardIssues(c: Any, place: Place, statuses?: string[]) {
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
-function editableFields(view: Views, types: { id: string }[], level?: number) {
+function editableFields(view: Views, types: { id: string }[], level?: number, parts: components['schemas']['ProjectComponent'][] = []) {
   return [
     { key: 'summary', name: 'Summary', required: true, operations: ['set'], schema: schema('string', 'summary') },
     { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: types.map((t) => view.issueType(t.id)) },
@@ -435,6 +438,7 @@ function editableFields(view: Views, types: { id: string }[], level?: number) {
     { key: 'priority', name: 'Priority', required: false, operations: ['set'], schema: schema('priority', 'priority'), allowedValues: priorities.map((p) => view.priority(p.id)), hasDefaultValue: true, defaultValue: view.priority('3') },
     { key: 'assignee', name: 'Assignee', required: false, operations: ['set'], schema: schema('user', 'assignee') },
     { key: 'labels', name: 'Labels', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'labels', 'string') },
+    { key: 'components', name: 'Components', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'components', 'component'), allowedValues: parts },
     { key: 'duedate', name: 'Due date', required: false, operations: ['set'], schema: schema('date', 'duedate') },
   ]
 }
@@ -456,7 +460,7 @@ const readOnlyFields = [
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
   const level = levelOf(state, type)
-  const all = [...editableFields(view, typesOf(state, project), level), ...customMeta(state, view.api, project, type),
+  const all = [...editableFields(view, typesOf(state, project), level, componentsOf(state, project).map((c) => shortComponent(view.api, c))), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
@@ -808,7 +812,7 @@ export const handlers: Handlers = {
     const time = now()
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
-      summary: '', description: null, assignee: null, reporter: state.me, labels: [], created: time, updated: time, duedate: null,
+      summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], created: time, updated: time, duedate: null,
       inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(),
     }
     if (sprint !== undefined) {
@@ -1061,6 +1065,7 @@ export const handlers: Handlers = {
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
   ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
+  ...componentHandlers(record),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
     const comment = addComment(state, issue, newComment(state, issue, input))

@@ -288,6 +288,73 @@ func TestEpicsMigration(t *testing.T) {
 	}
 }
 
+// The default screen gets the components after the labels, wherever they are now.
+// Other screens and the version that open pages know stay as they are.
+func TestComponentsMigration(t *testing.T) {
+	t.Parallel()
+	for fields, want := range map[string]string{
+		`[{"key":"labels","create":false},{"key":"duedate"}]`: "labels,components,duedate",
+		`[{"key":"duedate"},{"key":"labels"}]`:                "duedate,labels,components",
+		`[{"key":"priority"},{"key":"duedate"}]`:              "priority,duedate,components",
+		`[]`:                                                  "components",
+	} {
+		ctx, url := t.Context(), storetest.URL(t)
+		old, err := pgx.Connect(ctx, url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run := func(sql string, args ...any) {
+			t.Helper()
+			if _, err := old.Exec(ctx, sql, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		files, err := filepath.Glob("migrations/*.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+		for _, name := range files {
+			if strings.HasSuffix(name, "_components.sql") {
+				break
+			}
+			sql, err := os.ReadFile(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			run(string(sql))
+			run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+		}
+		run("UPDATE screens SET fields = $1 WHERE id = 1", fields)
+		run("INSERT INTO screens (name, fields) VALUES ('Short', $1)", fields)
+		run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+		run("INSERT INTO projects (key, name, lead_account_id, deleted_at) VALUES ('LIVE', 'Live', 'ada', NULL), ('GONE', 'Gone', 'ada', now())")
+		if err := old.Close(ctx); err != nil {
+			t.Fatal(err)
+		}
+		db, err := store.Open(ctx, url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		const keys = "SELECT coalesce(string_agg(item->>'key', ',' ORDER BY place), '') FROM screens s, jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, place) WHERE s.name = "
+		for _, tc := range []struct{ sql, want string }{
+			{keys + "'Default'", want},
+			{keys + "'Short'", strings.Trim(strings.ReplaceAll(","+want+",", ",components,", ","), ",")},
+			{"SELECT version::text FROM screen_revision", "1"},
+			{"SELECT count(*)::text FROM components", "0"},
+		} {
+			var got string
+			if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+				t.Fatalf("%s: %v", tc.sql, err)
+			}
+			if got != tc.want {
+				t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+			}
+		}
+	}
+}
+
 // Existing issues, contexts and screens keep their types, and no issue changes.
 func TestIssueTypesMigration(t *testing.T) {
 	t.Parallel()

@@ -30,9 +30,13 @@ func People() []auth.User { return people }
 type project struct {
 	key, name, description, lead string
 	members                      []string
+	components                   []component
 	issues                       []issue
 	links                        []relation
 }
+
+// component is a part of a project. Its new issues go to the lead.
+type component struct{ name, description, lead string }
 
 // relation links two issues of a project by number. The first one blocks the other.
 type relation struct {
@@ -53,7 +57,7 @@ type issue struct {
 	priority           string
 	reporter, assignee string
 	due                int // days from today, or 0 for no due date
-	labels             []string
+	labels, components []string
 	text               []object
 	backlog            bool
 	comments           []comment

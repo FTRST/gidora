@@ -50,6 +50,7 @@ func Form(ctx context.Context, db metadata.Querier, viewer string, project int64
 			SELECT screen_id FROM screen_assignments
 			WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2))
 				AND type_id IN ('', $3) ORDER BY type_id DESC LIMIT 1), 1)
+		AND (item->>'key' <> 'components' OR EXISTS (SELECT 1 FROM components part WHERE part.project_id = $1))
 		AND (c.id IS NULL OR NOT c.trashed AND EXISTS (SELECT 1 FROM field_context(c.id, $1, $3::text::integer))) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
 	if err != nil {
 		return nil, err
@@ -243,7 +244,7 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		if err != nil {
 			return err
 		}
-		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
+		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "components": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
 		for _, f := range active {
 			allowed[f.Key()] = true
 		}
