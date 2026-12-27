@@ -90,7 +90,7 @@ func KeyTaken(ctx context.Context, db *pgxpool.Pool, viewer, key string) (bool, 
 
 func (d comparison) account(ctx context.Context, email string) (bool, error) {
 	var found bool
-	err := d.db.QueryRow(ctx, "SELECT EXISTS (SELECT FROM users WHERE lower(email)=lower($1))", email).Scan(&found)
+	err := d.db.QueryRow(ctx, "SELECT EXISTS (SELECT FROM users WHERE email_matches(email, $1))", email).Scan(&found)
 	if err != nil {
 		return false, errors.New("cannot check Gidora accounts")
 	}

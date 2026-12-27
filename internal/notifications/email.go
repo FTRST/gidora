@@ -225,7 +225,7 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 	var total int
 	// The text of a comment is read with the checks, in one statement. So it is
 	// what the comment says now, and only for someone who can see it now.
-	rows, err := e.DB.Query(ctx, `SELECT u.email, coalesce(u.language, ''), u.email_stop, count(*) OVER (),
+	rows, err := e.DB.Query(ctx, `SELECT u.email::text, coalesce(u.language, ''), u.email_stop, count(*) OVER (),
 			n.id, n.kind, coalesce(`+updated+`, ''), a.display_name, n.created_at,
 			coalesce(n.rule_name, ''), coalesce(n.project_key, ''), coalesce(n.message, ''),
 			i.id, p.key || '-' || i.number, i.summary, p.id, p.name,

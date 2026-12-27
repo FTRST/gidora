@@ -38,7 +38,8 @@ export function jira(state: State, body?: Schemas['JiraAction']): Run {
     return run
   }
   const conflict = new ApiError(409, 'conflict')
-  const { action, site = '', email = '', keys = [] } = body
+  const { action, site = '', keys = [] } = body
+  const email = body.email?.toLowerCase() ?? ''
   if ((body.id ?? '') !== run.id) throw conflict
   if (['list', 'check', 'start', 'resume'].includes(action) && !body.token?.trim()) throw new ApiError(400, '', { token: 'token' })
   if (action === 'list' || action === 'check') {
@@ -62,9 +63,9 @@ export function jira(state: State, body?: Schemas['JiraAction']): Run {
     run.id = randomUUID()
     run.step = run.projects[0]?.estimate ? 'importing' : 'checking'
   } else if (run.step === 'checked' && ['match', 'start'].includes(action)) {
-    const address = body.addresses?.mei ?? ''
+    const address = body.addresses?.mei?.trim().toLowerCase() ?? ''
     if (address && !address.includes('@')) throw new ApiError(400, '', { 'address.mei': 'email' })
-    const match = state.users.find((u) => u.emailAddress.toLowerCase() === address.toLowerCase())
+    const match = state.users.find((u) => u.emailAddress === address)
     if (action === 'match') return { ...run, people: [{ ...run.people[0]!, email: address, match: match?.displayName ?? '' }] }
     run.id = randomUUID()
     run.people = []

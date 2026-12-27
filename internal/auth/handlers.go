@@ -62,7 +62,7 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 	if err := passwordsAllowed(r.Context(), s.DB); err != nil {
 		return err
 	}
-	user, found, err := s.one(r.Context(), "SELECT "+Columns+" FROM users u WHERE lower(u.email) = lower($1) AND u.active", strings.TrimSpace(details.Email))
+	user, found, err := s.one(r.Context(), "SELECT "+Columns+" FROM users u WHERE email_matches(u.email, $1) AND u.active", strings.TrimSpace(details.Email))
 	if err != nil {
 		return err
 	}

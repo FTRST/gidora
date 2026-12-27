@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Email addresses](docs/designs/d1-lowercase-emails.md) are now stored and returned in lower case, including existing addresses.
 - [Fields and buttons](docs/designs/u1-line-up-controls.md) stay level when labels wrap or errors appear. Long issue tabs wrap on narrow screens.
 - [Import from Jira](docs/import-from-jira.md) was tried with a real Jira Cloud site and has a guide. Jira’s own apps no longer become members, and the report counts issues that lose their epic.
 - [Import from Jira](docs/import-from-jira.md) brings epics, sub-tasks, links between issues, links to web pages, work logs, estimates and votes.

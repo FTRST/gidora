@@ -864,6 +864,17 @@ from them on purpose. Newest last.
 | Program events | Allow issue, comment and sprint events shared with H1 and single A15 issue property writes. Reject version and other events. Match visible history field IDs on updates and exact property keys on property events. Use 1–100 entries of 1–255 characters per supplied filter. | Versions have no event source. Property events use the current value or just the key after removal. Bulk changes stay silent. |
 | Program queue | Two dedicated senders share H1 retries, oldest due first. Skip new entries at 200 waiting per webhook and trim concurrent excess on claim. | A stalled program cannot occupy the eight site senders. |
 | Failed program deliveries | Return failed attempts among the last 100 tries per live hook within seven days. Rebuild visible bodies and omit hidden events. Use exclusive epoch milliseconds for after and include all ties. Pages default to 100 and cap the request at 100. | Reuse H2 retention without saving bodies or losing ties between pages. |
+
+### D1. Email addresses
+
+| Operation | Decision | Reason |
+| --- | --- | --- |
+| Email addresses | Store and return the whole address in lower case. Original capitals are lost, including on upgrade. | Sign-in and account uniqueness already ignore case. |
+| Email comparisons | Use the database locale for lower case. Use citext only if installed at migration time. | The same address must work for sign-in, imports and provider links. Gidora needs no permission to install extensions. |
+| Address collisions | Stop the upgrade if accounts collide. Combine duplicate demo reset markers only. | Accounts have distinct access and history. A marker records membership of a set. |
+| SCIM address spelling | Return one lower-case primary emails.value and lower userName if it contains @. Preserve other user names. Match both attributes ignoring case. | RFC 7643 defines both as case insensitive. The user name can supply the address. |
+| Jira import addresses | Lower the saved login, people and preview addresses. Leave the source CSV and command-line credentials as supplied. | Matching uses the database. The editable CSV also works offline. |
+| Sign-in domains | Fold domains in PostgreSQL and count distinct domain and provider pairs after folding. | Domain trust and address matching must agree on case. |
 | Web controls (U1) | Share label, control and message rows with CSS subgrid. Wrap button groups and tabs. Compare the clickable boxes on each line to within one pixel. | Translations and validation messages can wrap independently. A pixel allows for rounding. |
 | Parents in the Jira import (J7) | Replaces the rule that they stay behind. Set in the last step if they are in the same project and the levels fit. "Subtask" and "Sub-task" are the same name. A sub-task whose parent isn't there becomes Task with a label. | A parent can have a higher number than its child, and a sub-task needs one here. |
 | Links in the Jira import (J7) | Made in the last step when both issues are here and neither is archived. A link between two projects comes with the second one. Types match by name, and missing ones are added. | Jira names a link on both issues, so no list of waiting links is needed. |

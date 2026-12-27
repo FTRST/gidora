@@ -16,6 +16,8 @@ sign-in attempts.
   the value. Status changes need a common transition and cannot fill in a form.
   There is no undo or move between projects. The mock finishes jobs immediately.
 
+- [Email addresses](designs/d1-lowercase-emails.md) lose their original capitals.
+  Gidora cannot distinguish mailboxes that differ only in case.
 - [Single sign-on](single-sign-on.md) takes groups from one provider only. Without
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
