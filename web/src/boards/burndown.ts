@@ -19,3 +19,6 @@ export function burndown({ atStart, days, plannedDay }: SprintReport, by: Count)
     guideline: planned ? points.map((_, n) => n ? guideline(n) : first) : undefined,
   }
 }
+
+export const emptySprint = ({ atStart, days }: SprintReport) =>
+  ![atStart, ...days.map((d) => d.progress)].some((p) => p && p.open.issues + p.finished.issues)

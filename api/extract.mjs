@@ -65,6 +65,11 @@ for (const [name, schema] of Object.entries(overlay.schemas)) {
   if (schemas[name]) throw new Error(`overlay schema ${name} already exists upstream`)
   schemas[name] = schema
 }
+// The published member list is named members. Explicit null clears a choice.
+schemas.SecuritySchemeMembersRequest.required = ['members']
+schemas.AssociateSecuritySchemeWithProjectDetails.properties.schemeId.nullable = true
+schemas.DefaultLevelValue.properties.defaultLevelId.nullable = true
+schemas.OldToNewSecurityLevelMappingsBean.properties.newLevelId.nullable = true
 // The description has sentences in place of the column and row keys.
 const position = schemas.DashboardGadgetPosition
 position.properties = { column: { type: 'integer', format: 'int32' }, row: { type: 'integer', format: 'int32' } }
@@ -93,8 +98,8 @@ for (const [source, items] of Object.entries(wanted)) {
       ids.add(operationId)
       const op = renameRefsIf(source, strip(found.op))
       op.operationId = operationId
-      // A18 switches in one transaction without a background task.
-      if (id === 'switchWorkflowSchemeForProject') {
+      // A18 and A23 switch in one transaction without a background task.
+      if (['switchWorkflowSchemeForProject', 'associateSchemesToProjects', 'removeLevel'].includes(id)) {
         delete op.responses['303']
         op.responses['204'] = {}
       }

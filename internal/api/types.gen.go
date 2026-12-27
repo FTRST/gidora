@@ -2593,6 +2593,27 @@ func (e ProjectNotificationChoicesUpdate) Valid() bool {
 	}
 }
 
+// Defines values for ProjectRoleDetailsType.
+const (
+	AIAGENTROLE ProjectRoleDetailsType = "AI_AGENT_ROLE"
+	DEFAULT     ProjectRoleDetailsType = "DEFAULT"
+	GUESTROLE   ProjectRoleDetailsType = "GUEST_ROLE"
+)
+
+// Valid indicates whether the value is a known member of the ProjectRoleDetailsType enum.
+func (e ProjectRoleDetailsType) Valid() bool {
+	switch e {
+	case AIAGENTROLE:
+		return true
+	case DEFAULT:
+		return true
+	case GUESTROLE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderSettingsGroupsProblem.
 const (
 	ProviderSettingsGroupsProblemMissing  ProviderSettingsGroupsProblem = "missing"
@@ -3313,6 +3334,30 @@ func (e UserPermissionType) Valid() bool {
 	case UserPermissionTypeGLOBAL:
 		return true
 	case UserPermissionTypePROJECT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserPickerUserAccountType.
+const (
+	UserPickerUserAccountTypeApp       UserPickerUserAccountType = "app"
+	UserPickerUserAccountTypeAtlassian UserPickerUserAccountType = "atlassian"
+	UserPickerUserAccountTypeCustomer  UserPickerUserAccountType = "customer"
+	UserPickerUserAccountTypeUnknown   UserPickerUserAccountType = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the UserPickerUserAccountType enum.
+func (e UserPickerUserAccountType) Valid() bool {
+	switch e {
+	case UserPickerUserAccountTypeApp:
+		return true
+	case UserPickerUserAccountTypeAtlassian:
+		return true
+	case UserPickerUserAccountTypeCustomer:
+		return true
+	case UserPickerUserAccountTypeUnknown:
 		return true
 	default:
 		return false
@@ -4264,6 +4309,81 @@ func (e GetFiltersPaginatedParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for FindUsersAndGroupsParamsAvatarSize.
+const (
+	Large      FindUsersAndGroupsParamsAvatarSize = "large"
+	Large2x    FindUsersAndGroupsParamsAvatarSize = "large@2x"
+	Large3x    FindUsersAndGroupsParamsAvatarSize = "large@3x"
+	Medium     FindUsersAndGroupsParamsAvatarSize = "medium"
+	Medium2x   FindUsersAndGroupsParamsAvatarSize = "medium@2x"
+	Medium3x   FindUsersAndGroupsParamsAvatarSize = "medium@3x"
+	Small      FindUsersAndGroupsParamsAvatarSize = "small"
+	Small2x    FindUsersAndGroupsParamsAvatarSize = "small@2x"
+	Small3x    FindUsersAndGroupsParamsAvatarSize = "small@3x"
+	Xlarge     FindUsersAndGroupsParamsAvatarSize = "xlarge"
+	Xlarge2x   FindUsersAndGroupsParamsAvatarSize = "xlarge@2x"
+	Xlarge3x   FindUsersAndGroupsParamsAvatarSize = "xlarge@3x"
+	Xsmall     FindUsersAndGroupsParamsAvatarSize = "xsmall"
+	Xsmall2x   FindUsersAndGroupsParamsAvatarSize = "xsmall@2x"
+	Xsmall3x   FindUsersAndGroupsParamsAvatarSize = "xsmall@3x"
+	Xxlarge    FindUsersAndGroupsParamsAvatarSize = "xxlarge"
+	Xxlarge2x  FindUsersAndGroupsParamsAvatarSize = "xxlarge@2x"
+	Xxlarge3x  FindUsersAndGroupsParamsAvatarSize = "xxlarge@3x"
+	Xxxlarge   FindUsersAndGroupsParamsAvatarSize = "xxxlarge"
+	Xxxlarge2x FindUsersAndGroupsParamsAvatarSize = "xxxlarge@2x"
+	Xxxlarge3x FindUsersAndGroupsParamsAvatarSize = "xxxlarge@3x"
+)
+
+// Valid indicates whether the value is a known member of the FindUsersAndGroupsParamsAvatarSize enum.
+func (e FindUsersAndGroupsParamsAvatarSize) Valid() bool {
+	switch e {
+	case Large:
+		return true
+	case Large2x:
+		return true
+	case Large3x:
+		return true
+	case Medium:
+		return true
+	case Medium2x:
+		return true
+	case Medium3x:
+		return true
+	case Small:
+		return true
+	case Small2x:
+		return true
+	case Small3x:
+		return true
+	case Xlarge:
+		return true
+	case Xlarge2x:
+		return true
+	case Xlarge3x:
+		return true
+	case Xsmall:
+		return true
+	case Xsmall2x:
+		return true
+	case Xsmall3x:
+		return true
+	case Xxlarge:
+		return true
+	case Xxlarge2x:
+		return true
+	case Xxlarge3x:
+		return true
+	case Xxxlarge:
+		return true
+	case Xxxlarge2x:
+		return true
+	case Xxxlarge3x:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteIssueParamsDeleteSubtasks.
 const (
 	DeleteIssueParamsDeleteSubtasksFalse DeleteIssueParamsDeleteSubtasks = "false"
@@ -4881,6 +5001,11 @@ type AddNotificationsDetails struct {
 	AdditionalProperties     map[string]any                    `json:"-"`
 }
 
+// AddSecuritySchemeLevelsRequestBean defines model for AddSecuritySchemeLevelsRequestBean.
+type AddSecuritySchemeLevelsRequestBean struct {
+	Levels *[]SecuritySchemeLevelBean `json:"levels,omitempty"`
+}
+
 // AnnouncementBannerConfiguration defines model for AnnouncementBannerConfiguration.
 type AnnouncementBannerConfiguration struct {
 	HashId        *string                                    `json:"hashId,omitempty"`
@@ -4980,6 +5105,13 @@ type ArchivedIssues struct {
 	StartAt    int64           `json:"startAt"`
 	Total      int64           `json:"total"`
 	Values     []ArchivedIssue `json:"values"`
+}
+
+// AssociateSecuritySchemeWithProjectDetails defines model for AssociateSecuritySchemeWithProjectDetails.
+type AssociateSecuritySchemeWithProjectDetails struct {
+	OldToNewSecurityLevelMappings *[]OldToNewSecurityLevelMappingsBean `json:"oldToNewSecurityLevelMappings,omitempty"`
+	ProjectId                     *string                              `json:"projectId,omitempty"`
+	SchemeId                      *string                              `json:"schemeId"`
 }
 
 // AssociatedItemBean defines model for AssociatedItemBean.
@@ -5929,6 +6061,13 @@ type DashboardGadgetUpdateRequest struct {
 	Title    *string                  `json:"title,omitempty"`
 }
 
+// DefaultLevelValue defines model for DefaultLevelValue.
+type DefaultLevelValue struct {
+	DefaultLevelId        *string        `json:"defaultLevelId"`
+	IssueSecuritySchemeId *string        `json:"issueSecuritySchemeId,omitempty"`
+	AdditionalProperties  map[string]any `json:"-"`
+}
+
 // DefaultShareScope defines model for DefaultShareScope.
 type DefaultShareScope struct {
 	Scope DefaultShareScopeScope `json:"scope"`
@@ -6353,6 +6492,19 @@ type FoundGroups struct {
 	Total  *int32        `json:"total,omitempty"`
 }
 
+// FoundUsers defines model for FoundUsers.
+type FoundUsers struct {
+	Header *string           `json:"header,omitempty"`
+	Total  *int32            `json:"total,omitempty"`
+	Users  *[]UserPickerUser `json:"users,omitempty"`
+}
+
+// FoundUsersAndGroups defines model for FoundUsersAndGroups.
+type FoundUsersAndGroups struct {
+	Groups *FoundGroups `json:"groups,omitempty"`
+	Users  *FoundUsers  `json:"users,omitempty"`
+}
+
 // FunctionOperand defines model for FunctionOperand.
 type FunctionOperand struct {
 	Arguments      []string `json:"arguments"`
@@ -6747,6 +6899,20 @@ type IssueSecurityChange struct {
 	SchemeId      int64              `json:"schemeId"`
 	TargetVersion *int64             `json:"targetVersion,omitempty"`
 	Version       int64              `json:"version"`
+}
+
+// IssueSecurityLevelMember defines model for IssueSecurityLevelMember.
+type IssueSecurityLevelMember struct {
+	Holder               PermissionHolder `json:"holder"`
+	Id                   int64            `json:"id"`
+	IssueSecurityLevelId int64            `json:"issueSecurityLevelId"`
+}
+
+// IssueSecuritySchemeToProjectMapping defines model for IssueSecuritySchemeToProjectMapping.
+type IssueSecuritySchemeToProjectMapping struct {
+	IssueSecuritySchemeId *string        `json:"issueSecuritySchemeId,omitempty"`
+	ProjectId             *string        `json:"projectId,omitempty"`
+	AdditionalProperties  map[string]any `json:"-"`
 }
 
 // IssueTransition defines model for IssueTransition.
@@ -7805,6 +7971,11 @@ type ListWrapperCallbackApplicationRole = map[string]any
 // ListWrapperCallbackGroupName defines model for ListWrapperCallbackGroupName.
 type ListWrapperCallbackGroupName = map[string]any
 
+// Locale defines model for Locale.
+type Locale struct {
+	Locale *string `json:"locale,omitempty"`
+}
+
 // ManagedGroup defines model for ManagedGroup.
 type ManagedGroup struct {
 	BuiltIn  bool   `json:"builtIn"`
@@ -8073,6 +8244,12 @@ type NotificationSettingsStatus string
 // NotificationSettingsUpdate defines model for NotificationSettings.Update.
 type NotificationSettingsUpdate string
 
+// OldToNewSecurityLevelMappingsBean defines model for OldToNewSecurityLevelMappingsBean.
+type OldToNewSecurityLevelMappingsBean struct {
+	NewLevelId *string `json:"newLevelId"`
+	OldLevelId *string `json:"oldLevelId,omitempty"`
+}
+
 // Operations defines model for Operations.
 type Operations struct {
 	LinkGroups           *[]SoftwareLinkGroup `json:"linkGroups,omitempty"`
@@ -8229,6 +8406,28 @@ type PageBeanGroupDetails struct {
 	StartAt    *int64          `json:"startAt,omitempty"`
 	Total      *int64          `json:"total,omitempty"`
 	Values     *[]GroupDetails `json:"values,omitempty"`
+}
+
+// PageBeanIssueSecurityLevelMember defines model for PageBeanIssueSecurityLevelMember.
+type PageBeanIssueSecurityLevelMember struct {
+	IsLast     *bool                       `json:"isLast,omitempty"`
+	MaxResults *int32                      `json:"maxResults,omitempty"`
+	NextPage   *string                     `json:"nextPage,omitempty"`
+	Self       *string                     `json:"self,omitempty"`
+	StartAt    *int64                      `json:"startAt,omitempty"`
+	Total      *int64                      `json:"total,omitempty"`
+	Values     *[]IssueSecurityLevelMember `json:"values,omitempty"`
+}
+
+// PageBeanIssueSecuritySchemeToProjectMapping defines model for PageBeanIssueSecuritySchemeToProjectMapping.
+type PageBeanIssueSecuritySchemeToProjectMapping struct {
+	IsLast     *bool                                  `json:"isLast,omitempty"`
+	MaxResults *int32                                 `json:"maxResults,omitempty"`
+	NextPage   *string                                `json:"nextPage,omitempty"`
+	Self       *string                                `json:"self,omitempty"`
+	StartAt    *int64                                 `json:"startAt,omitempty"`
+	Total      *int64                                 `json:"total,omitempty"`
+	Values     *[]IssueSecuritySchemeToProjectMapping `json:"values,omitempty"`
 }
 
 // PageBeanIssueTypeScheme defines model for PageBeanIssueTypeScheme.
@@ -8407,6 +8606,17 @@ type PageBeanScreenWithTab struct {
 	Values     *[]ScreenWithTab `json:"values,omitempty"`
 }
 
+// PageBeanSecurityLevel defines model for PageBeanSecurityLevel.
+type PageBeanSecurityLevel struct {
+	IsLast     *bool            `json:"isLast,omitempty"`
+	MaxResults *int32           `json:"maxResults,omitempty"`
+	NextPage   *string          `json:"nextPage,omitempty"`
+	Self       *string          `json:"self,omitempty"`
+	StartAt    *int64           `json:"startAt,omitempty"`
+	Total      *int64           `json:"total,omitempty"`
+	Values     *[]SecurityLevel `json:"values,omitempty"`
+}
+
 // PageBeanSecurityLevelMember defines model for PageBeanSecurityLevelMember.
 type PageBeanSecurityLevelMember struct {
 	IsLast     *bool                  `json:"isLast,omitempty"`
@@ -8416,6 +8626,17 @@ type PageBeanSecurityLevelMember struct {
 	StartAt    *int64                 `json:"startAt,omitempty"`
 	Total      *int64                 `json:"total,omitempty"`
 	Values     *[]SecurityLevelMember `json:"values,omitempty"`
+}
+
+// PageBeanSecuritySchemeWithProjects defines model for PageBeanSecuritySchemeWithProjects.
+type PageBeanSecuritySchemeWithProjects struct {
+	IsLast     *bool                         `json:"isLast,omitempty"`
+	MaxResults *int32                        `json:"maxResults,omitempty"`
+	NextPage   *string                       `json:"nextPage,omitempty"`
+	Self       *string                       `json:"self,omitempty"`
+	StartAt    *int64                        `json:"startAt,omitempty"`
+	Total      *int64                        `json:"total,omitempty"`
+	Values     *[]SecuritySchemeWithProjects `json:"values,omitempty"`
 }
 
 // PageBeanString defines model for PageBeanString.
@@ -8630,6 +8851,16 @@ type Permissions struct {
 	Permissions *map[string]UserPermission `json:"permissions,omitempty"`
 }
 
+// PermissionsKeysBean defines model for PermissionsKeysBean.
+type PermissionsKeysBean struct {
+	Permissions []string `json:"permissions"`
+}
+
+// PermittedProjects defines model for PermittedProjects.
+type PermittedProjects struct {
+	Projects *[]ProjectIdentifierBean `json:"projects,omitempty"`
+}
+
 // Person defines model for Person.
 type Person struct {
 	Administrator         bool            `json:"administrator"`
@@ -8827,6 +9058,12 @@ type ProjectId struct {
 	Id string `json:"id"`
 }
 
+// ProjectIdentifierBean defines model for ProjectIdentifierBean.
+type ProjectIdentifierBean struct {
+	Id  *int64  `json:"id,omitempty"`
+	Key *string `json:"key,omitempty"`
+}
+
 // ProjectIdentifiers defines model for ProjectIdentifiers.
 type ProjectIdentifiers struct {
 	Id   *int64  `json:"id,omitempty"`
@@ -8967,6 +9204,29 @@ type ProjectRole struct {
 	Self             *string      `json:"self,omitempty"`
 	TranslatedName   *string      `json:"translatedName,omitempty"`
 }
+
+// ProjectRoleActorsUpdateBean defines model for ProjectRoleActorsUpdateBean.
+type ProjectRoleActorsUpdateBean struct {
+	CategorisedActors *map[string][]string `json:"categorisedActors,omitempty"`
+	Id                *int64               `json:"id,omitempty"`
+}
+
+// ProjectRoleDetails defines model for ProjectRoleDetails.
+type ProjectRoleDetails struct {
+	Admin            *bool                   `json:"admin,omitempty"`
+	Default          *bool                   `json:"default,omitempty"`
+	Description      *string                 `json:"description,omitempty"`
+	Id               *int64                  `json:"id,omitempty"`
+	Name             *string                 `json:"name,omitempty"`
+	RoleConfigurable *bool                   `json:"roleConfigurable,omitempty"`
+	Scope            *Scope                  `json:"scope,omitempty"`
+	Self             *string                 `json:"self,omitempty"`
+	TranslatedName   *string                 `json:"translatedName,omitempty"`
+	Type             *ProjectRoleDetailsType `json:"type,omitempty"`
+}
+
+// ProjectRoleDetailsType defines model for ProjectRoleDetails.Type.
+type ProjectRoleDetailsType string
 
 // ProjectRoleGroup defines model for ProjectRoleGroup.
 type ProjectRoleGroup struct {
@@ -9403,6 +9663,22 @@ type SecuritySchemeLevelMemberBean struct {
 	Type      *string `json:"type,omitempty"`
 }
 
+// SecuritySchemeMembersRequest defines model for SecuritySchemeMembersRequest.
+type SecuritySchemeMembersRequest struct {
+	Members *[]SecuritySchemeLevelMemberBean `json:"members,omitempty"`
+}
+
+// SecuritySchemeWithProjects defines model for SecuritySchemeWithProjects.
+type SecuritySchemeWithProjects struct {
+	DefaultLevel         *int64         `json:"defaultLevel,omitempty"`
+	Description          *string        `json:"description,omitempty"`
+	Id                   *int64         `json:"id,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	ProjectIds           *[]int64       `json:"projectIds,omitempty"`
+	Self                 *string        `json:"self,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // SecuritySchemes defines model for SecuritySchemes.
 type SecuritySchemes struct {
 	IssueSecuritySchemes *[]SecurityScheme `json:"issueSecuritySchemes,omitempty"`
@@ -9448,6 +9724,12 @@ type Session struct {
 	Push     *bool `json:"push,omitempty"`
 	SignedIn bool  `json:"signedIn"`
 	User     *User `json:"user,omitempty"`
+}
+
+// SetDefaultLevelsRequest defines model for SetDefaultLevelsRequest.
+type SetDefaultLevelsRequest struct {
+	DefaultValues        *[]DefaultLevelValue `json:"defaultValues,omitempty"`
+	AdditionalProperties map[string]any       `json:"-"`
 }
 
 // SetDefaultResolutionRequest defines model for SetDefaultResolutionRequest.
@@ -10247,6 +10529,19 @@ type UpdateDefaultScreenScheme struct {
 	ScreenSchemeId *string `json:"screenSchemeId,omitempty"`
 }
 
+// UpdateIssueSecurityLevelDetails defines model for UpdateIssueSecurityLevelDetails.
+type UpdateIssueSecurityLevelDetails struct {
+	Description          *string        `json:"description,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// UpdateIssueSecuritySchemeRequestBean defines model for UpdateIssueSecuritySchemeRequestBean.
+type UpdateIssueSecuritySchemeRequestBean struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
 // UpdateNotificationSchemeDetails defines model for UpdateNotificationSchemeDetails.
 type UpdateNotificationSchemeDetails struct {
 	Description          *string        `json:"description,omitempty"`
@@ -10396,6 +10691,20 @@ type UserPermission struct {
 
 // UserPermissionType defines model for UserPermission.Type.
 type UserPermissionType string
+
+// UserPickerUser defines model for UserPickerUser.
+type UserPickerUser struct {
+	AccountId   *string                    `json:"accountId,omitempty"`
+	AccountType *UserPickerUserAccountType `json:"accountType,omitempty"`
+	AvatarUrl   *string                    `json:"avatarUrl,omitempty"`
+	DisplayName *string                    `json:"displayName,omitempty"`
+	Html        *string                    `json:"html,omitempty"`
+	Key         *string                    `json:"key,omitempty"`
+	Name        *string                    `json:"name,omitempty"`
+}
+
+// UserPickerUserAccountType defines model for UserPickerUser.AccountType.
+type UserPickerUserAccountType string
 
 // ValueOperand defines model for ValueOperand.
 type ValueOperand struct {
@@ -11496,6 +11805,23 @@ type FindGroupsParams struct {
 	UserName        *string   `form:"userName,omitempty" json:"userName,omitempty"`
 }
 
+// FindUsersAndGroupsParams defines parameters for FindUsersAndGroups.
+type FindUsersAndGroupsParams struct {
+	Query                string                              `form:"query" json:"query"`
+	MaxResults           *int32                              `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ShowAvatar           *bool                               `form:"showAvatar,omitempty" json:"showAvatar,omitempty"`
+	FieldId              *string                             `form:"fieldId,omitempty" json:"fieldId,omitempty"`
+	ProjectId            *[]string                           `form:"projectId,omitempty" json:"projectId,omitempty"`
+	IssueTypeId          *[]string                           `form:"issueTypeId,omitempty" json:"issueTypeId,omitempty"`
+	AvatarSize           *FindUsersAndGroupsParamsAvatarSize `form:"avatarSize,omitempty" json:"avatarSize,omitempty"`
+	CaseInsensitive      *bool                               `form:"caseInsensitive,omitempty" json:"caseInsensitive,omitempty"`
+	ExcludeConnectAddons *bool                               `form:"excludeConnectAddons,omitempty" json:"excludeConnectAddons,omitempty"`
+	IncludeAiAgents      *bool                               `form:"includeAiAgents,omitempty" json:"includeAiAgents,omitempty"`
+}
+
+// FindUsersAndGroupsParamsAvatarSize defines parameters for FindUsersAndGroups.
+type FindUsersAndGroupsParamsAvatarSize string
+
 // CreateIssueParams defines parameters for CreateIssue.
 type CreateIssueParams struct {
 	UpdateHistory               *bool `form:"updateHistory,omitempty" json:"updateHistory,omitempty"`
@@ -11676,6 +12002,15 @@ type UpdateWorklogParams struct {
 // UpdateWorklogParamsAdjustEstimate defines parameters for UpdateWorklog.
 type UpdateWorklogParamsAdjustEstimate string
 
+// GetSecurityLevelsParams defines parameters for GetSecurityLevels.
+type GetSecurityLevelsParams struct {
+	StartAt     *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]string `form:"id,omitempty" json:"id,omitempty"`
+	SchemeId    *[]string `form:"schemeId,omitempty" json:"schemeId,omitempty"`
+	OnlyDefault *bool     `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
+}
+
 // GetSecurityLevelMembersParams defines parameters for GetSecurityLevelMembers.
 type GetSecurityLevelMembersParams struct {
 	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -11684,6 +12019,35 @@ type GetSecurityLevelMembersParams struct {
 	SchemeId   *[]string `form:"schemeId,omitempty" json:"schemeId,omitempty"`
 	LevelId    *[]string `form:"levelId,omitempty" json:"levelId,omitempty"`
 	Expand     *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// SearchProjectsUsingSecuritySchemesParams defines parameters for SearchProjectsUsingSecuritySchemes.
+type SearchProjectsUsingSecuritySchemesParams struct {
+	StartAt               *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults            *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	IssueSecuritySchemeId *[]string `form:"issueSecuritySchemeId,omitempty" json:"issueSecuritySchemeId,omitempty"`
+	ProjectId             *[]string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// SearchSecuritySchemesParams defines parameters for SearchSecuritySchemes.
+type SearchSecuritySchemesParams struct {
+	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id         *[]string `form:"id,omitempty" json:"id,omitempty"`
+	ProjectId  *[]string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// GetIssueSecurityLevelMembersParams defines parameters for GetIssueSecurityLevelMembers.
+type GetIssueSecurityLevelMembersParams struct {
+	StartAt              *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults           *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	IssueSecurityLevelId *[]string `form:"issueSecurityLevelId,omitempty" json:"issueSecurityLevelId,omitempty"`
+	Expand               *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// RemoveLevelParams defines parameters for RemoveLevel.
+type RemoveLevelParams struct {
+	ReplaceWith *string `form:"replaceWith,omitempty" json:"replaceWith,omitempty"`
 }
 
 // GetIssueTypesForProjectParams defines parameters for GetIssueTypesForProject.
@@ -11793,6 +12157,27 @@ type GetMyPermissionsParams struct {
 	ProjectUuid              *string `form:"projectUuid,omitempty" json:"projectUuid,omitempty"`
 	ProjectConfigurationUuid *string `form:"projectConfigurationUuid,omitempty" json:"projectConfigurationUuid,omitempty"`
 	CommentId                *string `form:"commentId,omitempty" json:"commentId,omitempty"`
+}
+
+// RemovePreferenceParams defines parameters for RemovePreference.
+type RemovePreferenceParams struct {
+	Key string `form:"key" json:"key"`
+}
+
+// GetPreferenceParams defines parameters for GetPreference.
+type GetPreferenceParams struct {
+	Key string `form:"key" json:"key"`
+}
+
+// SetPreferenceJSONBody defines body for SetPreference for application/json ContentType.
+type SetPreferenceJSONBody = string
+
+// SetPreferenceTextBody defines body for SetPreference for text/plain ContentType.
+type SetPreferenceTextBody = string
+
+// SetPreferenceParams defines parameters for SetPreference.
+type SetPreferenceParams struct {
+	Key string `form:"key" json:"key"`
 }
 
 // GetCurrentUserParams defines parameters for GetCurrentUser.
@@ -11947,6 +12332,13 @@ type GetProjectRoleParams struct {
 	ExcludeInactiveUsers *bool `form:"excludeInactiveUsers,omitempty" json:"excludeInactiveUsers,omitempty"`
 }
 
+// GetProjectRoleDetailsParams defines parameters for GetProjectRoleDetails.
+type GetProjectRoleDetailsParams struct {
+	CurrentMember            *bool `form:"currentMember,omitempty" json:"currentMember,omitempty"`
+	ExcludeConnectAddons     *bool `form:"excludeConnectAddons,omitempty" json:"excludeConnectAddons,omitempty"`
+	ExcludeOtherServiceRoles *bool `form:"excludeOtherServiceRoles,omitempty" json:"excludeOtherServiceRoles,omitempty"`
+}
+
 // GetProjectVersionsPaginatedParams defines parameters for GetProjectVersionsPaginated.
 type GetProjectVersionsPaginatedParams struct {
 	StartAt    *int64                                    `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -12092,6 +12484,16 @@ type GetUserParams struct {
 	Expand    *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// FindBulkAssignableUsersParams defines parameters for FindBulkAssignableUsers.
+type FindBulkAssignableUsersParams struct {
+	Query       *string `form:"query,omitempty" json:"query,omitempty"`
+	Username    *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId   *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	ProjectKeys string  `form:"projectKeys" json:"projectKeys"`
+	StartAt     *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // FindAssignableUsersParams defines parameters for FindAssignableUsers.
 type FindAssignableUsersParams struct {
 	Query              *string   `form:"query,omitempty" json:"query,omitempty"`
@@ -12125,6 +12527,29 @@ type GetUserGroupsParams struct {
 	Key       *string `form:"key,omitempty" json:"key,omitempty"`
 }
 
+// FindUsersWithAllPermissionsParams defines parameters for FindUsersWithAllPermissions.
+type FindUsersWithAllPermissionsParams struct {
+	Query       *string `form:"query,omitempty" json:"query,omitempty"`
+	Username    *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId   *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	Permissions string  `form:"permissions" json:"permissions"`
+	IssueKey    *string `form:"issueKey,omitempty" json:"issueKey,omitempty"`
+	ProjectKey  *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+	StartAt     *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// FindUsersForPickerParams defines parameters for FindUsersForPicker.
+type FindUsersForPickerParams struct {
+	Query               string    `form:"query" json:"query"`
+	MaxResults          *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ShowAvatar          *bool     `form:"showAvatar,omitempty" json:"showAvatar,omitempty"`
+	Exclude             *[]string `form:"exclude,omitempty" json:"exclude,omitempty"`
+	ExcludeAccountIds   *[]string `form:"excludeAccountIds,omitempty" json:"excludeAccountIds,omitempty"`
+	AvatarSize          *string   `form:"avatarSize,omitempty" json:"avatarSize,omitempty"`
+	ExcludeConnectUsers *bool     `form:"excludeConnectUsers,omitempty" json:"excludeConnectUsers,omitempty"`
+}
+
 // FindUsersParams defines parameters for FindUsers.
 type FindUsersParams struct {
 	Query      *string `form:"query,omitempty" json:"query,omitempty"`
@@ -12133,6 +12558,13 @@ type FindUsersParams struct {
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Property   *string `form:"property,omitempty" json:"property,omitempty"`
+}
+
+// FindUsersByQueryParams defines parameters for FindUsersByQuery.
+type FindUsersByQueryParams struct {
+	Query      string `form:"query" json:"query"`
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // FindUsersWithBrowsePermissionParams defines parameters for FindUsersWithBrowsePermission.
@@ -12144,6 +12576,13 @@ type FindUsersWithBrowsePermissionParams struct {
 	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetAllUsersDefaultParams defines parameters for GetAllUsersDefault.
+type GetAllUsersDefaultParams struct {
+	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
 // GetAllUsersParams defines parameters for GetAllUsers.
@@ -12749,6 +13188,24 @@ type UpdateIssueLinkTypeJSONRequestBody = IssueLinkType
 // CreateIssueSecuritySchemeJSONRequestBody defines body for CreateIssueSecurityScheme for application/json ContentType.
 type CreateIssueSecuritySchemeJSONRequestBody = CreateIssueSecuritySchemeDetails
 
+// SetDefaultLevelsJSONRequestBody defines body for SetDefaultLevels for application/json ContentType.
+type SetDefaultLevelsJSONRequestBody = SetDefaultLevelsRequest
+
+// AssociateSchemesToProjectsJSONRequestBody defines body for AssociateSchemesToProjects for application/json ContentType.
+type AssociateSchemesToProjectsJSONRequestBody = AssociateSecuritySchemeWithProjectDetails
+
+// UpdateIssueSecuritySchemeJSONRequestBody defines body for UpdateIssueSecurityScheme for application/json ContentType.
+type UpdateIssueSecuritySchemeJSONRequestBody = UpdateIssueSecuritySchemeRequestBean
+
+// AddSecurityLevelJSONRequestBody defines body for AddSecurityLevel for application/json ContentType.
+type AddSecurityLevelJSONRequestBody = AddSecuritySchemeLevelsRequestBean
+
+// UpdateSecurityLevelJSONRequestBody defines body for UpdateSecurityLevel for application/json ContentType.
+type UpdateSecurityLevelJSONRequestBody = UpdateIssueSecurityLevelDetails
+
+// AddSecurityLevelMembersJSONRequestBody defines body for AddSecurityLevelMembers for application/json ContentType.
+type AddSecurityLevelMembersJSONRequestBody = SecuritySchemeMembersRequest
+
 // CreateIssueTypeJSONRequestBody defines body for CreateIssueType for application/json ContentType.
 type CreateIssueTypeJSONRequestBody = IssueTypeCreateBean
 
@@ -12791,6 +13248,12 @@ type RemoveMappingsFromIssueTypeScreenSchemeJSONRequestBody = IssueTypeIds
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
 
+// SetPreferenceJSONRequestBody defines body for SetPreference for application/json ContentType.
+type SetPreferenceJSONRequestBody = SetPreferenceJSONBody
+
+// SetPreferenceTextRequestBody defines body for SetPreference for text/plain ContentType.
+type SetPreferenceTextRequestBody = SetPreferenceTextBody
+
 // CreateNotificationSchemeJSONRequestBody defines body for CreateNotificationScheme for application/json ContentType.
 type CreateNotificationSchemeJSONRequestBody = CreateNotificationSchemeDetails
 
@@ -12802,6 +13265,9 @@ type AddNotificationsJSONRequestBody = AddNotificationsDetails
 
 // GetBulkPermissionsJSONRequestBody defines body for GetBulkPermissions for application/json ContentType.
 type GetBulkPermissionsJSONRequestBody = BulkPermissionsRequestBean
+
+// GetPermittedProjectsJSONRequestBody defines body for GetPermittedProjects for application/json ContentType.
+type GetPermittedProjectsJSONRequestBody = PermissionsKeysBean
 
 // CreatePermissionSchemeJSONRequestBody defines body for CreatePermissionScheme for application/json ContentType.
 type CreatePermissionSchemeJSONRequestBody = PermissionScheme
@@ -12820,6 +13286,9 @@ type UpdateProjectJSONRequestBody = UpdateProjectDetails
 
 // AddActorUsersJSONRequestBody defines body for AddActorUsers for application/json ContentType.
 type AddActorUsersJSONRequestBody = ActorsMap
+
+// SetActorsJSONRequestBody defines body for SetActors for application/json ContentType.
+type SetActorsJSONRequestBody = ProjectRoleActorsUpdateBean
 
 // AssignPermissionSchemeJSONRequestBody defines body for AssignPermissionScheme for application/json ContentType.
 type AssignPermissionSchemeJSONRequestBody = IdBean
@@ -14158,6 +14627,85 @@ func (a CreateResolutionDetails) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for DefaultLevelValue. Returns the specified
+// element and whether it was found
+func (a DefaultLevelValue) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for DefaultLevelValue
+func (a *DefaultLevelValue) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for DefaultLevelValue to handle AdditionalProperties
+func (a *DefaultLevelValue) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["defaultLevelId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultLevelId)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultLevelId': %w", err)
+		}
+		delete(object, "defaultLevelId")
+	}
+
+	if raw, found := object["issueSecuritySchemeId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueSecuritySchemeId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueSecuritySchemeId': %w", err)
+		}
+		delete(object, "issueSecuritySchemeId")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for DefaultLevelValue to handle AdditionalProperties
+func (a DefaultLevelValue) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["defaultLevelId"], err = runtime.JSONMarshal(a.DefaultLevelId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'defaultLevelId': %w", err)
+	}
+
+	object["issueSecuritySchemeId"], err = runtime.JSONMarshal(a.IssueSecuritySchemeId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'issueSecuritySchemeId': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for ExpandPrioritySchemePage. Returns the specified
 // element and whether it was found
 func (a ExpandPrioritySchemePage) Get(fieldName string) (value any, found bool) {
@@ -15191,6 +15739,89 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["watches"], err = runtime.JSONMarshal(a.Watches)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'watches': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for IssueSecuritySchemeToProjectMapping. Returns the specified
+// element and whether it was found
+func (a IssueSecuritySchemeToProjectMapping) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for IssueSecuritySchemeToProjectMapping
+func (a *IssueSecuritySchemeToProjectMapping) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for IssueSecuritySchemeToProjectMapping to handle AdditionalProperties
+func (a *IssueSecuritySchemeToProjectMapping) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["issueSecuritySchemeId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueSecuritySchemeId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueSecuritySchemeId': %w", err)
+		}
+		delete(object, "issueSecuritySchemeId")
+	}
+
+	if raw, found := object["projectId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ProjectId)
+		if err != nil {
+			return fmt.Errorf("error reading 'projectId': %w", err)
+		}
+		delete(object, "projectId")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for IssueSecuritySchemeToProjectMapping to handle AdditionalProperties
+func (a IssueSecuritySchemeToProjectMapping) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.IssueSecuritySchemeId != nil {
+		object["issueSecuritySchemeId"], err = runtime.JSONMarshal(a.IssueSecuritySchemeId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'issueSecuritySchemeId': %w", err)
+		}
+	}
+
+	if a.ProjectId != nil {
+		object["projectId"], err = runtime.JSONMarshal(a.ProjectId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'projectId': %w", err)
 		}
 	}
 
@@ -18122,6 +18753,211 @@ func (a SecuritySchemeId) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for SecuritySchemeWithProjects. Returns the specified
+// element and whether it was found
+func (a SecuritySchemeWithProjects) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for SecuritySchemeWithProjects
+func (a *SecuritySchemeWithProjects) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for SecuritySchemeWithProjects to handle AdditionalProperties
+func (a *SecuritySchemeWithProjects) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["defaultLevel"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultLevel)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultLevel': %w", err)
+		}
+		delete(object, "defaultLevel")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["projectIds"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ProjectIds)
+		if err != nil {
+			return fmt.Errorf("error reading 'projectIds': %w", err)
+		}
+		delete(object, "projectIds")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for SecuritySchemeWithProjects to handle AdditionalProperties
+func (a SecuritySchemeWithProjects) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.DefaultLevel != nil {
+		object["defaultLevel"], err = runtime.JSONMarshal(a.DefaultLevel)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'defaultLevel': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	if a.ProjectIds != nil {
+		object["projectIds"], err = runtime.JSONMarshal(a.ProjectIds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'projectIds': %w", err)
+		}
+	}
+
+	object["self"], err = runtime.JSONMarshal(a.Self)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'self': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for SetDefaultLevelsRequest. Returns the specified
+// element and whether it was found
+func (a SetDefaultLevelsRequest) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for SetDefaultLevelsRequest
+func (a *SetDefaultLevelsRequest) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for SetDefaultLevelsRequest to handle AdditionalProperties
+func (a *SetDefaultLevelsRequest) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["defaultValues"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultValues)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultValues': %w", err)
+		}
+		delete(object, "defaultValues")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for SetDefaultLevelsRequest to handle AdditionalProperties
+func (a SetDefaultLevelsRequest) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.DefaultValues != nil {
+		object["defaultValues"], err = runtime.JSONMarshal(a.DefaultValues)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'defaultValues': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for SoftwareIssueBean_Changelog_Histories_HistoryMetadata_Actor. Returns the specified
 // element and whether it was found
 func (a SoftwareIssueBean_Changelog_Histories_HistoryMetadata_Actor) Get(fieldName string) (value any, found bool) {
@@ -20352,6 +21188,89 @@ func (a TransitionUpdateDTO) MarshalJSON() ([]byte, error) {
 		object["validators"], err = runtime.JSONMarshal(a.Validators)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'validators': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdateIssueSecurityLevelDetails. Returns the specified
+// element and whether it was found
+func (a UpdateIssueSecurityLevelDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdateIssueSecurityLevelDetails
+func (a *UpdateIssueSecurityLevelDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdateIssueSecurityLevelDetails to handle AdditionalProperties
+func (a *UpdateIssueSecurityLevelDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdateIssueSecurityLevelDetails to handle AdditionalProperties
+func (a UpdateIssueSecurityLevelDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
 		}
 	}
 

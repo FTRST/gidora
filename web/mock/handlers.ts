@@ -30,7 +30,7 @@ import { schemeHandlers } from './schemes.ts'
 import { boardHandlers, boardIn, boardName, boardOf, fitsBoard, fromFilter, readableQuick } from './boards.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { reference, suggestions } from './suggestions.ts'
-import { can, findProject, getAllPermissions, getBulkPermissions, mine, refuseArchived, requireAccess } from './permissions.ts'
+import { operationPage, can, findProject, getAllPermissions, getBulkPermissions, mine, refuseArchived, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { linkHandlers } from './links.ts'
@@ -50,6 +50,7 @@ import { programHandlers } from './oauth.ts'
 import { webhookHandlers } from './webhooks.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
 import { readers, type Views } from './views.ts'
+import { activePeople, peopleOperations, permissionKeys } from './peopleOperations.ts'
 
 export interface Context<Id extends OperationId> {
   state: State
@@ -1248,6 +1249,17 @@ export const handlers: Handlers = {
   ...schemeHandlers,
   ...notificationSchemeHandlers,
   ...securityHandlers,
+  ...peopleOperations,
+  findUsersWithAllPermissions: ({ state, query, view }) => {
+    if (query.has('issueKey') === query.has('projectKey')) throw new ApiError(400, 'Choose a project or issue.')
+    const issue = query.has('issueKey') ? findIssue(state, query.get('issueKey')!) : undefined
+    if (query.has('issueKey') && !issue) throw notFound('The issue')
+    const id = issue?.projectId ?? findProject(state, query.get('projectKey')).id
+    requireAccess(state, id)
+    const need = permissionKeys((query.get('permissions') ?? '').split(','))
+    const found = activePeople(state, query).filter(u => (!issue || seesIssue(state, issue, u.accountId)) && need.every(k => can(state, k, id, u.accountId, issue)))
+    return operationPage(query, found.slice(0, 1000), 1000).values.map(view.user)
+  },
   getProjectRoles: (c) => {
     const { id } = projectOf(c)
     return Object.fromEntries(c.state.roles.map((r) => [r.name, `${c.view.api}/project/${id}/role/${r.id}`]))
