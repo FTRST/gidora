@@ -4,7 +4,8 @@ import { createMockServer } from '../mock/server'
 import { answerWith, open } from './helpers'
 
 // Each test has a server of its own, with the webhooks "Build server", which works, and "Team chat", which doesn't.
-test.beforeEach(({ page }) => answerWith(page, createMockServer()))
+let server: ReturnType<typeof createMockServer>
+test.beforeEach(({ page }) => answerWith(page, server = createMockServer()))
 
 const hooks = '/people/webhooks'
 const main = (page: Page) => page.getByRole('main')
@@ -17,7 +18,7 @@ const saved = (page: Page, method: string) => page.waitForRequest((r) => r.metho
 async function pretend(page: Page, id: string, more: object) {
   await page.route('**/rest/gidora/1/webhook/' + id, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
-    const reply = await page.request.get('/rest/gidora/1/webhook/' + id)
+    const reply = await server(new Request('http://localhost/rest/gidora/1/webhook/' + id))
     await route.fulfill({ json: { ...(await reply.json()), ...more } })
   })
 }
