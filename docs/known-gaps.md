@@ -64,8 +64,8 @@ nothing limits repeated sign-in attempts.
   aren't shown. A new issue can only get them after it is created. Everyone who can see
   the issue finds them among its files, also those from a limited comment or from a text
   that was never saved.
-- The text editor has no tables, and [mentions](designs/n4-mentions.md) work in
-  descriptions and comments only. Text that contains something it
+- The text editor has no tables, and [mentions](designs/n4-mentions.md) are for people,
+  not yet for [groups](designs/n10-more-mentions.md). Text that contains something it
   can't edit is shown but can't be changed in the web app.
 - Search results show at most ten [columns](designs/f9-search-columns.md) besides the key
   and the summary. With more than eight columns they are cards, without headings to sort by.
