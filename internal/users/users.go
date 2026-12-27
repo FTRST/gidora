@@ -40,6 +40,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /rest/api/3/group/user", s.Auth.Require(s.addToGroup))
 	mux.HandleFunc("DELETE /rest/api/3/group/user", s.Auth.Require(s.removeFromGroup))
 	mux.HandleFunc("GET /rest/gidora/1/group", s.Auth.Require(s.allGroups))
+	mux.HandleFunc("GET /rest/gidora/1/group/mention/search", s.Auth.Require(s.findGroupsToMention))
 	mux.HandleFunc("PUT /rest/gidora/1/group/{groupId}", s.Auth.Require(s.renameGroup))
 }
 
@@ -162,26 +163,28 @@ func (s *Service) findAssignable(w http.ResponseWriter, r *http.Request, u auth.
 		q.Get("query"), q.Get("accountId"), u.Administrator, projectID, issueID)
 }
 
-// findViewers finds people who can see an issue, for mentions.
-func (s *Service) findViewers(w http.ResponseWriter, r *http.Request, u auth.User) error {
+// mentionPlace returns the project of a text, and its issue if it has one, from
+// the issueKey or projectKey parameter. Only people who can see that get it.
+func (s *Service) mentionPlace(r *http.Request, u auth.User) (projectID, issueID int64, err error) {
 	q := r.URL.Query()
-	var projectID, issueID int64
 	switch {
 	case q.Get("issueKey") != "":
 		id, err := s.Issues.Named(r.Context(), u, q.Get("issueKey"))
-		if err != nil {
-			return err
-		}
-		projectID, issueID = id.ProjectID, id.ID
+		return id.ProjectID, id.ID, err
 	case q.Get("projectKey") != "":
 		project, err := s.Projects.Find(r.Context(), u, q.Get("projectKey"))
-		if err != nil {
-			return err
-		}
-		projectID = project.ID
-	default:
-		return httpapi.Fail(http.StatusBadRequest, "Send issueKey or projectKey.")
+		return project.ID, 0, err
 	}
+	return 0, 0, httpapi.Fail(http.StatusBadRequest, "Send issueKey or projectKey.")
+}
+
+// findViewers finds people who can see an issue, for mentions.
+func (s *Service) findViewers(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	projectID, issueID, err := s.mentionPlace(r, u)
+	if err != nil {
+		return err
+	}
+	q := r.URL.Query()
 	return s.reply(w, r, u, matching+" AND u.account_id IN (SELECT project_viewers($7))"+issueReader,
 		q.Get("query"), q.Get("accountId"), u.Administrator, projectID, issueID)
 }
