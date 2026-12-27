@@ -84,7 +84,7 @@ test('release a version, and move what isn’t finished', async ({ page }) => {
   await expect(item(page, '1.0')).toContainText('Finished: 0. In progress: 0. To do: 1.')
   await item(page, '1.0').getByRole('button', { name: 'Release' }).click()
   const move = dialog(page).getByLabel('Move unfinished issues to')
-  await expect(move).toHaveAccessibleDescription(/that you can see: 1\./)
+  await expect(move).toHaveAccessibleDescription(/with this fix version: 1\./)
   await expect(dialog(page).getByLabel('Release date')).toHaveValue(/^\d{4}-\d\d-\d\d$/)
   await move.selectOption({ label: '2.0' })
   await dialog(page).getByRole('button', { name: 'Release', exact: true }).click()
