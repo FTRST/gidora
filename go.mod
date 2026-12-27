@@ -2,6 +2,9 @@ module github.com/occupysaas/gidora
 
 go 1.27
 
+// Fixes known vulnerabilities of earlier releases.
+toolchain go1.27.5
+
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/jackc/pgx/v5 v5.14.0

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Release downloads and tests are now built with Go 1.27.5 or later, which fixes known vulnerabilities in Go itself.
 - [Settings](docs/designs/u4-edit-in-dialogs.md) show their values, and a button opens a dialog to change them. So do projects, board columns, file limits and your password.
 - [Search to choose](docs/designs/u2-search-to-choose.md): type part of a name to choose people, groups, projects, issues, workflows and other long lists. No field asks for an account ID any more.
 - [Content from outside](docs/designs/k3-review-outside-content.md) was reviewed. Requests that arrive very slowly are ended, the command that imports from Jira only connects to public addresses, and deleting an issue type no longer blocks other changes in rare cases.
