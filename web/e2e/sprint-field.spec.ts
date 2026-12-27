@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 async function project(page: Page) {
   const issue = await newIssue(page.request)
@@ -120,7 +119,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await open(page, '/browse/' + issue, locale, theme)
     async function check() {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     const button = page.getByRole('button', { name: /x{20}/ })
     await button.waitFor()

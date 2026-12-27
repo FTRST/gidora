@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const MiB = 2 ** 20
 const all = '/rest/gidora/1/files'
@@ -256,7 +255,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     })
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, '/file-limits', locale, theme)
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'he' ? 'rtl' : 'ltr')

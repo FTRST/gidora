@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const path = '/rest/gidora/1/screens'
 
@@ -67,12 +66,12 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await open(page, '/screens', locale, theme)
     await page.locator('main li').first().waitFor()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     await page.locator('main li').first().getByRole('button').first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('checkbox').first()).toBeVisible()
     expect(await dialog.evaluate(d => Math.max(d.scrollWidth - d.clientWidth, ...[...d.querySelectorAll('div')]
       .filter(e => getComputedStyle(e).overflowY === 'auto').map(e => e.scrollWidth - e.clientWidth)))).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

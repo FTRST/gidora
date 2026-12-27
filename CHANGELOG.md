@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Fields and buttons](docs/designs/u1-line-up-controls.md) stay level when labels wrap or errors appear. Long issue tabs wrap on narrow screens.
+
 - [Fields by project](docs/designs/a20-field-schemes.md) shows which fields each issue type has and why they are required. Administrators can share field lists and replace choices through the API.
 - [Issue and workflow APIs](docs/designs/a24-issue-operations.md) let clients fetch comments and changes together, check JQL, list ZIP entries, inspect assignments and read saved workflow versions.
 - [Program webhooks](docs/oauth.md#program-webhooks) send signed updates about work you can see. Check their count in Account and revoke access to stop them.

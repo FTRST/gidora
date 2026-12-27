@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const path = '/rest/gidora/1/email-schedule'
 const projects = '/rest/gidora/1/notification-settings/project'
@@ -140,7 +139,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(page.locator('main li').filter({ hasText: 'DEMO' })).toBeVisible()
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await check()
     await page.locator('main li').filter({ hasText: 'DEMO' }).getByRole('button').click()

@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const types = '/rest/api/3/issuetype'
 const schemes = '/rest/api/3/issuetypescheme'
@@ -188,7 +187,7 @@ for (const [locale, theme, addName, edit] of [
     await open(page, '/issue-types', locale, theme)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await expect(entry(page, name)).toBeVisible()
     await fits()

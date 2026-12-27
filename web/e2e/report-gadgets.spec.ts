@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, newIssue, open } from './helpers'
+import { answerWith, checkPage, newIssue, open } from './helpers'
 
 const base = '/rest/api/3/dashboard'
 
@@ -164,6 +163,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await card.locator('figure button').press('Enter')
     await expect(card.getByRole('table')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const form = (page: Page) => page.getByRole('dialog', { name: 'Create issue' })
 /** Opens the form on an issue's page, so its project is suggested. */
@@ -136,6 +135,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     const button = (await dialog.locator('[inputmode=url]').locator('xpath=ancestor::*[@data-form-row]').getByRole('button').first().boundingBox())!
     if (button.x > input.x + input.width || button.x + button.width < input.x) expect(Math.abs(button.y - input.y)).toBeLessThanOrEqual(1)
     expect(await dialog.evaluate((d) => Math.max(d.scrollWidth - d.clientWidth, ...[...d.querySelectorAll('div')].filter((e) => getComputedStyle(e).overflowY === 'auto').map((e) => e.scrollWidth - e.clientWidth)))).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

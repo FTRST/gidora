@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const messages = { en, de, he }
 const rule = (parameters: object) => ({ ruleKey: 'system:restrict-issue-transition', parameters })
@@ -159,7 +158,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.request.put(`/rest/gidora/1/project/${issue.split('-')[0]}/workflow`, { data: { workflowId } })
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, '/workflows/' + workflowId, locale, theme)
     await check()

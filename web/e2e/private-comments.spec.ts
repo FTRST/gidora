@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { doc, newIssue, open, paragraph } from './helpers'
+import { checkPage, doc, newIssue, open, paragraph } from './helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const readers = (page: Page) => page.getByRole('combobox', { name: 'Who can read it' })
@@ -135,6 +134,6 @@ for (const [locale, theme, t] of [['en', 'dark', en], ['de', 'light', de], ['he'
     await expect(select).toHaveValue('role/Administrator')
     await expect(select.getByRole('option')).not.toHaveCount(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

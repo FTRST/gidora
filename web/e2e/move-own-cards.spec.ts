@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 async function board(page: Page, admin: APIRequestContext, locale = 'en', theme = 'light') {
   const email = crypto.randomUUID() + '@example.com'
@@ -85,11 +84,11 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.setViewportSize({ width: 320, height: 640 })
     const { move } = await board(page, request, locale, theme)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     await move.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('combobox')).toBeFocused()
     expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

@@ -1,12 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { misaligned } from './alignment'
+import { checkDialog, newIssue, open } from './helpers'
 
 // The other specs check their pages in dark English and light German and
 // Hebrew. These are the other themes, the dialogs, and where the focus goes.
 const looks = [['en', 'light'], ['he', 'dark']] as const
 
 async function check(page: Page) {
+  expect(await misaligned(page)).toEqual([])
   // Not on by default: targets of at least 24 by 24 pixels.
   const axe = new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } })
   expect((await axe.analyze()).violations).toEqual([])
@@ -45,23 +47,20 @@ for (const [locale, theme] of looks) {
   }
 }
 
-/** Dialogs by page, with the button that opens them. */
-const dialogs: [string, string, string][] = [
-  ['new project', '/projects', 'main button'],
-  ['new member', '/projects/PROJECT', 'main section:has([id^="member-"]) > button'],
-  ['move', '/board?project=PROJECT', '[data-drag]'],
-  ['new filter', '/search', 'main button[aria-expanded] + button'],
-  ['new person', '/people', 'main button'],
-  ['new token', '/account', 'main section h2 + button:visible'],
-]
+const dialogs = [
+  ['new project', '/projects'],
+  ['new member', '/projects/PROJECT'],
+  ['move', '/board?project=PROJECT'],
+  ['new filter', '/search'],
+  ['new person', '/people'],
+  ['new token', '/account'],
+] as const
 for (const [locale, theme] of looks) {
-  for (const [name, path, opener] of dialogs) {
+  for (const [name, path] of dialogs) {
     test(`the ${name} dialog in ${locale}, ${theme} passes accessibility checks`, async ({ page }) => {
       const key = await newIssue(page.request)
       await open(page, path.replace('PROJECT', key.split('-')[0]!), locale, theme)
-      await page.locator(opener).first().click()
-      await expect(dialog(page).locator('input, select').first()).toBeVisible()
-      await expect(dialog(page).getByRole('status')).toHaveCount(0) // still loading
+      await checkDialog(page, name)
       await check(page)
       const text = dialog(page).locator('input')
       if (await text.count()) {

@@ -133,10 +133,11 @@ async function load(more = false) {
       </div>
       <BulkDialog v-if="dialog" v-model:open="dialog" :ids="[...selected]" />
       <table v-if="columns.length <= widest" class="hidden w-full table-fixed text-start [overflow-wrap:anywhere] xl:table">
-        <thead><tr>
-          <th v-for="{ id, label, sort } in columns" :key="id" scope="col" class="pe-1 text-start" :class="id === 'summary' && (columns.length > 7 ? 'w-1/5' : 'w-1/3')"
+        <!-- A definite cell height lets each sort button fill the tallest heading. -->
+        <thead><tr data-sort-row>
+          <th v-for="{ id, label, sort } in columns" :key="id" scope="col" class="h-px pe-1 text-start" :class="id === 'summary' && (columns.length > 7 ? 'w-1/5' : 'w-1/3')"
             :aria-sort="sort && order?.fields[0]?.field.name === sort ? (order.fields[0].direction === 'desc' ? 'descending' : 'ascending') : undefined">
-            <AppButton v-if="sort" class="max-w-full px-1!" :data-sort="sort" @click="emit('apply', sorted(jql, order, sort), sort)">
+            <AppButton v-if="sort" class="flex! h-full w-fit px-1!" :data-sort="sort" @click="emit('apply', sorted(jql, order, sort), sort)">
               <bdi class="min-w-0">{{ label }}</bdi>
               <span v-if="order?.fields[0]?.field.name === sort" aria-hidden="true">{{ order.fields[0].direction === 'desc' ? '↓' : '↑' }}</span>
             </AppButton>

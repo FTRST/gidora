@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 test('a quick filter belongs to the board and survives a reload', async ({ page }) => {
   const issue = await newIssue(page.request)
@@ -64,7 +63,7 @@ for (const [locale, theme, text] of [['en', 'dark', en], ['de', 'light', de], ['
     await open(page, `/projects/${key}/boards`, locale, theme)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await page.getByRole('button', { name: text['quick.title'] }).last().click()
     await page.getByRole('button', { name: text['quick.edit'] }).click()

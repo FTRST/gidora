@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 const devices = '/rest/gidora/1/devices'
 const settings = '/rest/gidora/1/device-settings'
@@ -122,7 +121,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.route('**' + settings, (route) => route.fulfill({ json: { enabled: false } }))
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, '/account', locale, theme)
     await expect(page.locator('[id^=device-]')).toHaveCount(2)

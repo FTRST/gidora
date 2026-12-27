@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, newIssue, open } from './helpers'
+import { answerWith, checkPage, newIssue, open } from './helpers'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const notice = (page: Page) => page.locator('[data-archived]')
@@ -145,7 +144,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await answerWith(page, handle)
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     for (const path of ['/browse/DEMO-1', '/browse/LANG-1', '/projects/LANG']) {
       await open(page, path, locale, theme)

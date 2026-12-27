@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 test('create a workflow scheme and reopen its type choices', async ({ page }) => {
   const name = crypto.randomUUID()
@@ -23,6 +22,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.locator('#workflow-schemes > button').click()
     await expect(page.getByRole('dialog').getByRole('combobox').first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

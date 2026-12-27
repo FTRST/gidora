@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 test.beforeEach(({ page }) => answerWith(page, createMockServer()))
 const consent = '/oauth/authorize?response_type=code&client_id=reports&redirect_uri=https%3A%2F%2Freports.example.org%2Fback&scope=read%3Ajira-work&code_challenge_method=S256&code_challenge=' + 'a'.repeat(43)
@@ -13,7 +12,7 @@ for (const [locale, theme] of [['en','dark'],['de','light'],['he','light']] as c
       await open(page, path, locale, theme)
       await expect(page.getByRole('main').getByText('Reports', { exact: true }).first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
   })
 }

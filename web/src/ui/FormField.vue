@@ -20,7 +20,7 @@ provide(fieldKey, {
   <div class="form-item">
     <label :for="id" class="form-label font-bold wrap-anywhere" @click="focus"><bdi>{{ label }}</bdi></label>
     <div class="form-control min-w-0"><slot /></div>
-    <div class="form-message text-sm">
+    <div class="form-message text-sm wrap-anywhere">
       <p v-if="hint" :id="`${id}-hint`" class="text-muted">{{ hint }}</p>
       <!-- Always present, so screen readers announce an error that appears. -->
       <div role="alert">
