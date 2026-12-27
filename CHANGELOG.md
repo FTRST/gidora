@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Faster with large projects](docs/designs/p13-large-projects.md): searches for watchers,
+  words, sprints and people no longer slow down or time out with 100,000 issues. A board
+  with more than 1,000 issues shows more of each column on demand, so every card can be reached.
 - [Quieter notifications](docs/designs/n7-quiet-notifications.md): get one email a day
   instead of one for each event, choose quiet hours and your time zone, and choose
   something else for single projects. Everything stays as it was until you change it.

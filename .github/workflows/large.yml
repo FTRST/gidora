@@ -1,0 +1,51 @@
+name: large
+# Measures how fast Gidora answers with 100,000 issues in one project. Runs
+# weekly and when started by hand, because it's too slow for each pull request.
+# It fails if an answer takes more than twice as long as it should.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 3 * * 1'
+
+permissions: {}
+
+concurrency:
+  group: large-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      GIDORA_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
+      GIDORA_ADDR: 127.0.0.1:8080
+      GIDORA_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: go build -o "$RUNNER_TEMP" ./cmd/gidora ./scripts/large
+      - name: Fill the database
+        run: '"$RUNNER_TEMP/large" fill'
+      - name: Measure
+        run: |
+          "$RUNNER_TEMP/gidora" > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "$GIDORA_URL/healthz"
+          "$RUNNER_TEMP/large" measure
+      - name: Server log
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/server.log"

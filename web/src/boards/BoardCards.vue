@@ -14,7 +14,7 @@ import EstimateDialog from './EstimateDialog.vue'
 import { estimateOf, useEstimates, type EstimateField, type Sums } from './estimates'
 import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; truncated: boolean; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; counts?: Record<string, number>; outside: Status[]; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean }>()
 const emit = defineEmits<{ refresh: []; changed: [] }>()
 const canMove = (card: Card) => props.backlog ? props.schedule : props.transitionAll || props.transitionIds.has(card.id!)
 defineSlots<{ header?(props: { column: Column; count: string; estimate?: string }): unknown; after?(props: { column: Column }): unknown }>()
@@ -41,15 +41,23 @@ function submit(move: Move) {
 }
 // Say what just happened to the sprint. A status is only read out when it changes.
 onMounted(() => requestAnimationFrame(() => (message.value ||= props.notice ?? '')))
-// Only the loaded cards can move here. The rest stay in their original column.
-const unloaded = props.columns.map((c) => props.truncated ? Math.max(0, (c.total ?? 0) - inColumn(props.issues, c).length) : 0)
+// The counts of a large board are from when the page loaded. Only loaded cards can
+// move here, so what hasn't come yet is still in the column that it was in then.
+const came = ref<Record<string, number>>({})
+function arrived(page: Card[]) {
+  if (!props.counts) return
+  for (const { fields } of page) came.value[fields!.status!.id!] = (came.value[fields!.status!.id!] ?? 0) + 1
+}
+arrived(props.issues)
+const missing = (statuses: Status[]) => statuses.reduce((sum, { id }) => sum + Math.max(0, (props.counts?.[id!] ?? 0) - (came.value[id!] ?? 0)), 0)
 const groups = computed(() => props.columns.map((column, index) => {
   const held = inColumn(cards.value, column)
-  const count = held.length + unloaded[index]!
+  // At the last page, nothing is left that could still come.
+  const count = held.length + (props.hasMore[column.id] ? Math.max(1, missing(column.statuses)) : 0)
   const { min, max } = column
   const warning = min !== undefined && count < min ? t('board.below') : max !== undefined && count > max ? t('board.above') : ''
   const label = [
-    String(count) + (props.hasMore[column.id] ? '+' : ''),
+    String(count) + (props.backlog && props.hasMore[column.id] ? '+' : ''),
     min !== undefined && t('board.minimum', { min }),
     max !== undefined && t('board.maximum', { max }),
     warning,
@@ -59,10 +67,13 @@ const groups = computed(() => props.columns.map((column, index) => {
 }))
 // These issues exist, so say where they are.
 const hidden = computed(() => props.backlog ? [] : cards.value.filter((card) => !props.columns.some((c) => holds(c, card))))
-const hiddenIn = computed(() => [...new Set(hidden.value.map((card) => name('status', card.fields?.status?.name)))])
+const hiddenCount = computed(() => hidden.value.length + missing(props.outside))
+const hiddenIn = computed(() => [...new Set([...props.outside.filter((s) => missing([s])), ...hidden.value.map((card) => card.fields?.status)].map((s) => name('status', s?.name)))])
 
 watch(() => props.issues, (page) => {
-  const first = append(page)
+  const added = append(page)
+  arrived(added)
+  const first = added[0]
   if (first) void focusCard(first)
 })
 
@@ -107,10 +118,15 @@ const destinations = computed(() => {
   if (props.schedule && (props.sprints || selected.value?.fields?.status?.statusCategory?.key === 'new')) options.push({ value: 'backlog', label: t('nav.backlog') })
   return options
 })
+const whole = computed(() => {
+  const column = groups.value.find((g) => sections.value ? g.id === target.value : g.statuses.some((s) => s.id === target.value))
+  return props.backlog || !column || !props.hasMore[column.id]
+})
 const positions = computed(() => [
   { value: 'top', label: t('board.top') },
   ...(same.value ? [{ value: 'up', label: t('board.up') }, { value: 'down', label: t('board.down') }] : []),
-  { value: 'bottom', label: t('board.bottom') },
+  // Below the last loaded card is not the bottom.
+  ...(whole.value ? [{ value: 'bottom', label: t('board.bottom') }] : []),
 ])
 
 async function choose(card: Card) {
@@ -199,11 +215,11 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
   <div ref="board" tabindex="-1" @pointermove="track" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @click.capture="click">
     <p role="status" class="sr-only">{{ message }}</p>
     <p role="alert" class="sticky top-0 z-10 bg-bg font-bold text-accent wrap-anywhere">{{ error }}</p>
-    <p v-if="hidden.length" class="mb-4 border-s-4 border-rule ps-3 font-bold wrap-anywhere">
-      {{ t('board.hidden', { count: hidden.length }) }}
+    <p v-if="hiddenCount" class="mb-4 border-s-4 border-rule ps-3 font-bold wrap-anywhere">
+      {{ t('board.hidden', { count: hiddenCount }) }}
       <template v-for="(status, i) in hiddenIn" :key="status">{{ i ? ' · ' : '' }}<bdi>{{ status }}</bdi></template>
     </p>
-    <p v-if="!backlog && !cards.length && !truncated" class="mb-4 text-muted">{{ t(sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
+    <p v-if="!backlog && !cards.length && !hiddenCount && !groups.some((g) => g.count)" class="mb-4 text-muted">{{ t(sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
     <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"

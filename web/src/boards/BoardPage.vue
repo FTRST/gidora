@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { catchFocus } from '../app/focus'
 import { pageTitle } from '../app/title'
+import { useNames } from '../issues/names'
 import { usePermissions } from '../projects/permissions'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
@@ -18,14 +19,14 @@ import SprintDialog from './SprintDialog.vue'
 import SprintHeader from './SprintHeader.vue'
 import type { EstimateField, Sums } from './estimates'
 import { openSprints, sprintActions, type Sprint, type SprintAction } from './sprints'
-import { everything, type Card, type Column } from './moves'
+import { everything, type Card, type Column, type Status } from './moves'
 
 const { t } = useI18n()
+const name = useNames()
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const LAST = 'gidora.project'
-const limit = 1000
 type Board = { value: string; label: string; id: number }
 const boards = shallowRef<Board[]>([])
 const columns = shallowRef<Column[]>([])
@@ -34,8 +35,14 @@ const transitionIds = shallowRef(new Set<string>())
 const backlog = computed(() => route.meta.title === 'nav.backlog')
 const title = computed(() => t(route.meta.title))
 const boardId = ref(0)
-// By column. The board has one list, under the ID of `everything`.
+// Up to this many issues a board loads at once. A larger one has pages in each column.
+const limit = 1000
+// By column. A backlog without sprints and a small board have one list, under the ID of `everything`.
 const next = ref<Record<string, string | undefined>>({})
+const large = ref(false)
+// Issues on the server by status. Only a large board needs them.
+const counts = shallowRef<Record<string, number>>({})
+const outside = shallowRef<Status[]>([])
 const loadingMore = ref<Record<string, boolean>>({})
 const moreFailed = ref<Record<string, boolean>>({})
 const sprints = shallowRef<Sprint[]>([])
@@ -143,6 +150,9 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   if (settings && !settings.data || estimates && !estimates.data) throw new Error()
   let counted = estimates?.data?.estimates
   let lists: Column[] = [everything]
+  let many = false
+  let without: Status[] = []
+  let totals: Record<string, number> = {}
   if (backlog.value) {
     if (planned) lists = [...open, { id: 0, name: t('nav.backlog') }].map(({ id, name }) => ({ id: `sprint-${id}`, name, statuses: [], place: id }))
   } else {
@@ -152,13 +162,16 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
     if (!data?.columns.length) throw new Error()
     transitionIds.value = new Set(data.transitionIssueIds)
     counted = data.estimates
+    totals = data.counts
+    many = Object.values(totals).reduce((sum, count) => sum + count, 0) > limit
+    without = data.statuses.filter((s) => !data.columns.some((c) => c.statuses.includes(s.id!)))
     lists = data.columns.map(({ name, statuses, min, max }, index) => {
       const held = data.statuses.filter((s) => statuses.includes(s.id!))
-      const total = statuses.reduce((sum, id) => sum + (data.counts[id] ?? 0), 0)
-      return { id: held[0]?.id ?? `empty-${index}`, name, statuses: held, min, max, total }
+      return { id: held[0]?.id ?? `empty-${index}`, name, statuses: held, min, max }
     })
   }
-  const pages = await Promise.all((backlog.value ? lists : [everything]).map((column) => read(column, signal, undefined, counted?.field)))
+  const paged = backlog.value ? lists : many ? lists.filter((c) => c.statuses.length) : [everything]
+  const pages = await Promise.all(paged.map((column) => read(column, signal, undefined, counted?.field)))
   if (signal.aborted) return
   const found = pages.filter((page) => page !== undefined)
   if (found.length < pages.length) {
@@ -173,6 +186,9 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   sprints.value = open
   withoutFinished.value = settings?.data?.withoutFinished ?? false
   columns.value = lists
+  large.value = many
+  counts.value = totals
+  outside.value = without
   next.value = Object.fromEntries(found.map((page) => [page.id, page.token]))
   loadingMore.value = {}
   moreFailed.value = {}
@@ -183,27 +199,30 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
 const unique = (cards: Card[]) => [...new Map(cards.map((card) => [card.id, card])).values()]
 
 /** Reads the next page of a list, or nothing if it's gone. */
-async function read({ id, place }: Column, signal: AbortSignal, token?: string, field = estimate.value) {
+async function read({ id, place, statuses }: Column, signal: AbortSignal, token?: string, field = estimate.value) {
   const endpoint = backlog.value ? '/rest/software/1.0/board/{boardId}/backlog' : '/rest/software/1.0/board/{boardId}/issue'
   const cards: Card[] = []
   let nextPageToken = token
   do {
-    const query = { nextPageToken, maxResults: Math.min(100, limit - cards.length) }
+    const query = { nextPageToken, maxResults: 100 }
     // The contract types fields as empty objects. Send the names as a comma-separated list.
     const querySerializer = () => {
       const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee,security' + (field ? `,${field.id}` : '') })
       if (query.nextPageToken) params.set('nextPageToken', query.nextPageToken)
+      if (!backlog.value) for (const status of statuses) params.append('status', status.id!)
       return params.toString()
     }
     const { data, response } = place
       ? await api.GET('/rest/software/1.0/sprint/{sprintId}/issue', { signal, params: { path: { sprintId: place }, query }, querySerializer })
-      : await api.GET(endpoint, { signal, params: { path: { boardId: boardId.value }, query }, querySerializer })
+      : !backlog.value && id
+        ? await api.GET('/rest/gidora/1/project/{projectIdOrKey}/board-issues', { signal, params: { path: { projectIdOrKey: wanted.value }, query: { ...query, status: [] } }, querySerializer })
+        : await api.GET(endpoint, { signal, params: { path: { boardId: boardId.value }, query }, querySerializer })
     if (signal.aborted || response.status === 404) return
     if (!data?.issues) throw new Error()
     cards.push(...data.issues.map((card) => ({ ...card, place })))
     if (!data.isLast && (!data.issues.length || !data.nextPageToken || nextPageToken === data.nextPageToken)) throw new Error()
     nextPageToken = data.isLast ? undefined : data.nextPageToken
-  } while (!backlog.value && nextPageToken && cards.length < limit)
+  } while (!backlog.value && !id && nextPageToken)
   return { id, cards, token: nextPageToken }
 }
 
@@ -345,7 +364,10 @@ watch([wanted, status, title], ([key, state, title]) => {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/projects">{{ t('nav.projects') }}</RouterLink>
   </EmptyState>
   <template v-else>
-    <p v-if="!backlog && next['']" class="mb-4 border-s-4 border-rule ps-3 font-bold">{{ t('board.limit') }}</p>
+    <p v-if="large" class="mb-4 border-s-4 border-rule ps-3 font-bold">
+      {{ t('board.limit') }}
+      <RouterLink class="inline-flex min-h-11 items-center text-accent underline" :to="{ path: '/search', query: { jql: `project = &quot;${wanted}&quot;` } }">{{ t('nav.search') }}</RouterLink>
+    </p>
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
     <EmptyState v-if="!backlog && hasSprints && !active" :title="t('sprint.none')" :text="t('sprint.noneText')">
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/backlog', query: $route.query }">{{ t('nav.backlog') }}</RouterLink>
@@ -357,8 +379,8 @@ watch([wanted, status, title], ([key, state, title]) => {
         <AppButton v-if="mayManage" @click="showFinished(withoutFinished)">{{ t(withoutFinished ? 'backlog.showFinished' : 'backlog.leaveOut') }}</AppButton>
       </div>
       <p role="alert" class="font-bold text-accent">{{ failure }}</p>
-      <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :truncated="!backlog && !!next['']" :sprints="hasSprints" :notice="notice"
-        :has-more="backlog ? Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]])) : {}"
+      <BoardCards :key="version" :issues="issues" :columns="columns" :board-id="boardId" :backlog="backlog" :counts="large ? counts : undefined" :outside="outside" :sprints="hasSprints" :notice="notice"
+        :has-more="Object.fromEntries(columns.map((c) => [c.id, !!next[c.id]]))"
         :schedule="can('SCHEDULE_ISSUES')" :transition-all="can('TRANSITION_ISSUES')" :transition-ids="transitionIds"
         :estimate="estimate" :sums="sums" :may-estimate="backlog && !!estimate && can('EDIT_ISSUES')" @refresh="refreshMoves" @changed="estimate && recount()">
         <template #header="{ column, count, estimate: sum }">
@@ -367,11 +389,11 @@ watch([wanted, status, title], ([key, state, title]) => {
           </template>
         </template>
         <template #after="{ column }">
-          <div v-if="backlog && next[column.id]" class="mt-4">
+          <div v-if="next[column.id]" class="mt-4">
             <EmptyState v-if="moreFailed[column.id]" :title="t('error.title')" :text="t('error.text')">
               <AppButton @click="more(column)">{{ t('error.retry') }}</AppButton>
             </EmptyState>
-            <AppButton v-else :aria-label="column.name ? `${t('activity.more')} · ${column.name}` : undefined" @click="more(column)">{{ t('activity.more') }}</AppButton>
+            <AppButton v-else :aria-label="column.name ? `${t('activity.more')} · ${backlog ? column.name : name('status', column.name)}` : undefined" @click="more(column)">{{ t('activity.more') }}</AppButton>
             <LoadingSpinner v-if="loadingMore[column.id]" />
           </div>
         </template>

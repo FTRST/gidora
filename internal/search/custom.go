@@ -14,8 +14,16 @@ var customColumns = map[string]string{
 
 func (b *builder) custom(e *jql.Expr, f fields.Field, negated bool) (string, error) {
 	col := customColumns[f.Kind]
-	from := "SELECT 1 FROM custom_values v WHERE v.issue_id = i.id AND v.field_id = " + b.bind(f.ID)
-	if f.Kind == "textarea" {
+	field := "v.field_id = " + b.bind(f.ID)
+	if e.Op == jql.Match && !negated {
+		// Written like this, only the index of words fits. With the one of the
+		// field, PostgreSQL would split each text into words again.
+		field = "(" + field + ") IS TRUE"
+	}
+	from := "SELECT 1 FROM custom_values v WHERE v.issue_id = i.id AND " + field
+	if f.Kind == "textarea" && e.Op == jql.Match && !negated {
+		from += " AND v.document IS NOT NULL" // A text with the words isn't empty.
+	} else if f.Kind == "textarea" {
 		from += " AND v.document IS NOT NULL AND btrim(" + col + ") <> ''"
 	} else {
 		from += " AND " + col + " IS NOT NULL"
@@ -41,7 +49,7 @@ func (b *builder) custom(e *jql.Expr, f fields.Field, negated bool) (string, err
 	}
 	var test string
 	if op == jql.Match {
-		test = wordMatch(col, b.bind(e.Values[0].Text), true)
+		test = wordMatch(col, b.bind(e.Values[0].Text), e.Values[0].Text, true)
 	} else {
 		values, err := b.params(e)
 		if err != nil {

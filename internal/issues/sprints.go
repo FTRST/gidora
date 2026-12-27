@@ -88,6 +88,8 @@ func sprintsOf(ctx context.Context, db metadata.Querier, viewer auth.User, found
 type Place struct {
 	Sprint  int64
 	Backlog bool
+	// Statuses limits a page to issues with one of them. Nil means any.
+	Statuses []int64
 }
 
 // leftOut is true for a finished issue that the backlog of a board with sprints

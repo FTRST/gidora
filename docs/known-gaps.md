@@ -55,9 +55,11 @@ nothing limits repeated sign-in attempts.
 - No sub-tasks or links between issues.
 - No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
   The home page is almost empty.
-- The board shows at most 1,000 issues and has no filters. Column counts
-  include all visible issues on the board. Changes by other people appear
-  after reloading.
+- The board has no filters. With [more than 1,000 issues](designs/p13-large-projects.md) it
+  shows the first 100 of each column and more on demand. "Bottom" is then only offered
+  when a column is loaded to its end. For people who can't change the order, a card that they
+  move may appear in another place of the new column until they reload.
+  Changes by other people appear after reloading.
 - [Pictures in texts](designs/w5-pictures.md) can't be resized or aligned, and captions
   aren't shown. A new issue can only get them after it is created. Everyone who can see
   the issue finds them among its files, also those from a limited comment or from a text

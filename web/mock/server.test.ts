@@ -184,6 +184,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getCommentVisibilityChoices: ['/rest/gidora/1/issue/DEMO-1/comment-visibility'],
   getProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow'],
   getBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns'],
+  getColumnIssues: ['/rest/gidora/1/project/DEMO/board-issues?status=1'],
   setBoardColumns: ['/rest/gidora/1/project/DEMO/board-columns', { columns: [{ name: 'Open', statuses: ['1', '2'] }] }],
   setProjectWorkflow: ['/rest/gidora/1/project/DEMO/workflow', { workflowId: '00000000-0000-4000-8000-000000000001' }],
   getStatuses: ['/rest/api/3/status'],

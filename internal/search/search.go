@@ -87,6 +87,18 @@ func (s *service) read(ctx context.Context, fn func(pgx.Tx, []fields.Field) erro
 	return err
 }
 
+// ownPlan has PostgreSQL plan a query for its values. A prepared statement soon
+// gets one plan for all, which is wrong for either rare or frequent words. Don't
+// use plan_cache_mode for this: it also applies inside of functions like watcher_ids,
+// which would then be planned again for each issue.
+const ownPlan = pgx.QueryExecModeDescribeExec
+
+type planned struct{ pgx.Tx }
+
+func (p planned) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	return p.Tx.Query(ctx, sql, append([]any{ownPlan}, args...)...)
+}
+
 func compile(ctx context.Context, tx pgx.Tx, viewer string, now time.Time, q *jql.Query) (*builder, string, error) {
 	refs, err := resolve(ctx, tx, viewer, q)
 	if err != nil {
@@ -117,7 +129,7 @@ func (s *service) count(w http.ResponseWriter, r *http.Request, u auth.User) err
 		if err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, "SELECT count(*) FROM issues i WHERE "+access.VisibleIssue("i", "$1")+filter, append([]any{u.AccountID}, b.args...)...).Scan(&count)
+		return tx.QueryRow(ctx, "SELECT count(*) FROM issues i WHERE "+access.VisibleIssue("i", "$1")+filter, append([]any{ownPlan, u.AccountID}, b.args...)...).Scan(&count)
 	})
 	if err != nil {
 		return err
@@ -185,7 +197,7 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		rest := filter + b.page(q.OrderBy, after, int(limit))
-		page, err = issues.List(ctx, tx, u, rest, b.args...)
+		page, err = issues.List(ctx, planned{tx}, u, rest, b.args...)
 		if err != nil || len(page) > 0 || after == 0 {
 			return err
 		}
