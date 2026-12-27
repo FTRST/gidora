@@ -14,7 +14,8 @@ nothing limits repeated sign-in attempts.
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
   provider, has no groups inside groups, and can't give the address of a deleted person to
-  a new one. Nobody is told by email about a new link to their account. An older invitation
+  a new one. Gidora doesn't notice when someone [signs out](designs/l8-provider-groups-signout.md)
+  at the provider only. Nobody is told by email about a new link to their account. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - [Sprints](designs/b4-sprints.md) have no reports. A board shows

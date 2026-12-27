@@ -85,14 +85,15 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  /** Says whether it worked, so nobody walks away from an open session. */
-  async function signOut(): Promise<boolean> {
+  /** Says whether it worked, so nobody walks away from an open session. With `url`,
+   * the browser should go there to sign out at the provider too. */
+  async function signOut(): Promise<{ done: boolean; url?: string }> {
     try {
-      const { response } = await api.DELETE(PATH)
+      const { data, response } = await api.DELETE(PATH)
       if (response.ok) set({ signedIn: false, administrator: false })
-      return response.ok
+      return { done: response.ok, url: data?.url }
     } catch {
-      return false
+      return { done: false }
     }
   }
 

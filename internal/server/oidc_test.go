@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -56,6 +57,10 @@ type fakeIssuer struct {
 	discoveries atomic.Int32
 	exchanges   atomic.Int32
 	hold        chan struct{} // discovery waits until it is closed
+	// Settings of the provider here, what else it says about itself, and its other addresses.
+	claim, signOut string
+	more           map[string]any
+	extra          http.HandlerFunc
 }
 
 func newIssuer(t *testing.T, s *site) *fakeIssuer {
@@ -84,7 +89,7 @@ func (s *site) serve(providers ...*fakeIssuer) {
 	s.url = "http://" + srv.Listener.Addr().String()
 	configs := []auth.OIDCConfig{}
 	for _, p := range providers {
-		configs = append(configs, auth.OIDCConfig{ID: p.id, Issuer: p.url, ClientID: "app", Name: p.id})
+		configs = append(configs, auth.OIDCConfig{ID: p.id, Issuer: p.url, ClientID: "app", Name: p.id, GroupsClaim: p.claim, SignOut: p.signOut})
 	}
 	var err error
 	if srv.Config.Handler, err = New(Config{URL: s.url, DB: s.db, OIDC: configs}); err != nil {
@@ -107,12 +112,14 @@ func (p *fakeIssuer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(503)
 			return
 		}
-		_ = enc.Encode(map[string]any{
+		about := map[string]any{
 			"issuer": p.url, "authorization_endpoint": p.url + "/authorize",
 			"token_endpoint": p.url + "/token", "jwks_uri": p.url + "/keys",
 			"id_token_signing_alg_values_supported":          []string{"RS256", "HS256", "none"},
 			"authorization_response_iss_parameter_supported": p.announces.Load(),
-		})
+		}
+		maps.Copy(about, p.more)
+		_ = enc.Encode(about)
 	case "/keys":
 		b64 := base64.RawURLEncoding.EncodeToString
 		key := map[string]string{
@@ -133,9 +140,13 @@ func (p *fakeIssuer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(400)
 			return
 		}
-		_ = enc.Encode(map[string]string{"access_token": rand.Text(), "token_type": "Bearer", "id_token": p.token(parts[0], parts[2])})
+		_ = enc.Encode(map[string]string{"access_token": "access-" + p.secret, "token_type": "Bearer", "id_token": p.token(parts[0], parts[2])})
 	default:
-		http.NotFound(w, r)
+		if p.extra == nil {
+			http.NotFound(w, r)
+			return
+		}
+		p.extra(w, r)
 	}
 }
 

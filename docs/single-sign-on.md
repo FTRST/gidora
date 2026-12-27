@@ -9,7 +9,8 @@ provider. There can be [several](#use-several-providers).
   [let a whole domain in](#give-accounts-to-a-domain).
 - **The first sign-in links the two**, if the provider says the address is
   verified. After that only the link counts, so a changed address is no problem.
-- **Signing out** ends the session in Gidora, not the one at the provider.
+- **Signing out** ends the session in Gidora. It can also
+  [lead to the provider](#sign-out-at-the-provider-too).
 
 > [!WARNING]
 > Gidora believes the provider about verified addresses. If it marks an address
@@ -61,17 +62,26 @@ exactly, including capital letters. Each time someone signs in through the provi
 they join and leave these groups. Nobody can change by hand who is in them.
 Members who were there before stay until they next sign in.
 
-The provider must send the groups in the ID token, as a list of texts or one text.
-Gidora reads the claim `groups`. Two more settings help if yours differs:
+The provider must send the groups as a list of texts or one text. Gidora reads the claim
+`groups`. Two more settings help if yours differs:
 
 ```bash
-GIDORA_OIDC_GROUPS_CLAIM=teams    # the claim's name
-GIDORA_OIDC_SCOPES="groups"       # more scopes to ask for, separated by spaces
+GIDORA_OIDC_GROUPS_CLAIM=realm_access.roles    # the claim's name
+GIDORA_OIDC_SCOPES="groups"                    # more scopes to ask for, separated by spaces
 ```
 
-If the claim is missing, or is something else, groups stay as they are and the log
-says `OpenID groups were not updated`. Check that your provider sends an **empty list**
-for someone without groups. If it leaves the claim out, they keep the groups they had.
+A dot goes into a claim: this one reads `roles` inside `realm_access`. A claim whose own name
+has dots, such as `https://example.org/teams`, needs nothing special, because the longest
+name that exists wins.
+
+Gidora looks in the ID token first. If the claim isn't there, it asks the provider's
+userinfo endpoint, if it has one with HTTPS that answers in JSON.
+
+If the claim is missing in both, or is something else, or the endpoint fails, people are
+signed in and keep the groups they had. The log says `OpenID groups were not updated`, and
+the sign-in settings show the last such problem for a week. Check that your provider
+sends an **empty list** for someone without groups. If it leaves the claim out, they keep
+the groups they had.
 
 You can also list groups whose members are **server administrators**. From then on
 each sign-in through the provider gives or takes these rights, even if someone got
@@ -92,6 +102,29 @@ sign in another way: deactivate the account.
 
 If you replace a provider with another one, or let another one decide, check the entries
 first: its groups may have the same names and other members.
+
+## Sign out at the provider too
+
+On a computer that several people use, signing out of Gidora isn't enough: the provider
+may still know the last person and let the next one in. Gidora can send people on to the
+provider when they sign out:
+
+```bash
+GIDORA_OIDC_SIGN_OUT=true
+```
+
+It is off unless you set it, because signing out there can also end work in other apps.
+
+- The provider must name an `end_session_endpoint` with HTTPS in its discovery document.
+- Allow the return address there. It is your Gidora's address followed by
+  `/rest/gidora/1/oidc/signed-out`, the same for each provider.
+- The provider asks people if they want to sign out there. Whoever closes that page stays
+  signed in at the provider, but not in Gidora.
+- Only people who signed in through this provider go there.
+
+Signing out of Gidora always works, and comes first. If Gidora can't find the provider's
+address, it ends there and the log says `Signed out of Gidora only`. If the provider
+fails later, the browser shows an error, and people are signed out of Gidora only.
 
 ## Let the provider manage accounts
 
@@ -214,6 +247,8 @@ CI checks this with [zeroauthy](https://github.com/occupysaas/zeroauthy) 1.0.0.
 2. In its settings, add your Gidora's address followed by
    `/rest/gidora/1/oidc/callback` to **Allowed callback URLs**, such as
    `https://gidora.example.com/rest/gidora/1/oidc/callback`.
+   To [sign out there too](#sign-out-at-the-provider-too), add your Gidora's address followed
+   by `/rest/gidora/1/oidc/signed-out` to **Allowed logout URLs**.
 3. Under **Connections**, turn on the ones people may sign in with.
 4. Start Gidora with these settings. The client ID and secret are in the
    application's settings.
@@ -228,6 +263,18 @@ CI checks this with [zeroauthy](https://github.com/occupysaas/zeroauthy) 1.0.0.
 
    The issuer is the tenant's domain and **ends with a slash**.
    `GIDORA_OIDC_NAME` is for the button, “Sign in with Example Inc.”
+
+For [groups](#take-groups-from-the-provider), add an Action to the **post-login** trigger
+that puts them into the ID token, for example the names of someone's roles. zeroauthy
+drops a claim that is just called `groups`, so give it a URL as its name:
+
+```js
+exports.onExecutePostLogin = async (event, api) => {
+  api.idToken.setCustomClaim('https://gidora.example.com/groups', event.authorization?.roles ?? [])
+}
+```
+
+Then start Gidora with `GIDORA_OIDC_GROUPS_CLAIM=https://gidora.example.com/groups`.
 
 With Docker Compose, put the settings in a file named `.env` next to
 `compose.yaml`. Keep that file private: it has the secret.

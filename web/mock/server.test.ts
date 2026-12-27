@@ -107,6 +107,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   releaseAccount: ['/rest/gidora/1/people/user-mei/provider'],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
+  finishSignOut: ['/rest/gidora/1/oidc/signed-out'],
   finishOidcAt: ['/rest/gidora/1/oidc/callback/partners'],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],

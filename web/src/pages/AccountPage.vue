@@ -37,8 +37,11 @@ onMounted(async () => {
   }
 })
 async function signOut() {
-  failed.value = !(await session.signOut())
-  if (!failed.value) void forget()
+  const { done, url } = await session.signOut()
+  failed.value = !done
+  if (!done) return
+  await forget()
+  if (url) location.assign(url)
 }
 </script>
 
