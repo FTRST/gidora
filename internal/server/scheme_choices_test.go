@@ -38,19 +38,16 @@ func TestChooseScheme(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := http.DefaultTransport
-	ada.http.Transport = old
-	defer func() { http.DefaultTransport = old }()
 	fake := &jiratest.Site{Extended: true}
 	c.FileTransport = jiraTransport{fake}
 	switched := false
-	http.DefaultTransport = jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	c.Use(jiraTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !switched && r.URL.Query().Get("nextPageToken") == "last" {
 			switched = true
 			ada.want(204, "PUT", chooseScheme+"1/default", "")
 		}
 		fake.ServeHTTP(w, r)
-	})}
+	})})
 	if err := c.Import(t.Context(), []string{"SHOP"}, "", "", s.db, io.Discard); err != nil {
 		t.Fatal(err)
 	}
