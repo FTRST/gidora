@@ -47,7 +47,8 @@ export interface MockChange {
   id: string
   author: string
   created: string
-  items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string }[]
+  /** `linked` is the ID of another issue that the texts name. */
+  items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string; linked?: string }[]
 }
 export interface MockDevice {
   id: string
@@ -175,7 +176,15 @@ const resolutions = (): MockResolution[] => [
   { id: '1', name: 'Done', description: 'The work is finished.', default: true },
   { id: '2', name: 'Won’t do', description: 'The work will not happen.', default: false },
 ]
-const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
+export type MockLinkType = { id: string; name: string; inward: string; outward: string }
+export type MockLink = { id: string; typeId: string; source: string; destination: string }
+const linkTypes = (): MockLinkType[] => [
+  { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' },
+  { id: '2', name: 'Duplicate', inward: 'is duplicated by', outward: 'duplicates' },
+  { id: '3', name: 'Relates', inward: 'relates to', outward: 'relates to' },
+  { id: '4', name: 'Causes', inward: 'is caused by', outward: 'causes' },
+]
+const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'LINK_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
   'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS']
 export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'DELETE_ALL_ATTACHMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS', 'SET_ISSUE_SECURITY']
 function initialRoles() {
@@ -340,6 +349,8 @@ export function seed() {
     assignments: new Map<string, string>(),
     statuses: statuses.map((s) => ({ ...s, description: '' })),
     resolutions: resolutions(),
+    linkTypes: linkTypes(),
+    issueLinks: [] as MockLink[],
     autoWatch: new Map<string, boolean>(),
     emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false, signIn: 'password' as const },
     noEmails: new Set<string>(),

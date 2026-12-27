@@ -111,6 +111,12 @@ func clause(e *jql.Expr) any {
 			values = append(values, api.KeywordOperand{Keyword: "empty"})
 		case jql.MembersOf:
 			values = append(values, api.FunctionOperand{Function: "membersOf", Arguments: []string{v.Text}})
+		case jql.LinkedIssues:
+			arguments := []string{}
+			for _, v := range e.Values {
+				arguments = append(arguments, v.Text)
+			}
+			values = append(values, api.FunctionOperand{Function: "linkedIssues", Arguments: arguments})
 		case jql.CurrentUser:
 			values = append(values, api.FunctionOperand{Function: "currentUser", Arguments: []string{}})
 		case jql.Sprints:
@@ -120,7 +126,7 @@ func clause(e *jql.Expr) any {
 		}
 	}
 	operand := values[0]
-	if (e.Op == jql.In || e.Op == jql.NotIn) && e.Values[0].Kind != jql.MembersOf {
+	if (e.Op == jql.In || e.Op == jql.NotIn) && e.Values[0].Kind != jql.MembersOf && e.Values[0].Kind != jql.LinkedIssues {
 		operand = map[string]any{"values": values}
 	}
 	if e.Op == jql.NotMatch {

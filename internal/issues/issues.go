@@ -267,6 +267,17 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			ids[a.Author] = true
 		}
 	}
+	var linked []link
+	if wanted.has("issuelinks") {
+		on := make([]int64, len(found))
+		for n, i := range found {
+			on[n] = i.id
+		}
+		var err error
+		if linked, err = links(r.Context(), db, viewer, "l.source_id = ANY($1) OR l.destination_id = ANY($1)", on); err != nil {
+			return nil, err
+		}
+	}
 	custom, data, err := customPage(r.Context(), db, viewer.AccountID, found, wanted, ids)
 	if err != nil {
 		return nil, err
@@ -296,7 +307,7 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 		fields := api.IssueFields{
 			Security: i.security(origin), Summary: &i.summary, Project: &project, Issuetype: &kind, Status: &status, Priority: &priority,
 			Resolution: metadata.ResolutionAPI(i.resolution, origin), Reporter: person(i.reporter), Labels: &i.labels,
-			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{},
+			Created: &created, Updated: &updated, ClosedSprints: &[]api.Sprint{}, Issuelinks: linkEnds(linked, i.id, origin),
 		}
 		for _, sprint := range sprints[i.id] {
 			if out := sprint.API(origin); sprint.State == api.Closed {
@@ -443,6 +454,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		delete(in.Fields, "sprint")
 	}
 
+	linked, err := in.takeLinks()
+	if err != nil {
+		return err
+	}
 	i := issue{
 		projectID: project.ID, projectKey: project.Key,
 		priorityID: metadata.PriorityMedium, reporter: u.AccountID, labels: []string{},
@@ -465,8 +480,14 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := lockLinkProjects(r.Context(), tx, u, i.projectID, linked); err != nil {
+			return err
+		}
 		grants, err := access.Require(r.Context(), tx, u.AccountID, i.projectID, access.CreateIssues)
 		if err != nil {
+			return err
+		}
+		if err := lockNewLinks(r.Context(), tx, u, grants, linked); err != nil {
 			return err
 		}
 		if sprintID != 0 {
@@ -560,6 +581,10 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if _, err = i.saveCustom(r.Context(), tx, u, changed); err != nil {
 			return err
 		}
+		// Like everything else that a new issue starts with, they are no change to it.
+		if _, err := i.saveLinks(r.Context(), tx, u, linked); err != nil {
+			return err
+		}
 		mentioned := i.mentioned(issue{}, changed)
 		if err := i.autoWatch(r.Context(), tx, u, issue{}, mentioned); err != nil {
 			return err
@@ -618,6 +643,13 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 // change edits the issue that r names. The lock keeps two people who change
 // different fields at once from undoing each other.
 func (s *Service) change(r *http.Request, u auth.User, in input) error {
+	var linked []newLink
+	if in.transition == "" {
+		var err error
+		if linked, err = in.takeLinks(); err != nil {
+			return err
+		}
+	}
 	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
 		need := access.EditIssues
 		if in.transition != "" {
@@ -629,8 +661,20 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if in.comment != nil {
 			groups = in.comment.Visibility.Groups()
 		}
+		if len(linked) > 0 {
+			i, err := find(r, tx, u)
+			if err != nil {
+				return err
+			}
+			if err := lockLinkProjects(r.Context(), tx, u, i.projectID, linked); err != nil {
+				return err
+			}
+		}
 		before, grants, err := writable(r, tx, u, need, groups...)
 		if err != nil {
+			return err
+		}
+		if err := lockNewLinks(r.Context(), tx, u, grants, linked); err != nil {
 			return err
 		}
 		i := before
@@ -710,6 +754,11 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 		if err != nil {
 			return err
 		}
+		links, err := i.saveLinks(r.Context(), tx, u, linked)
+		if err != nil {
+			return err
+		}
+		extra = append(extra, links...)
 		var commentID int64
 		if in.comment != nil {
 			if err := CheckPictures(r.Context(), tx, u, i.id, "comment", in.comment.Body, nil); err != nil {

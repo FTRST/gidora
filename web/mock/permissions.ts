@@ -10,6 +10,7 @@ const names = {
   BROWSE_PROJECTS: 'Browse projects',
   CREATE_ISSUES: 'Create issues',
   EDIT_ISSUES: 'Edit issues',
+  LINK_ISSUES: 'Link issues',
   TRANSITION_ISSUES: 'Change issue status',
   SCHEDULE_ISSUES: 'Order issues and move them to or from the backlog',
   MANAGE_SPRINTS_PERMISSION: 'Manage sprints',

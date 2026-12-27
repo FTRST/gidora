@@ -3804,6 +3804,17 @@ type FieldWasClause struct {
 // FieldWasClauseOperator defines model for FieldWasClause.Operator.
 type FieldWasClauseOperator string
 
+// Fields defines model for Fields.
+type Fields struct {
+	Assignee     *UserDetails         `json:"assignee,omitempty"`
+	IssueType    *IssueTypeDetails    `json:"issueType,omitempty"`
+	Issuetype    *IssueTypeDetails    `json:"issuetype,omitempty"`
+	Priority     *Priority            `json:"priority,omitempty"`
+	Status       *StatusDetails       `json:"status,omitempty"`
+	Summary      *string              `json:"summary,omitempty"`
+	Timetracking *TimeTrackingDetails `json:"timetracking,omitempty"`
+}
+
 // Filter defines model for Filter.
 type Filter struct {
 	ApproximateLastUsed *time.Time               `json:"approximateLastUsed,omitempty"`
@@ -4048,6 +4059,7 @@ type IssueFields struct {
 	Created              *string           `json:"created,omitempty"`
 	Description          *RichTextDocument `json:"description"`
 	Duedate              *string           `json:"duedate"`
+	Issuelinks           *[]IssueLinkEnd   `json:"issuelinks,omitempty"`
 	Issuetype            *IssueTypeDetails `json:"issuetype,omitempty"`
 	Labels               *[]string         `json:"labels,omitempty"`
 	Priority             *Priority         `json:"priority,omitempty"`
@@ -4061,6 +4073,47 @@ type IssueFields struct {
 	Updated              *string           `json:"updated,omitempty"`
 	Watches              *Watchers         `json:"watches,omitempty"`
 	AdditionalProperties map[string]any    `json:"-"`
+}
+
+// IssueLink defines model for IssueLink.
+type IssueLink struct {
+	Id           *string       `json:"id,omitempty"`
+	InwardIssue  LinkedIssue   `json:"inwardIssue"`
+	OutwardIssue LinkedIssue   `json:"outwardIssue"`
+	Self         *string       `json:"self,omitempty"`
+	Type         IssueLinkType `json:"type"`
+}
+
+// IssueLinkEnd defines model for IssueLinkEnd.
+type IssueLinkEnd struct {
+	Id           string        `json:"id"`
+	InwardIssue  *LinkedIssue  `json:"inwardIssue,omitempty"`
+	OutwardIssue *LinkedIssue  `json:"outwardIssue,omitempty"`
+	Self         string        `json:"self"`
+	Type         IssueLinkType `json:"type"`
+}
+
+// IssueLinkType defines model for IssueLinkType.
+type IssueLinkType struct {
+	Id      *string `json:"id,omitempty"`
+	Inward  *string `json:"inward,omitempty"`
+	Name    *string `json:"name,omitempty"`
+	Outward *string `json:"outward,omitempty"`
+	Self    *string `json:"self,omitempty"`
+}
+
+// IssueLinkTypeInUse defines model for IssueLinkTypeInUse.
+type IssueLinkTypeInUse struct {
+	Id      string `json:"id"`
+	Inward  string `json:"inward"`
+	Links   int64  `json:"links"`
+	Name    string `json:"name"`
+	Outward string `json:"outward"`
+}
+
+// IssueLinkTypes defines model for IssueLinkTypes.
+type IssueLinkTypes struct {
+	IssueLinkTypes *[]IssueLinkType `json:"issueLinkTypes,omitempty"`
 }
 
 // IssueScreen defines model for IssueScreen.
@@ -4783,6 +4836,22 @@ type LimitExceededResponseBean struct {
 	MaxAllowedLimit *int32  `json:"max_allowed_limit,omitempty"`
 	Message         *string `json:"message,omitempty"`
 	ScopeId         *string `json:"scope_id,omitempty"`
+}
+
+// LinkIssueRequestJsonBean defines model for LinkIssueRequestJsonBean.
+type LinkIssueRequestJsonBean struct {
+	Comment      *Comment      `json:"comment,omitempty"`
+	InwardIssue  LinkedIssue   `json:"inwardIssue"`
+	OutwardIssue LinkedIssue   `json:"outwardIssue"`
+	Type         IssueLinkType `json:"type"`
+}
+
+// LinkedIssue defines model for LinkedIssue.
+type LinkedIssue struct {
+	Fields *Fields `json:"fields,omitempty"`
+	Id     *string `json:"id,omitempty"`
+	Key    *string `json:"key,omitempty"`
+	Self   *string `json:"self,omitempty"`
 }
 
 // ListOperand defines model for ListOperand.
@@ -6451,6 +6520,16 @@ type TaskProgressBeanObject struct {
 // TaskProgressBeanObjectStatus defines model for TaskProgressBeanObject.Status.
 type TaskProgressBeanObjectStatus string
 
+// TimeTrackingDetails defines model for TimeTrackingDetails.
+type TimeTrackingDetails struct {
+	OriginalEstimate         *string `json:"originalEstimate,omitempty"`
+	OriginalEstimateSeconds  *int64  `json:"originalEstimateSeconds,omitempty"`
+	RemainingEstimate        *string `json:"remainingEstimate,omitempty"`
+	RemainingEstimateSeconds *int64  `json:"remainingEstimateSeconds,omitempty"`
+	TimeSpent                *string `json:"timeSpent,omitempty"`
+	TimeSpentSeconds         *int64  `json:"timeSpentSeconds,omitempty"`
+}
+
 // TransitionUpdateDTO defines model for TransitionUpdateDTO.
 type TransitionUpdateDTO struct {
 	Actions              *[]*WorkflowRuleConfiguration `json:"actions,omitempty"`
@@ -8065,6 +8144,15 @@ type DoTransitionJSONRequestBody = IssueUpdateDetails
 // AddWatcherJSONRequestBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONRequestBody = AddWatcherJSONBody
 
+// LinkIssuesJSONRequestBody defines body for LinkIssues for application/json ContentType.
+type LinkIssuesJSONRequestBody = LinkIssueRequestJsonBean
+
+// CreateIssueLinkTypeJSONRequestBody defines body for CreateIssueLinkType for application/json ContentType.
+type CreateIssueLinkTypeJSONRequestBody = IssueLinkType
+
+// UpdateIssueLinkTypeJSONRequestBody defines body for UpdateIssueLinkType for application/json ContentType.
+type UpdateIssueLinkTypeJSONRequestBody = IssueLinkType
+
 // CreateIssueSecuritySchemeJSONRequestBody defines body for CreateIssueSecurityScheme for application/json ContentType.
 type CreateIssueSecuritySchemeJSONRequestBody = CreateIssueSecuritySchemeDetails
 
@@ -9478,6 +9566,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "duedate")
 	}
 
+	if raw, found := object["issuelinks"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Issuelinks)
+		if err != nil {
+			return fmt.Errorf("error reading 'issuelinks': %w", err)
+		}
+		delete(object, "issuelinks")
+	}
+
 	if raw, found := object["issuetype"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Issuetype)
 		if err != nil {
@@ -9632,6 +9728,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["duedate"], err = runtime.JSONMarshal(a.Duedate)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'duedate': %w", err)
+		}
+	}
+
+	if a.Issuelinks != nil {
+		object["issuelinks"], err = runtime.JSONMarshal(a.Issuelinks)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'issuelinks': %w", err)
 		}
 	}
 

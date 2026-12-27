@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Links between issues](docs/designs/a4-issue-links.md): say that an issue blocks, duplicates,
+  causes or relates to another one. Both show it, and an issue names the open issues that
+  block it. JQL finds them with `issue in linkedIssues(DEMO-1)`. Server administrators can add,
+  rename and delete link types. Nobody sees a link to an issue that they can't see. The new
+  permission to link issues goes to everyone who can edit them.
 - [Page to manage webhooks](docs/designs/h2-webhook-pages.md): server administrators add, test,
   change, turn off and delete webhooks in the web app. It explains what is wrong, lists the
   deliveries of the last seven days, and sends one again. What was sent isn't kept.

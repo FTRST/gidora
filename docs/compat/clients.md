@@ -22,8 +22,10 @@ What works with real, unmodified API clients. CI runs
 | `issue view --comments` | Missing: always shows no comments |
 | `issue list --created today`, also `week`, `month`, `year` and `--updated` | Missing: use a period such as `-7d` or a date |
 | `issue list --watching` and `--history` | Missing |
-| `issue clone` | Copies the issue, then fails to link the copy |
-| `issue link`, `unlink`, `watch`, `worklog` | Missing |
+| `issue link` | Works |
+| `issue unlink` | Missing: it needs `GET /rest/api/2/issue/{key}` |
+| `issue clone` | Copies the issue, then fails to link the copy, unless an administrator adds a kind of link named `Cloners` |
+| `issue watch`, `worklog` | Missing |
 | `sprint list` | Works |
 | `sprint add`, `sprint close` | Not tested |
 | `epic`, `release` | Missing |

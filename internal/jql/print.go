@@ -45,6 +45,8 @@ func (e *Expr) write(b *strings.Builder, min int) {
 		list := e.Op == In || e.Op == NotIn
 		if e.Values[0].Kind == MembersOf {
 			b.WriteString("membersOf")
+		} else if e.Values[0].Kind == LinkedIssues {
+			b.WriteString("linkedIssues")
 		}
 		if list {
 			b.WriteByte('(')
@@ -53,7 +55,7 @@ func (e *Expr) write(b *strings.Builder, min int) {
 			if i > 0 {
 				b.WriteString(", ")
 			}
-			if v.Kind == Literal || v.Kind == Date || v.Kind == MembersOf {
+			if v.Kind == Literal || v.Kind == Date || v.Kind == MembersOf || v.Kind == LinkedIssues {
 				b.WriteString(Quote(v.Text))
 			} else {
 				b.WriteString(v.Text)
