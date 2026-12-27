@@ -147,12 +147,13 @@ test('add, edit and delete a link type', async ({ page }) => {
   await expect(links(page).getByRole('listitem')).toHaveCount(0)
 })
 
-test('results have a column with the linked issues', async ({ page }) => {
+test('results have a column with the linked issues', async ({ page, isMobile }) => {
   const first = await newIssue(page.request)
   const second = await another(page, first, 'Found by its link')
   await link(page, first, second)
   await open(page, `/search?jql=${encodeURIComponent(`issue in linkedIssues(${first}, blocks)`)}&columns=issuekey,summary,issuelinks`)
-  const row = main(page).getByRole('row').last()
+  // A phone shows a list instead of the table.
+  const row = main(page).getByRole(isMobile ? 'listitem' : 'row').filter({ hasText: 'Found by its link' })
   await expect(row).toContainText('Found by its link')
   await expect(row).toContainText(first)
 })
