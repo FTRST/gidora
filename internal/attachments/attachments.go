@@ -51,6 +51,11 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+one+"/thumbnail/{id}", s.Auth.Require(s.thumbnail))
 	mux.HandleFunc("GET "+one+"/{id}", s.Auth.Require(s.get))
 	mux.HandleFunc("DELETE "+one+"/{id}", s.Auth.Require(s.remove))
+	const all, project = "/rest/gidora/1/files", "/rest/gidora/1/project/{projectIdOrKey}/files"
+	mux.HandleFunc("GET "+all, s.Auth.Require(s.fileLimits))
+	mux.HandleFunc("PUT "+all, s.Auth.Require(s.setDefaultLimit))
+	mux.HandleFunc("GET "+project, s.Auth.Require(s.projectUse))
+	mux.HandleFunc("PUT "+project, s.Auth.Require(s.setProjectLimit))
 }
 
 var errNotFound = httpapi.Fail(http.StatusNotFound, "The attachment was not found.")
@@ -197,6 +202,14 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 	if err != nil {
 		return err
 	}
+	// And everyone, if the project is full. receive checks whether the files fit.
+	room, err := Room(r.Context(), s.DB, u.AccountID, issue.ProjectID)
+	if err != nil {
+		return err
+	}
+	if room != nil && *room == 0 {
+		return errFull
+	}
 	if _, err := s.DB.Exec(r.Context(), "DELETE FROM attachments WHERE created_at IS NULL AND started_at < now() - interval '1 day'"); err != nil {
 		return err
 	}
@@ -224,6 +237,7 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 		return nil, httpapi.Fail(http.StatusUnsupportedMediaType, "Send the files as multipart/form-data.")
 	}
 	broken := httpapi.Fail(http.StatusBadRequest, "The form with the files is not complete.")
+	var total int64
 	for {
 		part, err := form.NextPart()
 		if err == io.EOF {
@@ -253,6 +267,7 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 			}
 			return nil, err
 		}
+		total += size
 	}
 	if len(*ids) == 0 {
 		return nil, httpapi.Fail(http.StatusBadRequest, "Send at least one file in a form field named file.")
@@ -264,6 +279,19 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 		issue, err := issues.FindToChange(r, tx, u, access.CreateAttachments)
 		if err != nil {
 			return err
+		}
+		// Two uploads at once must not both take the last room. FindToChange has
+		// locked the row of the project, so the uploads to one project get here
+		// one at a time, and each adds up what the ones before it have shown.
+		// It took that lock before there were limits, and the check takes none
+		// of its own. So no lock is new and none comes in a new order, and
+		// nothing can deadlock that couldn't before.
+		room, err := Room(r.Context(), tx, u.AccountID, issue.ProjectID)
+		if err != nil {
+			return err
+		}
+		if room != nil && total > *room {
+			return errNoFit
 		}
 		if _, err := tx.Exec(r.Context(), `UPDATE attachments a SET created_at = clock_timestamp() FROM issues i
 			WHERE a.id = ANY($1) AND a.issue_id = $2 AND i.id = a.issue_id AND `+access.VisibleIssue("i", "$3"), *ids, issue.ID, u.AccountID); err != nil {

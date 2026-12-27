@@ -36,14 +36,15 @@ func TestIssueVisibilitySQL(t *testing.T) {
 		clause, _, _ := strings.Cut(suffix, "\n\n")
 		return clause
 	}
-	// These writes and rank calculations operate on the whole project.
+	// These writes, rank calculations and sums operate on the whole project.
 	exceptions := map[string][]string{
-		"../jira/page.go":      {"INSERT INTO issues ("},                                              // Server import sets the level on the proposed row before publication.
-		"../issues/issues.go":  {"INSERT INTO issues ("},                                              // checkSecurity checks the proposed row.
-		"../issues/history.go": {"INSERT INTO issue_changes"},                                         // Includes sprint moves and loss of access.
-		"../issues/rank.go":    {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.
-		"../boards/sprints.go": {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.
-		"../issues/sprints.go": {"UPDATE issues i SET sprint_id = $3"},                                // Empty the entire sprint.
+		"../jira/page.go":          {"INSERT INTO issues ("},                                              // Server import sets the level on the proposed row before publication.
+		"../issues/issues.go":      {"INSERT INTO issues ("},                                              // checkSecurity checks the proposed row.
+		"../issues/history.go":     {"INSERT INTO issue_changes"},                                         // Includes sprint moves and loss of access.
+		"../issues/rank.go":        {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.
+		"../boards/sprints.go":     {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.
+		"../issues/sprints.go":     {"UPDATE issues i SET sprint_id = $3"},                                // Empty the entire sprint.
+		"../attachments/limits.go": {"coalesce(sum(a.size), 0)"},                                          // A project's files fill the server, also on hidden issues.
 	}
 	for _, name := range files("../*/*.go") {
 		if strings.HasSuffix(name, "_test.go") {
