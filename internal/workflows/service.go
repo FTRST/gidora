@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -59,6 +60,11 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				opts.IsoLevel = pgx.RepeatableRead
 			}
 			err := pgx.BeginTxFunc(r.Context(), a.DB, opts, func(tx pgx.Tx) error {
+				if write {
+					if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+						return err
+					}
+				}
 				c := newCatalog(r.Context(), tx, u)
 				key := r.PathValue("projectIdOrKey")
 				var project string

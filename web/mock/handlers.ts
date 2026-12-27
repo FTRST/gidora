@@ -1,5 +1,6 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
+import { administrationHandlers } from './administration.ts'
 import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
@@ -53,7 +54,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'createOrUpdateRemoteIssueLink' | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getAnnouncement' | 'createOrUpdateRemoteIssueLink' | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -515,6 +516,7 @@ const columnNames = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view
 ])
 
 export const handlers: Handlers = {
+  ...administrationHandlers,
   getJiraRun: ({ state }) => { admin(state); return jira(state) },
   changeJiraRun: ({ state, body }) => { admin(state); return jira(state, body) },
   getScreens: ({ state }) => { admin(state); return catalogue(state) },

@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/announcementBanner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBanner"];
+        put: operations["setBanner"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/attachment/content/{id}": {
         parameters: {
             query?: never;
@@ -340,6 +356,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/auditing/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAuditRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/component": {
         parameters: {
             query?: never;
@@ -380,6 +412,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getComponentRelatedIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getServerConfiguration"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2788,6 +2836,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/announcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAnnouncement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/auto-watch": {
         parameters: {
             query?: never;
@@ -3958,6 +4022,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/server-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getServerSettings"];
+        put: operations["setServerSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/session": {
         parameters: {
             query?: never;
@@ -4344,6 +4424,20 @@ export interface components {
             isAnyIssueType?: boolean;
             issueTypeIds?: (string | null)[] | null;
         };
+        AnnouncementBannerConfiguration: {
+            readonly hashId?: string;
+            readonly isDismissible?: boolean;
+            readonly isEnabled?: boolean;
+            readonly message?: string;
+            /** @enum {string} */
+            readonly visibility?: "public" | "private";
+        };
+        AnnouncementBannerConfigurationUpdate: {
+            isDismissible?: boolean;
+            isEnabled?: boolean;
+            message?: string;
+            visibility?: string;
+        };
         ApiToken: {
             id: string;
             name: string;
@@ -4389,6 +4483,13 @@ export interface components {
             transitionApproved: string;
             transitionRejected: string;
         } | null;
+        AssociatedItemBean: {
+            readonly id?: string;
+            readonly name?: string;
+            readonly parentId?: string;
+            readonly parentName?: string;
+            readonly typeName?: string;
+        };
         Attachment: {
             readonly author?: components["schemas"]["UserDetails"];
             readonly content?: string;
@@ -4426,6 +4527,30 @@ export interface components {
             readonly enabled?: boolean;
             /** Format: int64 */
             readonly uploadLimit?: number;
+        };
+        AuditRecordBean: {
+            readonly associatedItems?: components["schemas"]["AssociatedItemBean"][];
+            readonly authorKey?: string;
+            readonly category?: string;
+            readonly changedValues?: components["schemas"]["ChangedValueBean"][];
+            /** Format: date-time */
+            readonly created?: string;
+            readonly description?: string;
+            readonly eventSource?: string;
+            /** Format: int64 */
+            readonly id?: number;
+            objectItem?: components["schemas"]["AssociatedItemBean"];
+            readonly remoteAddress?: string;
+            readonly summary?: string;
+        };
+        AuditRecords: {
+            /** Format: int32 */
+            readonly limit?: number;
+            /** Format: int32 */
+            readonly offset?: number;
+            readonly records?: components["schemas"]["AuditRecordBean"][];
+            /** Format: int64 */
+            readonly total?: number;
         };
         AutoCompleteSuggestion: {
             displayName?: string;
@@ -4689,6 +4814,11 @@ export interface components {
         ChangeFilterOwner: {
             accountId: string;
         };
+        ChangedValueBean: {
+            readonly changedFrom?: string;
+            readonly changedTo?: string;
+            readonly fieldName?: string;
+        };
         ChangedWorklog: {
             readonly properties?: components["schemas"]["EntityProperty"][];
             /** Format: int64 */
@@ -4810,6 +4940,16 @@ export interface components {
             /** @enum {string} */
             operation: "ANY" | "ALL";
         } | null;
+        Configuration: {
+            readonly attachmentsEnabled?: boolean;
+            readonly issueLinkingEnabled?: boolean;
+            readonly subTasksEnabled?: boolean;
+            readonly timeTrackingConfiguration?: components["schemas"]["TimeTrackingConfiguration"];
+            readonly timeTrackingEnabled?: boolean;
+            readonly unassignedIssuesAllowed?: boolean;
+            readonly votingEnabled?: boolean;
+            readonly watchingEnabled?: boolean;
+        };
         ContextDefaultValueUpdate: {
             /** Format: int64 */
             contextId: number;
@@ -7342,6 +7482,11 @@ export interface components {
             serverTitle?: string;
             version?: string;
             versionNumbers?: number[];
+        };
+        ServerSettings: {
+            days: number;
+            timeZone?: string;
+            banner?: components["schemas"]["AnnouncementBannerConfiguration"];
         };
         Session: {
             signedIn: boolean;
@@ -10036,6 +10181,95 @@ export interface operations {
             };
         };
     };
+    getBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementBannerConfiguration"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    setBanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementBannerConfigurationUpdate"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
     getAttachmentContent: {
         parameters: {
             query?: {
@@ -10268,6 +10502,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getAuditRecords: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                filter?: string;
+                from?: string;
+                to?: string;
+                actor?: string;
+                category?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditRecords"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
             };
         };
     };
@@ -10534,6 +10821,33 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getServerConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Configuration"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20983,6 +21297,33 @@ export interface operations {
             };
         };
     };
+    getAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementBannerConfiguration"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getAutoWatch: {
         parameters: {
             query?: never;
@@ -25230,6 +25571,83 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getServerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setServerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerSettings"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

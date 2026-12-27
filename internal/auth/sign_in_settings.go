@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -23,8 +24,13 @@ var errNoPasswords = httpapi.Fail(403, "Passwords are turned off. Sign in throug
 
 // AllowPasswords is the way back in when the provider no longer works.
 func AllowPasswords(ctx context.Context, db *pgxpool.Pool) error {
-	_, err := db.Exec(ctx, "UPDATE sign_in_settings SET passwords = true")
-	return err
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, "", "cli"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, "UPDATE sign_in_settings SET passwords = true")
+		return err
+	})
 }
 
 // passwordsAllowed also keeps the setting from changing until tx ends.

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -111,6 +112,9 @@ func ScreenRoutes(mux *http.ServeMux, accounts *auth.Service) {
 			change.ScreenChange.Fields = &rows
 		}
 		err = pgx.BeginFunc(r.Context(), accounts.DB, func(tx pgx.Tx) error {
+			if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+				return err
+			}
 			return saveScreen(r.Context(), tx, u.AccountID, change.ScreenChange)
 		})
 		if err != nil {

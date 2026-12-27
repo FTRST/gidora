@@ -1,5 +1,22 @@
 {
   "schemas": {
+    "ServerSettings": {
+      "type": "object",
+      "required": [
+        "days"
+      ],
+      "properties": {
+        "days": {
+          "type": "integer"
+        },
+        "timeZone": {
+          "type": "string"
+        },
+        "banner": {
+          "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+        }
+      }
+    },
     "IssueFields": {
       "type": "object",
       "additionalProperties": {},
@@ -3708,6 +3725,66 @@
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/server-settings": {
+      "get": {
+        "operationId": "getServerSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22"
+      },
+      "put": {
+        "operationId": "setServerSettings",
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerSettings"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/announcement": {
+      "get": {
+        "operationId": "getAnnouncement",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+                }
+              }
+            }
+          },
+          "204": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22"
+      }
+    },
     "/rest/gidora/1/dashboard/{id}/favourite": {
       "put": {
         "operationId": "setDashboardFavourite",

@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
@@ -154,6 +155,11 @@ func (s *Service) administer(r *http.Request, u auth.User, lock bool, do func(tx
 		return err
 	}
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if lock {
+			if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+				return err
+			}
+		}
 		if lock {
 			grants, err := access.Require(ctx, tx, u.AccountID, p.ID, access.AdministerProjects)
 			if err != nil {

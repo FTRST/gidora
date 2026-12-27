@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/mail"
 )
@@ -85,6 +86,12 @@ func (s *Service) Require(h func(http.ResponseWriter, *http.Request, User) error
 		}
 		return h(w, r, user)
 	})
+}
+
+// SignedIn checks the audience of a public or private announcement.
+func (s *Service) SignedIn(r *http.Request) (bool, error) {
+	_, ok, err := s.user(r)
+	return ok, err
 }
 
 // user finds who sent r. A request with an Authorization header never falls
@@ -175,8 +182,13 @@ func AddUser(ctx context.Context, db *pgxpool.Pool, u User, password string) (st
 		return "", errors.New("the password must have at least 12 and at most 128 characters")
 	}
 	var id string
-	err := db.QueryRow(ctx, `INSERT INTO users (email, display_name, password_hash, administrator)
+	err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, "", "cli"); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `INSERT INTO users (email, display_name, password_hash, administrator)
 		VALUES ($1, $2, $3, $4) RETURNING account_id`, u.Email, u.DisplayName, hashPassword(password), u.Administrator).Scan(&id)
+	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.ConstraintName == "users_email" {
 		return "", ErrEmailTaken

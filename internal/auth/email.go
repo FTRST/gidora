@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/mail"
 )
@@ -56,7 +57,13 @@ func (s *Service) changeEmailSettings(w http.ResponseWriter, r *http.Request, u 
 	if body.CommentText == nil {
 		return httpapi.Invalid(map[string]string{"commentText": "Send true or false."})
 	}
-	if _, err := s.DB.Exec(r.Context(), "UPDATE email_settings SET comment_text = $1", *body.CommentText); err != nil {
+	if err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(r.Context(), "UPDATE email_settings SET comment_text = $1", *body.CommentText)
+		return err
+	}); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

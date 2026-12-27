@@ -210,6 +210,20 @@ func run(ctx context.Context, ready func(address string)) error {
 	var work sync.WaitGroup
 	// Before the database closes, so that the last message is finished.
 	defer func() { stop(); work.Wait() }()
+	work.Go(func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			if _, err := db.Exec(working, "SELECT expire_audit()"); err != nil && working.Err() == nil {
+				slog.Error("expire administrative history", "error", err)
+			}
+			select {
+			case <-working.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	})
 	work.Go(func() { live.Run(working) })
 	work.Go(func() { hooks.Run(working) })
 	work.Go(func() { automatic.Run(working) })

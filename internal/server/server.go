@@ -91,6 +91,7 @@ func New(c Config) (http.Handler, error) {
 	})
 	accounts := &auth.Service{DB: c.DB, Origin: origin, Mail: c.Mail}
 	accounts.Routes(mux)
+	administration(mux, accounts, c.FileLimit > 0)
 	workflows.Routes(mux, accounts)
 	if err := accounts.OIDCRoutes(mux, c.URL, c.OIDC); err != nil {
 		return nil, err

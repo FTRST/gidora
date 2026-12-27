@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Announcement from './people/Announcement.vue'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -100,6 +101,7 @@ router.afterEach(async (to, from, failure) => {
         <IconButton v-if="signedIn" to="/account" icon="account" :label="t('account.title')" />
       </div>
     </header>
+    <Announcement />
     <div class="flex grow">
       <nav v-if="signedIn" :aria-label="t('nav.label')" class="hidden w-60 shrink-0 border-e-4 border-rule py-4 lg:block"><NavLinks /></nav>
       <main id="main" tabindex="-1" class="min-w-0 grow px-4 py-6 outline-none sm:px-8">

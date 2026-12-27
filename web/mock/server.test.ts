@@ -59,6 +59,13 @@ const ownSprint = '/rest/gidora/1/sprint/60000'
 const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getAuditRecords: ['/rest/api/3/auditing/record'],
+  getServerConfiguration: ['/rest/api/3/configuration'],
+  getAnnouncement: ['/rest/gidora/1/announcement'],
+  getBanner: ['/rest/api/3/announcementBanner'],
+  setBanner: ['/rest/api/3/announcementBanner', { message: 'Welcome' }],
+  getServerSettings: ['/rest/gidora/1/server-settings'],
+  setServerSettings: ['/rest/gidora/1/server-settings', { days: 60 }],
   getSharedTimeTrackingConfiguration: [tracking],
   setSharedTimeTrackingConfiguration: [tracking, { workingHoursPerDay: 8, workingDaysPerWeek: 5, defaultUnit: 'minute', timeFormat: 'pretty' }],
   getIssueWorklog: [work],
