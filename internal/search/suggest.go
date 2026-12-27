@@ -106,7 +106,7 @@ var personSuggestions = `
       OR u.account_id IN (SELECT unnest(ARRAY[i.assignee_account_id, i.reporter_account_id]) FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `)
  ), found AS (SELECT k.*, EXISTS (SELECT 1 FROM known o WHERE o.account_id <> k.account_id
      AND (lower(o.display_name) = lower(k.display_name) OR o.account_id = k.display_name)) AS shared FROM known k
-   WHERE strpos(lower(k.display_name), lower($2)) > 0 OR strpos(lower(k.email), lower($2)) > 0
+   WHERE strpos(lower(k.display_name), lower($2)) > 0 OR strpos(k.email::text, lower($2)) > 0
      AND (k.account_id = $1 OR EXISTS (SELECT 1 FROM users a WHERE a.account_id = $1 AND a.administrator)))
  SELECT display_name || CASE WHEN shared THEN ' (' || account_id || ')' ELSE '' END,
    CASE WHEN shared OR display_name ~ '[\r\n]' THEN account_id ELSE display_name END

@@ -55,12 +55,15 @@ func prepare(ctx context.Context, db *pgxpool.Pool, reset bool) error {
 		}
 		// The lock keeps out new accounts between the check and TRUNCATE.
 		if _, err := tx.Exec(ctx, `LOCK TABLE users IN ACCESS EXCLUSIVE MODE;
-			CREATE TABLE IF NOT EXISTS demo_accounts (email text PRIMARY KEY)`); err != nil {
+			CREATE TABLE IF NOT EXISTS demo_accounts (email email_address PRIMARY KEY
+				CHECK (email::text COLLATE "C" = lower(email::text)));
+			CREATE OR REPLACE TRIGGER lowercase_email BEFORE INSERT OR UPDATE OF email ON demo_accounts
+				FOR EACH ROW EXECUTE FUNCTION lowercase_email()`); err != nil {
 			return err
 		}
 		var loaded, used, others bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM demo_accounts), EXISTS (SELECT 1 FROM users),
-			EXISTS (SELECT 1 FROM users WHERE email NOT IN (SELECT email FROM demo_accounts))`).Scan(&loaded, &used, &others); err != nil {
+			EXISTS (SELECT 1 FROM users WHERE email::text NOT IN (SELECT email::text FROM demo_accounts))`).Scan(&loaded, &used, &others); err != nil {
 			return err
 		}
 		switch {

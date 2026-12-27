@@ -321,7 +321,7 @@ func (p *provider) linkedAccount(ctx context.Context, tx pgx.Tx, person *identit
 	if listed && !trusted {
 		return "", errNoAccount
 	}
-	// users_email is unique on lower(email). Both ends of the link are unique too.
+	// users_email is unique on email. Both ends of the link are unique too.
 	// Another provider than the main one must not open an account that someone
 	// already uses, or a new administrator's. One that a provider manages (SCIM)
 	// is only opened by that provider.
@@ -329,7 +329,7 @@ func (p *provider) linkedAccount(ctx context.Context, tx pgx.Tx, person *identit
 	find := func() error {
 		return tx.QueryRow(ctx, `SELECT account_id, active, password_hash <> '' OR administrator,
 				EXISTS (SELECT FROM scim_users m WHERE m.account_id = users.account_id AND m.provider <> $2)
-			FROM users WHERE lower(email) = lower($1) FOR NO KEY UPDATE`, person.email, p.ID).Scan(&id, &active, &guarded, &managed)
+			FROM users WHERE email_matches(email, $1) FOR NO KEY UPDATE`, person.email, p.ID).Scan(&id, &active, &guarded, &managed)
 	}
 	err = find()
 	if err == pgx.ErrNoRows && trusted {

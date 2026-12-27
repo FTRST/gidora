@@ -136,7 +136,7 @@ func (s *Service) emailLink(w http.ResponseWriter, r *http.Request, u User) erro
 		Link:   s.Origin(r) + "/password#" + body.Token,
 		Note:   mail.Phrase{Key: "email.linkNote"},
 	}
-	err = s.DB.QueryRow(r.Context(), `SELECT email, coalesce(language, $2) FROM users
+	err = s.DB.QueryRow(r.Context(), `SELECT email::text, coalesce(language, $2) FROM users
 		WHERE active AND reset_hash = $1 AND reset_until > clock_timestamp()`,
 		hashSecret(body.Token), mine).Scan(&m.To, &m.Language)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -176,7 +176,7 @@ func (s *Service) emailInvitation(w http.ResponseWriter, r *http.Request, u User
 		} else if err != errNoPasswords {
 			return err
 		}
-		err := tx.QueryRow(ctx, "SELECT email, coalesce(language, $2) FROM users WHERE account_id = $1 AND active",
+		err := tx.QueryRow(ctx, "SELECT email::text, coalesce(language, $2) FROM users WHERE account_id = $1 AND active",
 			r.PathValue("accountId"), mine).Scan(&m.To, &m.Language)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return missingPerson
