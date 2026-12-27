@@ -31,6 +31,7 @@ import (
 const (
 	pollPause   = 5 * time.Second
 	senders     = 8 // side by side, so that a slow receiver doesn't hold up the others
+	appSenders  = 2 // only for the webhooks of programs
 	sendTimeout = 10 * time.Second
 	testTimeout = 5 * time.Second
 	// How long a claim keeps others away. Longer than writing and sending can take.
@@ -54,10 +55,15 @@ var pauses = []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, tim
 // Run sends events until ctx ends. It finishes those that it is sending.
 func (s *Service) Run(ctx context.Context) {
 	var all sync.WaitGroup
-	for n := range senders + 2 {
+	for n := range senders + appSenders {
 		all.Go(func() {
-			// Stagger the polls. Two extra senders handle only program webhooks.
-			next := time.NewTimer(pollPause / senders * time.Duration(n))
+			// They take turns to look, so an event waits less than a second. The few for
+			// programs look as often together as the others.
+			app, pause, turn := n >= senders, pollPause, n
+			if app {
+				pause, turn = pollPause/senders*appSenders, n-senders
+			}
+			next := time.NewTimer(pollPause / senders * time.Duration(turn))
 			defer next.Stop()
 			var forgot time.Time
 			for {
@@ -66,7 +72,7 @@ func (s *Service) Run(ctx context.Context) {
 					return
 				case <-next.C:
 				}
-				if err := s.sendDue(ctx, n >= senders); err != nil && ctx.Err() == nil {
+				if err := s.sendDue(ctx, app); err != nil && ctx.Err() == nil {
 					slog.Error("webhook events were not sent", "error", err)
 				}
 				if n == 0 && time.Since(forgot) > forgetPause {
@@ -75,7 +81,7 @@ func (s *Service) Run(ctx context.Context) {
 						slog.Error("old webhook deliveries were not removed", "error", err)
 					}
 				}
-				next.Reset(pollPause)
+				next.Reset(pause)
 			}
 		})
 	}
