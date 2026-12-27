@@ -263,7 +263,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           <bdi>{{ fields.reporter?.displayName }}</bdi>
           <template #editor><SelectInput v-model="draft.reporter" :options="choices.reporter ?? []" /></template>
         </InlineEdit>
-        <CustomField v-else-if="f.field" :class="part === 'text' && n > 0 && 'mt-6'" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :save="f.edit && canEdit ? save : undefined" />
+        <CustomField v-else-if="f.field" :class="part === 'text' && n > 0 && 'mt-6'" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :place="{ issueKey: id }" :save="f.edit && canEdit ? save : undefined" />
       </template>
       <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
