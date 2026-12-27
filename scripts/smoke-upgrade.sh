@@ -3,7 +3,8 @@
 # Starts a published release with its own compose.yaml, fills it, upgrades it to
 # this copy of the repository, and checks that the API still gives everyone the
 # same answers. New fields in an answer are fine. Needs Docker, curl and jq. It
-# has its own project name and port, and deletes all of it at the end.
+# has its own project name and port, and deletes all of it at the end. TIMINGS=1
+# also shows how long some requests take, to compare on the same computer.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -37,19 +38,21 @@ sign_in() {
 	api "$1" POST /rest/gidora/1/session \
 		"$(jq -n --arg email "$1@example.com" --arg password "$2" '{$email, $password}')" >/dev/null
 }
-# seconds <person> <path> says how long the third of three requests takes.
-seconds() {
-	local i took
-	for i in 1 2 3; do
-		took=$(curl -sS --fail --max-time 60 -o /dev/null -w '%{time_total}' -b "$work/$1.cookies" "$site$2")
+# large <person> <what> <path> checks that a request about many issues works.
+# With TIMINGS=1 it also says how long the third of three takes.
+large() {
+	local took times=1
+	[ "${TIMINGS:-}" != 1 ] || times=3
+	while [ $((times--)) -gt 0 ]; do
+		took=$(curl -sS --fail --max-time 60 -o /dev/null -w '%{time_total}' -b "$work/$1.cookies" "$site$3")
 	done
-	echo "$took"
+	[ "${TIMINGS:-}" != 1 ] || echo "  $2: $took s"
 }
-timings() {
-	echo "  search as an administrator: $(seconds ada "$bulk_search")"
-	echo "  search as a member:         $(seconds caio "$bulk_search")"
-	echo "  search with an order:       $(seconds caio "$bulk_search%20ORDER%20BY%20priority")"
-	echo "  board as a member:          $(seconds caio "/rest/software/1.0/board/$bulk_board/issue?maxResults=1000")"
+large_requests() {
+	large ada 'search as an administrator' "$bulk_search"
+	large caio 'search as a member' "$bulk_search"
+	large caio 'search with an order' "$bulk_search%20ORDER%20BY%20priority"
+	large caio 'board as a member' "/rest/software/1.0/board/$bulk_board/issue?maxResults=1000"
 }
 
 people=(ada mei noam greta elodie caio you)
@@ -164,7 +167,7 @@ ANALYZE;
 SQL
 bulk_search='/rest/api/3/search/jql?maxResults=100&fields=*all&jql=project=BULK'
 bulk_board=$(api you GET '/rest/agile/1.0/board?projectKeyOrId=BULK' | jq .values[0].id)
-timings
+large_requests
 
 keys=(RAD GARTEN FETE CAFE SIFRIA)
 for key in "${keys[@]}"; do
@@ -181,10 +184,8 @@ docker compose build --quiet gidora
 "${compose[@]}" exec -T db pg_dump -U gidora -Fc gidora >"$work/gidora.dump"
 "${compose[@]}" stop gidora
 compose=(docker compose)
-SECONDS=0
 "${compose[@]}" up -d --no-build
 healthy
-echo "It answered after $SECONDS seconds"
 
 snapshot "$work/after"
 compare "$work/before" "$work/after" >"$work/all-changes"
@@ -211,8 +212,8 @@ api mei POST "/rest/api/3/issue/$made/transitions" '{"transition":{"id":"2"}}'
 api mei GET "/rest/api/3/issue/$made" | jq -e '.fields.status.name == "In Progress"' >/dev/null
 GIDORA_URL=$site COMPAT_EMAIL=you@example.com COMPAT_PASSWORD=$mine ./compat/jira-cli.sh
 
-echo "Seconds with $bulk issues"
-timings
+echo "Requests with $bulk issues"
+large_requests
 sql <<'SQL'
 WITH scheme AS (INSERT INTO security_schemes (name) VALUES ('Upgrade') RETURNING id),
 level AS (INSERT INTO security_levels (scheme_id, name) SELECT id, 'Members' FROM scheme RETURNING id, scheme_id),
@@ -221,6 +222,6 @@ used AS (UPDATE projects SET security_scheme_id = (SELECT id FROM scheme) WHERE 
 UPDATE issues SET level_id = (SELECT id FROM level) WHERE project_id = (SELECT id FROM used) AND number % 10 = 0;
 ANALYZE;
 SQL
-echo "Seconds when a tenth of them has a security level"
-timings
+echo "Requests when a tenth of them has a security level"
+large_requests
 echo "All good"

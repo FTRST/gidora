@@ -31,6 +31,8 @@ say that claim status is unknown.
 
 - **Never run test suites locally.** They run in GitHub Actions. Formatting,
   type checks and builds are fine locally.
+- **Never add a required test that measures time.** Checks of speed are
+  optional and started by hand: see [CONTRIBUTING.md](CONTRIBUTING.md#rules).
 - Wait for a CI run with a blocking command such as `gh run watch`, not by
   polling it repeatedly.
 - Never open Jira's UI code, and never use an Atlassian account unless the
