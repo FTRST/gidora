@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const path = '/rest/api/3/field'
 const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:'
@@ -161,14 +160,14 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(page.getByRole('heading', { name: fields[0]!.name })).toBeVisible()
     await expect(page.getByText(fields[29]!.name, { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     await page.getByRole('button', { name: { en: 'Edit all', de: 'Alles bearbeiten', he: 'עריכת כל השדות' }[locale] }).click()
     const dialog = page.getByRole('dialog')
     await dialog.locator('button[aria-expanded=false]').last().click()
     await expect(dialog.getByLabel(fields[29]!.name)).toBeVisible()
     expect(await dialog.evaluate(d => Math.max(d.scrollWidth - d.clientWidth, ...[...d.querySelectorAll('div')]
       .filter(e => getComputedStyle(e).overflowY === 'auto').map(e => e.scrollWidth - e.clientWidth)))).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     expect(calls).toBe(1)
   })
 }

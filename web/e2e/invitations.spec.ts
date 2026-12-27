@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 type Handle = ReturnType<typeof createMockServer>
 const call = (handle: Handle, method: string, path: string, body?: object) =>
@@ -150,7 +149,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.setViewportSize({ width: 320, height: 700 })
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await serve(page)
     let status = 502

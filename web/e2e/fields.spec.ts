@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 test('manage a choice field and confirm removal with the issue count', async ({ page }) => {
   const name = crypto.randomUUID()
@@ -75,7 +74,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       await open(page, path, locale, theme)
       await expect(page.locator('main li').filter({ hasText: name })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await page.request.post('/rest/api/3/field/' + id + '/trash')
     await page.request.delete('/rest/api/3/field/' + id)

@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 test('save limits, move outside them and back', async ({ page, isMobile }) => {
   const issue = await newIssue(page.request)
@@ -70,7 +69,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       await open(page, path, locale, theme)
       await expect(page.locator(path.startsWith('/board') ? 'main section h2' : 'main input[type=number]').first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
   })
 }

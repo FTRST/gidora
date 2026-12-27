@@ -1,10 +1,9 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 // Each test has a server of its own. Rule 1 is on, and rule 2 was stopped. Both are Ada's.
 let server: ReturnType<typeof createMockServer>
@@ -305,7 +304,7 @@ for (const [locale, theme, text] of [['en', 'dark', en], ['de', 'light', de], ['
     expect((await send('PUT', api + '/1', { version: 1, name: long, jql: `summary ~ "${long}"` })).status).toBe(200)
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, rules, locale, theme)
     await expect(main(page).getByRole('listitem')).toHaveCount(2)

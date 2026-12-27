@@ -172,7 +172,7 @@ func (p *importProject) comments(b *pgx.Batch, i *pageIssue) error {
 		}
 		var kind, id *string
 		if c.Visibility != nil {
-			kind, id = &c.Visibility.Type, new(p.limits.of(c))
+			kind, id = &c.Visibility.Type, new(p.limits.of(c.Visibility))
 		}
 		// If the role or group was just deleted, only the author can read it.
 		b.Queue(`INSERT INTO comments(issue_id,author_account_id,body,created_at,edited_at,visibility,role_id,group_id)

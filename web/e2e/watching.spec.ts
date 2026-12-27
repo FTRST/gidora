@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 test('stop watching and start again', async ({ page }) => {
   const key = await newIssue(page.request)
@@ -38,6 +37,6 @@ for (const [locale, theme, name] of [['en', 'dark', 'Watchers'], ['de', 'light',
     await page.getByRole('button', { name, exact: true }).click()
     await expect(page.getByRole('dialog')).toContainText('Ada Bello')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

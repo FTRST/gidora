@@ -114,10 +114,12 @@ async function add() {
       <LoadingSpinner v-if="status === 'loading'" />
       <EmptyState v-else-if="status === 'failed'" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load(children.length > 0)">{{ t('error.retry') }}</AppButton></EmptyState>
       <p v-else-if="!children.length" class="mb-3 text-muted">{{ t('parent.none') }}</p>
-      <AppButton v-else-if="next" class="me-3" @click="showMore(() => list, () => load(true))">{{ t('activity.more') }}</AppButton>
     </template>
-    <AppButton v-if="fitting.length" @click="start">{{ adds }}</AppButton>
-    <EmptyState v-else-if="typesFailed" :title="t('issue.choicesFailed')"><AppButton @click="loadTypes">{{ t('error.retry') }}</AppButton></EmptyState>
+    <div class="flex flex-wrap gap-3">
+      <AppButton v-if="isEpic && status === 'ready' && children.length && next" @click="showMore(() => list, () => load(true))">{{ t('activity.more') }}</AppButton>
+      <AppButton v-if="fitting.length" @click="start">{{ adds }}</AppButton>
+    </div>
+    <EmptyState v-if="!fitting.length && typesFailed" :title="t('issue.choicesFailed')"><AppButton @click="loadTypes">{{ t('error.retry') }}</AppButton></EmptyState>
 
     <AppDialog v-model:open="open" :title="adds" :dirty="!!summary">
       <form v-if="open" id="child-form" class="wrap-anywhere" novalidate @submit.prevent="add">

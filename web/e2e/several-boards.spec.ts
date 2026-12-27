@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const main = (page: Page) => page.locator('main')
 const card = (page: Page, key: string) => main(page).getByRole('link', { name: new RegExp(key + '\\b') })
@@ -125,7 +124,7 @@ for (const [locale, theme, text] of [['en', 'dark', en], ['de', 'light', de], ['
     const id = await addBoard(page, key, 'Reparaturwerkstattterminvereinbarungen'.repeat(3), 'summary ~ "Donaudampfschifffahrtsgesellschaft" OR type = Bug')
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, `/board?project=${key}&board=${id}`, locale, theme)
     await expect(page.getByText(text['board.filtered'])).toBeVisible()

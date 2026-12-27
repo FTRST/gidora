@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkDialog, checkPage, newIssue, open } from './helpers'
 
 test('opens a project board, switches projects and remembers the choice', async ({ page, isMobile }) => {
   const issue = await newIssue(page.request)
@@ -101,6 +100,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await open(page, `/board?project=${key}`, locale, theme)
     await expect(page.getByText(issue)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
+    await checkDialog(page, 'move')
   })
 }

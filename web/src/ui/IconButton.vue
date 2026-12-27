@@ -10,6 +10,6 @@ const classes = 'inline-flex size-11 shrink-0 cursor-pointer items-center justif
 </script>
 
 <template>
-  <RouterLink v-if="to" :to="to" :aria-label="label" :title="label" :class="classes"><AppIcon :name="icon" /></RouterLink>
+  <RouterLink v-if="to" data-button :to="to" :aria-label="label" :title="label" :class="classes"><AppIcon :name="icon" /></RouterLink>
   <button v-else ref="button" type="button" :aria-label="label" :title="label" :class="classes"><AppIcon :name="icon" /></button>
 </template>

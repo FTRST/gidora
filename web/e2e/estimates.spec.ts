@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const type = 'com.atlassian.jira.plugin.system.customfieldtypes:float'
 const fields: string[] = []
@@ -212,7 +211,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     const { key, board } = await project(page, ['1234.5', '1e300', null], 'אב' + 'x'.repeat(200))
     async function check() {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, `/projects/${key}/estimates`, locale, theme)
     await main(page).getByRole('combobox').waitFor()

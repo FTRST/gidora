@@ -36,6 +36,13 @@ func TestReportCodes(t *testing.T) {
 			}
 		}
 	}
+	for _, k := range []crowd{watchers, voters} {
+		for _, label := range []string{k.saved, k.anonymous, k.refused, k.vanished} {
+			if codes[label] == "" {
+				t.Errorf("no code for %q", label)
+			}
+		}
+	}
 	data, err := os.ReadFile("../../web/src/locales/en.json")
 	var messages map[string]string
 	if err != nil || json.Unmarshal(data, &messages) != nil {

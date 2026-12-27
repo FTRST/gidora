@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 const providers = [{ id: 'main', name: 'Example', signOut: true }, { id: 'partners', name: 'Partners' }]
 const settings = '/people/sign-in'
@@ -68,7 +67,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.setViewportSize({ width: 320, height: 700 })
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     const leave = await serve(page)
     await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: problem('missing') }))

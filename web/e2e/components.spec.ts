@@ -1,10 +1,9 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, newIssue, open } from './helpers'
+import { answerWith, checkPage, newIssue, open } from './helpers'
 
 const main = (page: Page) => page.getByRole('main')
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -161,7 +160,7 @@ for (const [locale, theme, text] of [['en', 'dark', en], ['de', 'light', de], ['
     await page.setViewportSize({ width: 320, height: 700 })
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, `/projects/${project}/components`, locale, theme)
     await expect(item(page, long)).toBeVisible()

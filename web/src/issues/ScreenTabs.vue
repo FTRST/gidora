@@ -33,7 +33,7 @@ function navigate(event: KeyboardEvent, index: number) {
 <template>
   <slot v-if="tabs.length < 2" :includes="(_key: string) => true" />
   <div v-else class="min-w-0">
-    <div role="tablist" :aria-label="t('issue.details')" class="mb-4 flex max-w-full gap-2 overflow-x-auto p-1">
+    <div role="tablist" :aria-label="t('issue.details')" class="mb-4 flex max-w-full flex-wrap gap-2 p-1">
       <AppButton v-for="(tab, i) in tabs" :id="id + '-tab-' + i" :key="tab" role="tab"
         :aria-selected="active === tab" :aria-controls="id + '-panel-' + i" :tabindex="active === tab ? 0 : -1"
         class="shrink-0" :class="active === tab && 'border-b-4 underline'" @click="selected = tab" @keydown="navigate($event, i)">

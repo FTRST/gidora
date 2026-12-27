@@ -1,10 +1,9 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 for (const [locale, theme, messages] of [['en', 'dark', en], ['de', 'light', de], ['he', 'light', he]] as const) {
   test(`rule messages in ${locale}`, async ({ page, isMobile }) => {
@@ -28,7 +27,7 @@ for (const [locale, theme, messages] of [['en', 'dark', en], ['de', 'light', de]
     await dialog.getByLabel(messages['webhook.url']).fill('https://example.com/path?private=1')
     await dialog.getByLabel(messages['webhook.ownSecret']).fill('only for this test')
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     await button(messages['actions.add']).click()
     await button(messages['action.save']).click()
     await expect(dialog).toHaveCount(0)
@@ -44,6 +43,6 @@ for (const [locale, theme, messages] of [['en', 'dark', en], ['de', 'light', de]
     await expect(preview).toContainText('example.com')
     await expect(preview).not.toContainText('private=1')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

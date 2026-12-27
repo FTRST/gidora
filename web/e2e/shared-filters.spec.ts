@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 const address = '/search?filter=50000' // "Open bugs", which belongs to Ada Bello
 
@@ -122,7 +121,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await send('PUT', '/rest/api/3/filter/50000', { name: 'x'.repeat(200), sharePermissions: [{ type: 'group', group: { name: 'gidora-administrators' } }] })
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, '/filters?q=xxx', locale, theme)
     const row = page.locator('main li')

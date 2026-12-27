@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 for (const [locale, theme, label] of [['en', 'dark', 'Files'], ['de', 'light', 'Dateien'], ['he', 'light', 'קבצים']] as const) {
   test(`search by files in ${locale}, ${theme} fits and passes accessibility checks`, async ({ page, isMobile }) => {
@@ -19,7 +18,7 @@ for (const [locale, theme, label] of [['en', 'dark', 'Files'], ['de', 'light', '
     const files = page.getByRole('combobox', { name: label, exact: true })
     await expect(files).toHaveValue('present')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
 
     if (locale === 'en') {
       await files.selectOption({ label: 'Without files' })

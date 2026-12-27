@@ -4,6 +4,6 @@
 
 <template>
   <div class="form-item">
-    <div class="form-control flex flex-wrap gap-2"><slot /></div>
+    <div class="form-control flex min-w-0 flex-wrap content-start gap-2 leading-tight"><slot /></div>
   </div>
 </template>

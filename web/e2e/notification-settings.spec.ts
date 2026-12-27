@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 const path = '/rest/gidora/1/notification-settings'
 const everything = { assignment: 'all', mention: 'all', status: 'all', comment: 'all', update: 'all', message: 'all', rule: 'all' }
@@ -41,6 +40,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     const choice = page.locator('main select').first()
     await expect(choice.locator('option')).toHaveCount(3)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }
