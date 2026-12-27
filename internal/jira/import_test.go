@@ -65,6 +65,7 @@ func TestImportResume(t *testing.T) {
  DELETE FROM custom_fields;
  ALTER TABLE custom_fields ALTER COLUMN id RESTART;
  UPDATE screens SET fields=(SELECT jsonb_agg(e ORDER BY n) FROM jsonb_array_elements(fields) WITH ORDINALITY a(e,n) WHERE e->>'key' NOT LIKE 'customfield%');
+ DELETE FROM workflow_schemes WHERE workflow_id IN (SELECT id FROM workflows WHERE name<>'Default');
  DELETE FROM workflows WHERE name<>'Default';
  DELETE FROM security_schemes;
  INSERT INTO users(account_id,email,display_name,password_hash,administrator) VALUES ('admin','ADA@example.com','Ada','unchanged',true)`)
