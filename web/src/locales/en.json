@@ -972,7 +972,7 @@
   "signIn.decides": "Provider that decides about groups and administrators",
   "signIn.decidesGone": "The chosen provider is not set up. Until you choose another one, no sign-in changes groups or administrators.",
   "signIn.decidesHint": "Signing in through another provider leaves groups and administrators as they are.",
-  "signIn.domains": "Email domains that get an account",
+  "signIn.domains": "Email domains whose people get an account",
   "signIn.domainsHint": "One per line, such as example.com. Anyone with a verified address there gets a standard account when they first sign in through your provider. Leave it empty to only let people with an account in.",
   "signIn.domainsOf": "Email domains whose people get an account through {name}",
   "signIn.domainsTrust": "As soon as a domain is listed, only the providers it is listed for can create or link an account by an address there.",
