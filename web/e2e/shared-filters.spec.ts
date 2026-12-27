@@ -26,7 +26,7 @@ test('share a filter, and use it as someone else', async ({ page }) => {
   const share = dialog.getByRole('button', { name: 'Share', exact: true })
   await open(page, address)
   await button(page, 'Share').click()
-  await expect(dialog.getByText(/will see the filter’s name, its description and the text of its query/)).toBeVisible()
+  await expect(dialog.getByText(/will see your name, the filter’s name, its description and the text of its query/)).toBeVisible()
   await expect(dialog.getByText('Only you can see this filter.')).toBeVisible()
   await share.click()
   const project = dialog.getByRole('combobox', { name: 'Project', exact: true })
