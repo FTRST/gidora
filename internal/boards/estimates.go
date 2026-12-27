@@ -16,6 +16,8 @@ import (
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/search"
 )
 
 // EstimateRoutes adds the operations about estimates.
@@ -175,9 +177,12 @@ func (s *Service) setEstimate(w http.ResponseWriter, r *http.Request, u auth.Use
 }
 
 // columnEstimates adds up the estimates on the board, by position of the column.
-func (s *Service) columnEstimates(ctx context.Context, u auth.User, project int64, columns []api.BoardColumn) (*api.Estimates, error) {
-	field, err := s.estimateField(ctx, u, project)
-	if err != nil || field == nil {
+func columnEstimates(ctx context.Context, db metadata.Querier, u auth.User, project int64, columns []api.BoardColumn, field *fields.Field, filter *search.Filter) (*api.Estimates, error) {
+	if field == nil {
+		return nil, nil
+	}
+	and, args, err := filter.After(4)
+	if err != nil {
 		return nil, err
 	}
 	statuses, places := []string{}, []int{}
@@ -186,11 +191,11 @@ func (s *Service) columnEstimates(ctx context.Context, u auth.User, project int6
 			statuses, places = append(statuses, id), append(places, n)
 		}
 	}
-	rows, err := s.DB.Query(ctx, `SELECT c.place::text, `+issues.EstimateSum+`
+	rows, err := db.Query(ctx, `SELECT c.place::text, `+issues.EstimateSum+`
 		FROM issues i JOIN unnest($3::text[], $4::int[]) AS c(status, place) ON c.status = i.status_id::text
 		LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $5 AND `+fields.Exists("v.field_id", "i")+`
-		WHERE i.project_id = $1 AND `+access.VisibleIssue("i", "$2")+onBoard+`
-		GROUP BY c.place`, project, u.AccountID, statuses, places, field.ID)
+		WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+onBoard+and+`
+		GROUP BY c.place`, append([]any{u.AccountID, project, statuses, places, field.ID}, args...)...)
 	if err != nil {
 		return nil, err
 	}

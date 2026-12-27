@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Several boards for a project](docs/designs/s12-several-boards.md): administrators of a project
+  add, rename and delete boards, each with columns and limits of its own and, if they like,
+  a JQL filter. Sprints, the backlog and the order of the issues stay shared. The present
+  board keeps its address, ID and columns.
 - [Page to manage webhooks](docs/designs/h2-webhook-pages.md): server administrators add, test,
   change, turn off and delete webhooks in the web app. It explains what is wrong, lists the
   deliveries of the last seven days, and sends one again. What was sent isn't kept.

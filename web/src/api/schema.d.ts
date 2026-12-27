@@ -2036,6 +2036,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/board/{boardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateBoard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/device-settings": {
         parameters: {
             query?: never;
@@ -2741,6 +2757,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/project/{projectIdOrKey}/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The boards of a project with their filters, the first one first. Only for people who can change them. */
+        get: operations["getProjectBoards"];
+        put?: never;
+        post: operations["createProjectBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
         parameters: {
             query?: never;
@@ -3404,6 +3437,11 @@ export interface components {
                 [key: string]: number;
             };
             estimates?: components["schemas"]["Estimates"];
+            /**
+             * @description Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works.
+             * @enum {string}
+             */
+            filter?: "works" | "unknown" | "slow";
         };
         BoardColumnsChange: {
             columns: components["schemas"]["BoardColumn"][];
@@ -4746,6 +4784,10 @@ export interface components {
             auth: string;
             name: string;
         };
+        NewProjectBoard: {
+            name: string;
+            jql?: string;
+        };
         NewProvisioningToken: {
             keepOld: boolean;
         };
@@ -5287,6 +5329,22 @@ export interface components {
         ProjectAndIssueTypePair: {
             issueTypeId: string;
             projectId: string;
+        };
+        ProjectBoard: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Empty without a filter. */
+            jql: string;
+        };
+        /** @description What is left out stays as it is. */
+        ProjectBoardChange: {
+            name?: string;
+            /** @description Empty text removes the filter. */
+            jql?: string;
+        };
+        ProjectBoards: {
+            values: components["schemas"]["ProjectBoard"][];
         };
         ProjectCategory: {
             description?: string;
@@ -15744,6 +15802,60 @@ export interface operations {
             };
         };
     };
+    updateBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectBoardChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBoard"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getDeviceSettings: {
         parameters: {
             query?: never;
@@ -17942,7 +18054,10 @@ export interface operations {
     };
     getBoardColumns: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A board of this project. Without it, the first one. */
+                boardId?: number;
+            };
             header?: never;
             path: {
                 projectIdOrKey: string;
@@ -17978,7 +18093,10 @@ export interface operations {
     };
     setBoardColumns: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A board of this project. Without it, the first one. */
+                boardId?: number;
+            };
             header?: never;
             path: {
                 projectIdOrKey: string;
@@ -18042,6 +18160,10 @@ export interface operations {
                 nextPageToken?: string;
                 maxResults?: number;
                 fields?: string[];
+                /** @description A board of this project. Without it, the first one. */
+                boardId?: number;
+                /** @description Only this issue, if it is among them. */
+                issueId?: number;
             };
             header?: never;
             path: {
@@ -18069,6 +18191,103 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectBoards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBoards"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createProjectBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProjectBoard"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBoard"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

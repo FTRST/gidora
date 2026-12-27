@@ -129,7 +129,8 @@ func List(ctx context.Context, db metadata.Querier, viewer auth.User, rest strin
 }
 
 // ProjectPage resumes after the last rank and ID, even if that issue was deleted.
-func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64, size int32, place Place) ([]map[string]any, string, error) {
+// Write the page with WriteBoard, after the transaction if db is one.
+func ProjectPage(r *http.Request, db metadata.Querier, viewer auth.User, projectID int64, size int32, place Place) (Page, string, error) {
 	var rank, id int64
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
@@ -144,11 +145,25 @@ func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64
 			return nil, "", httpapi.Fail(http.StatusBadRequest, "Use the nextPageToken from the previous page.")
 		}
 	}
-	filter, arg, err := place.filter(r.Context(), s.DB, viewer, projectID)
+	filter, arg, err := place.filter(r.Context(), db, viewer, projectID)
 	if err != nil {
 		return nil, "", err
 	}
-	found, err := List(r.Context(), s.DB, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4)"+filter+" AND ($7::bigint[] IS NULL OR i.status_id = ANY($7)) ORDER BY i.rank, i.id LIMIT $5", projectID, rank, id, size+1, arg, place.Statuses)
+	args := []any{projectID, rank, id, size + 1, arg, place.Statuses}
+	filter += " AND ($7::bigint[] IS NULL OR i.status_id = ANY($7))"
+	if place.Issue != 0 {
+		filter += " AND i.id = $8"
+		args = append(args, place.Issue)
+	}
+	if place.Filter != nil {
+		and, more, err := place.Filter(len(args))
+		if err != nil {
+			return nil, "", err
+		}
+		filter += and
+		args = append(args, more...)
+	}
+	found, err := List(r.Context(), db, viewer, "AND i.project_id = $2 AND (i.rank, i.id) > ($3, $4)"+filter+" ORDER BY i.rank, i.id LIMIT $5", args...)
 	if err != nil {
 		return nil, "", err
 	}
@@ -158,8 +173,12 @@ func (s *Service) ProjectPage(r *http.Request, viewer auth.User, projectID int64
 		last := found[size-1]
 		next = fmt.Sprintf("%d.%d", last.rank, last.id)
 	}
-	out, err := s.write(r, viewer, found, readFieldFilter(r.URL.Query()))
-	return out, next, err
+	return found, next, nil
+}
+
+// WriteBoard returns the issues with the fields that r asks for.
+func (s *Service) WriteBoard(r *http.Request, viewer auth.User, page Page) ([]map[string]any, error) {
+	return s.write(r, viewer, page, readFieldFilter(r.URL.Query()))
 }
 
 var keyPattern = regexp.MustCompile(`^([A-Z][A-Z0-9]*)-([0-9]{1,9})$`)

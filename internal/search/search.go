@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
@@ -69,8 +70,15 @@ func (s *service) cursor(viewer, query, token string) (int64, time.Time, error) 
 	return id, now, nil
 }
 
+// TimedOut is the answer to a query that takes too long.
+var TimedOut = httpapi.Fail(503, "Search timed out. Try a narrower query.")
+
 func (s *service) read(ctx context.Context, fn func(pgx.Tx, []fields.Field) error) error {
-	err := pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+	return read(ctx, s.DB, fn)
+}
+
+func read(ctx context.Context, db *pgxpool.Pool, fn func(pgx.Tx, []fields.Field) error) error {
+	err := pgx.BeginTxFunc(ctx, db, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = '5s'"); err != nil {
 			return err
 		}
@@ -82,7 +90,7 @@ func (s *service) read(ctx context.Context, fn func(pgx.Tx, []fields.Field) erro
 	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "57014" {
-		return httpapi.Fail(503, "Search timed out. Try a narrower query.")
+		return TimedOut
 	}
 	return err
 }

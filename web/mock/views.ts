@@ -7,6 +7,7 @@ import { presentResolution, resolutionOf } from './resolutions.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
 import { securityOf, watcherIds, projectGroups, typesOf, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
+import { boardName } from './boards.ts'
 import { boardType, presentSprint } from './sprints.ts'
 
 type S = components['schemas']
@@ -157,7 +158,7 @@ export function views(state: State, origin: string) {
     return {
       id: b.id,
       self: `${origin}/rest/agile/1.0/board/${b.id}`,
-      name: b.name,
+      name: boardName(state, b),
       type: boardType(state, b),
       location: { projectTypeKey: 'software', projectId: Number(p.id), projectKey: p.key, projectName: p.name, displayName: `${p.name} (${p.key})`, name: p.name },
     }

@@ -16,6 +16,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/search"
 )
 
 const (
@@ -45,16 +46,6 @@ func arrange(chosen []api.BoardColumn, statuses []metadata.Status) (columns []ap
 	return columns
 }
 
-type querier interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}
-
-func readChosen(ctx context.Context, db querier, project int64, viewer string) ([]api.BoardColumn, error) {
-	var out []api.BoardColumn
-	err := db.QueryRow(ctx, "SELECT board_columns FROM projects WHERE id = $1 AND id IN (SELECT visible_projects($2))", project, viewer).Scan(&out)
-	return out, err
-}
-
 var missingProject = httpapi.Fail(http.StatusNotFound, "The project was not found.")
 
 func (s *Service) project(r *http.Request, u auth.User) (id int64, err error) {
@@ -67,28 +58,42 @@ func (s *Service) project(r *http.Request, u auth.User) (id int64, err error) {
 }
 
 func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	id, err := s.project(r, u)
+	ctx := r.Context()
+	b, err := s.ofProject(r, u)
 	if err != nil {
 		return err
 	}
-	chosen, err := readChosen(r.Context(), s.DB, id, u.AccountID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return missingProject
-	}
+	statuses, err := metadata.ProjectStatuses(ctx, s.DB, u.AccountID, b.ProjectID)
 	if err != nil {
 		return err
 	}
-	statuses, err := metadata.ProjectStatuses(r.Context(), s.DB, u.AccountID, id)
+	field, err := s.estimateField(ctx, u, b.ProjectID)
 	if err != nil {
 		return err
 	}
-	counts, ids, err := s.boardCounts(r.Context(), id, u)
-	if err != nil {
+	out := api.BoardColumns{Automatic: b.Columns == nil, Columns: arrange(b.Columns, statuses), Counts: map[string]int{}, Statuses: []api.StatusDetails{}}
+	var ids []string
+	err = s.filtered(ctx, u, b, func(db metadata.Querier, filter *search.Filter) error {
+		counts, matches, err := boardCounts(ctx, db, b.ProjectID, u, filter)
+		if err != nil {
+			return err
+		}
+		estimates, err := columnEstimates(ctx, db, u, b.ProjectID, out.Columns, field, filter)
+		if err == nil {
+			out.Counts, ids, out.Estimates = counts, matches, estimates
+		}
 		return err
-	}
-	out := api.BoardColumns{Automatic: chosen == nil, Columns: arrange(chosen, statuses), Counts: counts, Statuses: []api.StatusDetails{}}
-	if out.Estimates, err = s.columnEstimates(r.Context(), u, id, out.Columns); err != nil {
+	})
+	// Without its columns, nobody could repair the board.
+	switch {
+	case errors.Is(err, search.BadFilter):
+		out.Filter = new(api.BoardColumnsFilterUnknown)
+	case errors.Is(err, search.TimedOut):
+		out.Filter = new(api.BoardColumnsFilterSlow)
+	case err != nil:
 		return err
+	case b.Query != "":
+		out.Filter = new(api.BoardColumnsFilterWorks)
 	}
 	if len(ids) > 0 {
 		out.TransitionIssueIds = &ids
@@ -100,21 +105,26 @@ func (s *Service) getColumns(w http.ResponseWriter, r *http.Request, u auth.User
 	return nil
 }
 
-// onBoard continues the WHERE clause for the issues i that the board of project $1 shows.
+// onBoard continues the WHERE clause for the issues i that the boards of project $2
+// show without a filter.
 const onBoard = `
-		AND CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = $1)
-			THEN i.sprint_id = (SELECT id FROM sprints WHERE project_id = $1 AND state = 'active')
+		AND CASE WHEN EXISTS (SELECT 1 FROM sprints WHERE project_id = $2)
+			THEN i.sprint_id = (SELECT id FROM sprints WHERE project_id = $2 AND state = 'active')
 			ELSE NOT i.in_backlog END`
 
 // Count the whole board, including cards beyond the web app's display limit.
-func (s *Service) boardCounts(ctx context.Context, project int64, u auth.User) (map[string]int, []string, error) {
-	rows, err := s.DB.Query(ctx, `SELECT i.status_id::text, count(*),
+func boardCounts(ctx context.Context, db metadata.Querier, project int64, u auth.User, filter *search.Filter) (map[string]int, []string, error) {
+	and, args, err := filter.After(3)
+	if err != nil {
+		return nil, nil, err
+	}
+	rows, err := db.Query(ctx, `SELECT i.status_id::text, count(*),
 		array_agg(i.id::text) FILTER (WHERE NOT $3
-			AND NOT EXISTS (SELECT 1 FROM project_permissions WHERE project_id = $1 AND account_id = $2 AND permission = $4)
-			AND i.id IN (SELECT issue_id FROM issue_permissions WHERE project_id = $1 AND account_id = $2 AND permission = $4))
+			AND NOT EXISTS (SELECT 1 FROM project_permissions WHERE project_id = $2 AND account_id = $1 AND permission = $4)
+			AND i.id IN (SELECT issue_id FROM issue_permissions WHERE project_id = $2 AND account_id = $1 AND permission = $4))
 		FROM issues i
-		WHERE i.project_id = $1 AND `+access.VisibleIssue("i", "$2")+onBoard+`
-		GROUP BY i.status_id`, project, u.AccountID, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues)
+		WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+onBoard+and+`
+		GROUP BY i.status_id`, append([]any{u.AccountID, project, access.TransitionIssues.Allows(u.Administrator, nil), access.TransitionIssues}, args...)...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -135,37 +145,31 @@ func (s *Service) setColumns(w http.ResponseWriter, r *http.Request, u auth.User
 	if err != nil {
 		return err
 	}
-	id, err := s.project(r, u)
+	b, err := s.ofProject(r, u)
 	if err != nil {
 		return err
 	}
 	ctx := r.Context()
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		if _, err := access.Require(ctx, tx, u.AccountID, id, access.AdministerProjects); err != nil {
+		if _, err := access.Require(ctx, tx, u.AccountID, b.ProjectID, access.AdministerProjects); err != nil {
 			return err
 		}
-		statuses, err := metadata.ProjectStatuses(ctx, tx, u.AccountID, id)
+		b, err := one(read(ctx, tx, u, "AND b.id = $2", b.ID)) // as it is now
 		if err != nil {
 			return err
 		}
-		if body.Seen != nil {
-			current, err := readChosen(ctx, tx, id, u.AccountID)
-			if err != nil {
-				return err
-			}
-			if !unchanged(*body.Seen, current, statuses) {
-				return httpapi.Fail(http.StatusConflict, "Someone else changed the columns or the workflow meanwhile.")
-			}
+		statuses, err := metadata.ProjectStatuses(ctx, tx, u.AccountID, b.ProjectID)
+		if err != nil {
+			return err
+		}
+		if body.Seen != nil && !unchanged(*body.Seen, b.Columns, statuses) {
+			return httpapi.Fail(http.StatusConflict, "Someone else changed the columns or the workflow meanwhile.")
 		}
 		chosen, err := check(body.Columns, statuses)
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `UPDATE projects SET board_columns = $2
-			WHERE id = $1 AND id IN (SELECT visible_projects($3))`, id, chosen, u.AccountID)
-		if err == nil && tag.RowsAffected() == 0 {
-			return missingProject
-		}
+		_, err = tx.Exec(ctx, "UPDATE boards SET columns = $2 WHERE id = $1 AND project_id IN (SELECT visible_projects($3))", b.ID, chosen, u.AccountID)
 		return err
 	})
 	if err != nil {

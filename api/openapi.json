@@ -11134,6 +11134,58 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/gidora/1/board/{boardId}": {
+      "put": {
+        "operationId": "updateBoard",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBoardChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBoard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S12"
+      }
+    },
     "/rest/gidora/1/device-settings": {
       "get": {
         "operationId": "getDeviceSettings",
@@ -13111,6 +13163,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "boardId",
+            "in": "query",
+            "description": "A board of this project. Without it, the first one.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
@@ -13143,6 +13204,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "boardId",
+            "in": "query",
+            "description": "A board of this project. Without it, the first one.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           }
         ],
@@ -13228,6 +13298,24 @@
                 "type": "string"
               }
             }
+          },
+          {
+            "name": "boardId",
+            "in": "query",
+            "description": "A board of this project. Without it, the first one.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "issueId",
+            "in": "query",
+            "description": "Only this issue, if it is among them.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
@@ -13253,6 +13341,94 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P13"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/boards": {
+      "get": {
+        "operationId": "getProjectBoards",
+        "description": "The boards of a project with their filters, the first one first. Only for people who can change them.",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBoards"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S12"
+      },
+      "post": {
+        "operationId": "createProjectBoard",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProjectBoard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBoard"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S12"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
@@ -15756,6 +15932,15 @@
           },
           "estimates": {
             "$ref": "#/components/schemas/Estimates"
+          },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "works",
+              "unknown",
+              "slow"
+            ],
+            "description": "Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works."
           }
         }
       },
@@ -20584,6 +20769,20 @@
           }
         }
       },
+      "NewProjectBoard": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string"
+          }
+        }
+      },
       "NewProvisioningToken": {
         "type": "object",
         "required": [
@@ -22358,6 +22557,54 @@
           "projectId"
         ],
         "type": "object"
+      },
+      "ProjectBoard": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "jql"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string",
+            "description": "Empty without a filter."
+          }
+        }
+      },
+      "ProjectBoardChange": {
+        "type": "object",
+        "description": "What is left out stays as it is.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string",
+            "description": "Empty text removes the filter."
+          }
+        }
+      },
+      "ProjectBoards": {
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectBoard"
+            }
+          }
+        }
       },
       "ProjectCategory": {
         "additionalProperties": false,

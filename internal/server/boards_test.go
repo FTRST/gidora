@@ -50,8 +50,8 @@ func TestProjectBoards(t *testing.T) {
 		equal(t, "column", cfg.at("columnConfig", "columns", n, "name"), name)
 		equal(t, "status", cfg.at("columnConfig", "columns", n, "statuses", 0, "id"), fmt.Sprint(n+1))
 	}
-	ada.want(404, "DELETE", one, "")
-	ada.want(404, "POST", boardPath, "{}")
+	ada.want(403, "DELETE", one, "") // the only one
+	ada.want(400, "POST", boardPath, "{}")
 	ada.want(204, "DELETE", "/rest/api/3/project/SHOW", "")
 	ada.want(404, "GET", one, "")
 }

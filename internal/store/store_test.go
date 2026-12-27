@@ -426,6 +426,63 @@ func TestSeveralProvidersMigration(t *testing.T) {
 	}
 }
 
+func TestBoardsMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if strings.HasSuffix(name, "_several_boards.sql") {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run("INSERT INTO users (account_id, email, display_name, password_hash) VALUES ('ada', 'ada@example.com', 'Ada Bello', '')")
+	run(`INSERT INTO projects (key, name, lead_account_id, deleted_at, board_columns) VALUES
+		('LIVE', 'Live', 'ada', NULL, '[{"name":"Work","statuses":["1"]}]'), ('BIN', 'Bin', 'ada', now(), NULL), ('GONE', 'Gone', 'ada', NULL, NULL)`)
+	run("INSERT INTO sprints (project_id, name) SELECT id, 'Week 1' FROM projects WHERE key = 'LIVE'")
+	run("DELETE FROM projects WHERE key = 'GONE'") // its board had the number 3
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, tc := range []struct{ sql, want string }{
+		{"SELECT string_agg(concat_ws(' ', b.id, p.key, b.name, b.columns->0->>'name'), ',' ORDER BY b.id) FROM boards b JOIN projects p ON p.id = b.project_id", "1 LIVE Work,2 BIN"},
+		{"SELECT count(*)::text FROM sprints WHERE board_id IS NULL", "1"},
+		{"INSERT INTO projects (key, name, lead_account_id) VALUES ('NEW', 'New', 'ada') RETURNING key", "NEW"},
+		{"SELECT b.id::text FROM boards b JOIN projects p ON p.id = b.project_id WHERE p.key = 'NEW'", "4"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+}
+
 func TestCompilingQueriesIsOff(t *testing.T) {
 	t.Parallel()
 	for set, want := range map[string]string{"": "off", "on": "on"} {

@@ -310,7 +310,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   addActorUsers: ['/rest/api/3/project/DEMO/role/1', { user: ['user-mei'] }],
   deleteActor: ['/rest/api/3/project/DEMO/role/2?user=user-mei'],
   getAllBoards: ['/rest/agile/1.0/board?projectKeyOrId=DEMO'],
-  createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 1, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
+  getProjectBoards: ['/rest/gidora/1/project/DEMO/boards'],
+  createProjectBoard: ['/rest/gidora/1/project/DEMO/boards', { name: 'Bugs', jql: 'type = Bug' }],
+  updateBoard: ['/rest/gidora/1/board/1', { name: 'Everything', jql: '' }],
+  createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 50000, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
   getBoard: [board],
   deleteBoard: [board],
   getConfiguration: [`${board}/configuration`],
@@ -411,6 +414,8 @@ describe('the contract', () => {
       await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
       await call('PUT', '/rest/gidora/1/project/DEMO/estimation', { fieldId: 'customfield_10001' })
     }
+    // The last board of a project stays.
+    if (id === 'deleteBoard') await call('POST', ...examples.createProjectBoard)
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'swapSprint') await call('POST', ...examples.createSprint)
     if (id === 'getClosedSprints') {
@@ -858,6 +863,33 @@ it('keeps the old workflow until every used status has a replacement', async () 
   expect((await call('GET', issue + '/transitions')).body.transitions).toEqual([])
   expect((await call('GET', board + '/configuration')).body.columnConfig.columns).toHaveLength(1)
   expect((await call('DELETE', '/rest/api/3/workflow/' + workflowId)).status).toBe(409)
+})
+
+it('has several boards for a project, each with its own filter and columns', async () => {
+  const boards = '/rest/gidora/1/project/DEMO/boards'
+  const { id } = (await call('POST', boards, { name: 'Bugs', jql: 'type = Bug' })).body
+  const cards = async (n: number) => (await call('GET', `/rest/software/1.0/board/${n}/issue?maxResults=100`)).body.issues as { id: string; key: string; fields: { issuetype: { name: string } } }[]
+  const bugs = await cards(id)
+  expect(new Set(bugs.map((i) => i.fields.issuetype.name))).toEqual(new Set(['Bug']))
+  const other = (await cards(1)).find((i) => i.fields.issuetype.name !== 'Bug')!
+  const columns = '/rest/gidora/1/project/DEMO/board-columns'
+  const filtered = (await call('GET', `${columns}?boardId=${id}`)).body
+  expect(filtered.filter).toBe('works')
+  expect(Object.values(filtered.counts as Record<string, number>).reduce((a, b) => a + b)).toBe(bugs.length)
+  for (const [issueId, found] of [[bugs[0]!.id, 1], [other.id, 0]] as const) {
+    expect((await call('GET', `/rest/gidora/1/project/DEMO/board-issues?status=1&status=2&status=3&boardId=${id}&issueId=${issueId}`)).body.issues).toHaveLength(found)
+  }
+  await call('PUT', `${columns}?boardId=${id}`, { columns: [{ name: 'All', statuses: ['1', '2', '3'] }] })
+  expect((await call('GET', columns)).body.columns).toHaveLength(3)
+
+  const { id: sprintId } = (await call('POST', '/rest/agile/1.0/sprint', { name: 'Week 1', originBoardId: id })).body
+  for (const jql of ['type = Bug ORDER BY created', 'type =', 'type = Nothing']) {
+    expect((await call('PUT', `/rest/gidora/1/board/${id}`, { jql })).body.errors.jql).toBeTruthy()
+  }
+  expect((await call('DELETE', `/rest/agile/1.0/board/${id}`)).status).toBe(204)
+  expect((await call('GET', `/rest/agile/1.0/sprint/${sprintId}`)).body.originBoardId).toBe(1)
+  expect((await call('DELETE', board)).status).toBe(403)
+  expect((await call('GET', `${columns}?boardId=${id}`)).status).toBe(404)
 })
 
 it('refuses to overwrite what someone else changed meanwhile', async () => {
