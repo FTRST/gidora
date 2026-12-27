@@ -38,6 +38,9 @@ func New(site, email, token string) (*Client, error) {
 	return newClient(site, email, token, false)
 }
 
+// Use sends the requests to the site another way, such as to a made-up site in tests.
+func (c *Client) Use(t http.RoundTripper) { c.http.Transport = t }
+
 var hostname = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$`)
 
 func newClient(site, email, token string, loopback bool) (*Client, error) {

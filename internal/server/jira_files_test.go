@@ -18,14 +18,11 @@ func TestJiraFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	fake := jiraTransport{&jiratest.Site{Extended: true}}
-	old := http.DefaultTransport
-	defer func() { http.DefaultTransport = old }()
-	http.DefaultTransport = fake
+	c.Use(fake)
 	c.FileTransport = fake
 	if err := c.Import(t.Context(), []string{"SHOP"}, "", "", s.db, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	http.DefaultTransport = old
 	first, last := issuePath+"/SHOP-1", issuePath+"/SHOP-3"
 	restricted := ada.want(200, "GET", first, "").at("fields", "attachment", 0, "id").(string)
 	noam.want(404, "GET", filePath+"content/"+restricted, "")
@@ -92,12 +89,9 @@ func TestJiraFilesWithoutRoom(t *testing.T) {
 				}
 				fake.ServeHTTP(w, r)
 			})}
-			old := http.DefaultTransport
-			defer func() { http.DefaultTransport = old }()
-			http.DefaultTransport = jiraTransport{fake}
+			c.Use(jiraTransport{fake})
 			var out strings.Builder
 			err = c.Import(t.Context(), []string{"SHOP"}, "", "", s.db, &out)
-			http.DefaultTransport = old
 			if err != nil {
 				t.Fatal(err)
 			}
