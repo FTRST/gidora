@@ -7,8 +7,8 @@ import (
 	"github.com/occupysaas/gidora/internal/notifications"
 )
 
-// maxDays is a year with some room, so that a report stays fast.
-const maxDays = 400
+// MaxDays is a year with some room, so that a report stays fast.
+const MaxDays = 400
 
 // Days returns the end of each day from first to last, which are such as 2027-01-31, in the
 // time zone of whoever reads the report. Today ends now, and there are no later days. The
@@ -31,7 +31,7 @@ func Days(first, last, timeZone string, now time.Time) ([]time.Time, error) {
 	case len(bad) > 0:
 	case end.Before(day):
 		bad["to"] = "The last day must not be before the first."
-	case !end.Before(day.AddDate(0, 0, maxDays)):
+	case !end.Before(day.AddDate(0, 0, MaxDays)):
 		bad["to"] = "Choose at most 400 days."
 	}
 	if len(bad) > 0 {

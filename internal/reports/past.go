@@ -55,15 +55,22 @@ func Read(ctx context.Context, db *pgxpool.Pool, viewer auth.User, project, spri
 	if !slices.IsSortedFunc(moments, time.Time.Compare) {
 		return errors.New("the moments of a report must be in order")
 	}
-	err := pgx.BeginTxFunc(ctx, db, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = '5s'"); err != nil {
-			return err
-		}
+	return InTime(ctx, db, func(tx pgx.Tx) error {
 		p, err := readProject(ctx, tx, viewer, project)
 		if err != nil {
 			return err
 		}
 		return p.issues(ctx, tx, viewer, project, sprint, moments, each)
+	})
+}
+
+// InTime runs fn in a transaction that only reads one snapshot, with a limit for each query.
+func InTime(ctx context.Context, db *pgxpool.Pool, fn func(pgx.Tx) error) error {
+	err := pgx.BeginTxFunc(ctx, db, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = '5s'"); err != nil {
+			return err
+		}
+		return fn(tx)
 	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "57014" {

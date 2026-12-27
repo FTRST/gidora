@@ -4,6 +4,7 @@ import type { MockBoard, MockIssue, MockSprint, State } from './data.ts'
 import { seesIssue, categoryOf } from './data.ts'
 import { boardsOf } from './boards.ts'
 import { ApiError, notFound } from './errors.ts'
+import { sprintReport } from './reports.ts'
 import { follows } from './parents.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
 import type { OperationId } from './contract.ts'
@@ -129,7 +130,7 @@ export function sprintHandlers(record: Record_) {
     if (wanted === 'active' && !(next.startDate && next.endDate)) throw new ApiError(400, '', { endDate: 'An active sprint needs a start and an end.' })
     if (starts && activeSprint(state, sprint.projectId)) throw new ApiError(400, 'This board already has an active sprint. Complete it first.')
     Object.assign(sprint, next)
-    if (starts) sprint.state = 'active'
+    if (starts) Object.assign(sprint, { state: 'active', startedAt: new Date().toISOString() })
     if (ends) close(state, sprint)
     return sprint
   }
@@ -199,6 +200,7 @@ export function sprintHandlers(record: Record_) {
       return undefined
     },
     getSprintCounts: (c) => counts(c.state, sprintOf(c)),
+    getSprintReport: (c) => sprintReport(c.state, sprintOf(c), c.view.sprint, c.query.get('timeZone') ?? ''),
     completeSprint: (c) => {
       const { state, body } = c
       const sprint = sprintOf(c)

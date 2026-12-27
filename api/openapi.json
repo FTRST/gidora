@@ -15499,6 +15499,56 @@
         "x-gidora-item": "B4"
       }
     },
+    "/rest/gidora/1/sprint/{sprintId}/report": {
+      "get": {
+        "operationId": "getSprintReport",
+        "parameters": [
+          {
+            "name": "sprintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "R2"
+      }
+    },
     "/rest/gidora/1/statuses": {
       "put": {
         "operationId": "saveStatuses",
@@ -27214,6 +27264,169 @@
             "minimum": 0
           },
           "unfinished": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SprintProgress": {
+        "type": "object",
+        "required": [
+          "open",
+          "finished"
+        ],
+        "properties": {
+          "open": {
+            "$ref": "#/components/schemas/SprintWork"
+          },
+          "finished": {
+            "$ref": "#/components/schemas/SprintWork"
+          }
+        }
+      },
+      "SprintReport": {
+        "type": "object",
+        "required": [
+          "sprint",
+          "projectKey",
+          "recorded",
+          "guessed",
+          "days"
+        ],
+        "properties": {
+          "sprint": {
+            "$ref": "#/components/schemas/Sprint"
+          },
+          "projectKey": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "recorded": {
+            "type": "boolean"
+          },
+          "plannedDay": {
+            "type": "string"
+          },
+          "guessed": {
+            "type": "boolean"
+          },
+          "noBurndown": {
+            "type": "string",
+            "enum": [
+              "notStarted",
+              "unknown",
+              "tooLong"
+            ]
+          },
+          "field": {
+            "$ref": "#/components/schemas/EstimateField"
+          },
+          "atStart": {
+            "$ref": "#/components/schemas/SprintProgress"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SprintReportDay"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SprintTotals"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SprintReportIssue"
+            }
+          }
+        }
+      },
+      "SprintReportDay": {
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/SprintProgress"
+          }
+        }
+      },
+      "SprintReportIssue": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "summary",
+          "outcome",
+          "added"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "estimate": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "finished",
+              "unfinished",
+              "removed"
+            ]
+          },
+          "added": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SprintTotals": {
+        "type": "object",
+        "required": [
+          "finished",
+          "unfinished"
+        ],
+        "properties": {
+          "finished": {
+            "$ref": "#/components/schemas/SprintWork"
+          },
+          "unfinished": {
+            "$ref": "#/components/schemas/SprintWork"
+          },
+          "added": {
+            "$ref": "#/components/schemas/SprintWork"
+          },
+          "removed": {
+            "$ref": "#/components/schemas/SprintWork"
+          }
+        }
+      },
+      "SprintWork": {
+        "type": "object",
+        "required": [
+          "issues"
+        ],
+        "properties": {
+          "issues": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimate": {
+            "type": "string"
+          },
+          "missing": {
             "type": "integer",
             "minimum": 0
           }

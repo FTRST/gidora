@@ -9,14 +9,14 @@ import { can, findProject, requireAccess } from './permissions.ts'
 import { isIn } from './sprints.ts'
 
 const numbers = (state: State, project: string) => activeFields(state).filter((f) => f.kind === 'float' && contextFor(f, project)).map(({ id, name }) => ({ id, name }))
-const estimateOf = (state: State, issue: MockIssue, field: string) =>
+export const estimateOf = (state: State, issue: MockIssue, field: string) =>
   existsFor(state.fields.find((f) => f.id === field)!, issue) ? issue.custom?.[field]?.[0] as number | undefined : undefined
 export const estimateField = (state: State, project: string) => numbers(state, project).find((f) => f.id === state.estimates.get(project))
 
 // Without an exponent, like the server.
-const plain = (n: number) => /e/.test(String(n)) ? n.toLocaleString('en', { useGrouping: false, maximumSignificantDigits: 15 }) : String(n)
+export const plain = (n: number) => /e/.test(String(n)) ? n.toLocaleString('en', { useGrouping: false, maximumSignificantDigits: 15 }) : String(n)
 /** Adds decimals exactly, for numbers of an ordinary size. */
-function add(values: number[]) {
+export function add(values: number[]) {
   const places = Math.max(0, ...values.map((n) => plain(n).split('.')[1]?.length ?? 0))
   return plain(Number(values.reduce((a, b) => a + b, 0).toFixed(places)))
 }
