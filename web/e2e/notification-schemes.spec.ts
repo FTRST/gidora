@@ -125,7 +125,7 @@ test('the inbox says what happened and quotes a message as text', async ({ page 
 
 test('says that a scheme is missing or could not be read', async ({ page }) => {
   await open(page, '/people/notifications/999999')
-  await expect(page.getByRole('heading', { name: 'Notification scheme not found' })).toBeVisible()
+  await expect(page.getByText('Notification scheme not found')).toBeVisible()
   await page.route(`**${schemes}?*`, (route) => route.fulfill({ status: 500, json: {} }))
   await page.goto('/people/notifications')
   await expect(page.getByRole('button', { name: 'Add scheme' })).toHaveCount(0)

@@ -54,7 +54,7 @@ test('grant an issue permission to people in a field', async ({ page }) => {
   await row.getByRole('button', { name: 'Move to trash' }).click()
   await dialog.getByRole('button', { name: 'Move to trash' }).click()
   await row.getByRole('button', { name: 'Delete permanently' }).click()
-  await expect(dialog).toContainText('permission schemes (1)')
+  await expect(dialog).toContainText('Affected schemes (1)')
   await dialog.getByRole('textbox').fill(name)
   await dialog.getByRole('button', { name: 'Delete permanently' }).click()
   await expect(row).toHaveCount(0)

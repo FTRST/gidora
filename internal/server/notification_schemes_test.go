@@ -193,7 +193,7 @@ func TestSchemeRecipients(t *testing.T) {
 		ada.want(204, "PUT", one, fmt.Sprintf(`{"version":%d,"notificationSchemeEvents":[%s]}`, version, tells(2, kind, value)))
 		version++
 	}
-	mei.want(201, "POST", issuePath, `{"fields":{"project":{"key":"DEMO"},"issuetype":{"name":"Task"},"summary":"One","`+field+`":{"accountId":"`+noamID+`"}}}`)
+	mei.want(201, "POST", issuePath, `{"fields":{"project":{"key":"DEMO"},"issuetype":{"name":"Task"},"summary":"One"}}`)
 	meis, noams, n := 0, 0, 0
 	edit := func(what string, tellsMei, tellsNoam int) {
 		t.Helper()
@@ -211,6 +211,10 @@ func TestSchemeRecipients(t *testing.T) {
 	edit("role of a group", 0, 1)
 	only("Group", "Team")
 	edit("group", 0, 1)
+	// Only someone who can edit issues can be in the field. The group hears of it.
+	ada.want(200, "POST", demoRoles+"/2", `{"user":["`+noamID+`"]}`)
+	ada.want(204, "PUT", watchedIssue, `{"fields":{"`+field+`":{"accountId":"`+noamID+`"}}}`)
+	noams++
 	only("UserCustomField", field)
 	edit("people field", 0, 1)
 	only("CurrentAssignee", "")
