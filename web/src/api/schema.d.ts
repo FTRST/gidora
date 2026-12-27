@@ -324,6 +324,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/component": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findComponentsForProjects"];
+        put?: never;
+        post: operations["createComponent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/component/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getComponent"];
+        put: operations["updateComponent"];
+        post?: never;
+        delete: operations["deleteComponent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/component/{id}/relatedIssueCounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getComponentRelatedIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/customFieldOption/{id}": {
         parameters: {
             query?: never;
@@ -1663,6 +1711,38 @@ export interface paths {
         put: operations["updateProject"];
         post?: never;
         delete: operations["deleteProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/project/{projectIdOrKey}/component": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectComponentsPaginated"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/project/{projectIdOrKey}/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectComponents"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3398,6 +3478,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/sprint/{sprintId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSprintReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/statuses": {
         parameters: {
             query?: never;
@@ -4000,6 +4096,44 @@ export interface components {
             visibility?: components["schemas"]["Visibility"];
         } & {
             [key: string]: unknown;
+        };
+        ComponentIssuesCount: {
+            /** Format: int64 */
+            readonly issueCount?: number;
+            /** Format: uri */
+            readonly self?: string;
+        };
+        ComponentJsonBean: {
+            ari?: string;
+            description?: string;
+            id?: string;
+            metadata?: {
+                [key: string]: string;
+            };
+            name?: string;
+            self?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        ComponentWithIssueCount: {
+            assignee?: components["schemas"]["User"];
+            /** @enum {string} */
+            readonly assigneeType?: "PROJECT_DEFAULT" | "COMPONENT_LEAD" | "PROJECT_LEAD" | "UNASSIGNED";
+            readonly description?: string;
+            readonly id?: string;
+            readonly isAssigneeTypeValid?: boolean;
+            /** Format: int64 */
+            readonly issueCount?: number;
+            lead?: components["schemas"]["User"];
+            readonly name?: string;
+            readonly project?: string;
+            /** Format: int64 */
+            readonly projectId?: number;
+            realAssignee?: components["schemas"]["User"];
+            /** @enum {string} */
+            readonly realAssigneeType?: "PROJECT_DEFAULT" | "COMPONENT_LEAD" | "PROJECT_LEAD" | "UNASSIGNED";
+            /** Format: uri */
+            readonly self?: string;
         };
         CompoundClause: {
             clauses: components["schemas"]["JqlQueryClause"][];
@@ -4621,6 +4755,7 @@ export interface components {
             sprint?: components["schemas"]["Sprint"] | null;
             closedSprints?: components["schemas"]["Sprint"][];
             attachment?: components["schemas"]["Attachment"][];
+            components?: components["schemas"]["ProjectComponent"][];
             issuelinks?: components["schemas"]["IssueLinkEnd"][];
             parent?: components["schemas"]["LinkedIssue"];
             subtasks?: components["schemas"]["LinkedIssue"][];
@@ -5408,6 +5543,20 @@ export interface components {
             /** @enum {string} */
             position?: "First" | "Last";
         };
+        PageBean2ComponentJsonBean: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["ComponentJsonBean"][];
+        };
         PageBeanChangelog: {
             readonly isLast?: boolean;
             /** Format: int32 */
@@ -5421,6 +5570,20 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["Changelog"][];
+        };
+        PageBeanComponentWithIssueCount: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["ComponentWithIssueCount"][];
         };
         PageBeanContextDefaultValues: {
             readonly isLast?: boolean;
@@ -6796,6 +6959,49 @@ export interface components {
         SprintCounts: {
             finished: number;
             unfinished: number;
+        };
+        SprintProgress: {
+            open: components["schemas"]["SprintWork"];
+            finished: components["schemas"]["SprintWork"];
+        };
+        SprintReport: {
+            sprint: components["schemas"]["Sprint"];
+            projectKey: string;
+            start?: string;
+            recorded: boolean;
+            plannedDay?: string;
+            guessed: boolean;
+            /** @enum {string} */
+            noBurndown?: "notStarted" | "unknown" | "tooLong";
+            field?: components["schemas"]["EstimateField"];
+            atStart?: components["schemas"]["SprintProgress"];
+            days: components["schemas"]["SprintReportDay"][];
+            totals?: components["schemas"]["SprintTotals"];
+            issues?: components["schemas"]["SprintReportIssue"][];
+        };
+        SprintReportDay: {
+            day: string;
+            progress?: components["schemas"]["SprintProgress"];
+        };
+        SprintReportIssue: {
+            id: string;
+            key: string;
+            summary: string;
+            estimate?: string;
+            /** @enum {string} */
+            outcome: "finished" | "unfinished" | "removed";
+            added: boolean;
+        };
+        SprintTotals: {
+            finished: components["schemas"]["SprintWork"];
+            unfinished: components["schemas"]["SprintWork"];
+            added?: components["schemas"]["SprintWork"];
+            removed?: components["schemas"]["SprintWork"];
+        };
+        SprintWork: {
+            issues: number;
+            estimate?: string;
+            missing?: number;
         };
         StatusCategory: {
             readonly colorName?: string;
@@ -9033,6 +9239,276 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    findComponentsForProjects: {
+        parameters: {
+            query?: {
+                projectIdsOrKeys?: string[];
+                startAt?: number;
+                maxResults?: number;
+                orderBy?: "description" | "-description" | "+description" | "name" | "-name" | "+name";
+                query?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBean2ComponentJsonBean"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createComponent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectComponent"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectComponent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitExceededResponseBean"];
+                };
+            };
+        };
+    };
+    getComponent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectComponent"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateComponent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectComponent"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectComponent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteComponent: {
+        parameters: {
+            query?: {
+                moveIssuesTo?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getComponentRelatedIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentIssuesCount"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15002,6 +15478,86 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectComponentsPaginated: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                orderBy?: "description" | "-description" | "+description" | "issueCount" | "-issueCount" | "+issueCount" | "lead" | "-lead" | "+lead" | "name" | "-name" | "+name";
+                componentSource?: "jira" | "compass" | "auto";
+                query?: string;
+            };
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanComponentWithIssueCount"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectComponents: {
+        parameters: {
+            query?: {
+                componentSource?: "jira" | "compass" | "auto";
+            };
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectComponent"][];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -21557,6 +22113,58 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSprintReport: {
+        parameters: {
+            query: {
+                timeZone: string;
+            };
+            header?: never;
+            path: {
+                sprintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -182,7 +182,10 @@ delete() {
 internal_comment() { jira issue comment add "$key-1" 'Only for us' --internal; }
 view_comment() { jira issue view "$key-1" --plain --comments 5 | tee /dev/stderr | grep -F 'I can repeat it'; }
 created_today() { same "$(keys --created today)" "$key-1"; }
-epics() { jira epic create -n'Shop' -s'Shop' --no-input; }
+epics() {
+	jira epic create -n'Shop' -s'Shop' --no-input
+	same "$(keys --type Epic)" "$(api GET "/rest/api/3/search/jql?fields=summary&jql=project=$key%20AND%20type=Epic" | jq -r '.issues[].key')"
+}
 sprints() {
 	local id
 	id=$(api GET "/rest/agile/1.0/board?projectKeyOrId=$key" | jq .values[0].id)
@@ -211,6 +214,6 @@ check 'delete an issue' delete
 missing 'internal comments are refused' properties: internal_comment
 missing 'comments when viewing an issue' '0 comments' view_comment
 missing 'filter by today, week, month or year' startOfDay created_today
-missing 'epics' issuetype: epics
+check 'create an epic' epics
 check 'list sprints' sprints
 exit $failed

@@ -24,7 +24,7 @@ var names = []struct {
 	text  string
 	field Field
 }{
-	{"assignee", "assignee"}, {"attachments", "attachments"}, {"created", "created"}, {"createdDate", "created"},
+	{"assignee", "assignee"}, {"attachments", "attachments"}, {"component", "component"}, {"created", "created"}, {"createdDate", "created"},
 	{"description", "description"}, {"due", "duedate"}, {"duedate", "duedate"}, {"id", "key"}, {"issue", "key"},
 	{"issuekey", "key"}, {"issuetype", "type"}, {"key", "key"}, {"labels", "labels"}, {"level", "level"},
 	{"parent", "parent"}, {"priority", "priority"}, {"project", "project"}, {"reporter", "reporter"}, {"resolution", "resolution"},
@@ -137,7 +137,7 @@ func (c Catalog) Functions() []Function {
 // Orderable says whether a query can sort by the field.
 func (c Catalog) Orderable(field Field) bool {
 	f := c.custom[field]
-	return field != "attachments" && field != "text" && field != "parent" && !f.Multiple() && f.Kind != "textarea"
+	return field != "attachments" && field != "text" && field != "parent" && field != "component" && !f.Multiple() && f.Kind != "textarea"
 }
 
 // Operators returns the operators that the field takes.
@@ -164,7 +164,7 @@ func (c Catalog) Operators(field Field) []Operator {
 		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
 	}
 	switch field {
-	case "parent", "priority", "resolution", "assignee", "reporter", "watcher", "labels", "duedate", "sprint", "level":
+	case "parent", "priority", "resolution", "assignee", "reporter", "watcher", "labels", "component", "duedate", "sprint", "level":
 		ops = append(ops, Is, IsNot)
 	}
 	return ops

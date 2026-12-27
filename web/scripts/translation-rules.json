@@ -3,6 +3,7 @@
     { "en": "issue types?", "de": "Vorgangstyp", "fr": "types? de ticket", "he": "סוגי? ה?משימ", "pt-BR": "tipos? de ite(m|ns)" },
     { "en": "issues?", "de": "Vorg[aä]ng", "fr": "ticket", "he": "משימ", "pt-BR": "ite(m|ns)(?!\\p{L})", "except": ["home.summary"] },
     { "en": "labels?", "de": "Stichw[oö]rt", "fr": "étiquette", "he": "תווי", "pt-BR": "etiqueta" },
+    { "en": "components?", "de": "Komponente", "fr": "composant", "he": "רכיב", "pt-BR": "componente" },
     { "en": "boards?", "de": "board", "fr": "tableau", "he": "לוח", "pt-BR": "quadro" },
     { "en": "backlog", "de": "Backlog", "fr": "backlog", "he": "צבר", "pt-BR": "backlog" },
     { "en": "sprints?", "de": "Sprint", "fr": "sprint", "he": "ספרינט", "pt-BR": "sprint" },

@@ -8,6 +8,7 @@
 | Assignee | Responsable | On a ticket. Use Personne if unassigned. |
 | Reporter | Signalé par | Introduces a name without specifying gender. |
 | Label | Étiquette | Libellé would suggest a field caption. |
+| Component | Composant | Its lead is the responsable du composant. |
 | Epic | Epic | Masculine: un epic. |
 | Sub-task | Sous-tâche | Its parent is the ticket parent. |
 | Board | Tableau | The Kanban view. Keep Backlog for the queue. |

@@ -2,6 +2,7 @@
 import { markOf } from './automation.ts'
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
+import { componentsOf, shortComponent } from './components.ts'
 import type { MockBoard, MockChange, MockComment, MockFile, MockIssue, MockLinkType, MockProject, MockSprint, MockUser, State } from './data.ts'
 import { presentLinks } from './links.ts'
 import { parentOf, subtasksOf } from './parents.ts'
@@ -114,6 +115,7 @@ export function views(state: State, origin: string) {
     assignee: person(i.assignee),
     reporter: person(i.reporter),
     labels: i.labels,
+    components: componentsOf(state, i.projectId).filter((c) => i.components.includes(c.id)).map((c) => shortComponent(api, c)),
     created: i.created,
     updated: i.updated,
     duedate: i.duedate,

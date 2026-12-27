@@ -18,11 +18,15 @@ nothing limits repeated sign-in attempts.
   at the provider only. Nobody is told by email about a new link to their account. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
-- [Sprints](designs/b4-sprints.md) have no reports. A board shows
+- [Sprint reports](designs/r2-sprint-reports.md) leave out deleted issues, and every day counts, weekends too.
+  For sprints that were started before this version or imported, they use the start date.
+  The report of an active sprint lists no issues. After an import, its numbers can differ from those on the page of closed
+  sprints. No native reader has looked at the chart in Hebrew yet.
+- [Sprints](designs/b4-sprints.md): a board shows
   all its issues again once every sprint is deleted. [Sprint](designs/b6-sprint-field.md)
   is outside screen settings and Edit all.
-- [Estimates](designs/b7-estimates.md) are added up on the board and the backlog, not for
-  closed sprints or in searches. A project administrator has to choose the number field,
+- [Estimates](designs/b7-estimates.md) are added up on the board, the backlog and in the
+  reports of sprints, not in searches. A project administrator has to choose the number field,
   also after an import from Jira. On the backlog only people who can edit every issue of
   the project get the button to change one.
 - [Attachments](designs/w4-attachments.md) have previews only of PNG, JPEG and GIF
@@ -68,12 +72,15 @@ nothing limits repeated sign-in attempts.
 - [Epics and sub-tasks](designs/a6-epics-subtasks.md) have three fixed levels, and a parent is in
   the same project. The Jira import leaves parents out. Epics have no colors, no page with their
   progress and no order of their own. Sub-tasks can't be ranked by themselves.
+- [Components](designs/a7-components.md) belong to one project. The simple search doesn't offer them,
+  results can't be sorted by them, and an action of a move can't set them. The import from Jira brings
+  neither their leads nor components without issues.
 - [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
   web app, the Jira import leaves them out, and webhooks have no events of their own for them.
   A link to another project, or to an issue with a security level, doesn't change when an issue was
   updated. Moves don't check whether an issue is blocked. JQL has `linkedIssues()` but no
   `issueLinkType`.
-- No [reports or dashboards](paths/README.md#reports-and-dashboards).
+- No [dashboards, and no reports over several sprints](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
 - People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered

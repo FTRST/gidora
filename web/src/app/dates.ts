@@ -9,6 +9,7 @@ export function useDates() {
   const { locale } = useI18n()
   const day = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
   const calendarDay = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeZone: 'UTC' }))
+  const short = computed(() => new Intl.DateTimeFormat(locale.value, { month: 'short', day: 'numeric', timeZone: 'UTC' }))
   const clock = computed(() => new Intl.DateTimeFormat(locale.value, { timeStyle: 'short', timeZone: 'UTC' }))
   const weekday = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'long', timeZone: 'UTC' }))
   const time = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
@@ -30,5 +31,7 @@ export function useDates() {
     formatWeekday: (day: number) => weekday.value.format(new Date(Date.UTC(2024, 0, 1 + day))),
     /** A day without a time, such as a due date. It's the same everywhere. */
     formatDate: (text: string) => calendarDay.value.format(new Date(`${text}T00:00:00Z`)),
+    /** The same without its year, for a chart. */
+    formatShort: (text: string) => short.value.format(new Date(`${text}T00:00:00Z`)),
   }
 }

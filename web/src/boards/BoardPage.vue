@@ -291,6 +291,9 @@ async function more(column: Column) {
 
 const version = ref(0)
 const notice = ref('')
+const reportOf = (id: number) => `/projects/${wanted.value}/sprints/${id}`
+/** The sprint that was completed just now. */
+const completed = ref(0)
 const acting = ref(false)
 const action = ref<SprintAction>('create')
 const chosen = shallowRef<Sprint>()
@@ -301,9 +304,9 @@ function act(what: SprintAction, sprint?: Sprint) {
   acting.value = true
 }
 // Every list may be different now. Read them all, but leave the page as it is until then.
-let after: { notice: string; id: number; step?: number } | undefined
+let after: { notice: string; id: number; step?: number; completed?: boolean } | undefined
 function acted(what: SprintAction, { id, name }: { id: number; name: string }) {
-  after = { notice: t(sprintActions[what].done, { name }), id }
+  after = { notice: t(sprintActions[what].done, { name }), id, completed: what === 'complete' }
   retry.value++
 }
 
@@ -378,10 +381,12 @@ watch([wanted, retry, backlog, asked], async ([key], _, cleanup) => {
   const done = after
   after = undefined
   notice.value = done?.notice ?? ''
+  completed.value = 0
   failure.value = ''
   try {
     await load(key, controller.signal, !!done)
     if (!done || controller.signal.aborted) return
+    if (done.completed) completed.value = done.id
     await nextTick()
     // At the first or last place, the button that was used is gone.
     const section = `[data-column="sprint-${done.id}"]`
@@ -434,6 +439,10 @@ watch([wanted, status, title, boardId], ([key, state, title, id]) => {
     </p>
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
     <p v-if="filter === 'works'" class="mb-4 max-w-prose text-muted">{{ t('board.filtered') }}</p>
+    <p v-if="completed" class="mb-4 border-s-4 border-selected-rule ps-3 wrap-anywhere">
+      {{ notice }}
+      <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="reportOf(completed)">{{ t('report.title') }}</RouterLink>
+    </p>
     <EmptyState v-if="filter === 'unknown' || filter === 'slow'" :title="t('board.filterFailed')" :text="t(filter === 'slow' ? 'board.filterSlow' : 'board.filterUnknown')">
       <RouterLink v-if="can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/boards`">{{ t('boards.title') }}</RouterLink>
       <AppButton v-else @click="retry++">{{ t('error.retry') }}</AppButton>
@@ -442,7 +451,7 @@ watch([wanted, status, title, boardId], ([key, state, title, id]) => {
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/backlog', query: $route.query }">{{ t('nav.backlog') }}</RouterLink>
     </EmptyState>
     <template v-else>
-      <SprintHeader v-if="!backlog && active" :sprint="active" :actions="mayManage ? ['complete'] : []" @act="act($event, active)" />
+      <SprintHeader v-if="!backlog && active" :sprint="active" :actions="mayManage ? ['complete'] : []" :report="reportOf(active.id)" @act="act($event, active)" />
       <div v-if="backlog && hasSprints && (withoutFinished || mayManage)" class="mb-4 flex flex-wrap items-center gap-3">
         <p v-if="withoutFinished" class="max-w-prose">{{ t('backlog.leftOut') }}</p>
         <AppButton v-if="mayManage" @click="showFinished(withoutFinished)">{{ t(withoutFinished ? 'backlog.showFinished' : 'backlog.leaveOut') }}</AppButton>
@@ -454,7 +463,7 @@ watch([wanted, status, title, boardId], ([key, state, title, id]) => {
         :fits="filter ? fits : undefined" :estimate="estimate" :sums="sums" :may-estimate="backlog && !!estimate && can('EDIT_ISSUES')" @refresh="refreshMoves" @changed="estimate && recount()">
         <template #header="{ column, count, estimate: sum }">
           <template v-for="s in sprints" :key="s.id">
-            <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :estimate="sum" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" :steps="steps(s)" @act="act($event, s)" @move="move(s, $event)" />
+            <SprintHeader v-if="s.id === column.place" :sprint="s" :count="count" :estimate="sum" :actions="mayManage ? [s.state === 'active' ? 'complete' : 'start', 'edit', 'delete'] : []" :steps="steps(s)" :report="s.state === 'active' ? reportOf(s.id) : undefined" @act="act($event, s)" @move="move(s, $event)" />
           </template>
         </template>
         <template #after="{ column }">

@@ -2,6 +2,7 @@ import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
 import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
+import { componentIds } from './components.ts'
 import { existsFor, knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
@@ -156,6 +157,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (['key', 'parent'].includes(field) && !state.issues.some((i) => seesIssue(state, i) && issueKeys(state, i).some(equal))) invalid()
       if (person(field, f) && !personId(state, value)) invalid()
       if (field === 'level' && !levelIds(state, value).length) invalid()
+      if (field === 'component' && !componentIds(state, value).length) invalid()
       if (field === 'sprint' && !sprintIds(state, value).length) invalid()
       const choices = field === 'type' ? visibleTypes(state) : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
@@ -172,7 +174,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent'].includes(f.name)
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent', 'component'].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -243,7 +245,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     do {
       const f = field()
       const kind = custom.get(f.name)?.kind
-      if (f.name === 'text' || f.name === 'attachments' || f.name === 'parent' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
+      if (f.name === 'text' || f.name === 'attachments' || f.name === 'parent' || f.name === 'component' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
       const desc = accept('desc')
       if (!desc) accept('asc')
       tree.orderBy.fields.push({ field: f, direction: desc ? 'desc' : 'asc' })
@@ -288,11 +290,12 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const issue = state.issues.find((x) => seesIssue(state, x) && issueKeys(state, x).some((k) => k.toLowerCase() === key!.toLowerCase()))!
       return linkedTo(state, issue, description)!.has(i) === ((op === 'in') !== negated)
     }
-    if ((f || ['level', 'parent'].includes(node.field.name)) && empty) return false
+    if ((f || ['level', 'parent', 'component'].includes(node.field.name)) && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.flatMap((v) => {
       if ('function' in v) return sprintStates[v.function.toLowerCase()] ? sprintIds(state, v.function, true) : state.me
       if (node.field.name === 'level' && 'value' in v) return levelIds(state, v.value)
+      if (node.field.name === 'component' && 'value' in v) return componentIds(state, v.value)
       if (node.field.name === 'sprint' && 'value' in v) return sprintIds(state, v.value)
       if (!('value' in v)) return 'empty'
       if (f?.kind.endsWith('select')) return choiceIds(state, f, v.value)
@@ -375,6 +378,7 @@ const fields = {
   attachments: ((_, i) => i.files.map(file => file.id)) as Values,
   level: ((_, i) => i.level ? [i.level] : []) as Values,
   labels: ((_, i) => i.labels) as Values,
+  component: ((_, i) => i.components) as Values,
   sprint: ((s, i) => s.sprints.filter((x) => x.id === i.sprintId || x.issues.has(i.id)).map((x) => String(x.id))) as Values,
   key: ((state, i) => issueKeys(state, i)) as Values,
   parent: ((state, i) => {

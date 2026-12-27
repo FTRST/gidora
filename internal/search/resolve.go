@@ -48,12 +48,17 @@ const groupLookup = `
  JOIN groups g ON g.name = v
  WHERE EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)`
 
-// Sprints of several projects can have the same name. Then all of them match,
+// Sprints and components of several projects can have the same name. Then all of them match,
 // but an ID wins over names.
 const sprintLookup = `
  SELECT v, s.id, s.id::text = v FROM unnest($2::text[]) v
  JOIN sprints s ON s.id::text = v OR lower(s.name) = lower(v)
  WHERE s.project_id IN (SELECT visible_projects($1))`
+
+const componentLookup = `
+ SELECT v, c.id, c.id::text = v FROM unnest($2::text[]) v
+ JOIN components c ON c.id::text = v OR lower(c.name) = lower(v)
+ WHERE c.project_id IN (SELECT visible_projects($1))`
 
 var levelLookup = `
  SELECT DISTINCT v,l.id,l.id::text=v FROM unnest($2::text[]) v
@@ -79,6 +84,7 @@ var sprintStates = map[string]string{"openSprints()": "active", "closedSprints()
 
 type references struct {
 	levels, sprints, sprintFunctions map[string][]int64
+	components                       map[string][]int64
 	custom                           map[jql.Field]fields.Field
 	options                          map[choice][]int64
 	projects, issues, people, groups map[string]string
@@ -105,7 +111,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 }
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
-	refs := references{options: map[choice][]int64{}, levels: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
+	refs := references{options: map[choice][]int64{}, levels: map[string][]int64{}, components: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
 	linked := false
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
@@ -122,6 +128,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 		for _, v := range e.Values {
 			if e.Field == "level" && v.Kind != jql.Empty {
 				refs.levels[v.Text] = nil
+			}
+			if e.Field == "component" && v.Kind != jql.Empty {
+				refs.components[v.Text] = nil
 			}
 			if e.Field != "sprint" || v.Kind == jql.Empty {
 				continue
@@ -198,6 +207,9 @@ func (refs references) findLists(ctx context.Context, tx pgx.Tx, viewer string) 
 		}
 	}
 	if err := lookupIDs(ctx, tx, viewer, levelLookup, refs.levels); err != nil {
+		return err
+	}
+	if err := lookupIDs(ctx, tx, viewer, componentLookup, refs.components); err != nil {
 		return err
 	}
 	return lookupIDs(ctx, tx, viewer, sprintLookup, refs.sprints)
