@@ -83,6 +83,53 @@ for (const [language, original, translation, message] of [
   })
 }
 
+for (const [language, original, translation, message] of [
+  ['de', 'Edit issue', 'Aufgabe bearbeiten', /agreed word for “issue”/],
+  ['pt-BR', 'Two issues', 'Dois itemizados', /agreed word for “issues”/],
+  ['he', 'API tokens', 'אסימונים', /agreed word for “API tokens”/],
+  ['de', 'Try again.', 'Versuch es mit deinem Namen.', /“deinem”, which is informal/],
+  ['fr', 'Your name', 'Ton nom', /“Ton”, which is informal/],
+  ['pt-BR', 'Save', 'Guardar', /European Portuguese/],
+  ['de', 'Ask Gidora', 'Hier fragen', /leaves out “Gidora”/],
+  ['fr', 'At most 1,000', 'Au plus 1 000', /different numbers/],
+  ['pt-BR', 'After 12 hours', 'Depois de 21 horas', /different numbers/],
+  ['de', 'Say “yes”', '„Ja sagen', /partner/],
+  ['he', 'Say “yes”', 'אמרו “כן”', /must quote/],
+  ['he', 'Use HTTPS', 'השתמשו ב־\u2066HTTPS', /isolate/],
+]) {
+  test(`${language} wording rejects ${JSON.stringify(translation)} for ${original}`, () => {
+    const r = locales({ 'locales/en.json': JSON.stringify({ a: original }), [`locales/${language}.json`]: JSON.stringify({ a: translation }) })
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, message)
+  })
+}
+
+for (const [language, original, translation] of [
+  ['de', 'Two issue types and {status} at 1,000', 'Zwei Vorgangstypen und {status} bei 1.000'],
+  ['fr', 'At most 1,000', 'Au plus 1\u202f000'],
+  ['he', 'This API token', 'אסימון ה־\u2066API\u2069 הזה'],
+  ['fr', 'By email', 'Par e-mail'],
+]) {
+  test(`${language} wording accepts ${JSON.stringify(translation)}`, () => {
+    const r = locales({ 'locales/en.json': JSON.stringify({ a: original }), [`locales/${language}.json`]: JSON.stringify({ a: translation }) })
+    assert.equal(r.status, 0, r.stderr)
+  })
+}
+
+test('the same English must be translated the same way', () => {
+  const en = JSON.stringify({ a: 'Delete', b: 'Delete' })
+  const r = locales({ 'locales/en.json': en, 'locales/de.json': JSON.stringify({ a: 'Löschen', b: 'Entfernen' }) })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /"b" differs from "a"/)
+})
+
+test('a message that the code chooses first must exist', () => {
+  const r = locales({ 'locales/en.json': '{"error.text": "Hi"}', 'x.ts': "problem.value = 'error.gone'; path = 'other.gone'" })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /'error.gone' looks like a message/)
+  assert.doesNotMatch(r.stderr, /other/)
+})
+
 for (const [name, entry, status] of [
   ['MIT', { license: 'MIT' }, 0],
   ['a choice that includes MIT', { license: '(MIT OR GPL-3.0-only)' }, 0],
