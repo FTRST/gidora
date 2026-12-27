@@ -54,3 +54,23 @@ func TestDays(t *testing.T) {
 		}
 	}
 }
+
+func TestPeriod(t *testing.T) {
+	now := time.Date(2027, 6, 15, 10, 30, 0, 0, time.UTC)
+	for _, tc := range []struct{ first, last, days, moments string }{
+		{"2027-06-14", "2027-06-20", "2027-06-14 2027-06-15", "2027-06-13T22:00:00Z 2027-06-14T22:00:00Z 2027-06-15T10:30:00Z"},
+		{"2027-06-16", "2027-06-20", "", "2027-06-15T22:00:00Z"},
+	} {
+		days, moments, err := Period(tc.first, tc.last, "Europe/Berlin", now)
+		if err != nil {
+			t.Fatal(tc, err)
+		}
+		var got []string
+		for _, moment := range moments {
+			got = append(got, moment.UTC().Format(time.RFC3339))
+		}
+		if strings.Join(days, " ") != tc.days || strings.Join(got, " ") != tc.moments {
+			t.Errorf("%v: %v, %v", tc, days, got)
+		}
+	}
+}

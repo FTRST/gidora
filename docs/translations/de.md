@@ -9,6 +9,7 @@
 | Reporter | Gemeldet von | Keep distinct from the assignee. |
 | Label | Stichwort | A tag on a Vorgang. |
 | Component | Komponente | Its lead is the Komponentenleitung. |
+| Version | Version | Fix versions are the Zielversionen, affected versions the betroffene Versionen. To release is veröffentlichen. |
 | Epic | Epic | Neuter: das Epic. |
 | Sub-task | Unteraufgabe | Its parent is the übergeordneter Vorgang. |
 | Board | Board | Use the familiar Kanban term alongside Backlog. |

@@ -43,6 +43,9 @@ test('suggests what fits in each place', () => {
   expect(at('issue in (')).toEqual([])
   expect(at('sprint = ')).toEqual(['EMPTY'])
   expect(at('sprint in (a, ')).toEqual(['openSprints()', 'closedSprints()', 'futureSprints()'])
+  expect(at('fixVersion = ')).toEqual(['latestReleasedVersion()', 'earliestUnreleasedVersion()', 'EMPTY'])
+  expect(at('fixVersion in ')).toEqual(['releasedVersions()', 'unreleasedVersions()', 'latestReleasedVersion()', 'earliestUnreleasedVersion()'])
+  expect(at('affectedVersion in (1.0, unr')).toEqual(['unreleasedVersions()', 'earliestUnreleasedVersion()'])
   expect(at('project = 1 ')).toEqual(['AND', 'OR', 'ORDER BY'])
   expect(at('(project = 1 ')).toEqual(['AND', 'OR'])
   expect(at('ORDER BY no')).toEqual([])
@@ -68,6 +71,7 @@ test('everything it inserts can be parsed', () => {
     if (!place || depth > 6) throw new Error('stuck at ' + query)
     const options = suggest(place, data).filter((o) => !['NOT', 'ORDER BY'].includes(text(o)))
     if (place.kind === 'group') options.push(valueOption(place, data, 'Customer support'))
+    if (place.kind === 'project') options.push(valueOption(place, data, 'DEMO'))
     if (place.kind === 'linked') options.push(valueOption(place, data, 'DEMO-1'))
     if (place.kind === 'value' && !place.operator.startsWith('is')) {
       const type = data.fields.find((f) => f.name.toLowerCase() === place.field.toLowerCase() || f.id === place.field)!.types[0]!
@@ -76,7 +80,8 @@ test('everything it inserts can be parsed', () => {
     for (const o of options) {
       const next = insert(query, place, o)
       expect(next.caret).toBe(next.query.length)
-      check(place.list && !/(\(|Sprints\(\) )$/.test(next.query) ? next.query + ') ' : next.query, depth + 1)
+      const listed = place.kind === 'project' ? / in \(/i.test(next.query) : place.list && !/(\(|(Sprints|eleasedVersions)\(\) )$/.test(next.query)
+      check(listed ? next.query + ') ' : next.query, depth + 1)
     }
   }
   check('', 0)
@@ -99,6 +104,8 @@ test('a value is written so that it stays one value', () => {
   expect(put('status = d  AND a = 1', 'Done', 10)).toBe('status = Done AND a = 1')
   expect(put('assignee in membersOf(', 'Day team')).toBe('assignee in membersOf("Day team") ')
   expect(put('assignee in membersOf(d)', 'Day team', 23)).toBe('assignee in membersOf("Day team")')
+  expect(put('fixVersion = latestReleasedVersion(', 'DEMO')).toBe('fixVersion = latestReleasedVersion(DEMO) ')
+  expect(put('fixVersion in releasedVersions(d)', 'DEMO', 32)).toBe('fixVersion in releasedVersions(DEMO)')
   expect(put('issue in linkedIssues(', 'DEMO-1')).toBe('issue in linkedIssues(DEMO-1) ')
   expect(put('issue in linkedIssues(d)', 'DEMO-1', 23)).toBe('issue in linkedIssues(DEMO-1)')
   for (const value of ['Order', 'EMPTY', 'a"b\\', "it's", 'x) OR (y', '100%', '{', 'currentUser()', 'שלום', '-1', '😀', '=', ' ']) {
@@ -119,5 +126,6 @@ test('asks the server only where it has values', () => {
   expect(['status = ', 'cf[10002] in (', '"tech lead" != m', 'assignee in membersOf('].map((q) => asked(q))).toEqual([true, true, true, true])
   expect(['summary ~ ', 'due > ', 'priority is ', 'status ~ ', 'nothing = ', 'status', 'labels = "' + 'x'.repeat(256), 'status in membersOf('].map((q) => asked(q))).toEqual(Array(8).fill(false))
   expect(asked('assignee in membersOf(', start('user-mei').data)).toBe(false)
+  expect(asked('fixVersion = latestReleasedVersion(')).toBe(true)
   expect(['issue in linkedIssues(', 'status in linkedIssues('].map((q) => asked(q))).toEqual([true, false])
 })

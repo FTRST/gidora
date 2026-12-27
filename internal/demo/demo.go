@@ -128,9 +128,10 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 	}
 	for _, p := range projects {
 		admin := clients[ada]
+		var created struct{ ID int64 }
 		if err := admin.send(ctx, "POST", "/rest/api/3/project", object{
 			"key": p.key, "name": p.name, "description": p.description, "leadAccountId": ids[p.lead],
-		}, nil); err != nil {
+		}, &created); err != nil {
 			return err
 		}
 		for _, member := range p.members {
@@ -141,6 +142,14 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 		for _, c := range p.components {
 			if err := admin.send(ctx, "POST", "/rest/api/3/component", object{
 				"project": p.key, "name": c.name, "description": c.description, "leadAccountId": ids[c.lead], "assigneeType": "COMPONENT_LEAD",
+			}, nil); err != nil {
+				return err
+			}
+		}
+		for _, v := range p.versions {
+			if err := admin.send(ctx, "POST", "/rest/api/3/version", object{
+				"projectId": created.ID, "name": v.name, "description": v.description, "released": v.released,
+				"startDate": day(v.start), "releaseDate": day(v.release),
 			}, nil); err != nil {
 				return err
 			}
@@ -260,6 +269,14 @@ func (p project) link(ctx context.Context, lead *client) error {
 	return nil
 }
 
+// day returns the date some days from today, or nothing for 0.
+func day(days int) string {
+	if days == 0 {
+		return ""
+	}
+	return time.Now().AddDate(0, 0, days).Format(time.DateOnly)
+}
+
 func (i issue) fields(project, kind string, ids map[string]string) object {
 	fields := object{
 		"project": object{"key": project}, "issuetype": object{"id": kind},
@@ -268,12 +285,15 @@ func (i issue) fields(project, kind string, ids map[string]string) object {
 	if i.parent != 0 {
 		fields["parent"] = object{"key": fmt.Sprintf("%s-%d", project, i.parent)}
 	}
-	if i.components != nil {
+	for field, names := range map[string][]string{"components": i.components, "versions": i.affects, "fixVersions": i.fixedIn} {
+		if names == nil {
+			continue
+		}
 		var named []object
-		for _, name := range i.components {
+		for _, name := range names {
 			named = append(named, object{"name": name})
 		}
-		fields["components"] = named
+		fields[field] = named
 	}
 	if i.priority != "" {
 		fields["priority"] = object{"name": i.priority}
@@ -281,8 +301,8 @@ func (i issue) fields(project, kind string, ids map[string]string) object {
 	if i.assignee != "" {
 		fields["assignee"] = object{"accountId": ids[i.assignee]}
 	}
-	if i.due != 0 {
-		fields["duedate"] = time.Now().AddDate(0, 0, i.due).Format(time.DateOnly)
+	if due := day(i.due); due != "" {
+		fields["duedate"] = due
 	}
 	if i.text != nil {
 		fields["description"] = object{"type": "doc", "version": 1, "content": i.text}

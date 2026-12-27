@@ -11,6 +11,11 @@ var projects = []project{
 			{"Shop", "Products, the cart and vouchers.", noam},
 			{"Texts and photos", "", mei},
 		},
+		versions: []version{
+			{"1.0", "The shop with products and a cart.", -60, -14, true},
+			{"1.1", "Booking a repair online.", -13, 14, false},
+			{"2.0", "", 0, 75, false},
+		},
 		links: []relation{{1, blocks, 3}, {5, blocks, 3}, {2, relates, 1}},
 		issues: []issue{
 			{
@@ -19,7 +24,7 @@ var projects = []project{
 					{greta, []object{p(text("Not at first. The workshop needs a day to order parts, so I’ll start with "), strong("tomorrow"), text(" as the earliest day."))}},
 				},
 				summary: "Customers can book a repair online", status: metadata.InProgress, priority: "High",
-				reporter: mei, assignee: greta, due: 9, labels: []string{"booking", "website"}, components: []string{"Booking"},
+				reporter: mei, assignee: greta, due: 9, labels: []string{"booking", "website"}, components: []string{"Booking"}, fixedIn: []string{"1.1"},
 				text: []object{
 					p(text("Today people call us to book a repair, and "), strong("half of the calls come while the shop is closed"), text(".")),
 					heading("What it needs"),
@@ -33,7 +38,7 @@ var projects = []project{
 					{noam, []object{p(text("Found it. The discount is added again each time the cart is opened."))}},
 				},
 				summary: "The total is wrong with two vouchers in the cart", priority: "Highest",
-				reporter: greta, assignee: noam, due: 2, labels: []string{"cart"}, components: []string{"Shop"},
+				reporter: greta, assignee: noam, due: 2, labels: []string{"cart"}, components: []string{"Shop"}, affects: []string{"1.0"}, fixedIn: []string{"1.1"},
 				text: []object{
 					steps("Put a helmet in the cart.", "Add the voucher SPRING, then the voucher HELMET.", "Look at the total."),
 					p(text("The second voucher is taken off twice. The log shows this:")),
@@ -44,7 +49,7 @@ var projects = []project{
 			{
 				kind:     "Task",
 				summary:  "Check every page of the new website on an old phone, a tablet and a wide screen, with large text and with a slow connection, and write down each place where something is cut off, overlaps, or takes longer than a few seconds to appear",
-				reporter: mei, assignee: caio, due: 21, labels: []string{"website", "testing"},
+				reporter: mei, assignee: caio, due: 21, labels: []string{"website", "testing"}, fixedIn: []string{"1.1"},
 			},
 			{
 				kind: "Task", summary: "Publish the opening hours for the holidays", priority: "High",
@@ -53,15 +58,15 @@ var projects = []project{
 			},
 			{
 				kind: "Task", summary: "Take new photos of the workshop", status: metadata.Finished, priority: "Low",
-				reporter: mei, assignee: caio, labels: []string{"content"}, components: []string{"Texts and photos"},
+				reporter: mei, assignee: caio, labels: []string{"content"}, components: []string{"Texts and photos"}, fixedIn: []string{"1.0"},
 				text: []object{p(text("Without people in them, so that we don't have to ask everyone for permission."))},
 			},
-			{kind: "Story", summary: "Show which bikes are in stock", backlog: true, priority: "Low", reporter: caio},
+			{kind: "Story", summary: "Show which bikes are in stock", backlog: true, priority: "Low", reporter: caio, fixedIn: []string{"2.0"}},
 			{
 				level: metadata.EpicLevel, summary: "Online booking", status: metadata.InProgress, priority: "High", reporter: mei, assignee: mei, labels: []string{"booking"},
 				text: []object{p(text("Everything that customers need to book a repair without calling us."))}, epicOf: []int{1, 3},
 			},
-			{level: metadata.SubtaskLevel, parent: 1, summary: "Draw the form for choosing a day", status: metadata.Finished, reporter: greta, assignee: greta},
+			{level: metadata.SubtaskLevel, parent: 1, summary: "Draw the form for choosing a day", status: metadata.Finished, reporter: greta, assignee: greta, fixedIn: []string{"1.1"}},
 			{level: metadata.SubtaskLevel, parent: 1, summary: "Send the confirmation by email", reporter: greta, assignee: noam, due: 6},
 		},
 	},

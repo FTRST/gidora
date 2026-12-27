@@ -76,14 +76,22 @@ nothing limits repeated sign-in attempts.
 - [Components](designs/a7-components.md) belong to one project. The simple search doesn't offer them,
   results can't be sorted by them, and an action of a move can't set them. The import from Jira brings
   neither their leads nor components without issues.
+- [Versions](designs/a8-versions.md) belong to one project. There are no reports about them, no release notes,
+  no links to related work, and nobody is responsible for one. The simple search doesn't offer them, results
+  can't be sorted by them, JQL can't compare them with `<` or `>`, and an action of a move can't set them.
+  Webhooks and notifications don't tell when a version is released, merged or deleted, or which
+  issues that changed. The import from Jira brings neither their start dates nor versions without issues.
 - [Web links](designs/a11-web-links.md) show the title and host only. The app does not load previews or icons. The Jira import skips these links.
 - [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
   web app, the Jira import leaves them out, and webhooks have no events of their own for them.
   A link to another project, or to an issue with a security level, doesn't change when an issue was
   updated. Moves don't check whether an issue is blocked. JQL has `linkedIssues()` but no
   `issueLinkType`.
-- [Dashboards](designs/r4-dashboards.md) have an API for layouts and settings. The page, gadget
-  contents and reports over several sprints are still missing. The home page is almost empty.
+- [Reports over time](designs/r3-progress-reports.md) go back 400 days at most, and velocity shows the last ten closed
+  sprints. Velocity is that of a project, whatever the filter of a board. The report of a filter counts the issues that it finds today, not those
+  that it would have found then. Nothing lists the issues behind a number.
+- [Dashboards](designs/r4-dashboards.md) have an API for layouts and settings. The page and what gadgets show
+  are still missing. The home page is almost empty.
 - People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they

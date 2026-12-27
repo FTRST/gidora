@@ -43,7 +43,7 @@ func TestCheck(t *testing.T) {
 	report := strings.Join(strings.Fields(out.String()), " ")
 	for _, want := range []string{
 		"SHOP-1, SHOP-3", "DEMO-1, DEMO-3", "Comes over", "Changes", "Stays behind",
-		"Sprints on Scrum boards 3", "Restricted comments 1", "Secured issues limited to project administrators 1",
+		"Version references 4", "Sprints on Scrum boards 3", "Restricted comments 1", "Secured issues limited to project administrators 1",
 		"Unsafe links removed 2", "Unsupported custom field values 1", "History items with author and date 101",
 		"Missing issue numbers left unused 1", "Issues with priority changed to Medium 1", "Sub-task relationships 1",
 		"Issues changed to Task with a type label 1", "Issues keeping their type 1", "Files (contents unchecked) 1", "Watches (identities unchecked) 1",

@@ -1,6 +1,7 @@
 // Made-up data for the mock server. Everyone and everything here is invented.
 import type { components } from '../src/api/schema'
 import type { MockComponent } from './components.ts'
+import type { MockVersion } from './versions.ts'
 import { existsFor } from './contexts.ts'
 import type { MockField } from './fields.ts'
 import { initialScreens } from './screens.ts'
@@ -78,6 +79,10 @@ export interface MockIssue {
   webLinks?: (components['schemas']['RemoteIssueLinkRequest'] & { id: number; self: string })[]
   /** The IDs of its components. */
   components: string[]
+  /** The IDs of the versions that it affects. */
+  versions: string[]
+  /** The IDs of the versions that fix it. */
+  fixVersions: string[]
   /** The ID of the issue above it. */
   parent?: string
   level?: string
@@ -306,6 +311,8 @@ export function seed() {
       watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
       components: [],
+      versions: [],
+      fixVersions: [],
       created,
       updated: created,
       duedate: i % 4 === 0 ? '2027-01-15' : null,
@@ -357,6 +364,7 @@ export function seed() {
     devices: [] as MockDevice[],
     trash: [] as Trashed[],
     components: [] as MockComponent[],
+    versions: [] as MockVersion[],
     security: [] as SecurityScheme[],
     projectSecurity: new Map<string, number>(),
     sprints: [] as MockSprint[],

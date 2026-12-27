@@ -158,6 +158,7 @@ async function save(action: typeof mode.value | 'star' | 'update') {
         <AppButton v-if="own && changed" :disabled="!valid" variant="primary" @click="save('update')">{{ t('filter.update') }}</AppButton>
       </template>
       <AppButton v-if="changed || !route.query.filter || current && !own" :disabled="!valid" @click="edit('create')">{{ t(current ? 'filter.copy' : 'action.save') }}</AppButton>
+      <RouterLink v-if="current" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/filters/${current.id}/report`">{{ t('progress.createdAndFinished') }}</RouterLink>
     </div>
     <p v-if="filters && current && !own" class="mt-2 text-sm text-muted">{{ t('filter.owner', { name: isolate(current.owner?.displayName) }) }}</p>
     <p v-if="!open && message" role="alert">{{ message }}</p>

@@ -40,10 +40,11 @@ func Screen(ctx context.Context, db metadata.Querier, viewer string, project int
 }
 
 // Form uses the assigned screen unless the workflow names one. It leaves out fields
-// that don't exist for the project and type. Only moves take a comment and a
-// resolution.
+// that don't exist for the project and type, and requires no version if all are
+// archived. Only moves take a comment and a resolution.
 func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID string) ([]ScreenField, error) {
-	rows, err := db.Query(ctx, `SELECT item, coalesce(c.name,''), coalesce(c.kind,'')
+	rows, err := db.Query(ctx, `SELECT CASE WHEN item->>'key' IN ('versions', 'fixVersions') AND NOT EXISTS (
+			SELECT 1 FROM versions v WHERE v.project_id = $1 AND NOT v.archived) THEN item || '{"required": false}' ELSE item END, coalesce(c.name,''), coalesce(c.kind,'')
 		FROM screens s CROSS JOIN LATERAL jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, pos)
 		LEFT JOIN custom_fields c ON 'customfield_' || c.id = item->>'key'
 		WHERE $1::bigint IN (SELECT visible_projects($2)) AND s.id = coalesce(nullif($4::text,'')::bigint, (
@@ -51,6 +52,7 @@ func Form(ctx context.Context, db metadata.Querier, viewer string, project int64
 			WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2))
 				AND type_id IN ('', $3) ORDER BY type_id DESC LIMIT 1), 1)
 		AND (item->>'key' <> 'components' OR EXISTS (SELECT 1 FROM components part WHERE part.project_id = $1))
+		AND (item->>'key' NOT IN ('versions', 'fixVersions') OR EXISTS (SELECT 1 FROM versions v WHERE v.project_id = $1))
 		AND (c.id IS NULL OR NOT c.trashed AND EXISTS (SELECT 1 FROM field_context(c.id, $1, $3::text::integer))) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
 	if err != nil {
 		return nil, err
@@ -244,7 +246,7 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		if err != nil {
 			return err
 		}
-		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "components": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
+		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "components": true, "versions": true, "fixVersions": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
 		for _, f := range active {
 			allowed[f.Key()] = true
 		}

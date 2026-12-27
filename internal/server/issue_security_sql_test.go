@@ -44,9 +44,10 @@ func TestIssueVisibilitySQL(t *testing.T) {
 		"../issues/parents.go": { // A hidden parent or child keeps its place in the data.
 			"SELECT p.key || '-' || i.number FROM issues i", "UPDATE issues i SET parent_id = NULL", "SELECT min(i.rank), max(i.rank)", "SELECT i.id FROM unnest($1::bigint[])",
 		},
-		"../issues/rank.go":    {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.
-		"../boards/sprints.go": {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.
-		"../issues/sprints.go": {"UPDATE issues i SET sprint_id = $3"},                                // Empty the entire sprint.
+		"../issues/rank.go":     {"SELECT id, rank FROM issues", "UPDATE issues i SET rank"},           // Preserve spacing around hidden rows.
+		"../issues/versions.go": {"DELETE FROM issue_versions iv USING issues"},                        // The version goes away for everyone.
+		"../boards/sprints.go":  {"INSERT INTO sprint_issues", "UPDATE issues i SET sprint_id = NULL"}, // Archive all issues.
+		"../issues/sprints.go":  {"UPDATE issues i SET sprint_id = $3"},                                // Empty the entire sprint.
 	}
 	for _, name := range files("../*/*.go") {
 		if strings.HasSuffix(name, "_test.go") {

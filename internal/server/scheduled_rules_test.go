@@ -50,8 +50,8 @@ func TestScheduledRule(t *testing.T) {
 	made := r.mei.want(201, "POST", rulePath, scheduledBody)
 	id := made.at("id").(string)
 	path := rulePath + "/" + id
-	if made.at("nextRun") == nil {
-		t.Fatal("no next time")
+	if next, _ := made.at("nextRun").(string); !strings.HasSuffix(next, "Z") {
+		t.Fatalf("the next time is %q, not one in UTC", next)
 	}
 	equal(t, "zone", made.at("schedule", "timeZone"), "Asia/Tokyo")
 	r.noam.want(404, "POST", path+"/try", "{}")
