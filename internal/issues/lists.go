@@ -3,7 +3,6 @@ package issues
 import (
 	"net/http"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
@@ -72,19 +71,13 @@ func (s *Service) labels(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if err != nil {
 		return err
 	}
-	var from = ` FROM (SELECT DISTINCT unnest(i.labels) AS label FROM issues i
-		WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `) l WHERE strpos(lower(label), lower($2)) > 0`
+	// Collecting the labels is what takes time, so both answers come from once.
+	var query = `WITH l AS MATERIALIZED (SELECT DISTINCT unnest(i.labels) AS label FROM issues i
+		WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `), found AS (SELECT label FROM l WHERE strpos(lower(label), lower($2)) > 0)
+		SELECT (SELECT count(*) FROM found), ARRAY(SELECT label FROM found ORDER BY lower(label), label LIMIT $3 OFFSET $4)`
 	var total int64
-	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from, u.AccountID, q.Get("query")).Scan(&total); err != nil {
-		return err
-	}
-	rows, err := s.DB.Query(r.Context(), "SELECT label"+from+" ORDER BY lower(label), label LIMIT $3 OFFSET $4",
-		u.AccountID, q.Get("query"), maxResults, startAt)
-	if err != nil {
-		return err
-	}
-	values, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
+	var values []string
+	if err := s.DB.QueryRow(r.Context(), query, u.AccountID, q.Get("query"), maxResults, startAt).Scan(&total, &values); err != nil {
 		return err
 	}
 	self, next, last := httpapi.PageLinks(r, s.Auth.Origin(r), startAt, maxResults, len(values), total)

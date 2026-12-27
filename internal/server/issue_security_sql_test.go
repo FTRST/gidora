@@ -93,6 +93,10 @@ func TestIssueVisibilitySQL(t *testing.T) {
 			if name == "../search/sql.go" && strings.HasPrefix(sql, `"i.id IN (SELECT w.issue_id FROM issue_watchers w`) && strings.Contains(sql, "access.SeesIssue(") {
 				return false
 			}
+			// It only adds a condition to issueSuggestions, which has the check.
+			if name == "../search/suggest.go" && strings.HasPrefix(sql, "` AND i.id IN (\n") && regexp.MustCompile(`issueSuggestions = `+"`[^`]*` \\+ access\\.VisibleIssue\\(").MatchString(src) {
+				return false
+			}
 			for _, allowed := range exceptions[name] {
 				if strings.Contains(sql, allowed) && strings.Contains(sql, "visible_projects(") {
 					return false

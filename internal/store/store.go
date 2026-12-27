@@ -43,6 +43,32 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return db, nil
 }
 
+// summaryIndex finds parts of summaries. It needs pg_trgm, which comes with
+// PostgreSQL but isn't installed everywhere, and which the owner of a database may
+// add. Search works without it. This isn't a migration, so that the index
+// appears when someone adds the extension later.
+const summaryIndex = `DO $$
+DECLARE
+    ext name;
+BEGIN
+    IF to_regclass('issues_summary_part') IS NOT NULL THEN
+        RETURN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_extension WHERE extname = 'pg_trgm') THEN
+        IF NOT EXISTS (SELECT FROM pg_available_extensions WHERE name = 'pg_trgm') THEN
+            RETURN;
+        END IF;
+        BEGIN
+            CREATE EXTENSION pg_trgm;
+        EXCEPTION WHEN insufficient_privilege THEN
+            RETURN;
+        END;
+    END IF;
+    SELECT n.nspname INTO ext FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'pg_trgm';
+    EXECUTE format('CREATE INDEX issues_summary_part ON issues USING gin (lower(summary) %I.gin_trgm_ops)', ext);
+END;
+$$`
+
 // migrate runs the files in migrations/ that haven't run yet, in name order.
 // It all happens in one transaction, so a failure changes nothing, and the lock
 // lets several servers start at once.
@@ -90,7 +116,8 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 		for name := range done {
 			return fmt.Errorf("the database was used by a newer Gidora: this one doesn't know %s", name)
 		}
-		return nil
+		_, err = tx.Exec(ctx, summaryIndex)
+		return err
 	})
 }
 

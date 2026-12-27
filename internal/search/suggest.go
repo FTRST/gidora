@@ -5,6 +5,7 @@ import (
 	"html"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -90,27 +91,56 @@ const projectSuggestions = `
    (strpos(lower(p.name), lower($2)) > 0 OR strpos(lower(p.key), lower($2)) > 0 OR p.id = project_with_key(upper($2)))
  ORDER BY lower(p.key) = lower($2) DESC, lower(p.name), p.id LIMIT $3`
 
-// A former key of the project works too.
+// issuesWith adds the rest, which depends on the text.
 var issueSuggestions = `
  SELECT v.key || ' ' || v.summary, v.key FROM (SELECT p.key || '-' || i.number AS key, i.* FROM issues i
-   JOIN projects p ON p.id = i.project_id WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + suggestionOrder
+   JOIN projects p ON p.id = i.project_id WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i")
 
-const suggestionOrder = `) v
- WHERE strpos(lower(v.key || ' ' || v.summary), lower($2)) > 0
-   OR ($2 ~ '-' AND v.project_id = project_with_key(upper(split_part($2, '-', 1))) AND starts_with(v.number::text, split_part($2, '-', 2)))
- ORDER BY v.key = upper($2) DESC, starts_with(v.key, upper($2)) DESC, v.updated_at DESC, v.id DESC LIMIT $3`
+// A former key of the project works too. The parentheses around SELECT make
+// PostgreSQL look up the key once, and not again for each issue.
+const formerKey = `($2 ~ '-' AND v.project_id = (SELECT project_with_key(upper(split_part($2, '-', 1)))) AND starts_with(v.number::text, split_part($2, '-', 2)))`
+
+// Digits can be in the number of any issue, and an index of three characters
+// doesn't help with fewer.
+var needsAllIssues = regexp.MustCompile(`^([0-9]*( |$)|.{0,2}$)`)
+
+// issuesWith ends a query for issues i, with their project p, whose key and
+// summary contain text, which is also $2. It adds a condition on i and
+// closes the query as v. An exact key comes first, and then what changed last.
+func issuesWith(text string) string {
+	const first = ` ORDER BY v.key = upper($2) DESC, starts_with(v.key, upper($2)) DESC, v.updated_at DESC, v.id DESC LIMIT $3`
+	switch {
+	case text == "":
+		return `) v WHERE $2 = '' ORDER BY v.updated_at DESC, v.id DESC LIMIT $3`
+	case needsAllIssues.MatchString(text):
+		return `) v WHERE strpos(lower(v.key || ' ' || v.summary), lower($2)) > 0 OR ` + formerKey + first
+	}
+	// The text is in the summary, which has an index if the database has pg_trgm, or
+	// it starts in the key. Then its part before a space and final digits is in the
+	// project's key, which leaves few projects to look through.
+	return ` AND i.id IN (
+   SELECT s.id FROM issues s WHERE lower(s.summary) LIKE '%' || replace(replace(replace(lower($2), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+   UNION SELECT s.id FROM projects k JOIN issues s ON s.project_id = k.id
+     WHERE strpos(lower(k.key || '-'), regexp_replace(split_part(lower($2), ' ', 1), '[0-9]+$', '')) > 0
+       AND strpos(lower(k.key || '-' || s.number || ' ' || s.summary), lower($2)) > 0
+   UNION SELECT v.id FROM issues v WHERE ` + formerKey + `)) v` + first
+}
 
 var personSuggestions = `
  WITH known AS (SELECT u.account_id, u.display_name, u.email FROM users u
    WHERE u.account_id IN (SELECT visible_users($1))
       OR u.account_id IN (SELECT unnest(ARRAY[i.assignee_account_id, i.reporter_account_id]) FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `)
- ), found AS (SELECT k.*, EXISTS (SELECT 1 FROM known o WHERE o.account_id <> k.account_id
-     AND (lower(o.display_name) = lower(k.display_name) OR o.account_id = k.display_name)) AS shared FROM known k
+ ), found AS (SELECT * FROM known k
    WHERE strpos(lower(k.display_name), lower($2)) > 0 OR strpos(k.email::text, lower($2)) > 0
-     AND (k.account_id = $1 OR EXISTS (SELECT 1 FROM users a WHERE a.account_id = $1 AND a.administrator)))
- SELECT display_name || CASE WHEN shared THEN ' (' || account_id || ')' ELSE '' END,
-   CASE WHEN shared OR display_name ~ '[\r\n]' THEN account_id ELSE display_name END
- FROM found ORDER BY lower(display_name), account_id LIMIT $3`
+     AND (k.account_id = $1 OR EXISTS (SELECT 1 FROM users a WHERE a.account_id = $1 AND a.administrator))
+   ORDER BY lower(k.display_name), k.account_id LIMIT $3
+ ), shared AS (
+   SELECT f.account_id FROM found f JOIN known o ON lower(o.display_name) = lower(f.display_name) AND o.account_id <> f.account_id
+   UNION SELECT f.account_id FROM found f JOIN known o ON o.account_id = f.display_name AND o.account_id <> f.account_id
+ )
+ SELECT display_name || CASE WHEN s.account_id IS NULL THEN '' ELSE ' (' || account_id || ')' END,
+   CASE WHEN s.account_id IS NOT NULL OR display_name ~ '[\r\n]' THEN account_id ELSE display_name END
+ FROM found LEFT JOIN shared s USING (account_id) ORDER BY lower(display_name), account_id`
 
 var labelSuggestions = `
  SELECT label, label FROM (SELECT DISTINCT unnest(i.labels) AS label FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `) l
@@ -242,7 +272,10 @@ func (s *service) suggestions(w http.ResponseWriter, r *http.Request, u auth.Use
 		}
 		custom := catalog.Custom(field)
 		if lookup := suggestionLookup(field, custom); lookup != "" {
-			args := []any{u.AccountID, typed, limit}
+			if lookup == issueSuggestions {
+				lookup += issuesWith(typed)
+			}
+			args := []any{ownPlan, u.AccountID, typed, limit}
 			if custom.Choices() {
 				args = append(args, custom.ID)
 			}
