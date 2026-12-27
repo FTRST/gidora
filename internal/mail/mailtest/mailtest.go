@@ -2,7 +2,13 @@
 package mailtest
 
 import (
+	"errors"
+	"io"
+	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
+	"net/mail"
 	"net/textproto"
 	"slices"
 	"strings"
@@ -48,6 +54,38 @@ func (s *Server) Messages() []Message {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Clone(s.messages)
+}
+
+// Read returns a message's header and its text and HTML.
+func Read(t *testing.T, raw string) (header mail.Header, text, page string) {
+	t.Helper()
+	m, err := mail.ReadMessage(strings.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, params, err := mime.ParseMediaType(m.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts, bodies := multipart.NewReader(m.Body, params["boundary"]), []string{}
+	for {
+		p, err := parts.NextRawPart()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(quotedprintable.NewReader(p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		bodies = append(bodies, strings.ReplaceAll(string(body), "\r\n", "\n"))
+	}
+	if len(bodies) != 2 {
+		t.Fatalf("%d parts, want text and HTML", len(bodies))
+	}
+	return m.Header, bodies[0], bodies[1]
 }
 
 // Answer changes the answer to a command, such as RCPT, or to the end of a
