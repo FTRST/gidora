@@ -37,7 +37,7 @@
     "pt-BR": { "tu|teus?|tuas?": "is not the form used here: use você", "utilizador\\p{L}*|palavras?-passe|ficheiros?|guardar|ecrãs?|telemóve\\p{L}+": "is European Portuguese", "deletar|tickets?": "is not the term used here: see docs/translations/pt-BR.md" },
     "he": {}
   },
-  "names": ["Gidora", "Jira", "SCIM", "HTTPS", "JQL", "API", "OpenID", "SMTP", "TLS", "UTC", "GIDORA_\\w+"],
+  "names": ["Gidora", "Jira", "SCIM", "HTTPS", "JQL", "API", "OpenID", "SMTP", "TLS", "UTC", "GIDORA_\\w+", "gidora [a-z-]+"],
   "differentNumbers": ["project.keyWrong", "workflow.invalidMove", "workflow.invalidName", "workflow.invalidStatus"],
   "differentWords": {
     "Apply": ["de"],

@@ -54,7 +54,7 @@ test('permission names work on a direct visit without the English catalog', asyn
 for (const { code } of languages.filter((language) => !language.required)) {
   test(`pages fit a narrow screen in ${code}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
-    for (const path of ['/', '/projects', '/projects/SHOP/board', '/issues/SHOP-1', '/account', '/settings']) {
+    for (const path of ['/projects', '/board', '/browse/DEMO-1', '/search', '/account', '/people', '/people/notifications', '/fields']) {
       await open(page, path, code)
       await expect(page.locator('html')).toHaveAttribute('lang', code)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)

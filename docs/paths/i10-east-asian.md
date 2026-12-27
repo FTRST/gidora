@@ -11,7 +11,7 @@ Issue: [#301](https://github.com/occupysaas/gidora/issues/301), part of [Before 
 If this seems to need more, raise it on the issue rather than widening the item.
 
 - Translate every message, with a word list for each language.
-- Follow [the rules for translations](../translations/README.md): Codex reviews first, by translating back in context, then a model from another company. Texts that can be read in two ways are cleared up in English first.
+- Follow [the rules for translations](../translations/README.md): one AI model translates, then a model from another company verifies by translating back in context. Texts that can be read in two ways are cleared up in English first.
 - Dates, numbers, plurals, sorting and long words fit on a narrow screen.
 
 ## Out of scope

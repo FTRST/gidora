@@ -252,7 +252,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
 
   <article v-else :key="id" class="issue-layout">
     <div class="issue-main min-w-0">
-      <div class="mb-2 flex flex-wrap items-center gap-x-4">
+      <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         <p class="min-w-0 grow font-bold text-muted"><bdi>{{ id }}</bdi></p>
         <RouterLink v-if="listed" class="inline-flex min-h-11 items-center font-bold text-accent underline"
           :to="{ path: listed.path, query: { project: fields.project?.key } }">

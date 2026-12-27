@@ -7,7 +7,7 @@ what you can work on. Missing from this list? That is worth
 **Don't use it for sensitive data or expose it to the internet.** There has been
 no [security review](paths/README.md#security).
 
-The five current languages are complete. [Additional languages](designs/i6-many-languages.md) are planned. Partial translations will show English for missing messages.
+English, German, French, Brazilian Portuguese and Hebrew are always complete. The other languages can fall behind when the interface changes, and then show English for new messages. [More languages](paths/README.md#before-100) are planned.
 
 ## In the web app
 
@@ -171,8 +171,8 @@ checker, but **nobody has tried a screen reader yet**. The
 
 ## Languages
 
-German, French, Brazilian Portuguese and Hebrew were translated and reviewed by
-AI. No native speaker has checked them yet, so corrections are very welcome.
+All languages except English were translated by one AI model and reviewed by
+another. No native speaker has checked them yet, so corrections are very welcome.
 Messages about mistakes in JQL, and some other messages from the server, are only
 in English.
 

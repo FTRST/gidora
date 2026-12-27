@@ -1,13 +1,14 @@
 # Translations
 
-Read each message where the interface uses it. Write original text with
-formal address in [German](de.md), [French](fr.md), [Brazilian Portuguese](pt-BR.md)
-and [Hebrew](he.md). Run `npm run check:locales` in `web/`.
+Read each message where the interface uses it. Write original text, never wording
+from Jira's own translations. Each language has a word list in this folder, named
+by its code, such as [German](de.md). It gives the agreed word for each term and
+how to address people. Run `npm run check:locales` in `web/`.
 
 No person who speaks these languages has reviewed the texts yet. Until someone
-can, two AI models from different companies do it. The first reviews each
-message in context, translates it back without consulting the English and
-compares the meanings. The second reviews the result. Corrections from people
+can, two AI models from different companies work on them. Claude Opus writes new
+translations. Codex then verifies each message in context: it translates it back
+without consulting the English and compares the meanings. Corrections from people
 who speak a language are very welcome and win over both.
 
 `npm run check:locales` also checks what a program can: the agreed word for each term,

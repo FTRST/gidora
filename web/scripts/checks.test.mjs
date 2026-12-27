@@ -97,6 +97,8 @@ for (const [language, original, translation, message] of [
   ['de', 'Ask Gidora', 'Hier fragen', /leaves out “Gidora”/],
   ['fr', 'At most 1,000', 'Au plus 1 000', /different numbers/],
   ['pt-BR', 'After 12 hours', 'Depois de 21 horas', /different numbers/],
+  ['de', 'At most 10,000', 'Höchstens 1\u00a0000', /different numbers/],
+  ['de', 'Run gidora allow-passwords', 'Führen Sie gidora erlauben aus', /leaves out “gidora allow-passwords”/],
   ['de', 'Say “yes”', '„Ja sagen', /partner/],
   ['he', 'Say “yes”', 'אמרו “כן”', /must quote/],
   ['he', 'Use HTTPS', 'השתמשו ב־\u2066HTTPS', /isolate/],
@@ -111,6 +113,8 @@ for (const [language, original, translation, message] of [
 for (const [language, original, translation] of [
   ['de', 'Two issue types and {status} at 1,000', 'Zwei Vorgangstypen und {status} bei 1.000'],
   ['fr', 'At most 1,000', 'Au plus 1\u202f000'],
+  ['de', 'At most 10,000', 'Höchstens 10\u00a0000'],
+  ['pt-BR', 'Run gidora guardar', 'Execute gidora guardar'],
   ['he', 'This API token', 'אסימון ה־\u2066API\u2069 הזה'],
   ['fr', 'By email', 'Par e-mail'],
 ]) {
