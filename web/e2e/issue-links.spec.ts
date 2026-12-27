@@ -58,7 +58,7 @@ test('link two issues by title and by key, and remove a link', async ({ page }) 
 
   await links(page).getByRole('link', { name: second }).first().click()
   await expect(page).toHaveURL(new RegExp(`/browse/${second}`))
-  await expect(links(page).getByRole('heading', { level: 3 })).toHaveText(['blocks', 'relates to'])
+  await expect(links(page).getByRole('heading', { level: 3 })).toHaveText(['blocks', 'relates to', 'Web links'])
   await links(page).getByRole('button', { name: 'Remove link' }).first().click()
   await expect(dialog).toContainText(`blocks ${first} It breaks`)
   await dialog.getByRole('button', { name: 'Remove link' }).click()

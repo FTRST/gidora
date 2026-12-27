@@ -129,7 +129,8 @@ func New(c Config) (http.Handler, error) {
 	fields.ScreenRoutes(mux, accounts)
 	filters.Routes(mux, accounts, issues.SystemFields)
 	notifications.Routes(mux, accounts, c.Live)
-	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
+	commentList := &comments.Service{DB: c.DB, Auth: accounts}
+	commentList.Routes(mux)
 	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
 	boardList.Routes(mux)
@@ -141,6 +142,11 @@ func New(c Config) (http.Handler, error) {
 	issuetypes.Routes(mux, accounts)
 	linktypes.Routes(mux, accounts)
 	issueList.LinkRoutes(mux)
+	issueList.WebLinkRoutes(mux)
+	issueParts(mux, map[string]issuePart{
+		"comment":    {"id", accounts.Require(commentList.Get)},
+		"remotelink": {"linkId", accounts.Require(issueList.GetWebLinks)},
+	})
 	components.Routes(mux, accounts, projectList)
 	issueList.ComponentRoutes(mux)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
@@ -211,4 +217,25 @@ func secureHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "same-origin")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// issuePart reads one part of an issue, and calls its ID by this name.
+type issuePart struct {
+	id  string
+	get http.HandlerFunc
+}
+
+// issueParts routes such as GET issue/{issueIdOrKey}/comment/{id}. With the
+// part in the pattern, ServeMux couldn't choose between that and
+// issue/createmeta/{projectIdOrKey}/issuetypes, and refuses to start.
+func issueParts(mux *http.ServeMux, parts map[string]issuePart) {
+	mux.HandleFunc("GET /rest/api/3/issue/{issueIdOrKey}/{part}/{partId}", httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
+		part, ok := parts[r.PathValue("part")]
+		if !ok {
+			return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
+		}
+		r.SetPathValue(part.id, r.PathValue("partId"))
+		part.get(w, r)
+		return nil
+	}))
 }

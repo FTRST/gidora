@@ -75,6 +75,7 @@ export interface MockNotification {
   commentId?: string
 }
 export interface MockIssue {
+  webLinks?: (components['schemas']['RemoteIssueLinkRequest'] & { id: number; self: string })[]
   /** The IDs of its components. */
   components: string[]
   /** The ID of the issue above it. */
@@ -379,6 +380,7 @@ export function seed() {
     resolutions: resolutions(),
     linkTypes: linkTypes(),
     issueLinks: [] as MockLink[],
+    nextWebLink: 1,
     autoWatch: new Map<string, boolean>(),
     emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false, signIn: 'password' as const },
     noEmails: new Set<string>(),

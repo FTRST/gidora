@@ -10,6 +10,7 @@ import IconButton from '../ui/IconButton.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import IssuePicker from './IssuePicker.vue'
 import IssueRow from './IssueRow.vue'
+import WebLinks from './WebLinks.vue'
 import { linkText, otherEnd } from './links'
 import { useNames } from './names'
 
@@ -133,7 +134,7 @@ async function remove() {
 </script>
 
 <template>
-  <section v-if="links.length || canLink" ref="root" class="min-w-0" :aria-label="t('links.title')">
+  <section ref="root" class="min-w-0" :aria-label="t('links.title')">
     <h2 tabindex="-1" class="flex min-h-11 items-center text-lg">{{ t('links.title') }}</h2>
     <div v-for="[key, group] in groups" :key="key" class="mb-3">
       <h3 class="font-bold tracking-normal wrap-anywhere normal-case"><bdi>{{ name('link', group.text) }}</bdi></h3>
@@ -145,6 +146,7 @@ async function remove() {
       </ul>
     </div>
     <AppButton v-if="canLink" @click="start">{{ t('links.add') }}</AppButton>
+    <WebLinks :issue="issue" :can-link="canLink" :refresh="refresh" />
 
     <AppDialog v-model:open="open" :title="t('links.add')" :dirty="!!(relation || other || query)">
       <form v-if="open" id="link-form" class="wrap-anywhere" novalidate @submit.prevent="add">

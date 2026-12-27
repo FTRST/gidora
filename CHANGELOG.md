@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Web links](docs/designs/a11-web-links.md) let you add, edit and remove links on an issue. Each title shows the destination host beside it.
 - [Issue votes](docs/designs/a12-issue-likes.md) let readers vote, withdraw a vote and see who voted.
   Search with `voter = currentUser()` or `votes > 0` and sort by the Votes column.
 - [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
