@@ -140,6 +140,7 @@ func New(c Config) (http.Handler, error) {
 	issuetypes.Routes(mux, accounts)
 	linktypes.Routes(mux, accounts)
 	issueList.LinkRoutes(mux)
+	issueList.WebLinkRoutes(mux)
 	components.Routes(mux, accounts, projectList)
 	issueList.ComponentRoutes(mux)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)

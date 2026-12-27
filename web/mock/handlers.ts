@@ -26,6 +26,7 @@ import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireA
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { linkHandlers } from './links.ts'
+import { webLinkHandlers } from './webLinks.ts'
 import { deleteFamily, epicHandlers, familyOf, follows, levelOf, parentChanges, setParent, takeParent } from './parents.ts'
 import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
@@ -47,7 +48,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'createOrUpdateRemoteIssueLink' | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -1068,6 +1069,7 @@ export const handlers: Handlers = {
   ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
   ...componentHandlers(record),
+  ...webLinkHandlers(issueOf),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
     const comment = addComment(state, issue, newComment(state, issue, input))

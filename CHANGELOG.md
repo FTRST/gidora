@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Web links](docs/designs/a11-web-links.md) let you add, edit and remove links on an issue. Each title shows the destination host beside it.
 - [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
   commented on, a rule can set fields, assign it, move it and add a comment, if a JQL query matches.
   Administrators of a project set rules up with the API, as the [guide](docs/automation.md) shows. The page

@@ -50,6 +50,7 @@ const labels: Record<string, string> = {
   reporter: 'issue.reporter',
   attachment: 'attachment.title',
   Link: 'links.entry',
+  RemoteIssueLink: 'web.entry',
   parent: 'parent.title',
 }
 const kinds: Record<string, Kind> = { issuetype: 'type', status: 'status', resolution: 'resolution', priority: 'priority' }

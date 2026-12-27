@@ -33,6 +33,8 @@ ajv.addSchema(plain(contract) as object, 'contract')
 const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponent(p.replaceAll('~', '~0').replaceAll('/', '~1'))).join('')
 
 const issue = '/rest/api/3/issue/DEMO-1'
+const remote = issue + '/remotelink'
+const webLink = { globalId: 'doc', object: { title: 'Guide', url: 'https://example.org' } }
 const board = '/rest/agile/1.0/board/1'
 const boardIssues = '/rest/software/1.0/board/1'
 const spare = '00000000-0000-4000-8000-000000000002'
@@ -245,6 +247,12 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getComponentRelatedIssues: ['/rest/api/3/component/60000/relatedIssueCounts'],
   getProjectComponentsPaginated: ['/rest/api/3/project/DEMO/component?orderBy=-issueCount'],
   getProjectComponents: ['/rest/api/3/project/DEMO/components'],
+  getRemoteIssueLinks: [remote],
+  createOrUpdateRemoteIssueLink: [remote, webLink],
+  deleteRemoteIssueLinkByGlobalId: [remote + '?globalId=doc'],
+  getRemoteIssueLinkById: [remote + '/1'],
+  updateRemoteIssueLink: [remote + '/1', webLink],
+  deleteRemoteIssueLinkById: [remote + '/1'],
   linkIssues: ['/rest/api/3/issueLink', { type: { name: 'Blocks' }, inwardIssue: { key: 'DEMO-1' }, outwardIssue: { key: 'DEMO-2' } }],
   getIssueLink: ['/rest/api/3/issueLink/60000'],
   deleteIssueLink: ['/rest/api/3/issueLink/60000'],
@@ -461,7 +469,8 @@ describe('the contract', () => {
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
-    if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
+    if (path.includes('remotelink/{linkId}') || id === 'deleteRemoteIssueLinkByGlobalId') await call('POST', remote, webLink)
+    else if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'getSharePermission' || id === 'deleteSharePermission') await call('POST', ...examples.addSharePermission)
