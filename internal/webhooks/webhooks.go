@@ -271,7 +271,7 @@ func checkQuery(ctx context.Context, tx pgx.Tx, u auth.User, query string) error
 	if query == "" {
 		return nil
 	}
-	problem, err := search.Check(ctx, tx, u.AccountID, query)
+	problem, err := search.Check(ctx, tx, u, query)
 	if err == nil && problem != "" {
 		return httpapi.Invalid(map[string]string{"jql": problem})
 	}

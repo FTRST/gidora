@@ -1,5 +1,6 @@
-// Package events remembers what happened for webhooks. It only writes the queue.
-// Package webhooks reads it, and imports the packages that call this one.
+// Package events remembers what happened for webhooks and rules. It only writes
+// the queues. Packages webhooks and automation read them, and import the packages
+// that call this one.
 package events
 
 import (
@@ -59,6 +60,9 @@ const Owned = `webhooks w JOIN users o ON o.account_id = w.owner AND o.active AN
 // Queue runs in the transaction of the change, with the issue or project locked,
 // so that events about it are in order. Run it before deleting a comment.
 func Queue(ctx context.Context, tx pgx.Tx, e Event) error {
+	if err := startRules(ctx, tx, e); err != nil {
+		return err
+	}
 	about := fmt.Sprintf("project %d", e.Project)
 	if e.Issue != 0 {
 		about = fmt.Sprintf("issue %d", e.Issue)

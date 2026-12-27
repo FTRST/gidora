@@ -7,21 +7,22 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
 )
 
-// Check returns what is wrong with a query of a server administrator, or
-// nothing. An order at its end has no effect here.
-func Check(ctx context.Context, tx pgx.Tx, viewer, query string) (problem string, err error) {
+// Check returns what is wrong with a query of viewer, or nothing. An order at
+// its end has no effect here.
+func Check(ctx context.Context, tx pgx.Tx, viewer auth.User, query string) (problem string, err error) {
 	_, _, problem, err = prepare(ctx, tx, viewer, query)
 	return problem, err
 }
 
-// Match says whether a server administrator finds this issue with the query, or
-// what is wrong with the query.
-func Match(ctx context.Context, tx pgx.Tx, viewer, query string, issueID int64) (found bool, problem string, err error) {
+// Match says whether viewer finds this issue with the query, or what is wrong
+// with the query.
+func Match(ctx context.Context, tx pgx.Tx, viewer auth.User, query string, issueID int64) (found bool, problem string, err error) {
 	filter, args, problem, err := prepare(ctx, tx, viewer, query)
 	if err != nil || problem != "" {
 		return false, problem, err
@@ -30,20 +31,20 @@ func Match(ctx context.Context, tx pgx.Tx, viewer, query string, issueID int64) 
 	b := builder{args: args}
 	id := b.bind(issueID)
 	err = tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM issues i WHERE "+access.VisibleIssue("i", "$1")+filter+" AND i.id = "+id+")",
-		append([]any{viewer}, b.args...)...).Scan(&found)
+		append([]any{viewer.AccountID}, b.args...)...).Scan(&found)
 	return found, "", err
 }
 
-func prepare(ctx context.Context, tx pgx.Tx, viewer, query string) (filter string, args []any, problem string, err error) {
+func prepare(ctx context.Context, tx pgx.Tx, viewer auth.User, query string) (filter string, args []any, problem string, err error) {
 	all, err := fields.List(ctx, tx, nil)
 	if err != nil {
 		return "", nil, "", err
 	}
-	q, err := jql.NewCatalog(all, true).Parse(query)
+	q, err := jql.NewCatalog(all, viewer.Administrator).Parse(query)
 	if err != nil {
 		return "", nil, err.Error(), nil
 	}
-	b, filter, err := compile(ctx, tx, viewer, time.Now().UTC(), q)
+	b, filter, err := compile(ctx, tx, viewer.AccountID, time.Now().UTC(), q)
 	var known *httpapi.Error
 	if errors.As(err, &known) {
 		return "", nil, known.Message, nil

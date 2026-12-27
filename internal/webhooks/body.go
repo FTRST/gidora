@@ -148,7 +148,7 @@ func matches(ctx context.Context, tx pgx.Tx, viewer auth.User, query string, iss
 	if query == "" {
 		return nil
 	}
-	found, problem, err := search.Match(ctx, tx, viewer.AccountID, query, issueID)
+	found, problem, err := search.Match(ctx, tx, viewer, query, issueID)
 	switch {
 	case err != nil:
 		return err

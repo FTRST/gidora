@@ -121,6 +121,10 @@ Gidora can send notifications and password links through your mail server.
 [Notifications](docs/notifications.md) says what a proxy needs so that they appear at
 once, and how to allow alerts on devices.
 
+## Let rules change issues
+
+[Automation rules](docs/automation.md) set fields, assign, move and comment by themselves.
+
 ## Tell other systems
 
 [Webhooks](docs/webhooks.md) send changes to a chat, a build server or a script.

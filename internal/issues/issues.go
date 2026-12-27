@@ -720,9 +720,18 @@ func (s *Service) assign(w http.ResponseWriter, r *http.Request, u auth.User) er
 	return nil
 }
 
+// beginner is a database pool, or a transaction that this becomes a part of.
+type beginner interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
+
 // change edits the issue that r names. The lock keeps two people who change
 // different fields at once from undoing each other.
 func (s *Service) change(r *http.Request, u auth.User, in input) error {
+	return s.changeIn(r, s.DB, u, in)
+}
+
+func (s *Service) changeIn(r *http.Request, db beginner, u auth.User, in input) error {
 	var linked []newLink
 	var parent *string
 	if in.transition == "" {
@@ -734,7 +743,7 @@ func (s *Service) change(r *http.Request, u auth.User, in input) error {
 			return err
 		}
 	}
-	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(r.Context(), db, func(tx pgx.Tx) error {
 		need := access.EditIssues
 		if in.transition != "" {
 			need = access.TransitionIssues

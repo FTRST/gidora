@@ -53,6 +53,7 @@ type comment struct {
 	created     time.Time
 	edited      *time.Time // nil if it never was
 	visibility  issues.Visibility
+	rule        int64 // that wrote it, or 0
 }
 
 // querier is a database pool or a transaction.
@@ -68,13 +69,13 @@ var from = ` FROM comments c JOIN issues i ON i.id = c.issue_id LEFT JOIN roles 
 // and its own arguments start at $3.
 func list(ctx context.Context, db querier, viewer auth.User, issueID int64, rest string, args ...any) ([]comment, error) {
 	rows, err := db.Query(ctx, `SELECT c.id, c.issue_id, c.author_account_id, c.body, c.created_at, c.edited_at,
-			coalesce(c.visibility, ''), coalesce(r.name, g.name, ''), coalesce(r.name, g.id::text)`+from+rest,
+			coalesce(c.visibility, ''), coalesce(r.name, g.name, ''), coalesce(r.name, g.id::text), coalesce(c.rule_id, 0)`+from+rest,
 		append([]any{viewer.AccountID, issueID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (c comment, err error) {
-		err = row.Scan(&c.id, &c.issueID, &c.author, &c.body, &c.created, &c.edited, &c.visibility.Type, &c.visibility.Value, &c.visibility.Identifier)
+		err = row.Scan(&c.id, &c.issueID, &c.author, &c.body, &c.created, &c.edited, &c.visibility.Type, &c.visibility.Value, &c.visibility.Identifier, &c.rule)
 		return c, err
 	})
 }
@@ -121,11 +122,15 @@ func Read(r *http.Request, db querier, origin string, viewer auth.User, issueID,
 }
 
 func write(r *http.Request, db querier, origin string, viewer auth.User, found ...comment) ([]map[string]any, error) {
-	ids := make([]string, len(found))
+	ids, rules := make([]string, len(found)), make([]int64, len(found))
 	for n, c := range found {
-		ids[n] = c.author
+		ids[n], rules[n] = c.author, c.rule
 	}
 	people, err := auth.ReadUsers(r.Context(), db, ids)
+	if err != nil {
+		return nil, err
+	}
+	marks, err := issues.RuleMarks(r.Context(), db, viewer, rules)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +148,9 @@ func write(r *http.Request, db querier, origin string, viewer auth.User, found .
 		}
 		if !c.visibility.Everyone() {
 			out[n]["visibility"] = c.visibility
+		}
+		if c.rule != 0 {
+			out[n]["automation"] = marks[c.rule]
 		}
 	}
 	return out, nil
@@ -241,12 +249,17 @@ func read(w http.ResponseWriter, r *http.Request) (issues.NewComment, error) {
 	return c, nil
 }
 
+// beginner is a database pool, or a transaction that this becomes a part of.
+type beginner interface {
+	Begin(context.Context) (pgx.Tx, error)
+}
+
 // change runs do in a transaction with the issue locked, and those of groups
 // that the viewer is in. If do says that everyone who can see the issue can
 // notice the change, the issue counts as updated. A new time without anything
 // to see would give a limited comment away.
-func (s *Service) change(r *http.Request, u auth.User, need access.Permission, groups []string, do func(tx pgx.Tx, issue issues.Ref) (open bool, err error)) error {
-	return pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+func change(r *http.Request, db beginner, u auth.User, need access.Permission, groups []string, do func(tx pgx.Tx, issue issues.Ref) (open bool, err error)) error {
+	return pgx.BeginFunc(r.Context(), db, func(tx pgx.Tx) error {
 		issue, err := issues.FindToChange(r, tx, u, need, groups...)
 		if err != nil {
 			return err
@@ -266,8 +279,21 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 	if err != nil {
 		return err
 	}
-	var c comment
-	err = s.change(r, u, access.AddComments, in.Visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
+	c, err := add(r, s.DB, u, in)
+	if err != nil {
+		return err
+	}
+	return s.reply(w, r, u, http.StatusCreated, c)
+}
+
+// AddIn adds a comment of u to the issue that r names, as a part of tx.
+func AddIn(r *http.Request, tx pgx.Tx, u auth.User, in issues.NewComment) error {
+	_, err := add(r, tx, u, in)
+	return err
+}
+
+func add(r *http.Request, db beginner, u auth.User, in issues.NewComment) (c comment, err error) {
+	err = change(r, db, u, access.AddComments, in.Visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
 		ctx := r.Context()
 		limits, err := in.Visibility.Limits(ctx, tx, u, issue.ProjectID, "visibility")
 		if err != nil {
@@ -284,15 +310,16 @@ func (s *Service) add(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return false, err
 		}
 		mentioned := issues.Mentioned(in.Body, nil)
-		if err := issues.AutoWatch(ctx, tx, u, issue.ID, id, append(mentioned, u.AccountID)...); err != nil {
+		watching := mentioned
+		if events.Rule(ctx) == 0 { // or they would soon watch the whole project
+			watching = append(watching, u.AccountID)
+		}
+		if err := issues.AutoWatch(ctx, tx, u, issue.ID, id, watching...); err != nil {
 			return false, err
 		}
 		return c.visibility.Everyone(), notifications.Send(ctx, tx, u.AccountID, issue.ID, notifications.Event{CommentID: id, InComment: mentioned})
 	})
-	if err != nil {
-		return err
-	}
-	return s.reply(w, r, u, http.StatusCreated, c)
+	return c, err
 }
 
 func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -301,7 +328,7 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		return err
 	}
 	var c comment
-	err = s.change(r, u, access.EditOwnComments, in.Visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
+	err = change(r, s.DB, u, access.EditOwnComments, in.Visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
 		ctx := r.Context()
 		before, err := find(r, tx, u, issue.ID)
 		if err != nil {
@@ -382,7 +409,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if err != nil {
 		return err
 	}
-	err = s.change(r, u, access.BrowseProjects, seen.visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
+	err = change(r, s.DB, u, access.BrowseProjects, seen.visibility.Groups(), func(tx pgx.Tx, issue issues.Ref) (bool, error) {
 		c, err := find(r, tx, u, issue.ID)
 		if err != nil {
 			return false, err

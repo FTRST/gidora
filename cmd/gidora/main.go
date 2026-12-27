@@ -23,6 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/automation"
 	"github.com/occupysaas/gidora/internal/demo"
 	"github.com/occupysaas/gidora/internal/jira"
 	"github.com/occupysaas/gidora/internal/mail"
@@ -196,10 +197,11 @@ func run(ctx context.Context, ready func(address string)) error {
 	imports := &jira.Runner{}
 	live := &notifications.Live{DB: db}
 	hooks := &webhooks.Service{DB: db, Networks: networks, Host: ln.Addr().String()}
+	automatic := &automation.Service{DB: db}
 	handler, err := server.New(server.Config{
 		Jira: imports,
 		App:  web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
-		OIDC: providers, Live: live, Webhooks: hooks,
+		OIDC: providers, Live: live, Webhooks: hooks, Automation: automatic,
 	})
 	if err != nil {
 		return err
@@ -210,6 +212,7 @@ func run(ctx context.Context, ready func(address string)) error {
 	defer func() { stop(); work.Wait() }()
 	work.Go(func() { live.Run(working) })
 	work.Go(func() { hooks.Run(working) })
+	work.Go(func() { automatic.Run(working) })
 	work.Go(func() { notifications.Alerts{DB: db, Site: site}.Run(working) })
 	if sender != nil {
 		work.Go(func() { notifications.Emails{DB: db, Mail: sender, Site: site}.Run(working) })

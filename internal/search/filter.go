@@ -80,6 +80,6 @@ func CheckFilter(ctx context.Context, tx pgx.Tx, viewer, query string) (problem 
 	if len(q.OrderBy) > 0 {
 		return "Leave out ORDER BY. The cards on a board have an order of their own.", nil
 	}
-	_, _, problem, err = prepare(ctx, tx, viewer, query)
+	_, _, problem, err = prepare(ctx, tx, auth.User{AccountID: viewer}, query)
 	return problem, err
 }

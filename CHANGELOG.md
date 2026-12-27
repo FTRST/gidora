@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
+  commented on, a rule can set fields, assign it, move it and add a comment, if a JQL query matches.
+  Administrators of a project set rules up with the API, as the [guide](docs/automation.md) shows. The page
+  follows. A rule has only the rights of the person who saved it, and the history says that a rule did it.
 - [Components](docs/designs/a7-components.md): divide a project into parts such as “Shop”, and give an
   issue one or more. A component can have a lead, and can choose who gets new issues created
   without an assignee. JQL finds them with `component = Shop`, search results have a column for

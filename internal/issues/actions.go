@@ -181,9 +181,8 @@ func (i *issue) reassign(ctx context.Context, tx pgx.Tx, u auth.User, a rules.Ac
 	return nil
 }
 
-// update sets one of actionFields.
-func (i *issue) update(field, mode, text string) {
-	next := *i
+// valueAfter returns the value that an action gives one of actionFields.
+func (i issue) valueAfter(field, mode, text string) json.RawMessage {
 	raw := actionValue(field, text)
 	if mode == rules.Append {
 		switch field {
@@ -195,9 +194,30 @@ func (i *issue) update(field, mode, text string) {
 			raw = appendDocument(i.description, raw)
 		}
 	}
-	if setters[field](&next, raw) == "" {
+	return raw
+}
+
+// update sets one of actionFields.
+func (i *issue) update(field, mode, text string) {
+	next := *i
+	if setters[field](&next, i.valueAfter(field, mode, text)) == "" {
 		*i = next
 	}
+}
+
+// updatedText returns the value that an action gives a custom field that has now.
+// For fields with several values it has only the new ones.
+func updatedText(f fields.Field, now []value, mode, text string) json.RawMessage {
+	raw := actionValue(f.Kind, text)
+	if mode == rules.Append && len(now) > 0 {
+		switch f.Kind {
+		case "textfield":
+			raw, _ = json.Marshal(*now[0].Text + " " + strings.TrimSpace(text))
+		case "textarea":
+			raw = appendDocument(now[0].Document, raw)
+		}
+	}
+	return raw
 }
 
 func (i issue) updateCustom(ctx context.Context, tx pgx.Tx, u auth.User, c *customChange, f fields.Field, mode, text string) error {
@@ -205,13 +225,7 @@ func (i issue) updateCustom(ctx context.Context, tx pgx.Tx, u auth.User, c *cust
 	if !changed {
 		now = c.old[f.ID]
 	}
-	raw := actionValue(f.Kind, text)
-	adding := mode == rules.Append && len(now) > 0
-	if adding && f.Kind == "textfield" {
-		raw, _ = json.Marshal(*now[0].Text + " " + strings.TrimSpace(text))
-	} else if adding && f.Kind == "textarea" {
-		raw = appendDocument(now[0].Document, raw)
-	}
+	raw := updatedText(f, now, mode, text)
 	parts := []json.RawMessage{raw}
 	if f.Multiple() {
 		// What still fits counts, even if the rest doesn't.
@@ -234,7 +248,7 @@ func (i issue) updateCustom(ctx context.Context, tx pgx.Tx, u auth.User, c *cust
 	if err != nil || len(list) == 0 && !isNull(raw) {
 		return err
 	}
-	if adding && f.Multiple() {
+	if mode == rules.Append && f.Multiple() {
 		for _, v := range now {
 			list = slices.DeleteFunc(list, func(added value) bool { return sameValue(added, v) })
 		}

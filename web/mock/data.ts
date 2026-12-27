@@ -5,6 +5,7 @@ import { existsFor } from './contexts.ts'
 import type { MockField } from './fields.ts'
 import { initialScreens } from './screens.ts'
 import type { Trashed } from './trash.ts'
+import { initialRules } from './automation.ts'
 import { initialWebhooks } from './webhooks.ts'
 
 export interface MockUser {
@@ -43,6 +44,8 @@ export interface MockComment {
   updated: string
   /** Without a value when its role or group was deleted. */
   limit?: { type: 'role' | 'group'; value?: string }
+  /** The rule that wrote it. */
+  rule?: string
 }
 export interface MockChange {
   id: string
@@ -50,6 +53,8 @@ export interface MockChange {
   created: string
   /** `linked` is the ID of another issue that the texts name. */
   items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string; linked?: string }[]
+  /** The rule that did it. */
+  rule?: string
 }
 export interface MockDevice {
   id: string
@@ -301,9 +306,9 @@ export function seed() {
       files: [],
       comments:
         i % 2 === 0
-          ? [{ id: String(30000 + i), author: i % 4 === 0 ? 'user-ada' : 'user-mei', body: doc('I can look at this next week.'), created, updated: created }]
+          ? [{ id: String(30000 + i), author: i % 4 === 0 ? 'user-ada' : 'user-mei', body: doc('I can look at this next week.'), created, updated: created, ...(i === 4 && { rule: '1' }) }]
           : [],
-      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }] }],
+      changes: statusId === '1' ? [] : [{ id: String(40000 + i), author: 'user-ada', created, items: [{ field: 'status', from: 'To Do', to: statuses.find((s) => s.id === statusId)!.name }], ...(i === 4 && { rule: '1' }) }],
     }
   })
   // A small striped picture, and a log.
@@ -339,6 +344,7 @@ export function seed() {
   }]
   return { types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3', '4', '5'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
     webhooks: initialWebhooks(),
+    rules: initialRules(),
     news: new Set<() => void>(),
     push: false,
     devices: [] as MockDevice[],
