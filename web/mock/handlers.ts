@@ -11,7 +11,7 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockBoard, MockComment, MockFile, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { filterHandlers } from './filters.ts'
@@ -259,6 +259,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
     input[key] = ops[0].set
   }
+  if ('votes' in input) throw new ApiError(400, '', { votes: 'This field cannot be set.' })
   if ('watches' in input) throw new ApiError(400, '', { watches: 'This field cannot be set.' })
   if ('reporter' in input) {
     const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
@@ -448,6 +449,7 @@ const readOnlyFields = [
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
   { key: 'issuelinks', name: 'Linked issues', schema: schema('array', 'issuelinks', 'issuelinks') },
   { key: 'subtasks', name: 'Sub-tasks', schema: schema('array', 'subtasks', 'issuelinks') },
+  { key: 'votes', name: 'Votes', schema: schema('votes', 'votes') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
   { key: 'closedSprints', name: 'Closed sprints', schema: schema('sprints', 'closedSprints') },
@@ -815,7 +817,7 @@ export const handlers: Handlers = {
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], created: time, updated: time, duedate: null,
-      inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(),
+      inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(), voters: new Set(),
     }
     if (sprint !== undefined) {
       if (typeof sprint !== 'number' || !Number.isInteger(sprint) || sprint <= 0) throw new ApiError(400, '', { sprint: 'Choose a sprint by ID.' })
@@ -840,6 +842,24 @@ export const handlers: Handlers = {
   setAutoWatch: ({ state, body }) => {
     if (typeof body !== 'boolean') throw new ApiError(400, 'Send true or false.')
     state.autoWatch.set(state.me, body)
+    return undefined
+  },
+  getVotes: (c) => {
+    const issue = issueOf(c)
+    const voters = visibleVoters(c.state, issue)
+      .sort((a, b) => a.displayName.localeCompare(b.displayName) || a.accountId.localeCompare(b.accountId)).map(c.view.user)
+    return { ...c.view.votes(issue), voters }
+  },
+  addVote: (c) => {
+    const issue = issueOf(c)
+    if (issue.resolutionId || issue.voters.has(c.state.me)) throw new ApiError(400, 'You cannot vote on this issue.')
+    if (issue.voters.size >= 50000) throw new ApiError(413, 'This issue has reached the vote limit.')
+    issue.voters.add(c.state.me)
+    return undefined
+  },
+  removeVote: (c) => {
+    const issue = issueOf(c)
+    if (issue.resolutionId || !issue.voters.delete(c.state.me)) throw notFound('The vote')
     return undefined
   },
   getIssueWatchers: (c) => {

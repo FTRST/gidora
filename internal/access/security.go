@@ -40,3 +40,14 @@ func SeesIssue(alias, u, people string) string {
 			OR %[1]s.assignee_account_id IS NOT NULL AND %[1]s.assignee_account_id = %[2]s.account_id AND %[1]s.level_id IN (SELECT level_id FROM security_members WHERE holder = 'assignee')))`,
 		alias, u, in("g.account_id"), in("v.account_id"))
 }
+
+// VoterIDs counts every active voter with access. For a search by person,
+// also hide accounts outside the viewer's directory.
+func VoterIDs(byPerson bool) string {
+	known := ""
+	if byPerson {
+		known = " AND v.account_id IN (SELECT visible_users($1))"
+	}
+	return `ARRAY(SELECT v.account_id FROM issue_votes v JOIN users u USING (account_id)
+		WHERE v.issue_id = i.id AND u.active AND ` + VisibleIssue("i", "v.account_id") + known + " ORDER BY v.account_id)"
+}
