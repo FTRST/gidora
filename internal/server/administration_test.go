@@ -14,6 +14,7 @@ import (
 // even if it lives in a package that has never done administration before.
 func TestAdministrativeWrites(t *testing.T) {
 	writers := map[string]string{
+		"devinfo/routes":          "deleteRepository deleteByProperties deleteDeploymentsByProperty deleteBuildsByProperty",
 		"boards/manage":           "createBoard updateBoard deleteBoard createQuickFilter updateQuickFilter deleteQuickFilter",
 		"auth/people":             "registerProgram editProgram deleteProgram renewProgramSecret createUser invitePerson changeAccount passwordLink unlinkPersonOidc releaseAccount emailPasswordLink changeSignInSettings removeProvisioning createProvisioningToken",
 		"auth/email":              "changeEmailSettings",
@@ -43,6 +44,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"server/administration":   "setBanner setServerSettings",
 	}
 	exceptions := map[string]string{
+		"program data":                        "storeDevelopmentInformation submitDeployments submitBuilds deleteEntity deleteDeploymentByKey deleteBuildByKey",
 		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions getPermittedProjects countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows readWorkflowSchemes getRequiredWorkflowSchemeMappings getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField",
 		"fixed options, no writes":            "setSharedTimeTrackingConfiguration",
 		"delivery only":                       "testEmail emailInvitation sendWebhookAgain testWebhook",

@@ -162,6 +162,8 @@ async function save() {
         </fieldset>
       </form>
       <p v-else class="wrap-anywhere"><bdi>{{ form.name }}</bdi> · {{ t(action === 'oauth.renew' ? 'oauth.replace' : 'oauth.stop') }}</p>
+      <p v-if="action === 'oauth.withdraw'">{{ t('oauth.retained') }}</p>
+      <p v-if="action === 'action.delete'">{{ t('oauth.removed') }}</p>
       <p v-if="problem" role="alert" class="text-accent">{{ t(problem) }}</p>
       <template #footer="{ close }">
         <AppButton v-if="secret" @click="close">{{ t('action.close') }}</AppButton>

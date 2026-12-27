@@ -16,6 +16,23 @@ func OAuthScope(pattern string) string {
 }
 
 var oauthScopes = map[string]string{
+	"GET /rest/gidora/1/issue/{}/development":                                             "closed",
+	"POST /rest/devinfo/0.10/bulk":                                                        "send:gidora-development",
+	"GET /rest/devinfo/0.10/repository/{}":                                                "send:gidora-development",
+	"DELETE /rest/devinfo/0.10/repository/{}":                                             "send:gidora-development",
+	"DELETE /rest/devinfo/0.10/bulkByProperties":                                          "send:gidora-development",
+	"GET /rest/devinfo/0.10/existsByProperties":                                           "send:gidora-development",
+	"DELETE /rest/devinfo/0.10/repository/{}/{}/{}":                                       "send:gidora-development",
+	"POST /rest/deployments/0.1/bulk":                                                     "send:gidora-development",
+	"DELETE /rest/deployments/0.1/bulkByProperties":                                       "send:gidora-development",
+	"GET /rest/deployments/0.1/pipelines/{}/environments/{}/deployments/{}":               "send:gidora-development",
+	"DELETE /rest/deployments/0.1/pipelines/{}/environments/{}/deployments/{}":            "send:gidora-development",
+	"GET /rest/deployments/0.1/pipelines/{}/environments/{}/deployments/{}/gating-status": "send:gidora-development",
+	"POST /rest/builds/0.1/bulk":                                                          "send:gidora-development",
+	"DELETE /rest/builds/0.1/bulkByProperties":                                            "send:gidora-development",
+	"GET /rest/builds/0.1/pipelines/{}/builds/{}":                                         "send:gidora-development",
+	"DELETE /rest/builds/0.1/pipelines/{}/builds/{}":                                      "send:gidora-development",
+
 	"DELETE /rest/agile/1.0/board/{}":                          "write:jira-work",
 	"DELETE /rest/agile/1.0/sprint/{}":                         "write:jira-work",
 	"DELETE /rest/api/3/attachment/{}":                         "write:jira-work",

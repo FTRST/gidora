@@ -74,6 +74,10 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	detail := api.ErrorCollection{ErrorMessages: &messages, Errors: &fields}
 	switch {
+	case strings.HasPrefix(r.URL.Path, "/rest/devinfo/"):
+		JSON(w, known.Status, map[string][]api.ErrorMessage{"errorMessages": {{Message: &known.Message}}})
+	case strings.HasPrefix(r.URL.Path, "/rest/builds/"), strings.HasPrefix(r.URL.Path, "/rest/deployments/"):
+		JSON(w, known.Status, []api.ErrorMessage{{Message: &known.Message}})
 	case strings.HasPrefix(r.URL.Path, "/rest/api/3/bulk/"):
 		JSON(w, known.Status, api.BulkOperationErrorResponse{Errors: &[]api.ErrorMessage{{Message: &known.Message}}})
 	case r.URL.Path == "/rest/api/3/issue/bulk" && known.Status == 400:

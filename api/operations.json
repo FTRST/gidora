@@ -46,6 +46,7 @@
     "A17": ["archiveIssues", "unarchiveIssues", "archiveIssuesAsync", "archiveProject"]
   },
   "software": {
+    "A26": ["storeDevelopmentInformation", "getRepository", "deleteRepository", "deleteByProperties", "existsByProperties", "deleteEntity", "submitDeployments", "deleteDeploymentsByProperty", "getDeploymentByKey", "deleteDeploymentByKey", "getDeploymentGatingStatusByKey", "submitBuilds", "deleteBuildsByProperty", "getBuildByKey", "deleteBuildByKey"],
     "A25": ["moveIssuesToBacklog", "getBoardByFilterId", "getApproximateIssueCountForBacklog", "getFeaturesForBoard", "toggleFeatures", "getApproximateIssueCountForBoard", "getProjects", "getProjectsFull", "getAllQuickFilters", "getQuickFilter", "getReportsForBoard", "getBoardIssuesForSprintJSIS"],
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
     "B2": ["rankIssues"],

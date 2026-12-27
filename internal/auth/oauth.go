@@ -20,10 +20,10 @@ func (s *Service) delegated(r *http.Request, token string) (User, bool, error) {
 	needed, digest := OAuthScope(r.Pattern), hashSecret(token)
 	var u User
 	var allowed bool
-	err := s.DB.QueryRow(r.Context(), `SELECT `+Columns+`,t.scopes @> $2::text[]
+	err := s.DB.QueryRow(r.Context(), `SELECT `+Columns+`,g.client,g.id,t.scopes @> $2::text[]
  FROM oauth_tokens t JOIN oauth_grants g ON g.id=t.grant_id JOIN oauth_apps a ON a.id=g.client JOIN users u USING(account_id)
  WHERE t.digest=$1 AND t.kind='access' AND t.expires>now() AND g.touched>now()-interval '90 days' AND a.active AND u.active`,
-		digest, strings.Fields(needed)).Scan(&u.AccountID, &u.Email, &u.DisplayName, &u.Administrator, &u.Active, &u.TimeZone, &allowed)
+		digest, strings.Fields(needed)).Scan(&u.AccountID, &u.Email, &u.DisplayName, &u.Administrator, &u.Active, &u.TimeZone, &u.Program, &u.GrantID, &allowed)
 	if err == pgx.ErrNoRows {
 		return User{}, false, nil
 	}

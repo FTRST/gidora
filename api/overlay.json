@@ -1,5 +1,83 @@
 {
   "schemas": {
+    "DevelopmentItem": {
+      "type": "object",
+      "required": [
+        "title",
+        "url",
+        "author",
+        "detail",
+        "state",
+        "updated"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "IssueDevelopment": {
+      "type": "object",
+      "required": [
+        "pullRequests",
+        "branches",
+        "commits",
+        "builds",
+        "deployments",
+        "totalCommits"
+      ],
+      "properties": {
+        "pullRequests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "commits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "builds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "deployments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "totalCommits": {
+          "type": "integer"
+        }
+      }
+    },
     "ServerSettings": {
       "type": "object",
       "required": [
@@ -4322,6 +4400,53 @@
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/issue/{issueIdOrKey}/development": {
+      "get": {
+        "operationId": "getIssueDevelopment",
+        "parameters": [
+          {
+            "name": "issueIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDevelopment"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A26"
+      }
+    },
     "/rest/gidora/1/server-settings": {
       "get": {
         "operationId": "getServerSettings",
