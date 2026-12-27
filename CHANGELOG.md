@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [People and security APIs](docs/designs/a23-people-operations.md) let clients find eligible people and projects, change personal settings, replace role members and manage issue security levels.
+
 - [Workflow schemes](docs/designs/a18-workflow-schemes.md) let projects share a default workflow and choose different workflows for individual issue types.
 
 - [Screens](docs/designs/a19-screen-operations.md) now have tabs on issue forms, pages and workflow moves. Administrators can share screen choices across projects or make a project copy.

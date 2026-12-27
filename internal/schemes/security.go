@@ -23,6 +23,19 @@ func SecurityRoutes(mux *http.ServeMux, a *auth.Service, p *projects.Service) {
 	s := service{a, p}
 	const project = "/rest/api/3/project/{projectIdOrKey}/"
 	for pattern, h := range map[string]func(http.ResponseWriter, *http.Request, auth.User) error{
+		"GET " + securityPath + "/level":                                           s.securityPage,
+		"GET " + securityPath + "/project":                                         s.securityPage,
+		"GET " + securityPath + "/search":                                          s.securityPage,
+		"GET " + securityPath + "/{issueSecuritySchemeId}/members":                 s.securityPage,
+		"PUT " + securityPath + "/level/default":                                   s.securityEdit,
+		"PUT " + securityPath + "/project":                                         s.securityEdit,
+		"PUT " + securityPath + "/{id}":                                            s.securityEdit,
+		"PUT " + securityPath + "/{schemeId}/level":                                s.securityEdit,
+		"PUT " + securityPath + "/{schemeId}/level/{levelId}":                      s.securityEdit,
+		"DELETE " + securityPath + "/{schemeId}/level/{levelId}":                   s.securityEdit,
+		"PUT " + securityPath + "/{schemeId}/level/{levelId}/member":               s.securityEdit,
+		"DELETE " + securityPath + "/{schemeId}/level/{levelId}/member/{memberId}": s.securityEdit,
+
 		"GET " + securityPath:                         s.security,
 		"GET " + securityPath + "/{id}":               s.security,
 		"GET " + securityPath + "/level/member":       s.levelMembers,

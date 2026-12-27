@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"slices"
@@ -117,14 +118,18 @@ func (s service) setSchedule(w http.ResponseWriter, r *http.Request, u auth.User
 			WHERE account_id = $1`, u.AccountID, next.Zone, next.Daily, next.From, next.To, next.Days); err != nil {
 			return err
 		}
-		// The sender decides again about what waits.
-		_, err := tx.Exec(r.Context(), `UPDATE notifications SET email_at = least(email_at, now() + interval '1 minute')
-			WHERE recipient = $1 AND email_at IS NOT NULL AND email_held_until IS NOT NULL`, u.AccountID)
-		return err
+		return RecheckMail(r.Context(), tx, u.AccountID)
 	})
 	if err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// RecheckMail lets the sender reconsider held mail after a schedule or time zone change.
+func RecheckMail(ctx context.Context, tx pgx.Tx, account string) error {
+	_, err := tx.Exec(ctx, `UPDATE notifications SET email_at = least(email_at, now() + interval '1 minute')
+			WHERE recipient = $1 AND email_at IS NOT NULL AND email_held_until IS NOT NULL`, account)
+	return err
 }
