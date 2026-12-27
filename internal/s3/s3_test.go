@@ -263,6 +263,27 @@ func TestRedirectNotFollowed(t *testing.T) {
 	}
 }
 
+func TestSize(t *testing.T) {
+	t.Parallel()
+	server := s3test.New(t)
+	client := clientFor(t, server.URL)
+	ctx := t.Context()
+	data := []byte("hello")
+	if err := client.Store(ctx, "notes.txt", "text/plain", int64(len(data)), bytes.NewReader(data)); err != nil {
+		t.Fatal(err)
+	}
+	if size, found, err := client.Size(ctx, "notes.txt"); err != nil || !found || size != int64(len(data)) {
+		t.Fatalf("size = %d, %v, %v", size, found, err)
+	}
+	if size, found, err := client.Size(ctx, "missing.txt"); err != nil || found || size != 0 {
+		t.Fatalf("missing size = %d, %v, %v", size, found, err)
+	}
+	server.Fail("500")
+	if _, _, err := client.Size(ctx, "notes.txt"); err == nil {
+		t.Fatal("a failed size request gave no error")
+	}
+}
+
 func TestNew(t *testing.T) {
 	t.Parallel()
 	if c, err := New(Config{}); c != nil || err != nil {
