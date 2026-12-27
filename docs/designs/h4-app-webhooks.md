@@ -28,9 +28,21 @@ rules disappear with them. Never report lost access. Match issue deletion
 before removal. For other issues match JQL at delivery. Accept literal
 comparisons on supported built-ins and AND/OR. Match field IDs against
 visible history. Sprint events have no issue and ignore issue filters.
-Refuse property and version events until there is a source.
+A15 is now present. Queue single issue property writes with their key,
+filter by exact key and read the current value on send. Deletion sends the
+key only. Keep bulk changes silent like other H1 events. Refuse version
+events since H1 has no source.
+Accept project, issue key, type, priority, status, assignee, reporter and
+parent with =, !=, IN and NOT IN. Refuse ordering and functions.
 
-Serialize registrations on the program outside project locks. Use five
+Return failed tries from the last 100 attempts within seven days. Group
+equal milliseconds on a page so an exclusive after cursor loses no ties.
+Drop hidden failures entirely. Recheck the grant and audience after writing
+the body. Registration takes key share on the owner before locking the
+program and grant, outside project locks. Use A26's delegated identity. H3 already deletes grants on account
+deactivation and program edits. Sweep expired hooks with old deliveries.
+
+Serialize registrations on the program to enforce limits. Use five
 per grant, 100 per program and 1–100 entries per call. Give each 30 days
 from registration or renewal. Allow one HTTPS destination per grant on
 a registered HTTPS origin. Disallow loopback registrations. Reuse the
@@ -46,7 +58,7 @@ webhook before its events. No new project locks.
 
 ## What changes
 
-Extend webhooks, the contract and OAuth identity. Show counts in both
+Extend webhooks and the contract. Show counts in both
 program lists. Keep H2 for site settings because it exposes destinations,
 queries and controls. Use the existing audit writer for registration
 changes. Keep token material, filters and URL paths out of history.
@@ -60,5 +72,5 @@ three languages at phone width.
 
 ## Left for later
 
-Issue properties, epic label filters, version events, and reporting
+Property queries, epic label filters, version events, and reporting
 deletion where the audience cannot be checked again.

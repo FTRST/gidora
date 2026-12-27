@@ -134,6 +134,7 @@ async function save() {
         </template>
         <p v-else>{{ entry.lastUsed ? t('tokens.lastUsed', { date: formatTime(entry.lastUsed) }) : t('tokens.neverUsed') }}</p>
         <ul class="list-disc ps-5"><li v-for="scope in entry.scopes" :key="scope">{{ t(permissions[scope]!) }}</li></ul>
+        <p>{{ t('oauth.webhooks', { total: entry.webhookCount ?? 0 }) }}</p>
         <div class="flex flex-wrap gap-2">
           <template v-if="'active' in entry">
             <AppButton :aria-describedby="'program-' + entry.id" @click="start('oauth.edit', entry)">{{ t('oauth.edit') }}</AppButton>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Program webhooks](docs/oauth.md#program-webhooks) send signed updates about work you can see. Check their count in Account and revoke access to stop them.
+
 - [Commits, builds and deployments](docs/development.md) can show on issues. A program that an administrator allows sends them.
 - [Quick filters](docs/designs/a25-board-operations.md) narrow boards and backlogs. Combine filters and share the view by copying its address.
 - [People and security APIs](docs/designs/a23-people-operations.md) let clients find eligible people and projects, change personal settings, replace role members and manage issue security levels.

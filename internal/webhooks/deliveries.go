@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
@@ -24,12 +25,12 @@ const (
 // record keeps what came of a try. The webhook may be gone by now.
 func record(ctx context.Context, tx pgx.Tx, j job, a answer, now time.Time) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO webhook_deliveries (webhook_id, identifier, kind, actor, about, project_id, issue_id, change_id, comment_id, attachment_id, sprint_id,
-			gone, happened_at, tried_at, took_ms, attempt, status, problem, worklog_id)
+			gone, happened_at, tried_at, took_ms, attempt, status, problem, worklog_id, property_key)
 		SELECT w.id, $2, $3, $4, $5, nullif($6::bigint, 0), nullif($7::bigint, 0), nullif($8::bigint, 0), nullif($9::bigint, 0), nullif($10::bigint, 0), nullif($11::bigint, 0),
-			$12, $13, $14, $15, $16, nullif($17::integer, 0), nullif($18, ''), nullif($19::bigint, 0)
+			$12, $13, $14, $15, $16, nullif($17::integer, 0), nullif($18, ''), nullif($19::bigint, 0), nullif($20::text, '')
 		FROM webhooks w WHERE w.id = $1 FOR KEY SHARE`,
 		j.webhook, j.identifier, j.kind, j.actor, j.about, j.project, j.issue, j.change, j.comment, j.attachment, j.sprint,
-		j.body != nil, j.happened, now, a.took.Milliseconds(), j.earlier+j.attempts, a.status, a.problem, j.worklog); err != nil {
+		j.body != nil, j.happened, now, a.took.Milliseconds(), j.earlier+j.attempts, a.status, a.problem, j.worklog, j.property); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `DELETE FROM webhook_deliveries WHERE webhook_id = $1
@@ -39,6 +40,17 @@ func record(ctx context.Context, tx pgx.Tx, j job, a answer, now time.Time) erro
 
 // Forget removes deliveries that are too old, a few at a time.
 func (s *Service) Forget(ctx context.Context) error {
+	if err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, "", "system"); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM webhooks w WHERE grant_id IS NOT NULL AND
+			(NOT active OR expires_at <= statement_timestamp() OR NOT EXISTS (
+				SELECT FROM webhook_grants g WHERE g.id = w.grant_id AND g.account_id = w.owner))`)
+		return err
+	}); err != nil {
+		return err
+	}
 	now, err := s.now(ctx, s.DB)
 	for err == nil {
 		var tag pgconn.CommandTag

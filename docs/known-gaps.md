@@ -199,9 +199,10 @@ in English.
   [the decisions](compat/decisions.md) say where they differ.
   [More will follow](paths/README.md#rest-api).
 - One client has been tested, [jira-cli](compat/clients.md).
-- [Webhooks](webhooks.md) list past deliveries without what was sent. They send everything that
-  their owner, an administrator, can see, and nothing about changes to many issues at once.
-  Jira’s own operations for webhooks are missing.
+- [Site webhooks](webhooks.md) use an administrator’s access. [Program webhooks](oauth.md#program-webhooks)
+  use the access of the person who allowed them. They support a subset of JQL, omit version
+  events and skip deletions of restricted issues and comments. Failed bodies show current data.
+  Neither kind reports bulk changes.
 - [OAuth programs](oauth.md) use authorization codes with S256. Registration is manual. There is no app marketplace, dynamic registration or identity service for programs.
 - [Automation rules](automation.md) can run once a day on chosen weekdays for up to 100 issues.
   They can tell people and send signed web requests. They can't set request headers,

@@ -54,9 +54,9 @@ var pauses = []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute, tim
 // Run sends events until ctx ends. It finishes those that it is sending.
 func (s *Service) Run(ctx context.Context) {
 	var all sync.WaitGroup
-	for n := range senders {
+	for n := range senders + 2 {
 		all.Go(func() {
-			// They take turns to look, so an event waits less than a second.
+			// Stagger the polls. Two extra senders handle only program webhooks.
 			next := time.NewTimer(pollPause / senders * time.Duration(n))
 			defer next.Stop()
 			var forgot time.Time
@@ -66,7 +66,7 @@ func (s *Service) Run(ctx context.Context) {
 					return
 				case <-next.C:
 				}
-				if err := s.SendDue(ctx); err != nil && ctx.Err() == nil {
+				if err := s.sendDue(ctx, n >= senders); err != nil && ctx.Err() == nil {
 					slog.Error("webhook events were not sent", "error", err)
 				}
 				if n == 0 && time.Since(forgot) > forgetPause {
@@ -84,8 +84,15 @@ func (s *Service) Run(ctx context.Context) {
 
 // SendDue sends until nothing is due.
 func (s *Service) SendDue(ctx context.Context) error {
+	if err := s.sendDue(ctx, false); err != nil {
+		return err
+	}
+	return s.sendDue(ctx, true)
+}
+
+func (s *Service) sendDue(ctx context.Context, app bool) error {
 	for ctx.Err() == nil {
-		j, err := s.claim(ctx)
+		j, err := s.claim(ctx, app)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -102,6 +109,9 @@ func (s *Service) SendDue(ctx context.Context) error {
 
 // job is one event for one webhook that this sender has claimed.
 type job struct {
+	app                                  bool
+	fields                               []string
+	property                             string
 	ruleID                               int64
 	ruleName                             string
 	webhook, turn, id                    int64 // id is 0 if nothing is left to send
@@ -133,7 +143,12 @@ const ready = `e.webhook_id = w.id AND e.due_at <= $1 AND NOT EXISTS (
 
 // claim takes the webhook that waits longest, and its oldest event. Nobody else
 // sends for this webhook until finish or until the claim runs out.
-func (s *Service) claim(ctx context.Context) (j job, err error) {
+func (s *Service) claim(ctx context.Context, app bool) (j job, err error) {
+	owned, limit := events.Owned, mostWaiting
+	if app {
+		owned, limit = events.AppOwned, events.AppWaiting
+	}
+	j.app = app
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
@@ -141,15 +156,15 @@ func (s *Service) claim(ctx context.Context) (j job, err error) {
 		if err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `SELECT w.id, w.owner, w.url, w.secret, w.jql FROM `+events.Owned+`
+		if err := tx.QueryRow(ctx, `SELECT w.id, w.owner, w.url, w.secret, w.jql, w.field_ids FROM `+owned+`
 			WHERE w.due_at <= $1 AND EXISTS (SELECT 1 FROM webhook_events e WHERE `+ready+`)
 			ORDER BY w.due_at, w.id LIMIT 1 FOR NO KEY UPDATE OF w SKIP LOCKED`, now).
-			Scan(&j.webhook, &j.owner, &j.url, &j.secret, &j.jql); err != nil {
+			Scan(&j.webhook, &j.owner, &j.url, &j.secret, &j.jql, &j.fields); err != nil {
 			return err
 		}
 		old, err := tx.Exec(ctx, `DELETE FROM webhook_events WHERE webhook_id = $1 AND (created_at < $2
 			OR id <= (SELECT id FROM webhook_events WHERE webhook_id = $1 ORDER BY id DESC OFFSET $3 LIMIT 1))`,
-			j.webhook, now.Add(-longestWait), mostWaiting)
+			j.webhook, now.Add(-longestWait), limit)
 		if err != nil {
 			return err
 		}
@@ -163,8 +178,8 @@ func (s *Service) claim(ctx context.Context) (j job, err error) {
 		err = tx.QueryRow(ctx, `UPDATE webhook_events SET attempts = attempts + 1
 			WHERE id = (SELECT e.id FROM webhook_events e JOIN webhooks w ON w.id = $2 WHERE `+ready+` ORDER BY e.id LIMIT 1)
 			RETURNING id, identifier::text, kind, actor, about, coalesce(issue_id, 0), coalesce(sprint_id, 0), coalesce(project_id, 0),
-				coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0), coalesce(worklog_id, 0), body, coalesce(happened_at, created_at), attempts, earlier`, now, j.webhook).
-			Scan(&j.id, &j.identifier, &j.kind, &j.actor, &j.about, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment, &j.worklog, &j.body, &j.happened, &j.attempts, &j.earlier)
+				coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0), coalesce(worklog_id, 0), body, coalesce(happened_at, created_at), attempts, earlier, coalesce(property_key, '')`, now, j.webhook).
+			Scan(&j.id, &j.identifier, &j.kind, &j.actor, &j.about, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment, &j.worklog, &j.body, &j.happened, &j.attempts, &j.earlier, &j.property)
 		if errors.Is(err, pgx.ErrNoRows) { // it was too old
 			_, err = tx.Exec(ctx, "UPDATE webhooks SET due_at = $2 WHERE id = $1", j.webhook, now)
 		}

@@ -17,12 +17,13 @@
 - [ ] Add H4 in api/operations.json and webhookCount in api/overlay.json.
   Regenerate the contract and both bindings. Update web/mock/oauth.ts and
   web/mock/server.test.ts for the session-only mock.
-- [ ] Add internal/store/migrations/0091_app_webhooks.sql with a grant FK,
-  expiry, field IDs and a live view. Pass grant ID in internal/auth/auth.go
-  and oauth.go, check origins and counts in oauth_apps.go, scopes in oauth_scopes.go.
+- [ ] Add internal/store/migrations/0095_app_webhooks.sql with a grant FK,
+  expiry, field IDs and a live view. Reuse the grant ID from A26,
+  add RequireProgram in internal/auth/auth.go, check origins and counts in oauth_apps.go, scopes in oauth_scopes.go.
 - [ ] Mount AppRoutes in internal/server/server.go. Implement the five operations
   in internal/webhooks/apps.go. Isolate site reads in webhooks.go.
-- [ ] Filter internal/events/events.go. Update internal/webhooks/body.go,
+- [ ] Queue single property writes in internal/properties/issues.go and filter
+  keys in internal/events/events.go. Match visible fields in internal/issues/history.go. Update internal/webhooks/body.go,
   send.go and deliveries.go for app jobs, final checks and failure retention.
 - [ ] Show counts in web/src/account/Programs.vue, label audit columns in
   web/src/people/AuditPage.vue and update web/src/locales/{en,de,fr,pt-BR,he}.json.
