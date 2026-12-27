@@ -24,6 +24,14 @@ type Config struct {
 	From string
 	// TLS is empty, or off for a server that can't use it.
 	TLS string
+	// OAuth, when any of its settings is there, signs in to the mail server
+	// with a token from a token endpoint instead of a password.
+	OAuth OAuth
+}
+
+// set says whether any setting is there, for the message about GIDORA_SMTP_ADDR.
+func (c Config) set() bool {
+	return c.Addr != "" || c.Username != "" || c.Password != "" || c.From != "" || c.TLS != "" || c.OAuth.set()
 }
 
 // Sender sends emails. A nil Sender means that email isn't set up.
@@ -33,6 +41,7 @@ type Sender struct {
 	server string // the SMTP server's name
 	host   string // this site's name
 	tls    *tls.Config
+	tokens *tokens // nil without OAuth
 }
 
 var (
@@ -49,7 +58,7 @@ const timeout = 30 * time.Second
 // New checks the settings. It returns nil if email isn't set up.
 func New(c Config, site string) (*Sender, error) {
 	if c.Addr == "" {
-		if c != (Config{}) {
+		if c.set() {
 			return nil, errors.New("set GIDORA_SMTP_ADDR to a host and port, such as smtp.example.com:587")
 		}
 		return nil, nil
@@ -62,7 +71,11 @@ func New(c Config, site string) (*Sender, error) {
 	if err != nil {
 		return nil, errors.New("GIDORA_SMTP_FROM must be an email address, such as Gidora <gidora@example.com>")
 	}
-	if (c.Username == "") != (c.Password == "") {
+	if c.OAuth.set() {
+		if err := checkOAuth(c); err != nil {
+			return nil, err
+		}
+	} else if (c.Username == "") != (c.Password == "") {
 		return nil, errors.New("set both GIDORA_SMTP_USERNAME and GIDORA_SMTP_PASSWORD, or neither")
 	}
 	if c.TLS != "" && c.TLS != "off" {
@@ -72,7 +85,23 @@ func New(c Config, site string) (*Sender, error) {
 	if err != nil || u.Hostname() == "" {
 		return nil, errors.New("email needs GIDORA_URL, because messages link to the site")
 	}
-	return &Sender{config: c, from: from, server: host, host: u.Hostname(), tls: &tls.Config{ServerName: host}}, nil
+	s := &Sender{config: c, from: from, server: host, host: u.Hostname(), tls: &tls.Config{ServerName: host}}
+	if c.OAuth.set() {
+		s.tokens = newTokens(c.OAuth)
+	}
+	return s, nil
+}
+
+// SignIn says how the sender signs in to the mail server: none, password or oauth.
+func (s *Sender) SignIn() string {
+	switch {
+	case s.tokens != nil:
+		return "oauth"
+	case s.config.Username != "":
+		return "password"
+	default:
+		return "none"
+	}
 }
 
 // Server is the host and port of the SMTP server.
@@ -94,6 +123,21 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	err = s.deliver(ctx, m.To, data, false)
+	if errors.Is(err, errTokenRefused) {
+		// The mail server refused the token: ask the endpoint for a fresh one
+		// and try this message's sign-in once more.
+		err = s.deliver(ctx, m.To, data, true)
+		if errors.Is(err, errTokenRefused) {
+			return fmt.Errorf("%w: %w", ErrLater, err)
+		}
+	}
+	return err
+}
+
+// deliver sends one message over one connection. fresh asks for a new access
+// token even if the one kept hasn't ended.
+func (s *Sender) deliver(ctx context.Context, to string, data []byte, fresh bool) error {
 	var dialer net.Dialer
 	raw, err := dialer.DialContext(ctx, "tcp", s.config.Addr)
 	if err != nil {
@@ -125,7 +169,11 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 			return err
 		}
 	}
-	if s.config.Username != "" {
+	if s.tokens != nil {
+		if err := s.signIn(ctx, c, fresh); err != nil {
+			return err
+		}
+	} else if s.config.Username != "" {
 		if err := c.Auth(smtp.PlainAuth("", s.config.Username, s.config.Password, s.server)); err != nil {
 			return err
 		}
@@ -133,7 +181,7 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 	if err := c.Mail(s.from.Address); err != nil {
 		return err
 	}
-	if err := c.Rcpt(m.To); err != nil {
+	if err := c.Rcpt(to); err != nil {
 		return refused(err)
 	}
 	w, err := c.Data()
@@ -152,6 +200,30 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 	}
 	_ = c.Quit() // the server has the message already
 	return nil
+}
+
+// signIn sends the access token to the mail server with OAUTHBEARER. A refusal
+// of the token is errTokenRefused, so that Send can try once with a fresh one.
+func (s *Sender) signIn(ctx context.Context, c *smtp.Client, fresh bool) error {
+	var token string
+	var err error
+	if fresh {
+		token, err = s.tokens.Fresh(ctx)
+	} else {
+		token, err = s.tokens.Token(ctx)
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrLater, err)
+	}
+	err = c.Auth(&oauthBearer{user: s.config.Username, token: token})
+	if err == nil {
+		return nil
+	}
+	var answer *textproto.Error
+	if errors.As(err, &answer) {
+		return fmt.Errorf("%w: %w", errTokenRefused, err)
+	}
+	return err
 }
 
 // refused is for answers about one message or its recipient.

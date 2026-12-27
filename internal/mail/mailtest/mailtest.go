@@ -2,6 +2,7 @@
 package mailtest
 
 import (
+	"encoding/base64"
 	"errors"
 	"io"
 	"mime"
@@ -23,9 +24,25 @@ type Message struct{ From, To, Data string }
 type Server struct {
 	Addr string
 
-	mu       sync.Mutex
-	messages []Message
-	answers  map[string]string
+	mu        sync.Mutex
+	messages  []Message
+	answers   map[string]string
+	authUser  string
+	authCodes []string
+}
+
+// OAuth makes the server offer OAUTHBEARER and accept these access tokens for
+// one mailbox, as RFC 7628 describes.
+func (s *Server) OAuth(user string, tokens ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.authUser, s.authCodes = user, tokens
+}
+
+func (s *Server) oauth() (user string, tokens []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.authUser, s.authCodes
 }
 
 // New starts a server that ends with the test.
@@ -100,6 +117,54 @@ func (s *Server) Answer(command, answer string) {
 	}
 }
 
+// auth answers AUTH OAUTHBEARER with the token that OAuth named. A wrong
+// token gets RFC 7628's error challenge first, then the refusal.
+func (s *Server) auth(args string, conn *textproto.Conn) bool {
+	user, tokens := s.oauth()
+	mech, given, _ := strings.Cut(strings.TrimSpace(args), " ")
+	if !strings.EqualFold(mech, "OAUTHBEARER") {
+		return conn.PrintfLine("504 5.5.4 Unrecognized authentication type") == nil
+	}
+	if strings.TrimSpace(given) == "" {
+		if conn.PrintfLine("334 ") != nil {
+			return false
+		}
+		line, err := conn.ReadLine()
+		if err != nil {
+			return false
+		}
+		given = line
+	}
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(given))
+	if err == nil && accepts(raw, user, tokens) {
+		return conn.PrintfLine("235 2.7.0 Authentication successful") == nil
+	}
+	challenge := base64.StdEncoding.EncodeToString([]byte("invalid_token\x01"))
+	if conn.PrintfLine("334 %s", challenge) != nil {
+		return false
+	}
+	// The client's answer to the challenge: a single \x01 (RFC 7628, 3.2.2).
+	if _, err := conn.ReadLine(); err != nil {
+		return false
+	}
+	return conn.PrintfLine("535 5.7.8 Authentication failed") == nil
+}
+
+// accepts checks the client's first message: a gs2 header naming the mailbox,
+// then kvpairs, one of which must be a token the server accepts.
+func accepts(raw []byte, user string, tokens []string) bool {
+	header, rest, ok := strings.Cut(string(raw), "\x01")
+	if !ok || header != "n,a="+user+"," {
+		return false
+	}
+	for _, pair := range strings.Split(rest, "\x01") {
+		if token, found := strings.CutPrefix(pair, "auth=Bearer "); found && slices.Contains(tokens, token) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Server) serve(raw net.Conn) {
 	conn := textproto.NewConn(raw)
 	defer func() { _ = conn.Close() }()
@@ -129,7 +194,14 @@ func (s *Server) serve(raw net.Conn) {
 		if err != nil {
 			return
 		}
-		command, _, _ := strings.Cut(strings.ToUpper(line), " ")
+		command, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+		command = strings.ToUpper(command)
+		if command == "AUTH" {
+			if !s.auth(rest, conn) {
+				return
+			}
+			continue
+		}
 		usual := "250 ok"
 		switch command {
 		case "MAIL":
@@ -140,6 +212,10 @@ func (s *Server) serve(raw net.Conn) {
 			usual = "354 go on"
 		case "QUIT":
 			usual = "221 bye"
+		case "EHLO":
+			if user, _ := s.oauth(); user != "" {
+				usual = "250-localhost\r\n250 AUTH OAUTHBEARER"
+			}
 		}
 		if !reply(command, usual) || command == "QUIT" {
 			return
