@@ -9,7 +9,7 @@ import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 
 // Which types the project offers. Only server administrators choose the scheme.
 const props = defineProps<{ project: string; types: readonly Schemas['IssueTypeDetails'][]; fixed?: boolean }>()
@@ -83,7 +83,7 @@ async function save() {
     <p v-if="!open" role="alert" class="text-accent">{{ error && t(error) }}</p>
     <AppDialog v-model:open="open" :title="t('types.choose')" :dirty="selected !== current?.id && !inTheWay.count">
       <form id="project-types" class="wrap-anywhere" @submit.prevent="save">
-        <FormField :label="t('types.scheme')"><SelectInput v-model="selected" :options="data?.schemes.map((s) => ({ value: s.id, label: s.name })) ?? []" @update:model-value="clear" /></FormField>
+        <FormField :label="t('types.scheme')"><SearchInput v-model="selected" :options="data?.schemes.map((s) => ({ value: s.id, label: s.name })) ?? []" @update:model-value="clear" /></FormField>
         <ul class="flex flex-wrap gap-x-4 gap-y-1">
           <li v-for="type in offered" :key="type.id" class="min-w-0"><TypeName :type="type" /></li>
         </ul>

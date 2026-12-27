@@ -24,9 +24,17 @@ running app. `npm run check:ui` enforces the rules marked **(checked)**.
   input whatever the labels, hints and errors do. Never align a row by hand
   **(checked)**. The editor uses `<FormRow toolbar>` for the style list and
   its tools. Let groups of buttons wrap onto another line when space runs out.
-- Use `TextInput`, `DateTimeInput`, `TextArea`, `SelectInput` and `RichTextEditor`, not raw elements **(checked)**. If you need
+- Use `TextInput`, `DateTimeInput`, `TextArea`, `SelectInput`, `SearchInput` and `RichTextEditor`, not raw elements **(checked)**. If you need
   another control, add it to `web/src/ui/` with `controlClass` from `field.ts`,
   so it has the same height.
+- Use `SearchInput` for lists that people can make long, such as people, groups,
+  projects, issues, fields, workflows and schemes. Give it `options` if the form
+  has the list already, or a `search` from `web/src/ui/sources.ts`. Use
+  `SelectInput` for short or fixed lists, such as roles, priorities and times.
+  Don't decide by how many entries there are today.
+- `SearchInput` stops a form from being sent while its text isn't one of the
+  choices. A button that saves without a form calls `unchosen` first. Don't add
+  a "Choose…" entry: a field without a choice is empty.
 - Every control has a visible label. Hints and errors go through `FormField`,
   which connects them for screen readers. An error says how to fix the problem.
 - A form in a page or dialog has one primary button. It comes last in a dialog's

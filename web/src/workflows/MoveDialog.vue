@@ -7,7 +7,8 @@ import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import FormField from '../ui/FormField.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
+import { unchosen } from '../ui/search'
 import TextInput from '../ui/TextInput.vue'
 import ActionEditor from './ActionEditor.vue'
 import type { Action, ActionNames } from './actions'
@@ -60,6 +61,7 @@ function show(move: Move) {
 defineExpose({ show })
 
 function apply() {
+  if (unchosen('dialog[open]')) return
   attempted.value = true
   const unfinished = [editor.value?.unfinished(), actionEditor.value?.unfinished()]
   if (unfinished.includes(true) || invalid.value) return focusError('dialog[open]')
@@ -90,7 +92,7 @@ function apply() {
     </fieldset>
     <RuleEditor v-if="!initial" ref="editor" :key="opened" v-model="rules" v-model:kind="kind" :named="named" @person="(id, name) => emit('person', id, name)" />
     <FormField v-if="!initial" :label="t('workflow.screen')">
-      <SelectInput v-model="screenId" dir="auto" :options="[{ value: '', label: t('workflow.noScreen') }, ...screens.map(s => ({ value: s.id, label: s.name }))]" />
+      <SearchInput v-model="screenId" :options="[{ value: '', label: t('workflow.noScreen') }, ...screens.map(s => ({ value: s.id, label: s.name }))]" />
     </FormField>
     <ActionEditor ref="actionEditor" :key="opened" v-model="actions" v-model:busy="acting" :names="named" :initial="initial"
       @person="(id, name) => emit('person', id, name)" @options="(field, options) => emit('options', field, options)" />

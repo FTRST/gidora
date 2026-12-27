@@ -14,6 +14,7 @@ import CheckBox from '../ui/CheckBox.vue'
 import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -209,7 +210,7 @@ async function submit() {
       </form>
       <form v-if="othersProjects(s).length" :aria-label="t('priorities.addProject') + ' — ' + s.name" @submit.prevent="addProject(s)">
         <FormRow>
-          <FormField :label="t('issue.project')"><SelectInput v-model="addingProject[s.id]" :options="[{ value: '', label: t('issue.chooseProject') }, ...othersProjects(s)]" /></FormField>
+          <FormField :label="t('issue.project')"><SearchInput v-model="addingProject[s.id]" :options="othersProjects(s)" /></FormField>
           <FormActions><AppButton type="submit">{{ t('priorities.addProject') }}</AppButton></FormActions>
         </FormRow>
       </form>

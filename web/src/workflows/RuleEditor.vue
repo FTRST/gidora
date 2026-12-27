@@ -10,7 +10,9 @@ import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import IconButton from '../ui/IconButton.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import { unchosen } from '../ui/search'
 import { maxNames, names, permissionKeys, useRuleText, type Choice, type Named, type Rules } from './rules'
 
 // Who can make a move. Nested groups, which only the API can make, are kept as they are.
@@ -54,6 +56,7 @@ watch(target, () => { kindError.value = targetError.value = '' })
 onMounted(() => { kind.value = '' })
 
 function add() {
+  if (unchosen(root.value)) return
   message.value = kindError.value = targetError.value = ''
   const fixed = kind.value.includes(':')
   const choice: Choice = fixed ? kind.value : `${kind.value}:${target.value}`
@@ -106,7 +109,8 @@ defineExpose({ unfinished })
       <FormField :label="t('rules.kind')" :error="kindError"><SelectInput v-model="kind" :options="kinds" /></FormField>
       <PersonPicker v-if="kind === 'accountIds'" v-model="target" v-model:name="personName" :error="targetError" />
       <FormField v-else-if="list" :key="kind" :label="t(list.label)" :error="targetError">
-        <SelectInput v-model="target" dir="auto" :options="[{ value: '', label: t(list.choose) }, ...list.options()]" />
+        <SearchInput v-if="kind === 'groupIds'" v-model="target" :options="list.options()" />
+        <SelectInput v-else v-model="target" dir="auto" :options="[{ value: '', label: t(list.choose) }, ...list.options()]" />
       </FormField>
       <FormActions><AppButton @click="add">{{ t('rules.add') }}</AppButton></FormActions>
     </FormRow>

@@ -12,7 +12,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import { all, failure } from './fields'
@@ -37,8 +37,7 @@ const label = (r?: Resolution) => names('resolution', r?.name)
 const title = computed(() => 'resolution.' + (removing.value ? 'delete' : chosen.value ? 'edit' : 'add'))
 const dirty = computed(() => removing.value ? !!replacement.value
   : name.value !== (chosen.value?.name ?? '') || description.value !== (chosen.value?.description ?? ''))
-const others = computed(() => [{ value: '', label: t('resolution.choose') },
-  ...(items.value ?? []).filter((r) => r.id !== chosen.value?.id).map((r) => ({ value: r.id!, label: label(r) }))])
+const others = computed(() => (items.value ?? []).filter((r) => r.id !== chosen.value?.id).map((r) => ({ value: r.id!, label: label(r) })))
 let busy = false
 
 async function load() {
@@ -155,7 +154,7 @@ function submit() {
       <template v-if="removing">
         <p class="font-bold"><bdi>{{ label(chosen) }}</bdi></p>
         <p class="mb-4">{{ t(chosen?.default ? 'resolution.replaceDefault' : 'resolution.replace') }}</p>
-        <FormField :label="t('resolution.replacement') + ' *'" :error="errors.replacement"><SelectInput v-model="replacement" :options="others" /></FormField>
+        <FormField :label="t('resolution.replacement') + ' *'" :error="errors.replacement"><SearchInput v-model="replacement" :options="others" /></FormField>
       </template>
       <template v-else>
         <FormField :label="t('project.name') + ' *'" :error="errors.name"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>

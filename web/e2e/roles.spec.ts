@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 test('create a role, discard changes and delete it', async ({ page }) => {
   const name = 'Review ' + crypto.randomUUID()
@@ -43,15 +43,14 @@ test('assign a custom role and move its members before deleting it', async ({ pa
   const name = 'Review ' + crypto.randomUUID()
   const role = await page.request.post('/rest/api/3/role', { data: { name } })
   expect(role.ok()).toBe(true)
-  const person = await page.request.post('/rest/api/3/user', {
-    data: { displayName: 'Mei Tanaka', emailAddress: `mei-${crypto.randomUUID()}@example.com`, products: [] },
-  })
+  const emailAddress = `mei-${crypto.randomUUID()}@example.com`
+  const person = await page.request.post('/rest/api/3/user', { data: { displayName: 'Mei Tanaka', emailAddress, products: [] } })
   expect(person.ok()).toBe(true)
   const { accountId } = await person.json()
   await open(page, '/projects/' + key)
   await page.getByRole('button', { name: 'Add member' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Person').selectOption(accountId)
+  await choose(dialog.getByLabel('Person'), emailAddress, { value: accountId })
   await dialog.getByLabel('Project role').selectOption(name)
   await dialog.getByRole('button', { name: 'Add member' }).click()
   await expect(page.getByRole('listitem').getByText(name, { exact: true })).toBeVisible()

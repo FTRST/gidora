@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const schemes = '/rest/api/3/notificationscheme'
 async function newPerson(request: APIRequestContext) {
@@ -37,8 +37,7 @@ test('create a scheme, add a recipient, remove another and delete it', async ({ 
   await dialog.getByLabel('Who hears about it').selectOption('User')
   await dialog.getByRole('button', { name: 'Add recipient' }).click()
   await expect(dialog.locator('[aria-invalid=true]')).toBeFocused()
-  await dialog.getByLabel('Find by name or email').fill(person.displayName)
-  await dialog.getByLabel('Person', { exact: true }).selectOption(person.accountId)
+  await choose(dialog.getByLabel('Person', { exact: true }), person.displayName, { value: person.accountId })
   await dialog.getByRole('button', { name: 'Add recipient' }).click()
   await expect(dialog.getByRole('alert').filter({ hasText: 'at least one event' })).toBeVisible()
   await dialog.getByRole('checkbox', { name: 'Issue edited' }).check()
@@ -77,7 +76,7 @@ test('choose the scheme of a project', async ({ page }) => {
   await open(page, `/projects/${key}`)
   await page.getByRole('button', { name: 'Change notification scheme' }).click()
   const dialog = page.getByRole('dialog', { name: 'Change notification scheme' })
-  await dialog.getByRole('combobox').selectOption({ label: name })
+  await choose(dialog.getByRole('combobox'), name)
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('link', { name })).toBeVisible()
   expect((await (await page.request.get(`/rest/api/3/project/${key}/notificationscheme`)).json()).id).toBe(Number(id))
@@ -97,10 +96,7 @@ test('tell people about an issue', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Send message' }).click()
   await expect(dialog.getByText('Choose at least one recipient.')).toBeVisible()
   await expect(dialog.getByText('Enter a message of up to 1,000 characters.')).toBeVisible()
-  await dialog.getByLabel('Find people and groups').fill(person.displayName)
-  const recipients = dialog.getByLabel('People and groups', { exact: true })
-  await expect(recipients.getByRole('option')).toHaveCount(2)
-  await recipients.selectOption({ index: 1 })
+  await choose(dialog.getByLabel('People and groups', { exact: true }), person.displayName, { value: 'user:' + person.accountId })
   await expect(dialog.getByRole('listitem')).toContainText(person.displayName)
   await dialog.getByLabel('Message', { exact: true }).fill('Please look today')
   const request = page.waitForRequest('**/notify')

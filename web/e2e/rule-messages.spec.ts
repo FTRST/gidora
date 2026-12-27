@@ -3,7 +3,7 @@ import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, checkPage, open } from './helpers'
+import { answerWith, checkPage, choose, open } from './helpers'
 
 for (const [locale, theme, messages] of [['en', 'dark', en], ['de', 'light', de], ['he', 'light', he]] as const) {
   test(`rule messages in ${locale}`, async ({ page, isMobile }) => {
@@ -35,8 +35,7 @@ for (const [locale, theme, messages] of [['en', 'dark', en], ['de', 'light', de]
     await expect(main).toContainText('example.com')
     await expect(main).toContainText('<b>{issue.key}</b>')
     await expect(main).not.toContainText('only for this test')
-    await main.getByLabel(messages['links.find']).fill('DEMO-1')
-    await expect(main.getByLabel(messages['issue.title'] + ' *')).toHaveValue('DEMO-1')
+    await choose(main.getByLabel(messages['issue.title'] + ' *'), 'DEMO-1', { value: 'DEMO-1' })
     await button(messages['automation.tryNow']).click()
     const preview = page.locator('#rule-trial + [role=status]')
     await expect(preview).toContainText(messages['automation.wouldNotify'])

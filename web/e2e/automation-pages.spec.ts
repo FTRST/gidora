@@ -3,7 +3,7 @@ import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, checkPage, open } from './helpers'
+import { answerWith, checkPage, choose, open } from './helpers'
 
 // Each test has a server of its own. Rule 1 is on, and rule 2 was stopped. Both are Ada's.
 let server: ReturnType<typeof createMockServer>
@@ -51,7 +51,7 @@ test('adds a rule, tries it and turns it on', async ({ page }) => {
   await expect(actions.getByLabel('New action')).toBeFocused() // It isn't in the list yet.
   await actions.getByRole('button', { name: 'Add action' }).click()
   await actions.getByLabel('New action').selectOption({ label: 'Assign to a person' })
-  await actions.getByLabel('Person', { exact: true }).selectOption({ label: 'Mei Tanaka' })
+  await choose(actions.getByLabel('Person', { exact: true }), 'Mei Tanaka')
   await actions.getByRole('button', { name: 'Add action' }).click()
   await expect(actions.getByRole('listitem')).toHaveCount(2)
 
@@ -74,8 +74,7 @@ test('adds a rule, tries it and turns it on', async ({ page }) => {
 
   await button(page, 'Try').click()
   await expect(main(page).getByLabel('Issue *')).toBeFocused()
-  await main(page).getByLabel('Find by key or summary').fill('DEMO-1')
-  await expect(main(page).getByLabel('Issue *')).toHaveValue('DEMO-1')
+  await choose(main(page).getByLabel('Issue *'), 'DEMO-1', { value: 'DEMO-1' })
   await button(page, 'Try').click()
   await expect(main(page).getByText('New comments: 1')).toBeVisible()
 
@@ -93,8 +92,7 @@ test('a trial says when nothing fits and which action would fail', async ({ page
     await page.route(`**${api}/1/try`, (route) => route.fulfill({ json: { matches: false, changes: [], comments: 0, ...answer } }), { times: 1 })
     await button(page, 'Try').click()
   }
-  await main(page).getByLabel('Find by key or summary').fill('DEMO-2')
-  await expect(main(page).getByLabel('Issue *')).toHaveValue('DEMO-2')
+  await choose(main(page).getByLabel('Issue *'), 'DEMO-2', { value: 'DEMO-2' })
   await attempt({})
   await expect(main(page).getByText('The issue doesn’t match the condition.')).toBeVisible()
   await attempt({ matches: true })
@@ -311,8 +309,7 @@ for (const [locale, theme, text] of [['en', 'dark', en], ['de', 'light', de], ['
     await check()
     await page.goto(rules + '/1')
     await expect(title(page, long)).toBeVisible()
-    await main(page).getByLabel(text['links.find']).fill('DEMO-1')
-    await expect(main(page).getByLabel(text['issue.title'] + ' *')).toHaveValue('DEMO-1')
+    await choose(main(page).getByLabel(text['issue.title'] + ' *'), 'DEMO-1', { value: 'DEMO-1' })
     await button(page, text['automation.tryNow']).click()
     await expect(main(page).getByText(text['automation.noMatch'])).toBeVisible()
     await check()

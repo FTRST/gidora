@@ -9,7 +9,8 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
+import { unchosen } from '../ui/search'
 import TextInput from '../ui/TextInput.vue'
 import { assignment, definitions, readAssignment } from './catalog'
 import type { Flow } from './graph'
@@ -110,7 +111,7 @@ async function load() {
 }
 onMounted(() => { if (!props.project) void load() })
 async function save() {
-  if (busy.value || conflict.value) return
+  if (busy.value || conflict.value || unchosen('dialog[open]')) return
   attempted.value = true
   invalid.value = !props.project && (!name.value.trim() || [...name.value.trim()].length > 255)
   if (invalid.value || changes.value.some(x => x.removed.some(y => !targets.value[x.k]?.[y.id]))) return focusError('dialog[open]')
@@ -202,8 +203,8 @@ async function remove() {
     <AppDialog v-model:open="open" :dirty="snapshot() !== initial" :title="t('workflow.schemes')">
       <div :inert="busy">
         <template v-if="project">
-          <FormField :label="t('workflow.schemes')"><SelectInput v-model="selected" dir="auto" :options="[{ value: '', label: t('workflow.allTypes') }, ...schemes.map(s => ({ value: s.id, label: s.name }))]" /></FormField>
-          <FormField v-if="!selected" :label="t('workflow.one')"><SelectInput v-model="single" dir="auto" :options="options" /></FormField>
+          <FormField :label="t('workflow.schemes')"><SearchInput v-model="selected" :options="[{ value: '', label: t('workflow.allTypes') }, ...schemes.map(s => ({ value: s.id, label: s.name }))]" /></FormField>
+          <FormField v-if="!selected" :label="t('workflow.one')"><SearchInput v-model="single" :options="options" /></FormField>
           <template v-else>
             <p v-for="type in types" :key="type.id"><bdi>{{ display('type', type.name!) }}</bdi> — <bdi>{{ flows.find(f => f.id === (overrides(selectedScheme)[type.id!] ?? selectedScheme?.defaultWorkflow?.id))?.name }}</bdi></p>
           </template>
@@ -211,9 +212,9 @@ async function remove() {
         <template v-else>
           <FormField :label="t('project.name')" :error="invalid ? t('types.schemeInvalid') : ''"><TextInput v-model="name" dir="auto" /></FormField>
           <FormField :label="t('issue.description')"><TextInput v-model="description" dir="auto" /></FormField>
-          <FormField :label="t('workflow.fallback')"><SelectInput v-model="fallback" dir="auto" :options="options" /></FormField>
+          <FormField :label="t('workflow.fallback')"><SearchInput v-model="fallback" :options="options" /></FormField>
           <FormField v-for="type in types" :key="type.id" :label="display('type', type.name!)">
-            <SelectInput v-model="mappings[type.id!]" dir="auto" :options="[{ value: '', label: t('workflow.fallback') }, ...options]" />
+            <SearchInput v-model="mappings[type.id!]" :options="[{ value: '', label: t('workflow.fallback') }, ...options]" />
           </FormField>
         </template>
         <div v-for="x in changes" :key="x.k">

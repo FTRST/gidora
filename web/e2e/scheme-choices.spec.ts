@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { checkPage, open } from './helpers'
+import { checkPage, choose, open } from './helpers'
 
 const schemes = '/rest/api/3/permissionscheme'
 async function setup(request: APIRequestContext) {
@@ -42,7 +42,7 @@ test('grant an issue permission to people in a field', async ({ page }) => {
   await dialog.getByLabel('Who gets them').selectOption('userCustomField')
   await expect(dialog).toContainText('Anyone who can edit')
   await expect(dialog.getByRole('checkbox', { name: 'Browse projects' })).toBeDisabled()
-  await dialog.getByLabel('People field').selectOption(field)
+  await choose(dialog.getByLabel('People field'), name, { value: field })
   await dialog.getByRole('checkbox', { name: 'Edit issues' }).check()
   await dialog.getByRole('button', { name: 'Give permissions' }).click()
   await expect(dialog).toBeHidden()
@@ -73,7 +73,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await page.getByRole('button', { name: give[locale] }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('combobox').first().selectOption('userCustomField')
-    await dialog.getByRole('combobox').last().selectOption(field)
+    await choose(dialog.getByRole('combobox').last(), name, { value: field })
     expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     await checkPage(page)

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, open } from './helpers'
+import { answerWith, checkPage, choose, open } from './helpers'
 
 type Handle = ReturnType<typeof createMockServer>
 const both = [{ id: 'main', name: 'Example' }, { id: 'partners', name: 'Partners' }]
@@ -95,7 +95,7 @@ test('domains and groups name their provider', async ({ page }) => {
   await decides.selectOption('partners')
   await page.getByRole('button', { name: 'Add entry' }).click()
   await page.getByLabel('Group at the provider').fill('Team A')
-  await page.getByLabel('Group in Gidora').selectOption({ label: 'Customer support' })
+  await choose(page.getByLabel('Group in Gidora'), 'Customer support')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
   await page.reload()

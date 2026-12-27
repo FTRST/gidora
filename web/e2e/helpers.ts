@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import type { createMockServer } from '../mock/server'
 import { misaligned } from './alignment'
 
@@ -35,6 +35,22 @@ export async function newIssue(request: APIRequestContext, fields: object = {}) 
   const reply = await request.post('/rest/api/3/issue', { data: { fields: { project: { key }, issuetype: { name: 'Bug' }, summary: 'It breaks', ...fields } } })
   expect(reply.status(), await reply.text()).toBe(201)
   return `${key}-1`
+}
+
+// A label also names the button that clears the field, and the list while it's open.
+const searchBox = (field: Locator) => field.and(field.page().locator('[role=combobox]'))
+/** The options of a field that searches, while its list is open. */
+export const searchOptions = (field: Locator) => searchBox(field).locator('xpath=../..').getByRole('option')
+/** Types in a field that searches, and takes the option with this text, or with another name or value. Without text it only opens the list. */
+export async function choose(field: Locator, text: string, { name = text, value }: { name?: string | RegExp; value?: string } = {}) {
+  if (text) await searchBox(field).fill(text)
+  else await searchBox(field).click()
+  const list = searchBox(field).locator('xpath=../..')
+  await (value === undefined ? list.getByRole('option', { name, exact: true }) : list.locator(`[role=option][data-value="${value}"]`)).click()
+}
+/** Takes back what was chosen in a field that searches. */
+export async function clear(field: Locator) {
+  await searchBox(field).locator('xpath=following-sibling::button').click()
 }
 
 /** Check the page or open dialog after its contents have loaded. */

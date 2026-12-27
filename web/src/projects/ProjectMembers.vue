@@ -7,9 +7,8 @@ import { useRoleName } from '../issues/names'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
-import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import PersonPicker from '../permissions/PersonPicker.vue'
 import SelectInput from '../ui/SelectInput.vue'
-import TextInput from '../ui/TextInput.vue'
 
 type Member = Schemas['ProjectMember']
 const props = defineProps<{ all: Schemas['ProjectRole'][]; project: string; lead?: string; members: Member[]; manage: boolean }>()
@@ -26,55 +25,30 @@ const chosen = ref<Member>()
 const removing = ref(false)
 const role = ref('')
 const selected = ref('')
-const entered = ref('')
-const options = ref<{ value: string; label: string }[]>([])
-const loading = ref(false)
 const busy = ref(false)
 const error = ref('')
-const dirty = computed(() => !!(entered.value || selected.value || role.value !== (chosen.value?.role ?? usual.value)))
+const dirty = computed(() => !!(selected.value || role.value !== (chosen.value?.role ?? usual.value)))
 const title = computed(() => t(removing.value ? 'members.remove' : chosen.value ? 'members.change' : 'members.add'))
 
 const section = useTemplateRef<HTMLElement>('section')
 // The buttons of someone who was removed are gone.
 watch(() => props.members, () => catchFocus(() => section.value?.querySelector('button')))
 
-let latest = 0
-async function start(member?: Member, remove = false) {
+const except = computed(() => direct.value.map(m => m.accountId!))
+function start(member?: Member, remove = false) {
   if (busy.value) return
-  const mine = ++latest
-  loading.value = !member
   chosen.value = member
   removing.value = remove
   role.value = member?.role ?? usual.value
-  selected.value = entered.value = error.value = ''
+  selected.value = error.value = ''
   open.value = true
-  if (member) return
-  options.value = [{ value: '', label: t('members.byId') }]
-  try {
-    for (let startAt = 0; ; startAt += 100) {
-      const { data } = await api.GET('/rest/api/3/users/search', { params: { query: { startAt, maxResults: 100 } } })
-      if (mine !== latest || !open.value) return
-      if (!data) {
-        error.value = 'issue.loadChoicesFailed'
-        break
-      }
-      for (const u of data) {
-        if (u.active && u.accountId && !direct.value.some(m => m.accountId === u.accountId)) options.value.push({ value: u.accountId, label: u.emailAddress ? `${u.displayName} (${u.emailAddress})` : u.displayName ?? u.accountId })
-      }
-      if (data.length < 100) break
-    }
-  } catch {
-    if (mine === latest) error.value = 'issue.loadChoicesFailed'
-  } finally {
-    if (mine === latest) loading.value = false
-  }
 }
 
 async function save() {
   if (busy.value) return
-  const accountId = chosen.value?.accountId ?? (selected.value || entered.value.trim())
+  const accountId = chosen.value?.accountId ?? selected.value
   if (!accountId || (!chosen.value && direct.value.some(m => m.accountId === accountId))) {
-    error.value = 'members.invalid'
+    error.value = 'groups.choose'
     return focusError('#member')
   }
   busy.value = true
@@ -93,7 +67,7 @@ async function save() {
     if (response.ok) {
       open.value = false
       emit('changed')
-    } else error.value = response.status === 404 ? 'members.invalid' : 'issue.saveFailed'
+    } else error.value = response.status === 404 ? 'groups.choose' : 'issue.saveFailed'
   } catch {
     error.value = 'issue.saveFailed'
   } finally {
@@ -120,17 +94,13 @@ async function save() {
     <AppDialog v-model:open="open" :dirty="dirty" :title="title">
       <form id="member" @submit.prevent="save">
         <p v-if="chosen" class="mb-3 wrap-anywhere"><bdi>{{ chosen.displayName }}</bdi></p>
-        <LoadingSpinner v-else-if="loading" />
-        <template v-else>
-          <FormField :label="t('members.person')"><SelectInput v-model="selected" :options="options" dir="auto" /></FormField>
-          <FormField v-if="!selected" :label="t('members.id')" :error="error === 'members.invalid' ? t(error) : ''"><TextInput v-model="entered" dir="ltr" /></FormField>
-        </template>
+        <PersonPicker v-else v-model="selected" :except="except" :error="error === 'groups.choose' ? t(error) : ''" />
         <FormField v-if="!removing" :label="t('members.role')"><SelectInput v-model="role" dir="auto" :options="roles" /></FormField>
-        <p role="alert" class="text-accent">{{ error && (chosen || selected || error !== 'members.invalid') ? t(error) : '' }}</p>
+        <p role="alert" class="text-accent">{{ error && (chosen || error !== 'groups.choose') ? t(error) : '' }}</p>
       </form>
       <template #footer="{ close }">
         <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
-        <AppButton type="submit" form="member" :disabled="loading" :variant="removing ? 'danger' : 'primary'">{{ title }}</AppButton>
+        <AppButton type="submit" form="member" :variant="removing ? 'danger' : 'primary'">{{ title }}</AppButton>
       </template>
     </AppDialog>
   </section>

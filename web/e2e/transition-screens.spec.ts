@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, clear, newIssue, open } from './helpers'
 
 async function setup(page: Page) {
   const request = page.request
@@ -106,14 +106,15 @@ test('a move can drop its screen in the workflow editor', async ({ page }) => {
   const edit = page.getByRole('main').getByRole('button', { name: 'Edit move' }).last()
   await edit.click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByLabel('Transition screen')).toHaveValue(screenId)
-  await dialog.getByLabel('Transition screen').selectOption('')
+  const screen = dialog.getByRole('combobox', { name: 'Transition screen' })
+  await expect(screen).toHaveAttribute('data-value', screenId)
+  await clear(screen)
   await dialog.getByRole('button', { name: 'Apply' }).click()
   await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
   await page.reload()
   await edit.click()
-  await expect(dialog.getByLabel('Transition screen')).toHaveValue('')
+  await expect(screen).toHaveAttribute('data-value', '')
 })
 
 for (const [locale, theme, status, save, labels] of [['en', 'dark', 'Status', 'Save', 'Labels'], ['de', 'light', 'Status', 'Speichern', 'Stichwörter'], ['he', 'light', 'סטטוס', 'שמירה', 'תוויות']] as const) {

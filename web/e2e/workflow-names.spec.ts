@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const flows = '/rest/api/3/workflows'
 const main = (page: Page) => page.locator('main')
@@ -98,16 +98,16 @@ test('switching a workflow that someone else switched asks to reload', async ({ 
   await button(page, 'Change workflow').click()
   const dialog = page.getByRole('dialog')
   const select = dialog.getByLabel('Workflow', { exact: true })
-  await select.selectOption({ label: mine.name })
+  await choose(select, mine.name)
   for (const name of ['In Progress', 'Done']) await dialog.getByLabel(name).selectOption({ label: mine.status })
   expect((await page.request.put(`/rest/gidora/1/project/${key}/workflow`, { data: { workflowId: theirs.id } })).status()).toBe(204)
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByText(/Someone else changed this project’s workflow/)).toBeVisible()
-  await expect(select.locator('option:checked')).toHaveText(mine.name)
+  await expect(select).toHaveValue(mine.name)
   await dialog.getByRole('button', { name: 'Reload' }).click()
-  await expect(select.locator('option:checked')).toHaveText(theirs.name)
+  await expect(select).toHaveValue(theirs.name)
   await expect(dialog.getByText(/Someone else/)).toHaveCount(0)
-  await select.selectOption({ label: mine.name })
+  await choose(select, mine.name)
   await dialog.getByLabel(theirs.status).selectOption({ label: mine.status })
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()

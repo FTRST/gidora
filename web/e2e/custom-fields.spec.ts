@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, clear, newIssue, open, searchOptions } from './helpers'
 
 const path = '/rest/api/3/field'
 const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:'
@@ -33,10 +33,10 @@ test('creates all eight kinds, edits one at a time and keeps the name at the tim
     await dialog.getByRole('textbox', { name: names[1] }).pressSequentially('Some notes')
     await field(2).fill('1234567890123456')
     await field(3).fill('2028-02-29')
-    await field(4).selectOption({ label: 'Red' })
-    for (const label of ['Blue', 'Red']) await field(5).selectOption({ label })
+    await choose(field(4), 'Red')
+    for (const label of ['Blue', 'Red']) await choose(field(5), label)
     await expect(dialog.getByRole('listitem')).toHaveText(['Blue', 'Red'])
-    for (const i of [6, 7]) await field(i).selectOption({ label: 'Ada Bello' })
+    for (const i of [6, 7]) await choose(field(i), 'Ada Bello')
     await more.click()
     const create = dialog.getByRole('button', { name: 'Create', exact: true })
     await create.click()
@@ -120,16 +120,21 @@ test('former people and disabled choices can be removed but not added back', asy
   } } }))
   await open(page, '/browse/' + key)
   await page.getByRole('button', { name: 'Edit: Colour' }).click()
-  const colour = page.getByLabel('Colour', { exact: true })
-  await expect(colour.locator('option:checked')).toBeDisabled()
-  await colour.selectOption('')
-  await expect(colour.locator('option')).toHaveCount(1)
-  await colour.press('Escape')
+  const colour = page.getByRole('combobox', { name: 'Colour', exact: true })
+  await expect(colour).toHaveValue('Discontinued')
+  await colour.click()
+  await expect(searchOptions(colour).filter({ hasText: 'Discontinued' })).toHaveAttribute('aria-disabled', 'true')
+  await clear(colour)
+  await colour.click()
+  await expect(searchOptions(colour)).toHaveText(['None'])
+  for (let n = 0; n < 2; n++) await colour.press('Escape') // the list, then the field
   await page.getByRole('button', { name: 'Edit: Reviewers' }).click()
   await page.getByRole('button', { name: 'Remove Mei Tanaka' }).click()
-  const reviewers = page.getByLabel('Reviewers', { exact: true })
+  const reviewers = page.getByRole('combobox', { name: 'Reviewers', exact: true })
   await expect(reviewers).toBeFocused()
-  await expect(reviewers.locator('option[value=former]')).toHaveCount(0)
+  await reviewers.click()
+  await expect(searchOptions(reviewers).filter({ hasText: 'Ada Bello' }).first()).toBeVisible()
+  await expect(searchOptions(reviewers).and(page.locator('[data-value=former]'))).toHaveCount(0)
   await page.getByRole('link', { name: 'GIDORA' }).click()
   await expect(page.getByRole('dialog', { name: 'Discard your changes?' })).toBeVisible()
 })

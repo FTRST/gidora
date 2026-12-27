@@ -17,7 +17,6 @@ import ServerText from './ServerText.vue'
 const props = defineProps<{ project: string; rule: Rule }>()
 const { t } = useI18n()
 const issue = ref('')
-const query = ref('')
 const missing = ref(false)
 const trying = ref(false)
 const error = ref('')
@@ -51,7 +50,7 @@ async function submit() {
     <form id="rule-trial" novalidate @submit.prevent="submit">
       <AppButton v-if="rule.schedule" class="mb-4" type="submit">{{ t('automation.tryNow') }}</AppButton>
       <FormRow v-else>
-        <IssuePicker v-model="issue" v-model:query="query" :project="project" :error="missing && !issue ? t('links.choose') : undefined" />
+        <IssuePicker v-model="issue" :project="project" :error="missing && !issue ? t('links.choose') : undefined" />
         <FormActions><AppButton type="submit">{{ t('automation.tryNow') }}</AppButton></FormActions>
       </FormRow>
     </form>

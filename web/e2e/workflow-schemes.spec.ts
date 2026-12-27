@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkPage, open } from './helpers'
+import { checkPage, choose, open } from './helpers'
 
 test('create a workflow scheme and reopen its type choices', async ({ page }) => {
   const name = crypto.randomUUID()
@@ -7,10 +7,10 @@ test('create a workflow scheme and reopen its type choices', async ({ page }) =>
   await page.getByRole('button', { name: 'Add scheme' }).press('Enter')
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name', { exact: true }).fill(name)
-  await dialog.getByLabel('Task', { exact: true }).selectOption({ label: 'Default' })
+  await choose(dialog.getByLabel('Task', { exact: true }), 'Default')
   await dialog.getByRole('button', { name: 'Save' }).press('Enter')
   await page.getByRole('button', { name, exact: true }).press('Enter')
-  await expect(dialog.getByLabel('Task', { exact: true })).toHaveValue('00000000-0000-4000-8000-000000000001')
+  await expect(dialog.getByLabel('Task', { exact: true })).toHaveAttribute('data-value', '00000000-0000-4000-8000-000000000001')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 })

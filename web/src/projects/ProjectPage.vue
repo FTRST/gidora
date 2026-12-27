@@ -25,7 +25,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import InlineEdit from '../ui/InlineEdit.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import { isKey, isName } from './rules'
@@ -157,7 +157,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     </InlineEdit>
     <InlineEdit :label="t('project.lead')" :hint="t('project.leadHint')" :save="members && ifAllowed(saveLead)" @start="draft.lead = project.lead?.accountId ?? ''" @saved="reload">
       <bdi>{{ project.lead?.displayName }}</bdi>
-      <template #editor><SelectInput dir="auto" v-model="draft.lead" :options="leads" /></template>
+      <template #editor><SearchInput v-model="draft.lead" people :options="leads" /></template>
     </InlineEdit>
     <InlineEdit :label="t('issue.description')" :save="ifAllowed(saveDescription)" @start="draft.description = project.description ?? ''">
       <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}</h2></template>

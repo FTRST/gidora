@@ -13,7 +13,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import { schemePath, type Scheme } from './schemes'
@@ -139,7 +139,7 @@ async function save() {
       <template v-else>
         <FormField :label="t('project.name')" :error="nameError && t(nameError)"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
         <FormField :label="t('issue.description')"><TextArea v-model="description" /></FormField>
-        <FormField :label="t('workflow.copy')"><SelectInput v-model="copy" dir="auto" :options="sources" /></FormField>
+        <FormField :label="t('workflow.copy')"><SearchInput v-model="copy" :options="sources" /></FormField>
       </template>
       <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
       <TrashNotice :projects="trash" />

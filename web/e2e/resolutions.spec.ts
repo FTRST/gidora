@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, open } from './helpers'
+import { checkPage, choose, open } from './helpers'
 
 const path = '/rest/api/3/resolution'
 // All specs share the list, so each test adds entries of its own.
@@ -39,7 +39,7 @@ test('add, edit and delete a resolution with a replacement', async ({ page }) =>
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog.getByLabel('New resolution *')).toBeFocused()
   await expect(dialog.getByLabel('New resolution *')).toHaveAttribute('aria-invalid', 'true')
-  await dialog.getByLabel('New resolution *').selectOption('1')
+  await choose(dialog.getByLabel('New resolution *'), '', { value: '1' })
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(entry(page, renamed)).toHaveCount(0)
@@ -71,7 +71,7 @@ test('names the deleted projects that still use a resolution', async ({ page }) 
   await page.route('**' + path + '/*?*', route => route.fulfill({ status: 409, json: { errors: { trash: 'OLD' } } }))
   await entry(page, name).getByRole('button', { name: 'Delete' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('New resolution *').selectOption('1')
+  await choose(dialog.getByLabel('New resolution *'), '', { value: '1' })
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog.getByRole('alert').filter({ hasText: 'OLD' })).toBeVisible()
 })

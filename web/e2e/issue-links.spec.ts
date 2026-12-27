@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const types = '/rest/api/3/issueLinkType'
 // All specs share the list of types, so each test adds one of its own.
@@ -35,10 +35,8 @@ test('link two issues by title and by key, and remove a link', async ({ page }) 
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(relation).toHaveAttribute('aria-invalid', 'true')
   await expect(relation).toBeFocused()
-  await relation.selectOption('is blocked by')
-  await dialog.getByLabel('Find by key or summary').fill(title.slice(6))
-  await expect(issue.locator('option')).toHaveText(['Choose an issue', `${second} ${title}`])
-  await issue.selectOption(second)
+  await choose(relation, 'is blocked by')
+  await choose(issue, title.slice(6), { name: `${second} ${title}` })
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   await expect(links(page).getByRole('heading', { name: 'is blocked by' })).toBeVisible()
@@ -46,11 +44,10 @@ test('link two issues by title and by key, and remove a link', async ({ page }) 
   await expect(page.locator('ol > li').last()).toContainText(`Link between issues`)
   await expect(page.locator('ol > li').last().locator('dd')).toContainText(second)
 
-  // A key is enough, and what is found by it is chosen.
+  // A key is enough.
   await links(page).getByRole('button', { name: 'Link an issue' }).click()
-  await relation.selectOption('relates to')
-  await dialog.getByLabel('Find by key or summary').fill(second.toLowerCase())
-  await expect(issue).toHaveValue(second)
+  await choose(relation, 'relates to')
+  await choose(issue, second.toLowerCase(), { value: second })
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   await expect(links(page).getByRole('listitem')).toHaveCount(2)
@@ -95,15 +92,14 @@ test('says why a link can’t be added or removed', async ({ page }) => {
   await expect(dialog.getByRole('alert')).toContainText('could not be saved')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await links(page).getByRole('button', { name: 'Link an issue' }).click()
-  await dialog.getByLabel('This issue *').selectOption('causes')
-  await dialog.getByLabel('Find by key or summary').fill(second)
-  await expect(dialog.getByLabel('Issue *', { exact: true })).toHaveValue(second)
+  await choose(dialog.getByLabel('This issue *'), 'causes')
+  await choose(dialog.getByLabel('Issue *', { exact: true }), second, { value: second })
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByRole('alert').filter({ hasText: '200 links' })).toBeVisible()
   // What was chosen isn't lost by accident.
   await page.keyboard.press('Escape')
   await dialog.getByRole('button', { name: 'Keep editing' }).click()
-  await expect(dialog.getByLabel('This issue *')).toHaveValue('4 outward')
+  await expect(dialog.getByLabel('This issue *')).toHaveValue('causes')
 })
 
 test('add, edit and delete a link type', async ({ page }) => {
@@ -185,8 +181,7 @@ for (const [locale, theme, section, add, remove, title, addType_] of [
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await links(page, section).getByRole('button', { name: add }).click()
-    await dialog.getByRole('searchbox').fill(second)
-    await expect(dialog.getByRole('combobox').last()).toHaveValue(second)
+    await choose(dialog.getByRole('combobox').last(), second, { value: second })
     await fits()
 
     await open(page, '/link-types', locale, theme)

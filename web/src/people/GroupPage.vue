@@ -7,11 +7,9 @@ import { catchFocus, focusError, showMore } from '../app/focus'
 import { pageTitle } from '../app/title'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
-import FormField from '../ui/FormField.vue'
+import PersonPicker from '../permissions/PersonPicker.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
-import SelectInput from '../ui/SelectInput.vue'
-import TextInput from '../ui/TextInput.vue'
 import ManagedBy from './ManagedBy.vue'
 import { groupsProvider } from './provider'
 
@@ -24,16 +22,11 @@ const members = ref<Schemas['UserDetails'][]>([])
 const hasMore = ref(false)
 const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
 const list = useTemplateRef<HTMLElement>('list')
-const query = ref('')
-const found = ref<Schemas['Person'][]>([])
+const name = ref<string>()
 const person = ref('')
 const busy = ref(false)
 const error = ref('')
 const message = ref('')
-const options = computed(() => [
-  { value: '', label: t(found.value.length ? 'groups.choose' : 'people.empty') },
-  ...found.value.map(({ user }) => ({ value: user.accountId ?? '', label: `${user.displayName} (${user.emailAddress})` })),
-])
 let latest = 0
 
 async function load(more = false) {
@@ -66,19 +59,6 @@ watch(groupId, () => {
 }, { immediate: true })
 watch(() => group.value?.name, (name) => { pageTitle.value = name ?? '' }, { immediate: true })
 
-let search = 0
-watch(query, async (text) => {
-  const mine = ++search
-  try {
-    const { data } = await api.GET('/rest/gidora/1/people', { params: { query: { query: text, startAt: 0, maxResults: 20 } } })
-    if (mine !== search) return
-    found.value = data ?? []
-    if (!found.value.some((p) => p.user.accountId === person.value)) person.value = ''
-  } catch {
-    if (mine === search) found.value = []
-  }
-}, { immediate: true })
-
 async function change(accountId: string, name: string, add: boolean) {
   if (busy.value) return
   error.value = message.value = ''
@@ -105,7 +85,7 @@ async function change(accountId: string, name: string, add: boolean) {
     busy.value = false
   }
 }
-const add = () => change(person.value, found.value.find((p) => p.user.accountId === person.value)?.user.displayName ?? '', true)
+const add = () => change(person.value, name.value ?? '', true)
 </script>
 
 <template>
@@ -122,8 +102,7 @@ const add = () => change(person.value, found.value.find((p) => p.user.accountId 
       <p>{{ t(provider.scim ? 'groups.managedScim' : 'groups.managedText') }}</p>
     </div>
     <form v-else id="group-person" class="mb-6" novalidate @submit.prevent="add">
-      <FormField :label="t('people.find')"><TextInput v-model="query" type="search" dir="auto" autocomplete="off" /></FormField>
-      <FormField :label="t('members.person')" :error="error === 'groups.choose' ? t(error) : ''"><SelectInput v-model="person" dir="auto" :options="options" /></FormField>
+      <PersonPicker v-model="person" v-model:name="name" :error="error === 'groups.choose' ? t(error) : ''" />
       <AppButton type="submit" variant="primary">{{ t('groups.addPerson') }}</AppButton>
     </form>
     <p role="status" class="font-bold wrap-anywhere">{{ message }}</p>
