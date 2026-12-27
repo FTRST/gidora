@@ -74,7 +74,8 @@ func TestFields(t *testing.T) {
 	t.Parallel()
 	s, _, mei, _, _ := newIssueSite(t)
 	newTask(mei, "DEMO", "Epic", "")
-	newTask(mei, "DEMO", "Task", `,"parent":{"key":"DEMO-1"}`) // Without one the field is left out.
+	// Without a parent and an estimate, their fields are left out.
+	newTask(mei, "DEMO", "Task", `,"parent":{"key":"DEMO-1"},"timetracking":{"originalEstimate":"1h"}`)
 	issue := mei.want(200, "GET", issuePath+"/DEMO-2", "").at("fields").(map[string]any)
 	list := mei.want(200, "GET", restPath+"/field", "")
 	listed := strings.Split(list.texts(list.body, "id"), ", ")
