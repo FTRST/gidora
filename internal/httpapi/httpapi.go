@@ -57,6 +57,10 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &known):
 	case errors.As(err, &pg) && (pg.Code == "22021" || pg.Code == "22P05"):
 		known = Fail(http.StatusBadRequest, "The request contains characters that can't be stored.")
+	case errors.As(err, &pg) && pg.Code == "40P01":
+		// PostgreSQL ended one of two requests that waited for each other.
+		slog.Warn("two requests blocked each other", "method", r.Method, "path", r.URL.Path, "error", err)
+		known = Fail(http.StatusConflict, "Someone else changed this at the same moment. Try again.")
 	case errors.As(err, &pg) && pg.Code == "GA001":
 		known = Archived
 	default:

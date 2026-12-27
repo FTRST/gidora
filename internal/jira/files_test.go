@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -57,8 +57,8 @@ func TestFileRedirect(t *testing.T) {
 			t.Error("accepted path")
 		}
 	}
-	for _, address := range []string{"127.0.0.1", "::1", "::", "::ffff:192.168.1.1", "fe80::1", "169.254.1.2", "fd00::1", "0.0.0.0"} {
-		if fileAddress(net.ParseIP(address), false) {
+	for _, address := range []string{"127.0.0.1", "::1", "::", "::ffff:192.168.1.1", "fe80::1", "169.254.1.2", "fd00::1", "0.0.0.0", "100.100.100.200", "64:ff9b::a9fe:a9fe"} {
+		if publicAddress(netip.MustParseAddr(address), false) {
 			t.Errorf("allowed %s", address)
 		}
 	}

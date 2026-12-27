@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Content from outside](docs/designs/k3-review-outside-content.md) was reviewed. Requests that arrive very slowly are ended, the command that imports from Jira only connects to public addresses, and deleting an issue type no longer blocks other changes in rare cases.
 - [Who can see and change what](docs/designs/k2-review-access.md) was reviewed for every operation. No problems were found, and a new test repeats the check for operations that come later.
 - [Search to choose](docs/designs/u2-search-to-choose.md): type part of a name to choose people, groups, projects, issues, workflows and other long lists. No field asks for an account ID any more.
 - [Running Gidora safely](docs/security.md) is a new guide. With an HTTPS address in `GIDORA_URL`, browsers no longer use the site without it. In the new `compose.yaml` Gidora's container can't change its own files.

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -142,6 +143,8 @@ func (s *Service) content(w http.ResponseWriter, r *http.Request, u auth.User) e
 		kind, place = a.Type, "inline"
 	}
 	careful(w.Header(), kind, strconv.FormatInt(a.ID, 10))
+	// Large files may take longer than other answers, but not for ever.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(5*time.Minute + time.Duration(a.Size>>10)*time.Second))
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(place, map[string]string{"filename": a.Filename}))
 	http.ServeContent(w, r, "", a.Created, &file{ctx: r.Context(), db: s.DB, store: s.Store, viewer: u.AccountID, id: a.ID, size: a.Size, key: a.StorageKey, held: -1})
 	return nil

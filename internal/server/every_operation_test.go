@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -20,8 +21,17 @@ import (
 type operation struct {
 	ID         string `json:"operationId"`
 	Parameters []struct{ Name, In string }
-	Method     string
-	Path       string
+	Body       struct {
+		Content map[string]struct {
+			Schema struct {
+				Ref        string `json:"$ref"`
+				Properties map[string]any
+			}
+		}
+	} `json:"requestBody"`
+	Method string
+	Path   string
+	fields []string // of the request's body
 }
 
 func operations(t *testing.T) (all []operation) {
@@ -31,7 +41,10 @@ func operations(t *testing.T) (all []operation) {
 		t.Fatal(err)
 	}
 	var contract struct {
-		Paths map[string]map[string]operation
+		Paths      map[string]map[string]operation
+		Components struct {
+			Schemas map[string]struct{ Properties map[string]any }
+		}
 	}
 	if err := json.Unmarshal(data, &contract); err != nil {
 		t.Fatal(err)
@@ -39,6 +52,13 @@ func operations(t *testing.T) (all []operation) {
 	for path, methods := range contract.Paths {
 		for method, op := range methods {
 			op.Method, op.Path = strings.ToUpper(method), path
+			for _, content := range op.Body.Content {
+				properties := content.Schema.Properties
+				if name, ok := strings.CutPrefix(content.Schema.Ref, "#/components/schemas/"); ok {
+					properties = contract.Components.Schemas[name].Properties
+				}
+				op.fields = slices.Sorted(maps.Keys(properties))
+			}
 			all = append(all, op)
 		}
 	}
@@ -410,6 +430,68 @@ func unchanged(t *testing.T, before, now map[string]string) {
 	for name, answer := range before {
 		if now[name] != answer {
 			t.Errorf("%s changed from\n%.600s\nto\n%.600s", name, answer, now[name])
+		}
+	}
+}
+
+// Whatever arrives, the answer is never that something went wrong on the server.
+func TestHostileInput(t *testing.T) {
+	t.Parallel()
+	_, ada, _, _, _ := newIssueSite(t)
+	ids := fillProject(ada, "OPEN")
+	texts := []string{"\x00", "\xff", "9223372036854775807", "2147483648", "-1", "1e400", "\\%_'\"", strings.Repeat("x", 5000), "9999-12-31", "0001-01-01T00:00:00.000+0000"}
+	values := []string{"null", "[]", "[null]", "{}", `{"id":null}`, `"\u0000"`, `"\ud800"`, `["\u0000"]`, `{"\u0000":"\u0000"}`, `{"id":"\u0000"}`, "1e308", "9223372036854775807", "-1", "true", `""`, `"99999-01-01"`, `"` + strings.Repeat("x", 70000) + `"`}
+	bodies := []string{"", "null", "[]", "[null]", "0", "{", "\xff", "1e999999", strings.Repeat("[", 9000) + strings.Repeat("]", 9000), strings.Repeat(`{"a":`, 9000) + "1" + strings.Repeat("}", 9000), `{"a":1e999999}`}
+	try := func(method, path, body string) {
+		status, answer := ada.ask(method, path, body)
+		if status == 401 {
+			ada = ada.site.signIn("ada@example.com")
+		} else if status >= 500 {
+			t.Errorf("%s %.200s %.200s = %d %s", method, path, body, status, answer)
+		}
+	}
+	turn := 0
+	// A different one each time, so that all of them reach each kind of code.
+	next := func(all []string) string {
+		turn++
+		return all[turn%len(all)]
+	}
+	for _, op := range operations(t) {
+		// Many wrong passwords lock the account for a while.
+		if op.Path == "/rest/gidora/1/news" || strings.Contains(op.Path, "/oidc") || strings.HasSuffix(op.Path, "/session") || strings.HasSuffix(op.Path, "/password") {
+			continue
+		}
+		whole := op.request(t, ids, "")
+		for range 4 * strings.Count(op.Path, "{") {
+			// The path has been filled in from the start, so change one of its parts.
+			parts, names := strings.Split(whole, "/"), strings.Split(op.Path, "/")
+			for {
+				at := turn % len(parts)
+				turn++
+				if strings.HasPrefix(names[at], "{") {
+					parts[at] = url.PathEscape(next(texts))
+					break
+				}
+			}
+			try(op.Method, strings.Join(parts, "/"), "{}")
+		}
+		for _, p := range op.Parameters {
+			for range 4 {
+				if p.In == "query" {
+					try(op.Method, whole+"?"+url.QueryEscape(p.Name)+"="+url.QueryEscape(next(texts)), "{}")
+				}
+			}
+		}
+		if op.Method == "GET" {
+			continue
+		}
+		for range 4 {
+			try(op.Method, whole, next(bodies))
+		}
+		for _, field := range op.fields {
+			for range 3 {
+				try(op.Method, whole, fmt.Sprintf(`{%q:%s}`, field, next(values)))
+			}
 		}
 	}
 }

@@ -224,7 +224,7 @@ func New(c Config) (http.Handler, error) {
 		return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
 	}))
 	mux.Handle("/", webApp(c.App))
-	return secureHeaders(crossOrigin.Handler(mux), strings.HasPrefix(c.URL, "https://")), nil
+	return inTime(secureHeaders(crossOrigin.Handler(mux), strings.HasPrefix(c.URL, "https://")), grace), nil
 }
 
 // serverInfo says "Cloud" because clients use it to choose which API to speak.
