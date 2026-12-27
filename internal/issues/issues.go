@@ -167,7 +167,7 @@ func ProjectPage(r *http.Request, db metadata.Querier, viewer auth.User, project
 	if err != nil {
 		return nil, "", err
 	}
-	args := []any{projectID, rank, id, size + 1, arg, place.Statuses}
+	args := []any{projectID, arg, rank, id, size + 1, place.Statuses}
 	filter += " AND ($7::bigint[] IS NULL OR i.status_id = ANY($7))"
 	if place.Issue != 0 {
 		filter += " AND i.id = $8"
@@ -181,7 +181,7 @@ func ProjectPage(r *http.Request, db metadata.Querier, viewer auth.User, project
 		filter += and
 		args = append(args, more...)
 	}
-	found, err := List(r.Context(), db, viewer, "AND i.project_id = $2 AND "+access.InProject("i")+" AND (i.rank, i.id) > ($3, $4)"+filter+" ORDER BY i.rank, i.id LIMIT $5", args...)
+	found, err := List(r.Context(), db, viewer, "AND i.project_id = $2 AND "+access.InProject("i")+" AND (i.rank, i.id) > ($4, $5)"+filter+" ORDER BY i.rank, i.id LIMIT $6", args...)
 	if err != nil {
 		return nil, "", err
 	}
@@ -192,6 +192,29 @@ func ProjectPage(r *http.Request, db metadata.Querier, viewer auth.User, project
 		next = fmt.Sprintf("%d.%d", last.rank, last.id)
 	}
 	return found, next, nil
+}
+
+// ProjectCount uses the same location and visibility as ProjectPage.
+func ProjectCount(ctx context.Context, db metadata.Querier, viewer auth.User, project int64, place Place) (int64, error) {
+	where, arg, err := place.filter(ctx, db, viewer, project)
+	if err != nil {
+		return 0, err
+	}
+	args := []any{viewer.AccountID, project, arg}
+	if place.Filter != nil {
+		and, more, err := place.Filter(2)
+		if err != nil {
+			return 0, err
+		}
+		where += and
+		args = append(args, more...)
+	}
+	rows, err := db.Query(ctx, `SELECT count(*) FROM issues i JOIN projects p ON p.id=i.project_id
+		JOIN statuses st ON st.id = i.status_id WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+" AND "+access.InProject("i")+where, args...)
+	if err != nil {
+		return 0, err
+	}
+	return pgx.CollectOneRow(rows, pgx.RowTo[int64])
 }
 
 // WriteBoard returns the issues with the fields that r asks for.

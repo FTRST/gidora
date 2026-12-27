@@ -124,3 +124,11 @@ export const getBulkPermissions: Handlers['getBulkPermissions'] = ({ state, body
   if (!checks || checks > 10000) throw invalid()
   return { globalPermissions, projectPermissions: [...grants.values()].filter(g => g.projects.length || g.issues.length) }
 }
+
+export function operationPage<T>(q: URLSearchParams, all: T[], limit = 100, size = 50) {
+  const startAt = Number(q.get('startAt') ?? 0)
+  const maxResults = Math.min(limit, Number(q.get('maxResults') ?? size))
+  if (![startAt, maxResults].every(n => Number.isInteger(n) && n >= 0)) throw new ApiError(400, 'Check the page.')
+  const values = all.slice(startAt, startAt + maxResults)
+  return { startAt, maxResults, total: all.length, isLast: startAt + values.length >= all.length, values }
+}

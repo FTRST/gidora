@@ -1,5 +1,83 @@
 {
   "schemas": {
+    "DevelopmentItem": {
+      "type": "object",
+      "required": [
+        "title",
+        "url",
+        "author",
+        "detail",
+        "state",
+        "updated"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "IssueDevelopment": {
+      "type": "object",
+      "required": [
+        "pullRequests",
+        "branches",
+        "commits",
+        "builds",
+        "deployments",
+        "totalCommits"
+      ],
+      "properties": {
+        "pullRequests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "commits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "builds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "deployments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DevelopmentItem"
+          }
+        },
+        "totalCommits": {
+          "type": "integer"
+        }
+      }
+    },
     "ServerSettings": {
       "type": "object",
       "required": [
@@ -4243,6 +4321,55 @@
           "type": "string"
         }
       }
+    },
+    "QuickFilterChange": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "jql": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        }
+      }
+    },
+    "BoardQuickFilter": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "description",
+        "position",
+        "boardId"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "jql": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "boardId": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -4275,6 +4402,53 @@
     "SoftwareIssueBean"
   ],
   "paths": {
+    "/rest/gidora/1/issue/{issueIdOrKey}/development": {
+      "get": {
+        "operationId": "getIssueDevelopment",
+        "parameters": [
+          {
+            "name": "issueIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDevelopment"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A26"
+      }
+    },
     "/rest/gidora/1/server-settings": {
       "get": {
         "operationId": "getServerSettings",
@@ -8835,6 +9009,133 @@
           },
           "required": true
         }
+      }
+    },
+    "/rest/gidora/1/board/{boardId}/quickfilter": {
+      "post": {
+        "operationId": "createQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardQuickFilter"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickFilterChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/board/{boardId}/quickfilter/{quickFilterId}": {
+      "put": {
+        "operationId": "updateQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "quickFilterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardQuickFilter"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickFilterChange"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "quickFilterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25"
       }
     }
   }

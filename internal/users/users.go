@@ -25,6 +25,7 @@ type Service struct {
 
 // Routes adds the operations.
 func (s *Service) Routes(mux *http.ServeMux) {
+	s.peopleRoutes(mux)
 	mux.HandleFunc("GET /rest/api/3/user", s.Auth.Require(s.get))
 	mux.HandleFunc("GET /rest/api/3/user/search", s.Auth.Require(s.find))
 	mux.HandleFunc("GET /rest/api/3/user/assignable/search", s.Auth.Require(s.findAssignable))
@@ -91,9 +92,16 @@ const mostPeople = 1000
 
 // reply answers with one page of the people that list returns.
 func (s *Service) reply(w http.ResponseWriter, r *http.Request, u auth.User, rest string, args ...any) error {
+	return s.peoplePage(w, r, u, false, rest, args...)
+}
+
+func (s *Service) peoplePage(w http.ResponseWriter, r *http.Request, u auth.User, firstThousand bool, rest string, args ...any) error {
 	startAt, maxResults, err := httpapi.Page(r.URL.Query(), 50, mostPeople)
 	if err != nil {
 		return err
+	}
+	if firstThousand {
+		maxResults = min(maxResults, int32(mostPeople-min(startAt, mostPeople)))
 	}
 	// First, so that their numbers don't depend on rest.
 	args = append([]any{maxResults, startAt}, args...)

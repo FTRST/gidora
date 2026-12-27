@@ -5,6 +5,7 @@ export const permissions: Record<string, string> = {
   'manage:jira-project': 'oauth.projects',
   'manage:jira-configuration': 'oauth.config',
   'manage:jira-webhook': 'oauth.hooks',
+  'send:gidora-development': 'oauth.development',
   offline_access: 'oauth.offline',
 }
 

@@ -29,6 +29,7 @@ export function createMockServer(providers: string | { id: string; name: string;
 
     if (!state.signedIn && !['getAnnouncement', 'getServerInfo', 'getOidc', 'startOidc', 'finishOidc', 'finishOidcAt', 'finishSignOut', 'getSession', 'signIn', 'signOut', 'resetPassword', 'stopEmails'].includes(operation.id)) return failure(401, 'Sign in first.')
 
+    if (/^\/rest\/(devinfo|builds|deployments)\//.test(url.pathname) && request.headers.get('Authorization') !== 'Bearer mock-development') return failure(403, 'program')
     if (url.pathname.startsWith('/rest/gidora/1/oauth/') && request.headers.has('Authorization')) return failure(403, 'session')
     if (url.pathname === '/rest/gidora/1/jira-import' && request.headers.has('Authorization')) return failure(403, 'administrator')
     const values = operation.pattern.exec(url.pathname)!.slice(1).map(decodeURIComponent)
@@ -42,7 +43,8 @@ export function createMockServer(providers: string | { id: string; name: string;
     const text = operation.id === 'addAttachment' ? '' : await request.text()
     let body: unknown
     try {
-      body = text ? JSON.parse(text) : {}
+      body = operation.id === 'setPreference' && request.headers.get('Content-Type')?.startsWith('text/plain') && !text.startsWith('"')
+        ? text : text ? JSON.parse(text) : {}
     } catch {
       return failure(400, 'The request body is not valid JSON.')
     }

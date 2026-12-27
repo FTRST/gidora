@@ -14,16 +14,18 @@ import (
 // even if it lives in a package that has never done administration before.
 func TestAdministrativeWrites(t *testing.T) {
 	writers := map[string]string{
+		"devinfo/routes":          "deleteRepository deleteByProperties deleteDeploymentsByProperty deleteBuildsByProperty",
+		"boards/manage":           "createBoard updateBoard deleteBoard createQuickFilter updateQuickFilter deleteQuickFilter",
 		"auth/people":             "registerProgram editProgram deleteProgram renewProgramSecret createUser invitePerson changeAccount passwordLink unlinkPersonOidc releaseAccount emailPasswordLink changeSignInSettings removeProvisioning createProvisioningToken",
 		"auth/email":              "changeEmailSettings",
 		"notifications/devices":   "setDeviceSettings",
 		"users/groups":            "createGroup removeGroup addUserToGroup removeUserFromGroup renameGroup",
 		"projects/role_admin":     "createProjectRole partialUpdateProjectRole fullyUpdateProjectRole deleteProjectRole setRoleDetails",
-		"projects/roles":          "addProjectMember removeProjectMember addActorUsers deleteActor",
+		"projects/roles":          "addProjectMember removeProjectMember addActorUsers deleteActor setActors",
 		"projects/projects":       "createProject updateProject deleteProject",
 		"projects/archive":        "archiveProject",
 		"trash/trash":             "restore restoreProject",
-		"schemes/schemes":         "createPermissionScheme updatePermissionScheme deletePermissionScheme createPermissionGrant deletePermissionSchemeEntity assignPermissionScheme setDefaultPermissionScheme createIssueSecurityScheme deleteSecurityScheme saveIssueSecurity createNotificationScheme updateNotificationScheme addNotifications deleteNotificationScheme removeNotificationFromNotificationScheme",
+		"schemes/schemes":         "createPermissionScheme updatePermissionScheme deletePermissionScheme createPermissionGrant deletePermissionSchemeEntity assignPermissionScheme setDefaultPermissionScheme createIssueSecurityScheme deleteSecurityScheme saveIssueSecurity setDefaultLevels associateSchemesToProjects updateIssueSecurityScheme addSecurityLevel removeLevel updateSecurityLevel addSecurityLevelMembers removeMemberFromSecurityLevel createNotificationScheme updateNotificationScheme addNotifications deleteNotificationScheme removeNotificationFromNotificationScheme",
 		"fields/fields":           "createCustomField updateCustomField deleteCustomField restoreCustomField trashCustomField",
 		"fields/contexts":         "createCustomFieldContext setContextDefaultValues updateCustomFieldContext deleteCustomFieldContext addIssueTypesToContext removeIssueTypesFromContext assignProjectsToCustomFieldContext removeCustomFieldContextFromProjects addFieldSettings changeFieldSettings",
 		"fields/options":          "createCustomFieldOption updateCustomFieldOption reorderCustomFieldOptions deleteCustomFieldOption",
@@ -43,11 +45,12 @@ func TestAdministrativeWrites(t *testing.T) {
 		"server/administration":   "setBanner setServerSettings",
 	}
 	exceptions := map[string]string{
-		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows readWorkflowSchemes getRequiredWorkflowSchemeMappings getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField",
+		"program data":                        "storeDevelopmentInformation submitDeployments submitBuilds deleteEntity deleteDeploymentByKey deleteBuildByKey",
+		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions getPermittedProjects countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows readWorkflowSchemes getRequiredWorkflowSchemeMappings getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField",
 		"fixed options, no writes":            "setSharedTimeTrackingConfiguration",
 		"delivery only":                       "testEmail emailInvitation sendWebhookAgain testWebhook",
-		"personal settings or session":        "programConsent withdrawGrant setAutoWatch setDevice removeDevice setEmailNotifications setEmailSchedule stopEmails setLanguage setNotificationSettings setProjectNotificationSettings readNotifications setNotificationRead linkOidc unlinkOidc changePassword resetPassword signIn signOut createApiToken deleteApiToken",
-		"board or sprint":                     "moveIssuesToBacklogForBoard createBoard deleteBoard moveIssuesToBoard removeIssuesFromEpic moveIssuesToEpic rankIssues estimateIssueForBoard createSprint partiallyUpdateSprint updateSprint deleteSprint moveIssuesToSprintAndRank swapSprint updateBoard setBacklogSettings setBoardColumns createProjectBoard setEstimation completeSprint",
+		"personal settings or session":        "programConsent withdrawGrant setAutoWatch setPreference removePreference setDevice removeDevice setEmailNotifications setEmailSchedule stopEmails setLanguage setNotificationSettings setProjectNotificationSettings readNotifications setNotificationRead linkOidc unlinkOidc changePassword resetPassword signIn signOut createApiToken deleteApiToken",
+		"board or sprint":                     "moveIssuesToBacklogForBoard moveIssuesToBacklog toggleFeatures moveIssuesToBoard removeIssuesFromEpic moveIssuesToEpic rankIssues estimateIssueForBoard createSprint partiallyUpdateSprint updateSprint deleteSprint moveIssuesToSprintAndRank swapSprint setBacklogSettings setBoardColumns createProjectBoard setEstimation completeSprint",
 		"dashboard or filter":                 "createDashboard bulkEditDashboards addGadget removeGadget updateGadget deleteDashboardItemProperty setDashboardItemProperty deleteDashboard updateDashboard copyDashboard createFilter setDefaultShareScope updateFilter deleteFilter setColumns resetColumns setFavouriteForFilter deleteFavouriteForFilter changeFilterOwner addSharePermission deleteSharePermission setIssueNavigatorDefaultColumns setHomeDashboard deleteHomeDashboard setDashboardFavourite deleteDashboardFavourite",
 		"issue data, components and releases": "removeAttachment createComponent deleteComponent updateComponent createIssue editIssue deleteIssue assignIssue addAttachment addComment updateComment deleteComment deleteRemoteIssueLinkByGlobalId createOrUpdateRemoteIssueLink deleteRemoteIssueLinkById updateRemoteIssueLink doTransition addVote removeVote addWatcher removeWatcher addWorklog deleteWorklog updateWorklog linkIssues deleteIssueLink createVersion updateVersion mergeVersions moveVersion deleteAndReplaceVersion createIssues submitBulkDelete submitBulkEdit submitBulkTransition submitBulkUnwatch submitBulkWatch cancelTask notify archiveIssues unarchiveIssues archiveIssuesAsync submitBulkArchive",
 	}

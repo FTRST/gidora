@@ -270,3 +270,46 @@ func grantedIDs(ids []int64, grants map[int64][]string, readOnly map[int64]bool,
 	}
 	return out
 }
+
+func (s permissions) permitted(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	in, err := httpapi.Read[api.PermissionsKeysBean](w, r)
+	if err != nil {
+		return err
+	}
+	if len(in.Permissions) == 0 {
+		return httpapi.Fail(400, "Send project permissions.")
+	}
+	for _, key := range in.Permissions {
+		p := access.Permission(key)
+		if p.Name() == "" || p.Global() {
+			return httpapi.Fail(400, "Choose known project permissions.")
+		}
+	}
+	rows, err := s.DB.Query(r.Context(), `SELECT p.id,p.key,p.archived_at IS NOT NULL,
+		ARRAY(SELECT permission FROM project_permissions WHERE project_id=p.id AND account_id=$1)
+		FROM projects p WHERE p.id IN (SELECT visible_projects($1)) ORDER BY p.id`, u.AccountID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	out := []api.ProjectIdentifierBean{}
+	for rows.Next() {
+		var project api.ProjectIdentifierBean
+		var archived bool
+		var grants []string
+		if err := rows.Scan(&project.Id, &project.Key, &archived, &grants); err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(in.Permissions, func(key string) bool {
+			p := access.Permission(key)
+			return archived && !access.OnlyBrowse(p) || !p.Allows(u.Administrator, grants)
+		}) {
+			out = append(out, project)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	httpapi.JSON(w, 200, api.PermittedProjects{Projects: &out})
+	return nil
+}

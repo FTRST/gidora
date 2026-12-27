@@ -13,7 +13,7 @@ beforeEach(() => {
   handle = createMockServer()
 })
 async function call(method: string, path: string, body?: unknown) {
-  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }) }))
+  const response = await handle(new Request(`http://localhost${path}`, { method, ...(/^\/rest\/(devinfo|deployments|builds)\//.test(path) && { headers: { Authorization: 'Bearer mock-development' } }), ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }) }))
   const text = await response.text()
   const isJson = response.headers.get('Content-Type') === 'application/json'
   return { status: response.status, body: text ? (isJson ? JSON.parse(text) : text) : undefined }
@@ -60,7 +60,27 @@ const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:0
 /** One working request for each operation. A new operation needs one here. */
 const selected = { selectedIssueIdsOrKeys: ['DEMO-1'] }
 const bulk = '/rest/api/3/bulk/issues/'
+const pipeline = { id: 'shop', displayName: 'Shop', url: 'https://example.org/shop' }
+const runData = { displayName: 'Release', url: pipeline.url, updateSequenceNumber: 1, state: 'successful', lastUpdated: dates.endDate, issueKeys: ['DEMO-1'] }
+const deploymentPath = '/rest/deployments/0.1/pipelines/shop/environments/test/deployments/1'
+const buildPath = '/rest/builds/0.1/pipelines/shop/builds/1'
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getIssueDevelopment: ['/rest/gidora/1/issue/DEMO-1/development'],
+  storeDevelopmentInformation: ['/rest/devinfo/0.10/bulk', { repositories: [{ id: 'app', name: 'App', url: pipeline.url, updateSequenceId: 1 }] }],
+  getRepository: ['/rest/devinfo/0.10/repository/app'],
+  deleteRepository: ['/rest/devinfo/0.10/repository/app'],
+  deleteEntity: ['/rest/devinfo/0.10/repository/app/commit/hash'],
+  existsByProperties: ['/rest/devinfo/0.10/existsByProperties?team=shop'],
+  deleteByProperties: ['/rest/devinfo/0.10/bulkByProperties?team=shop'],
+  submitDeployments: ['/rest/deployments/0.1/bulk', { deployments: [{ ...runData, deploymentSequenceNumber: 1, pipeline, description: 'Run', environment: { id: 'test', displayName: 'Test', type: 'testing' } }] }],
+  getDeploymentByKey: [deploymentPath],
+  getDeploymentGatingStatusByKey: [deploymentPath + '/gating-status'],
+  deleteDeploymentByKey: [deploymentPath],
+  deleteDeploymentsByProperty: ['/rest/deployments/0.1/bulkByProperties?team=shop'],
+  submitBuilds: ['/rest/builds/0.1/bulk', { builds: [{ ...runData, pipelineId: 'shop', buildNumber: 1 }] }],
+  getBuildByKey: [buildPath],
+  deleteBuildByKey: [buildPath],
+  deleteBuildsByProperty: ['/rest/builds/0.1/bulkByProperties?team=shop'],
   getAuditRecords: ['/rest/api/3/auditing/record'],
   getServerConfiguration: ['/rest/api/3/configuration'],
   getAnnouncement: ['/rest/gidora/1/announcement'],
@@ -441,6 +461,31 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAllStatuses: ['/rest/api/3/project/DEMO/statuses'],
   getAllLabels: ['/rest/api/3/label'],
   getUser: ['/rest/api/3/user?accountId=user-mei'],
+  getAllUsersDefault: ['/rest/api/3/users'],
+  findUsersForPicker: ['/rest/api/3/user/picker?query=Ada'],
+  findUsersAndGroups: ['/rest/api/3/groupuserpicker?query=gidora'],
+  findBulkAssignableUsers: ['/rest/api/3/user/assignable/multiProjectSearch?projectKeys=DEMO&query=Mei'],
+  findUsersWithAllPermissions: ['/rest/api/3/user/permission/search?projectKey=DEMO&permissions=CREATE_ISSUES'],
+  findUsersByQuery: ['/rest/api/3/user/search/query?query=is+reporter+of+DEMO'],
+  getPermittedProjects: ['/rest/api/3/permissions/project', { permissions: ['CREATE_ISSUES'] }],
+  getLocale: ['/rest/api/3/mypreferences/locale'],
+  getPreference: ['/rest/api/3/mypreferences?key=autoWatch'],
+  setPreference: ['/rest/api/3/mypreferences?key=autoWatch', 'false'],
+  removePreference: ['/rest/api/3/mypreferences?key=autoWatch'],
+  getProjectRoleDetails: ['/rest/api/3/project/DEMO/roledetails'],
+  setActors: ['/rest/api/3/project/DEMO/role/2', { categorisedActors: { 'atlassian-user-role-actor': ['user-mei'] } }],
+  getSecurityLevels: ['/rest/api/3/issuesecurityschemes/level'],
+  searchSecuritySchemes: ['/rest/api/3/issuesecurityschemes/search'],
+  searchProjectsUsingSecuritySchemes: ['/rest/api/3/issuesecurityschemes/project'],
+  associateSchemesToProjects: ['/rest/api/3/issuesecurityschemes/project', { projectId: '10000', schemeId: '60000' }],
+  setDefaultLevels: ['/rest/api/3/issuesecurityschemes/level/default', { defaultValues: [{ issueSecuritySchemeId: '60000', defaultLevelId: '60001' }] }],
+  getIssueSecurityLevelMembers: ['/rest/api/3/issuesecurityschemes/60000/members'],
+  updateIssueSecurityScheme: ['/rest/api/3/issuesecurityschemes/60000', { name: 'Team' }],
+  addSecurityLevel: ['/rest/api/3/issuesecurityschemes/60000/level', { levels: [{ name: 'Team' }] }],
+  updateSecurityLevel: ['/rest/api/3/issuesecurityschemes/60000/level/60001', { name: 'Team' }],
+  removeLevel: ['/rest/api/3/issuesecurityschemes/60000/level/60001'],
+  addSecurityLevelMembers: ['/rest/api/3/issuesecurityschemes/60000/level/60001/member', { members: [{ type: 'reporter' }] }],
+  removeMemberFromSecurityLevel: ['/rest/api/3/issuesecurityschemes/60000/level/60001/member/60002'],
   findUsers: ['/rest/api/3/user/search?query=ada'],
   findUsersWithBrowsePermission: ['/rest/api/3/user/viewissue/search?projectKey=DEMO'],
   bulkGetUsers: ['/rest/api/3/user/bulk?accountId=ada'],
@@ -528,6 +573,21 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   setIssueNavigatorDefaultColumns: ['/rest/api/3/settings/columns', { columns: ['summary', 'duedate'] }],
   createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 50000, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
   getBoard: [board],
+  getBoardByFilterId: ['/rest/agile/1.0/board/filter/50000'],
+  getProjects: [board + '/project'],
+  getProjectsFull: [board + '/project/full'],
+  getFeaturesForBoard: [board + '/features'],
+  toggleFeatures: [board + '/features', { feature: 'BOARD', enabling: false }],
+  getReportsForBoard: [board + '/reports'],
+  getAllQuickFilters: [board + '/quickfilter'],
+  getQuickFilter: [board + '/quickfilter/60000'],
+  createQuickFilter: ['/rest/gidora/1/board/1/quickfilter', { name: 'Bugs', jql: 'type = Bug' }],
+  updateQuickFilter: ['/rest/gidora/1/board/1/quickfilter/60000', { name: 'Tasks', jql: 'type = Task' }],
+  deleteQuickFilter: ['/rest/gidora/1/board/1/quickfilter/60000'],
+  getApproximateIssueCountForBacklog: [boardIssues + '/backlog/approximate-count'],
+  getApproximateIssueCountForBoard: [boardIssues + '/issue/approximate-count'],
+  getBoardIssuesForSprintJSIS: [boardIssues + '/sprint/60000/issue'],
+  moveIssuesToBacklog: ['/rest/agile/1.0/backlog/issue', { issues: ['DEMO-2'] }],
   deleteBoard: [board],
   getConfiguration: [`${board}/configuration`],
   getIssuesForBoardJSIS: [`${boardIssues}/issue`],
@@ -642,10 +702,14 @@ describe('the contract', () => {
       // Two contexts can't both be for all projects.
       if (id === 'removeCustomFieldContextFromProjects') await call('DELETE', extra + '/context/10001')
     }
-    if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
+    if (['getSecurityLevels', 'searchSecuritySchemes', 'searchProjectsUsingSecuritySchemes', 'associateSchemesToProjects', 'setDefaultLevels', 'getIssueSecurityLevelMembers', 'updateIssueSecurityScheme', 'addSecurityLevel', 'updateSecurityLevel', 'removeLevel', 'addSecurityLevelMembers', 'removeMemberFromSecurityLevel', 'getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
+    if (id === 'removeMemberFromSecurityLevel') await call('PUT', ...examples.addSecurityLevelMembers)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'unarchiveIssues' || id === 'getArchivedIssues') await call('PUT', ...examples.archiveIssues)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
+    if (id === 'getRepository') await call('POST', ...examples.storeDevelopmentInformation)
+    if (id === 'getBuildByKey') await call('POST', ...examples.submitBuilds)
+    if (id === 'getDeploymentByKey' || id === 'getDeploymentGatingStatusByKey') await call('POST', ...examples.submitDeployments)
     if (id === 'renewProgramSecret') await call('POST', ...examples.registerProgram)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
@@ -664,6 +728,8 @@ describe('the contract', () => {
     }
     // The last board of a project stays.
     if (id === 'deleteBoard') await call('POST', ...examples.createProjectBoard)
+    if (id === 'toggleFeatures') return expect((await call(method, ...examples[id])).status).toBe(400)
+    if (path.includes('{quickFilterId}')) await call('POST', ...examples.createQuickFilter)
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'swapSprint') await call('POST', ...examples.createSprint)
     if (id === 'getClosedSprints') {

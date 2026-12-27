@@ -29,10 +29,10 @@ export function boardIn({ state, params, query }: Asked) {
 }
 
 /** What the filter of a board finds for this person. */
-export function fitsBoard(state: State, b: MockBoard): (i: MockIssue) => boolean {
-  if (!b.jql) return () => true
+export function fitsBoard(state: State, b: Pick<MockBoard, 'jql'>, extra: string[] = []): (i: MockIssue) => boolean {
+  if (!b.jql && !extra.length) return () => true
   try {
-    const found = new Set(mockSearch(state, b.jql).map((i) => i.id))
+    const found = new Set(mockSearch(state, b.jql, extra).map((i) => i.id))
     return (i) => found.has(i.id)
   } catch (error) {
     if (!(error instanceof ApiError)) throw error
@@ -70,7 +70,53 @@ function add(state: State, projectId: string, name: string, jql: string) {
 
 const own = (state: State, b: MockBoard) => ({ id: b.id, name: boardName(state, b), jql: b.jql })
 
+export function fromFilter(state: State, board: MockBoard, id: string) {
+  return board.source === id && state.filters.some((f) => f.id === id && seesFilter(state, f))
+}
+
+export function readableQuick(c: Asked) {
+  return (boardOf(c).quick ?? []).map((f) => ({ ...f, jql: problem(c.state, f.jql) ? undefined : f.jql }))
+}
+
+function changeQuick(c: Context<'createQuickFilter' | 'updateQuickFilter' | 'deleteQuickFilter'>, remove = false) {
+  const board = boardOf(c)
+  requireAccess(c.state, board.projectId)
+  const all = board.quick ??= []
+  const old = all.find((f) => String(f.id) === c.params.quickFilterId)
+  if (c.params.quickFilterId && !old) throw notFound('The quick filter')
+  if (!old && all.length >= 20) throw new ApiError(400, '', { board: 'A board can have at most 20 quick filters.' })
+  const body = remove ? undefined : c.body
+  if (old && (remove || body?.position !== undefined)) {
+    if (body && (Object.keys(body).length !== 1 || !Number.isInteger(body.position) || body.position! < 0 || body.position! >= all.length)) throw new ApiError(400, '', { position: 'Choose a position.' })
+    all.splice(all.indexOf(old), 1)
+    if (body) all.splice(body.position!, 0, old)
+    all.forEach((f, i) => { f.position = i })
+    return { ...old, jql: undefined }
+  }
+  const { name, jql, errors } = check(c.state, { name: body?.name ?? '', jql: body?.jql })
+  const description = body?.description?.trim() ?? old?.description ?? ''
+  if (body?.position !== undefined) errors.position = 'Add at the end.'
+  if (!jql || jql.includes('\0')) errors.jql = 'Enter a query.'
+  if (description.includes('\0') || [...description].length > 1000) errors.description = 'Use at most 1,000 characters.'
+  if (Object.keys(errors).length) throw new ApiError(400, '', errors)
+  const filter = { boardId: board.id, name: name!, jql: jql!, description, position: old?.position ?? all.length, id: old?.id ?? c.state.nextId++ }
+  all[filter.position] = filter
+  return filter
+}
+
 export const boardHandlers = {
+  createQuickFilter: changeQuick,
+  updateQuickFilter: changeQuick,
+  deleteQuickFilter: (c) => { changeQuick(c, true) },
+  getQuickFilter: (c) => {
+    const filter = readableQuick(c).find((f) => String(f.id) === c.params.quickFilterId)
+    if (!filter) throw notFound('The quick filter')
+    return filter
+  },
+  toggleFeatures: (c) => {
+    boardOf(c)
+    throw new ApiError(400, '', { feature: 'Board features have no independent switches.' })
+  },
   createBoard: ({ state, view, body }) => {
     const { name, errors } = check(state, { name: body.name ?? '' })
     const { type, projectKeyOrId } = body.location ?? {}
@@ -83,7 +129,9 @@ export const boardHandlers = {
     requireAccess(state, project!.id)
     const wrong = filter!.jql && problem(state, filter!.jql)
     if (wrong) throw new ApiError(400, '', { filterId: wrong })
-    return view.board(add(state, project!.id, name!, filter!.jql))
+    const board = add(state, project!.id, name!, filter!.jql)
+    board.source = filter!.id
+    return view.board(board)
   },
   deleteBoard: (c) => {
     const board = boardOf(c)
@@ -110,7 +158,10 @@ export const boardHandlers = {
     const { name, jql, errors } = check(c.state, c.body)
     if (Object.keys(errors).length) throw new ApiError(400, '', errors)
     if (name !== undefined) board.name = name
-    if (jql !== undefined) board.jql = jql
+    if (jql !== undefined && board.jql !== jql) {
+      delete board.source
+      board.jql = jql
+    }
     return own(c.state, board)
   },
 } satisfies Partial<Handlers>

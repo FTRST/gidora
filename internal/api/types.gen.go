@@ -799,6 +799,24 @@ func (e EmailSettingsSignIn) Valid() bool {
 	}
 }
 
+// Defines values for EntityAssociationAssociationType.
+const (
+	EntityAssociationAssociationTypeCommit     EntityAssociationAssociationType = "commit"
+	EntityAssociationAssociationTypeRepository EntityAssociationAssociationType = "repository"
+)
+
+// Valid indicates whether the value is a known member of the EntityAssociationAssociationType enum.
+func (e EntityAssociationAssociationType) Valid() bool {
+	switch e {
+	case EntityAssociationAssociationTypeCommit:
+		return true
+	case EntityAssociationAssociationTypeRepository:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventNotificationNotificationType.
 const (
 	EventNotificationNotificationTypeAllWatchers      EventNotificationNotificationType = "AllWatchers"
@@ -1029,22 +1047,22 @@ func (e FieldWasClauseOperator) Valid() bool {
 
 // Defines values for FoundGroupManagedBy.
 const (
-	ADMINS      FoundGroupManagedBy = "ADMINS"
-	EXTERNAL    FoundGroupManagedBy = "EXTERNAL"
-	OPEN        FoundGroupManagedBy = "OPEN"
-	TEAMMEMBERS FoundGroupManagedBy = "TEAM_MEMBERS"
+	FoundGroupManagedByADMINS      FoundGroupManagedBy = "ADMINS"
+	FoundGroupManagedByEXTERNAL    FoundGroupManagedBy = "EXTERNAL"
+	FoundGroupManagedByOPEN        FoundGroupManagedBy = "OPEN"
+	FoundGroupManagedByTEAMMEMBERS FoundGroupManagedBy = "TEAM_MEMBERS"
 )
 
 // Valid indicates whether the value is a known member of the FoundGroupManagedBy enum.
 func (e FoundGroupManagedBy) Valid() bool {
 	switch e {
-	case ADMINS:
+	case FoundGroupManagedByADMINS:
 		return true
-	case EXTERNAL:
+	case FoundGroupManagedByEXTERNAL:
 		return true
-	case OPEN:
+	case FoundGroupManagedByOPEN:
 		return true
-	case TEAMMEMBERS:
+	case FoundGroupManagedByTEAMMEMBERS:
 		return true
 	default:
 		return false
@@ -1207,6 +1225,24 @@ func (e IssueBulkEditFieldMultiSelectFieldOptions) Valid() bool {
 	case IssueBulkEditFieldMultiSelectFieldOptionsREMOVEALL:
 		return true
 	case IssueBulkEditFieldMultiSelectFieldOptionsREPLACE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueIdOrKeysAssociationAssociationType.
+const (
+	IssueIdOrKeys IssueIdOrKeysAssociationAssociationType = "issueIdOrKeys"
+	IssueKeys     IssueIdOrKeysAssociationAssociationType = "issueKeys"
+)
+
+// Valid indicates whether the value is a known member of the IssueIdOrKeysAssociationAssociationType enum.
+func (e IssueIdOrKeysAssociationAssociationType) Valid() bool {
+	switch e {
+	case IssueIdOrKeys:
+		return true
+	case IssueKeys:
 		return true
 	default:
 		return false
@@ -2593,6 +2629,27 @@ func (e ProjectNotificationChoicesUpdate) Valid() bool {
 	}
 }
 
+// Defines values for ProjectRoleDetailsType.
+const (
+	AIAGENTROLE ProjectRoleDetailsType = "AI_AGENT_ROLE"
+	DEFAULT     ProjectRoleDetailsType = "DEFAULT"
+	GUESTROLE   ProjectRoleDetailsType = "GUEST_ROLE"
+)
+
+// Valid indicates whether the value is a known member of the ProjectRoleDetailsType enum.
+func (e ProjectRoleDetailsType) Valid() bool {
+	switch e {
+	case AIAGENTROLE:
+		return true
+	case DEFAULT:
+		return true
+	case GUESTROLE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderSettingsGroupsProblem.
 const (
 	ProviderSettingsGroupsProblemMissing  ProviderSettingsGroupsProblem = "missing"
@@ -2746,6 +2803,21 @@ func (e ScreenChangeAction) Valid() bool {
 	case ScreenChangeActionDelete:
 		return true
 	case ScreenChangeActionUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceIdOrKeysAssociationAssociationType.
+const (
+	ServiceIdOrKeys ServiceIdOrKeysAssociationAssociationType = "serviceIdOrKeys"
+)
+
+// Valid indicates whether the value is a known member of the ServiceIdOrKeysAssociationAssociationType enum.
+func (e ServiceIdOrKeysAssociationAssociationType) Valid() bool {
+	switch e {
+	case ServiceIdOrKeys:
 		return true
 	default:
 		return false
@@ -3319,6 +3391,30 @@ func (e UserPermissionType) Valid() bool {
 	}
 }
 
+// Defines values for UserPickerUserAccountType.
+const (
+	UserPickerUserAccountTypeApp       UserPickerUserAccountType = "app"
+	UserPickerUserAccountTypeAtlassian UserPickerUserAccountType = "atlassian"
+	UserPickerUserAccountTypeCustomer  UserPickerUserAccountType = "customer"
+	UserPickerUserAccountTypeUnknown   UserPickerUserAccountType = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the UserPickerUserAccountType enum.
+func (e UserPickerUserAccountType) Valid() bool {
+	switch e {
+	case UserPickerUserAccountTypeApp:
+		return true
+	case UserPickerUserAccountTypeAtlassian:
+		return true
+	case UserPickerUserAccountTypeCustomer:
+		return true
+	case UserPickerUserAccountTypeUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VersionMoveBeanPosition.
 const (
 	VersionMoveBeanPositionEarlier VersionMoveBeanPosition = "Earlier"
@@ -3679,6 +3775,258 @@ func (e GetConfiguration200JSONResponseBodyLocationType) Valid() bool {
 	}
 }
 
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBACKLOG        GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "BACKLOG"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBOARD          GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "BOARD"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCALENDAR       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "CALENDAR"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCODE           GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "CODE"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS    GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "DEPLOYMENTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "DEVTOOLS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureESTIMATION     GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "ESTIMATION"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureGOALS          GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "GOALS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureINCIDENTS      GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "INCIDENTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "ISSUE_NAVIGATOR"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureLISTVIEW       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "LIST_VIEW"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "ON_CALL_SCHEDULE"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeaturePAGES          GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "PAGES"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureRELEASES       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "RELEASES"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREPORTS        GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "REPORTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREQUESTS       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "REQUESTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSECURITY       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "SECURITY"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP  GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "SIMPLE_ROADMAP"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSPRINTS        GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "SPRINTS"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBACKLOG:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBOARD:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCALENDAR:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCODE:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureESTIMATION:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureGOALS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureINCIDENTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureLISTVIEW:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeaturePAGES:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureRELEASES:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREPORTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREQUESTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSECURITY:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSPRINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeBASIC      GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType = "BASIC"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeESTIMATION GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType = "ESTIMATION"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeBASIC:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeESTIMATION:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "ORIGINAL_ESTIMATE"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS      GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "STORY_POINTS"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesState.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesStateCOMINGSOON GetFeaturesForBoard200JSONResponseBodyFeaturesState = "COMING_SOON"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesStateDISABLED   GetFeaturesForBoard200JSONResponseBodyFeaturesState = "DISABLED"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesStateENABLED    GetFeaturesForBoard200JSONResponseBodyFeaturesState = "ENABLED"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesState enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesState) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesStateCOMINGSOON:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesStateDISABLED:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesStateENABLED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesBoardFeature.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBACKLOG        ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "BACKLOG"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBOARD          ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "BOARD"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCALENDAR       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "CALENDAR"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCODE           ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "CODE"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS    ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "DEPLOYMENTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "DEVTOOLS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureESTIMATION     ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "ESTIMATION"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureGOALS          ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "GOALS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureINCIDENTS      ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "INCIDENTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "ISSUE_NAVIGATOR"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureLISTVIEW       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "LIST_VIEW"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "ON_CALL_SCHEDULE"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeaturePAGES          ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "PAGES"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureRELEASES       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "RELEASES"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREPORTS        ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "REPORTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREQUESTS       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "REQUESTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSECURITY       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "SECURITY"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP  ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "SIMPLE_ROADMAP"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSPRINTS        ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "SPRINTS"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesBoardFeature enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesBoardFeature) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBACKLOG:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBOARD:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCALENDAR:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCODE:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureESTIMATION:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureGOALS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureINCIDENTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureLISTVIEW:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeaturePAGES:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureRELEASES:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREPORTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREQUESTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSECURITY:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSPRINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesFeatureType.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeBASIC      ToggleFeatures200JSONResponseBodyFeaturesFeatureType = "BASIC"
+	ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeESTIMATION ToggleFeatures200JSONResponseBodyFeaturesFeatureType = "ESTIMATION"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesFeatureType enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesFeatureType) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeBASIC:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeESTIMATION:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "ORIGINAL_ESTIMATE"
+	ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS      ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "STORY_POINTS"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesState.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesStateCOMINGSOON ToggleFeatures200JSONResponseBodyFeaturesState = "COMING_SOON"
+	ToggleFeatures200JSONResponseBodyFeaturesStateDISABLED   ToggleFeatures200JSONResponseBodyFeaturesState = "DISABLED"
+	ToggleFeatures200JSONResponseBodyFeaturesStateENABLED    ToggleFeatures200JSONResponseBodyFeaturesState = "ENABLED"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesState enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesState) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesStateCOMINGSOON:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesStateDISABLED:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesStateENABLED:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FindComponentsForProjectsParamsOrderBy.
 const (
 	FindComponentsForProjectsParamsOrderByDescription      FindComponentsForProjectsParamsOrderBy = "description"
@@ -4006,6 +4354,81 @@ func (e GetFiltersPaginatedParamsOrderBy) Valid() bool {
 	case GetFiltersPaginatedParamsOrderByPlusName:
 		return true
 	case GetFiltersPaginatedParamsOrderByPlusOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FindUsersAndGroupsParamsAvatarSize.
+const (
+	Large      FindUsersAndGroupsParamsAvatarSize = "large"
+	Large2x    FindUsersAndGroupsParamsAvatarSize = "large@2x"
+	Large3x    FindUsersAndGroupsParamsAvatarSize = "large@3x"
+	Medium     FindUsersAndGroupsParamsAvatarSize = "medium"
+	Medium2x   FindUsersAndGroupsParamsAvatarSize = "medium@2x"
+	Medium3x   FindUsersAndGroupsParamsAvatarSize = "medium@3x"
+	Small      FindUsersAndGroupsParamsAvatarSize = "small"
+	Small2x    FindUsersAndGroupsParamsAvatarSize = "small@2x"
+	Small3x    FindUsersAndGroupsParamsAvatarSize = "small@3x"
+	Xlarge     FindUsersAndGroupsParamsAvatarSize = "xlarge"
+	Xlarge2x   FindUsersAndGroupsParamsAvatarSize = "xlarge@2x"
+	Xlarge3x   FindUsersAndGroupsParamsAvatarSize = "xlarge@3x"
+	Xsmall     FindUsersAndGroupsParamsAvatarSize = "xsmall"
+	Xsmall2x   FindUsersAndGroupsParamsAvatarSize = "xsmall@2x"
+	Xsmall3x   FindUsersAndGroupsParamsAvatarSize = "xsmall@3x"
+	Xxlarge    FindUsersAndGroupsParamsAvatarSize = "xxlarge"
+	Xxlarge2x  FindUsersAndGroupsParamsAvatarSize = "xxlarge@2x"
+	Xxlarge3x  FindUsersAndGroupsParamsAvatarSize = "xxlarge@3x"
+	Xxxlarge   FindUsersAndGroupsParamsAvatarSize = "xxxlarge"
+	Xxxlarge2x FindUsersAndGroupsParamsAvatarSize = "xxxlarge@2x"
+	Xxxlarge3x FindUsersAndGroupsParamsAvatarSize = "xxxlarge@3x"
+)
+
+// Valid indicates whether the value is a known member of the FindUsersAndGroupsParamsAvatarSize enum.
+func (e FindUsersAndGroupsParamsAvatarSize) Valid() bool {
+	switch e {
+	case Large:
+		return true
+	case Large2x:
+		return true
+	case Large3x:
+		return true
+	case Medium:
+		return true
+	case Medium2x:
+		return true
+	case Medium3x:
+		return true
+	case Small:
+		return true
+	case Small2x:
+		return true
+	case Small3x:
+		return true
+	case Xlarge:
+		return true
+	case Xlarge2x:
+		return true
+	case Xlarge3x:
+		return true
+	case Xsmall:
+		return true
+	case Xsmall2x:
+		return true
+	case Xsmall3x:
+		return true
+	case Xxlarge:
+		return true
+	case Xxlarge2x:
+		return true
+	case Xxlarge3x:
+		return true
+	case Xxxlarge:
+		return true
+	case Xxxlarge2x:
+		return true
+	case Xxxlarge3x:
 		return true
 	default:
 		return false
@@ -4561,6 +4984,588 @@ func (e GetScreenSchemesParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for SubmitBuildsJSONBodyBuildsSchemaVersion.
+const (
+	SubmitBuildsJSONBodyBuildsSchemaVersionN10 SubmitBuildsJSONBodyBuildsSchemaVersion = "1.0"
+)
+
+// Valid indicates whether the value is a known member of the SubmitBuildsJSONBodyBuildsSchemaVersion enum.
+func (e SubmitBuildsJSONBodyBuildsSchemaVersion) Valid() bool {
+	switch e {
+	case SubmitBuildsJSONBodyBuildsSchemaVersionN10:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitBuildsJSONBodyBuildsState.
+const (
+	SubmitBuildsJSONBodyBuildsStateCancelled  SubmitBuildsJSONBodyBuildsState = "cancelled"
+	SubmitBuildsJSONBodyBuildsStateFailed     SubmitBuildsJSONBodyBuildsState = "failed"
+	SubmitBuildsJSONBodyBuildsStateInProgress SubmitBuildsJSONBodyBuildsState = "in_progress"
+	SubmitBuildsJSONBodyBuildsStatePending    SubmitBuildsJSONBodyBuildsState = "pending"
+	SubmitBuildsJSONBodyBuildsStateSuccessful SubmitBuildsJSONBodyBuildsState = "successful"
+	SubmitBuildsJSONBodyBuildsStateUnknown    SubmitBuildsJSONBodyBuildsState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SubmitBuildsJSONBodyBuildsState enum.
+func (e SubmitBuildsJSONBodyBuildsState) Valid() bool {
+	switch e {
+	case SubmitBuildsJSONBodyBuildsStateCancelled:
+		return true
+	case SubmitBuildsJSONBodyBuildsStateFailed:
+		return true
+	case SubmitBuildsJSONBodyBuildsStateInProgress:
+		return true
+	case SubmitBuildsJSONBodyBuildsStatePending:
+		return true
+	case SubmitBuildsJSONBodyBuildsStateSuccessful:
+		return true
+	case SubmitBuildsJSONBodyBuildsStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetBuildByKey200JSONResponseBodySchemaVersion.
+const (
+	GetBuildByKey200JSONResponseBodySchemaVersionN10 GetBuildByKey200JSONResponseBodySchemaVersion = "1.0"
+)
+
+// Valid indicates whether the value is a known member of the GetBuildByKey200JSONResponseBodySchemaVersion enum.
+func (e GetBuildByKey200JSONResponseBodySchemaVersion) Valid() bool {
+	switch e {
+	case GetBuildByKey200JSONResponseBodySchemaVersionN10:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetBuildByKey200JSONResponseBodyState.
+const (
+	GetBuildByKey200JSONResponseBodyStateCancelled  GetBuildByKey200JSONResponseBodyState = "cancelled"
+	GetBuildByKey200JSONResponseBodyStateFailed     GetBuildByKey200JSONResponseBodyState = "failed"
+	GetBuildByKey200JSONResponseBodyStateInProgress GetBuildByKey200JSONResponseBodyState = "in_progress"
+	GetBuildByKey200JSONResponseBodyStatePending    GetBuildByKey200JSONResponseBodyState = "pending"
+	GetBuildByKey200JSONResponseBodyStateSuccessful GetBuildByKey200JSONResponseBodyState = "successful"
+	GetBuildByKey200JSONResponseBodyStateUnknown    GetBuildByKey200JSONResponseBodyState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the GetBuildByKey200JSONResponseBodyState enum.
+func (e GetBuildByKey200JSONResponseBodyState) Valid() bool {
+	switch e {
+	case GetBuildByKey200JSONResponseBodyStateCancelled:
+		return true
+	case GetBuildByKey200JSONResponseBodyStateFailed:
+		return true
+	case GetBuildByKey200JSONResponseBodyStateInProgress:
+		return true
+	case GetBuildByKey200JSONResponseBodyStatePending:
+		return true
+	case GetBuildByKey200JSONResponseBodyStateSuccessful:
+		return true
+	case GetBuildByKey200JSONResponseBodyStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitDeploymentsJSONBodyDeploymentsEnvironmentType.
+const (
+	SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeDevelopment SubmitDeploymentsJSONBodyDeploymentsEnvironmentType = "development"
+	SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeProduction  SubmitDeploymentsJSONBodyDeploymentsEnvironmentType = "production"
+	SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeStaging     SubmitDeploymentsJSONBodyDeploymentsEnvironmentType = "staging"
+	SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeTesting     SubmitDeploymentsJSONBodyDeploymentsEnvironmentType = "testing"
+	SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeUnmapped    SubmitDeploymentsJSONBodyDeploymentsEnvironmentType = "unmapped"
+)
+
+// Valid indicates whether the value is a known member of the SubmitDeploymentsJSONBodyDeploymentsEnvironmentType enum.
+func (e SubmitDeploymentsJSONBodyDeploymentsEnvironmentType) Valid() bool {
+	switch e {
+	case SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeDevelopment:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeProduction:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeStaging:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeTesting:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsEnvironmentTypeUnmapped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitDeploymentsJSONBodyDeploymentsSchemaVersion.
+const (
+	SubmitDeploymentsJSONBodyDeploymentsSchemaVersionN10 SubmitDeploymentsJSONBodyDeploymentsSchemaVersion = "1.0"
+)
+
+// Valid indicates whether the value is a known member of the SubmitDeploymentsJSONBodyDeploymentsSchemaVersion enum.
+func (e SubmitDeploymentsJSONBodyDeploymentsSchemaVersion) Valid() bool {
+	switch e {
+	case SubmitDeploymentsJSONBodyDeploymentsSchemaVersionN10:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitDeploymentsJSONBodyDeploymentsState.
+const (
+	SubmitDeploymentsJSONBodyDeploymentsStateCancelled  SubmitDeploymentsJSONBodyDeploymentsState = "cancelled"
+	SubmitDeploymentsJSONBodyDeploymentsStateFailed     SubmitDeploymentsJSONBodyDeploymentsState = "failed"
+	SubmitDeploymentsJSONBodyDeploymentsStateInProgress SubmitDeploymentsJSONBodyDeploymentsState = "in_progress"
+	SubmitDeploymentsJSONBodyDeploymentsStatePending    SubmitDeploymentsJSONBodyDeploymentsState = "pending"
+	SubmitDeploymentsJSONBodyDeploymentsStateRolledBack SubmitDeploymentsJSONBodyDeploymentsState = "rolled_back"
+	SubmitDeploymentsJSONBodyDeploymentsStateSuccessful SubmitDeploymentsJSONBodyDeploymentsState = "successful"
+	SubmitDeploymentsJSONBodyDeploymentsStateUnknown    SubmitDeploymentsJSONBodyDeploymentsState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SubmitDeploymentsJSONBodyDeploymentsState enum.
+func (e SubmitDeploymentsJSONBodyDeploymentsState) Valid() bool {
+	switch e {
+	case SubmitDeploymentsJSONBodyDeploymentsStateCancelled:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsStateFailed:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsStateInProgress:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsStatePending:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsStateRolledBack:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsStateSuccessful:
+		return true
+	case SubmitDeploymentsJSONBodyDeploymentsStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDeploymentByKey200JSONResponseBodyEnvironmentType.
+const (
+	GetDeploymentByKey200JSONResponseBodyEnvironmentTypeDevelopment GetDeploymentByKey200JSONResponseBodyEnvironmentType = "development"
+	GetDeploymentByKey200JSONResponseBodyEnvironmentTypeProduction  GetDeploymentByKey200JSONResponseBodyEnvironmentType = "production"
+	GetDeploymentByKey200JSONResponseBodyEnvironmentTypeStaging     GetDeploymentByKey200JSONResponseBodyEnvironmentType = "staging"
+	GetDeploymentByKey200JSONResponseBodyEnvironmentTypeTesting     GetDeploymentByKey200JSONResponseBodyEnvironmentType = "testing"
+	GetDeploymentByKey200JSONResponseBodyEnvironmentTypeUnmapped    GetDeploymentByKey200JSONResponseBodyEnvironmentType = "unmapped"
+)
+
+// Valid indicates whether the value is a known member of the GetDeploymentByKey200JSONResponseBodyEnvironmentType enum.
+func (e GetDeploymentByKey200JSONResponseBodyEnvironmentType) Valid() bool {
+	switch e {
+	case GetDeploymentByKey200JSONResponseBodyEnvironmentTypeDevelopment:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyEnvironmentTypeProduction:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyEnvironmentTypeStaging:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyEnvironmentTypeTesting:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyEnvironmentTypeUnmapped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDeploymentByKey200JSONResponseBodySchemaVersion.
+const (
+	GetDeploymentByKey200JSONResponseBodySchemaVersionN10 GetDeploymentByKey200JSONResponseBodySchemaVersion = "1.0"
+)
+
+// Valid indicates whether the value is a known member of the GetDeploymentByKey200JSONResponseBodySchemaVersion enum.
+func (e GetDeploymentByKey200JSONResponseBodySchemaVersion) Valid() bool {
+	switch e {
+	case GetDeploymentByKey200JSONResponseBodySchemaVersionN10:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDeploymentByKey200JSONResponseBodyState.
+const (
+	GetDeploymentByKey200JSONResponseBodyStateCancelled  GetDeploymentByKey200JSONResponseBodyState = "cancelled"
+	GetDeploymentByKey200JSONResponseBodyStateFailed     GetDeploymentByKey200JSONResponseBodyState = "failed"
+	GetDeploymentByKey200JSONResponseBodyStateInProgress GetDeploymentByKey200JSONResponseBodyState = "in_progress"
+	GetDeploymentByKey200JSONResponseBodyStatePending    GetDeploymentByKey200JSONResponseBodyState = "pending"
+	GetDeploymentByKey200JSONResponseBodyStateRolledBack GetDeploymentByKey200JSONResponseBodyState = "rolled_back"
+	GetDeploymentByKey200JSONResponseBodyStateSuccessful GetDeploymentByKey200JSONResponseBodyState = "successful"
+	GetDeploymentByKey200JSONResponseBodyStateUnknown    GetDeploymentByKey200JSONResponseBodyState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the GetDeploymentByKey200JSONResponseBodyState enum.
+func (e GetDeploymentByKey200JSONResponseBodyState) Valid() bool {
+	switch e {
+	case GetDeploymentByKey200JSONResponseBodyStateCancelled:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyStateFailed:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyStateInProgress:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyStatePending:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyStateRolledBack:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyStateSuccessful:
+		return true
+	case GetDeploymentByKey200JSONResponseBodyStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsType.
+const (
+	GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsTypeIssue GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsType = "issue"
+)
+
+// Valid indicates whether the value is a known member of the GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsType enum.
+func (e GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsType) Valid() bool {
+	switch e {
+	case GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsTypeIssue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus.
+const (
+	Allowed   GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus = "allowed"
+	Awaiting  GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus = "awaiting"
+	Invalid   GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus = "invalid"
+	Prevented GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus = "prevented"
+)
+
+// Valid indicates whether the value is a known member of the GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus enum.
+func (e GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus) Valid() bool {
+	switch e {
+	case Allowed:
+		return true
+	case Awaiting:
+		return true
+	case Invalid:
+		return true
+	case Prevented:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreDevelopmentInformationJSONBodyOperationType.
+const (
+	BACKFILL StoreDevelopmentInformationJSONBodyOperationType = "BACKFILL"
+	NORMAL   StoreDevelopmentInformationJSONBodyOperationType = "NORMAL"
+)
+
+// Valid indicates whether the value is a known member of the StoreDevelopmentInformationJSONBodyOperationType enum.
+func (e StoreDevelopmentInformationJSONBodyOperationType) Valid() bool {
+	switch e {
+	case BACKFILL:
+		return true
+	case NORMAL:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType.
+const (
+	StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeADDED    StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType = "ADDED"
+	StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeCOPIED   StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType = "COPIED"
+	StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeDELETED  StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType = "DELETED"
+	StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeMODIFIED StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType = "MODIFIED"
+	StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeMOVED    StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType = "MOVED"
+	StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeUNKNOWN  StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType enum.
+func (e StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType) Valid() bool {
+	switch e {
+	case StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeADDED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeCOPIED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeDELETED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeMODIFIED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeMOVED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeTypeUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlags.
+const (
+	StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlagsMERGECOMMIT StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlags = "MERGE_COMMIT"
+)
+
+// Valid indicates whether the value is a known member of the StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlags enum.
+func (e StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlags) Valid() bool {
+	switch e {
+	case StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlagsMERGECOMMIT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType.
+const (
+	StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeADDED    StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType = "ADDED"
+	StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeCOPIED   StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType = "COPIED"
+	StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeDELETED  StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType = "DELETED"
+	StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeMODIFIED StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType = "MODIFIED"
+	StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeMOVED    StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType = "MOVED"
+	StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeUNKNOWN  StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType enum.
+func (e StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType) Valid() bool {
+	switch e {
+	case StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeADDED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeCOPIED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeDELETED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeMODIFIED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeMOVED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeTypeUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlags.
+const (
+	StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlagsMERGECOMMIT StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlags = "MERGE_COMMIT"
+)
+
+// Valid indicates whether the value is a known member of the StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlags enum.
+func (e StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlags) Valid() bool {
+	switch e {
+	case StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlagsMERGECOMMIT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus.
+const (
+	StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatusAPPROVED   StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus = "APPROVED"
+	StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatusUNAPPROVED StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus = "UNAPPROVED"
+)
+
+// Valid indicates whether the value is a known member of the StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus enum.
+func (e StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus) Valid() bool {
+	switch e {
+	case StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatusAPPROVED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatusUNAPPROVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus.
+const (
+	StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusDECLINED StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus = "DECLINED"
+	StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusMERGED   StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus = "MERGED"
+	StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusOPEN     StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus = "OPEN"
+	StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusUNKNOWN  StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus enum.
+func (e StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus) Valid() bool {
+	switch e {
+	case StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusDECLINED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusMERGED:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusOPEN:
+		return true
+	case StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatusUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType.
+const (
+	GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeADDED    GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType = "ADDED"
+	GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeCOPIED   GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType = "COPIED"
+	GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeDELETED  GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType = "DELETED"
+	GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeMODIFIED GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType = "MODIFIED"
+	GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeMOVED    GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType = "MOVED"
+	GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeUNKNOWN  GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType enum.
+func (e GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType) Valid() bool {
+	switch e {
+	case GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeADDED:
+		return true
+	case GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeCOPIED:
+		return true
+	case GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeDELETED:
+		return true
+	case GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeMODIFIED:
+		return true
+	case GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeMOVED:
+		return true
+	case GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeTypeUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRepository200JSONResponseBodyBranchesLastCommitFlags.
+const (
+	GetRepository200JSONResponseBodyBranchesLastCommitFlagsMERGECOMMIT GetRepository200JSONResponseBodyBranchesLastCommitFlags = "MERGE_COMMIT"
+)
+
+// Valid indicates whether the value is a known member of the GetRepository200JSONResponseBodyBranchesLastCommitFlags enum.
+func (e GetRepository200JSONResponseBodyBranchesLastCommitFlags) Valid() bool {
+	switch e {
+	case GetRepository200JSONResponseBodyBranchesLastCommitFlagsMERGECOMMIT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRepository200JSONResponseBodyCommitsFilesChangeType.
+const (
+	GetRepository200JSONResponseBodyCommitsFilesChangeTypeADDED    GetRepository200JSONResponseBodyCommitsFilesChangeType = "ADDED"
+	GetRepository200JSONResponseBodyCommitsFilesChangeTypeCOPIED   GetRepository200JSONResponseBodyCommitsFilesChangeType = "COPIED"
+	GetRepository200JSONResponseBodyCommitsFilesChangeTypeDELETED  GetRepository200JSONResponseBodyCommitsFilesChangeType = "DELETED"
+	GetRepository200JSONResponseBodyCommitsFilesChangeTypeMODIFIED GetRepository200JSONResponseBodyCommitsFilesChangeType = "MODIFIED"
+	GetRepository200JSONResponseBodyCommitsFilesChangeTypeMOVED    GetRepository200JSONResponseBodyCommitsFilesChangeType = "MOVED"
+	GetRepository200JSONResponseBodyCommitsFilesChangeTypeUNKNOWN  GetRepository200JSONResponseBodyCommitsFilesChangeType = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the GetRepository200JSONResponseBodyCommitsFilesChangeType enum.
+func (e GetRepository200JSONResponseBodyCommitsFilesChangeType) Valid() bool {
+	switch e {
+	case GetRepository200JSONResponseBodyCommitsFilesChangeTypeADDED:
+		return true
+	case GetRepository200JSONResponseBodyCommitsFilesChangeTypeCOPIED:
+		return true
+	case GetRepository200JSONResponseBodyCommitsFilesChangeTypeDELETED:
+		return true
+	case GetRepository200JSONResponseBodyCommitsFilesChangeTypeMODIFIED:
+		return true
+	case GetRepository200JSONResponseBodyCommitsFilesChangeTypeMOVED:
+		return true
+	case GetRepository200JSONResponseBodyCommitsFilesChangeTypeUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRepository200JSONResponseBodyCommitsFlags.
+const (
+	GetRepository200JSONResponseBodyCommitsFlagsMERGECOMMIT GetRepository200JSONResponseBodyCommitsFlags = "MERGE_COMMIT"
+)
+
+// Valid indicates whether the value is a known member of the GetRepository200JSONResponseBodyCommitsFlags enum.
+func (e GetRepository200JSONResponseBodyCommitsFlags) Valid() bool {
+	switch e {
+	case GetRepository200JSONResponseBodyCommitsFlagsMERGECOMMIT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatus.
+const (
+	GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatusAPPROVED   GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatus = "APPROVED"
+	GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatusUNAPPROVED GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatus = "UNAPPROVED"
+)
+
+// Valid indicates whether the value is a known member of the GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatus enum.
+func (e GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatus) Valid() bool {
+	switch e {
+	case GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatusAPPROVED:
+		return true
+	case GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatusUNAPPROVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRepository200JSONResponseBodyPullRequestsStatus.
+const (
+	GetRepository200JSONResponseBodyPullRequestsStatusDECLINED GetRepository200JSONResponseBodyPullRequestsStatus = "DECLINED"
+	GetRepository200JSONResponseBodyPullRequestsStatusMERGED   GetRepository200JSONResponseBodyPullRequestsStatus = "MERGED"
+	GetRepository200JSONResponseBodyPullRequestsStatusOPEN     GetRepository200JSONResponseBodyPullRequestsStatus = "OPEN"
+	GetRepository200JSONResponseBodyPullRequestsStatusUNKNOWN  GetRepository200JSONResponseBodyPullRequestsStatus = "UNKNOWN"
+)
+
+// Valid indicates whether the value is a known member of the GetRepository200JSONResponseBodyPullRequestsStatus enum.
+func (e GetRepository200JSONResponseBodyPullRequestsStatus) Valid() bool {
+	switch e {
+	case GetRepository200JSONResponseBodyPullRequestsStatusDECLINED:
+		return true
+	case GetRepository200JSONResponseBodyPullRequestsStatusMERGED:
+		return true
+	case GetRepository200JSONResponseBodyPullRequestsStatusOPEN:
+		return true
+	case GetRepository200JSONResponseBodyPullRequestsStatusUNKNOWN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteEntityParamsEntityType.
+const (
+	DeleteEntityParamsEntityTypeBranch      DeleteEntityParamsEntityType = "branch"
+	DeleteEntityParamsEntityTypeCommit      DeleteEntityParamsEntityType = "commit"
+	DeleteEntityParamsEntityTypePullRequest DeleteEntityParamsEntityType = "pull_request"
+)
+
+// Valid indicates whether the value is a known member of the DeleteEntityParamsEntityType enum.
+func (e DeleteEntityParamsEntityType) Valid() bool {
+	switch e {
+	case DeleteEntityParamsEntityTypeBranch:
+		return true
+	case DeleteEntityParamsEntityTypeCommit:
+		return true
+	case DeleteEntityParamsEntityTypePullRequest:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetRoleDetailsJSONBodyDefault.
 const (
 	SetRoleDetailsJSONBodyDefaultTrue SetRoleDetailsJSONBodyDefault = true
@@ -4627,6 +5632,11 @@ type AddIssueTypesToContext struct {
 type AddNotificationsDetails struct {
 	NotificationSchemeEvents *[]NotificationSchemeEventDetails `json:"notificationSchemeEvents,omitempty"`
 	AdditionalProperties     map[string]any                    `json:"-"`
+}
+
+// AddSecuritySchemeLevelsRequestBean defines model for AddSecuritySchemeLevelsRequestBean.
+type AddSecuritySchemeLevelsRequestBean struct {
+	Levels *[]SecuritySchemeLevelBean `json:"levels,omitempty"`
 }
 
 // AnnouncementBannerConfiguration defines model for AnnouncementBannerConfiguration.
@@ -4728,6 +5738,13 @@ type ArchivedIssues struct {
 	StartAt    int64           `json:"startAt"`
 	Total      int64           `json:"total"`
 	Values     []ArchivedIssue `json:"values"`
+}
+
+// AssociateSecuritySchemeWithProjectDetails defines model for AssociateSecuritySchemeWithProjectDetails.
+type AssociateSecuritySchemeWithProjectDetails struct {
+	OldToNewSecurityLevelMappings *[]OldToNewSecurityLevelMappingsBean `json:"oldToNewSecurityLevelMappings,omitempty"`
+	ProjectId                     *string                              `json:"projectId,omitempty"`
+	SchemeId                      *string                              `json:"schemeId"`
 }
 
 // AssociatedItemBean defines model for AssociatedItemBean.
@@ -5025,6 +6042,16 @@ type BoardColumnsChange struct {
 type BoardColumnsSeen struct {
 	Automatic bool          `json:"automatic"`
 	Columns   []BoardColumn `json:"columns"`
+}
+
+// BoardQuickFilter defines model for BoardQuickFilter.
+type BoardQuickFilter struct {
+	BoardId     int64   `json:"boardId"`
+	Description string  `json:"description"`
+	Id          int64   `json:"id"`
+	Jql         *string `json:"jql,omitempty"`
+	Name        string  `json:"name"`
+	Position    int     `json:"position"`
 }
 
 // BulkChangeOwnerDetails defines model for BulkChangeOwnerDetails.
@@ -5667,6 +6694,13 @@ type DashboardGadgetUpdateRequest struct {
 	Title    *string                  `json:"title,omitempty"`
 }
 
+// DefaultLevelValue defines model for DefaultLevelValue.
+type DefaultLevelValue struct {
+	DefaultLevelId        *string        `json:"defaultLevelId"`
+	IssueSecuritySchemeId *string        `json:"issueSecuritySchemeId,omitempty"`
+	AdditionalProperties  map[string]any `json:"-"`
+}
+
 // DefaultShareScope defines model for DefaultShareScope.
 type DefaultShareScope struct {
 	Scope DefaultShareScopeScope `json:"scope"`
@@ -5686,6 +6720,16 @@ type DeleteAndReplaceVersionBean struct {
 	CustomFieldReplacementList *[]CustomFieldReplacement `json:"customFieldReplacementList,omitempty"`
 	MoveAffectedIssuesTo       *int64                    `json:"moveAffectedIssuesTo,omitempty"`
 	MoveFixIssuesTo            *int64                    `json:"moveFixIssuesTo,omitempty"`
+}
+
+// DevelopmentItem defines model for DevelopmentItem.
+type DevelopmentItem struct {
+	Author  string    `json:"author"`
+	Detail  string    `json:"detail"`
+	State   string    `json:"state"`
+	Title   string    `json:"title"`
+	Updated time.Time `json:"updated"`
+	Url     string    `json:"url"`
 }
 
 // Device defines model for Device.
@@ -5745,6 +6789,31 @@ type EmailSettings struct {
 
 // EmailSettingsSignIn How Gidora signs in to the mail server: not at all, with a password, or with OAuth.
 type EmailSettingsSignIn string
+
+// EntityAssociation defines model for EntityAssociation.
+type EntityAssociation struct {
+	AssociationType EntityAssociationAssociationType `json:"associationType"`
+	Values          []EntityAssociation_Values_Item  `json:"values"`
+}
+
+// EntityAssociationAssociationType defines model for EntityAssociation.AssociationType.
+type EntityAssociationAssociationType string
+
+// EntityAssociationValues0 defines model for EntityAssociation.Values.0.
+type EntityAssociationValues0 struct {
+	CommitHash   string `json:"commitHash"`
+	RepositoryId string `json:"repositoryId"`
+}
+
+// EntityAssociationValues1 defines model for EntityAssociation.Values.1.
+type EntityAssociationValues1 struct {
+	RepositoryId string `json:"repositoryId"`
+}
+
+// EntityAssociation_Values_Item defines model for EntityAssociation.values.Item.
+type EntityAssociation_Values_Item struct {
+	union json.RawMessage
+}
 
 // EntityProperty defines model for EntityProperty.
 type EntityProperty struct {
@@ -6091,6 +7160,19 @@ type FoundGroups struct {
 	Total  *int32        `json:"total,omitempty"`
 }
 
+// FoundUsers defines model for FoundUsers.
+type FoundUsers struct {
+	Header *string           `json:"header,omitempty"`
+	Total  *int32            `json:"total,omitempty"`
+	Users  *[]UserPickerUser `json:"users,omitempty"`
+}
+
+// FoundUsersAndGroups defines model for FoundUsersAndGroups.
+type FoundUsersAndGroups struct {
+	Groups *FoundGroups `json:"groups,omitempty"`
+	Users  *FoundUsers  `json:"users,omitempty"`
+}
+
 // FunctionOperand defines model for FunctionOperand.
 type FunctionOperand struct {
 	Arguments      []string `json:"arguments"`
@@ -6342,6 +7424,11 @@ type IssueCount struct {
 	Project *string `json:"project,omitempty"`
 }
 
+// IssueCountBean defines model for IssueCountBean.
+type IssueCountBean struct {
+	Count *int64 `json:"count,omitempty"`
+}
+
 // IssueCounts defines model for IssueCounts.
 type IssueCounts struct {
 	Empty  *IssuesWithoutValue    `json:"empty,omitempty"`
@@ -6357,6 +7444,16 @@ type IssueCountsRequest struct {
 	FilterId  *string `json:"filterId,omitempty"`
 	Jql       *string `json:"jql,omitempty"`
 	MaxValues *int32  `json:"maxValues,omitempty"`
+}
+
+// IssueDevelopment defines model for IssueDevelopment.
+type IssueDevelopment struct {
+	Branches     []DevelopmentItem `json:"branches"`
+	Builds       []DevelopmentItem `json:"builds"`
+	Commits      []DevelopmentItem `json:"commits"`
+	Deployments  []DevelopmentItem `json:"deployments"`
+	PullRequests []DevelopmentItem `json:"pullRequests"`
+	TotalCommits int               `json:"totalCommits"`
 }
 
 // IssueError defines model for IssueError.
@@ -6404,6 +7501,15 @@ type IssueFields struct {
 	Watches              *Watchers            `json:"watches,omitempty"`
 	AdditionalProperties map[string]any       `json:"-"`
 }
+
+// IssueIdOrKeysAssociation defines model for IssueIdOrKeysAssociation.
+type IssueIdOrKeysAssociation struct {
+	AssociationType IssueIdOrKeysAssociationAssociationType `json:"associationType"`
+	Values          []string                                `json:"values"`
+}
+
+// IssueIdOrKeysAssociationAssociationType defines model for IssueIdOrKeysAssociation.AssociationType.
+type IssueIdOrKeysAssociationAssociationType string
 
 // IssueLink defines model for IssueLink.
 type IssueLink struct {
@@ -6480,6 +7586,20 @@ type IssueSecurityChange struct {
 	SchemeId      int64              `json:"schemeId"`
 	TargetVersion *int64             `json:"targetVersion,omitempty"`
 	Version       int64              `json:"version"`
+}
+
+// IssueSecurityLevelMember defines model for IssueSecurityLevelMember.
+type IssueSecurityLevelMember struct {
+	Holder               PermissionHolder `json:"holder"`
+	Id                   int64            `json:"id"`
+	IssueSecurityLevelId int64            `json:"issueSecurityLevelId"`
+}
+
+// IssueSecuritySchemeToProjectMapping defines model for IssueSecuritySchemeToProjectMapping.
+type IssueSecuritySchemeToProjectMapping struct {
+	IssueSecuritySchemeId *string        `json:"issueSecuritySchemeId,omitempty"`
+	ProjectId             *string        `json:"projectId,omitempty"`
+	AdditionalProperties  map[string]any `json:"-"`
 }
 
 // IssueTransition defines model for IssueTransition.
@@ -7538,6 +8658,11 @@ type ListWrapperCallbackApplicationRole = map[string]any
 // ListWrapperCallbackGroupName defines model for ListWrapperCallbackGroupName.
 type ListWrapperCallbackGroupName = map[string]any
 
+// Locale defines model for Locale.
+type Locale struct {
+	Locale *string `json:"locale,omitempty"`
+}
+
 // ManagedGroup defines model for ManagedGroup.
 type ManagedGroup struct {
 	BuiltIn  bool   `json:"builtIn"`
@@ -7806,6 +8931,12 @@ type NotificationSettingsStatus string
 // NotificationSettingsUpdate defines model for NotificationSettings.Update.
 type NotificationSettingsUpdate string
 
+// OldToNewSecurityLevelMappingsBean defines model for OldToNewSecurityLevelMappingsBean.
+type OldToNewSecurityLevelMappingsBean struct {
+	NewLevelId *string `json:"newLevelId"`
+	OldLevelId *string `json:"oldLevelId,omitempty"`
+}
+
 // Operations defines model for Operations.
 type Operations struct {
 	LinkGroups           *[]SoftwareLinkGroup `json:"linkGroups,omitempty"`
@@ -7962,6 +9093,28 @@ type PageBeanGroupDetails struct {
 	StartAt    *int64          `json:"startAt,omitempty"`
 	Total      *int64          `json:"total,omitempty"`
 	Values     *[]GroupDetails `json:"values,omitempty"`
+}
+
+// PageBeanIssueSecurityLevelMember defines model for PageBeanIssueSecurityLevelMember.
+type PageBeanIssueSecurityLevelMember struct {
+	IsLast     *bool                       `json:"isLast,omitempty"`
+	MaxResults *int32                      `json:"maxResults,omitempty"`
+	NextPage   *string                     `json:"nextPage,omitempty"`
+	Self       *string                     `json:"self,omitempty"`
+	StartAt    *int64                      `json:"startAt,omitempty"`
+	Total      *int64                      `json:"total,omitempty"`
+	Values     *[]IssueSecurityLevelMember `json:"values,omitempty"`
+}
+
+// PageBeanIssueSecuritySchemeToProjectMapping defines model for PageBeanIssueSecuritySchemeToProjectMapping.
+type PageBeanIssueSecuritySchemeToProjectMapping struct {
+	IsLast     *bool                                  `json:"isLast,omitempty"`
+	MaxResults *int32                                 `json:"maxResults,omitempty"`
+	NextPage   *string                                `json:"nextPage,omitempty"`
+	Self       *string                                `json:"self,omitempty"`
+	StartAt    *int64                                 `json:"startAt,omitempty"`
+	Total      *int64                                 `json:"total,omitempty"`
+	Values     *[]IssueSecuritySchemeToProjectMapping `json:"values,omitempty"`
 }
 
 // PageBeanIssueTypeScheme defines model for PageBeanIssueTypeScheme.
@@ -8140,6 +9293,17 @@ type PageBeanScreenWithTab struct {
 	Values     *[]ScreenWithTab `json:"values,omitempty"`
 }
 
+// PageBeanSecurityLevel defines model for PageBeanSecurityLevel.
+type PageBeanSecurityLevel struct {
+	IsLast     *bool            `json:"isLast,omitempty"`
+	MaxResults *int32           `json:"maxResults,omitempty"`
+	NextPage   *string          `json:"nextPage,omitempty"`
+	Self       *string          `json:"self,omitempty"`
+	StartAt    *int64           `json:"startAt,omitempty"`
+	Total      *int64           `json:"total,omitempty"`
+	Values     *[]SecurityLevel `json:"values,omitempty"`
+}
+
 // PageBeanSecurityLevelMember defines model for PageBeanSecurityLevelMember.
 type PageBeanSecurityLevelMember struct {
 	IsLast     *bool                  `json:"isLast,omitempty"`
@@ -8149,6 +9313,17 @@ type PageBeanSecurityLevelMember struct {
 	StartAt    *int64                 `json:"startAt,omitempty"`
 	Total      *int64                 `json:"total,omitempty"`
 	Values     *[]SecurityLevelMember `json:"values,omitempty"`
+}
+
+// PageBeanSecuritySchemeWithProjects defines model for PageBeanSecuritySchemeWithProjects.
+type PageBeanSecuritySchemeWithProjects struct {
+	IsLast     *bool                         `json:"isLast,omitempty"`
+	MaxResults *int32                        `json:"maxResults,omitempty"`
+	NextPage   *string                       `json:"nextPage,omitempty"`
+	Self       *string                       `json:"self,omitempty"`
+	StartAt    *int64                        `json:"startAt,omitempty"`
+	Total      *int64                        `json:"total,omitempty"`
+	Values     *[]SecuritySchemeWithProjects `json:"values,omitempty"`
 }
 
 // PageBeanString defines model for PageBeanString.
@@ -8363,6 +9538,16 @@ type Permissions struct {
 	Permissions *map[string]UserPermission `json:"permissions,omitempty"`
 }
 
+// PermissionsKeysBean defines model for PermissionsKeysBean.
+type PermissionsKeysBean struct {
+	Permissions []string `json:"permissions"`
+}
+
+// PermittedProjects defines model for PermittedProjects.
+type PermittedProjects struct {
+	Projects *[]ProjectIdentifierBean `json:"projects,omitempty"`
+}
+
 // Person defines model for Person.
 type Person struct {
 	Administrator         bool            `json:"administrator"`
@@ -8560,6 +9745,12 @@ type ProjectId struct {
 	Id string `json:"id"`
 }
 
+// ProjectIdentifierBean defines model for ProjectIdentifierBean.
+type ProjectIdentifierBean struct {
+	Id  *int64  `json:"id,omitempty"`
+	Key *string `json:"key,omitempty"`
+}
+
 // ProjectIdentifiers defines model for ProjectIdentifiers.
 type ProjectIdentifiers struct {
 	Id   *int64  `json:"id,omitempty"`
@@ -8701,6 +9892,29 @@ type ProjectRole struct {
 	TranslatedName   *string      `json:"translatedName,omitempty"`
 }
 
+// ProjectRoleActorsUpdateBean defines model for ProjectRoleActorsUpdateBean.
+type ProjectRoleActorsUpdateBean struct {
+	CategorisedActors *map[string][]string `json:"categorisedActors,omitempty"`
+	Id                *int64               `json:"id,omitempty"`
+}
+
+// ProjectRoleDetails defines model for ProjectRoleDetails.
+type ProjectRoleDetails struct {
+	Admin            *bool                   `json:"admin,omitempty"`
+	Default          *bool                   `json:"default,omitempty"`
+	Description      *string                 `json:"description,omitempty"`
+	Id               *int64                  `json:"id,omitempty"`
+	Name             *string                 `json:"name,omitempty"`
+	RoleConfigurable *bool                   `json:"roleConfigurable,omitempty"`
+	Scope            *Scope                  `json:"scope,omitempty"`
+	Self             *string                 `json:"self,omitempty"`
+	TranslatedName   *string                 `json:"translatedName,omitempty"`
+	Type             *ProjectRoleDetailsType `json:"type,omitempty"`
+}
+
+// ProjectRoleDetailsType defines model for ProjectRoleDetails.Type.
+type ProjectRoleDetailsType string
+
 // ProjectRoleGroup defines model for ProjectRoleGroup.
 type ProjectRoleGroup struct {
 	DisplayName *string `json:"displayName,omitempty"`
@@ -8769,6 +9983,14 @@ type Provisioning struct {
 
 // ProvisioningProblem defines model for Provisioning.Problem.
 type ProvisioningProblem string
+
+// QuickFilterChange defines model for QuickFilterChange.
+type QuickFilterChange struct {
+	Description *string `json:"description,omitempty"`
+	Jql         *string `json:"jql,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Position    *int    `json:"position,omitempty"`
+}
 
 // QuietHours defines model for QuietHours.
 type QuietHours struct {
@@ -9128,6 +10350,22 @@ type SecuritySchemeLevelMemberBean struct {
 	Type      *string `json:"type,omitempty"`
 }
 
+// SecuritySchemeMembersRequest defines model for SecuritySchemeMembersRequest.
+type SecuritySchemeMembersRequest struct {
+	Members *[]SecuritySchemeLevelMemberBean `json:"members,omitempty"`
+}
+
+// SecuritySchemeWithProjects defines model for SecuritySchemeWithProjects.
+type SecuritySchemeWithProjects struct {
+	DefaultLevel         *int64         `json:"defaultLevel,omitempty"`
+	Description          *string        `json:"description,omitempty"`
+	Id                   *int64         `json:"id,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	ProjectIds           *[]int64       `json:"projectIds,omitempty"`
+	Self                 *string        `json:"self,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
 // SecuritySchemes defines model for SecuritySchemes.
 type SecuritySchemes struct {
 	IssueSecuritySchemes *[]SecurityScheme `json:"issueSecuritySchemes,omitempty"`
@@ -9159,6 +10397,15 @@ type ServerSettings struct {
 	TimeZone *string                          `json:"timeZone,omitempty"`
 }
 
+// ServiceIdOrKeysAssociation defines model for ServiceIdOrKeysAssociation.
+type ServiceIdOrKeysAssociation struct {
+	AssociationType ServiceIdOrKeysAssociationAssociationType `json:"associationType"`
+	Values          []string                                  `json:"values"`
+}
+
+// ServiceIdOrKeysAssociationAssociationType defines model for ServiceIdOrKeysAssociation.AssociationType.
+type ServiceIdOrKeysAssociationAssociationType string
+
 // Session defines model for Session.
 type Session struct {
 	Administrator bool `json:"administrator"`
@@ -9173,6 +10420,12 @@ type Session struct {
 	Push     *bool `json:"push,omitempty"`
 	SignedIn bool  `json:"signedIn"`
 	User     *User `json:"user,omitempty"`
+}
+
+// SetDefaultLevelsRequest defines model for SetDefaultLevelsRequest.
+type SetDefaultLevelsRequest struct {
+	DefaultValues        *[]DefaultLevelValue `json:"defaultValues,omitempty"`
+	AdditionalProperties map[string]any       `json:"-"`
 }
 
 // SetDefaultResolutionRequest defines model for SetDefaultResolutionRequest.
@@ -9972,6 +11225,19 @@ type UpdateDefaultScreenScheme struct {
 	ScreenSchemeId *string `json:"screenSchemeId,omitempty"`
 }
 
+// UpdateIssueSecurityLevelDetails defines model for UpdateIssueSecurityLevelDetails.
+type UpdateIssueSecurityLevelDetails struct {
+	Description          *string        `json:"description,omitempty"`
+	Name                 *string        `json:"name,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// UpdateIssueSecuritySchemeRequestBean defines model for UpdateIssueSecuritySchemeRequestBean.
+type UpdateIssueSecuritySchemeRequestBean struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
 // UpdateNotificationSchemeDetails defines model for UpdateNotificationSchemeDetails.
 type UpdateNotificationSchemeDetails struct {
 	Description          *string        `json:"description,omitempty"`
@@ -10121,6 +11387,20 @@ type UserPermission struct {
 
 // UserPermissionType defines model for UserPermission.Type.
 type UserPermissionType string
+
+// UserPickerUser defines model for UserPickerUser.
+type UserPickerUser struct {
+	AccountId   *string                    `json:"accountId,omitempty"`
+	AccountType *UserPickerUserAccountType `json:"accountType,omitempty"`
+	AvatarUrl   *string                    `json:"avatarUrl,omitempty"`
+	DisplayName *string                    `json:"displayName,omitempty"`
+	Html        *string                    `json:"html,omitempty"`
+	Key         *string                    `json:"key,omitempty"`
+	Name        *string                    `json:"name,omitempty"`
+}
+
+// UserPickerUserAccountType defines model for UserPickerUser.AccountType.
+type UserPickerUserAccountType string
 
 // ValueOperand defines model for ValueOperand.
 type ValueOperand struct {
@@ -10699,6 +11979,11 @@ type WorklogKeyResult struct {
 	WorklogId *int64 `json:"worklogId,omitempty"`
 }
 
+// MoveIssuesToBacklogJSONBody defines body for MoveIssuesToBacklog for application/json ContentType.
+type MoveIssuesToBacklogJSONBody struct {
+	Issues *[]string `json:"issues,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
@@ -10744,6 +12029,12 @@ type CreateBoardJSONBodyLocationType string
 // CreateBoardJSONBodyType defines model for CreateBoardJSONBody.Type.
 type CreateBoardJSONBodyType string
 
+// GetBoardByFilterIdParams defines parameters for GetBoardByFilterId.
+type GetBoardByFilterIdParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // GetConfiguration200JSONResponseBodyLocationType defines model for GetConfiguration200JSONResponseBody.Location.Type.
 type GetConfiguration200JSONResponseBodyLocationType string
 
@@ -10754,12 +12045,55 @@ type GetEpicsParams struct {
 	Done       *string `form:"done,omitempty" json:"done,omitempty"`
 }
 
+// GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature defines model for GetFeaturesForBoard200JSONResponseBody.Features.BoardFeature.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature string
+
+// GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType defines model for GetFeaturesForBoard200JSONResponseBody.Features.FeatureType.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType string
+
+// GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue defines model for GetFeaturesForBoard200JSONResponseBody.Features.PermissibleEstimationTypes.Value.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue string
+
+// GetFeaturesForBoard200JSONResponseBodyFeaturesState defines model for GetFeaturesForBoard200JSONResponseBody.Features.State.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesState string
+
+// ToggleFeaturesJSONBody defines body for ToggleFeatures for application/json ContentType.
+type ToggleFeaturesJSONBody struct {
+	BoardId  *int64  `json:"boardId,omitempty"`
+	Enabling *bool   `json:"enabling,omitempty"`
+	Feature  *string `json:"feature,omitempty"`
+}
+
+// ToggleFeatures200JSONResponseBodyFeaturesBoardFeature defines model for ToggleFeatures200JSONResponseBody.Features.BoardFeature.
+type ToggleFeatures200JSONResponseBodyFeaturesBoardFeature string
+
+// ToggleFeatures200JSONResponseBodyFeaturesFeatureType defines model for ToggleFeatures200JSONResponseBody.Features.FeatureType.
+type ToggleFeatures200JSONResponseBodyFeaturesFeatureType string
+
+// ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue defines model for ToggleFeatures200JSONResponseBody.Features.PermissibleEstimationTypes.Value.
+type ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue string
+
+// ToggleFeatures200JSONResponseBodyFeaturesState defines model for ToggleFeatures200JSONResponseBody.Features.State.
+type ToggleFeatures200JSONResponseBodyFeaturesState string
+
 // MoveIssuesToBoardJSONBody defines body for MoveIssuesToBoard for application/json ContentType.
 type MoveIssuesToBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
 	RankAfterIssue    *string   `json:"rankAfterIssue,omitempty"`
 	RankBeforeIssue   *string   `json:"rankBeforeIssue,omitempty"`
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
+}
+
+// GetProjectsParams defines parameters for GetProjects.
+type GetProjectsParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetAllQuickFiltersParams defines parameters for GetAllQuickFilters.
+type GetAllQuickFiltersParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // GetAllSprintsParams defines parameters for GetAllSprints.
@@ -11167,6 +12501,23 @@ type FindGroupsParams struct {
 	UserName        *string   `form:"userName,omitempty" json:"userName,omitempty"`
 }
 
+// FindUsersAndGroupsParams defines parameters for FindUsersAndGroups.
+type FindUsersAndGroupsParams struct {
+	Query                string                              `form:"query" json:"query"`
+	MaxResults           *int32                              `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ShowAvatar           *bool                               `form:"showAvatar,omitempty" json:"showAvatar,omitempty"`
+	FieldId              *string                             `form:"fieldId,omitempty" json:"fieldId,omitempty"`
+	ProjectId            *[]string                           `form:"projectId,omitempty" json:"projectId,omitempty"`
+	IssueTypeId          *[]string                           `form:"issueTypeId,omitempty" json:"issueTypeId,omitempty"`
+	AvatarSize           *FindUsersAndGroupsParamsAvatarSize `form:"avatarSize,omitempty" json:"avatarSize,omitempty"`
+	CaseInsensitive      *bool                               `form:"caseInsensitive,omitempty" json:"caseInsensitive,omitempty"`
+	ExcludeConnectAddons *bool                               `form:"excludeConnectAddons,omitempty" json:"excludeConnectAddons,omitempty"`
+	IncludeAiAgents      *bool                               `form:"includeAiAgents,omitempty" json:"includeAiAgents,omitempty"`
+}
+
+// FindUsersAndGroupsParamsAvatarSize defines parameters for FindUsersAndGroups.
+type FindUsersAndGroupsParamsAvatarSize string
+
 // CreateIssueParams defines parameters for CreateIssue.
 type CreateIssueParams struct {
 	UpdateHistory               *bool `form:"updateHistory,omitempty" json:"updateHistory,omitempty"`
@@ -11347,6 +12698,15 @@ type UpdateWorklogParams struct {
 // UpdateWorklogParamsAdjustEstimate defines parameters for UpdateWorklog.
 type UpdateWorklogParamsAdjustEstimate string
 
+// GetSecurityLevelsParams defines parameters for GetSecurityLevels.
+type GetSecurityLevelsParams struct {
+	StartAt     *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]string `form:"id,omitempty" json:"id,omitempty"`
+	SchemeId    *[]string `form:"schemeId,omitempty" json:"schemeId,omitempty"`
+	OnlyDefault *bool     `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
+}
+
 // GetSecurityLevelMembersParams defines parameters for GetSecurityLevelMembers.
 type GetSecurityLevelMembersParams struct {
 	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -11355,6 +12715,35 @@ type GetSecurityLevelMembersParams struct {
 	SchemeId   *[]string `form:"schemeId,omitempty" json:"schemeId,omitempty"`
 	LevelId    *[]string `form:"levelId,omitempty" json:"levelId,omitempty"`
 	Expand     *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// SearchProjectsUsingSecuritySchemesParams defines parameters for SearchProjectsUsingSecuritySchemes.
+type SearchProjectsUsingSecuritySchemesParams struct {
+	StartAt               *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults            *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	IssueSecuritySchemeId *[]string `form:"issueSecuritySchemeId,omitempty" json:"issueSecuritySchemeId,omitempty"`
+	ProjectId             *[]string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// SearchSecuritySchemesParams defines parameters for SearchSecuritySchemes.
+type SearchSecuritySchemesParams struct {
+	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id         *[]string `form:"id,omitempty" json:"id,omitempty"`
+	ProjectId  *[]string `form:"projectId,omitempty" json:"projectId,omitempty"`
+}
+
+// GetIssueSecurityLevelMembersParams defines parameters for GetIssueSecurityLevelMembers.
+type GetIssueSecurityLevelMembersParams struct {
+	StartAt              *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults           *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	IssueSecurityLevelId *[]string `form:"issueSecurityLevelId,omitempty" json:"issueSecurityLevelId,omitempty"`
+	Expand               *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// RemoveLevelParams defines parameters for RemoveLevel.
+type RemoveLevelParams struct {
+	ReplaceWith *string `form:"replaceWith,omitempty" json:"replaceWith,omitempty"`
 }
 
 // GetIssueTypesForProjectParams defines parameters for GetIssueTypesForProject.
@@ -11464,6 +12853,27 @@ type GetMyPermissionsParams struct {
 	ProjectUuid              *string `form:"projectUuid,omitempty" json:"projectUuid,omitempty"`
 	ProjectConfigurationUuid *string `form:"projectConfigurationUuid,omitempty" json:"projectConfigurationUuid,omitempty"`
 	CommentId                *string `form:"commentId,omitempty" json:"commentId,omitempty"`
+}
+
+// RemovePreferenceParams defines parameters for RemovePreference.
+type RemovePreferenceParams struct {
+	Key string `form:"key" json:"key"`
+}
+
+// GetPreferenceParams defines parameters for GetPreference.
+type GetPreferenceParams struct {
+	Key string `form:"key" json:"key"`
+}
+
+// SetPreferenceJSONBody defines body for SetPreference for application/json ContentType.
+type SetPreferenceJSONBody = string
+
+// SetPreferenceTextBody defines body for SetPreference for text/plain ContentType.
+type SetPreferenceTextBody = string
+
+// SetPreferenceParams defines parameters for SetPreference.
+type SetPreferenceParams struct {
+	Key string `form:"key" json:"key"`
 }
 
 // GetCurrentUserParams defines parameters for GetCurrentUser.
@@ -11618,6 +13028,13 @@ type GetProjectRoleParams struct {
 	ExcludeInactiveUsers *bool `form:"excludeInactiveUsers,omitempty" json:"excludeInactiveUsers,omitempty"`
 }
 
+// GetProjectRoleDetailsParams defines parameters for GetProjectRoleDetails.
+type GetProjectRoleDetailsParams struct {
+	CurrentMember            *bool `form:"currentMember,omitempty" json:"currentMember,omitempty"`
+	ExcludeConnectAddons     *bool `form:"excludeConnectAddons,omitempty" json:"excludeConnectAddons,omitempty"`
+	ExcludeOtherServiceRoles *bool `form:"excludeOtherServiceRoles,omitempty" json:"excludeOtherServiceRoles,omitempty"`
+}
+
 // GetProjectVersionsPaginatedParams defines parameters for GetProjectVersionsPaginated.
 type GetProjectVersionsPaginatedParams struct {
 	StartAt    *int64                                    `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -11763,6 +13180,16 @@ type GetUserParams struct {
 	Expand    *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// FindBulkAssignableUsersParams defines parameters for FindBulkAssignableUsers.
+type FindBulkAssignableUsersParams struct {
+	Query       *string `form:"query,omitempty" json:"query,omitempty"`
+	Username    *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId   *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	ProjectKeys string  `form:"projectKeys" json:"projectKeys"`
+	StartAt     *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // FindAssignableUsersParams defines parameters for FindAssignableUsers.
 type FindAssignableUsersParams struct {
 	Query              *string   `form:"query,omitempty" json:"query,omitempty"`
@@ -11796,6 +13223,29 @@ type GetUserGroupsParams struct {
 	Key       *string `form:"key,omitempty" json:"key,omitempty"`
 }
 
+// FindUsersWithAllPermissionsParams defines parameters for FindUsersWithAllPermissions.
+type FindUsersWithAllPermissionsParams struct {
+	Query       *string `form:"query,omitempty" json:"query,omitempty"`
+	Username    *string `form:"username,omitempty" json:"username,omitempty"`
+	AccountId   *string `form:"accountId,omitempty" json:"accountId,omitempty"`
+	Permissions string  `form:"permissions" json:"permissions"`
+	IssueKey    *string `form:"issueKey,omitempty" json:"issueKey,omitempty"`
+	ProjectKey  *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+	StartAt     *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// FindUsersForPickerParams defines parameters for FindUsersForPicker.
+type FindUsersForPickerParams struct {
+	Query               string    `form:"query" json:"query"`
+	MaxResults          *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ShowAvatar          *bool     `form:"showAvatar,omitempty" json:"showAvatar,omitempty"`
+	Exclude             *[]string `form:"exclude,omitempty" json:"exclude,omitempty"`
+	ExcludeAccountIds   *[]string `form:"excludeAccountIds,omitempty" json:"excludeAccountIds,omitempty"`
+	AvatarSize          *string   `form:"avatarSize,omitempty" json:"avatarSize,omitempty"`
+	ExcludeConnectUsers *bool     `form:"excludeConnectUsers,omitempty" json:"excludeConnectUsers,omitempty"`
+}
+
 // FindUsersParams defines parameters for FindUsers.
 type FindUsersParams struct {
 	Query      *string `form:"query,omitempty" json:"query,omitempty"`
@@ -11804,6 +13254,13 @@ type FindUsersParams struct {
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Property   *string `form:"property,omitempty" json:"property,omitempty"`
+}
+
+// FindUsersByQueryParams defines parameters for FindUsersByQuery.
+type FindUsersByQueryParams struct {
+	Query      string `form:"query" json:"query"`
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // FindUsersWithBrowsePermissionParams defines parameters for FindUsersWithBrowsePermission.
@@ -11815,6 +13272,13 @@ type FindUsersWithBrowsePermissionParams struct {
 	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetAllUsersDefaultParams defines parameters for GetAllUsersDefault.
+type GetAllUsersDefaultParams struct {
+	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
 // GetAllUsersParams defines parameters for GetAllUsers.
@@ -11916,6 +13380,363 @@ type GetIdsOfWorklogsModifiedSinceParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// SubmitBuildsJSONBody defines body for SubmitBuilds for application/json ContentType.
+type SubmitBuildsJSONBody struct {
+	Builds []struct {
+		Associations *[]IssueIdOrKeysAssociation `json:"associations,omitempty"`
+		BuildNumber  int64                       `json:"buildNumber"`
+		Description  *string                     `json:"description,omitempty"`
+		DisplayName  string                      `json:"displayName"`
+		IssueKeys    *[]string                   `json:"issueKeys,omitempty"`
+		Label        *string                     `json:"label,omitempty"`
+		LastUpdated  time.Time                   `json:"lastUpdated"`
+		PipelineId   string                      `json:"pipelineId"`
+		References   *[]struct {
+			Commit *struct {
+				Id            string `json:"id"`
+				RepositoryUri string `json:"repositoryUri"`
+			} `json:"commit,omitempty"`
+			Ref *struct {
+				Name string `json:"name"`
+				Uri  string `json:"uri"`
+			} `json:"ref,omitempty"`
+		} `json:"references,omitempty"`
+		SchemaVersion *SubmitBuildsJSONBodyBuildsSchemaVersion `json:"schemaVersion,omitempty"`
+		State         SubmitBuildsJSONBodyBuildsState          `json:"state"`
+		TestInfo      *struct {
+			NumberFailed  int64  `json:"numberFailed"`
+			NumberPassed  int64  `json:"numberPassed"`
+			NumberSkipped *int64 `json:"numberSkipped,omitempty"`
+			TotalNumber   int64  `json:"totalNumber"`
+		} `json:"testInfo,omitempty"`
+		UpdateSequenceNumber int64  `json:"updateSequenceNumber"`
+		Url                  string `json:"url"`
+	} `json:"builds"`
+	Properties       *map[string]string `json:"properties,omitempty"`
+	ProviderMetadata *struct {
+		Product *string `json:"product,omitempty"`
+	} `json:"providerMetadata,omitempty"`
+}
+
+// SubmitBuildsParams defines parameters for SubmitBuilds.
+type SubmitBuildsParams struct {
+	Authorization string `json:"Authorization"`
+}
+
+// SubmitBuildsJSONBodyBuildsSchemaVersion defines model for SubmitBuildsJSONBody.Builds.SchemaVersion.
+type SubmitBuildsJSONBodyBuildsSchemaVersion string
+
+// SubmitBuildsJSONBodyBuildsState defines model for SubmitBuildsJSONBody.Builds.State.
+type SubmitBuildsJSONBodyBuildsState string
+
+// DeleteBuildsByPropertyParams defines parameters for DeleteBuildsByProperty.
+type DeleteBuildsByPropertyParams struct {
+	UnderscoreUpdateSequenceNumber *int64 `form:"_updateSequenceNumber,omitempty" json:"_updateSequenceNumber,omitempty"`
+	Authorization                  string `json:"Authorization"`
+}
+
+// DeleteBuildByKeyParams defines parameters for DeleteBuildByKey.
+type DeleteBuildByKeyParams struct {
+	UnderscoreUpdateSequenceNumber *int64 `form:"_updateSequenceNumber,omitempty" json:"_updateSequenceNumber,omitempty"`
+	Authorization                  string `json:"Authorization"`
+}
+
+// GetBuildByKeyParams defines parameters for GetBuildByKey.
+type GetBuildByKeyParams struct {
+	Authorization string `json:"Authorization"`
+}
+
+// GetBuildByKey200JSONResponseBodySchemaVersion defines model for GetBuildByKey200JSONResponseBody.SchemaVersion.
+type GetBuildByKey200JSONResponseBodySchemaVersion string
+
+// GetBuildByKey200JSONResponseBodyState defines model for GetBuildByKey200JSONResponseBody.State.
+type GetBuildByKey200JSONResponseBodyState string
+
+// SubmitDeploymentsJSONBody defines body for SubmitDeployments for application/json ContentType.
+type SubmitDeploymentsJSONBody struct {
+	Deployments []struct {
+		Associations *[]SubmitDeploymentsJSONBody_Deployments_Associations_Item `json:"associations,omitempty"`
+		Commands     *[]struct {
+			Command *string `json:"command,omitempty"`
+		} `json:"commands,omitempty"`
+		DeploymentSequenceNumber int64  `json:"deploymentSequenceNumber"`
+		Description              string `json:"description"`
+		DisplayName              string `json:"displayName"`
+		Duration                 *int64 `json:"duration,omitempty"`
+		Environment              struct {
+			DisplayName string                                              `json:"displayName"`
+			Id          string                                              `json:"id"`
+			Type        SubmitDeploymentsJSONBodyDeploymentsEnvironmentType `json:"type"`
+		} `json:"environment"`
+		IssueKeys   *[]string `json:"issueKeys,omitempty"`
+		Label       *string   `json:"label,omitempty"`
+		LastUpdated time.Time `json:"lastUpdated"`
+		Pipeline    struct {
+			DisplayName string `json:"displayName"`
+			Id          string `json:"id"`
+			Url         string `json:"url"`
+		} `json:"pipeline"`
+		SchemaVersion        *SubmitDeploymentsJSONBodyDeploymentsSchemaVersion `json:"schemaVersion,omitempty"`
+		State                SubmitDeploymentsJSONBodyDeploymentsState          `json:"state"`
+		UpdateSequenceNumber int64                                              `json:"updateSequenceNumber"`
+		Url                  string                                             `json:"url"`
+	} `json:"deployments"`
+	Properties       *map[string]string `json:"properties,omitempty"`
+	ProviderMetadata *struct {
+		Product *string `json:"product,omitempty"`
+	} `json:"providerMetadata,omitempty"`
+}
+
+// SubmitDeploymentsParams defines parameters for SubmitDeployments.
+type SubmitDeploymentsParams struct {
+	Authorization string `json:"Authorization"`
+}
+
+// SubmitDeploymentsJSONBody_Deployments_Associations_Item defines model for SubmitDeploymentsJSONBody.Deployments.Associations.Item.
+type SubmitDeploymentsJSONBody_Deployments_Associations_Item struct {
+	union json.RawMessage
+}
+
+// SubmitDeploymentsJSONBodyDeploymentsEnvironmentType defines model for SubmitDeploymentsJSONBody.Deployments.Environment.Type.
+type SubmitDeploymentsJSONBodyDeploymentsEnvironmentType string
+
+// SubmitDeploymentsJSONBodyDeploymentsSchemaVersion defines model for SubmitDeploymentsJSONBody.Deployments.SchemaVersion.
+type SubmitDeploymentsJSONBodyDeploymentsSchemaVersion string
+
+// SubmitDeploymentsJSONBodyDeploymentsState defines model for SubmitDeploymentsJSONBody.Deployments.State.
+type SubmitDeploymentsJSONBodyDeploymentsState string
+
+// SubmitDeployments202JSONResponseBody_UnknownAssociations_Item defines model for SubmitDeployments202JSONResponseBody.unknownAssociations.Item.
+type SubmitDeployments202JSONResponseBody_UnknownAssociations_Item struct {
+	union json.RawMessage
+}
+
+// DeleteDeploymentsByPropertyParams defines parameters for DeleteDeploymentsByProperty.
+type DeleteDeploymentsByPropertyParams struct {
+	UnderscoreUpdateSequenceNumber *int64 `form:"_updateSequenceNumber,omitempty" json:"_updateSequenceNumber,omitempty"`
+	Authorization                  string `json:"Authorization"`
+}
+
+// DeleteDeploymentByKeyParams defines parameters for DeleteDeploymentByKey.
+type DeleteDeploymentByKeyParams struct {
+	UnderscoreUpdateSequenceNumber *int64 `form:"_updateSequenceNumber,omitempty" json:"_updateSequenceNumber,omitempty"`
+	Authorization                  string `json:"Authorization"`
+}
+
+// GetDeploymentByKeyParams defines parameters for GetDeploymentByKey.
+type GetDeploymentByKeyParams struct {
+	Authorization string `json:"Authorization"`
+}
+
+// GetDeploymentByKey200JSONResponseBody_Associations_Item defines model for GetDeploymentByKey200JSONResponseBody.associations.Item.
+type GetDeploymentByKey200JSONResponseBody_Associations_Item struct {
+	union json.RawMessage
+}
+
+// GetDeploymentByKey200JSONResponseBodyEnvironmentType defines model for GetDeploymentByKey200JSONResponseBody.Environment.Type.
+type GetDeploymentByKey200JSONResponseBodyEnvironmentType string
+
+// GetDeploymentByKey200JSONResponseBodySchemaVersion defines model for GetDeploymentByKey200JSONResponseBody.SchemaVersion.
+type GetDeploymentByKey200JSONResponseBodySchemaVersion string
+
+// GetDeploymentByKey200JSONResponseBodyState defines model for GetDeploymentByKey200JSONResponseBody.State.
+type GetDeploymentByKey200JSONResponseBodyState string
+
+// GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsType defines model for GetDeploymentGatingStatusByKey200JSONResponseBody.Details.Type.
+type GetDeploymentGatingStatusByKey200JSONResponseBodyDetailsType string
+
+// GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus defines model for GetDeploymentGatingStatusByKey200JSONResponseBody.GatingStatus.
+type GetDeploymentGatingStatusByKey200JSONResponseBodyGatingStatus string
+
+// StoreDevelopmentInformationJSONBody defines body for StoreDevelopmentInformation for application/json ContentType.
+type StoreDevelopmentInformationJSONBody struct {
+	OperationType      *StoreDevelopmentInformationJSONBodyOperationType `json:"operationType,omitempty"`
+	PreventTransitions *bool                                             `json:"preventTransitions,omitempty"`
+	Properties         *map[string]string                                `json:"properties,omitempty"`
+	ProviderMetadata   *struct {
+		Product *string `json:"product,omitempty"`
+	} `json:"providerMetadata,omitempty"`
+	Repositories []struct {
+		Avatar            *string `json:"avatar,omitempty"`
+		AvatarDescription *string `json:"avatarDescription,omitempty"`
+		Branches          *[]struct {
+			Associations         *[]IssueIdOrKeysAssociation `json:"associations,omitempty"`
+			CreatePullRequestUrl *string                     `json:"createPullRequestUrl,omitempty"`
+			Id                   string                      `json:"id"`
+			IssueKeys            *[]string                   `json:"issueKeys,omitempty"`
+			LastCommit           struct {
+				Author struct {
+					Avatar   *string `json:"avatar,omitempty"`
+					Email    *string `json:"email,omitempty"`
+					Name     *string `json:"name,omitempty"`
+					Url      *string `json:"url,omitempty"`
+					Username *string `json:"username,omitempty"`
+				} `json:"author"`
+				AuthorTimestamp string `json:"authorTimestamp"`
+				DisplayId       string `json:"displayId"`
+				FileCount       int32  `json:"fileCount"`
+				Files           *[]struct {
+					ChangeType   StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType `json:"changeType"`
+					LinesAdded   int32                                                                            `json:"linesAdded"`
+					LinesRemoved int32                                                                            `json:"linesRemoved"`
+					Path         string                                                                           `json:"path"`
+					Url          string                                                                           `json:"url"`
+				} `json:"files,omitempty"`
+				Flags            *[]StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlags `json:"flags,omitempty"`
+				Hash             *string                                                                   `json:"hash,omitempty"`
+				Id               string                                                                    `json:"id"`
+				IssueKeys        []string                                                                  `json:"issueKeys"`
+				Message          string                                                                    `json:"message"`
+				UpdateSequenceId int64                                                                     `json:"updateSequenceId"`
+				Url              string                                                                    `json:"url"`
+			} `json:"lastCommit"`
+			Name             string `json:"name"`
+			UpdateSequenceId int64  `json:"updateSequenceId"`
+			Url              string `json:"url"`
+		} `json:"branches,omitempty"`
+		Commits *[]struct {
+			Associations *[]IssueIdOrKeysAssociation `json:"associations,omitempty"`
+			Author       struct {
+				Avatar   *string `json:"avatar,omitempty"`
+				Email    *string `json:"email,omitempty"`
+				Name     *string `json:"name,omitempty"`
+				Url      *string `json:"url,omitempty"`
+				Username *string `json:"username,omitempty"`
+			} `json:"author"`
+			AuthorTimestamp string `json:"authorTimestamp"`
+			DisplayId       string `json:"displayId"`
+			FileCount       int32  `json:"fileCount"`
+			Files           *[]struct {
+				ChangeType   StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType `json:"changeType"`
+				LinesAdded   int32                                                                 `json:"linesAdded"`
+				LinesRemoved int32                                                                 `json:"linesRemoved"`
+				Path         string                                                                `json:"path"`
+				Url          string                                                                `json:"url"`
+			} `json:"files,omitempty"`
+			Flags            *[]StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlags `json:"flags,omitempty"`
+			Hash             *string                                                        `json:"hash,omitempty"`
+			Id               string                                                         `json:"id"`
+			IssueKeys        *[]string                                                      `json:"issueKeys,omitempty"`
+			Message          string                                                         `json:"message"`
+			UpdateSequenceId int64                                                          `json:"updateSequenceId"`
+			Url              string                                                         `json:"url"`
+		} `json:"commits,omitempty"`
+		Description  *string `json:"description,omitempty"`
+		ForkOf       *string `json:"forkOf,omitempty"`
+		Id           string  `json:"id"`
+		Name         string  `json:"name"`
+		PullRequests *[]struct {
+			Associations *[]IssueIdOrKeysAssociation `json:"associations,omitempty"`
+			Author       struct {
+				Avatar   *string `json:"avatar,omitempty"`
+				Email    *string `json:"email,omitempty"`
+				Name     *string `json:"name,omitempty"`
+				Url      *string `json:"url,omitempty"`
+				Username *string `json:"username,omitempty"`
+			} `json:"author"`
+			CommentCount         int32     `json:"commentCount"`
+			DestinationBranch    *string   `json:"destinationBranch,omitempty"`
+			DestinationBranchUrl *string   `json:"destinationBranchUrl,omitempty"`
+			DisplayId            string    `json:"displayId"`
+			Id                   string    `json:"id"`
+			IssueKeys            *[]string `json:"issueKeys,omitempty"`
+			LastUpdate           string    `json:"lastUpdate"`
+			Reviewers            *[]struct {
+				AccountId      *string                                                                             `json:"accountId,omitempty"`
+				ApprovalStatus *StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus `json:"approvalStatus,omitempty"`
+				Avatar         *string                                                                             `json:"avatar,omitempty"`
+				Email          *string                                                                             `json:"email,omitempty"`
+				Name           *string                                                                             `json:"name,omitempty"`
+				Url            *string                                                                             `json:"url,omitempty"`
+			} `json:"reviewers,omitempty"`
+			SourceBranch     string                                                            `json:"sourceBranch"`
+			SourceBranchUrl  *string                                                           `json:"sourceBranchUrl,omitempty"`
+			Status           StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus `json:"status"`
+			Title            string                                                            `json:"title"`
+			UpdateSequenceId int64                                                             `json:"updateSequenceId"`
+			Url              string                                                            `json:"url"`
+		} `json:"pullRequests,omitempty"`
+		UpdateSequenceId int64  `json:"updateSequenceId"`
+		Url              string `json:"url"`
+	} `json:"repositories"`
+}
+
+// StoreDevelopmentInformationParams defines parameters for StoreDevelopmentInformation.
+type StoreDevelopmentInformationParams struct {
+	Authorization string `json:"Authorization"`
+}
+
+// StoreDevelopmentInformationJSONBodyOperationType defines model for StoreDevelopmentInformationJSONBody.OperationType.
+type StoreDevelopmentInformationJSONBodyOperationType string
+
+// StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType defines model for StoreDevelopmentInformationJSONBody.Repositories.Branches.LastCommit.Files.ChangeType.
+type StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFilesChangeType string
+
+// StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlags defines model for StoreDevelopmentInformationJSONBody.Repositories.Branches.LastCommit.Flags.
+type StoreDevelopmentInformationJSONBodyRepositoriesBranchesLastCommitFlags string
+
+// StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType defines model for StoreDevelopmentInformationJSONBody.Repositories.Commits.Files.ChangeType.
+type StoreDevelopmentInformationJSONBodyRepositoriesCommitsFilesChangeType string
+
+// StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlags defines model for StoreDevelopmentInformationJSONBody.Repositories.Commits.Flags.
+type StoreDevelopmentInformationJSONBodyRepositoriesCommitsFlags string
+
+// StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus defines model for StoreDevelopmentInformationJSONBody.Repositories.PullRequests.Reviewers.ApprovalStatus.
+type StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsReviewersApprovalStatus string
+
+// StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus defines model for StoreDevelopmentInformationJSONBody.Repositories.PullRequests.Status.
+type StoreDevelopmentInformationJSONBodyRepositoriesPullRequestsStatus string
+
+// DeleteByPropertiesParams defines parameters for DeleteByProperties.
+type DeleteByPropertiesParams struct {
+	UnderscoreUpdateSequenceId *int64 `form:"_updateSequenceId,omitempty" json:"_updateSequenceId,omitempty"`
+	Authorization              string `json:"Authorization"`
+}
+
+// ExistsByPropertiesParams defines parameters for ExistsByProperties.
+type ExistsByPropertiesParams struct {
+	UnderscoreUpdateSequenceId *int64 `form:"_updateSequenceId,omitempty" json:"_updateSequenceId,omitempty"`
+	Authorization              string `json:"Authorization"`
+}
+
+// DeleteRepositoryParams defines parameters for DeleteRepository.
+type DeleteRepositoryParams struct {
+	UnderscoreUpdateSequenceId *int64 `form:"_updateSequenceId,omitempty" json:"_updateSequenceId,omitempty"`
+	Authorization              string `json:"Authorization"`
+}
+
+// GetRepositoryParams defines parameters for GetRepository.
+type GetRepositoryParams struct {
+	Authorization string `json:"Authorization"`
+}
+
+// GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType defines model for GetRepository200JSONResponseBody.Branches.LastCommit.Files.ChangeType.
+type GetRepository200JSONResponseBodyBranchesLastCommitFilesChangeType string
+
+// GetRepository200JSONResponseBodyBranchesLastCommitFlags defines model for GetRepository200JSONResponseBody.Branches.LastCommit.Flags.
+type GetRepository200JSONResponseBodyBranchesLastCommitFlags string
+
+// GetRepository200JSONResponseBodyCommitsFilesChangeType defines model for GetRepository200JSONResponseBody.Commits.Files.ChangeType.
+type GetRepository200JSONResponseBodyCommitsFilesChangeType string
+
+// GetRepository200JSONResponseBodyCommitsFlags defines model for GetRepository200JSONResponseBody.Commits.Flags.
+type GetRepository200JSONResponseBodyCommitsFlags string
+
+// GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatus defines model for GetRepository200JSONResponseBody.PullRequests.Reviewers.ApprovalStatus.
+type GetRepository200JSONResponseBodyPullRequestsReviewersApprovalStatus string
+
+// GetRepository200JSONResponseBodyPullRequestsStatus defines model for GetRepository200JSONResponseBody.PullRequests.Status.
+type GetRepository200JSONResponseBodyPullRequestsStatus string
+
+// DeleteEntityParams defines parameters for DeleteEntity.
+type DeleteEntityParams struct {
+	UnderscoreUpdateSequenceId *int64 `form:"_updateSequenceId,omitempty" json:"_updateSequenceId,omitempty"`
+	Authorization              string `json:"Authorization"`
+}
+
+// DeleteEntityParamsEntityType defines parameters for DeleteEntity.
+type DeleteEntityParamsEntityType string
+
 // SetAutoWatchJSONBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONBody = bool
 
@@ -11935,6 +13756,12 @@ type FindGroupsToMentionParams struct {
 	IssueKey   *string `form:"issueKey,omitempty" json:"issueKey,omitempty"`
 	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
 	MaxResults *int    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetIssueDevelopmentParams defines parameters for GetIssueDevelopment.
+type GetIssueDevelopmentParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // SetLanguageJSONBody defines body for SetLanguage for application/json ContentType.
@@ -12043,7 +13870,8 @@ type GetColumnIssuesParams struct {
 	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
 
 	// IssueId Only this issue, if it is among them.
-	IssueId *int64 `form:"issueId,omitempty" json:"issueId,omitempty"`
+	IssueId       *int64   `form:"issueId,omitempty" json:"issueId,omitempty"`
+	QuickFilterId *[]int64 `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
 }
 
 // GetClosedSprintsParams defines parameters for GetClosedSprints.
@@ -12131,6 +13959,13 @@ type GetIssuesForBacklogJSISParams struct {
 	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
 	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+}
+
+// GetApproximateIssueCountForBacklogParams defines parameters for GetApproximateIssueCountForBacklog.
+type GetApproximateIssueCountForBacklogParams struct {
+	Jql           *string  `form:"jql,omitempty" json:"jql,omitempty"`
+	QuickFilterId *[]int64 `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
 }
 
 // GetIssuesForBoardJSISParams defines parameters for GetIssuesForBoardJSIS.
@@ -12142,6 +13977,25 @@ type GetIssuesForBoardJSISParams struct {
 	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
 	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+}
+
+// GetApproximateIssueCountForBoardParams defines parameters for GetApproximateIssueCountForBoard.
+type GetApproximateIssueCountForBoardParams struct {
+	Jql           *string  `form:"jql,omitempty" json:"jql,omitempty"`
+	QuickFilterId *[]int64 `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+}
+
+// GetBoardIssuesForSprintJSISParams defines parameters for GetBoardIssuesForSprintJSIS.
+type GetBoardIssuesForSprintJSISParams struct {
+	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults      *int32            `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ReconcileIssues *[]int64          `form:"reconcileIssues,omitempty" json:"reconcileIssues,omitempty"`
+	Jql             *string           `form:"jql,omitempty" json:"jql,omitempty"`
+	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
+	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
+	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
 }
 
 // GetIssuesForEpicJSISParams defines parameters for GetIssuesForEpicJSIS.
@@ -12164,13 +14018,21 @@ type GetIssuesForSprintJSISParams struct {
 	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
 	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+	BoardId         *int64            `form:"boardId,omitempty" json:"boardId,omitempty"`
 }
+
+// MoveIssuesToBacklogJSONRequestBody defines body for MoveIssuesToBacklog for application/json ContentType.
+type MoveIssuesToBacklogJSONRequestBody MoveIssuesToBacklogJSONBody
 
 // MoveIssuesToBacklogForBoardJSONRequestBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONRequestBody MoveIssuesToBacklogForBoardJSONBody
 
 // CreateBoardJSONRequestBody defines body for CreateBoard for application/json ContentType.
 type CreateBoardJSONRequestBody CreateBoardJSONBody
+
+// ToggleFeaturesJSONRequestBody defines body for ToggleFeatures for application/json ContentType.
+type ToggleFeaturesJSONRequestBody ToggleFeaturesJSONBody
 
 // MoveIssuesToBoardJSONRequestBody defines body for MoveIssuesToBoard for application/json ContentType.
 type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
@@ -12385,6 +14247,24 @@ type UpdateIssueLinkTypeJSONRequestBody = IssueLinkType
 // CreateIssueSecuritySchemeJSONRequestBody defines body for CreateIssueSecurityScheme for application/json ContentType.
 type CreateIssueSecuritySchemeJSONRequestBody = CreateIssueSecuritySchemeDetails
 
+// SetDefaultLevelsJSONRequestBody defines body for SetDefaultLevels for application/json ContentType.
+type SetDefaultLevelsJSONRequestBody = SetDefaultLevelsRequest
+
+// AssociateSchemesToProjectsJSONRequestBody defines body for AssociateSchemesToProjects for application/json ContentType.
+type AssociateSchemesToProjectsJSONRequestBody = AssociateSecuritySchemeWithProjectDetails
+
+// UpdateIssueSecuritySchemeJSONRequestBody defines body for UpdateIssueSecurityScheme for application/json ContentType.
+type UpdateIssueSecuritySchemeJSONRequestBody = UpdateIssueSecuritySchemeRequestBean
+
+// AddSecurityLevelJSONRequestBody defines body for AddSecurityLevel for application/json ContentType.
+type AddSecurityLevelJSONRequestBody = AddSecuritySchemeLevelsRequestBean
+
+// UpdateSecurityLevelJSONRequestBody defines body for UpdateSecurityLevel for application/json ContentType.
+type UpdateSecurityLevelJSONRequestBody = UpdateIssueSecurityLevelDetails
+
+// AddSecurityLevelMembersJSONRequestBody defines body for AddSecurityLevelMembers for application/json ContentType.
+type AddSecurityLevelMembersJSONRequestBody = SecuritySchemeMembersRequest
+
 // CreateIssueTypeJSONRequestBody defines body for CreateIssueType for application/json ContentType.
 type CreateIssueTypeJSONRequestBody = IssueTypeCreateBean
 
@@ -12427,6 +14307,12 @@ type RemoveMappingsFromIssueTypeScreenSchemeJSONRequestBody = IssueTypeIds
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
 
+// SetPreferenceJSONRequestBody defines body for SetPreference for application/json ContentType.
+type SetPreferenceJSONRequestBody = SetPreferenceJSONBody
+
+// SetPreferenceTextRequestBody defines body for SetPreference for text/plain ContentType.
+type SetPreferenceTextRequestBody = SetPreferenceTextBody
+
 // CreateNotificationSchemeJSONRequestBody defines body for CreateNotificationScheme for application/json ContentType.
 type CreateNotificationSchemeJSONRequestBody = CreateNotificationSchemeDetails
 
@@ -12438,6 +14324,9 @@ type AddNotificationsJSONRequestBody = AddNotificationsDetails
 
 // GetBulkPermissionsJSONRequestBody defines body for GetBulkPermissions for application/json ContentType.
 type GetBulkPermissionsJSONRequestBody = BulkPermissionsRequestBean
+
+// GetPermittedProjectsJSONRequestBody defines body for GetPermittedProjects for application/json ContentType.
+type GetPermittedProjectsJSONRequestBody = PermissionsKeysBean
 
 // CreatePermissionSchemeJSONRequestBody defines body for CreatePermissionScheme for application/json ContentType.
 type CreatePermissionSchemeJSONRequestBody = PermissionScheme
@@ -12456,6 +14345,9 @@ type UpdateProjectJSONRequestBody = UpdateProjectDetails
 
 // AddActorUsersJSONRequestBody defines body for AddActorUsers for application/json ContentType.
 type AddActorUsersJSONRequestBody = ActorsMap
+
+// SetActorsJSONRequestBody defines body for SetActors for application/json ContentType.
+type SetActorsJSONRequestBody = ProjectRoleActorsUpdateBean
 
 // AssignPermissionSchemeJSONRequestBody defines body for AssignPermissionScheme for application/json ContentType.
 type AssignPermissionSchemeJSONRequestBody = IdBean
@@ -12577,11 +14469,26 @@ type UpdateWorkflowMappingJSONRequestBody = IssueTypesWorkflowMapping
 // GetWorklogsForIdsJSONRequestBody defines body for GetWorklogsForIds for application/json ContentType.
 type GetWorklogsForIdsJSONRequestBody = WorklogIdsRequestBean
 
+// SubmitBuildsJSONRequestBody defines body for SubmitBuilds for application/json ContentType.
+type SubmitBuildsJSONRequestBody SubmitBuildsJSONBody
+
+// SubmitDeploymentsJSONRequestBody defines body for SubmitDeployments for application/json ContentType.
+type SubmitDeploymentsJSONRequestBody SubmitDeploymentsJSONBody
+
+// StoreDevelopmentInformationJSONRequestBody defines body for StoreDevelopmentInformation for application/json ContentType.
+type StoreDevelopmentInformationJSONRequestBody StoreDevelopmentInformationJSONBody
+
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
 // UpdateBoardJSONRequestBody defines body for UpdateBoard for application/json ContentType.
 type UpdateBoardJSONRequestBody = ProjectBoardChange
+
+// CreateQuickFilterJSONRequestBody defines body for CreateQuickFilter for application/json ContentType.
+type CreateQuickFilterJSONRequestBody = QuickFilterChange
+
+// UpdateQuickFilterJSONRequestBody defines body for UpdateQuickFilter for application/json ContentType.
+type UpdateQuickFilterJSONRequestBody = QuickFilterChange
 
 // SubmitBulkArchiveJSONRequestBody defines body for SubmitBulkArchive for application/json ContentType.
 type SubmitBulkArchiveJSONRequestBody = IssueBulkDeletePayload
@@ -13788,6 +15695,85 @@ func (a CreateResolutionDetails) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for DefaultLevelValue. Returns the specified
+// element and whether it was found
+func (a DefaultLevelValue) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for DefaultLevelValue
+func (a *DefaultLevelValue) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for DefaultLevelValue to handle AdditionalProperties
+func (a *DefaultLevelValue) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["defaultLevelId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultLevelId)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultLevelId': %w", err)
+		}
+		delete(object, "defaultLevelId")
+	}
+
+	if raw, found := object["issueSecuritySchemeId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueSecuritySchemeId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueSecuritySchemeId': %w", err)
+		}
+		delete(object, "issueSecuritySchemeId")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for DefaultLevelValue to handle AdditionalProperties
+func (a DefaultLevelValue) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["defaultLevelId"], err = runtime.JSONMarshal(a.DefaultLevelId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'defaultLevelId': %w", err)
+	}
+
+	object["issueSecuritySchemeId"], err = runtime.JSONMarshal(a.IssueSecuritySchemeId)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'issueSecuritySchemeId': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for ExpandPrioritySchemePage. Returns the specified
 // element and whether it was found
 func (a ExpandPrioritySchemePage) Get(fieldName string) (value any, found bool) {
@@ -14821,6 +16807,89 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["watches"], err = runtime.JSONMarshal(a.Watches)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'watches': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for IssueSecuritySchemeToProjectMapping. Returns the specified
+// element and whether it was found
+func (a IssueSecuritySchemeToProjectMapping) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for IssueSecuritySchemeToProjectMapping
+func (a *IssueSecuritySchemeToProjectMapping) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for IssueSecuritySchemeToProjectMapping to handle AdditionalProperties
+func (a *IssueSecuritySchemeToProjectMapping) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["issueSecuritySchemeId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueSecuritySchemeId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueSecuritySchemeId': %w", err)
+		}
+		delete(object, "issueSecuritySchemeId")
+	}
+
+	if raw, found := object["projectId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ProjectId)
+		if err != nil {
+			return fmt.Errorf("error reading 'projectId': %w", err)
+		}
+		delete(object, "projectId")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for IssueSecuritySchemeToProjectMapping to handle AdditionalProperties
+func (a IssueSecuritySchemeToProjectMapping) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.IssueSecuritySchemeId != nil {
+		object["issueSecuritySchemeId"], err = runtime.JSONMarshal(a.IssueSecuritySchemeId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'issueSecuritySchemeId': %w", err)
+		}
+	}
+
+	if a.ProjectId != nil {
+		object["projectId"], err = runtime.JSONMarshal(a.ProjectId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'projectId': %w", err)
 		}
 	}
 
@@ -17752,6 +19821,211 @@ func (a SecuritySchemeId) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for SecuritySchemeWithProjects. Returns the specified
+// element and whether it was found
+func (a SecuritySchemeWithProjects) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for SecuritySchemeWithProjects
+func (a *SecuritySchemeWithProjects) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for SecuritySchemeWithProjects to handle AdditionalProperties
+func (a *SecuritySchemeWithProjects) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["defaultLevel"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultLevel)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultLevel': %w", err)
+		}
+		delete(object, "defaultLevel")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["projectIds"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ProjectIds)
+		if err != nil {
+			return fmt.Errorf("error reading 'projectIds': %w", err)
+		}
+		delete(object, "projectIds")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for SecuritySchemeWithProjects to handle AdditionalProperties
+func (a SecuritySchemeWithProjects) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.DefaultLevel != nil {
+		object["defaultLevel"], err = runtime.JSONMarshal(a.DefaultLevel)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'defaultLevel': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	if a.ProjectIds != nil {
+		object["projectIds"], err = runtime.JSONMarshal(a.ProjectIds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'projectIds': %w", err)
+		}
+	}
+
+	object["self"], err = runtime.JSONMarshal(a.Self)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'self': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for SetDefaultLevelsRequest. Returns the specified
+// element and whether it was found
+func (a SetDefaultLevelsRequest) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for SetDefaultLevelsRequest
+func (a *SetDefaultLevelsRequest) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for SetDefaultLevelsRequest to handle AdditionalProperties
+func (a *SetDefaultLevelsRequest) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["defaultValues"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultValues)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultValues': %w", err)
+		}
+		delete(object, "defaultValues")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for SetDefaultLevelsRequest to handle AdditionalProperties
+func (a SetDefaultLevelsRequest) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.DefaultValues != nil {
+		object["defaultValues"], err = runtime.JSONMarshal(a.DefaultValues)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'defaultValues': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for SoftwareIssueBean_Changelog_Histories_HistoryMetadata_Actor. Returns the specified
 // element and whether it was found
 func (a SoftwareIssueBean_Changelog_Histories_HistoryMetadata_Actor) Get(fieldName string) (value any, found bool) {
@@ -19994,6 +22268,89 @@ func (a TransitionUpdateDTO) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for UpdateIssueSecurityLevelDetails. Returns the specified
+// element and whether it was found
+func (a UpdateIssueSecurityLevelDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdateIssueSecurityLevelDetails
+func (a *UpdateIssueSecurityLevelDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdateIssueSecurityLevelDetails to handle AdditionalProperties
+func (a *UpdateIssueSecurityLevelDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdateIssueSecurityLevelDetails to handle AdditionalProperties
+func (a UpdateIssueSecurityLevelDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for UpdateNotificationSchemeDetails. Returns the specified
 // element and whether it was found
 func (a UpdateNotificationSchemeDetails) Get(fieldName string) (value any, found bool) {
@@ -21553,6 +23910,68 @@ func (a Worklog) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// AsEntityAssociationValues0 returns the union data inside the EntityAssociation_Values_Item as a EntityAssociationValues0
+func (t EntityAssociation_Values_Item) AsEntityAssociationValues0() (EntityAssociationValues0, error) {
+	var body EntityAssociationValues0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntityAssociationValues0 overwrites any union data inside the EntityAssociation_Values_Item as the provided EntityAssociationValues0
+func (t *EntityAssociation_Values_Item) FromEntityAssociationValues0(v EntityAssociationValues0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntityAssociationValues0 performs a merge with any union data inside the EntityAssociation_Values_Item, using the provided EntityAssociationValues0
+func (t *EntityAssociation_Values_Item) MergeEntityAssociationValues0(v EntityAssociationValues0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntityAssociationValues1 returns the union data inside the EntityAssociation_Values_Item as a EntityAssociationValues1
+func (t EntityAssociation_Values_Item) AsEntityAssociationValues1() (EntityAssociationValues1, error) {
+	var body EntityAssociationValues1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntityAssociationValues1 overwrites any union data inside the EntityAssociation_Values_Item as the provided EntityAssociationValues1
+func (t *EntityAssociation_Values_Item) FromEntityAssociationValues1(v EntityAssociationValues1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntityAssociationValues1 performs a merge with any union data inside the EntityAssociation_Values_Item, using the provided EntityAssociationValues1
+func (t *EntityAssociation_Values_Item) MergeEntityAssociationValues1(v EntityAssociationValues1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t EntityAssociation_Values_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *EntityAssociation_Values_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsIssueTypeDefaultValuePayload returns the union data inside the IssueTypeDefaultValue_Value as a IssueTypeDefaultValuePayload
 func (t IssueTypeDefaultValue_Value) AsIssueTypeDefaultValuePayload() (IssueTypeDefaultValuePayload, error) {
 	var body IssueTypeDefaultValuePayload
@@ -23072,6 +25491,270 @@ func (t GetRemoteIssueLinks200JSONResponseBody) MarshalJSON() ([]byte, error) {
 }
 
 func (t *GetRemoteIssueLinks200JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsIssueIdOrKeysAssociation returns the union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item as a IssueIdOrKeysAssociation
+func (t SubmitDeploymentsJSONBody_Deployments_Associations_Item) AsIssueIdOrKeysAssociation() (IssueIdOrKeysAssociation, error) {
+	var body IssueIdOrKeysAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueIdOrKeysAssociation overwrites any union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item as the provided IssueIdOrKeysAssociation
+func (t *SubmitDeploymentsJSONBody_Deployments_Associations_Item) FromIssueIdOrKeysAssociation(v IssueIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIssueIdOrKeysAssociation performs a merge with any union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item, using the provided IssueIdOrKeysAssociation
+func (t *SubmitDeploymentsJSONBody_Deployments_Associations_Item) MergeIssueIdOrKeysAssociation(v IssueIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsServiceIdOrKeysAssociation returns the union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item as a ServiceIdOrKeysAssociation
+func (t SubmitDeploymentsJSONBody_Deployments_Associations_Item) AsServiceIdOrKeysAssociation() (ServiceIdOrKeysAssociation, error) {
+	var body ServiceIdOrKeysAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromServiceIdOrKeysAssociation overwrites any union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item as the provided ServiceIdOrKeysAssociation
+func (t *SubmitDeploymentsJSONBody_Deployments_Associations_Item) FromServiceIdOrKeysAssociation(v ServiceIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeServiceIdOrKeysAssociation performs a merge with any union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item, using the provided ServiceIdOrKeysAssociation
+func (t *SubmitDeploymentsJSONBody_Deployments_Associations_Item) MergeServiceIdOrKeysAssociation(v ServiceIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntityAssociation returns the union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item as a EntityAssociation
+func (t SubmitDeploymentsJSONBody_Deployments_Associations_Item) AsEntityAssociation() (EntityAssociation, error) {
+	var body EntityAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntityAssociation overwrites any union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item as the provided EntityAssociation
+func (t *SubmitDeploymentsJSONBody_Deployments_Associations_Item) FromEntityAssociation(v EntityAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntityAssociation performs a merge with any union data inside the SubmitDeploymentsJSONBody_Deployments_Associations_Item, using the provided EntityAssociation
+func (t *SubmitDeploymentsJSONBody_Deployments_Associations_Item) MergeEntityAssociation(v EntityAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SubmitDeploymentsJSONBody_Deployments_Associations_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SubmitDeploymentsJSONBody_Deployments_Associations_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsIssueIdOrKeysAssociation returns the union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item as a IssueIdOrKeysAssociation
+func (t SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) AsIssueIdOrKeysAssociation() (IssueIdOrKeysAssociation, error) {
+	var body IssueIdOrKeysAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueIdOrKeysAssociation overwrites any union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item as the provided IssueIdOrKeysAssociation
+func (t *SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) FromIssueIdOrKeysAssociation(v IssueIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIssueIdOrKeysAssociation performs a merge with any union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item, using the provided IssueIdOrKeysAssociation
+func (t *SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) MergeIssueIdOrKeysAssociation(v IssueIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsServiceIdOrKeysAssociation returns the union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item as a ServiceIdOrKeysAssociation
+func (t SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) AsServiceIdOrKeysAssociation() (ServiceIdOrKeysAssociation, error) {
+	var body ServiceIdOrKeysAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromServiceIdOrKeysAssociation overwrites any union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item as the provided ServiceIdOrKeysAssociation
+func (t *SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) FromServiceIdOrKeysAssociation(v ServiceIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeServiceIdOrKeysAssociation performs a merge with any union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item, using the provided ServiceIdOrKeysAssociation
+func (t *SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) MergeServiceIdOrKeysAssociation(v ServiceIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntityAssociation returns the union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item as a EntityAssociation
+func (t SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) AsEntityAssociation() (EntityAssociation, error) {
+	var body EntityAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntityAssociation overwrites any union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item as the provided EntityAssociation
+func (t *SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) FromEntityAssociation(v EntityAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntityAssociation performs a merge with any union data inside the SubmitDeployments202JSONResponseBody_UnknownAssociations_Item, using the provided EntityAssociation
+func (t *SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) MergeEntityAssociation(v EntityAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SubmitDeployments202JSONResponseBody_UnknownAssociations_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsIssueIdOrKeysAssociation returns the union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item as a IssueIdOrKeysAssociation
+func (t GetDeploymentByKey200JSONResponseBody_Associations_Item) AsIssueIdOrKeysAssociation() (IssueIdOrKeysAssociation, error) {
+	var body IssueIdOrKeysAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueIdOrKeysAssociation overwrites any union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item as the provided IssueIdOrKeysAssociation
+func (t *GetDeploymentByKey200JSONResponseBody_Associations_Item) FromIssueIdOrKeysAssociation(v IssueIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIssueIdOrKeysAssociation performs a merge with any union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item, using the provided IssueIdOrKeysAssociation
+func (t *GetDeploymentByKey200JSONResponseBody_Associations_Item) MergeIssueIdOrKeysAssociation(v IssueIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsServiceIdOrKeysAssociation returns the union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item as a ServiceIdOrKeysAssociation
+func (t GetDeploymentByKey200JSONResponseBody_Associations_Item) AsServiceIdOrKeysAssociation() (ServiceIdOrKeysAssociation, error) {
+	var body ServiceIdOrKeysAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromServiceIdOrKeysAssociation overwrites any union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item as the provided ServiceIdOrKeysAssociation
+func (t *GetDeploymentByKey200JSONResponseBody_Associations_Item) FromServiceIdOrKeysAssociation(v ServiceIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeServiceIdOrKeysAssociation performs a merge with any union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item, using the provided ServiceIdOrKeysAssociation
+func (t *GetDeploymentByKey200JSONResponseBody_Associations_Item) MergeServiceIdOrKeysAssociation(v ServiceIdOrKeysAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEntityAssociation returns the union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item as a EntityAssociation
+func (t GetDeploymentByKey200JSONResponseBody_Associations_Item) AsEntityAssociation() (EntityAssociation, error) {
+	var body EntityAssociation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEntityAssociation overwrites any union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item as the provided EntityAssociation
+func (t *GetDeploymentByKey200JSONResponseBody_Associations_Item) FromEntityAssociation(v EntityAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeEntityAssociation performs a merge with any union data inside the GetDeploymentByKey200JSONResponseBody_Associations_Item, using the provided EntityAssociation
+func (t *GetDeploymentByKey200JSONResponseBody_Associations_Item) MergeEntityAssociation(v EntityAssociation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetDeploymentByKey200JSONResponseBody_Associations_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetDeploymentByKey200JSONResponseBody_Associations_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

@@ -62,8 +62,11 @@ test('share data until refresh and leave distant reports alone', async ({ page }
   expect(await height()).toBe(before)
   answer()
   await expect.poll(() => calls).toBe(2)
-  await cards.last().scrollIntoViewIfNeeded()
-  await expect(cards.last().getByRole('img')).toBeVisible()
+  // The ones above grow while they load, and can push it out of view again.
+  await expect(async () => {
+    await cards.last().scrollIntoViewIfNeeded()
+    await expect(cards.last().getByRole('img')).toBeVisible({ timeout: 500 })
+  }).toPass()
   expect(calls).toBe(3)
 })
 

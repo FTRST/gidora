@@ -14,7 +14,12 @@ export function mockApi(): Plugin {
       const method = req.method ?? 'GET'
       const hasBody = method !== 'GET' && method !== 'HEAD' && chunks.length > 0
       const reply = await handle(new Request(`http://${req.headers.host}${req.url}`, {
-        method, ...(hasBody && { body: Buffer.concat(chunks), headers: { 'Content-Type': req.headers['content-type'] ?? '' } }),
+        method, ...(hasBody && { body: Buffer.concat(chunks) }),
+        headers: {
+          ...(hasBody && { 'Content-Type': req.headers['content-type'] ?? '' }),
+          // Tells a program from the person who is signed in.
+          ...(req.headers.authorization && { Authorization: req.headers.authorization }),
+        },
       }))
       res.writeHead(reply.status, Object.fromEntries(reply.headers))
       if (reply.body && reply.headers.get('Content-Type') === 'text/event-stream') {

@@ -106,29 +106,29 @@ type Place struct {
 const leftOut = `(st.category = 'done' AND (p.backlog_without_finished OR EXISTS (
 	SELECT 1 FROM sprint_issues m WHERE m.issue_id = i.id AND m.finished)))`
 
-// filter returns the condition for the issues of a place. Its argument is $6.
+// filter returns the condition for the issues of a place. Its argument is $3.
 func (p Place) filter(ctx context.Context, db metadata.Querier, viewer auth.User, project int64) (string, any, error) {
 	if p.Epic != 0 {
-		return " AND i.parent_id = $6", p.Epic, nil
+		return " AND i.parent_id = $3", p.Epic, nil
 	}
 	if p.Sprint != 0 {
 		// Only one of the two has rows, depending on whether it's closed.
-		return " AND NOT " + Follows("i") + ` AND (i.sprint_id = $6 OR i.id IN (SELECT issue_id FROM sprint_issues WHERE sprint_id = $6))`, p.Sprint, nil
+		return " AND NOT " + Follows("i") + ` AND (i.sprint_id = $3 OR i.id IN (SELECT issue_id FROM sprint_issues WHERE sprint_id = $3))`, p.Sprint, nil
 	}
 	sprints, err := ReadSprints(ctx, db, viewer, "AND s.project_id = $2 ORDER BY s.state = 'active' DESC LIMIT 1", project)
 	switch {
 	case err != nil:
 		return "", nil, err
 	case len(sprints) == 0 && !p.Backlog:
-		return " AND i.in_backlog = $6", false, nil
+		return " AND i.in_backlog = $3", false, nil
 	case len(sprints) == 0:
-		return " AND i.in_backlog = $6 AND NOT " + Follows("i"), true, nil
+		return " AND i.in_backlog = $3 AND NOT " + Follows("i"), true, nil
 	case p.Backlog:
-		return " AND NOT " + Follows("i") + " AND i.sprint_id IS NULL AND $6 AND NOT " + leftOut, true, nil
+		return " AND NOT " + Follows("i") + " AND i.sprint_id IS NULL AND $3 AND NOT " + leftOut, true, nil
 	case sprints[0].State != api.SprintStateActive:
-		return " AND $6", false, nil
+		return " AND $3", false, nil
 	}
-	return " AND i.sprint_id = $6", sprints[0].ID, nil
+	return " AND i.sprint_id = $3", sprints[0].ID, nil
 }
 
 // target finds the sprint that issues move to, or none for the backlog and for

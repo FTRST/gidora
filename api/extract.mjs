@@ -65,6 +65,11 @@ for (const [name, schema] of Object.entries(overlay.schemas)) {
   if (schemas[name]) throw new Error(`overlay schema ${name} already exists upstream`)
   schemas[name] = schema
 }
+// The published member list is named members. Explicit null clears a choice.
+schemas.SecuritySchemeMembersRequest.required = ['members']
+schemas.AssociateSecuritySchemeWithProjectDetails.properties.schemeId.nullable = true
+schemas.DefaultLevelValue.properties.defaultLevelId.nullable = true
+schemas.OldToNewSecurityLevelMappingsBean.properties.newLevelId.nullable = true
 // The description has sentences in place of the column and row keys.
 const position = schemas.DashboardGadgetPosition
 position.properties = { column: { type: 'integer', format: 'int32' }, row: { type: 'integer', format: 'int32' } }
@@ -93,8 +98,8 @@ for (const [source, items] of Object.entries(wanted)) {
       ids.add(operationId)
       const op = renameRefsIf(source, strip(found.op))
       op.operationId = operationId
-      // A18 switches in one transaction without a background task.
-      if (id === 'switchWorkflowSchemeForProject') {
+      // A18 and A23 switch in one transaction without a background task.
+      if (['switchWorkflowSchemeForProject', 'associateSchemesToProjects', 'removeLevel'].includes(id)) {
         delete op.responses['303']
         op.responses['204'] = {}
       }
@@ -126,6 +131,22 @@ function renameRefsIf(source, op) {
 
 // Like shared filters, dashboards have a limited administrator search.
 paths['/rest/api/3/dashboard/search'].get.parameters.push({ in: 'query', name: 'overrideSharePermissions', schema: { type: 'boolean' } })
+
+// A25 fills the missing project responses and the empty report items.
+const board = '/rest/agile/1.0/board/{boardId}'
+for (const suffix of ['/project', '/project/full']) {
+  paths[board + suffix].get.responses['200'].content = { 'application/json': { schema: { $ref: refPrefix + 'PageBeanProject' } } }
+}
+const reports = paths[board + '/reports'].get.responses['200'].content['application/json'].schema.properties.reports
+reports.items.properties = { key: { type: 'string' }, url: { type: 'string' } }
+paths[board + '/features'].put.responses['400'] = { description: STATUS_CODES[400] }
+for (const methods of Object.values(paths)) {
+  const op = methods.get
+  if (['getIssuesForBoardJSIS', 'getIssuesForBacklogJSIS', 'getColumnIssues', 'getIssuesForSprintJSIS', 'getBoardIssuesForSprintJSIS', 'getApproximateIssueCountForBoard', 'getApproximateIssueCountForBacklog'].includes(op?.operationId)) {
+    op.parameters.push({ in: 'query', name: 'quickFilterId', schema: { type: 'array', items: { type: 'integer', format: 'int64' } } })
+    if (op.operationId === 'getIssuesForSprintJSIS') op.parameters.push({ in: 'query', name: 'boardId', schema: { type: 'integer', format: 'int64' } })
+  }
+}
 
 // Keep only the schemas that the chosen operations reach.
 const kept = {}

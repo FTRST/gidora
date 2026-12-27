@@ -61,6 +61,8 @@ nothing limits repeated sign-in attempts.
   belong to the issue, even if only a limited comment refers to them.
 - [Permission schemes](designs/p9-scheme-choices.md) support people fields.
   There are no group fields. Security levels cannot use field values.
+- [People searches](designs/a23-people-operations.md) by structured query cover reporters and assignees
+  of a project. There are no default role members for future projects. Personal search columns stay in the browser.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
 - [Time tracking](designs/a9-time-tracking.md) uses five eight-hour days per week. The remaining
@@ -106,7 +108,8 @@ nothing limits repeated sign-in attempts.
   An imported status without an ID can only be chosen on the full page. Refresh by hand or return to the tab
   after at least five minutes. Move gadgets through their menu.
   The color that the API can give a gadget isn't shown.
-- People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
+- [Quick filters](designs/a25-board-operations.md) are defined by project administrators. The address keeps each reader's choice.
+  Only boards created from saved filters since this change know their source. With [more than 1,000 issues](designs/p13-large-projects.md) a board
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they
   move may appear in another place of the new column until they reload.
@@ -219,6 +222,8 @@ in English.
   atlassian.net. Enter the token again after a restart. Clearing the report
   leaves imported records in place. Resume unfinished projects with the command
   if you cleared the report.
+- [Commits, builds and deployments](development.md) can't be searched, and nothing reacts to them. Access is always given by a
+  person, so a program has to keep a refresh token. It wasn't tried with a real code host.
 - The [archive](designs/a17-archive.md) has no export of archived issues, and `archiveIssuesAsync` takes up to 10,000 issues.
   The import from Jira doesn't mark anything as archived.
 

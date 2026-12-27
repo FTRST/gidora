@@ -19,6 +19,7 @@ import (
 	"github.com/occupysaas/gidora/internal/comments"
 	"github.com/occupysaas/gidora/internal/components"
 	"github.com/occupysaas/gidora/internal/dashboards"
+	"github.com/occupysaas/gidora/internal/devinfo"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/filters"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -92,6 +93,7 @@ func New(c Config) (http.Handler, error) {
 	accounts := &auth.Service{DB: c.DB, Origin: origin, Mail: c.Mail}
 	accounts.Routes(mux)
 	accounts.OAuthRoutes(mux)
+	devinfo.Routes(mux, accounts)
 	administration(mux, accounts, c.FileLimit > 0)
 	workflows.Routes(mux, accounts)
 	if err := accounts.OIDCRoutes(mux, c.URL, c.OIDC); err != nil {
@@ -132,6 +134,7 @@ func New(c Config) (http.Handler, error) {
 	mux.HandleFunc("GET /rest/api/3/permissions", accounts.Require(allPermissions))
 	mux.HandleFunc("GET /rest/api/3/mypermissions", accounts.Require(perms.mine))
 	mux.HandleFunc("POST /rest/api/3/permissions/check", accounts.Require(perms.bulk))
+	mux.HandleFunc("POST /rest/api/3/permissions/project", accounts.Require(perms.permitted))
 	search.Routes(mux, issueList)
 	fields.Routes(mux, accounts, issues.SystemFields, issues.CheckDefault)
 	fields.ScreenRoutes(mux, accounts)
@@ -144,6 +147,7 @@ func New(c Config) (http.Handler, error) {
 	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
 	boardList.Routes(mux)
+	boardList.OperationRoutes(mux)
 	boardList.BacklogRoutes(mux)
 	boardList.SprintRoutes(mux)
 	boardList.EstimateRoutes(mux)

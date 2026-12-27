@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/search"
@@ -175,13 +176,16 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	ctx := r.Context()
 	var made board
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if _, err := access.Require(ctx, tx, u.AccountID, project, access.AdministerProjects); err != nil {
 			return err
 		}
 		var query string
 		var own bool
 		unknown := httpapi.Invalid(map[string]string{"filterId": "Choose a filter whose query you can see."})
-		err := tx.QueryRow(ctx, "SELECT jql, owner = $1 FROM filters WHERE id = $2 AND id IN (SELECT visible_filters($1))", u.AccountID, *in.FilterId).Scan(&query, &own)
+		err := tx.QueryRow(ctx, "SELECT jql, owner = $1 FROM filters WHERE id = $2 AND id IN (SELECT visible_filters($1)) FOR KEY SHARE", u.AccountID, *in.FilterId).Scan(&query, &own)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return unknown
 		}
@@ -206,6 +210,11 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return httpapi.Invalid(map[string]string{"filterId": problem})
 		}
 		made, err = add(ctx, tx, u, project, name, query)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO board_sources(board_id,filter_id)
+			SELECT id, $2 FROM boards WHERE id = $1 AND project_id IN (SELECT visible_projects($3))`, made.ID, *in.FilterId, u.AccountID)
 		return err
 	})
 	if err != nil {
@@ -223,6 +232,9 @@ func (s *Service) changeBoard(r *http.Request, u auth.User, fn func(context.Cont
 	}
 	ctx := r.Context()
 	return pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		_, err := access.Require(ctx, tx, u.AccountID, b.ProjectID, access.AdministerProjects)
 		var refused *httpapi.Error
 		if errors.As(err, &refused) && refused.Status == http.StatusNotFound {
@@ -266,6 +278,11 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request, u auth.User) er
 		}
 		if len(errs) > 0 {
 			return httpapi.Invalid(errs)
+		}
+		if query != nil && *query != b.Query {
+			if _, err := tx.Exec(ctx, `DELETE FROM board_sources WHERE board_id=$1 AND $2 IN (SELECT visible_projects($3))`, b.ID, b.ProjectID, u.AccountID); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE boards SET name = coalesce($2, name), jql = coalesce($3, jql)
 			WHERE id = $1 AND project_id IN (SELECT visible_projects($4))`, b.ID, name, query, u.AccountID); err != nil {
