@@ -49,6 +49,8 @@ func (s *Service) setAutoWatch(w http.ResponseWriter, r *http.Request, u auth.Us
 
 // AutoWatch runs in the transaction that caused the watch. An explicit stop wins.
 // With a comment, not 0, only people who can see the comment start to watch.
+// It only knows accounts, so the ID of a mentioned group starts no watches: the
+// list of watchers would show who is in the group.
 func AutoWatch(ctx context.Context, tx pgx.Tx, viewer auth.User, issueID, commentID int64, accounts ...string) error {
 	_, err := tx.Exec(ctx, `INSERT INTO issue_watchers (issue_id, account_id, watching)
 		SELECT i.id, u.account_id, true FROM issues i CROSS JOIN users u
@@ -140,7 +142,9 @@ func (s *Service) changeWatcher(w http.ResponseWriter, r *http.Request, u auth.U
 	return nil
 }
 
-func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before issue) error {
+// autoWatch starts the watches of a new reporter or assignee, and of the people
+// that the change mentioned.
+func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before issue, mentioned []string) error {
 	var accounts []string
 	if i.reporter != before.reporter {
 		accounts = append(accounts, i.reporter)
@@ -148,7 +152,7 @@ func (i issue) autoWatch(ctx context.Context, tx pgx.Tx, u auth.User, before iss
 	if i.assignee != nil && *i.assignee != deref(before.assignee) {
 		accounts = append(accounts, *i.assignee)
 	}
-	accounts = append(accounts, Mentioned(i.description, before.description)...)
+	accounts = append(accounts, mentioned...)
 	if len(accounts) == 0 {
 		return nil
 	}
