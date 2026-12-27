@@ -8,6 +8,7 @@ import { initialScreens } from './screens.ts'
 import type { Trashed } from './trash.ts'
 import { initialRules } from './automation.ts'
 import { initialAudit } from './administration.ts'
+import { initialPrograms } from './oauth.ts'
 import { initialWebhooks } from './webhooks.ts'
 
 export interface MockUser {
@@ -392,6 +393,7 @@ export function seed() {
     audit: initialAudit(),
     auditDays: 180,
     banner: { message: '', isEnabled: false, isDismissible: true, visibility: 'private', hashId: '1' } as components['schemas']['AnnouncementBannerConfiguration'],
+    oauth: initialPrograms(),
     webhooks: initialWebhooks(),
     rules: initialRules(),
     news: new Set<() => void>(),

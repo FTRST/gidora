@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import Programs from './account/Programs.vue'
 import AccountPage from './pages/AccountPage.vue'
 import PasswordForm from './people/PasswordForm.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
@@ -74,6 +75,8 @@ export const router = createRouter({
     { path: '/filters', meta: { title: 'filter.title' }, component: () => import('./search/FiltersPage.vue') },
     { path: '/dashboards/:id(\\d+)', meta: { title: 'dashboard.one' }, component: () => import('./dashboards/DashboardPage.vue') },
     { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
+    { path: '/oauth/authorize', meta: { title: 'oauth.consent' }, component: () => import('./account/Consent.vue') },
+    { path: '/people/programs', name: 'programs', meta: { title: 'oauth.title' }, component: Programs },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
     { path: '/sign-in', meta: { title: 'signIn.title', public: true }, component: SignInPage },
     // For people building pages. Not in the navigation.
@@ -91,7 +94,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'audit', 'serverSettings', 'roles', 'groups', 'group', 'schemes', 'scheme', 'notificationSchemes', 'notificationScheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'webhooks', 'webhook', 'fields', 'screens', 'choices', 'issueTypes', 'resolutions', 'linkTypes', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'programs', 'audit', 'serverSettings', 'roles', 'groups', 'group', 'schemes', 'scheme', 'notificationSchemes', 'notificationScheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'webhooks', 'webhook', 'fields', 'screens', 'choices', 'issueTypes', 'resolutions', 'linkTypes', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })

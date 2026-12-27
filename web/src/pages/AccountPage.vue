@@ -10,6 +10,7 @@ import OidcLinks from '../account/OidcLinks.vue'
 import PersonalSwitch from '../account/PersonalSwitch.vue'
 import ProjectNotifications from '../account/ProjectNotifications.vue'
 import ApiTokens from '../account/ApiTokens.vue'
+import Programs from '../account/Programs.vue'
 import { forget } from '../notifications/device'
 import PasswordForm from '../people/PasswordForm.vue'
 import { useSessionStore } from '../stores/session'
@@ -75,5 +76,6 @@ async function signOut() {
     <OidcLinks :passwords />
     <PasswordForm v-if="passwords" />
     <ApiTokens />
+    <Programs personal />
   </div>
 </template>

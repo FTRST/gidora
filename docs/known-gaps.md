@@ -192,7 +192,7 @@ in English.
 - [Webhooks](webhooks.md) list past deliveries without what was sent. They send everything that
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
-- No [apps](paths/README.md#webhooks-and-apps).
+- [OAuth programs](oauth.md) use authorization codes with S256. Registration is manual. There is no app marketplace, dynamic registration or identity service for programs.
 - [Automation rules](automation.md) can run once a day on chosen weekdays for up to 100 issues.
   They can tell people and send signed web requests. They can't set request headers,
   write custom request bodies or look at what a field was before. Changes to many issues

@@ -91,6 +91,7 @@ func New(c Config) (http.Handler, error) {
 	})
 	accounts := &auth.Service{DB: c.DB, Origin: origin, Mail: c.Mail}
 	accounts.Routes(mux)
+	accounts.OAuthRoutes(mux)
 	administration(mux, accounts, c.FileLimit > 0)
 	workflows.Routes(mux, accounts)
 	if err := accounts.OIDCRoutes(mux, c.URL, c.OIDC); err != nil {
@@ -246,6 +247,7 @@ func issueParts(mux *http.ServeMux, parts map[string]issuePart) {
 			return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
 		}
 		r.SetPathValue(part.id, r.PathValue("partId"))
+		r.Pattern = "GET /rest/api/3/issue/{issueIdOrKey}/" + r.PathValue("part") + "/{" + part.id + "}"
 		part.get(w, r)
 		return nil
 	}))

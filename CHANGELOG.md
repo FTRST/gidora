@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [OAuth programs](docs/oauth.md) can ask to act on your behalf. Review and revoke their access in Account.
+
 - [Archive](docs/designs/a17-archive.md) issues or whole projects that you no longer need. They leave searches, boards and
   lists, and nobody can change them, but links to them keep working. Those who manage the project can
   bring them back at any time.
