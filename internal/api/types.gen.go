@@ -136,6 +136,7 @@ const (
 	AutomationEventCommented AutomationEvent = "commented"
 	AutomationEventCreated   AutomationEvent = "created"
 	AutomationEventMoved     AutomationEvent = "moved"
+	AutomationEventScheduled AutomationEvent = "scheduled"
 )
 
 // Valid indicates whether the value is a known member of the AutomationEvent enum.
@@ -148,6 +149,8 @@ func (e AutomationEvent) Valid() bool {
 	case AutomationEventCreated:
 		return true
 	case AutomationEventMoved:
+		return true
+	case AutomationEventScheduled:
 		return true
 	default:
 		return false
@@ -178,6 +181,39 @@ func (e AutomationRuleStopped) Valid() bool {
 	case AutomationRuleStoppedInvalidQuery:
 		return true
 	case AutomationRuleStoppedPermission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationScheduleDays.
+const (
+	AutomationScheduleDaysFriday    AutomationScheduleDays = "friday"
+	AutomationScheduleDaysMonday    AutomationScheduleDays = "monday"
+	AutomationScheduleDaysSaturday  AutomationScheduleDays = "saturday"
+	AutomationScheduleDaysSunday    AutomationScheduleDays = "sunday"
+	AutomationScheduleDaysThursday  AutomationScheduleDays = "thursday"
+	AutomationScheduleDaysTuesday   AutomationScheduleDays = "tuesday"
+	AutomationScheduleDaysWednesday AutomationScheduleDays = "wednesday"
+)
+
+// Valid indicates whether the value is a known member of the AutomationScheduleDays enum.
+func (e AutomationScheduleDays) Valid() bool {
+	switch e {
+	case AutomationScheduleDaysFriday:
+		return true
+	case AutomationScheduleDaysMonday:
+		return true
+	case AutomationScheduleDaysSaturday:
+		return true
+	case AutomationScheduleDaysSunday:
+		return true
+	case AutomationScheduleDaysThursday:
+		return true
+	case AutomationScheduleDaysTuesday:
+		return true
+	case AutomationScheduleDaysWednesday:
 		return true
 	default:
 		return false
@@ -247,6 +283,30 @@ func (e BulkEditShareableEntityResponseAction) Valid() bool {
 	case BulkEditShareableEntityResponseActionChangePermission:
 		return true
 	case BulkEditShareableEntityResponseActionRemovePermission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CategoryCountsCategory.
+const (
+	CategoryCountsCategoryDone          CategoryCountsCategory = "done"
+	CategoryCountsCategoryIndeterminate CategoryCountsCategory = "indeterminate"
+	CategoryCountsCategoryNew           CategoryCountsCategory = "new"
+	CategoryCountsCategoryUnknown       CategoryCountsCategory = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CategoryCountsCategory enum.
+func (e CategoryCountsCategory) Valid() bool {
+	switch e {
+	case CategoryCountsCategoryDone:
+		return true
+	case CategoryCountsCategoryIndeterminate:
+		return true
+	case CategoryCountsCategoryNew:
+		return true
+	case CategoryCountsCategoryUnknown:
 		return true
 	default:
 		return false
@@ -2028,31 +2088,31 @@ func (e ProvisioningProblem) Valid() bool {
 
 // Defines values for QuietHoursDays.
 const (
-	Friday    QuietHoursDays = "friday"
-	Monday    QuietHoursDays = "monday"
-	Saturday  QuietHoursDays = "saturday"
-	Sunday    QuietHoursDays = "sunday"
-	Thursday  QuietHoursDays = "thursday"
-	Tuesday   QuietHoursDays = "tuesday"
-	Wednesday QuietHoursDays = "wednesday"
+	QuietHoursDaysFriday    QuietHoursDays = "friday"
+	QuietHoursDaysMonday    QuietHoursDays = "monday"
+	QuietHoursDaysSaturday  QuietHoursDays = "saturday"
+	QuietHoursDaysSunday    QuietHoursDays = "sunday"
+	QuietHoursDaysThursday  QuietHoursDays = "thursday"
+	QuietHoursDaysTuesday   QuietHoursDays = "tuesday"
+	QuietHoursDaysWednesday QuietHoursDays = "wednesday"
 )
 
 // Valid indicates whether the value is a known member of the QuietHoursDays enum.
 func (e QuietHoursDays) Valid() bool {
 	switch e {
-	case Friday:
+	case QuietHoursDaysFriday:
 		return true
-	case Monday:
+	case QuietHoursDaysMonday:
 		return true
-	case Saturday:
+	case QuietHoursDaysSaturday:
 		return true
-	case Sunday:
+	case QuietHoursDaysSunday:
 		return true
-	case Thursday:
+	case QuietHoursDaysThursday:
 		return true
-	case Tuesday:
+	case QuietHoursDaysTuesday:
 		return true
-	case Wednesday:
+	case QuietHoursDaysWednesday:
 		return true
 	default:
 		return false
@@ -2674,6 +2734,30 @@ func (e UserPermissionType) Valid() bool {
 	case UserPermissionTypeGLOBAL:
 		return true
 	case UserPermissionTypePROJECT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VersionMoveBeanPosition.
+const (
+	VersionMoveBeanPositionEarlier VersionMoveBeanPosition = "Earlier"
+	VersionMoveBeanPositionFirst   VersionMoveBeanPosition = "First"
+	VersionMoveBeanPositionLast    VersionMoveBeanPosition = "Last"
+	VersionMoveBeanPositionLater   VersionMoveBeanPosition = "Later"
+)
+
+// Valid indicates whether the value is a known member of the VersionMoveBeanPosition enum.
+func (e VersionMoveBeanPosition) Valid() bool {
+	switch e {
+	case VersionMoveBeanPositionEarlier:
+		return true
+	case VersionMoveBeanPositionFirst:
+		return true
+	case VersionMoveBeanPositionLast:
+		return true
+	case VersionMoveBeanPositionLater:
 		return true
 	default:
 		return false
@@ -3724,6 +3808,63 @@ func (e GetProjectComponentsParamsComponentSource) Valid() bool {
 	}
 }
 
+// Defines values for GetProjectVersionsPaginatedParamsOrderBy.
+const (
+	GetProjectVersionsPaginatedParamsOrderByDescription      GetProjectVersionsPaginatedParamsOrderBy = "description"
+	GetProjectVersionsPaginatedParamsOrderByMinusDescription GetProjectVersionsPaginatedParamsOrderBy = "-description"
+	GetProjectVersionsPaginatedParamsOrderByMinusName        GetProjectVersionsPaginatedParamsOrderBy = "-name"
+	GetProjectVersionsPaginatedParamsOrderByMinusReleaseDate GetProjectVersionsPaginatedParamsOrderBy = "-releaseDate"
+	GetProjectVersionsPaginatedParamsOrderByMinusSequence    GetProjectVersionsPaginatedParamsOrderBy = "-sequence"
+	GetProjectVersionsPaginatedParamsOrderByMinusStartDate   GetProjectVersionsPaginatedParamsOrderBy = "-startDate"
+	GetProjectVersionsPaginatedParamsOrderByName             GetProjectVersionsPaginatedParamsOrderBy = "name"
+	GetProjectVersionsPaginatedParamsOrderByPlusDescription  GetProjectVersionsPaginatedParamsOrderBy = "+description"
+	GetProjectVersionsPaginatedParamsOrderByPlusName         GetProjectVersionsPaginatedParamsOrderBy = "+name"
+	GetProjectVersionsPaginatedParamsOrderByPlusReleaseDate  GetProjectVersionsPaginatedParamsOrderBy = "+releaseDate"
+	GetProjectVersionsPaginatedParamsOrderByPlusSequence     GetProjectVersionsPaginatedParamsOrderBy = "+sequence"
+	GetProjectVersionsPaginatedParamsOrderByPlusStartDate    GetProjectVersionsPaginatedParamsOrderBy = "+startDate"
+	GetProjectVersionsPaginatedParamsOrderByReleaseDate      GetProjectVersionsPaginatedParamsOrderBy = "releaseDate"
+	GetProjectVersionsPaginatedParamsOrderBySequence         GetProjectVersionsPaginatedParamsOrderBy = "sequence"
+	GetProjectVersionsPaginatedParamsOrderByStartDate        GetProjectVersionsPaginatedParamsOrderBy = "startDate"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectVersionsPaginatedParamsOrderBy enum.
+func (e GetProjectVersionsPaginatedParamsOrderBy) Valid() bool {
+	switch e {
+	case GetProjectVersionsPaginatedParamsOrderByDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusSequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusStartDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusSequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusStartDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderBySequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByStartDate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetRoleDetailsJSONBodyDefault.
 const (
 	SetRoleDetailsJSONBodyDefaultTrue SetRoleDetailsJSONBodyDefault = true
@@ -3889,7 +4030,7 @@ type AutomationAction struct {
 // AutomationActionRuleKey defines model for AutomationAction.RuleKey.
 type AutomationActionRuleKey string
 
-// AutomationEvent changed: each new entry in the history of an issue, moves too.
+// AutomationEvent changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 type AutomationEvent string
 
 // AutomationField A field that an action can set.
@@ -3913,20 +4054,24 @@ type AutomationRule struct {
 	Changed time.Time          `json:"changed"`
 	Created time.Time          `json:"created"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event AutomationEvent `json:"event"`
 	Id    string          `json:"id"`
 
-	// Jql Limits the issues. Empty for all.
+	// Jql Limits the issues. Only rules without a schedule can leave this empty.
 	Jql *string `json:"jql,omitempty"`
 
 	// JqlHidden The JQL names something that the caller can't see, so jql is left out.
-	JqlHidden *bool  `json:"jqlHidden,omitempty"`
-	Name      string `json:"name"`
-	Person    User   `json:"person"`
+	JqlHidden *bool      `json:"jqlHidden,omitempty"`
+	Name      string     `json:"name"`
+	NextRun   *time.Time `json:"nextRun,omitempty"`
+	Person    User       `json:"person"`
 
 	// Problem The key of the permission, or what is wrong with the action or the JQL.
 	Problem *string `json:"problem,omitempty"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 
 	// Stopped Why the server turned it off. account, access, permission: what the person lost.
 	Stopped *AutomationRuleStopped `json:"stopped,omitempty"`
@@ -3944,10 +4089,13 @@ type AutomationRuleChange struct {
 	Actions *[]AutomationAction `json:"actions,omitempty"`
 	Active  *bool               `json:"active,omitempty"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event *AutomationEvent `json:"event,omitempty"`
 	Jql   *string          `json:"jql,omitempty"`
 	Name  *string          `json:"name,omitempty"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 
 	// Version The version that this changes. 409 if it isn't the present one.
 	Version int32 `json:"version"`
@@ -3963,6 +4111,9 @@ type AutomationRun struct {
 		Key string `json:"key"`
 	} `json:"issue"`
 
+	// Limited The schedule selected the first 100 of more matches.
+	Limited *bool `json:"limited,omitempty"`
+
 	// Problem What went wrong. Left out if it worked.
 	Problem *string   `json:"problem,omitempty"`
 	Time    time.Time `json:"time"`
@@ -3977,6 +4128,21 @@ type AutomationRuns struct {
 	Values     []AutomationRun `json:"values"`
 }
 
+// AutomationSchedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+type AutomationSchedule struct {
+	// Days Select all seven days to run daily.
+	Days []AutomationScheduleDays `json:"days"`
+
+	// Time Local time in HH:mm, in steps of 15 minutes.
+	Time string `json:"time"`
+
+	// TimeZone IANA time zone.
+	TimeZone string `json:"timeZone"`
+}
+
+// AutomationScheduleDays defines model for AutomationSchedule.Days.
+type AutomationScheduleDays string
+
 // AutomationTrial What the rule would do now for the caller. Nothing of it stays.
 type AutomationTrial struct {
 	// Action Which action went wrong, from 1.
@@ -3986,9 +4152,13 @@ type AutomationTrial struct {
 	// Comments How many comments it would add.
 	Comments int32 `json:"comments"`
 
+	// Keys First five matching keys for a schedule.
+	Keys *[]string `json:"keys,omitempty"`
+
 	// Matches Whether the condition fits the issue.
 	Matches bool    `json:"matches"`
 	Problem *string `json:"problem,omitempty"`
+	Total   *int64  `json:"total,omitempty"`
 }
 
 // AvailableDashboardGadget defines model for AvailableDashboardGadget.
@@ -4145,6 +4315,15 @@ type BulkWorklogKeyRequestBean struct {
 type BulkWorklogKeyResponseBean struct {
 	Worklogs *[]WorklogKeyResult `json:"worklogs,omitempty"`
 }
+
+// CategoryCounts defines model for CategoryCounts.
+type CategoryCounts struct {
+	Category CategoryCountsCategory `json:"category"`
+	Counts   []int                  `json:"counts"`
+}
+
+// CategoryCountsCategory defines model for CategoryCounts.Category.
+type CategoryCountsCategory string
 
 // ChangeDetails defines model for ChangeDetails.
 type ChangeDetails struct {
@@ -4477,6 +4656,12 @@ type CustomFieldOptionUpdate struct {
 	Value    *string `json:"value,omitempty"`
 }
 
+// CustomFieldReplacement defines model for CustomFieldReplacement.
+type CustomFieldReplacement struct {
+	CustomFieldId *int64 `json:"customFieldId,omitempty"`
+	MoveTo        *int64 `json:"moveTo,omitempty"`
+}
+
 // CustomFieldUpdatedContextOptionsList defines model for CustomFieldUpdatedContextOptionsList.
 type CustomFieldUpdatedContextOptionsList struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
@@ -4556,6 +4741,13 @@ type DefaultShareScope struct {
 
 // DefaultShareScopeScope defines model for DefaultShareScope.Scope.
 type DefaultShareScopeScope string
+
+// DeleteAndReplaceVersionBean defines model for DeleteAndReplaceVersionBean.
+type DeleteAndReplaceVersionBean struct {
+	CustomFieldReplacementList *[]CustomFieldReplacement `json:"customFieldReplacementList,omitempty"`
+	MoveAffectedIssuesTo       *int64                    `json:"moveAffectedIssuesTo,omitempty"`
+	MoveFixIssuesTo            *int64                    `json:"moveFixIssuesTo,omitempty"`
+}
 
 // Device defines model for Device.
 type Device struct {
@@ -4868,6 +5060,20 @@ type FilterDetails struct {
 	ViewUrl             *string               `json:"viewUrl,omitempty"`
 }
 
+// FilterProgress defines model for FilterProgress.
+type FilterProgress struct {
+	Days    []FilterProgressDay `json:"days"`
+	Guessed bool                `json:"guessed"`
+	Name    string              `json:"name"`
+}
+
+// FilterProgressDay defines model for FilterProgressDay.
+type FilterProgressDay struct {
+	Created  int    `json:"created"`
+	Day      string `json:"day"`
+	Finished int    `json:"finished"`
+}
+
 // FilterSubscription defines model for FilterSubscription.
 type FilterSubscription struct {
 	Group *GroupName `json:"group,omitempty"`
@@ -5083,6 +5289,7 @@ type IssueFields struct {
 	Created              *string              `json:"created,omitempty"`
 	Description          *RichTextDocument    `json:"description"`
 	Duedate              *string              `json:"duedate"`
+	FixVersions          *[]Version           `json:"fixVersions,omitempty"`
 	Issuelinks           *[]IssueLinkEnd      `json:"issuelinks,omitempty"`
 	Issuetype            *IssueTypeDetails    `json:"issuetype,omitempty"`
 	Labels               *[]string            `json:"labels,omitempty"`
@@ -5101,6 +5308,7 @@ type IssueFields struct {
 	Timespent            *int64               `json:"timespent,omitempty"`
 	Timetracking         *TimeTrackingDetails `json:"timetracking,omitempty"`
 	Updated              *string              `json:"updated,omitempty"`
+	Versions             *[]Version           `json:"versions,omitempty"`
 	Votes                *Votes               `json:"votes,omitempty"`
 	Watches              *Watchers            `json:"watches,omitempty"`
 	AdditionalProperties map[string]any       `json:"-"`
@@ -5972,12 +6180,15 @@ type NewAutomationRule struct {
 	// Active True if left out.
 	Active *bool `json:"active,omitempty"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event AutomationEvent `json:"event"`
 	Jql   *string         `json:"jql,omitempty"`
 
 	// Name At most 100 characters.
 	Name string `json:"name"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 }
 
 // NewDevice defines model for NewDevice.
@@ -6324,6 +6535,17 @@ type PageBeanUserDetails struct {
 	StartAt    *int64         `json:"startAt,omitempty"`
 	Total      *int64         `json:"total,omitempty"`
 	Values     *[]UserDetails `json:"values,omitempty"`
+}
+
+// PageBeanVersion defines model for PageBeanVersion.
+type PageBeanVersion struct {
+	IsLast     *bool      `json:"isLast,omitempty"`
+	MaxResults *int32     `json:"maxResults,omitempty"`
+	NextPage   *string    `json:"nextPage,omitempty"`
+	Self       *string    `json:"self,omitempty"`
+	StartAt    *int64     `json:"startAt,omitempty"`
+	Total      *int64     `json:"total,omitempty"`
+	Values     *[]Version `json:"values,omitempty"`
 }
 
 // PageOfChangelogs defines model for PageOfChangelogs.
@@ -7681,6 +7903,13 @@ type StatusCategory struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// StatusCounts defines model for StatusCounts.
+type StatusCounts struct {
+	Counts []int   `json:"counts"`
+	Id     *string `json:"id,omitempty"`
+	Name   string  `json:"name"`
+}
+
 // StatusCreate defines model for StatusCreate.
 type StatusCreate struct {
 	Description    *string                    `json:"description,omitempty"`
@@ -7726,6 +7955,14 @@ type StatusEditStatusCategory string
 // StatusEdits defines model for StatusEdits.
 type StatusEdits struct {
 	Statuses []StatusEdit `json:"statuses"`
+}
+
+// StatusHistory defines model for StatusHistory.
+type StatusHistory struct {
+	Categories []CategoryCounts `json:"categories"`
+	Days       []string         `json:"days"`
+	Guessed    bool             `json:"guessed"`
+	Statuses   []StatusCounts   `json:"statuses"`
 }
 
 // StatusLayoutUpdate defines model for StatusLayoutUpdate.
@@ -8020,6 +8257,20 @@ type ValueOperand struct {
 	Value        string  `json:"value"`
 }
 
+// Velocity defines model for Velocity.
+type Velocity struct {
+	Field   *EstimateField   `json:"field,omitempty"`
+	Guessed bool             `json:"guessed"`
+	Sprints []VelocitySprint `json:"sprints"`
+}
+
+// VelocitySprint defines model for VelocitySprint.
+type VelocitySprint struct {
+	Finished *SprintWork `json:"finished,omitempty"`
+	Planned  *SprintWork `json:"planned,omitempty"`
+	Sprint   Sprint      `json:"sprint"`
+}
+
 // Version defines model for Version.
 type Version struct {
 	Approvers                 *[]VersionApprover   `json:"approvers,omitempty"`
@@ -8052,6 +8303,15 @@ type VersionApprover struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// VersionIssueCounts defines model for VersionIssueCounts.
+type VersionIssueCounts struct {
+	CustomFieldUsage                         *[]VersionUsageInCustomField `json:"customFieldUsage,omitempty"`
+	IssueCountWithCustomFieldsShowingVersion *int64                       `json:"issueCountWithCustomFieldsShowingVersion,omitempty"`
+	IssuesAffectedCount                      *int64                       `json:"issuesAffectedCount,omitempty"`
+	IssuesFixedCount                         *int64                       `json:"issuesFixedCount,omitempty"`
+	Self                                     *string                      `json:"self,omitempty"`
+}
+
 // VersionIssuesStatus defines model for VersionIssuesStatus.
 type VersionIssuesStatus struct {
 	Done                 *int64         `json:"done,omitempty"`
@@ -8059,6 +8319,29 @@ type VersionIssuesStatus struct {
 	ToDo                 *int64         `json:"toDo,omitempty"`
 	Unmapped             *int64         `json:"unmapped,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// VersionMoveBean defines model for VersionMoveBean.
+type VersionMoveBean struct {
+	After    *string                  `json:"after,omitempty"`
+	Position *VersionMoveBeanPosition `json:"position,omitempty"`
+}
+
+// VersionMoveBeanPosition defines model for VersionMoveBean.Position.
+type VersionMoveBeanPosition string
+
+// VersionUnresolvedIssuesCount defines model for VersionUnresolvedIssuesCount.
+type VersionUnresolvedIssuesCount struct {
+	IssuesCount           *int64  `json:"issuesCount,omitempty"`
+	IssuesUnresolvedCount *int64  `json:"issuesUnresolvedCount,omitempty"`
+	Self                  *string `json:"self,omitempty"`
+}
+
+// VersionUsageInCustomField defines model for VersionUsageInCustomField.
+type VersionUsageInCustomField struct {
+	CustomFieldId                      *int64  `json:"customFieldId,omitempty"`
+	FieldName                          *string `json:"fieldName,omitempty"`
+	IssueCountWithVersionInCustomField *int64  `json:"issueCountWithVersionInCustomField,omitempty"`
 }
 
 // Visibility defines model for Visibility.
@@ -8498,6 +8781,13 @@ type GetAllSprintsParams struct {
 	StartAt    *int64          `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32          `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	State      *map[string]any `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// GetAllVersionsParams defines parameters for GetAllVersions.
+type GetAllVersionsParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Released   *string `form:"released,omitempty" json:"released,omitempty"`
 }
 
 // RemoveIssuesFromEpicJSONBody defines body for RemoveIssuesFromEpic for application/json ContentType.
@@ -9252,6 +9542,24 @@ type GetProjectRoleParams struct {
 	ExcludeInactiveUsers *bool `form:"excludeInactiveUsers,omitempty" json:"excludeInactiveUsers,omitempty"`
 }
 
+// GetProjectVersionsPaginatedParams defines parameters for GetProjectVersionsPaginated.
+type GetProjectVersionsPaginatedParams struct {
+	StartAt    *int64                                    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32                                    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	OrderBy    *GetProjectVersionsPaginatedParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Query      *string                                   `form:"query,omitempty" json:"query,omitempty"`
+	Status     *string                                   `form:"status,omitempty" json:"status,omitempty"`
+	Expand     *string                                   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetProjectVersionsPaginatedParamsOrderBy defines parameters for GetProjectVersionsPaginated.
+type GetProjectVersionsPaginatedParamsOrderBy string
+
+// GetProjectVersionsParams defines parameters for GetProjectVersions.
+type GetProjectVersionsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // GetAssignedPermissionSchemeParams defines parameters for GetAssignedPermissionScheme.
 type GetAssignedPermissionSchemeParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
@@ -9383,6 +9691,11 @@ type GetAllUsersParams struct {
 	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetVersionParams defines parameters for GetVersion.
+type GetVersionParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // SearchWorkflowsParams defines parameters for SearchWorkflows.
 type SearchWorkflowsParams struct {
 	StartAt     *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -9416,6 +9729,13 @@ type SetAutoWatchJSONBody = bool
 
 // SetEmailNotificationsJSONBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONBody = bool
+
+// GetFilterProgressParams defines parameters for GetFilterProgress.
+type GetFilterProgressParams struct {
+	From     string `form:"from" json:"from"`
+	To       string `form:"to" json:"to"`
+	TimeZone string `form:"timeZone" json:"timeZone"`
+}
 
 // FindGroupsToMentionParams defines parameters for FindGroupsToMention.
 type FindGroupsToMentionParams struct {
@@ -9551,8 +9871,15 @@ type GetAutomationRunsParams struct {
 
 // TryAutomationRuleJSONBody defines body for TryAutomationRule for application/json ContentType.
 type TryAutomationRuleJSONBody struct {
-	// Issue The ID or key of an issue of the project.
-	Issue string `json:"issue"`
+	// Issue Required except for scheduled rules. Send {} for a scheduled trial.
+	Issue *string `json:"issue,omitempty"`
+}
+
+// GetStatusHistoryParams defines parameters for GetStatusHistory.
+type GetStatusHistoryParams struct {
+	From     string `form:"from" json:"from"`
+	To       string `form:"to" json:"to"`
+	TimeZone string `form:"timeZone" json:"timeZone"`
 }
 
 // SetProjectWorkflowJSONBody defines body for SetProjectWorkflow for application/json ContentType.
@@ -9904,6 +10231,18 @@ type UpdateStatusesJSONRequestBody = StatusUpdateRequest
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// CreateVersionJSONRequestBody defines body for CreateVersion for application/json ContentType.
+type CreateVersionJSONRequestBody = Version
+
+// UpdateVersionJSONRequestBody defines body for UpdateVersion for application/json ContentType.
+type UpdateVersionJSONRequestBody = Version
+
+// MoveVersionJSONRequestBody defines body for MoveVersion for application/json ContentType.
+type MoveVersionJSONRequestBody = VersionMoveBean
+
+// DeleteAndReplaceVersionJSONRequestBody defines body for DeleteAndReplaceVersion for application/json ContentType.
+type DeleteAndReplaceVersionJSONRequestBody = DeleteAndReplaceVersionBean
 
 // ReadWorkflowsJSONRequestBody defines body for ReadWorkflows for application/json ContentType.
 type ReadWorkflowsJSONRequestBody = WorkflowReadRequest
@@ -11584,6 +11923,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "duedate")
 	}
 
+	if raw, found := object["fixVersions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.FixVersions)
+		if err != nil {
+			return fmt.Errorf("error reading 'fixVersions': %w", err)
+		}
+		delete(object, "fixVersions")
+	}
+
 	if raw, found := object["issuelinks"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Issuelinks)
 		if err != nil {
@@ -11728,6 +12075,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "updated")
 	}
 
+	if raw, found := object["versions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Versions)
+		if err != nil {
+			return fmt.Errorf("error reading 'versions': %w", err)
+		}
+		delete(object, "versions")
+	}
+
 	if raw, found := object["votes"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Votes)
 		if err != nil {
@@ -11809,6 +12164,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["duedate"], err = runtime.JSONMarshal(a.Duedate)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'duedate': %w", err)
+		}
+	}
+
+	if a.FixVersions != nil {
+		object["fixVersions"], err = runtime.JSONMarshal(a.FixVersions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'fixVersions': %w", err)
 		}
 	}
 
@@ -11935,6 +12297,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Versions != nil {
+		object["versions"], err = runtime.JSONMarshal(a.Versions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'versions': %w", err)
 		}
 	}
 

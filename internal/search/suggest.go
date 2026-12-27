@@ -25,7 +25,7 @@ var fieldTypes = map[jql.Field]string{
 	"project": "project", "key": "issue", "parent": "parent", "type": "issuetype", "status": "status", "statusCategory": "statusCategory",
 	"priority": "priority", "resolution": "resolution", "assignee": "user", "reporter": "user", "watcher": "user", "voter": "user", "votes": "number",
 	"timeSpent": "number", "originalEstimate": "number", "remainingEstimate": "number", "worklogDate": "date", "worklogAuthor": "user",
-	"level": "securitylevel", "component": "component", "labels": "string", "sprint": "sprint", "attachments": "attachment",
+	"level": "securitylevel", "component": "component", "fixVersion": "version", "affectedVersion": "version", "labels": "string", "sprint": "sprint", "attachments": "attachment",
 	"created": "datetime", "updated": "datetime", "duedate": "date", "summary": "string", "description": "string", "text": "string",
 }
 
@@ -127,6 +127,11 @@ var sprintSuggestions = listSuggestions(`SELECT s.id, s.name,
 
 var componentSuggestions = listSuggestions(`SELECT c.id, c.name, 0 AS place FROM components c WHERE c.project_id IN (SELECT visible_projects($1))`)
 
+// Those to come are first, then what was released last, and archived ones are last.
+var versionSuggestions = listSuggestions(`SELECT v.id, v.name,
+   ARRAY[CASE WHEN v.archived THEN 2 WHEN v.released THEN 1 ELSE 0 END, CASE WHEN v.released THEN -v.position ELSE v.position END] AS place
+   FROM versions v WHERE v.project_id IN (SELECT visible_projects($1))`)
+
 var levelSuggestions = listSuggestions(`SELECT DISTINCT l.id, l.name, 0 AS place FROM security_levels l
    JOIN projects p ON p.security_scheme_id = l.scheme_id WHERE ` + access.VisibleLevel("$1"))
 
@@ -136,6 +141,7 @@ var optionSuggestions = listSuggestions(`SELECT o.id, o.value AS name, o.positio
 
 var suggestionLookups = map[jql.Field]string{
 	"project": projectSuggestions, "key": issueSuggestions, "parent": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions, "component": componentSuggestions,
+	"fixVersion": versionSuggestions, "affectedVersion": versionSuggestions,
 	"assignee": personSuggestions, "reporter": personSuggestions, "watcher": personSuggestions, "voter": personSuggestions, "worklogAuthor": personSuggestions,
 }
 

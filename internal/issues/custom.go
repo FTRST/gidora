@@ -22,18 +22,20 @@ import (
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/versions"
 )
 
 // formFields describes the fields of forms. What custom fields offer depends on the
 // project and the type.
 type formFields struct {
-	system  []api.FieldCreateMetadata
-	types   map[int64][]metadata.Type // by project
-	parts   map[int64][]any           // components, by project
-	custom  []fields.Field
-	uses    fields.Uses
-	options map[int64][]fields.Option // by context
-	origin  string
+	system   []api.FieldCreateMetadata
+	types    map[int64][]metadata.Type // by project
+	parts    map[int64][]any           // components, by project
+	versions map[int64][]any           // those that can be chosen, by project
+	custom   []fields.Field
+	uses     fields.Uses
+	options  map[int64][]fields.Option // by context
+	origin   string
 }
 
 // formFields reads what the forms of these projects need, in one go.
@@ -50,6 +52,19 @@ func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (f
 	form.parts = map[int64][]any{}
 	for _, c := range all {
 		form.parts[c.ProjectID] = append(form.parts[c.ProjectID], c.Short(form.origin))
+	}
+	shipped, err := versions.Read(r.Context(), s.DB, u.AccountID, "v.project_id = ANY($2)", projects)
+	if err != nil {
+		return form, err
+	}
+	form.versions = map[int64][]any{}
+	for _, v := range shipped {
+		if form.versions[v.ProjectID] == nil {
+			form.versions[v.ProjectID] = []any{} // the project has the fields
+		}
+		if !v.Archived {
+			form.versions[v.ProjectID] = append(form.versions[v.ProjectID], v.Short(form.origin))
+		}
 	}
 	if form.custom, err = fields.List(r.Context(), s.DB, nil); err != nil {
 		return form, err
@@ -77,11 +92,11 @@ func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, e
 			level = t.Level
 		}
 	}
-	parts := form.parts[project]
+	parts, shipped := form.parts[project], form.versions[project]
 	// Only issues that can have a parent have the field, and only projects with
-	// components have theirs.
+	// components or versions have theirs.
 	out = slices.DeleteFunc(out, func(f api.FieldCreateMetadata) bool {
-		return *f.Key == "components" && len(parts) == 0 || *f.Key == "parent" && (level == metadata.EpicLevel || level == metadata.StandardLevel && !epics)
+		return *f.Key == "components" && len(parts) == 0 || (*f.Key == "versions" || *f.Key == "fixVersions") && shipped == nil || *f.Key == "parent" && (level == metadata.EpicLevel || level == metadata.StandardLevel && !epics)
 	})
 	for n := range out {
 		if *out[n].Key == "issuetype" {
@@ -89,6 +104,9 @@ func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, e
 		}
 		if *out[n].Key == "components" {
 			out[n].AllowedValues = &parts
+		}
+		if *out[n].Key == "versions" || *out[n].Key == "fixVersions" {
+			out[n].AllowedValues = &shipped
 		}
 		if *out[n].Key == "parent" {
 			out[n].Required = new(level == metadata.SubtaskLevel)

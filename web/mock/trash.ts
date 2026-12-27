@@ -1,4 +1,5 @@
 import type { MockComponent } from './components.ts'
+import type { MockVersion } from './versions.ts'
 import type { Handlers } from './handlers.ts'
 import type { MockBoard, MockIssue, MockProject, MockSprint, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
@@ -6,7 +7,7 @@ import { can } from './permissions.ts'
 import { flowOf } from './workflows.ts'
 import { settle } from './resolutions.ts'
 
-export type Trashed = { project: MockProject; issues: MockIssue[]; boards: MockBoard[]; sprints: MockSprint[]; components: MockComponent[]; by: string; date: string }
+export type Trashed = { project: MockProject; issues: MockIssue[]; boards: MockBoard[]; sprints: MockSprint[]; components: MockComponent[]; versions: MockVersion[]; by: string; date: string }
 
 export const keyTaken = (state: State, key: unknown, except?: string) =>
   state.projects.some((p) => p.id !== except && (p.key === key || p.formerKeys?.includes(String(key))))
@@ -18,6 +19,7 @@ export function trash(state: State, project: MockProject): Trashed {
   const found = {
     project, issues: state.issues.filter(mine), boards: state.boards.filter(mine), sprints: state.sprints.filter(mine),
     components: state.components.filter(mine),
+    versions: state.versions.filter(mine),
     by: state.me, date: new Date().toISOString(),
   }
   state.projects = state.projects.filter((p) => p !== project)
@@ -25,6 +27,7 @@ export function trash(state: State, project: MockProject): Trashed {
   state.boards = state.boards.filter(others)
   state.sprints = state.sprints.filter(others)
   state.components = state.components.filter(others)
+  state.versions = state.versions.filter(others)
   return found
 }
 
@@ -63,6 +66,7 @@ function restore(state: State, idOrKey: unknown, wanted?: string) {
   state.boards.push(...item.boards)
   state.sprints.push(...item.sprints)
   state.components.push(...item.components)
+  state.versions.push(...item.versions)
   const flow = flowOf(state, project.id)
   const initial = flow.transitions.find((t) => t.type === 'INITIAL')!.toStatusReference
   const name = (id: string) => state.statuses.find((s) => s.id === id)?.name ?? id

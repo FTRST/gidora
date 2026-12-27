@@ -25,7 +25,7 @@ const failed = ref(false)
 const names = ref<Record<string, string>>({})
 const projectList = ref<Option[]>([])
 const types = ref<Option[]>([])
-const builtins = ['description', 'assignee', 'priority', 'labels', 'components', 'duedate', 'reporter', 'timetracking']
+const builtins = ['description', 'assignee', 'priority', 'labels', 'components', 'versions', 'fixVersions', 'duedate', 'reporter', 'timetracking']
 /** Fields that only moves ask for. */
 const forMoves: Record<string, { label: string; hint: string }> = {
   comment: { label: 'comment.text', hint: 'screens.comment' },

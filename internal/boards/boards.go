@@ -31,6 +31,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+path, s.Auth.Require(s.all))
 	mux.HandleFunc("GET "+path+"/{boardId}", s.Auth.Require(s.get))
 	mux.HandleFunc("GET "+path+"/{boardId}/configuration", s.Auth.Require(s.configuration))
+	mux.HandleFunc("GET "+path+"/{boardId}/version", s.Auth.Require(s.versions))
 	const chosen = "/rest/gidora/1/project/{projectIdOrKey}/board-columns"
 	mux.HandleFunc("GET "+chosen, s.Auth.Require(s.getColumns))
 	mux.HandleFunc("PUT "+chosen, s.Auth.Require(s.setColumns))
@@ -42,6 +43,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+path, s.Auth.Require(s.create))
 	mux.HandleFunc("DELETE "+path+"/{boardId}", s.Auth.Require(s.remove))
 	mux.HandleFunc("GET /rest/software/1.0/board/{boardId}/issue", s.Auth.Require(s.cards(false)))
+	mux.HandleFunc("GET /rest/gidora/1/project/{projectIdOrKey}/velocity", s.Auth.Require(s.velocity))
+	mux.HandleFunc("GET /rest/gidora/1/project/{projectIdOrKey}/status-history", s.Auth.Require(s.statusHistory))
 	s.epicRoutes(mux)
 }
 

@@ -55,7 +55,13 @@ func (e *Expr) write(b *strings.Builder, min int) {
 			if i > 0 {
 				b.WriteString(", ")
 			}
-			if v.Kind == Literal || v.Kind == Date || v.Kind == MembersOf || v.Kind == LinkedIssues {
+			if v.Kind == Versions {
+				b.WriteString(v.Text + "(")
+				if v.Project != "" {
+					b.WriteString(Quote(v.Project))
+				}
+				b.WriteByte(')')
+			} else if v.Kind == Literal || v.Kind == Date || v.Kind == MembersOf || v.Kind == LinkedIssues {
 				b.WriteString(Quote(v.Text))
 			} else {
 				b.WriteString(v.Text)

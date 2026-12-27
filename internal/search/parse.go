@@ -119,6 +119,12 @@ func clause(e *jql.Expr) any {
 			values = append(values, api.FunctionOperand{Function: "linkedIssues", Arguments: arguments})
 		case jql.CurrentUser:
 			values = append(values, api.FunctionOperand{Function: "currentUser", Arguments: []string{}})
+		case jql.Versions:
+			arguments := []string{}
+			if v.Project != "" {
+				arguments = append(arguments, v.Project)
+			}
+			values = append(values, api.FunctionOperand{Function: v.Text, Arguments: arguments})
 		case jql.Sprints:
 			values = append(values, api.FunctionOperand{Function: strings.TrimSuffix(v.Text, "()"), Arguments: []string{}})
 		default:

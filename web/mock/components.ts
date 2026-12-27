@@ -28,35 +28,44 @@ const chosenBy = (state: State, c: MockComponent) => c.rule === 'COMPONENT_LEAD'
   : c.rule === 'PROJECT_LEAD' ? state.projects.find((p) => p.id === c.projectId)!.leadAccountId : undefined
 const assignable = (state: State, project: string, id: string) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', project, id)
 
-/** Takes the components out of a request, and leaves their IDs in the input for the form. */
-export function chooseComponents(state: State, issue: MockIssue, input: Record<string, unknown>, update: Record<string, unknown>) {
-  if (!('components' in input) && !('components' in update)) return
-  const bad = () => new ApiError(400, '', { components: 'Choose components of this project.' })
-  const offered = componentsOf(state, issue.projectId)
+/** Takes a list of components or versions out of a request. Returns the IDs that the issue
+ * has then, in the order of offered, and leaves them in the input for the form. */
+export function chooseList<T extends { id: string; name: string }>(field: string, offered: T[], had: string[], input: Record<string, unknown>, update: Record<string, unknown>, message: string, open = (_: T) => true) {
+  if (!(field in input) && !(field in update)) return had
+  const bad = (text = message) => new ApiError(400, '', { [field]: text })
   const find = (value: unknown) => {
     const { id, name } = (typeof value === 'object' && value !== null ? value : {}) as { id?: unknown; name?: unknown }
     const found = offered.find((c) => (id !== undefined ? c.id === String(id) : typeof name === 'string' && same(c.name, name.trim())))
     if (!found) throw bad()
+    return found
+  }
+  const take = (value: unknown) => {
+    const found = find(value)
+    if (!open(found)) throw bad()
     return found.id
   }
   const set = (value: unknown) => {
     if (value !== null && !Array.isArray(value)) throw bad()
-    return new Set((value as unknown[] | null ?? []).map(find))
+    return new Set((value as unknown[] | null ?? []).map(take))
   }
-  let chosen = 'components' in input ? set(input.components) : new Set(issue.components)
-  if ('components' in update) {
-    if ('components' in input || !Array.isArray(update.components)) throw new ApiError(400, '', { components: 'Use one update.' })
-    for (const step of update.components as Record<string, unknown>[]) {
+  let chosen = field in input ? set(input[field]) : new Set(had)
+  if (field in update) {
+    if (field in input || !Array.isArray(update[field])) throw bad('Use one update.')
+    for (const step of update[field] as Record<string, unknown>[]) {
       const [verb, ...more] = Object.keys(step ?? {})
-      if (more.length || !['set', 'add', 'remove'].includes(verb!)) throw new ApiError(400, '', { components: 'Invalid update.' })
+      if (more.length || !['set', 'add', 'remove'].includes(verb!)) throw bad('Invalid update.')
       if (verb === 'set') chosen = set(step.set)
-      else if (verb === 'add') chosen.add(find(step.add))
-      else chosen.delete(find(step.remove))
+      else if (verb === 'add') chosen.add(take(step.add))
+      else chosen.delete(find(step.remove).id)
     }
-    delete update.components
+    delete update[field]
   }
-  issue.components = offered.filter((c) => chosen.has(c.id)).map((c) => c.id)
-  input.components = issue.components
+  const ids = offered.filter((c) => chosen.has(c.id)).map((c) => c.id)
+  input[field] = ids
+  return ids
+}
+export function chooseComponents(state: State, issue: MockIssue, input: Record<string, unknown>, update: Record<string, unknown>) {
+  issue.components = chooseList('components', componentsOf(state, issue.projectId), issue.components, input, update, 'Choose components of this project.')
 }
 
 /** The first person whom a component of a new issue names and who can have it. */

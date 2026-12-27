@@ -216,7 +216,8 @@ func (s *Site) issue(key string, n int) object {
 		f["attachment"] = append(files, s.ExtraFiles...)
 		f["watches"] = object{"watchCount": 1}
 		f["components"] = []object{{"name": "Cart"}}
-		f["versions"] = []object{{"name": "One"}}
+		f["versions"] = []object{{"name": "Two "}, {"name": "One", "description": "The first", "releaseDate": "2026-12-01", "released": true}}
+		f["fixVersions"] = []object{{"name": "two"}, {"name": "Never", "releaseDate": "soon", "archived": true}}
 		f["issuelinks"] = []object{{"id": "1"}}
 		f["worklog"] = object{"total": 3}
 		f["votes"] = object{"votes": 2}

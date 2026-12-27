@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/metadata"
+	"github.com/occupysaas/gidora/internal/versions"
 )
 
 type pageIssue struct {
@@ -155,6 +156,9 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 	if err := p.saveComponents(ctx, tx, rows); err != nil {
 		return err
 	}
+	if err := p.saveVersions(ctx, tx, rows); err != nil {
+		return err
+	}
 	for _, i := range rows {
 		if err := p.comments(&content, i); err != nil {
 			return err
@@ -170,6 +174,17 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 	return tx.SendBatch(ctx, &content).Close()
 }
 
+// oneLine returns a name that Gidora takes, or nothing.
+func oneLine(name string) string {
+	clean := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, name)
+	return strings.TrimSpace(shorten(strings.TrimSpace(clean), 255))
+}
+
 // saveComponents gives issues their components by name, and adds those that the
 // project doesn't have yet. Names that differ only in case are one here. Issues don't
 // tell who leads a component. p.write has locked the project.
@@ -179,13 +194,7 @@ func (p *importProject) saveComponents(ctx context.Context, tx pgx.Tx, rows []*p
 	var chosen []string
 	for _, i := range rows {
 		for _, c := range i.Fields.Components {
-			clean := strings.Map(func(r rune) rune {
-				if unicode.IsControl(r) {
-					return ' '
-				}
-				return r
-			}, c.Name)
-			clean = strings.TrimSpace(shorten(strings.TrimSpace(clean), 255))
+			clean := oneLine(c.Name)
 			if clean != c.Name {
 				p.add(changes, "Component names adjusted", 1, i.Key)
 			}
@@ -203,6 +212,52 @@ func (p *importProject) saveComponents(ctx context.Context, tx pgx.Tx, rows []*p
 	_, err := tx.Exec(ctx, `INSERT INTO issue_components (issue_id, component_id)
  SELECT x.issue, c.id FROM unnest($2::bigint[], $3::text[]) AS x(issue, name)
  JOIN components c ON c.project_id = $1 AND lower(c.name) = lower(x.name) ON CONFLICT DO NOTHING`, p.id, on, chosen)
+	return err
+}
+
+// saveVersions does the same with the versions that affect or fix issues. They are in
+// the order of their release dates, because issues don't tell the project's own order.
+func (p *importProject) saveVersions(ctx context.Context, tx pgx.Tx, rows []*pageIssue) error {
+	var names, descriptions, dates, chosen []string // the first three in step with the next two
+	var released, archived, fixes []bool
+	var on []int64
+	for _, i := range rows {
+		for n, v := range slices.Concat(i.Fields.Versions, i.Fields.FixVersions) {
+			clean := oneLine(v.Name)
+			if clean != v.Name {
+				p.add(changes, "Version names adjusted", 1, i.Key)
+			}
+			if clean == "" {
+				continue
+			}
+			description := strings.ReplaceAll(v.Description, "\x00", "")
+			if len(description) > versions.MaxDescription {
+				description = strings.ToValidUTF8(description[:versions.MaxDescription], "")
+			}
+			if day, err := time.Parse(time.DateOnly, v.ReleaseDate); err != nil || day.Year() == 0 {
+				v.ReleaseDate = ""
+			}
+			names, descriptions, dates = append(names, clean), append(descriptions, description), append(dates, v.ReleaseDate)
+			released, archived = append(released, v.Released), append(archived, v.Archived)
+			on, chosen, fixes = append(on, i.local), append(chosen, clean), append(fixes, n >= len(i.Fields.Versions))
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO versions (project_id, name, description, release_date, released, archived, position)
+ SELECT $1, name, description, nullif(day, '')::date, released, archived, 0
+ FROM unnest($2::text[], $3::text[], $4::text[], $5::boolean[], $6::boolean[]) AS v(name, description, day, released, archived) ON CONFLICT DO NOTHING`,
+		p.id, names, descriptions, dates, released, archived); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE versions v SET position = o.place
+ FROM (SELECT id, row_number() OVER (ORDER BY release_date NULLS LAST, id) AS place FROM versions WHERE project_id = $1) o WHERE v.id = o.id`, p.id); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO issue_versions (issue_id, version_id, fixes)
+ SELECT x.issue, v.id, x.fixes FROM unnest($2::bigint[], $3::text[], $4::boolean[]) AS x(issue, name, fixes)
+ JOIN versions v ON v.project_id = $1 AND lower(v.name) = lower(x.name) ON CONFLICT DO NOTHING`, p.id, on, chosen, fixes)
 	return err
 }
 

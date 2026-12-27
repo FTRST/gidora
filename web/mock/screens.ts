@@ -1,12 +1,13 @@
 import type { components } from '../src/api/schema'
 import { componentsOf } from './components.ts'
+import { versionFields, versionsOf } from './versions.ts'
 import { contextFor } from './contexts.ts'
 import { categoryOf, type Doc, type MockIssue, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
 
 type S = components['schemas']
-const builtins = ['description', 'assignee', 'priority', 'labels', 'components', 'duedate', 'reporter', 'timetracking']
+const builtins = ['description', 'assignee', 'priority', 'labels', 'components', 'versions', 'fixVersions', 'duedate', 'reporter', 'timetracking']
 /** Only moves use these. */
 const forMoves = ['comment', 'resolution']
 export const visibleField = (key: string) => ({ key, create: true, edit: true, page: true, required: false })
@@ -76,9 +77,12 @@ export function changeScreens(state: State, body: S['ScreenChange']) {
 
 export function screen(state: State, project: string, type: string, screenId?: string) {
   const assigned = (scope: string) => state.screens.assignments.find(a => a.projectId === project && a.issueTypeId === scope)?.id
+  const versions = versionsOf(state, project)
+  const isVersion = (key: string) => (versionFields as readonly string[]).includes(key)
   const id = screenId ?? assigned(type) ?? assigned('') ?? '1'
   return state.screens.screens.find(s => s.id === id)!.fields.filter(f => active(state, f.key) && (screenId || !forMoves.includes(f.key)))
-    .filter(f => f.key !== 'components' || componentsOf(state, project).length).filter(f => {
+    .filter(f => f.key !== 'components' || componentsOf(state, project).length)
+    .filter(f => !isVersion(f.key) || versions.length).map(f => isVersion(f.key) && versions.every(v => v.archived) ? { ...f, required: false } : f).filter(f => {
     const custom = state.fields.find(c => c.id === f.key)
     return !custom || contextFor(custom, project, type)
   }).map(f => {

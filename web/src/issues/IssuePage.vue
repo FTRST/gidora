@@ -21,7 +21,7 @@ import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import CustomControl from './CustomControl.vue'
 import CustomField from './CustomField.vue'
-import { componentField, componentOptions } from './customFields'
+import { isPartField, partField, partLabels, partOptions, type PartField } from './customFields'
 import { useIssueMetadata } from './useIssueMetadata'
 import IssueAttachments from './IssueAttachments.vue'
 import { duration, seconds } from './duration'
@@ -149,13 +149,11 @@ async function startChoosing(field: string, current: Option, fetchAll: () => Pro
   if (all) choices.value[field] = all
   else choicesFailed.value[field] = true
 }
-const components = ref<Option[]>([])
-function startComponents() {
-  components.value = componentOptions(fields.value.components)
-}
-async function saveComponents() {
-  const errors = await save({ components: components.value.map((c) => ({ id: c.value })) })
-  if (errors) return t(errors.components ? components.value.length ? 'issue.refused' : 'screens.missing' : 'issue.saveFailed')
+const chosen = ref<Partial<Record<PartField, Option[]>>>({})
+async function saveParts(field: PartField) {
+  const list = chosen.value[field] ?? []
+  const errors = await save({ [field]: list.map((c) => ({ id: c.value })) })
+  if (errors) return t(errors[field] ? list.length ? 'issue.refused' : 'screens.missing' : 'issue.saveFailed')
 }
 const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loadChoicesFailed') : undefined)
 
@@ -290,10 +288,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           <span v-else class="text-muted">{{ t('issue.none') }}</span>
           <template #editor><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></template>
         </InlineEdit>
-        <InlineEdit v-else-if="f.key === 'components'" :label="t('issue.components') + (f.required ? ' *' : '')" :save="f.edit && canEdit ? saveComponents : undefined" @start="startComponents">
-          <span v-if="fields.components?.length" class="flex flex-wrap gap-1"><bdi v-for="c in fields.components" :key="c.id" class="rounded bg-tag px-2">{{ c.name }}</bdi></span>
+        <InlineEdit v-else-if="isPartField(f.key)" :label="t(partLabels[f.key]) + (f.required ? ' *' : '')" :save="f.edit && canEdit ? (() => saveParts(f.key as PartField)) : undefined" @start="chosen[f.key as PartField] = partOptions(fields[f.key as PartField])">
+          <span v-if="fields[f.key]?.length" class="flex flex-wrap gap-1"><bdi v-for="c in fields[f.key]" :key="c.id" class="rounded bg-tag px-2">{{ c.name }}</bdi></span>
           <span v-else class="text-muted">{{ t('issue.none') }}</span>
-          <template #editor><CustomControl :model-value="components" :field="componentField(metadata?.components ?? [])" :members="[]" @update:model-value="components = $event as Option[]" /></template>
+          <template #editor><CustomControl :model-value="chosen[f.key] ?? []" :field="partField(f.key, metadata?.parts[f.key] ?? [])" :members="[]" @update:model-value="chosen[f.key as PartField] = $event as Option[]" /></template>
         </InlineEdit>
         <div v-else-if="f.key === 'timetracking'" class="grid min-w-0 gap-2">
           <InlineEdit v-for="key in estimates" :key="key" :label="t(key === 'originalEstimate' ? 'work.originalEstimate' : 'work.remainingEstimate')" :hint="t('work.hint')"

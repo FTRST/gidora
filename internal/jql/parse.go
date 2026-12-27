@@ -212,7 +212,9 @@ func (p *parser) comparison() (*Expr, error) {
 		return e, err
 	}
 	// A function can take the place of a list.
-	bare := list && field == "sprint" && p.peek().kind == word && sprintFunction(p.peek().text) != "" && p.tokens[1].is("(")
+	_, versions := versionFunction(p.peek().text)
+	bare := list && p.peek().kind == word && p.tokens[1].is("(") &&
+		(field == "sprint" && sprintFunction(p.peek().text) != "" || isVersion(field) && versions)
 	if list && !bare && !p.accept("(") {
 		t := p.take()
 		if t.kind == word && p.peek().is("(") {
@@ -333,10 +335,43 @@ func sprintFunction(name string) string {
 	return ""
 }
 
+// versionFunction is the same for functions with versions. list says that the function
+// stands for a list, and then can do without a project.
+func versionFunction(name string) (spelling string, list bool) {
+	for _, f := range versionFunctions {
+		if strings.EqualFold(f.name, name) {
+			return f.name, f.list
+		}
+	}
+	return "", false
+}
+
+// versions reads what follows the name of the function and its parenthesis.
+func (p *parser) versions(t token, op Operator) (Value, error) {
+	name, list := versionFunction(t.text)
+	v := Value{Pos: t.pos, Kind: Versions, Text: name}
+	if list && op != In && op != NotIn {
+		return v, t.pos.errorf("use %s() with IN or NOT IN", name)
+	}
+	if list && p.accept(")") {
+		return v, nil
+	}
+	project := p.take()
+	if !project.literal() || project.text == "" || strings.ContainsRune(project.text, 0) {
+		return v, project.pos.errorf("expected a project for %s", name)
+	}
+	v.Project = project.text
+	if !p.accept(")") {
+		return v, p.peek().pos.errorf("expected ) after the project")
+	}
+	return v, nil
+}
+
 func (p *parser) value(field Field, op Operator) (Value, error) {
 	t := p.take()
 	kind := p.custom[field].Kind
 	v := Value{Pos: t.pos, Text: t.text}
+	function, _ := versionFunction(t.text)
 	switch {
 	case t.kind == word && field == "sprint" && sprintFunction(t.text) != "" && p.accept("("):
 		if !p.accept(")") {
@@ -346,6 +381,8 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 			return v, t.pos.errorf("use %s() with IN or NOT IN", t.text)
 		}
 		v.Kind, v.Text = Sprints, sprintFunction(t.text)+"()"
+	case t.kind == word && isVersion(field) && op != Is && op != IsNot && function != "" && p.accept("("):
+		return p.versions(t, op)
 	case t.kind == word && p.accept("("):
 		if t.is("membersOf") || t.is("linkedIssues") {
 			return v, t.pos.errorf("use %s() in place of the list after IN or NOT IN", t.text)

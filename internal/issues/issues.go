@@ -28,6 +28,7 @@ import (
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/rules"
+	"github.com/occupysaas/gidora/internal/versions"
 	"github.com/occupysaas/gidora/internal/worktime"
 )
 
@@ -82,8 +83,9 @@ type issue struct {
 	assignee                           *string
 	reporter                           string
 	labels, watchers, voters           []string
-	components                         []components.Component // only read for a save
-	componentSteps                     []componentStep
+	components                         []components.Component // only read for a save, like the next line
+	versions, fixVersions              []versions.Version
+	listSteps                          []listStep
 	automatic                          bool // the request asks for the default assignee
 	due                                *time.Time
 	created, updated                   time.Time
@@ -319,6 +321,13 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			return nil, err
 		}
 	}
+	var inVersions map[int64]issueVersions
+	if wanted.has("versions") || wanted.has("fixVersions") {
+		var err error
+		if inVersions, err = versionsOf(r.Context(), db, viewer, found); err != nil {
+			return nil, err
+		}
+	}
 	var subtasks map[int64][]issue
 	if wanted.has("subtasks") {
 		var err error
@@ -359,6 +368,7 @@ func (s *Service) writeFrom(r *http.Request, db metadata.Querier, viewer auth.Us
 			Timetracking: i.tracking(), Timeoriginalestimate: i.original, Timeestimate: i.remaining, Timespent: &i.spent,
 			Votes:      new(i.voteSummary(origin, viewer)),
 			Components: componentsAPI(inComponents[i.id], origin),
+			Versions:   versionsAPI(inVersions[i.id].affected, origin), FixVersions: versionsAPI(inVersions[i.id].fixing, origin),
 		}
 		if i.parent != nil {
 			if parent, seen := parents[*i.parent]; seen {
@@ -609,6 +619,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := i.settleComponents(r.Context(), tx, u); err != nil {
 			return err
 		}
+		if err := i.settleVersions(r.Context(), tx, u); err != nil {
+			return err
+		}
 		// After the level, which decides who can have the issue, and before the
 		// screen, which can require an assignee.
 		if i.automatic || !in.assigns() {
@@ -668,6 +681,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		}
 		// Like everything else that a new issue starts with, these are no change to it.
 		if _, err := i.saveComponents(r.Context(), tx, nil); err != nil {
+			return err
+		}
+		if _, err := i.saveVersions(r.Context(), tx, issue{}); err != nil {
 			return err
 		}
 		if _, err := i.saveLinks(r.Context(), tx, u, linked); err != nil {
@@ -786,6 +802,11 @@ func (s *Service) changeIn(r *http.Request, db beginner, u auth.User, in input) 
 			return err
 		}
 		before.components = all[before.id]
+		has, err := versionsOf(r.Context(), tx, u, []issue{before})
+		if err != nil {
+			return err
+		}
+		before.versions, before.fixVersions = has[before.id].affected, has[before.id].fixing
 		i := before
 		var limits Limits
 		var actions []rules.Action
@@ -843,6 +864,9 @@ func (s *Service) changeIn(r *http.Request, db beginner, u auth.User, in input) 
 		if err := i.settleComponents(r.Context(), tx, u); err != nil {
 			return err
 		}
+		if err := i.settleVersions(r.Context(), tx, u); err != nil {
+			return err
+		}
 		family, err := i.settleParent(r.Context(), tx, u, before, parent)
 		if err != nil {
 			return err
@@ -880,6 +904,11 @@ func (s *Service) changeIn(r *http.Request, db beginner, u auth.User, in input) 
 			return err
 		}
 		extra = append(extra, parts...)
+		shipped, err := i.saveVersions(r.Context(), tx, before)
+		if err != nil {
+			return err
+		}
+		extra = append(extra, shipped...)
 		var commentID int64
 		if in.comment != nil {
 			if err := CheckPictures(r.Context(), tx, u, i.id, "comment", in.comment.Body, nil); err != nil {

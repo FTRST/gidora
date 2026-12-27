@@ -13,24 +13,34 @@ export const all = '/rest/gidora/1/project/{projectIdOrKey}/rule'
 export const one = '/rest/gidora/1/project/{projectIdOrKey}/rule/{id}'
 export const maxRules = 20 // of a project, as the server
 /** A new event needs its name here and the message automation.event.NAME. */
-export const events: Rule['event'][] = ['created', 'changed', 'moved', 'commented']
+export const events: Rule['event'][] = ['created', 'changed', 'moved', 'commented', 'scheduled']
 /** The key of a message that depends on a value. */
 export const message = (...parts: string[]) => ['automation', ...parts].join('.')
 
+export type Schedule = Schemas['AutomationSchedule']
+export const week: Schedule['days'] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+
 /** What the dialog changes. */
-export interface Draft { name: string; event: Rule['event'] | ''; jql: string; actions: Action[] }
-export const draftOf = (r?: Rule): Draft => ({ name: r?.name ?? '', event: r?.event ?? '', jql: r?.jql ?? '', actions: r?.actions ?? [] })
+export interface Draft { name: string; event: Rule['event'] | ''; schedule?: Schedule; jql: string; actions: Action[] }
+export const draftOf = (r?: Rule): Draft => ({
+  name: r?.name ?? '', event: r?.event ?? '', jql: r?.jql ?? '', actions: r?.actions ?? [],
+  ...(r?.schedule && { schedule: { ...r.schedule, days: [...r.schedule.days] } }),
+})
 
 const fields = ['name', 'event', 'jql', 'actions'] as const
 export type Field = (typeof fields)[number]
 const plain = (value: Draft[Field]) => typeof value === 'string' ? value.trim() : JSON.stringify(value.map((a) => [a.ruleKey, Object.entries(a.parameters).sort()]))
-/** Which fields differ. */
-export const differing = (a: Draft, b: Draft) => fields.filter((f) => plain(a[f]) !== plain(b[f]))
+/** Keep the event and its schedule together when joining edits. */
+const when = (d: Draft) => JSON.stringify([d.event, d.schedule?.time, d.schedule?.timeZone, d.schedule?.days.slice().sort()])
+
+export const differing = (a: Draft, b: Draft) => fields.filter((f) => f === 'event' ? when(a) !== when(b) : plain(a[f]) !== plain(b[f]))
 
 /** Joins what someone entered with what was saved meanwhile. Their own changes win. */
 export function rebase(before: Draft, mine: Draft, theirs: Draft): Draft {
   const changed = differing(before, mine)
-  return { ...theirs, ...Object.fromEntries(changed.map((f) => [f, mine[f]])) }
+  const draft = { ...theirs, ...Object.fromEntries(changed.map((f) => [f, mine[f]])) }
+  if (changed.includes('event')) draft.schedule = mine.schedule
+  return draft
 }
 
 /** Reads the names of everything that actions of the project can stand for. */

@@ -115,6 +115,7 @@ var codes = map[string]string{
 	"Importing administrator used for missing file author":               "fileAuthor",
 	"Summaries adjusted":                                                 "summaries",
 	"Component names adjusted":                                           "componentNames",
+	"Version names adjusted":                                             "versionNames",
 	"Labels adjusted or omitted":                                         "labels",
 	"Watches without an identity":                                        "anonymous",
 	"Watches saved subject to issue access":                              "watchers",

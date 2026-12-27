@@ -109,3 +109,20 @@ func (s schedule) moments(day time.Time, clock string) (first, last time.Time) {
 	change, _ := before.In(s.zone).ZoneBounds()
 	return change, change
 }
+
+// NextOn returns the next scheduled time on one of the given weekdays. As
+// for daily summaries, only the earlier occurrence of a repeated hour counts.
+func NextOn(zone *time.Location, days []time.Weekday, clock string, after time.Time) time.Time {
+	s := schedule{zone: zone}
+	today := s.day(after)
+	for n := range 8 {
+		day := today.AddDate(0, 0, n)
+		if slices.Contains(days, day.Weekday()) {
+			at, _ := s.moments(day, clock)
+			if at.After(after) {
+				return at
+			}
+		}
+	}
+	return time.Time{}
+}
