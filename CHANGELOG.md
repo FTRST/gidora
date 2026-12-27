@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Dialogs](docs/designs/u3-large-dialog.md) can be large, with tabs, and open others inside them. Saving opens the tab with the first error. No settings use the large size yet.
 - [Fields and buttons](docs/designs/u1-line-up-controls.md) stay level when labels wrap or errors appear. Long issue tabs wrap on narrow screens.
 - [Import from Jira](docs/import-from-jira.md) was tried with a real Jira Cloud site and has a guide. Jira’s own apps no longer become members, and the report counts issues that lose their epic.
 - [Fields by project](docs/designs/a20-field-schemes.md) shows which fields each issue type has and why they are required. Administrators can share field lists and replace choices through the API.
