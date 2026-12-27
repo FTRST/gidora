@@ -217,7 +217,7 @@ in English.
   write custom request bodies or look at what a field was before. Changes to many issues
   at once start none, and nobody is told when the server turns a rule off. Detailed server
   errors for queries and actions are in English.
-- [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
+- [Jira import](import-from-jira.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.
   [Custom fields and sprints](designs/j3-import-fields-sprints.md) exclude
@@ -231,7 +231,8 @@ in English.
   file sizes and watch counts only. Review the default permission scheme, field names
   and choices before importing, including choices from restricted issues. Other projects
   get them too until you limit the fields.
-  Database copies contain original issue data. Tests use a made-up Jira.
+  Database copies contain original issue data. It was [tried with a real site](compat/observations/2026-12-27-import.md),
+  but only with 66 issues and one person. Epics, parents, links, work logs and votes stay behind.
   The [import page](designs/j5-import-page.md) accepts only sites directly under
   atlassian.net. Enter the token again after a restart. Clearing the report
   leaves imported records in place. Resume unfinished projects with the command
