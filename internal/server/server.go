@@ -31,6 +31,7 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/projects"
+	"github.com/occupysaas/gidora/internal/properties"
 	"github.com/occupysaas/gidora/internal/resolutions"
 	"github.com/occupysaas/gidora/internal/schemes"
 	"github.com/occupysaas/gidora/internal/search"
@@ -157,11 +158,32 @@ func New(c Config) (http.Handler, error) {
 	linktypes.Routes(mux, accounts)
 	issueList.LinkRoutes(mux)
 	issueList.WebLinkRoutes(mux)
+	propertyList := &properties.Service{DB: c.DB, Auth: accounts}
+	propertyList.Routes(mux)
 	issueParts(mux, map[string]issuePart{
 		"worklog":    {"id", accounts.Require(issueList.GetWorklog)},
 		"comment":    {"id", accounts.Require(commentList.Get)},
 		"remotelink": {"linkId", accounts.Require(issueList.GetWebLinks)},
+		"properties": {"propertyKey", accounts.Require(propertyList.GetIssue)},
 	})
+	// The bulk property change and delete live at
+	// /rest/api/3/issue/properties/{propertyKey}, which collides with the
+	// literal assignee and watchers routes of an issue: ServeMux couldn't
+	// choose between them, so both share a {part} route.
+	mux.HandleFunc("PUT /rest/api/3/issue/{issueIdOrKey}/{part}", accounts.Require(func(w http.ResponseWriter, r *http.Request, u auth.User) error {
+		if r.PathValue("issueIdOrKey") == "properties" {
+			r.SetPathValue("propertyKey", r.PathValue("part"))
+			return propertyList.BulkSet(w, r, u)
+		}
+		return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
+	}))
+	mux.HandleFunc("DELETE /rest/api/3/issue/{issueIdOrKey}/{part}", accounts.Require(func(w http.ResponseWriter, r *http.Request, u auth.User) error {
+		if r.PathValue("issueIdOrKey") == "properties" {
+			r.SetPathValue("propertyKey", r.PathValue("part"))
+			return propertyList.BulkDelete(w, r, u)
+		}
+		return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
+	}))
 	components.Routes(mux, accounts, projectList)
 	issueList.ComponentRoutes(mux)
 	versions.Routes(mux, accounts, projectList)
