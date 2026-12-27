@@ -110,6 +110,8 @@ func (e ApprovalConfigurationExclude) Valid() bool {
 const (
 	GidoraComment        AutomationActionRuleKey = "gidora:comment"
 	GidoraMove           AutomationActionRuleKey = "gidora:move"
+	GidoraNotify         AutomationActionRuleKey = "gidora:notify"
+	GidoraRequest        AutomationActionRuleKey = "gidora:request"
 	SystemChangeAssignee AutomationActionRuleKey = "system:change-assignee"
 	SystemUpdateField    AutomationActionRuleKey = "system:update-field"
 )
@@ -120,6 +122,10 @@ func (e AutomationActionRuleKey) Valid() bool {
 	case GidoraComment:
 		return true
 	case GidoraMove:
+		return true
+	case GidoraNotify:
+		return true
+	case GidoraRequest:
 		return true
 	case SystemChangeAssignee:
 		return true
@@ -1041,6 +1047,7 @@ const (
 	GidoraNotificationKindAssignment GidoraNotificationKind = "assignment"
 	GidoraNotificationKindComment    GidoraNotificationKind = "comment"
 	GidoraNotificationKindMention    GidoraNotificationKind = "mention"
+	GidoraNotificationKindRule       GidoraNotificationKind = "rule"
 	GidoraNotificationKindStatus     GidoraNotificationKind = "status"
 )
 
@@ -1052,6 +1059,8 @@ func (e GidoraNotificationKind) Valid() bool {
 	case GidoraNotificationKindComment:
 		return true
 	case GidoraNotificationKindMention:
+		return true
+	case GidoraNotificationKindRule:
 		return true
 	case GidoraNotificationKindStatus:
 		return true
@@ -2041,6 +2050,27 @@ func (e NotificationSettingsMention) Valid() bool {
 	}
 }
 
+// Defines values for NotificationSettingsRule.
+const (
+	NotificationSettingsRuleAll  NotificationSettingsRule = "all"
+	NotificationSettingsRuleApp  NotificationSettingsRule = "app"
+	NotificationSettingsRuleNone NotificationSettingsRule = "none"
+)
+
+// Valid indicates whether the value is a known member of the NotificationSettingsRule enum.
+func (e NotificationSettingsRule) Valid() bool {
+	switch e {
+	case NotificationSettingsRuleAll:
+		return true
+	case NotificationSettingsRuleApp:
+		return true
+	case NotificationSettingsRuleNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationSettingsStatus.
 const (
 	NotificationSettingsStatusAll  NotificationSettingsStatus = "all"
@@ -2296,6 +2326,30 @@ func (e ProjectNotificationChoicesMention) Valid() bool {
 	case ProjectNotificationChoicesMentionGeneral:
 		return true
 	case ProjectNotificationChoicesMentionNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectNotificationChoicesRule.
+const (
+	ProjectNotificationChoicesRuleAll     ProjectNotificationChoicesRule = "all"
+	ProjectNotificationChoicesRuleApp     ProjectNotificationChoicesRule = "app"
+	ProjectNotificationChoicesRuleGeneral ProjectNotificationChoicesRule = "general"
+	ProjectNotificationChoicesRuleNone    ProjectNotificationChoicesRule = "none"
+)
+
+// Valid indicates whether the value is a known member of the ProjectNotificationChoicesRule enum.
+func (e ProjectNotificationChoicesRule) Valid() bool {
+	switch e {
+	case ProjectNotificationChoicesRuleAll:
+		return true
+	case ProjectNotificationChoicesRuleApp:
+		return true
+	case ProjectNotificationChoicesRuleGeneral:
+		return true
+	case ProjectNotificationChoicesRuleNone:
 		return true
 	default:
 		return false
@@ -4312,7 +4366,7 @@ type AutoCompleteSuggestions struct {
 	Results *[]AutoCompleteSuggestion `json:"results,omitempty"`
 }
 
-// AutomationAction All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text.
+// AutomationAction All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text. gidora:notify has text and comma-separated recipients (assignee, reporter, watchers, user:accountId or group:groupId). gidora:request has url and a write-only secret. Only server administrators receive url. Others receive host.
 type AutomationAction struct {
 	Parameters map[string]string       `json:"parameters"`
 	RuleKey    AutomationActionRuleKey `json:"ruleKey"`
@@ -4394,7 +4448,7 @@ type AutomationRuleChange struct {
 
 // AutomationRun defines model for AutomationRun.
 type AutomationRun struct {
-	// Action Which action went wrong, from 1. Then none of them counts.
+	// Action Which action went wrong, from 1. A delivery failure after queuing leaves the other actions in place.
 	Action *int32 `json:"action,omitempty"`
 	Id     string `json:"id"`
 	Issue  struct {
@@ -4406,8 +4460,11 @@ type AutomationRun struct {
 	Limited *bool `json:"limited,omitempty"`
 
 	// Problem What went wrong. Left out if it worked.
-	Problem *string   `json:"problem,omitempty"`
-	Time    time.Time `json:"time"`
+	Problem *string `json:"problem,omitempty"`
+
+	// Queued Requests were queued. With problem, a queued request failed permanently.
+	Queued *bool     `json:"queued,omitempty"`
+	Time   time.Time `json:"time"`
 }
 
 // AutomationRuns Newest first. Runs for issues that the caller can't see are left out, also from total.
@@ -4441,13 +4498,15 @@ type AutomationTrial struct {
 	Changes []ChangeDetails `json:"changes"`
 
 	// Comments How many comments it would add.
-	Comments int32 `json:"comments"`
+	Comments int32     `json:"comments"`
+	Hosts    *[]string `json:"hosts,omitempty"`
 
 	// Keys First five matching keys for a schedule.
 	Keys *[]string `json:"keys,omitempty"`
 
 	// Matches Whether the condition fits the issue.
 	Matches bool    `json:"matches"`
+	Notify  *bool   `json:"notify,omitempty"`
 	Problem *string `json:"problem,omitempty"`
 	Total   *int64  `json:"total,omitempty"`
 }
@@ -5538,7 +5597,10 @@ type GidoraNotification struct {
 	Id            string                 `json:"id"`
 	IssueKey      string                 `json:"issueKey"`
 	Kind          GidoraNotificationKind `json:"kind"`
+	Message       *string                `json:"message,omitempty"`
+	ProjectKey    *string                `json:"projectKey,omitempty"`
 	Read          bool                   `json:"read"`
+	RuleName      *string                `json:"ruleName,omitempty"`
 	SecurityLevel *string                `json:"securityLevel,omitempty"`
 	Summary       string                 `json:"summary"`
 	ToStatus      *string                `json:"toStatus,omitempty"`
@@ -6982,6 +7044,7 @@ type NotificationSettings struct {
 	Assignment *NotificationSettingsAssignment `json:"assignment,omitempty"`
 	Comment    *NotificationSettingsComment    `json:"comment,omitempty"`
 	Mention    *NotificationSettingsMention    `json:"mention,omitempty"`
+	Rule       *NotificationSettingsRule       `json:"rule,omitempty"`
 	Status     *NotificationSettingsStatus     `json:"status,omitempty"`
 }
 
@@ -6993,6 +7056,9 @@ type NotificationSettingsComment string
 
 // NotificationSettingsMention defines model for NotificationSettings.Mention.
 type NotificationSettingsMention string
+
+// NotificationSettingsRule defines model for NotificationSettings.Rule.
+type NotificationSettingsRule string
 
 // NotificationSettingsStatus defines model for NotificationSettings.Status.
 type NotificationSettingsStatus string
@@ -7692,6 +7758,7 @@ type ProjectNotificationChoices struct {
 	Assignment *ProjectNotificationChoicesAssignment `json:"assignment,omitempty"`
 	Comment    *ProjectNotificationChoicesComment    `json:"comment,omitempty"`
 	Mention    *ProjectNotificationChoicesMention    `json:"mention,omitempty"`
+	Rule       *ProjectNotificationChoicesRule       `json:"rule,omitempty"`
 	Status     *ProjectNotificationChoicesStatus     `json:"status,omitempty"`
 }
 
@@ -7703,6 +7770,9 @@ type ProjectNotificationChoicesComment string
 
 // ProjectNotificationChoicesMention defines model for ProjectNotificationChoices.Mention.
 type ProjectNotificationChoicesMention string
+
+// ProjectNotificationChoicesRule defines model for ProjectNotificationChoices.Rule.
+type ProjectNotificationChoicesRule string
 
 // ProjectNotificationChoicesStatus defines model for ProjectNotificationChoices.Status.
 type ProjectNotificationChoicesStatus string

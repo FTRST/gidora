@@ -102,6 +102,8 @@ func (s *Service) SendDue(ctx context.Context) error {
 
 // job is one event for one webhook that this sender has claimed.
 type job struct {
+	ruleID                               int64
+	ruleName                             string
 	webhook, turn, id                    int64 // id is 0 if nothing is left to send
 	owner, url, secret, jql              string
 	identifier, kind, actor              string
@@ -417,4 +419,37 @@ func (s *Service) test(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	}
 	httpapi.JSON(w, http.StatusOK, out)
 	return nil
+}
+
+// RuleRequest uses the same issue representation and delivery policy as a webhook.
+type RuleRequest struct {
+	Rule, Issue                                 int64
+	Name, Event, Owner, URL, Secret, Identifier string
+	Created                                     time.Time
+	Attempt                                     int
+}
+
+type RuleResult struct {
+	Retry                   time.Duration
+	Failed, OwnerLost, Gone bool
+}
+
+func (s *Service) SendRule(ctx context.Context, q RuleRequest) RuleResult {
+	writing, cancel := context.WithTimeout(ctx, writeTime)
+	body, err := s.body(writing, job{ruleID: q.Rule, ruleName: q.Name, issue: q.Issue, owner: q.Owner, actor: q.Owner, kind: q.Event, happened: q.Created})
+	cancel()
+	switch {
+	case errors.Is(err, errOwner):
+		return RuleResult{OwnerLost: true}
+	case errors.Is(err, errNothing):
+		return RuleResult{Gone: true}
+	}
+	a := answer{again: true}
+	if err == nil {
+		a = s.post(ctx, sendTimeout, q.URL, q.Secret, q.Identifier, q.Attempt-1, body)
+	}
+	if a.again && q.Attempt <= len(pauses) {
+		return RuleResult{Retry: max(pauses[q.Attempt-1], a.after)}
+	}
+	return RuleResult{Failed: !a.sent()}
 }

@@ -32,6 +32,7 @@ const path = () => ({ projectIdOrKey: project.value, id: id.value })
 const list = computed(() => `/projects/${project.value}/rules`)
 
 const rule = ref<Rule>()
+const restricted = computed(() => rule.value?.actions.some((a) => a.ruleKey === 'gidora:request' && !a.parameters.url))
 const names = ref<ActionNames>()
 type Status = 'loading' | 'ready' | 'missing' | 'forbidden' | 'failed'
 const status = ref<Status>('loading')
@@ -143,12 +144,13 @@ function toggle() {
   <LoadingSpinner v-else-if="status === 'loading'" />
   <div v-else-if="rule && names" class="max-w-3xl wrap-anywhere">
     <RuleState :rule="rule" />
+    <p v-if="restricted" class="mt-3">{{ t('automation.adminOnly') }}</p>
     <p v-if="rule.jqlHidden" class="mt-3">{{ t('automation.hidden') }}</p>
     <div class="mt-4 flex flex-wrap gap-2">
       <!-- One button, so that it keeps the focus. Nobody can take over what they can't read. -->
-      <AppButton v-if="rule.active || !rule.jqlHidden" @click="toggle">{{ t(rule.active ? 'webhook.turnOff' : 'webhook.turnOn') }}</AppButton>
-      <AppButton v-if="rule.active && !mine(rule) && !rule.jqlHidden" @click="ask('takeOver')">{{ t('webhook.takeOver') }}</AppButton>
-      <AppButton @click="editing = true">{{ t('automation.edit') }}</AppButton>
+      <AppButton v-if="rule.active || (!rule.jqlHidden && !restricted)" @click="toggle">{{ t(rule.active ? 'webhook.turnOff' : 'webhook.turnOn') }}</AppButton>
+      <AppButton v-if="!restricted && rule.active && !mine(rule) && !rule.jqlHidden" @click="ask('takeOver')">{{ t('webhook.takeOver') }}</AppButton>
+      <AppButton v-if="!restricted" @click="editing = true">{{ t('automation.edit') }}</AppButton>
       <AppButton variant="danger" @click="ask('delete')">{{ t('action.delete') }}</AppButton>
     </div>
     <p role="status" class="mt-3 font-bold">{{ notice && t(notice) }}</p>
@@ -167,7 +169,7 @@ function toggle() {
       <div><dt class="font-bold">{{ t('automation.actsFor') }}</dt><dd><bdi>{{ rule.person.displayName }}</bdi><p class="text-muted">{{ t('automation.actsForHint') }}</p></dd></div>
     </dl>
     <!-- A trial of a hidden condition would tell what it names. -->
-    <RuleTrial v-if="!rule.jqlHidden" :key="`${rule.id} ${rule.version}`" :project="project" :rule="rule" />
+    <RuleTrial v-if="!restricted && !rule.jqlHidden" :key="`${rule.id} ${rule.version}`" :project="project" :rule="rule" />
     <RuleRuns :key="rule.id" :project="project" :rule="rule.id" />
 
     <RuleDialog v-model:open="editing" :project="project" :rule="rule" @saved="saved" />

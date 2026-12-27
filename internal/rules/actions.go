@@ -20,6 +20,8 @@ const (
 const (
 	MoveTo  = "gidora:move"    // statusId
 	Comment = "gidora:comment" // text
+	Notify  = "gidora:notify"
+	Request = "gidora:request"
 )
 
 // The types of ChangeAssignee.

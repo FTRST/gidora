@@ -77,7 +77,10 @@ export interface MockNotification {
   id: string
   recipient: string
   actor: string
-  kind: 'assignment' | 'comment' | 'status' | 'mention'
+  kind: 'assignment' | 'comment' | 'status' | 'mention' | 'rule'
+  ruleName?: string
+  projectKey?: string
+  message?: string
   created: string
   read: boolean
   changeId?: string

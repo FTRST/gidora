@@ -18,7 +18,7 @@ export type ActionNames = {
   people: Named['people']
   /** Only for automation rules, which belong to one project: its statuses, who can be
    * assigned issues there, and which of the built-in fields can be set. */
-  rule?: { statuses: { id: string; name: string }[]; assignable: Option[]; core: string[] }
+  rule?: { statuses: { id: string; name: string }[]; assignable: Option[]; targets?: Option[]; core: string[] }
 }
 
 export const maxActions = 20 // as the server
@@ -34,7 +34,7 @@ export const core: Record<string, string> = {
 const takesMore = ['summary', 'description', 'labels', 'textfield', 'textarea', 'multiselect', 'multiuserpicker']
 const always = ['summary', 'priority'] // never empty
 
-export type What = 'person' | 'mover' | 'nobody' | 'replace' | 'append' | 'clear' | 'move' | 'comment'
+export type What = 'person' | 'mover' | 'nobody' | 'replace' | 'append' | 'clear' | 'move' | 'comment' | 'notify' | 'request'
 export const needsField = (what: What | '') => what === 'replace' || what === 'append' || what === 'clear'
 export const fits = (what: What | '', kind: string) =>
   what === 'append' ? takesMore.includes(kind) : what !== 'clear' || !always.includes(kind)
@@ -62,6 +62,8 @@ export const asCustom = (f: NamedField, disabled = ''): Custom => ({
 export const emptyValue = (kind: string): Value => holdsPeople(kind) || kind.endsWith('select') ? [] : ''
 
 export function whatOf({ ruleKey, parameters: p }: Action): What {
+  if (ruleKey === 'gidora:notify') return 'notify'
+  if (ruleKey === 'gidora:request') return 'request'
   if (ruleKey === moving) return 'move'
   if (ruleKey === commenting) return 'comment'
   if (ruleKey === updating) return p.mode === 'append' ? 'append' : p.value?.trim() ? 'replace' : 'clear'
@@ -162,6 +164,14 @@ export function useActionText(names: () => ActionNames) {
     const what = whatOf(a)
     if (names().rule && needsField(what) && !Object.hasOwn(core, key) && !names().fields.some((f) => f.key === key)) return t('automation.fieldGone')
     switch (what) {
+      case 'notify': {
+        const recipients = ids(a.parameters.recipients).map((id) => isolate(names().rule?.targets?.find((o) => o.value === id)?.label ?? unknown(id)))
+        return t('automation.tell', { recipients: recipients.join(' · '), text: short(a.parameters.text ?? '') })
+      }
+      case 'request': {
+        const { host, url } = a.parameters
+        return t('automation.sendTo', { host: isolate(host ?? (url && URL.canParse(url) ? new URL(url).host : t('automation.unavailable'))) })
+      }
       case 'move': return t('automation.toStatus', { status: status(a.parameters.statusId ?? '') })
       case 'comment': return t('automation.withComment', { text: short(a.parameters.text ?? '') })
       case 'person': return t('actions.toPerson', { person: person(accountId) })

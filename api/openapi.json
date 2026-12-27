@@ -21743,7 +21743,7 @@
           "ruleKey",
           "parameters"
         ],
-        "description": "All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text.",
+        "description": "All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text. gidora:notify has text and comma-separated recipients (assignee, reporter, watchers, user:accountId or group:groupId). gidora:request has url and a write-only secret. Only server administrators receive url. Others receive host.",
         "properties": {
           "ruleKey": {
             "type": "string",
@@ -21751,7 +21751,9 @@
               "system:update-field",
               "system:change-assignee",
               "gidora:move",
-              "gidora:comment"
+              "gidora:comment",
+              "gidora:notify",
+              "gidora:request"
             ]
           },
           "parameters": {
@@ -21953,7 +21955,7 @@
           "action": {
             "type": "integer",
             "format": "int32",
-            "description": "Which action went wrong, from 1. Then none of them counts."
+            "description": "Which action went wrong, from 1. A delivery failure after queuing leaves the other actions in place."
           },
           "problem": {
             "type": "string",
@@ -21962,6 +21964,10 @@
           "limited": {
             "type": "boolean",
             "description": "The schedule selected the first 100 of more matches."
+          },
+          "queued": {
+            "type": "boolean",
+            "description": "Requests were queued. With problem, a queued request failed permanently."
           }
         }
       },
@@ -22078,6 +22084,15 @@
               "type": "string"
             },
             "description": "First five matching keys for a schedule."
+          },
+          "notify": {
+            "type": "boolean"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -25409,7 +25424,8 @@
               "assignment",
               "status",
               "comment",
-              "mention"
+              "mention",
+              "rule"
             ]
           },
           "actor": {
@@ -25448,6 +25464,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "message": {
+            "type": "string"
+          },
+          "ruleName": {
+            "type": "string"
+          },
+          "projectKey": {
+            "type": "string"
           }
         }
       },
@@ -29691,6 +29716,14 @@
               "app",
               "none"
             ]
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "all",
+              "app",
+              "none"
+            ]
           }
         }
       },
@@ -32118,6 +32151,15 @@
             ]
           },
           "comment": {
+            "type": "string",
+            "enum": [
+              "general",
+              "all",
+              "app",
+              "none"
+            ]
+          },
+          "rule": {
             "type": "string",
             "enum": [
               "general",

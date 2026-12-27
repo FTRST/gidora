@@ -4674,10 +4674,10 @@ export interface components {
         AutoCompleteSuggestions: {
             results?: components["schemas"]["AutoCompleteSuggestion"][];
         };
-        /** @description All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text. */
+        /** @description All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text. gidora:notify has text and comma-separated recipients (assignee, reporter, watchers, user:accountId or group:groupId). gidora:request has url and a write-only secret. Only server administrators receive url. Others receive host. */
         AutomationAction: {
             /** @enum {string} */
-            ruleKey: "system:update-field" | "system:change-assignee" | "gidora:move" | "gidora:comment";
+            ruleKey: "system:update-field" | "system:change-assignee" | "gidora:move" | "gidora:comment" | "gidora:notify" | "gidora:request";
             parameters: {
                 [key: string]: string;
             };
@@ -4751,13 +4751,15 @@ export interface components {
             };
             /**
              * Format: int32
-             * @description Which action went wrong, from 1. Then none of them counts.
+             * @description Which action went wrong, from 1. A delivery failure after queuing leaves the other actions in place.
              */
             action?: number;
             /** @description What went wrong. Left out if it worked. */
             problem?: string;
             /** @description The schedule selected the first 100 of more matches. */
             limited?: boolean;
+            /** @description Requests were queued. With problem, a queued request failed permanently. */
+            queued?: boolean;
         };
         /** @description Newest first. Runs for issues that the caller can't see are left out, also from total. */
         AutomationRuns: {
@@ -4799,6 +4801,8 @@ export interface components {
             total?: number;
             /** @description First five matching keys for a schedule. */
             keys?: string[];
+            notify?: boolean;
+            hosts?: string[];
         };
         AvailableDashboardGadget: {
             readonly moduleKey?: string;
@@ -5678,7 +5682,7 @@ export interface components {
             securityLevel?: string;
             summary: string;
             /** @enum {string} */
-            kind: "assignment" | "status" | "comment" | "mention";
+            kind: "assignment" | "status" | "comment" | "mention" | "rule";
             actor: {
                 accountId: string;
                 displayName: string;
@@ -5690,6 +5694,9 @@ export interface components {
             toStatus?: string;
             commentId?: string;
             bulkIds?: string[];
+            message?: string;
+            ruleName?: string;
+            projectKey?: string;
         };
         Group: {
             readonly expand?: string;
@@ -6855,6 +6862,8 @@ export interface components {
             status?: "all" | "app" | "none";
             /** @enum {string} */
             comment?: "all" | "app" | "none";
+            /** @enum {string} */
+            rule?: "all" | "app" | "none";
         };
         Operations: {
             readonly linkGroups?: components["schemas"]["SoftwareLinkGroup"][];
@@ -7585,6 +7594,8 @@ export interface components {
             status?: "general" | "all" | "app" | "none";
             /** @enum {string} */
             comment?: "general" | "all" | "app" | "none";
+            /** @enum {string} */
+            rule?: "general" | "all" | "app" | "none";
         };
         ProjectNotificationSettings: {
             id: string;

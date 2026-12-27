@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import MessageEditor from '../automation/MessageEditor.vue'
 import { catchFocus, focusError } from '../app/focus'
 import { choicesOf } from '../fields/fields'
 import CustomControl from '../issues/CustomControl.vue'
@@ -8,6 +9,7 @@ import type { Option } from '../issues/choices'
 import { timeZone, type Draft as Value } from '../issues/customFields'
 import { useNames } from '../issues/names'
 import PersonPicker from '../permissions/PersonPicker.vue'
+import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
@@ -29,6 +31,8 @@ const actions = defineModel<Action[]>({ required: true })
 const busy = defineModel<boolean>('busy', { required: true })
 const emit = defineEmits<{ person: [id: string, name: string]; options: [field: string, options: NonNullable<ActionNames['fields'][number]['options']>] }>()
 const { t, locale } = useI18n()
+const session = useSessionStore()
+const messageEditor = useTemplateRef('messageEditor')
 const text = useActionText(() => props.names)
 const display = useNames()
 const rule = computed(() => props.names.rule)
@@ -59,6 +63,8 @@ const kinds = computed(() => [
   { value: 'replace', label: t('actions.replace') },
   { value: 'append', label: t('actions.append') },
   { value: 'clear', label: t('actions.clear') },
+  ...(rule.value ? [{ value: 'notify', label: t('automation.notify') }] : []),
+  ...(rule.value && session.administrator ? [{ value: 'request', label: t('automation.request') }] : []),
   ...(rule.value ? [{ value: 'move', label: t('automation.move') }, { value: 'comment', label: t('automation.comment') }] : []),
 ])
 const fieldOptions = computed(() => [
@@ -128,8 +134,10 @@ function submit() {
   else if (needsField(what.value) && !field.value) errors.value.field = t('actions.chooseField')
   else {
     const old = changing.value === undefined ? undefined : actions.value[changing.value]
-    const { action, error } = toAction({ what: what.value, field: field.value, value: value.value }, props.names, locale.value,
-      old?.parameters.field === field.value ? old?.parameters.value : undefined)
+    const { action, error } = messageEditor.value
+      ? { action: messageEditor.value.read(), error: undefined }
+      : toAction({ what: what.value, field: field.value, value: value.value }, props.names, locale.value,
+        old?.parameters.field === field.value ? old?.parameters.value : undefined)
     if (action) {
       const added = old === undefined
       actions.value = added ? [...actions.value, action] : actions.value.with(changing.value!, { ...(old.id && { id: old.id }), ...action })
@@ -138,7 +146,7 @@ function submit() {
       void catchFocus(first)
       return
     }
-    errors.value.value = t(error!)
+    if (error) errors.value.value = t(error)
   }
   void focusError(root.value)
 }
@@ -209,7 +217,9 @@ defineExpose({ unfinished })
         <FormField :label="t(changing === undefined ? 'actions.new' : 'actions.change')" :error="errors.what"><SelectInput :model-value="what" :options="kinds" @update:model-value="chooseWhat" /></FormField>
         <FormField v-if="needsField(what)" :label="t('actions.field')" :error="errors.field"><SelectInput :model-value="field" dir="auto" :options="fieldOptions" @update:model-value="chooseField" /></FormField>
       </FormRow>
-      <template v-if="asked">
+      <MessageEditor v-if="rule && (what === 'notify' || what === 'request')" :key="what + changing" ref="messageEditor"
+        :request="what === 'request'" :before="changing === undefined ? undefined : actions[changing]" :targets="rule.targets ?? []" />
+      <template v-else-if="asked">
         <template v-if="people">
           <FormField v-if="rule" :label="t('members.person')" :error="errors.value"><SelectInput v-model="picked" dir="auto" :options="[{ value: '', label: t('groups.choose') }, ...rule.assignable]" /></FormField>
           <FormRow v-else><PersonPicker v-model="picked" v-model:name="pickedName" :error="errors.value" /></FormRow>
