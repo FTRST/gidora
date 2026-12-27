@@ -13,5 +13,11 @@ func TestProjectWorkflowName(t *testing.T) {
 	equal(t, "default", mei.want(200, "GET", projectFlow, "").at("workflowName"), "Default")
 	id := ada.want(200, "POST", flows+"/create", `{"workflows":[{"name":"Shipping",`+graph+`}]}`).at("workflows", 0, "id").(string)
 	ada.want(204, "PUT", projectFlow, `{"workflowId":"`+id+`"}`)
+	const all = "/rest/gidora/1/workflow-projects"
+	mei.want(403, "GET", all, "")
+	list := ada.want(200, "GET", all, "")
+	equal(t, "projects", len(list.body.([]any)), 1)
+	equal(t, "key", list.at(0, "key"), "DEMO")
+	equal(t, "workflow", list.at(0, "workflowId"), id)
 	equal(t, "assigned", mei.want(200, "GET", projectFlow, "").at("workflowName"), "Shipping")
 }
