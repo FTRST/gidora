@@ -36,7 +36,7 @@ export function initialWebhooks(): MockWebhook[] {
 }
 
 const kinds: string[] = [
-  ...['created', 'updated', 'deleted'].flatMap((k) => [`jira:issue_${k}`, `comment_${k}`, `sprint_${k}`, `project_${k}`]),
+  ...['created', 'updated', 'deleted'].flatMap((k) => [`jira:issue_${k}`, `comment_${k}`, `worklog_${k}`, `sprint_${k}`, `project_${k}`]),
   'attachment_created', 'attachment_deleted', 'sprint_started', 'sprint_closed', 'project_soft_deleted', 'project_restored_deleted',
 ]
 

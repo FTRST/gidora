@@ -51,6 +51,12 @@
             }
           ]
         },
+        "timeoriginalestimate": { "type": "integer", "format": "int64" },
+        "timeestimate": { "type": "integer", "format": "int64" },
+        "timespent": { "type": "integer", "format": "int64" },
+        "timetracking": {
+          "$ref": "#/components/schemas/TimeTrackingDetails"
+        },
         "votes": {
           "$ref": "#/components/schemas/Votes"
         },
@@ -2983,6 +2989,9 @@
         "comment_created",
         "comment_updated",
         "comment_deleted",
+        "worklog_created",
+        "worklog_updated",
+        "worklog_deleted",
         "attachment_created",
         "attachment_deleted",
         "sprint_created",

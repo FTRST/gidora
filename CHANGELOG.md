@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Time tracking](docs/designs/a9-time-tracking.md) adds estimates and work entries to issues.
+  You can limit an entry to a role or group and search or sort by time.
+
 - [Scheduled rules](docs/automation.md#schedules) can remind people or update up to 100 matching issues on the days you choose.
 
 - [Versions](docs/designs/a8-versions.md): plan what a project releases, with dates and an order, and see how

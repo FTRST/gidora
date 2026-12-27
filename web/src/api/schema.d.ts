@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/configuration/timetracking/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSharedTimeTrackingConfiguration"];
+        put: operations["setSharedTimeTrackingConfiguration"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/customFieldOption/{id}": {
         parameters: {
             query?: never;
@@ -1375,6 +1391,38 @@ export interface paths {
         put?: never;
         post: operations["addWatcher"];
         delete: operations["removeWatcher"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/{issueIdOrKey}/worklog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueWorklog"];
+        put?: never;
+        post: operations["addWorklog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/{issueIdOrKey}/worklog/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorklog"];
+        put: operations["updateWorklog"];
+        post?: never;
+        delete: operations["deleteWorklog"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2686,6 +2734,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["updateWorkflows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/worklog/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIdsOfWorklogsDeletedSince"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/worklog/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getWorklogsForIds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/worklog/updated": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIdsOfWorklogsModifiedSince"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4135,6 +4231,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/internal/api/latest/worklog/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getWorklogsByIssueIdAndWorklogId"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/software/1.0/board/{boardId}/backlog": {
         parameters: {
             query?: never;
@@ -4554,6 +4666,12 @@ export interface components {
             permissions: string[];
             projects?: number[];
         };
+        BulkWorklogKeyRequestBean: {
+            requests?: components["schemas"]["WorklogCompositeKey"][];
+        };
+        BulkWorklogKeyResponseBean: {
+            worklogs?: components["schemas"]["WorklogKeyResult"][];
+        };
         CategoryCounts: {
             /** @enum {string} */
             category: "new" | "indeterminate" | "done" | "unknown";
@@ -4570,6 +4688,25 @@ export interface components {
         };
         ChangeFilterOwner: {
             accountId: string;
+        };
+        ChangedWorklog: {
+            readonly properties?: components["schemas"]["EntityProperty"][];
+            /** Format: int64 */
+            readonly updatedTime?: number;
+            /** Format: int64 */
+            readonly worklogId?: number;
+        };
+        ChangedWorklogs: {
+            lastPage?: boolean;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly since?: number;
+            /** Format: int64 */
+            readonly until?: number;
+            readonly values?: components["schemas"]["ChangedWorklog"][];
         };
         Changelog: {
             readonly author?: components["schemas"]["UserDetails"];
@@ -5356,6 +5493,13 @@ export interface components {
             resolution?: components["schemas"]["Resolution"] | null;
             assignee?: components["schemas"]["User"] | null;
             reporter?: components["schemas"]["User"] | null;
+            /** Format: int64 */
+            timeoriginalestimate?: number;
+            /** Format: int64 */
+            timeestimate?: number;
+            /** Format: int64 */
+            timespent?: number;
+            timetracking?: components["schemas"]["TimeTrackingDetails"];
             votes?: components["schemas"]["Votes"];
             watches?: components["schemas"]["Watchers"];
             labels?: string[];
@@ -6558,6 +6702,17 @@ export interface components {
             /** Format: int64 */
             total?: number;
             values?: components["schemas"]["JiraStatus"][];
+        };
+        PageOfWorklogs: {
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: int32 */
+            readonly startAt?: number;
+            /** Format: int32 */
+            readonly total?: number;
+            readonly worklogs?: components["schemas"]["Worklog"][];
+        } & {
+            [key: string]: unknown;
         };
         PagedListUserDetailsApplicationUser: {
             /** Format: int32 */
@@ -7834,6 +7989,16 @@ export interface components {
             /** Format: int64 */
             submittedBy: number;
         };
+        TimeTrackingConfiguration: {
+            /** @enum {string} */
+            defaultUnit: "minute" | "hour" | "day" | "week";
+            /** @enum {string} */
+            timeFormat: "pretty" | "days" | "hours";
+            /** Format: double */
+            workingDaysPerWeek: number;
+            /** Format: double */
+            workingHoursPerDay: number;
+        };
         TimeTrackingDetails: {
             readonly originalEstimate?: string;
             /** Format: int64 */
@@ -8178,7 +8343,7 @@ export interface components {
             again: boolean;
         };
         /** @enum {string} */
-        WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_deleted";
+        WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "worklog_created" | "worklog_updated" | "worklog_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_deleted";
         /**
          * @description address also stands for a name that doesn't exist.
          * @enum {string}
@@ -8381,6 +8546,43 @@ export interface components {
             statuses?: components["schemas"]["JiraWorkflowStatus"][];
             taskId?: string | null;
             workflows?: components["schemas"]["JiraWorkflow"][];
+        };
+        Worklog: {
+            readonly author?: components["schemas"]["UserDetails"];
+            comment?: unknown;
+            /** Format: date-time */
+            readonly created?: string;
+            readonly id?: string;
+            readonly issueId?: string;
+            properties?: components["schemas"]["EntityProperty"][];
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: date-time */
+            started?: string;
+            timeSpent?: string;
+            /** Format: int64 */
+            timeSpentSeconds?: number;
+            readonly updateAuthor?: components["schemas"]["UserDetails"];
+            /** Format: date-time */
+            readonly updated?: string;
+            visibility?: components["schemas"]["Visibility"];
+        } & {
+            [key: string]: unknown;
+        };
+        WorklogCompositeKey: {
+            /** Format: int64 */
+            issueId?: number;
+            /** Format: int64 */
+            worklogId?: number;
+        };
+        WorklogIdsRequestBean: {
+            ids: number[];
+        };
+        WorklogKeyResult: {
+            /** Format: int64 */
+            issueId?: number;
+            /** Format: int64 */
+            worklogId?: number;
         };
     };
     responses: never;
@@ -10332,6 +10534,85 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSharedTimeTrackingConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeTrackingConfiguration"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setSharedTimeTrackingConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeTrackingConfiguration"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeTrackingConfiguration"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15153,6 +15434,250 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueWorklog: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                startedAfter?: number;
+                startedBefore?: number;
+                expand?: string;
+            };
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOfWorklogs"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addWorklog: {
+        parameters: {
+            query?: {
+                notifyUsers?: boolean;
+                adjustEstimate?: "new" | "leave" | "manual" | "auto";
+                newEstimate?: string;
+                reduceBy?: string;
+                expand?: string;
+                overrideEditableFlag?: boolean;
+            };
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Worklog"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Worklog"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorklog: {
+        parameters: {
+            query?: {
+                expand?: string;
+            };
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Worklog"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateWorklog: {
+        parameters: {
+            query?: {
+                notifyUsers?: boolean;
+                adjustEstimate?: "new" | "leave" | "manual" | "auto";
+                newEstimate?: string;
+                expand?: string;
+                overrideEditableFlag?: boolean;
+            };
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Worklog"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Worklog"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteWorklog: {
+        parameters: {
+            query?: {
+                notifyUsers?: boolean;
+                adjustEstimate?: "new" | "leave" | "manual" | "auto";
+                newEstimate?: string;
+                increaseBy?: string;
+                overrideEditableFlag?: boolean;
+            };
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20352,6 +20877,105 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIdsOfWorklogsDeletedSince: {
+        parameters: {
+            query?: {
+                since?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangedWorklogs"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorklogsForIds: {
+        parameters: {
+            query?: {
+                expand?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorklogIdsRequestBean"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Worklog"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIdsOfWorklogsModifiedSince: {
+        parameters: {
+            query?: {
+                since?: number;
+                expand?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangedWorklogs"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25740,6 +26364,51 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorklogsByIssueIdAndWorklogId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkWorklogKeyRequestBean"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkWorklogKeyResponseBean"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

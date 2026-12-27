@@ -54,6 +54,9 @@ nothing limits repeated sign-in attempts.
   There are no group fields. Security levels cannot use field values.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
+- [Time tracking](designs/a9-time-tracking.md) uses five eight-hour days per week. The remaining
+  estimate is shared even when the work entry is private. Sprint reports and Jira import leave
+  worklogs out. There are no worklog properties, alternative providers or bulk moves and deletes.
 - [Votes](designs/a12-issue-likes.md) are always enabled and frozen while an issue is resolved. Jira import reports votes it leaves behind.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits

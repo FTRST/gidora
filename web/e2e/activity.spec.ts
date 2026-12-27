@@ -147,7 +147,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     }
     await fits()
     const buttons = page.locator('.issue-activity').getByRole('button')
-    await expect(buttons).toHaveCount(5) // two views, edit, delete and add
+    await expect(buttons).toHaveCount(6) // three views, edit, delete and add
     for (const one of await buttons.all()) expect((await one.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await page.locator('[data-add]').click()
     await expect(page.locator('.issue-activity [contenteditable=true]')).toBeFocused()

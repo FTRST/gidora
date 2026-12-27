@@ -246,7 +246,7 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		if err != nil {
 			return err
 		}
-		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "components": true, "versions": true, "fixVersions": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
+		allowed := map[string]bool{"description": true, "priority": true, "labels": true, "timetracking": true, "components": true, "versions": true, "fixVersions": true, "duedate": true, "assignee": true, "reporter": true, "comment": true, "resolution": true}
 		for _, f := range active {
 			allowed[f.Key()] = true
 		}

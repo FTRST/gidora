@@ -24,12 +24,12 @@ const (
 // record keeps what came of a try. The webhook may be gone by now.
 func record(ctx context.Context, tx pgx.Tx, j job, a answer, now time.Time) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO webhook_deliveries (webhook_id, identifier, kind, actor, about, project_id, issue_id, change_id, comment_id, attachment_id, sprint_id,
-			gone, happened_at, tried_at, took_ms, attempt, status, problem)
+			gone, happened_at, tried_at, took_ms, attempt, status, problem, worklog_id)
 		SELECT w.id, $2, $3, $4, $5, nullif($6::bigint, 0), nullif($7::bigint, 0), nullif($8::bigint, 0), nullif($9::bigint, 0), nullif($10::bigint, 0), nullif($11::bigint, 0),
-			$12, $13, $14, $15, $16, nullif($17::integer, 0), nullif($18, '')
+			$12, $13, $14, $15, $16, nullif($17::integer, 0), nullif($18, ''), nullif($19::bigint, 0)
 		FROM webhooks w WHERE w.id = $1 FOR KEY SHARE`,
 		j.webhook, j.identifier, j.kind, j.actor, j.about, j.project, j.issue, j.change, j.comment, j.attachment, j.sprint,
-		j.body != nil, j.happened, now, a.took.Milliseconds(), j.earlier+j.attempts, a.status, a.problem); err != nil {
+		j.body != nil, j.happened, now, a.took.Milliseconds(), j.earlier+j.attempts, a.status, a.problem, j.worklog); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `DELETE FROM webhook_deliveries WHERE webhook_id = $1
@@ -137,9 +137,9 @@ func (s *Service) again(w http.ResponseWriter, r *http.Request, u auth.User) err
 	j := job{owner: h.owner.AccountID, jql: h.jql}
 	var gone bool
 	err = s.DB.QueryRow(ctx, `SELECT kind, actor, gone, happened_at, coalesce(issue_id, 0), coalesce(sprint_id, 0), coalesce(project_id, 0),
-			coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0)
+			coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0), coalesce(worklog_id, 0)
 		FROM webhook_deliveries WHERE id = $1 AND webhook_id = $2 AND tried_at > $3`, id, h.id, since).
-		Scan(&j.kind, &j.actor, &gone, &j.happened, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment)
+		Scan(&j.kind, &j.actor, &gone, &j.happened, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment, &j.worklog)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return missingDelivery
 	}
@@ -189,8 +189,8 @@ func (s *Service) again(w http.ResponseWriter, r *http.Request, u auth.User) err
 		if waiting {
 			return refuse("waiting", "This event is still waiting to be sent.")
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO webhook_events (webhook_id, identifier, kind, actor, about, project_id, issue_id, change_id, comment_id, attachment_id, sprint_id, happened_at, earlier)
-			SELECT webhook_id, identifier, kind, actor, about, project_id, issue_id, change_id, comment_id, attachment_id, sprint_id, happened_at,
+		tag, err := tx.Exec(ctx, `INSERT INTO webhook_events (webhook_id, identifier, kind, actor, about, project_id, issue_id, change_id, comment_id, attachment_id, sprint_id, worklog_id, happened_at, earlier)
+			SELECT webhook_id, identifier, kind, actor, about, project_id, issue_id, change_id, comment_id, attachment_id, sprint_id, worklog_id, happened_at,
 				(SELECT max(l.attempt) FROM webhook_deliveries l WHERE l.webhook_id = d.webhook_id AND l.identifier = d.identifier)
 			FROM webhook_deliveries d WHERE d.id = $1 AND d.webhook_id = $2`, id, h.id)
 		if err == nil && tag.RowsAffected() == 0 {

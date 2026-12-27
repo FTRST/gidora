@@ -340,7 +340,7 @@ func TestComponentsMigration(t *testing.T) {
 		defer db.Close()
 		const keys = "SELECT coalesce(string_agg(item->>'key', ',' ORDER BY place), '') FROM screens s, jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, place) WHERE s.name = "
 		for _, tc := range []struct{ sql, want string }{
-			{keys + "'Default'", want},
+			{keys + "'Default'", want + ",timetracking"}, // from a later migration
 			{keys + "'Short'", strings.Trim(strings.ReplaceAll(","+want+",", ",components,versions,fixVersions,", ","), ",")},
 			{"SELECT version::text FROM screen_revision", "1"},
 			{"SELECT count(*)::text FROM components", "0"},

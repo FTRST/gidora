@@ -39,6 +39,7 @@ var names = []struct {
 	{"parent", "parent"}, {"priority", "priority"}, {"project", "project"}, {"reporter", "reporter"}, {"resolution", "resolution"},
 	{"sprint", "sprint"}, {"status", "status"}, {"statusCategory", "statusCategory"}, {"summary", "summary"},
 	{"text", "text"}, {"type", "type"}, {"updated", "updated"}, {"updatedDate", "updated"},
+	{"originalEstimate", "originalEstimate"}, {"remainingEstimate", "remainingEstimate"}, {"timeSpent", "timeSpent"}, {"worklogAuthor", "worklogAuthor"}, {"worklogDate", "worklogDate"},
 	{"voter", "voter"}, {"votes", "votes"}, {"watcher", "watcher"},
 }
 
@@ -150,7 +151,7 @@ func (c Catalog) Functions() []Function {
 // Orderable says whether a query can sort by the field.
 func (c Catalog) Orderable(field Field) bool {
 	f := c.custom[field]
-	return field != "attachments" && field != "text" && field != "parent" && field != "component" && !isVersion(field) && !f.Multiple() && f.Kind != "textarea"
+	return field != "worklogAuthor" && field != "worklogDate" && field != "attachments" && field != "text" && field != "parent" && field != "component" && !isVersion(field) && !f.Multiple() && f.Kind != "textarea"
 }
 
 // Operators returns the operators that the field takes.
@@ -173,11 +174,11 @@ func (c Catalog) Operators(field Field) []Operator {
 	}
 	ops := []Operator{Equal, NotEqual, In, NotIn}
 	switch field {
-	case "key", "priority", "created", "updated", "duedate", "votes":
+	case "key", "priority", "created", "updated", "duedate", "votes", "originalEstimate", "remainingEstimate", "timeSpent", "worklogDate":
 		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
 	}
 	switch field {
-	case "parent", "priority", "resolution", "assignee", "reporter", "watcher", "voter", "labels", "component", "fixVersion", "affectedVersion", "duedate", "sprint", "level":
+	case "originalEstimate", "remainingEstimate", "worklogAuthor", "worklogDate", "parent", "priority", "resolution", "assignee", "reporter", "watcher", "voter", "labels", "component", "fixVersion", "affectedVersion", "duedate", "sprint", "level":
 		ops = append(ops, Is, IsNot)
 	}
 	return ops
@@ -185,5 +186,5 @@ func (c Catalog) Operators(field Field) []Operator {
 
 func (c Catalog) person(field Field) bool {
 	kind := c.custom[field].Kind
-	return field == "assignee" || field == "reporter" || field == "watcher" || field == "voter" || kind == "userpicker" || kind == "multiuserpicker"
+	return field == "assignee" || field == "reporter" || field == "watcher" || field == "worklogAuthor" || field == "voter" || kind == "userpicker" || kind == "multiuserpicker"
 }

@@ -332,7 +332,7 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 			return false, err
 		}
 		// Authors can keep a role or group that they have left.
-		if in.Visibility != nil && !same(*in.Visibility, before.visibility) {
+		if in.Visibility != nil && !issues.SameVisibility(*in.Visibility, before.visibility) {
 			limits, err := in.Visibility.Limits(ctx, tx, u, issue.ProjectID, "visibility")
 			if err != nil {
 				return false, err
@@ -372,22 +372,6 @@ func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		return err
 	}
 	return s.reply(w, r, u, http.StatusOK, c)
-}
-
-// same says whether a request repeats the visibility that a comment has. As in
-// Limits, either the name or the identifier is enough.
-func same(sent, has issues.Visibility) bool {
-	id, hasID := "", ""
-	if sent.Identifier != nil {
-		id = *sent.Identifier
-	}
-	if has.Identifier != nil {
-		hasID = *has.Identifier
-	}
-	if sent.Value == "" && id == "" {
-		return sent.Type == has.Type && has.Value == ""
-	}
-	return sent.Type == has.Type && (sent.Value == "" || strings.EqualFold(sent.Value, has.Value)) && (id == "" || strings.EqualFold(id, hasID))
 }
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
