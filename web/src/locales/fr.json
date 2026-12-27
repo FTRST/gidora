@@ -118,7 +118,7 @@
   "audit.system": "Modification automatique",
   "audit.takenOver": "Transfert de propriété",
   "audit.title": "Journal d’administration",
-  "audit.to": "Au (UTC) inclus",
+  "audit.to": "Au inclus (UTC)",
   "audit.trashed": "Mise à la corbeille",
   "audit.try": "Utilisez moins de filtres ou élargissez la période.",
   "audit.words": "Mots à rechercher",
