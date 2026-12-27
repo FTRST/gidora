@@ -28,11 +28,15 @@ func TestSearchVisibility(t *testing.T) {
 		s.anonymous().want(401, "POST", path, "{}")
 	}
 	s.anonymous().want(401, "GET", searchPath, "")
-	for _, query := range []string{"", "status = Done OR type = Task", "NOT (type = Bug AND status = Done)"} {
+	for _, query := range []string{"", "status = Done OR priority = Medium", "NOT (priority = High AND status = Done)"} {
 		equal(t, query, noam.want(200, "POST", countPath, searchBody(query)).at("count"), float64(0))
 		equal(t, query, len(noam.want(200, "POST", searchPath, searchBody(query)).at("issues").([]any)), 0)
 		equal(t, query, mei.want(200, "POST", countPath, searchBody(query)).at("count"), float64(1))
 	}
+	// Types are only known from projects.
+	equal(t, "type", mei.want(200, "POST", countPath, searchBody("type = Task")).at("count"), float64(1))
+	equal(t, "type", noam.want(400, "POST", countPath, searchBody("type = Task")).at("errorMessages", 0),
+		noam.want(400, "POST", countPath, searchBody("type = None")).at("errorMessages", 0))
 	for _, q := range []string{"project = demo", "project = SHOW", `project = "sHoP Floor"`, "key = demo-1", "key = SHOW-1", "id = " + id, `reporter = "` + s.mei + `"`} {
 		got := mei.want(200, "GET", searchPath+"?fields=summary&fields=assignee&jql="+url.QueryEscape(q), "")
 		equal(t, q, got.at("issues", 0, "key"), "SHOW-1")

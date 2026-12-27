@@ -106,7 +106,7 @@
   "board.empty": "No issues in this column",
   "board.failed": "Could not move {key}. {reason}",
   "board.hidden": "Issues not shown because their status has no column: {count}.",
-  "board.limit": "This board has more than 1,000 issues. Only the first 1,000 are shown.",
+  "board.limit": "This board has more than 1,000 issues. Each column starts with its first 100. Show more at the end of a column, or use the search to find an issue.",
   "board.maximum": "at most {max}",
   "board.minimum": "at least {min}",
   "board.move": "Move",

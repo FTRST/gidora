@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -17,9 +18,7 @@ var columns = map[jql.Field]string{
 	"resolution":     "(SELECT r.resolution_id FROM issue_resolutions r WHERE r.issue_id = i.id)",
 	"priority":       "(-i.priority_id)",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
-	"watcher": "watcher_ids(i.id, i.project_id)",
-	"sprint": `nullif(ARRAY(SELECT i.sprint_id WHERE i.sprint_id IS NOT NULL
-		UNION SELECT m.sprint_id FROM sprint_issues m WHERE m.issue_id = i.id ORDER BY 1), '{}')`,
+	"watcher": "watcher_ids(i.id, i.project_id)", // only for sorting
 	"created": "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
 }
@@ -30,6 +29,9 @@ const sprintOrder = `nullif(ARRAY(SELECT coalesce(s.position, s.id) FROM sprints
 
 // resolutionOrder is the resolution column with places for IDs.
 const resolutionOrder = "(SELECT o.position FROM issue_resolutions r JOIN resolutions o ON o.id = r.resolution_id WHERE r.issue_id = i.id)"
+
+// These are never NULL. Without NULLS LAST PostgreSQL can read them from an index.
+var required = map[jql.Field]bool{"project": true, "key": true, "type": true, "status": true, "priority": true, "reporter": true, "created": true, "updated": true, "summary": true}
 
 var comparisons = map[jql.Operator]string{
 	jql.Equal: "=", jql.NotEqual: "<>", jql.In: "IN", jql.NotIn: "NOT IN",
@@ -72,14 +74,20 @@ func (b *builder) expression(e *jql.Expr, negated bool) (string, error) {
 	if f, ok := b.refs.custom[e.Field]; ok {
 		return b.custom(e, f, negated)
 	}
-	test, err := b.builtin(e)
+	switch e.Field {
+	case "watcher":
+		return b.watchers(e, negated)
+	case "sprint":
+		return b.inSprints(e, negated)
+	}
+	test, err := b.builtin(e, negated)
 	if negated {
 		test = "NOT (" + test + ")"
 	}
 	return test, err
 }
 
-func (b *builder) builtin(e *jql.Expr) (string, error) {
+func (b *builder) builtin(e *jql.Expr, negated bool) (string, error) {
 	if e.Field == "attachments" {
 		const present = "EXISTS (SELECT 1 FROM attachments a WHERE a.issue_id = i.id AND a.created_at IS NOT NULL)"
 		if e.Op == jql.Is {
@@ -95,7 +103,14 @@ func (b *builder) builtin(e *jql.Expr) (string, error) {
 		return col + " IS NULL", nil
 	}
 	if e.Op == jql.Match || e.Op == jql.NotMatch {
-		match := wordMatch(col, b.bind(e.Values[0].Text), e.Field == "text")
+		text := e.Values[0].Text
+		param := b.bind(text)
+		match := wordMatch(col, param, text, e.Field == "text")
+		if e.Field != "text" && e.Op == jql.Match && !negated {
+			// These are part of the text, so its index finds the candidates.
+			// Not for a negative, which must skip an issue without a description.
+			match = "(issue_word_prefixes(" + columns["text"] + ") @> issue_word_prefixes(" + param + ") AND " + match + ")"
+		}
 		if e.Op == jql.NotMatch {
 			match = "NOT (" + match + ")"
 		}
@@ -116,25 +131,12 @@ func (b *builder) builtin(e *jql.Expr) (string, error) {
 		}
 		return match, nil
 	}
-	var values string
-	var err error
-	if e.Field == "sprint" {
-		var ids []int64
-		ids, err = b.sprints(e)
-		values = b.bind(ids) + "::bigint[]"
-	} else {
-		values, err = b.params(e)
-	}
+	values, err := b.params(e)
 	if err != nil {
 		return "", err
 	}
-	if e.Field == "labels" || e.Field == "watcher" || e.Field == "sprint" {
-		if e.Values[0].Kind == jql.MembersOf {
-			values = "ARRAY(" + values + ")"
-		} else if e.Field != "sprint" {
-			values = "ARRAY[" + values + "]::text[]"
-		}
-		match := col + " && " + values
+	if e.Field == "labels" {
+		match := col + " && ARRAY[" + values + "]::text[]"
 		if e.Op == jql.NotEqual || e.Op == jql.NotIn {
 			match = "NOT (" + match + ")"
 		}
@@ -148,13 +150,85 @@ func (b *builder) builtin(e *jql.Expr) (string, error) {
 	return test, nil
 }
 
-func wordMatch(col, param string, indexed bool) string {
-	match := "issue_words(" + col + ") @> nullif(issue_words(" + param + "), '{}')"
-	if indexed {
-		// Prefixes narrow the candidates. Still check whole words.
-		match = "(issue_word_prefixes(" + col + ") @> issue_word_prefixes(" + param + ") AND " + match + ")"
+// negative says whether e, or its opposite if negated, is about not having
+// a value of a field that can have several. Without any value it never fits,
+// except for IS EMPTY.
+func negative(e *jql.Expr, negated bool) bool {
+	return (e.Op == jql.NotEqual || e.Op == jql.NotIn || e.Op == jql.IsNot) != negated
+}
+
+// inSprints compares the sprint an issue is in and the closed ones it was in.
+func (b *builder) inSprints(e *jql.Expr, negated bool) (string, error) {
+	const some = "(i.sprint_id IS NOT NULL OR EXISTS (SELECT 1 FROM sprint_issues m WHERE m.issue_id = i.id))"
+	if e.Values[0].Kind == jql.Empty {
+		if negative(e, negated) {
+			return some, nil
+		}
+		return "NOT " + some, nil
 	}
-	return match
+	ids, err := b.sprints(e)
+	if err != nil {
+		return "", err
+	}
+	param := b.bind(ids) + "::bigint[]"
+	match := "(i.sprint_id IS NOT NULL AND i.sprint_id = ANY(" + param + ") OR i.id IN (SELECT m.issue_id FROM sprint_issues m WHERE m.sprint_id = ANY(" + param + ")))"
+	if negative(e, negated) {
+		match = "(" + some + " AND NOT " + match + ")"
+	}
+	return match, nil
+}
+
+// watchers compares the active people who watch an issue and can see it. Like
+// an empty field, an issue without any fits no comparison, not even a negative.
+// Whom to look at is decided once for all issues, not for each of them.
+func (b *builder) watchers(e *jql.Expr, negated bool) (string, error) {
+	watched := func(people string) string {
+		only := ""
+		if people != "" {
+			only = " AND w.account_id " + people
+		}
+		return "i.id IN (SELECT w.issue_id FROM issue_watchers w JOIN users u USING (account_id) JOIN issues x ON x.id = w.issue_id" +
+			" WHERE w.watching AND u.active" + only + " AND " + access.SeesIssue("x", "u", people) + ")"
+	}
+	if e.Values[0].Kind == jql.Empty {
+		if negative(e, negated) {
+			return watched(""), nil
+		}
+		return "NOT " + watched(""), nil
+	}
+	people, err := b.params(e)
+	if err != nil {
+		return "", err
+	}
+	if e.Values[0].Kind == jql.MembersOf {
+		people = "IN (" + people + ")"
+	} else {
+		people = "= ANY(ARRAY[" + people + "]::text[])"
+	}
+	if negative(e, negated) {
+		return "(" + watched("") + " AND NOT " + watched(people) + ")", nil
+	}
+	return watched(people), nil
+}
+
+// shortText is so short that no word in it reaches the length of a prefix, even
+// if lower case makes it longer.
+const shortText = 40
+
+func wordMatch(col, param, text string, indexed bool) string {
+	if !indexed {
+		return "issue_words(" + col + ") @> nullif(issue_words(" + param + "), '{}')"
+	}
+	// PostgreSQL doesn't know what a SELECT will return and takes the word for a
+	// rare one. That is on purpose. For a word in nearly every text it would skip
+	// the index and split them all again, which takes far longer.
+	prefixes := "issue_word_prefixes(" + col + ") @> (SELECT nullif(issue_word_prefixes(" + param + "), '{}'))"
+	if utf8.RuneCountInString(text) <= shortText {
+		// A word equals a prefix that was not cut off.
+		return prefixes
+	}
+	// Prefixes narrow the candidates. Still check whole words.
+	return "(" + prefixes + " AND " + wordMatch(col, param, text, false) + ")"
 }
 
 func (b *builder) params(e *jql.Expr) (string, error) {
@@ -200,7 +274,10 @@ func (b *builder) page(sorts []jql.Sort, after int64, limit int) string {
 		if s.Desc {
 			direction, op = " DESC", " < "
 		}
-		order = append(order, col+direction+" NULLS LAST")
+		if !required[s.Field] {
+			direction += " NULLS LAST"
+		}
+		order = append(order, col+direction)
 		prev := strings.ReplaceAll(col, "i.", "prev.")
 		greater := prev + " IS NOT NULL AND (" + col + " IS NULL OR " + col + op + prev + ")"
 		if col == "i.id" {

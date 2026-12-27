@@ -106,7 +106,7 @@
   "board.empty": "Aucun ticket dans cette colonne",
   "board.failed": "Impossible de déplacer {key}. {reason}",
   "board.hidden": "Tickets masqués, car leur état n’a pas de colonne : {count}.",
-  "board.limit": "Ce tableau contient plus de 1 000 tickets. Seuls les 1 000 premiers sont affichés.",
+  "board.limit": "Ce tableau contient plus de 1 000 tickets. Chaque colonne commence par ses 100 premiers. Affichez la suite à la fin d’une colonne, ou utilisez la recherche pour trouver un ticket.",
   "board.maximum": "au plus {max}",
   "board.minimum": "au moins {min}",
   "board.move": "Déplacer",

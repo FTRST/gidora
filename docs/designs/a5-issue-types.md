@@ -95,6 +95,7 @@ In use means that issues have it, or that a field context is only for it.
 - A scheme whose default it was gets the other type as default if it has it, else none.
 
 Saved filters and boards that name a deleted type say that the value is unknown, as with resolutions.
+So does a search by someone who sees no project that offers the type, even for the built-in ones.
 
 ## Decision 6: locks
 

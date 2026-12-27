@@ -34,6 +34,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	const chosen = "/rest/gidora/1/project/{projectIdOrKey}/board-columns"
 	mux.HandleFunc("GET "+chosen, s.Auth.Require(s.getColumns))
 	mux.HandleFunc("PUT "+chosen, s.Auth.Require(s.setColumns))
+	mux.HandleFunc("GET /rest/gidora/1/project/{projectIdOrKey}/board-issues", s.Auth.Require(s.columnIssues))
 	mux.HandleFunc("GET /rest/software/1.0/board/{boardId}/issue", s.Auth.Require(s.cards(false)))
 }
 
@@ -215,6 +216,29 @@ func (s *Service) cards(backlog bool) func(http.ResponseWriter, *http.Request, a
 		return s.page(w, r, u, b.ProjectID, issues.Place{Backlog: backlog})
 	}
 }
+
+// columnIssues returns a page of the board's issues with some statuses. The web
+// app asks for one column at a time if the board has too many for one list.
+func (s *Service) columnIssues(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	project, err := s.project(r, u)
+	if err != nil {
+		return err
+	}
+	statuses := []int64{}
+	for _, value := range r.URL.Query()["status"] {
+		id, err := strconv.ParseInt(value, 10, 64)
+		if err != nil || id <= 0 || len(statuses) == maxStatuses {
+			return httpapi.Fail(http.StatusBadRequest, "Name the statuses by their IDs, at most 1,000.")
+		}
+		statuses = append(statuses, id)
+	}
+	if len(statuses) == 0 {
+		return httpapi.Fail(http.StatusBadRequest, "Name at least one status.")
+	}
+	return s.page(w, r, u, project, issues.Place{Statuses: statuses})
+}
+
+const maxStatuses = 1000
 
 func (s *Service) page(w http.ResponseWriter, r *http.Request, u auth.User, project int64, place issues.Place) error {
 	q := r.URL.Query()

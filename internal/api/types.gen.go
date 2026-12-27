@@ -7812,6 +7812,14 @@ type GetProjectAccessParams struct {
 	AccountId string `form:"accountId" json:"accountId"`
 }
 
+// GetColumnIssuesParams defines parameters for GetColumnIssues.
+type GetColumnIssuesParams struct {
+	Status        []string  `form:"status" json:"status"`
+	NextPageToken *string   `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Fields        *[]string `form:"fields,omitempty" json:"fields,omitempty"`
+}
+
 // GetClosedSprintsParams defines parameters for GetClosedSprints.
 type GetClosedSprintsParams struct {
 	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`

@@ -83,6 +83,10 @@ func TestIssueVisibilitySQL(t *testing.T) {
 			if name == "../notifications/notifications.go" && strings.Contains(sql, "+visible+") && strings.Contains(visibleClause(src), "access.VisibleIssue(") {
 				return false
 			}
+			// It asks which watchers see an issue. The search around it asks for the viewer.
+			if name == "../search/sql.go" && strings.HasPrefix(sql, `"i.id IN (SELECT w.issue_id FROM issue_watchers w`) && strings.Contains(sql, "access.SeesIssue(") {
+				return false
+			}
 			for _, allowed := range exceptions[name] {
 				if strings.Contains(sql, allowed) && strings.Contains(sql, "visible_projects(") {
 					return false

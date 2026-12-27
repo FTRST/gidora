@@ -5,6 +5,9 @@
 - [Page to manage webhooks](docs/designs/h2-webhook-pages.md): server administrators add, test,
   change, turn off and delete webhooks in the web app. It explains what is wrong, lists the
   deliveries of the last seven days, and sends one again. What was sent isn't kept.
+- [Faster with large projects](docs/designs/p13-large-projects.md): searches for watchers,
+  words, sprints and people no longer slow down or time out with 100,000 issues. A board
+  with more than 1,000 issues shows more of each column on demand, so every card can be reached.
 - [Your own issue types](docs/designs/a5-issue-types.md): server administrators add, rename
   and delete issue types and choose their icons. Schemes say which types a project offers,
   in which order, and which one new issues start with. Deleting a type gives its issues

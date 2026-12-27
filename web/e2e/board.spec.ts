@@ -72,7 +72,7 @@ test('a missing project and a failed request have different messages', async ({ 
   await expect(page.getByText(issue)).toBeVisible()
 })
 
-test('follows page tokens and stops at the first thousand cards', async ({ page }) => {
+test('follows page tokens up to the last card', async ({ page }) => {
   const key = (await newIssue(page.request)).split('-')[0]!
   let requests = 0
   await page.route('**/rest/software/1.0/board/*/issue*', (route) => {
@@ -82,13 +82,14 @@ test('follows page tokens and stops at the first thousand cards', async ({ page 
       const id = String(requests * 100 + i + 1)
       return { id, key: `${key}-${id}`, fields: { summary: 'Card', status: { id: '1' } } }
     })
-    return route.fulfill({ json: { issues, isLast: false, nextPageToken: `page-${++requests}` } })
+    requests++
+    return route.fulfill({ json: requests < 3 ? { issues, isLast: false, nextPageToken: `page-${requests}` } : { issues, isLast: true } })
   })
   await open(page, `/board?project=${key}`)
-  await expect(page.getByText(/more than 1,000 issues/)).toBeVisible()
-  await expect(page.locator('main li')).toHaveCount(1000)
-  await expect(page.getByText(`${key}-1000`, { exact: true })).toBeVisible()
-  expect(requests).toBe(10)
+  await expect(page.locator('main li')).toHaveCount(300)
+  await expect(page.getByText(`${key}-300`, { exact: true })).toBeVisible()
+  await expect(page.getByText(/more than 1,000 issues/)).toHaveCount(0)
+  expect(requests).toBe(3)
 })
 
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {

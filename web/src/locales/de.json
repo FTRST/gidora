@@ -106,7 +106,7 @@
   "board.empty": "Keine Vorgänge in dieser Spalte",
   "board.failed": "{key} konnte nicht verschoben werden. {reason}",
   "board.hidden": "Vorgänge, die fehlen, weil ihr Status keine Spalte hat: {count}.",
-  "board.limit": "Dieses Board enthält mehr als 1.000 Vorgänge. Nur die ersten 1.000 werden angezeigt.",
+  "board.limit": "Dieses Board enthält mehr als 1.000 Vorgänge. Jede Spalte beginnt mit den ersten 100. Am Ende einer Spalte lassen sich weitere anzeigen, und über die Suche finden Sie einzelne Vorgänge.",
   "board.maximum": "höchstens {max}",
   "board.minimum": "mindestens {min}",
   "board.move": "Verschieben",
