@@ -134,7 +134,7 @@ one sends the same event again. Each event has an ID that stays the same in ever
 
 2xx is success. Redirects aren't followed.
 
-- **Again:** no connection, 408, 425, 429 and 5xx. The pauses are 1, 5 and 15 minutes, then 1,
+- **Again:** no connection, 408, 409, 425, 429 and 5xx. The pauses are 1, 5 and 15 minutes, then 1,
   3, 6 and 12 hours: eight tries in about 22 hours. `Retry-After` can make a pause longer, up to 6
   hours.
 - **Not again:** other answers, and an address that isn't allowed. The event is lost.

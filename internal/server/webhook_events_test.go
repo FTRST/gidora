@@ -413,6 +413,13 @@ func TestWebhookRetries(t *testing.T) {
 	equal(t, "state", h.state(id).at("state"), "on")
 	equal(t, "failing since", h.state(id).at("failingSince"), nil)
 
+	// A conflict can pass.
+	h.receiver.answer(409, "")
+	h.mei.want(204, "PUT", watchedIssue, summary("Conflict"))
+	equal(t, "409", len(h.deliver()), 1)
+	h.receiver.answer(200, "")
+	equal(t, "after 409", len(h.after(2*time.Minute)), 1)
+
 	// These answers won't change, and a redirect isn't followed.
 	for n, status := range []int{400, 404, 410, 302, 307} {
 		h.receiver.answer(status, "")

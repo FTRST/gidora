@@ -299,6 +299,12 @@ func (s *Service) transport(scheme string) http.RoundTripper {
 	return s.plain
 }
 
+func signature(secret string, body []byte) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(body)
+	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
+}
+
 // post sends body once. Nothing in the answer or the log contains the address.
 func (s *Service) post(ctx context.Context, timeout time.Duration, address, secret, identifier string, retry int, body []byte) answer {
 	u, err := url.Parse(address)
@@ -318,9 +324,7 @@ func (s *Service) post(ctx context.Context, timeout time.Duration, address, secr
 		req.Header.Set("X-Atlassian-Webhook-Retry", strconv.Itoa(retry))
 	}
 	if secret != "" {
-		mac := hmac.New(sha256.New, []byte(secret))
-		mac.Write(body)
-		req.Header.Set("X-Hub-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+		req.Header.Set("X-Hub-Signature", signature(secret, body))
 	}
 	// A round trip never follows a redirect.
 	res, err := s.transport(u.Scheme).RoundTrip(req)
@@ -332,7 +336,8 @@ func (s *Service) post(ctx context.Context, timeout time.Duration, address, secr
 	_ = res.Body.Close()
 	out := answer{status: res.StatusCode}
 	switch {
-	case out.status == http.StatusRequestTimeout, out.status == http.StatusTooEarly, out.status == http.StatusTooManyRequests, out.status >= 500:
+	case out.status == http.StatusRequestTimeout, out.status == http.StatusConflict, out.status == http.StatusTooEarly,
+		out.status == http.StatusTooManyRequests, out.status >= 500:
 		out.again, out.after = true, retryAfter(res.Header.Get("Retry-After"), time.Now())
 	}
 	return out

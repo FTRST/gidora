@@ -91,7 +91,7 @@ can contain a secret too. Other administrators see it, the log doesn't.
 ## Order and repetition
 
 - Answer with 2xx within ten seconds, and do slow work afterwards. Redirects aren't followed.
-- Without an answer, and after 408, 425, 429 or 5xx, Gidora tries again: eight times in about a
+- Without an answer, and after 408, 409, 425, 429 or 5xx, Gidora tries again: eight times in about a
   day. `Retry-After` can make a pause longer, up to six hours. After any other answer the event is
   given up.
 - **An event can arrive twice**, such as when your answer got lost. `X-Atlassian-Webhook-Identifier`
