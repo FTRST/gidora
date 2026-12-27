@@ -167,9 +167,9 @@ in English.
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps).
-- [Automation rules](automation.md) have no page yet, only operations of our own. They can't run
-  on a schedule, send messages or look at what a field was before. Changes to many issues at once
-  start none, and nobody is told when the server turns a rule off.
+- [Automation rules](automation.md) can't run on a schedule, send messages or look at what a field was
+  before. Changes to many issues at once start none, and nobody is told when the server turns a rule
+  off. What went wrong with a query, an action or a run is only said in English.
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.
