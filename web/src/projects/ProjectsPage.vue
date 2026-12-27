@@ -68,6 +68,7 @@ watch([query, archived], ([text]) => {
 <template>
   <PageHeader :title="t('nav.projects')">
     <RouterLink v-if="session.administrator" to="/deleted-projects" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('trash.title') }}</RouterLink>
+    <RouterLink v-if="session.administrator" to="/file-limits" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('files.title') }}</RouterLink>
     <AppButton v-if="canCreate" @click="creating = true">{{ t('project.create') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">

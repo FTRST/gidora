@@ -11,6 +11,7 @@ import { pageTitle } from '../app/title'
 import { useChoices } from '../issues/choices'
 import { useMembers } from './members'
 import { usePermissions } from './permissions'
+import ProjectFiles from './ProjectFiles.vue'
 import ProjectGroups from './ProjectGroups.vue'
 import ProjectMembers from './ProjectMembers.vue'
 import ProjectTypes from './ProjectTypes.vue'
@@ -168,6 +169,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     <ProjectPermissions v-if="project.id && manage" :key="project.id" :project="project.id" @changed="reload" />
     <ProjectSecurity v-if="project.id && manage" :key="'security-' + project.id" :project="project.id" />
     <ProjectNotificationScheme v-if="project.id && manage" :key="'notifications-' + project.id" :project="project.id" />
+    <ProjectFiles v-if="project.id && manage" :key="'files-' + project.id" :project="project.id" />
     <EmptyState v-if="failed || permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="reload">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!members" />
     <template v-else>

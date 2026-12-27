@@ -20,12 +20,15 @@ type Attachment struct {
 	Author, Filename, Type string
 	Size                   int64
 	Created                time.Time
+	// StorageKey names the object that holds the file. It is empty while the
+	// file's pieces are in the database.
+	StorageKey string
 }
 
 // Attachments returns the complete files that viewer can see. rest continues the
 // WHERE clause, and its own arguments start at $2.
 func Attachments(ctx context.Context, db metadata.Querier, viewer auth.User, rest string, args ...any) ([]Attachment, error) {
-	rows, err := db.Query(ctx, `SELECT a.id, a.issue_id, i.project_id, a.author_account_id, a.filename, a.mime_type, a.size, a.created_at
+	rows, err := db.Query(ctx, `SELECT a.id, a.issue_id, i.project_id, a.author_account_id, a.filename, a.mime_type, a.size, a.created_at, coalesce(a.storage_key, '')
 		FROM attachments a JOIN issues i ON i.id = a.issue_id
 		WHERE a.created_at IS NOT NULL AND `+access.VisibleIssue("i", "$1")+` `+rest, append([]any{viewer.AccountID}, args...)...)
 	if err != nil {

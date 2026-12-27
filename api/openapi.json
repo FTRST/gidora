@@ -28047,6 +28047,60 @@
         "x-gidora-item": "F2"
       }
     },
+    "/rest/gidora/1/files": {
+      "get": {
+        "operationId": "getFileLimits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLimits"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      },
+      "put": {
+        "operationId": "setDefaultFileLimit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileLimitChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      }
+    },
     "/rest/gidora/1/filter/{id}/progress": {
       "get": {
         "operationId": "getFilterProgress",
@@ -30593,6 +30647,86 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "B7"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/files": {
+      "get": {
+        "operationId": "getProjectFileUse",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
+      },
+      "put": {
+        "operationId": "setProjectFileLimit",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileLimitChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "W8"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/group": {
@@ -37972,6 +38106,70 @@
           }
         },
         "type": "object"
+      },
+      "FileLimitChange": {
+        "type": "object",
+        "required": [
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "In bytes. Null removes the limit."
+          }
+        }
+      },
+      "FileLimits": {
+        "type": "object",
+        "required": [
+          "defaultLimit",
+          "projects"
+        ],
+        "properties": {
+          "defaultLimit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "In bytes, for projects without their own limit. Null for no limit."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectFileUse"
+            }
+          }
+        }
+      },
+      "FileUse": {
+        "type": "object",
+        "required": [
+          "used",
+          "limit",
+          "own"
+        ],
+        "properties": {
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "The bytes of the project's complete files."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "The limit that applies, in bytes. Null for no limit."
+          },
+          "own": {
+            "type": "boolean",
+            "description": "Whether the limit is the project's own and not the default."
+          }
+        }
       },
       "Filter": {
         "additionalProperties": false,
@@ -46310,6 +46508,45 @@
           }
         },
         "type": "object"
+      },
+      "ProjectFileUse": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "deleted",
+          "used",
+          "limit"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "Whether the project is in the trash."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "The bytes of its complete files."
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true,
+            "description": "Its own limit in bytes. Null if the default applies."
+          }
+        }
       },
       "ProjectGroup": {
         "type": "object",
