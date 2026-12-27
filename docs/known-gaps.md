@@ -76,8 +76,9 @@ nothing limits repeated sign-in attempts.
   can't edit is shown but can't be changed in the web app.
 - [Mentions](designs/n4-mentions.md) of [groups](designs/n10-more-mentions.md) can't reach
   everyone: `gidora-users` can't be mentioned, and a group tells nobody when more than 50
-  of its members can see the issue. A group can be mentioned where it has a role in the
-  project, not where it reaches the project only through a permission scheme or a
+  of its members can see the issue. Such a mention is saved without an error, as is one
+  of a group without a role in the project. A group can be mentioned where it has a role
+  in the project, not where it reaches the project only through a permission scheme or a
   security level. People can't turn off mentions of groups apart from other mentions.
 - Search results show at most ten [columns](designs/f9-search-columns.md) besides the key
   and the summary. With more than eight columns they are cards, without headings to sort by.
