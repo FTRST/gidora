@@ -85,6 +85,8 @@ func (b *builder) sortColumn(field jql.Field) string {
 			return sprintOrder
 		case "resolution":
 			return resolutionOrder
+		case "priority":
+			return "(SELECT position FROM priorities WHERE id = i.priority_id)"
 		}
 		return columns[field]
 	}

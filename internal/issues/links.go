@@ -101,7 +101,7 @@ func linkSelf(origin string, id int64) string {
 // linked returns what a link says about the issue at one of its ends.
 func (i issue) linked(origin string) api.LinkedIssue {
 	kind, status := i.kind.API(origin), i.status.API(origin)
-	priority := metadata.PriorityAPI(metadata.ByID(metadata.Priorities, i.priorityID), origin)
+	priority := metadata.PriorityAPI(i.priority, origin)
 	return api.LinkedIssue{Id: new(strconv.FormatInt(i.id, 10)), Key: new(i.key()), Self: new(selfLink(origin, i.id)),
 		Fields: &api.Fields{Summary: &i.summary, Status: &status, Priority: &priority, Issuetype: &kind}}
 }

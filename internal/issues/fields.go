@@ -66,10 +66,13 @@ var setters = map[string]func(i *issue, value json.RawMessage) string{
 	},
 	"priority": func(i *issue, value json.RawMessage) string {
 		if isNull(value) {
-			i.priorityID = metadata.PriorityMedium
+			if len(i.priorities) == 0 {
+				return "Choose a priority."
+			}
+			i.priority = metadata.FirstPriority(i.priorities)
 			return ""
 		}
-		return choose(&i.priorityID, metadata.Priorities, value, "Choose a priority.")
+		return choosePriority(&i.priority, i.priorities, value, "Choose a priority.")
 	},
 	"resolution": func(i *issue, value json.RawMessage) string {
 		i.chosen = nil
@@ -156,24 +159,40 @@ func (i *issue) readOffered(ctx context.Context, tx pgx.Tx, u auth.User) error {
 	return err
 }
 
+// readPriorities reads the priorities that the project offers, and keeps them as
+// they are until the issue is saved.
+func (i *issue) readPriorities(ctx context.Context, tx pgx.Tx, u auth.User) error {
+	if err := metadata.LockPriorities(ctx, tx, false); err != nil {
+		return err
+	}
+	all, err := metadata.ProjectPriorities(ctx, tx, u.AccountID, i.projectID)
+	i.priorities = all[i.projectID]
+	return err
+}
+
 // TypeChange is the entry in an issue's history.
 func TypeChange(from, to metadata.Type) Change {
 	return Change{Field: "issuetype", From: strconv.Itoa(from.ID), FromText: from.Name, To: strconv.Itoa(to.ID), ToText: to.Name}
 }
 
+// PriorityChange is the entry in an issue's history.
+func PriorityChange(from, to metadata.Priority) Change {
+	return Change{Field: "priority", From: strconv.Itoa(from.ID), FromText: from.Name, To: strconv.Itoa(to.ID), ToText: to.Name}
+}
+
 func isNull(value json.RawMessage) bool { return bytes.Equal(value, []byte("null")) }
 
-// choose reads {"id": "2"} or {"name": "High"}.
-func choose(target *int, list []metadata.Entry, value json.RawMessage, message string) string {
+// choosePriority reads {"id": "2"} or {"name": "High"}.
+func choosePriority(target *metadata.Priority, list []metadata.Priority, value json.RawMessage, message string) string {
 	ref, ok := readReference(value)
 	if !ok {
 		return message
 	}
-	found, ok := metadata.Find(list, ref.id, ref.name)
+	found, ok := metadata.FindPriority(list, ref.id, ref.name)
 	if !ok {
 		return message
 	}
-	*target = found.ID
+	*target = found
 	return ""
 }
 
@@ -314,19 +333,13 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 		}
 		out = append(out, field)
 	}
-	var priorities []any
-	for _, e := range metadata.Priorities {
-		priorities = append(priorities, metadata.PriorityAPI(e, origin))
-	}
 	set := []string{"set"}
 	add("project", "Project", "project", "", true, []string{}, nil)
 	add("summary", "Summary", "string", "", true, set, nil)
 	add("issuetype", "Issue type", "issuetype", "", true, set, nil) // see formFields
 	add("parent", "Parent", "issuelink", "", false, set, nil)       // see formFields
 	add("description", "Description", "string", "", false, set, nil)
-	add("priority", "Priority", "priority", "", false, set, priorities)
-	*out[len(out)-1].HasDefaultValue = true
-	out[len(out)-1].DefaultValue = metadata.PriorityAPI(metadata.ByID(metadata.Priorities, metadata.PriorityMedium), origin)
+	add("priority", "Priority", "priority", "", false, set, nil) // see formFields
 	add("assignee", "Assignee", "user", "", false, set, nil)
 	add("labels", "Labels", "array", "string", false, []string{"add", "set", "remove"}, nil)
 	add("components", "Components", "array", "component", false, []string{"add", "set", "remove"}, nil)    // see formFields

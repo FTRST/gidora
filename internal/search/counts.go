@@ -2,7 +2,6 @@ package search
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,7 +12,6 @@ import (
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
-	"github.com/occupysaas/gidora/internal/metadata"
 )
 
 // countable is SQL about a field: the values of an issue i as text, the name of
@@ -29,7 +27,7 @@ var countables = map[jql.Field]countable{
 	"project":         {"SELECT i.project_id::text", "(SELECT p.name FROM projects p WHERE p.id = c.value::bigint)", ""},
 	"type":            {"SELECT i.type_id::text", "(SELECT t.name FROM issue_types t WHERE t.id = c.value::bigint)", ""},
 	"status":          {"SELECT i.status_id::text", "(SELECT s.name FROM statuses s WHERE s.id = c.value::bigint)", ""},
-	"priority":        {"SELECT i.priority_id::text", "c.value", ""}, // CountValues has the names.
+	"priority":        {"SELECT i.priority_id::text", "(SELECT pr.name FROM priorities pr WHERE pr.id = c.value::bigint)", ""},
 	"resolution":      {"SELECT r.resolution_id::text FROM issue_resolutions r WHERE r.issue_id = i.id", "(SELECT r.name FROM resolutions r WHERE r.id = c.value::bigint)", ""},
 	"assignee":        {"SELECT i.assignee_account_id", personName, ""},
 	"reporter":        {"SELECT i.reporter_account_id", personName, ""},
@@ -100,10 +98,6 @@ func CountValues(ctx context.Context, db *pgxpool.Pool, u auth.User, query, fiel
 		_, err = pgx.ForEachRow(rows, []any{&out.Total, &empty, &others, &otherValues, &value, &n, &name, &project}, func() error {
 			if value == nil {
 				return nil
-			}
-			if of == "priority" {
-				id, _ := strconv.Atoi(*value)
-				*name = metadata.ByID(metadata.Priorities, id).Name
 			}
 			out.Values = append(out.Values, api.IssueCount{Name: *name, Count: *n, Jql: string(of) + " = " + jql.Quote(*value), Project: project})
 			return nil

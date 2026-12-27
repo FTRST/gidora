@@ -28,14 +28,15 @@ import (
 // formFields describes the fields of forms. What custom fields offer depends on the
 // project and the type.
 type formFields struct {
-	system   []api.FieldCreateMetadata
-	types    map[int64][]metadata.Type // by project
-	parts    map[int64][]any           // components, by project
-	versions map[int64][]any           // those that can be chosen, by project
-	custom   []fields.Field
-	uses     fields.Uses
-	options  map[int64][]fields.Option // by context
-	origin   string
+	system     []api.FieldCreateMetadata
+	types      map[int64][]metadata.Type     // by project
+	parts      map[int64][]any               // components, by project
+	priorities map[int64][]metadata.Priority // by project
+	versions   map[int64][]any               // those that can be chosen, by project
+	custom     []fields.Field
+	uses       fields.Uses
+	options    map[int64][]fields.Option // by context
+	origin     string
 }
 
 // formFields reads what the forms of these projects need, in one go.
@@ -66,6 +67,9 @@ func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (f
 			form.versions[v.ProjectID] = append(form.versions[v.ProjectID], v.Short(form.origin))
 		}
 	}
+	if form.priorities, err = metadata.ProjectPriorities(r.Context(), s.DB, u.AccountID, projects...); err != nil {
+		return form, err
+	}
 	if form.custom, err = fields.List(r.Context(), s.DB, nil); err != nil {
 		return form, err
 	}
@@ -84,6 +88,10 @@ func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (f
 func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, error) {
 	out := slices.Clone(form.system)
 	types := []any{}
+	priorities := []any{}
+	for _, p := range form.priorities[project] {
+		priorities = append(priorities, metadata.PriorityAPI(p, form.origin))
+	}
 	level, epics := 0, false
 	for _, t := range form.types[project] {
 		types = append(types, t.API(form.origin))
@@ -104,6 +112,13 @@ func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, e
 		}
 		if *out[n].Key == "components" {
 			out[n].AllowedValues = &parts
+		}
+		if *out[n].Key == "priority" {
+			out[n].AllowedValues = &priorities
+			if len(form.priorities[project]) > 0 {
+				*out[n].HasDefaultValue = true
+				out[n].DefaultValue = metadata.PriorityAPI(metadata.FirstPriority(form.priorities[project]), form.origin)
+			}
 		}
 		if *out[n].Key == "versions" || *out[n].Key == "fixVersions" {
 			out[n].AllowedValues = &shipped

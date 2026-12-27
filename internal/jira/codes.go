@@ -79,6 +79,7 @@ var codes = map[string]string{
 	"Issues changed to another type with a type label":                   "otherType",
 	"Issues keeping their type":                                          "types",
 	"Issues with priority changed to Medium":                             "medium",
+	"Issues with priority changed to another priority":                   "otherPriority",
 	"Issues keeping their priority":                                      "priorities",
 	"Resolutions changed to follow status":                               "resolution",
 	"Secured issues limited to project administrators":                   "secured",

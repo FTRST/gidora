@@ -73,6 +73,10 @@ func (s *Service) checkActions(ctx context.Context, tx pgx.Tx, u auth.User, proj
 	if err != nil {
 		return "", err
 	}
+	priorities, err := metadata.ProjectPriorities(ctx, tx, u.AccountID, project)
+	if err != nil {
+		return "", err
+	}
 	people := make([][]string, len(actions))
 	for n, a := range actions {
 		var message string
@@ -88,7 +92,7 @@ func (s *Service) checkActions(ctx context.Context, tx pgx.Tx, u auth.User, proj
 				message = "Supply an address and a signing secret of 16 to 255 characters."
 			}
 		default:
-			people[n], message = checkAction(a, custom, options, statuses)
+			people[n], message = checkAction(a, custom, options, statuses, priorities[project])
 		}
 		if message != "" {
 			return fmt.Sprintf("Action %d: %s", n+1, message), nil
@@ -140,7 +144,7 @@ func offered(ctx context.Context, tx pgx.Tx, u auth.User, project int64, custom 
 }
 
 // checkAction returns the people that an action names, or what is wrong with it.
-func checkAction(a rules.Action, custom []fields.Field, options map[int64][]fields.Option, statuses []metadata.Status) (people []string, message string) {
+func checkAction(a rules.Action, custom []fields.Field, options map[int64][]fields.Option, statuses []metadata.Status, priorities []metadata.Priority) (people []string, message string) {
 	only := func(parameter string) string {
 		for name := range a.Parameters {
 			if name != parameter {
@@ -154,7 +158,7 @@ func checkAction(a rules.Action, custom []fields.Field, options map[int64][]fiel
 		if message := a.Check(); message != "" {
 			return nil, message
 		}
-		return issues.CheckAction(a, custom, options)
+		return issues.CheckAction(a, custom, options, priorities)
 	case rules.ChangeAssignee:
 		if message := a.Check(); message != "" {
 			return nil, message

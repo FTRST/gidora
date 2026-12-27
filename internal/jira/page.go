@@ -103,7 +103,12 @@ func (p *importProject) readPages(ctx context.Context, c *Client, out io.Writer)
 
 func (p *importProject) readTypes(ctx context.Context, db metadata.Querier) error {
 	all, err := metadata.ProjectTypes(ctx, db, p.admin, p.id)
+	if err != nil {
+		return err
+	}
 	p.types = all[p.id]
+	priorities, err := metadata.ProjectPriorities(ctx, db, p.admin, p.id)
+	p.priorities = priorities[p.id]
 	return err
 }
 
@@ -132,6 +137,9 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 		return err
 	}
 	if err := metadata.LockTypes(ctx, tx, false); err != nil {
+		return err
+	}
+	if err := metadata.LockPriorities(ctx, tx, false); err != nil {
 		return err
 	}
 	if err := p.readTypes(ctx, tx); err != nil {
@@ -342,10 +350,7 @@ func (p *importProject) insertIssue(b *pgx.Batch, i *pageIssue) error {
 			labels = append(labels, label)
 		}
 	}
-	priority, ok := metadata.Find(metadata.Priorities, "", f.Priority.Name)
-	if !ok {
-		priority.ID = metadata.PriorityMedium
-	}
+	priority, _ := p.priority(f.Priority.Name)
 	var level *int64
 	if f.Security != nil {
 		level = &p.level

@@ -38,6 +38,10 @@ const (
 	Append  = "append"
 )
 
+// InvalidAction is why an automation rule is turned off when an action names
+// something that its project no longer offers, such as a priority.
+const InvalidAction = "invalidAction"
+
 const maxActions = 20 // of a move
 
 // Action is something that a move does to the issue, as workflows store it.

@@ -30,6 +30,7 @@ import (
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
+	"github.com/occupysaas/gidora/internal/priorities"
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/resolutions"
 	"github.com/occupysaas/gidora/internal/schemes"
@@ -154,6 +155,7 @@ func New(c Config) (http.Handler, error) {
 	(&metadata.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	resolutions.Routes(mux, accounts)
 	issuetypes.Routes(mux, accounts)
+	priorities.Routes(mux, accounts)
 	linktypes.Routes(mux, accounts)
 	issueList.LinkRoutes(mux)
 	issueList.WebLinkRoutes(mux)

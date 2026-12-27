@@ -26,19 +26,20 @@ const defaultID = "00000000-0000-4000-8000-000000000001"
 const projectPath = "/rest/gidora/1/project/{projectIdOrKey}/workflow"
 
 type catalog struct {
-	body      json.RawMessage
-	ctx       context.Context
-	tx        pgx.Tx
-	user      auth.User
-	overrides map[string]map[string]string
-	schemes   map[string]string
-	projects  map[string]string
-	statuses  map[string]metadata.Status
-	order     []string
-	named     map[string][]string // IDs that conditions can name, by parameter. Set by loadNames.
-	screens   []string
-	flows     []api.JiraWorkflow
-	problems  *[]api.WorkflowDraftProblem // while a draft is checked
+	body       json.RawMessage
+	ctx        context.Context
+	tx         pgx.Tx
+	user       auth.User
+	overrides  map[string]map[string]string
+	schemes    map[string]string
+	projects   map[string]string
+	statuses   map[string]metadata.Status
+	priorities []metadata.Priority // read by loadNames, for actions that set a priority
+	order      []string
+	named      map[string][]string // IDs that conditions can name, by parameter. Set by loadNames.
+	screens    []string
+	flows      []api.JiraWorkflow
+	problems   *[]api.WorkflowDraftProblem // while a draft is checked
 }
 
 func newCatalog(ctx context.Context, tx pgx.Tx, u auth.User) *catalog {

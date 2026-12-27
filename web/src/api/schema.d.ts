@@ -2756,6 +2756,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/priority": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createPriority"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priority/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setDefaultPriority"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priority/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["movePriorities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/priority/search": {
         parameters: {
             query?: never;
@@ -2764,6 +2812,102 @@ export interface paths {
             cookie?: never;
         };
         get: operations["searchPriorities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priority/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPriority"];
+        put: operations["updatePriority"];
+        post?: never;
+        delete: operations["deletePriority"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priorityscheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPrioritySchemes"];
+        put?: never;
+        post: operations["createPriorityScheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priorityscheme/priorities/available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAvailablePrioritiesByPriorityScheme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priorityscheme/{schemeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updatePriorityScheme"];
+        post?: never;
+        delete: operations["deletePriorityScheme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priorityscheme/{schemeId}/priorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPrioritiesByPriorityScheme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/priorityscheme/{schemeId}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectsByPriorityScheme"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5348,6 +5492,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/priorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPriorityCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/access": {
         parameters: {
             query?: never;
@@ -6959,6 +7119,26 @@ export interface components {
             notificationSchemeEvents?: components["schemas"]["NotificationSchemeEventDetails"][];
         } & {
             [key: string]: unknown;
+        };
+        CreatePriorityDetails: {
+            /** Format: int64 */
+            avatarId?: number;
+            description?: string | null;
+            /** @enum {string|null} */
+            iconUrl?: "/images/icons/priorities/blocker.png" | "/images/icons/priorities/critical.png" | "/images/icons/priorities/high.png" | "/images/icons/priorities/highest.png" | "/images/icons/priorities/low.png" | "/images/icons/priorities/lowest.png" | "/images/icons/priorities/major.png" | "/images/icons/priorities/medium.png" | "/images/icons/priorities/minor.png" | "/images/icons/priorities/trivial.png" | "/images/icons/priorities/blocker_new.png" | "/images/icons/priorities/critical_new.png" | "/images/icons/priorities/high_new.png" | "/images/icons/priorities/highest_new.png" | "/images/icons/priorities/low_new.png" | "/images/icons/priorities/lowest_new.png" | "/images/icons/priorities/major_new.png" | "/images/icons/priorities/medium_new.png" | "/images/icons/priorities/minor_new.png" | "/images/icons/priorities/trivial_new.png" | null;
+            name: string;
+            statusColor: string;
+        } & {
+            [key: string]: unknown;
+        };
+        CreatePrioritySchemeDetails: {
+            /** Format: int64 */
+            defaultPriorityId: number;
+            description?: string;
+            mappings?: components["schemas"]["PriorityMapping"];
+            name: string;
+            priorityIds: number[];
+            projectIds?: number[];
         };
         CreateProjectDetails: {
             /** @enum {string} */
@@ -8669,6 +8849,51 @@ export interface components {
             field: components["schemas"]["JqlQueryField"];
         };
         JqlQueryUnitaryOperand: components["schemas"]["ValueOperand"] | components["schemas"]["FunctionOperand"] | components["schemas"]["KeywordOperand"];
+        JsonNode: {
+            array?: boolean;
+            bigDecimal?: boolean;
+            bigInteger?: boolean;
+            bigIntegerValue?: number;
+            binary?: boolean;
+            binaryValue?: string[];
+            boolean?: boolean;
+            booleanValue?: boolean;
+            containerNode?: boolean;
+            decimalValue?: number;
+            double?: boolean;
+            /** Format: double */
+            doubleValue?: number;
+            elements?: Record<string, never>;
+            fieldNames?: Record<string, never>;
+            fields?: Record<string, never>;
+            floatingPointNumber?: boolean;
+            int?: boolean;
+            /** Format: int32 */
+            intValue?: number;
+            integralNumber?: boolean;
+            long?: boolean;
+            /** Format: int64 */
+            longValue?: number;
+            missingNode?: boolean;
+            null?: boolean;
+            number?: boolean;
+            /** @enum {string} */
+            numberType?: "INT" | "LONG" | "BIG_INTEGER" | "FLOAT" | "DOUBLE" | "BIG_DECIMAL";
+            numberValue?: number;
+            object?: boolean;
+            pojo?: boolean;
+            textValue?: string;
+            textual?: boolean;
+            valueAsBoolean?: boolean;
+            /** Format: double */
+            valueAsDouble?: number;
+            /** Format: int32 */
+            valueAsInt?: number;
+            /** Format: int64 */
+            valueAsLong?: number;
+            valueAsText?: string;
+            valueNode?: boolean;
+        };
         JsonTypeBean: {
             readonly configuration?: {
                 [key: string]: unknown;
@@ -9281,6 +9506,34 @@ export interface components {
             readonly total?: number;
             readonly values?: components["schemas"]["Priority"][];
         };
+        PageBeanPrioritySchemeWithPaginatedPrioritiesAndProjects: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["PrioritySchemeWithPaginatedPrioritiesAndProjects"][];
+        };
+        PageBeanPriorityWithSequence: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["PriorityWithSequence"][];
+        };
         PageBeanProject: {
             readonly isLast?: boolean;
             /** Format: int32 */
@@ -9657,6 +9910,77 @@ export interface components {
             statusColor?: string;
         } & {
             [key: string]: unknown;
+        };
+        PriorityCatalogue: {
+            priorities: components["schemas"]["PriorityInUse"][];
+            schemes: components["schemas"]["PrioritySchemeInUse"][];
+        };
+        PriorityId: {
+            readonly id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        PriorityInUse: {
+            id: string;
+            name: string;
+            description: string;
+            statusColor: string;
+            avatarId: number;
+            position: number;
+            issues: number;
+            inUse: boolean;
+            isDefault?: boolean;
+        };
+        PriorityMapping: {
+            in?: {
+                [key: string]: number;
+            };
+            out?: {
+                [key: string]: number;
+            };
+        };
+        PrioritySchemeChangesWithoutMappings: {
+            ids: number[];
+        };
+        PrioritySchemeId: {
+            readonly id?: string;
+            readonly task?: components["schemas"]["TaskProgressBeanJsonNode"];
+        };
+        PrioritySchemeInUse: {
+            id: string;
+            name: string;
+            description: string;
+            isDefault: boolean;
+            defaultPriorityId?: string;
+            priorityIds: string[];
+            projects: {
+                id: string;
+                key: string;
+                name: string;
+            }[];
+        };
+        PrioritySchemeWithPaginatedPrioritiesAndProjects: {
+            default?: boolean;
+            defaultPriorityId?: string;
+            description?: string;
+            id: string;
+            isDefault?: boolean;
+            name: string;
+            priorities?: components["schemas"]["PageBeanPriorityWithSequence"];
+            projects?: components["schemas"]["PageBeanProjectDetails"];
+            self?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        PriorityWithSequence: {
+            description?: string;
+            iconUrl?: string;
+            id?: string;
+            isDefault?: boolean;
+            name?: string;
+            self?: string;
+            sequence?: string;
+            statusColor?: string;
         };
         Program: {
             name: string;
@@ -10042,6 +10366,11 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        ReorderIssuePriorities: {
+            after?: string;
+            ids: string[];
+            position?: string;
+        };
         ReorderIssueResolutionsRequest: {
             after?: string;
             ids: string[];
@@ -10378,6 +10707,9 @@ export interface components {
             defaultValues: components["schemas"]["DefaultLevelValue"][];
         } & {
             [key: string]: unknown;
+        };
+        SetDefaultPriorityRequest: {
+            id: string;
         };
         SetDefaultResolutionRequest: {
             id: string;
@@ -11010,6 +11342,30 @@ export interface components {
         SubmittedBulkOperation: {
             taskId?: string;
         };
+        TaskProgressBeanJsonNode: {
+            description?: string;
+            /** Format: int64 */
+            elapsedRuntime: number;
+            /** Format: int64 */
+            finished?: number;
+            id: string;
+            /** Format: int64 */
+            lastUpdate: number;
+            message?: string;
+            /** Format: int64 */
+            progress: number;
+            result?: components["schemas"]["JsonNode"];
+            /** Format: uri */
+            self: string;
+            /** Format: int64 */
+            started?: number;
+            /** @enum {string} */
+            status: "ENQUEUED" | "RUNNING" | "COMPLETE" | "FAILED" | "CANCEL_REQUESTED" | "CANCELLED" | "DEAD";
+            /** Format: int64 */
+            submitted: number;
+            /** Format: int64 */
+            submittedBy: number;
+        };
         TaskProgressBeanObject: {
             description?: string;
             /** Format: int64 */
@@ -11113,6 +11469,38 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        UpdatePrioritiesInSchemeRequestBean: {
+            add?: components["schemas"]["PrioritySchemeChangesWithoutMappings"];
+            remove?: components["schemas"]["PrioritySchemeChangesWithoutMappings"];
+        } & {
+            [key: string]: unknown;
+        };
+        UpdatePriorityDetails: {
+            /** Format: int64 */
+            avatarId?: number;
+            description?: string | null;
+            /** @enum {string|null} */
+            iconUrl?: "/images/icons/priorities/blocker.png" | "/images/icons/priorities/critical.png" | "/images/icons/priorities/high.png" | "/images/icons/priorities/highest.png" | "/images/icons/priorities/low.png" | "/images/icons/priorities/lowest.png" | "/images/icons/priorities/major.png" | "/images/icons/priorities/medium.png" | "/images/icons/priorities/minor.png" | "/images/icons/priorities/trivial.png" | "/images/icons/priorities/blocker_new.png" | "/images/icons/priorities/critical_new.png" | "/images/icons/priorities/high_new.png" | "/images/icons/priorities/highest_new.png" | "/images/icons/priorities/low_new.png" | "/images/icons/priorities/lowest_new.png" | "/images/icons/priorities/major_new.png" | "/images/icons/priorities/medium_new.png" | "/images/icons/priorities/minor_new.png" | "/images/icons/priorities/trivial_new.png" | null;
+            name?: string | null;
+            statusColor?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        UpdatePrioritySchemeRequestBean: {
+            /** Format: int64 */
+            defaultPriorityId?: number;
+            description?: string;
+            mappings?: components["schemas"]["PriorityMapping"];
+            name?: string;
+            priorities?: components["schemas"]["UpdatePrioritiesInSchemeRequestBean"];
+            projects?: components["schemas"]["UpdateProjectsInSchemeRequestBean"];
+        };
+        UpdatePrioritySchemeResponseBean: {
+            priorityScheme?: components["schemas"]["PrioritySchemeWithPaginatedPrioritiesAndProjects"];
+            readonly task?: components["schemas"]["TaskProgressBeanJsonNode"];
+        } & {
+            [key: string]: unknown;
+        };
         UpdateProjectDetails: {
             /** @enum {string} */
             assigneeType?: "PROJECT_LEAD" | "UNASSIGNED";
@@ -11133,6 +11521,12 @@ export interface components {
             permissionScheme?: number;
             releasedProjectKeys?: string[];
             url?: string;
+        };
+        UpdateProjectsInSchemeRequestBean: {
+            add?: components["schemas"]["PrioritySchemeChangesWithoutMappings"];
+            remove?: components["schemas"]["PrioritySchemeChangesWithoutMappings"];
+        } & {
+            [key: string]: unknown;
         };
         UpdateResolutionDetails: {
             description?: string;
@@ -24459,6 +24853,186 @@ export interface operations {
             };
         };
     };
+    createPriority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePriorityDetails"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriorityId"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitExceededResponseBean"];
+                };
+            };
+        };
+    };
+    setDefaultPriority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDefaultPriorityRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    movePriorities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderIssuePriorities"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
     searchPriorities: {
         parameters: {
             query?: {
@@ -24493,6 +25067,519 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorCollection"];
                 };
+            };
+        };
+    };
+    getPriority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Priority"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updatePriority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePriorityDetails"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    deletePriority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description See Other */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskProgressBeanObject"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    getPrioritySchemes: {
+        parameters: {
+            query?: {
+                startAt?: string;
+                maxResults?: string;
+                priorityId?: number[];
+                schemeId?: number[];
+                schemeName?: string;
+                onlyDefault?: boolean;
+                orderBy?: "name" | "+name" | "-name";
+                expand?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanPrioritySchemeWithPaginatedPrioritiesAndProjects"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createPriorityScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePrioritySchemeDetails"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrioritySchemeId"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrioritySchemeId"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitExceededResponseBean"];
+                };
+            };
+        };
+    };
+    getAvailablePrioritiesByPriorityScheme: {
+        parameters: {
+            query: {
+                startAt?: string;
+                maxResults?: string;
+                query?: string;
+                schemeId: string;
+                exclude?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanPriorityWithSequence"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updatePriorityScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schemeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePrioritySchemeRequestBean"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatePrioritySchemeResponseBean"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitExceededResponseBean"];
+                };
+            };
+        };
+    };
+    deletePriorityScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schemeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPrioritiesByPriorityScheme: {
+        parameters: {
+            query?: {
+                startAt?: string;
+                maxResults?: string;
+            };
+            header?: never;
+            path: {
+                schemeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanPriorityWithSequence"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectsByPriorityScheme: {
+        parameters: {
+            query?: {
+                startAt?: string;
+                maxResults?: string;
+                projectId?: number[];
+                query?: string;
+            };
+            header?: never;
+            path: {
+                schemeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanProject"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -35202,6 +36289,40 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPriorityCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriorityCatalogue"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

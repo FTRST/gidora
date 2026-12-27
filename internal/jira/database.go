@@ -14,16 +14,26 @@ import (
 )
 
 type comparison struct {
-	db       *pgxpool.Pool
-	admin    string
-	statuses []metadata.Status
-	limits   limits
-	types    []metadata.Type
+	db         *pgxpool.Pool
+	admin      string
+	statuses   []metadata.Status
+	limits     limits
+	types      []metadata.Type
+	priorities []metadata.Priority
 }
 
 // builtIn stands for the types of a server that isn't there yet.
 var builtIn = []metadata.Type{{Entry: metadata.Entry{Name: "Task"}}, {Entry: metadata.Entry{Name: "Bug"}}, {Entry: metadata.Entry{Name: "Story"}},
 	{Entry: metadata.Entry{Name: "Epic"}, Level: metadata.EpicLevel}}
+
+// builtInPriorities stands for the priorities of a server that isn't there yet.
+var builtInPriorities = []metadata.Priority{
+	{Entry: metadata.Entry{ID: 1, Name: "Highest"}, Position: 1},
+	{Entry: metadata.Entry{ID: 2, Name: "High"}, Position: 2},
+	{Entry: metadata.Entry{ID: 3, Name: "Medium"}, Position: 3, Default: true},
+	{Entry: metadata.Entry{ID: 4, Name: "Low"}, Position: 4},
+	{Entry: metadata.Entry{ID: 5, Name: "Lowest"}, Position: 5},
+}
 
 func readLimits(ctx context.Context, db metadata.Querier) (limits, error) {
 	rows, err := db.Query(ctx, "SELECT 'role/' || lower(name), id::text FROM roles UNION ALL SELECT 'group/' || lower(name), id::text FROM groups")
@@ -37,7 +47,7 @@ func readLimits(ctx context.Context, db metadata.Querier) (limits, error) {
 }
 
 func compare(ctx context.Context, db *pgxpool.Pool) (comparison, error) {
-	d := comparison{db: db, types: builtIn}
+	d := comparison{db: db, types: builtIn, priorities: builtInPriorities}
 	if db == nil {
 		return d, nil
 	}
@@ -60,6 +70,10 @@ func compare(ctx context.Context, db *pgxpool.Pool) (comparison, error) {
 	d.types, err = metadata.NewProjectTypes(ctx, db)
 	if err != nil {
 		return d, errors.New("cannot read Gidora issue types")
+	}
+	d.priorities, err = metadata.NewProjectPriorities(ctx, db)
+	if err != nil {
+		return d, errors.New("cannot read Gidora priorities")
 	}
 	return d, nil
 }
