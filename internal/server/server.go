@@ -110,6 +110,7 @@ func New(c Config) (http.Handler, error) {
 	c.Jira.Routes(mux, accounts, c.FileLimit)
 	schemes.Routes(mux, accounts, projectList)
 	schemes.SecurityRoutes(mux, accounts, projectList)
+	schemes.NotificationRoutes(mux, accounts, projectList)
 	issueList := &issues.Service{DB: c.DB, Auth: accounts, Projects: projectList}
 	issueList.Routes(mux)
 	issueList.MoveRoutes(mux)

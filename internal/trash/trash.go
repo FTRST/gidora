@@ -143,7 +143,7 @@ func lock(ctx context.Context, tx pgx.Tx, idOrKey string) (project, error) {
 		return project{}, httpapi.Fail(http.StatusConflict, "Several projects in the trash had this key. Use the ID.")
 	}
 	// Whoever deletes a scheme locks it, and then looks for projects with it.
-	for _, scheme := range []string{"permission", "security"} {
+	for _, scheme := range []string{"permission", "security", "notification"} {
 		if _, err := tx.Exec(ctx, `SELECT FROM `+scheme+`_schemes s JOIN projects p ON p.`+scheme+`_scheme_id = s.id
 			WHERE p.id = $1 FOR SHARE OF s`, found[0].ID); err != nil {
 			return project{}, err

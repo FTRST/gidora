@@ -37,7 +37,7 @@ test('leaves an issue when reassignment ends access', async ({ page }) => {
   await open(page, '/browse/' + key)
   const main = page.getByRole('main')
   await main.getByRole('button', { name: 'Edit: Assignee' }).click()
-  await main.getByLabel('Assignee').selectOption({ label: 'Ada Bello' })
+  await main.getByLabel('Assignee', { exact: true }).selectOption({ label: 'Ada Bello' })
   let saved = false
   await page.route('**/rest/api/3/issue/' + key, async route => {
     if (route.request().method() === 'PUT') {

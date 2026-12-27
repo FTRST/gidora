@@ -35,11 +35,13 @@ func TooLarge(seeing string) string {
 // who can't see the text.
 func throughGroups(rank int, ids, comment string) string {
 	seeing := access.VisibleIssue("i", "m.account_id")
+	about := ""
 	if comment != "" {
+		about = "comment"
 		seeing += ` AND EXISTS (SELECT 1 FROM comments c WHERE c.id = ` + comment + ` AND ` + access.VisibleComment("c", "i", "m.account_id") + `)`
 	}
-	return fmt.Sprintf(`SELECT %d, 'mention', told.account_id, %t
+	return fmt.Sprintf(`SELECT %d, 'mention', told.account_id, '%s', ''
 			FROM %s JOIN group_people told ON told.group_id = g.id
 			WHERE pg.project_id = i.project_id AND g.id::text = ANY(%s::text[]) AND NOT %s`,
-		rank, comment != "", Mentionable, ids, TooLarge(seeing))
+		rank, about, Mentionable, ids, TooLarge(seeing))
 }

@@ -58,6 +58,7 @@ export const groupHandlers = {
     for (const key of state.projectGroups.keys()) if (key.endsWith(`/${g.groupId}`)) state.projectGroups.delete(key)
     for (const l of state.security.flatMap(s => s.levels)) l.members = l.members.filter(x => x.value !== g.groupId)
     for (const s of state.schemes) s.grants = s.grants.filter((x) => x.value !== g.groupId)
+    for (const s of state.notificationSchemes) s.lines = s.lines.filter((x) => x.value !== g.groupId)
     closeComments(state, 'group', g.groupId)
     return undefined
   },
@@ -83,7 +84,7 @@ export const groupHandlers = {
       groupId: g.groupId, name: g.name, builtIn: g.builtIn, managed: managed(state, g),
       members: state.users.filter((u) => inGroup(state, g, u.accountId)).length,
       projects: [...state.projectGroups.keys()].filter((key) => key.endsWith(`/${g.groupId}`)).length,
-      schemes: state.schemes.filter((s) => s.grants.some((x) => x.value === g.groupId)).length + state.security.filter(s => s.levels.some(l => l.members.some(x => x.value === g.groupId))).length,
+      schemes: state.schemes.filter((s) => s.grants.some((x) => x.value === g.groupId)).length + state.security.filter(s => s.levels.some(l => l.members.some(x => x.value === g.groupId))).length + state.notificationSchemes.filter((s) => s.lines.some((x) => x.value === g.groupId)).length,
     }))
   },
 } satisfies Partial<Handlers>

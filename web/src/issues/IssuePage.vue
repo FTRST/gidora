@@ -31,6 +31,7 @@ import IssueLinks from './IssueLinks.vue'
 import IssueParent from './IssueParent.vue'
 import { levels } from './levels'
 import { openBlockers } from './links'
+import TellPeople from './TellPeople.vue'
 import TransitionDialog from './TransitionDialog.vue'
 import UnavailableMoves from './UnavailableMoves.vue'
 import IssueDialog from './IssueDialog.vue'
@@ -231,6 +232,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           :to="{ path: listed.path, query: { project: fields.project?.key } }">
           {{ t(listed.text) }}
         </RouterLink>
+        <TellPeople v-if="can('ADD_COMMENTS')" :key="id" :issue="id" />
         <AppButton v-if="canEdit" @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
       </div>
       <EmptyState v-if="failed" :title="t('error.title')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>

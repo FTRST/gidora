@@ -1,7 +1,32 @@
 # Notifications
 
-[Email](email.md) has its own guide. This one is about pages that are open, and about alerts
-on devices.
+[Email](email.md) has its own guide. This one is about who hears of a change, about messages
+between people, about pages that are open, and about alerts on devices.
+
+## Who hears of what
+
+Each project uses a notification scheme. It says for each event, such as a new issue or an
+edited comment, who hears of it: the assignee, the reporter, the watchers, the project lead,
+a role, a group, a person, or the people in a field.
+
+At first every project uses the default scheme. It tells new assignees, and tells watchers of
+changes of the status and of new comments. A server administrator edits schemes under
+**Account → People → Notification schemes** and chooses one on the page of the project. People who manage
+the project see its scheme there.
+
+- People's own settings come first, and nobody hears of an issue, comment or work entry that
+  they can't see.
+- Nobody hears of their own changes, and one change gives each person one notification.
+- Mentions always count, whatever the scheme says.
+- Roles and groups tell nobody if they reach more than 100 people in total for a change. Name single
+  people, or choose a smaller group.
+
+## Tell people about an issue
+
+**Tell people** on an issue sends a message to its assignee, reporter or watchers, or to
+chosen people and groups. It needs the permission to add comments. Only people who can see the
+issue get it, and the sender doesn't learn who that is. A message has up to 1,000 characters and
+100 recipients. Each person can send 30 in an hour, to 1,000 recipients in total.
 
 ## While Gidora is open
 
