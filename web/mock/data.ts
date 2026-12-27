@@ -170,6 +170,8 @@ export interface MockSprint {
   issues: Map<string, boolean>
 }
 export interface MockBoard {
+  source?: string
+  quick?: { id: number; boardId: number; name: string; jql: string; description: string; position: number }[]
   id: number
   /** Left out, it has that of its project. */
   name?: string

@@ -20,6 +20,50 @@
     }
   ],
   "paths": {
+    "/rest/agile/1.0/backlog/issue": {
+      "post": {
+        "operationId": "moveIssuesToBacklog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "issues": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array",
+                    "uniqueItems": true
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (moveIssuesToBacklog)",
+        "x-gidora-item": "A25"
+      }
+    },
     "/rest/agile/1.0/backlog/{boardId}/issue": {
       "post": {
         "operationId": "moveIssuesToBacklogForBoard",
@@ -616,6 +660,96 @@
         "x-gidora-item": "B1"
       }
     },
+    "/rest/agile/1.0/board/filter/{filterId}": {
+      "get": {
+        "operationId": "getBoardByFilterId",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "filterId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "isLast": {
+                      "type": "boolean"
+                    },
+                    "maxResults": {
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "startAt": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "values": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "self": {
+                            "format": "uri",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getBoardByFilterId)",
+        "x-gidora-item": "A25"
+      }
+    },
     "/rest/agile/1.0/board/{boardId}": {
       "get": {
         "operationId": "getBoard",
@@ -1064,6 +1198,292 @@
         "x-gidora-item": "A6"
       }
     },
+    "/rest/agile/1.0/board/{boardId}/features": {
+      "get": {
+        "operationId": "getFeaturesForBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "features": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "boardFeature": {
+                            "enum": [
+                              "SIMPLE_ROADMAP",
+                              "BACKLOG",
+                              "SPRINTS",
+                              "CALENDAR",
+                              "DEVTOOLS",
+                              "REPORTS",
+                              "ESTIMATION",
+                              "PAGES",
+                              "CODE",
+                              "SECURITY",
+                              "REQUESTS",
+                              "INCIDENTS",
+                              "RELEASES",
+                              "DEPLOYMENTS",
+                              "ISSUE_NAVIGATOR",
+                              "ON_CALL_SCHEDULE",
+                              "BOARD",
+                              "GOALS",
+                              "LIST_VIEW"
+                            ],
+                            "type": "string"
+                          },
+                          "boardId": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "featureId": {
+                            "type": "string"
+                          },
+                          "featureType": {
+                            "enum": [
+                              "BASIC",
+                              "ESTIMATION"
+                            ],
+                            "type": "string"
+                          },
+                          "imageUri": {
+                            "type": "string"
+                          },
+                          "learnMoreArticleId": {
+                            "type": "string"
+                          },
+                          "learnMoreLink": {
+                            "type": "string"
+                          },
+                          "localisedDescription": {
+                            "type": "string"
+                          },
+                          "localisedGroup": {
+                            "type": "string"
+                          },
+                          "localisedName": {
+                            "type": "string"
+                          },
+                          "permissibleEstimationTypes": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "localisedDescription": {
+                                  "type": "string"
+                                },
+                                "localisedName": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "enum": [
+                                    "STORY_POINTS",
+                                    "ORIGINAL_ESTIMATE"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "state": {
+                            "enum": [
+                              "ENABLED",
+                              "DISABLED",
+                              "COMING_SOON"
+                            ],
+                            "type": "string"
+                          },
+                          "toggleLocked": {
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getFeaturesForBoard)",
+        "x-gidora-item": "A25"
+      },
+      "put": {
+        "operationId": "toggleFeatures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "boardId": {
+                    "format": "int64",
+                    "type": "integer"
+                  },
+                  "enabling": {
+                    "type": "boolean"
+                  },
+                  "feature": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "features": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "boardFeature": {
+                            "enum": [
+                              "SIMPLE_ROADMAP",
+                              "BACKLOG",
+                              "SPRINTS",
+                              "CALENDAR",
+                              "DEVTOOLS",
+                              "REPORTS",
+                              "ESTIMATION",
+                              "PAGES",
+                              "CODE",
+                              "SECURITY",
+                              "REQUESTS",
+                              "INCIDENTS",
+                              "RELEASES",
+                              "DEPLOYMENTS",
+                              "ISSUE_NAVIGATOR",
+                              "ON_CALL_SCHEDULE",
+                              "BOARD",
+                              "GOALS",
+                              "LIST_VIEW"
+                            ],
+                            "type": "string"
+                          },
+                          "boardId": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "featureId": {
+                            "type": "string"
+                          },
+                          "featureType": {
+                            "enum": [
+                              "BASIC",
+                              "ESTIMATION"
+                            ],
+                            "type": "string"
+                          },
+                          "imageUri": {
+                            "type": "string"
+                          },
+                          "learnMoreArticleId": {
+                            "type": "string"
+                          },
+                          "learnMoreLink": {
+                            "type": "string"
+                          },
+                          "localisedDescription": {
+                            "type": "string"
+                          },
+                          "localisedGroup": {
+                            "type": "string"
+                          },
+                          "localisedName": {
+                            "type": "string"
+                          },
+                          "permissibleEstimationTypes": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "localisedDescription": {
+                                  "type": "string"
+                                },
+                                "localisedName": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "enum": [
+                                    "STORY_POINTS",
+                                    "ORIGINAL_ESTIMATE"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "state": {
+                            "enum": [
+                              "ENABLED",
+                              "DISABLED",
+                              "COMING_SOON"
+                            ],
+                            "type": "string"
+                          },
+                          "toggleLocked": {
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (toggleFeatures)",
+        "x-gidora-item": "A25"
+      }
+    },
     "/rest/agile/1.0/board/{boardId}/issue": {
       "post": {
         "operationId": "moveIssuesToBoard",
@@ -1162,6 +1582,332 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (moveIssuesToBoard)",
         "x-gidora-item": "B3"
+      }
+    },
+    "/rest/agile/1.0/board/{boardId}/project": {
+      "get": {
+        "operationId": "getProjects",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getProjects)",
+        "x-gidora-item": "A25"
+      }
+    },
+    "/rest/agile/1.0/board/{boardId}/project/full": {
+      "get": {
+        "operationId": "getProjectsFull",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanProject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getProjectsFull)",
+        "x-gidora-item": "A25"
+      }
+    },
+    "/rest/agile/1.0/board/{boardId}/quickfilter": {
+      "get": {
+        "operationId": "getAllQuickFilters",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "isLast": {
+                      "type": "boolean"
+                    },
+                    "maxResults": {
+                      "format": "int32",
+                      "type": "integer"
+                    },
+                    "startAt": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "total": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "values": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "boardId": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "jql": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "position": {
+                            "format": "int32",
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getAllQuickFilters)",
+        "x-gidora-item": "A25"
+      }
+    },
+    "/rest/agile/1.0/board/{boardId}/quickfilter/{quickFilterId}": {
+      "get": {
+        "operationId": "getQuickFilter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "quickFilterId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "boardId": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "jql": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "format": "int32",
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getQuickFilter)",
+        "x-gidora-item": "A25"
+      }
+    },
+    "/rest/agile/1.0/board/{boardId}/reports": {
+      "get": {
+        "operationId": "getReportsForBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "reports": {
+                      "items": {
+                        "additionalProperties": false,
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getReportsForBoard)",
+        "x-gidora-item": "A25"
       }
     },
     "/rest/agile/1.0/board/{boardId}/sprint": {
@@ -22681,6 +23427,161 @@
         "x-gidora-item": "S12"
       }
     },
+    "/rest/gidora/1/board/{boardId}/quickfilter": {
+      "post": {
+        "operationId": "createQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardQuickFilter"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickFilterChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/board/{boardId}/quickfilter/{quickFilterId}": {
+      "put": {
+        "operationId": "updateQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "quickFilterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardQuickFilter"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickFilterChange"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "quickFilterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25"
+      }
+    },
     "/rest/gidora/1/bulk": {
       "get": {
         "operationId": "getBulkJobs",
@@ -25660,6 +26561,17 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "in": "query",
+            "name": "quickFilterId",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
           }
         ],
         "responses": {
@@ -28262,6 +29174,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "quickFilterId",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
           }
         ],
         "responses": {
@@ -28290,6 +29213,66 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getIssuesForBacklogJSIS)",
         "x-gidora-item": "B3"
+      }
+    },
+    "/rest/software/1.0/board/{boardId}/backlog/approximate-count": {
+      "get": {
+        "operationId": "getApproximateIssueCountForBacklog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jql",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quickFilterId",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCountBean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getApproximateIssueCountForBacklog)",
+        "x-gidora-item": "A25"
       }
     },
     "/rest/software/1.0/board/{boardId}/issue": {
@@ -28363,6 +29346,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "quickFilterId",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
           }
         ],
         "responses": {
@@ -28391,6 +29385,187 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getIssuesForBoardJSIS)",
         "x-gidora-item": "B1"
+      }
+    },
+    "/rest/software/1.0/board/{boardId}/issue/approximate-count": {
+      "get": {
+        "operationId": "getApproximateIssueCountForBoard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jql",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quickFilterId",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueCountBean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getApproximateIssueCountForBoard)",
+        "x-gidora-item": "A25"
+      }
+    },
+    "/rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue": {
+      "get": {
+        "operationId": "getBoardIssuesForSprintJSIS",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sprintId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reconcileIssues",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "jql",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "validateQuery",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fields",
+            "schema": {
+              "items": {
+                "additionalProperties": false,
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quickFilterId",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareIssueResults"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getBoardIssuesForSprintJSIS)",
+        "x-gidora-item": "A25"
       }
     },
     "/rest/software/1.0/epic/{epicIdOrKey}/issue": {
@@ -28563,6 +29738,25 @@
             "name": "expand",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "quickFilterId",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          {
+            "in": "query",
+            "name": "boardId",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           }
         ],
@@ -29872,6 +31066,38 @@
             "items": {
               "$ref": "#/components/schemas/BoardColumn"
             }
+          }
+        }
+      },
+      "BoardQuickFilter": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "position",
+          "boardId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "boardId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -34002,6 +35228,16 @@
             "type": "string"
           }
         }
+      },
+      "IssueCountBean": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
       },
       "IssueCounts": {
         "type": "object",
@@ -41842,6 +43078,23 @@
           "problemAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "QuickFilterChange": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
           }
         }
       },

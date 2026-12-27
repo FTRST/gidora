@@ -16,7 +16,7 @@ import EstimateDialog from './EstimateDialog.vue'
 import { estimateOf, useEstimates, type EstimateField, type Sums } from './estimates'
 import { holds, inColumn, isSubtask, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; counts?: Record<string, number>; outside: Status[]; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean; fits?: (card: Card) => Promise<boolean> }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; filtered?: boolean; counts?: Record<string, number>; outside: Status[]; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean; fits?: (card: Card) => Promise<boolean> }>()
 const emit = defineEmits<{ refresh: []; changed: [] }>()
 const canMove = (card: Card) => props.backlog ? props.schedule : props.transitionAll || props.transitionIds.has(card.id!)
 /** On the board, a sub-task has the place of its parent. In the backlog there are only those that lost theirs. */
@@ -57,11 +57,12 @@ const missing = (statuses: Status[]) => statuses.reduce((sum, { id }) => sum + M
 const groups = computed(() => props.columns.map((column, index) => {
   const held = inColumn(cards.value, column)
   // At the last page, nothing is left that could still come.
-  const count = held.length + (props.hasMore[column.id] ? Math.max(1, missing(column.statuses)) : 0)
+  const total = column.statuses.reduce((sum, s) => sum + (props.counts?.[s.id!] ?? 0), 0)
+  const count = props.filtered && !props.backlog ? total : held.length + (props.hasMore[column.id] ? Math.max(1, missing(column.statuses)) : 0)
   const { min, max } = column
   const warning = min !== undefined && count < min ? t('board.below') : max !== undefined && count > max ? t('board.above') : ''
   const label = [
-    String(count) + (props.backlog && props.hasMore[column.id] ? '+' : ''),
+    props.filtered && !props.backlog ? t('quick.count', { shown: held.length, total }) : String(count) + (props.backlog && props.hasMore[column.id] ? '+' : ''),
     min !== undefined && t('board.minimum', { min }),
     max !== undefined && t('board.maximum', { max }),
     warning,
@@ -223,7 +224,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       {{ t('board.hidden', { count: hiddenCount }) }}
       <template v-for="(status, i) in hiddenIn" :key="status">{{ i ? ' · ' : '' }}<bdi>{{ status }}</bdi></template>
     </p>
-    <p v-if="!backlog && !cards.length && !hiddenCount && !groups.some((g) => g.count)" class="mb-4 text-muted">{{ t(fits ? 'board.noMatch' : sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
+    <p v-if="!backlog && !cards.length && !hiddenCount && (filtered || !groups.some((g) => g.count))" class="mb-4 text-muted">{{ t(fits ? 'board.noMatch' : sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
     <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
@@ -238,11 +239,11 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
           <span class="min-w-0 rounded px-2 text-base wrap-anywhere" :class="column.warning ? 'border-2 border-accent text-accent' : 'bg-tag'">{{ column.label }}</span>
           <span v-if="column.estimate" class="min-w-0 basis-full text-base font-normal tracking-normal normal-case text-muted wrap-anywhere">{{ column.estimate }}</span>
         </h2>
-        <EmptyState v-else-if="!cards.length && !hasMore[column.id]" :title="t('backlog.empty')" :text="t('backlog.start')">
+        <EmptyState v-else-if="!cards.length && !hasMore[column.id]" :title="t(filtered ? 'search.none' : 'backlog.empty')" :text="filtered ? undefined : t('backlog.start')">
           <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: $route.query }">{{ t('nav.board') }}</RouterLink>
         </EmptyState>
         <p v-if="backlog && !sections && cards.length && column.estimate" class="mb-3 text-muted wrap-anywhere">{{ column.estimate }}</p>
-        <EmptyState v-if="(!backlog || sections) && !column.count" quiet :title="t(!sections ? 'board.empty' : column.place ? 'sprint.empty' : 'backlog.empty')" />
+        <EmptyState v-if="(!backlog || sections) && !column.cards.length && !hasMore[column.id]" quiet :title="t(filtered ? 'search.none' : !sections ? 'board.empty' : column.place ? 'sprint.empty' : 'backlog.empty')" />
         <ol v-if="column.cards.length" class="grid gap-3">
           <li v-for="card in column.cards" :key="card.id" :data-card="card.id"
             class="relative min-w-0 select-none rounded border border-hair hover:border-accent"

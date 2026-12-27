@@ -385,7 +385,18 @@ func (s *Service) sprintIssues(w http.ResponseWriter, r *http.Request, u auth.Us
 	if err != nil {
 		return err
 	}
-	return s.page(w, r, u, board{ProjectID: sprint.ProjectID}, issues.Place{Sprint: sprint.ID})
+	b := board{ProjectID: sprint.ProjectID}
+	if q := r.URL.Query(); q.Has("quickFilterId") {
+		id, err := strconv.ParseInt(q.Get("boardId"), 10, 64)
+		if err != nil {
+			return missingBoard
+		}
+		if _, err = one(read(r.Context(), s.DB, u, "AND b.id=$2 AND p.id=$3", id, b.ProjectID)); err != nil {
+			return err
+		}
+		b.ID = id
+	}
+	return s.page(w, r, u, b, issues.Place{Sprint: sprint.ID})
 }
 
 // countSprint counts the issues of an active or future sprint.

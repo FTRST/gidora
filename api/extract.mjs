@@ -132,6 +132,22 @@ function renameRefsIf(source, op) {
 // Like shared filters, dashboards have a limited administrator search.
 paths['/rest/api/3/dashboard/search'].get.parameters.push({ in: 'query', name: 'overrideSharePermissions', schema: { type: 'boolean' } })
 
+// A25 fills the missing project responses and the empty report items.
+const board = '/rest/agile/1.0/board/{boardId}'
+for (const suffix of ['/project', '/project/full']) {
+  paths[board + suffix].get.responses['200'].content = { 'application/json': { schema: { $ref: refPrefix + 'PageBeanProject' } } }
+}
+const reports = paths[board + '/reports'].get.responses['200'].content['application/json'].schema.properties.reports
+reports.items.properties = { key: { type: 'string' }, url: { type: 'string' } }
+paths[board + '/features'].put.responses['400'] = { description: STATUS_CODES[400] }
+for (const methods of Object.values(paths)) {
+  const op = methods.get
+  if (['getIssuesForBoardJSIS', 'getIssuesForBacklogJSIS', 'getColumnIssues', 'getIssuesForSprintJSIS', 'getBoardIssuesForSprintJSIS', 'getApproximateIssueCountForBoard', 'getApproximateIssueCountForBacklog'].includes(op?.operationId)) {
+    op.parameters.push({ in: 'query', name: 'quickFilterId', schema: { type: 'array', items: { type: 'integer', format: 'int64' } } })
+    if (op.operationId === 'getIssuesForSprintJSIS') op.parameters.push({ in: 'query', name: 'boardId', schema: { type: 'integer', format: 'int64' } })
+  }
+}
+
 // Keep only the schemas that the chosen operations reach.
 const kept = {}
 function keep(node) {

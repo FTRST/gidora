@@ -108,7 +108,8 @@ nothing limits repeated sign-in attempts.
   An imported status without an ID can only be chosen on the full page. Refresh by hand or return to the tab
   after at least five minutes. Move gadgets through their menu.
   The color that the API can give a gadget isn't shown.
-- People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
+- [Quick filters](designs/a25-board-operations.md) are defined by project administrators. The address keeps each reader's choice.
+  Only boards created from saved filters since this change know their source. With [more than 1,000 issues](designs/p13-large-projects.md) a board
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they
   move may appear in another place of the new column until they reload.

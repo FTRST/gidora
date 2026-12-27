@@ -3724,6 +3724,258 @@ func (e GetConfiguration200JSONResponseBodyLocationType) Valid() bool {
 	}
 }
 
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBACKLOG        GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "BACKLOG"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBOARD          GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "BOARD"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCALENDAR       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "CALENDAR"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCODE           GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "CODE"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS    GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "DEPLOYMENTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "DEVTOOLS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureESTIMATION     GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "ESTIMATION"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureGOALS          GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "GOALS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureINCIDENTS      GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "INCIDENTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "ISSUE_NAVIGATOR"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureLISTVIEW       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "LIST_VIEW"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "ON_CALL_SCHEDULE"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeaturePAGES          GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "PAGES"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureRELEASES       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "RELEASES"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREPORTS        GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "REPORTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREQUESTS       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "REQUESTS"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSECURITY       GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "SECURITY"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP  GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "SIMPLE_ROADMAP"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSPRINTS        GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature = "SPRINTS"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBACKLOG:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureBOARD:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCALENDAR:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureCODE:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureESTIMATION:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureGOALS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureINCIDENTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureLISTVIEW:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeaturePAGES:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureRELEASES:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREPORTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureREQUESTS:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSECURITY:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeatureSPRINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeBASIC      GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType = "BASIC"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeESTIMATION GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType = "ESTIMATION"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeBASIC:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureTypeESTIMATION:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "ORIGINAL_ESTIMATE"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS      GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "STORY_POINTS"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetFeaturesForBoard200JSONResponseBodyFeaturesState.
+const (
+	GetFeaturesForBoard200JSONResponseBodyFeaturesStateCOMINGSOON GetFeaturesForBoard200JSONResponseBodyFeaturesState = "COMING_SOON"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesStateDISABLED   GetFeaturesForBoard200JSONResponseBodyFeaturesState = "DISABLED"
+	GetFeaturesForBoard200JSONResponseBodyFeaturesStateENABLED    GetFeaturesForBoard200JSONResponseBodyFeaturesState = "ENABLED"
+)
+
+// Valid indicates whether the value is a known member of the GetFeaturesForBoard200JSONResponseBodyFeaturesState enum.
+func (e GetFeaturesForBoard200JSONResponseBodyFeaturesState) Valid() bool {
+	switch e {
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesStateCOMINGSOON:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesStateDISABLED:
+		return true
+	case GetFeaturesForBoard200JSONResponseBodyFeaturesStateENABLED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesBoardFeature.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBACKLOG        ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "BACKLOG"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBOARD          ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "BOARD"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCALENDAR       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "CALENDAR"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCODE           ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "CODE"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS    ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "DEPLOYMENTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "DEVTOOLS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureESTIMATION     ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "ESTIMATION"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureGOALS          ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "GOALS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureINCIDENTS      ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "INCIDENTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "ISSUE_NAVIGATOR"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureLISTVIEW       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "LIST_VIEW"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "ON_CALL_SCHEDULE"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeaturePAGES          ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "PAGES"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureRELEASES       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "RELEASES"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREPORTS        ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "REPORTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREQUESTS       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "REQUESTS"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSECURITY       ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "SECURITY"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP  ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "SIMPLE_ROADMAP"
+	ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSPRINTS        ToggleFeatures200JSONResponseBodyFeaturesBoardFeature = "SPRINTS"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesBoardFeature enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesBoardFeature) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBACKLOG:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureBOARD:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCALENDAR:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureCODE:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEPLOYMENTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureDEVTOOLS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureESTIMATION:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureGOALS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureINCIDENTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureISSUENAVIGATOR:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureLISTVIEW:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureONCALLSCHEDULE:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeaturePAGES:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureRELEASES:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREPORTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureREQUESTS:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSECURITY:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSIMPLEROADMAP:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesBoardFeatureSPRINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesFeatureType.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeBASIC      ToggleFeatures200JSONResponseBodyFeaturesFeatureType = "BASIC"
+	ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeESTIMATION ToggleFeatures200JSONResponseBodyFeaturesFeatureType = "ESTIMATION"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesFeatureType enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesFeatureType) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeBASIC:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesFeatureTypeESTIMATION:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "ORIGINAL_ESTIMATE"
+	ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS      ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue = "STORY_POINTS"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueORIGINALESTIMATE:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValueSTORYPOINTS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToggleFeatures200JSONResponseBodyFeaturesState.
+const (
+	ToggleFeatures200JSONResponseBodyFeaturesStateCOMINGSOON ToggleFeatures200JSONResponseBodyFeaturesState = "COMING_SOON"
+	ToggleFeatures200JSONResponseBodyFeaturesStateDISABLED   ToggleFeatures200JSONResponseBodyFeaturesState = "DISABLED"
+	ToggleFeatures200JSONResponseBodyFeaturesStateENABLED    ToggleFeatures200JSONResponseBodyFeaturesState = "ENABLED"
+)
+
+// Valid indicates whether the value is a known member of the ToggleFeatures200JSONResponseBodyFeaturesState enum.
+func (e ToggleFeatures200JSONResponseBodyFeaturesState) Valid() bool {
+	switch e {
+	case ToggleFeatures200JSONResponseBodyFeaturesStateCOMINGSOON:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesStateDISABLED:
+		return true
+	case ToggleFeatures200JSONResponseBodyFeaturesStateENABLED:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FindComponentsForProjectsParamsOrderBy.
 const (
 	FindComponentsForProjectsParamsOrderByDescription      FindComponentsForProjectsParamsOrderBy = "description"
@@ -5159,6 +5411,16 @@ type BoardColumnsSeen struct {
 	Columns   []BoardColumn `json:"columns"`
 }
 
+// BoardQuickFilter defines model for BoardQuickFilter.
+type BoardQuickFilter struct {
+	BoardId     int64   `json:"boardId"`
+	Description string  `json:"description"`
+	Id          int64   `json:"id"`
+	Jql         *string `json:"jql,omitempty"`
+	Name        string  `json:"name"`
+	Position    int     `json:"position"`
+}
+
 // BulkChangeOwnerDetails defines model for BulkChangeOwnerDetails.
 type BulkChangeOwnerDetails struct {
 	AutofixName bool   `json:"autofixName"`
@@ -6492,6 +6754,11 @@ type IssueCount struct {
 	Jql     string  `json:"jql"`
 	Name    string  `json:"name"`
 	Project *string `json:"project,omitempty"`
+}
+
+// IssueCountBean defines model for IssueCountBean.
+type IssueCountBean struct {
+	Count *int64 `json:"count,omitempty"`
 }
 
 // IssueCounts defines model for IssueCounts.
@@ -9030,6 +9297,14 @@ type Provisioning struct {
 // ProvisioningProblem defines model for Provisioning.Problem.
 type ProvisioningProblem string
 
+// QuickFilterChange defines model for QuickFilterChange.
+type QuickFilterChange struct {
+	Description *string `json:"description,omitempty"`
+	Jql         *string `json:"jql,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Position    *int    `json:"position,omitempty"`
+}
+
 // QuietHours defines model for QuietHours.
 type QuietHours struct {
 	// Days The days on which the quiet hours start.
@@ -11008,6 +11283,11 @@ type WorklogKeyResult struct {
 	WorklogId *int64 `json:"worklogId,omitempty"`
 }
 
+// MoveIssuesToBacklogJSONBody defines body for MoveIssuesToBacklog for application/json ContentType.
+type MoveIssuesToBacklogJSONBody struct {
+	Issues *[]string `json:"issues,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
@@ -11053,6 +11333,12 @@ type CreateBoardJSONBodyLocationType string
 // CreateBoardJSONBodyType defines model for CreateBoardJSONBody.Type.
 type CreateBoardJSONBodyType string
 
+// GetBoardByFilterIdParams defines parameters for GetBoardByFilterId.
+type GetBoardByFilterIdParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // GetConfiguration200JSONResponseBodyLocationType defines model for GetConfiguration200JSONResponseBody.Location.Type.
 type GetConfiguration200JSONResponseBodyLocationType string
 
@@ -11063,12 +11349,55 @@ type GetEpicsParams struct {
 	Done       *string `form:"done,omitempty" json:"done,omitempty"`
 }
 
+// GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature defines model for GetFeaturesForBoard200JSONResponseBody.Features.BoardFeature.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesBoardFeature string
+
+// GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType defines model for GetFeaturesForBoard200JSONResponseBody.Features.FeatureType.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesFeatureType string
+
+// GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue defines model for GetFeaturesForBoard200JSONResponseBody.Features.PermissibleEstimationTypes.Value.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesPermissibleEstimationTypesValue string
+
+// GetFeaturesForBoard200JSONResponseBodyFeaturesState defines model for GetFeaturesForBoard200JSONResponseBody.Features.State.
+type GetFeaturesForBoard200JSONResponseBodyFeaturesState string
+
+// ToggleFeaturesJSONBody defines body for ToggleFeatures for application/json ContentType.
+type ToggleFeaturesJSONBody struct {
+	BoardId  *int64  `json:"boardId,omitempty"`
+	Enabling *bool   `json:"enabling,omitempty"`
+	Feature  *string `json:"feature,omitempty"`
+}
+
+// ToggleFeatures200JSONResponseBodyFeaturesBoardFeature defines model for ToggleFeatures200JSONResponseBody.Features.BoardFeature.
+type ToggleFeatures200JSONResponseBodyFeaturesBoardFeature string
+
+// ToggleFeatures200JSONResponseBodyFeaturesFeatureType defines model for ToggleFeatures200JSONResponseBody.Features.FeatureType.
+type ToggleFeatures200JSONResponseBodyFeaturesFeatureType string
+
+// ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue defines model for ToggleFeatures200JSONResponseBody.Features.PermissibleEstimationTypes.Value.
+type ToggleFeatures200JSONResponseBodyFeaturesPermissibleEstimationTypesValue string
+
+// ToggleFeatures200JSONResponseBodyFeaturesState defines model for ToggleFeatures200JSONResponseBody.Features.State.
+type ToggleFeatures200JSONResponseBodyFeaturesState string
+
 // MoveIssuesToBoardJSONBody defines body for MoveIssuesToBoard for application/json ContentType.
 type MoveIssuesToBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
 	RankAfterIssue    *string   `json:"rankAfterIssue,omitempty"`
 	RankBeforeIssue   *string   `json:"rankBeforeIssue,omitempty"`
 	RankCustomFieldId *int64    `json:"rankCustomFieldId,omitempty"`
+}
+
+// GetProjectsParams defines parameters for GetProjects.
+type GetProjectsParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetAllQuickFiltersParams defines parameters for GetAllQuickFilters.
+type GetAllQuickFiltersParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
 // GetAllSprintsParams defines parameters for GetAllSprints.
@@ -12482,7 +12811,8 @@ type GetColumnIssuesParams struct {
 	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
 
 	// IssueId Only this issue, if it is among them.
-	IssueId *int64 `form:"issueId,omitempty" json:"issueId,omitempty"`
+	IssueId       *int64   `form:"issueId,omitempty" json:"issueId,omitempty"`
+	QuickFilterId *[]int64 `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
 }
 
 // GetClosedSprintsParams defines parameters for GetClosedSprints.
@@ -12570,6 +12900,13 @@ type GetIssuesForBacklogJSISParams struct {
 	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
 	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+}
+
+// GetApproximateIssueCountForBacklogParams defines parameters for GetApproximateIssueCountForBacklog.
+type GetApproximateIssueCountForBacklogParams struct {
+	Jql           *string  `form:"jql,omitempty" json:"jql,omitempty"`
+	QuickFilterId *[]int64 `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
 }
 
 // GetIssuesForBoardJSISParams defines parameters for GetIssuesForBoardJSIS.
@@ -12581,6 +12918,25 @@ type GetIssuesForBoardJSISParams struct {
 	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
 	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+}
+
+// GetApproximateIssueCountForBoardParams defines parameters for GetApproximateIssueCountForBoard.
+type GetApproximateIssueCountForBoardParams struct {
+	Jql           *string  `form:"jql,omitempty" json:"jql,omitempty"`
+	QuickFilterId *[]int64 `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+}
+
+// GetBoardIssuesForSprintJSISParams defines parameters for GetBoardIssuesForSprintJSIS.
+type GetBoardIssuesForSprintJSISParams struct {
+	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults      *int32            `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ReconcileIssues *[]int64          `form:"reconcileIssues,omitempty" json:"reconcileIssues,omitempty"`
+	Jql             *string           `form:"jql,omitempty" json:"jql,omitempty"`
+	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
+	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
+	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
 }
 
 // GetIssuesForEpicJSISParams defines parameters for GetIssuesForEpicJSIS.
@@ -12603,13 +12959,21 @@ type GetIssuesForSprintJSISParams struct {
 	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
 	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+	QuickFilterId   *[]int64          `form:"quickFilterId,omitempty" json:"quickFilterId,omitempty"`
+	BoardId         *int64            `form:"boardId,omitempty" json:"boardId,omitempty"`
 }
+
+// MoveIssuesToBacklogJSONRequestBody defines body for MoveIssuesToBacklog for application/json ContentType.
+type MoveIssuesToBacklogJSONRequestBody MoveIssuesToBacklogJSONBody
 
 // MoveIssuesToBacklogForBoardJSONRequestBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONRequestBody MoveIssuesToBacklogForBoardJSONBody
 
 // CreateBoardJSONRequestBody defines body for CreateBoard for application/json ContentType.
 type CreateBoardJSONRequestBody CreateBoardJSONBody
+
+// ToggleFeaturesJSONRequestBody defines body for ToggleFeatures for application/json ContentType.
+type ToggleFeaturesJSONRequestBody ToggleFeaturesJSONBody
 
 // MoveIssuesToBoardJSONRequestBody defines body for MoveIssuesToBoard for application/json ContentType.
 type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
@@ -13051,6 +13415,12 @@ type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
 // UpdateBoardJSONRequestBody defines body for UpdateBoard for application/json ContentType.
 type UpdateBoardJSONRequestBody = ProjectBoardChange
+
+// CreateQuickFilterJSONRequestBody defines body for CreateQuickFilter for application/json ContentType.
+type CreateQuickFilterJSONRequestBody = QuickFilterChange
+
+// UpdateQuickFilterJSONRequestBody defines body for UpdateQuickFilter for application/json ContentType.
+type UpdateQuickFilterJSONRequestBody = QuickFilterChange
 
 // SubmitBulkArchiveJSONRequestBody defines body for SubmitBulkArchive for application/json ContentType.
 type SubmitBulkArchiveJSONRequestBody = IssueBulkDeletePayload

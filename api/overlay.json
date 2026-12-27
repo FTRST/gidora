@@ -4241,6 +4241,55 @@
           "type": "string"
         }
       }
+    },
+    "QuickFilterChange": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "jql": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        }
+      }
+    },
+    "BoardQuickFilter": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "description",
+        "position",
+        "boardId"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "jql": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "boardId": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -8833,6 +8882,133 @@
           },
           "required": true
         }
+      }
+    },
+    "/rest/gidora/1/board/{boardId}/quickfilter": {
+      "post": {
+        "operationId": "createQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardQuickFilter"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickFilterChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rest/gidora/1/board/{boardId}/quickfilter/{quickFilterId}": {
+      "put": {
+        "operationId": "updateQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "quickFilterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardQuickFilter"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickFilterChange"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteQuickFilter",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "quickFilterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A25"
       }
     }
   }
