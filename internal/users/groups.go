@@ -15,6 +15,7 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/notifications"
 )
 
 const maxGroupName = 255
@@ -248,6 +249,42 @@ func (s *Service) findGroups(w http.ResponseWriter, r *http.Request, _ auth.User
 	}
 	shown := append([]api.FoundGroup{}, httpapi.Slice(found, 0, maxResults)...)
 	httpapi.JSON(w, http.StatusOK, api.FoundGroups{Groups: &shown, Total: &total})
+	return nil
+}
+
+// seesPlace is SQL for whether the member m of a group can see the project $2,
+// and the issue $3 if there is one. $1 is the viewer.
+var seesPlace = `m.account_id IN (SELECT project_viewers($2)) AND ($3::bigint = 0 OR EXISTS (SELECT 1 FROM issues i
+	WHERE i.id = $3 AND ` + access.VisibleIssue("i", "$1") + " AND " + access.VisibleIssue("i", "m.account_id") + "))"
+
+// findGroupsToMention lists the groups that a text in an issue or a project can
+// mention, by a part of their name. It says which are too large to tell anyone,
+// but not how many people are in a group, or who.
+func (s *Service) findGroupsToMention(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	projectID, issueID, err := s.mentionPlace(r, u)
+	if err != nil {
+		return err
+	}
+	q := r.URL.Query()
+	_, maxResults, err := httpapi.Page(q, 50, 100)
+	if err != nil {
+		return err
+	}
+	rows, err := s.DB.Query(r.Context(), `SELECT g.id::text, g.name, `+notifications.TooLarge(seesPlace)+`
+		FROM `+notifications.Mentionable+`
+		WHERE pg.project_id = $2 AND pg.project_id IN (SELECT visible_projects($1))
+			AND strpos(lower(g.name), lower($4)) > 0
+		ORDER BY lower(g.name), g.id LIMIT $5`, u.AccountID, projectID, issueID, q.Get("query"), maxResults)
+	if err != nil {
+		return err
+	}
+	found, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (g api.MentionableGroup, err error) {
+		return g, row.Scan(&g.GroupId, &g.Name, &g.TooLarge)
+	})
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, append([]api.MentionableGroup{}, found...))
 	return nil
 }
 

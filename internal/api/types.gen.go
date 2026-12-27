@@ -4753,6 +4753,15 @@ type ManagedGroup struct {
 	Schemes  int    `json:"schemes"`
 }
 
+// MentionableGroup defines model for MentionableGroup.
+type MentionableGroup struct {
+	GroupId string `json:"groupId"`
+	Name    string `json:"name"`
+
+	// TooLarge A mention of this group there would tell more people than one mention may, so it tells nobody.
+	TooLarge bool `json:"tooLarge"`
+}
+
 // MoveChoice defines model for MoveChoice.
 type MoveChoice struct {
 	Id   *string        `json:"id,omitempty"`
@@ -7671,6 +7680,14 @@ type SetAutoWatchJSONBody = bool
 
 // SetEmailNotificationsJSONBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONBody = bool
+
+// FindGroupsToMentionParams defines parameters for FindGroupsToMention.
+type FindGroupsToMentionParams struct {
+	Query      *string `form:"query,omitempty" json:"query,omitempty"`
+	IssueKey   *string `form:"issueKey,omitempty" json:"issueKey,omitempty"`
+	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+	MaxResults *int    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
 
 // SetLanguageJSONBody defines body for SetLanguage for application/json ContentType.
 type SetLanguageJSONBody = string

@@ -260,6 +260,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getUserGroups: ['/rest/api/3/user/groups?accountId=user-ada'],
   getManagedGroups: ['/rest/gidora/1/group'],
   getProjectGroups: ['/rest/gidora/1/project/DEMO/group'],
+  findGroupsToMention: ['/rest/gidora/1/group/mention/search?projectKey=DEMO'],
   addAttachment: [issue + '/attachments', form],
   getAttachment: [file],
   removeAttachment: [file],
@@ -738,6 +739,35 @@ describe('the mock server', () => {
     expect((await call('DELETE', path + '&accountId=user-mei')).status).toBe(400)
     await call('PUT', '/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: [], groups: [] })
     expect((await call('POST', path, { accountId: 'user-ada' })).status).toBe(201)
+  })
+
+  it('lists the groups that a text can mention, and says which are too large', async () => {
+    const path = '/rest/gidora/1/group/mention/search'
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const join = async (n: number) => {
+      const { accountId } = (await call('POST', '/rest/api/3/user', { emailAddress: `crowd${n}@example.com`, products: [] })).body
+      expect((await call('POST', '/rest/api/3/group/user?groupId=group-support', { accountId })).status).toBe(201)
+    }
+    expect((await call('GET', path + '?projectKey=DEMO')).body).toEqual([])
+    expect((await call('GET', path + '?query=support')).status).toBe(400)
+    await call('DELETE', ...examples.removeProjectMember)
+    await as('mei')
+    for (const place of ['projectKey=DEMO', 'issueKey=DEMO-1']) expect((await call('GET', `${path}?${place}`)).status).toBe(404)
+    await as('ada')
+
+    // The group that everyone is in has a role as well, but can't be mentioned.
+    expect((await call('POST', '/rest/api/3/project/DEMO/role/3', { groupId: ['group-support', 'group-everyone'] })).status).toBe(200)
+    const support = { groupId: 'group-support', name: 'Customer support', tooLarge: false }
+    await as('mei')
+    expect((await call('GET', path + '?issueKey=DEMO-1&query=SUPP')).body).toEqual([support])
+    await as('ada')
+    expect((await call('GET', path + '?projectKey=DEMO&query=nothing')).body).toEqual([])
+
+    // Mei and Noam are in it. A mention tells at most 50 people.
+    for (let n = 2; n < 50; n++) await join(n)
+    expect((await call('GET', path + '?projectKey=DEMO')).body).toEqual([support])
+    await join(50)
+    expect((await call('GET', path + '?issueKey=DEMO-1')).body).toEqual([{ ...support, tooLarge: true }])
   })
 
   it('keeps private filters separate across sign-ins', async () => {

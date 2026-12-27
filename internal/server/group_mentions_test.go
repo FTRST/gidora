@@ -1,10 +1,14 @@
 package server
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/occupysaas/gidora/internal/notifications"
 )
+
+// groupsToMention lists the groups that a text can mention. The place follows.
+const groupsToMention = "/rest/gidora/1/group/mention/search?"
 
 // viewing gives groups the role Viewer in DEMO, for a request.
 func viewing(groups ...string) string {
@@ -106,10 +110,17 @@ func TestGroupMentionLimit(t *testing.T) {
 	crowd := newGroup(ada, "Crowd", s.mei)
 	s.crowd(crowd, notifications.MostTold-1)
 	ada.want(200, "POST", demoRoles+"/3", viewing(crowd))
+	// What the list of groups to mention says about it, for the issue or the project.
+	tooLarge := func(place string) any {
+		t.Helper()
+		return mei.want(200, "GET", groupsToMention+place, "").at(0, "tooLarge")
+	}
 
 	// A group with exactly as many members as a mention may tell hears of it.
 	firstIssue(ada, crowd)
 	equal(t, "at the limit", s.mentions(), notifications.MostTold)
+	equal(t, "listed at the limit", tooLarge("issueKey=DEMO-1"), false)
+	equal(t, "in the project", tooLarge("projectKey=DEMO"), false)
 	unread(mei, 1)
 
 	// With one more it tells nobody. The text is saved all the same.
@@ -117,12 +128,16 @@ func TestGroupMentionLimit(t *testing.T) {
 	redescribe(ada)
 	redescribe(ada, crowd)
 	equal(t, "over the limit", s.mentions(), notifications.MostTold)
+	equal(t, "listed over the limit", tooLarge("issueKey=DEMO-1"), true)
+	equal(t, "in the project", tooLarge("projectKey=DEMO"), true)
 	saved := ada.want(200, "GET", watchedIssue, "").at("fields", "description", "content", 0, "content", 0, "content", 1, "attrs", "id")
 	equal(t, "saved", saved, crowd)
 
 	// Members who can't see the issue don't count, and hear nothing.
 	_, level := secureDemo(ada, `{"name":"Secret","members":[{"type":"user","parameter":"`+s.mei+`"},{"type":"user","parameter":"`+noamID+`"}]}`)
 	ada.want(204, "PUT", watchedIssue, `{"fields":{"security":{"id":"`+level+`"}}}`)
+	equal(t, "listed for the issue that few can see", tooLarge("issueKey=DEMO-1"), false)
+	equal(t, "and for its project", tooLarge("projectKey=DEMO"), true)
 	redescribe(ada)
 	redescribe(ada, crowd)
 	equal(t, "two can see the issue", s.mentions(), notifications.MostTold+2)
@@ -216,4 +231,55 @@ func TestGroupMentionsInOtherTexts(t *testing.T) {
 	}
 	equal(t, "added to a comment", mei.kinds(), "mention, mention, mention")
 	equal(t, "watches", mei.watching(), false)
+}
+
+func TestGroupsToMention(t *testing.T) {
+	t.Parallel()
+	s, ada, mei, noam, noamID := newIssueSite(t)
+	ada.want(201, "POST", issuePath, newIssueBody("First"))
+	ada.want(201, "POST", restPath+"/project", `{"key":"SHOP","name":"Shop"}`)
+	team, support := newGroup(ada, "Team", noamID), newGroup(ada, "Support")
+	newGroup(ada, "Elsewhere", s.mei)
+	names := func(c *client, place string) string {
+		t.Helper()
+		got := c.want(200, "GET", groupsToMention+place, "")
+		return got.texts(got.body, "name")
+	}
+
+	// Only people who can see the place get an answer.
+	s.anonymous().want(401, "GET", groupsToMention+"projectKey=DEMO", "")
+	mei.want(400, "GET", groupsToMention+"query=team", "")
+	for _, place := range []string{"projectKey=DEMO", "issueKey=DEMO-1"} {
+		noam.want(404, "GET", groupsToMention+place, "")
+	}
+	mei.want(404, "GET", groupsToMention+"projectKey=SHOP", "")
+	equal(t, "no group has a role", names(mei, "projectKey=DEMO"), "")
+
+	// The groups with a role in the project, by a part of their name. Noam sees
+	// the project through one of them, which is enough to ask.
+	ada.want(200, "POST", demoRoles+"/3", viewing(team, support))
+	equal(t, "by project", names(mei, "projectKey=DEMO"), "Support, Team")
+	equal(t, "by issue and name", names(noam, "issueKey=DEMO-1&query=EA"), "Team")
+	equal(t, "at most", names(mei, "projectKey=DEMO&maxResults=1"), "Support")
+	mei.want(400, "GET", groupsToMention+"projectKey=DEMO&maxResults=many", "")
+	equal(t, "of that project only", names(ada, "projectKey=SHOP"), "")
+
+	// It says nothing about who is in a group, or how many.
+	got := mei.want(200, "GET", groupsToMention+"issueKey=DEMO-1&query=team", "")
+	equal(t, "ID", got.at(0, "groupId"), team)
+	equal(t, "too large", got.at(0, "tooLarge"), false)
+	equal(t, "nothing more", len(got.at(0).(map[string]any)), 3)
+
+	// The group that everyone is in can't be mentioned, with a role or without.
+	ada.want(200, "POST", demoRoles+"/3", `{"group":["gidora-users"]}`)
+	equal(t, "without everyone", names(mei, "projectKey=DEMO"), "Support, Team")
+
+	// A hidden issue is like one that doesn't exist.
+	_, level := secureDemo(ada, `{"name":"Secret","members":[{"type":"user","parameter":"`+noamID+`"}]}`)
+	ada.want(204, "PUT", watchedIssue, `{"fields":{"security":{"id":"`+level+`"}}}`)
+	hidden := mei.want(404, "GET", groupsToMention+"issueKey=DEMO-1", "")
+	missing := mei.want(404, "GET", groupsToMention+"issueKey=DEMO-99", "")
+	equal(t, "hidden and missing", fmt.Sprint(hidden.body), fmt.Sprint(missing.body))
+	equal(t, "its project", names(mei, "projectKey=DEMO"), "Support, Team")
+	equal(t, "for someone who sees it", names(noam, "issueKey=DEMO-1"), "Support, Team")
 }

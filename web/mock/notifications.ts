@@ -1,4 +1,4 @@
-import { securityOf, seesComment, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
+import { inGroup, projectGroups, securityOf, seesComment, seesIssue, watcherIds, type MockIssue, type MockNotification, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { findProject } from './permissions.ts'
 import type { components } from '../src/api/schema'
@@ -14,6 +14,17 @@ const mentions = (doc: Doc | null | undefined) => {
 export function mentioned(doc: Doc | null | undefined, before?: Doc | null) {
   const old = mentions(before)
   return [...mentions(doc)].filter((id) => !old.has(id))
+}
+
+/** How many people one mention of a group tells at most, as on the server. */
+const mostTold = 50
+type Group = State['groups'][number]
+/** The groups that a text in a project can mention: those with a role there, but not the one that everyone is in. */
+export const mentionable = (state: State, project: string) => projectGroups(state, project).map((x) => x.group).filter((g) => g.groupId !== 'group-everyone')
+/** The members of a group who see the text, or undefined if there are more than a mention tells. */
+export function groupReaders(state: State, group: Group, sees: (id: string) => boolean) {
+  const all = state.users.map((u) => u.accountId).filter((id) => inGroup(state, group, id) && sees(id))
+  return all.length > mostTold ? undefined : all
 }
 
 const seesCommentOf = (state: State, issue: MockIssue, commentId: string | undefined, id: string) => {
