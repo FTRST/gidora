@@ -101,7 +101,7 @@ void load()
           <template v-else>{{ t('webhook.unnamed', { id: d.about.id }) }}</template>
         </p>
         <p>{{ tryText(d) }}</p>
-        <p class="text-muted">{{ t('webhook.attempt', { count: d.attempt }) }} · {{ formatMoment(d.time) }} · <bdi>{{ took(d.milliseconds) }}</bdi></p>
+        <p class="text-muted">{{ t('webhook.attempt', { count: d.attempt }) }} · {{ formatMoment(d.time) }} · <bdi class="whitespace-nowrap">{{ took(d.milliseconds) }}</bdi></p>
         <p v-if="d.attempt > 1" class="text-muted">{{ t('webhook.happened', { date: formatMoment(d.happened) }) }}</p>
         <p class="text-sm text-muted">{{ t('webhook.identifier') }}: <bdi>{{ d.identifier }}</bdi></p>
         <p v-if="d.waiting">{{ t('webhook.willRetry') }}</p>
