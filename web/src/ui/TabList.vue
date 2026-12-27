@@ -29,7 +29,7 @@ function navigate(event: KeyboardEvent, index: number) {
       :aria-selected="active === tab.key" :aria-controls="`${id}-panel-${i}`" :tabindex="active === tab.key ? 0 : -1"
       class="shrink-0 focus-visible:-outline-offset-3" @click="active = tab.key" @keydown="navigate($event, i)">
       <!-- One run of text, so the note wraps before the name breaks. -->
-      <span><bdi>{{ tab.label }}</bdi> <span v-if="tab.error" class="text-accent">{{ t('screens.tabError') }}</span></span>
+      <span><bdi>{{ tab.label }}</bdi> <span v-if="tab.error" :class="{ 'text-accent': active !== tab.key }">{{ t('screens.tabError') }}</span></span>
     </AppButton>
   </div>
 </template>
