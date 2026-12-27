@@ -738,6 +738,8 @@
   "people.endedBy": "{name} deactivated this account.",
   "people.find": "Find by name or email",
   "people.inactive": "Inactive",
+  "people.invite": "Send invitation",
+  "people.inviteText": "Passwords are turned off, so this person needs no password link: the account is all they need. The email says who added them and where to sign in.",
   "people.last": "Keep at least one active server administrator.",
   "people.level": "Server access",
   "people.link": "Password link",

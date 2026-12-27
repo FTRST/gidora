@@ -738,6 +738,8 @@
   "people.endedBy": "{name} desativou esta conta.",
   "people.find": "Buscar por nome ou e-mail",
   "people.inactive": "Inativa",
+  "people.invite": "Enviar convite",
+  "people.inviteText": "As senhas estão desativadas, então essa pessoa não precisa de um link para definir a senha: a conta basta. O e-mail diz quem a adicionou e onde entrar.",
   "people.last": "Mantenha pelo menos um administrador do servidor ativo.",
   "people.level": "Acesso ao servidor",
   "people.link": "Link para definir a senha",

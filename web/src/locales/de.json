@@ -738,6 +738,8 @@
   "people.endedBy": "{name} hat dieses Konto deaktiviert.",
   "people.find": "Nach Name oder E-Mail-Adresse suchen",
   "people.inactive": "Inaktiv",
+  "people.invite": "Einladung senden",
+  "people.inviteText": "Passwörter sind abgeschaltet, deshalb braucht diese Person keinen Passwortlink: Das Konto genügt. In der E-Mail steht, wer sie hinzugefügt hat und wo sie sich anmeldet.",
   "people.last": "Mindestens ein aktives Konto braucht Serveradminrechte.",
   "people.level": "Serverzugriff",
   "people.link": "Passwortlink",

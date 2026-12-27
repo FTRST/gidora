@@ -738,6 +738,8 @@
   "people.endedBy": "{name} a désactivé ce compte.",
   "people.find": "Rechercher par nom ou adresse e-mail",
   "people.inactive": "Inactif",
+  "people.invite": "Envoyer une invitation",
+  "people.inviteText": "Les mots de passe sont désactivés, cette personne n’a donc pas besoin d’un lien de création du mot de passe : le compte suffit. L’e-mail indique qui l’a ajoutée et où se connecter.",
   "people.last": "Gardez au moins un administrateur du serveur actif.",
   "people.level": "Accès au serveur",
   "people.link": "Lien de création du mot de passe",
