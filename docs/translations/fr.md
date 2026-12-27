@@ -16,6 +16,7 @@
 | Dashboard | Tableau de bord | Keep distinct from Tableau, the board. |
 | Gadget | Gadget | One part of a dashboard. |
 | API token | Jeton d’API | Use the same term when warning about deletion. |
+| Commit | Commit | Developers use the English word. |
 
 Use vous in instructions and infinitives for actions. Keep accents on capitals.
 Use ’ for apostrophes. Put a narrow no-break space (U+202F) before ; ! ?
