@@ -26,17 +26,19 @@ const defaultID = "00000000-0000-4000-8000-000000000001"
 const projectPath = "/rest/gidora/1/project/{projectIdOrKey}/workflow"
 
 type catalog struct {
-	body     json.RawMessage
-	ctx      context.Context
-	tx       pgx.Tx
-	user     auth.User
-	projects map[string]string
-	statuses map[string]metadata.Status
-	order    []string
-	named    map[string][]string // IDs that conditions can name, by parameter. Set by loadNames.
-	screens  []string
-	flows    []api.JiraWorkflow
-	problems *[]api.WorkflowDraftProblem // while a draft is checked
+	body      json.RawMessage
+	ctx       context.Context
+	tx        pgx.Tx
+	user      auth.User
+	overrides map[string]map[string]string
+	schemes   map[string]string
+	projects  map[string]string
+	statuses  map[string]metadata.Status
+	order     []string
+	named     map[string][]string // IDs that conditions can name, by parameter. Set by loadNames.
+	screens   []string
+	flows     []api.JiraWorkflow
+	problems  *[]api.WorkflowDraftProblem // while a draft is checked
 }
 
 func newCatalog(ctx context.Context, tx pgx.Tx, u auth.User) *catalog {
@@ -46,6 +48,7 @@ func newCatalog(ctx context.Context, tx pgx.Tx, u auth.User) *catalog {
 // Routes registers status, workflow and project assignment operations.
 func Routes(mux *http.ServeMux, a *auth.Service) {
 	draftRoutes(mux, a)
+	schemeRoutes(mux, a)
 	for _, pattern := range []string{
 		"GET " + projectPath, "PUT " + projectPath,
 		"GET /rest/gidora/1/workflow-projects", "PUT /rest/gidora/1/statuses", "PUT /rest/gidora/1/workflow/{id}/name",
@@ -69,15 +72,17 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				key := r.PathValue("projectIdOrKey")
 				var project string
 				if key != "" {
-					var id, name string
-					err := tx.QueryRow(c.ctx, `SELECT p.id::text,w.id::text,w.name
+					var id, name, scheme string
+					var overrides map[string]string
+					err := tx.QueryRow(c.ctx, `SELECT p.id::text,w.id::text,w.name,p.workflow_scheme_id::text,
+ coalesce((SELECT jsonb_object_agg(type_id,workflow_id) FROM workflow_overrides WHERE scheme_id=p.workflow_scheme_id AND type_id IN (SELECT visible_issue_types($2))),'{}')
  FROM projects p JOIN workflows w ON w.id=p.workflow_id
- WHERE (p.id::text=$1 OR p.id=project_with_key($1)) AND p.id IN (SELECT visible_projects($2))`, strings.ToUpper(key), u.AccountID).Scan(&project, &id, &name)
+ WHERE (p.id::text=$1 OR p.id=project_with_key($1)) AND p.id IN (SELECT visible_projects($2))`, strings.ToUpper(key), u.AccountID).Scan(&project, &id, &name, &scheme, &overrides)
 					if err != nil {
 						return err
 					}
 					if !write {
-						out = map[string]string{"workflowId": id, "workflowName": name}
+						out = map[string]any{"workflowId": id, "workflowName": name, "schemeId": scheme, "issueTypeMappings": overrides}
 						return nil
 					}
 				}
@@ -86,7 +91,8 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				}
 				if strings.HasSuffix(pattern, "/workflow-projects") {
 					// One answer for all, because a server can have hundreds of projects.
-					rows, err := tx.Query(c.ctx, `SELECT key, name, workflow_id::text AS "workflowId" FROM projects
+					rows, err := tx.Query(c.ctx, `SELECT key, name, workflow_id::text AS "workflowId",workflow_scheme_id::text AS "schemeId",
+ coalesce((SELECT jsonb_object_agg(type_id,workflow_id) FROM workflow_overrides WHERE scheme_id=workflow_scheme_id),'{}') AS "issueTypeMappings" FROM projects
  WHERE id IN (SELECT visible_projects($1)) ORDER BY lower(name), id`, u.AccountID)
 					if err != nil {
 						return err
@@ -206,12 +212,22 @@ func (c *catalog) load(write bool) error {
 			return err
 		}
 	}
-	rows, err := c.tx.Query(c.ctx, "SELECT id::text,workflow_id::text FROM projects WHERE id IN (SELECT visible_projects($1))", c.user.AccountID)
+	c.overrides = map[string]map[string]string{}
+	c.schemes = map[string]string{}
+	rows, err := c.tx.Query(c.ctx, `SELECT id::text,workflow_id::text,workflow_scheme_id::text,
+ coalesce((SELECT jsonb_object_agg(type_id,workflow_id) FROM workflow_overrides WHERE scheme_id=workflow_scheme_id),'{}')
+ FROM projects WHERE id IN (SELECT visible_projects($1))`, c.user.AccountID)
 	if err != nil {
 		return err
 	}
-	var project, flow string
-	_, err = pgx.ForEachRow(rows, []any{&project, &flow}, func() error { c.projects[project] = flow; return nil })
+	var project, flow, scheme string
+	var mappings map[string]string
+	_, err = pgx.ForEachRow(rows, []any{&project, &flow, &scheme, &mappings}, func() error {
+		c.overrides[project] = mappings
+		c.schemes[project] = scheme
+		c.projects[project] = flow
+		return nil
+	})
 	if err != nil {
 		return err
 	}
@@ -283,24 +299,31 @@ func (c *catalog) assign(p string) (any, error) {
 		return nil, pgx.ErrNoRows
 	}
 	in, err := decode[struct {
-		WorkflowID string                `json:"workflowId"`
-		Seen       *string               `json:"seenWorkflowId"`
-		Mappings   []api.StatusMigration `json:"statusMappings"`
+		WorkflowID string                            `json:"workflowId"`
+		Seen       *string                           `json:"seenWorkflowId"`
+		SeenScheme string                            `json:"seenSchemeId"`
+		Targets    []api.MappingsByIssueTypeOverride `json:"mappingsByIssueTypeOverride"`
+		Mappings   []api.StatusMigration             `json:"statusMappings"`
 	}](c.body)
 	if err != nil {
 		return nil, err
 	}
-	if in.Seen != nil && *in.Seen != old {
+	if (len(c.overrides[p]) > 0 || in.SeenScheme != "") && in.SeenScheme != c.schemes[p] || in.Seen != nil && *in.Seen != old {
 		return nil, httpapi.Fail(409, "Someone else changed the project's workflow meanwhile.")
 	}
 	f := c.find(in.WorkflowID)
 	if f == nil {
 		return nil, pgx.ErrNoRows
 	}
-	if err = c.remap(p, c.find(old), f, in.Mappings, nil); err != nil {
+	if in.SeenScheme != "" {
+		_, err = c.migrate([]string{p}, scheme{Flow: in.WorkflowID}, in.Targets, nil, false)
+	} else {
+		err = c.remap(p, c.find(old), f, in.Mappings, nil)
+	}
+	if err != nil {
 		return nil, err
 	}
-	_, err = c.tx.Exec(c.ctx, "UPDATE projects SET workflow_id=$1 WHERE id::text=$2 AND id IN (SELECT visible_projects($3))", in.WorkflowID, p, c.user.AccountID)
+	_, err = c.tx.Exec(c.ctx, "UPDATE projects SET workflow_scheme_id=simple_scheme($1) WHERE id::text=$2 AND id IN (SELECT visible_projects($3))", in.WorkflowID, p, c.user.AccountID)
 	return nil, err
 }
 
@@ -351,9 +374,19 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 			return nil, httpapi.Fail(409, "Keep the default workflow.")
 		}
 		if !slices.Contains(slices.Collect(maps.Values(c.projects)), id) {
-			if err := access.InTrash(c.ctx, c.tx, "p.workflow_id::text = $1", id); err != nil {
+			if err := access.InTrash(c.ctx, c.tx, "p.workflow_scheme_id IN (SELECT scheme_id FROM scheme_workflows WHERE workflow_id::text=$1)", id); err != nil {
 				return nil, err
 			}
+		}
+		if _, err := c.tx.Exec(c.ctx, `DELETE FROM workflow_schemes WHERE automatic AND workflow_id=$1 AND NOT EXISTS (SELECT FROM projects WHERE workflow_scheme_id=workflow_schemes.id AND id IN (SELECT visible_projects($2)))`, id, c.user.AccountID); err != nil {
+			return nil, err
+		}
+		var names []string
+		if err := c.tx.QueryRow(c.ctx, `SELECT ARRAY(SELECT name FROM workflow_schemes WHERE id IN (SELECT scheme_id FROM scheme_workflows WHERE workflow_id=$1))`, id).Scan(&names); err != nil {
+			return nil, err
+		}
+		if len(names) > 0 {
+			return nil, httpapi.Fail(409, "Used by "+strings.Join(names, ", "))
 		}
 		_, err := c.tx.Exec(c.ctx, "DELETE FROM workflows WHERE id=$1", id)
 		return nil, err
@@ -379,7 +412,7 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 		}
 	}
 	for _, pair := range pairs {
-		id := c.projects[pair.ProjectId]
+		id := c.effective(pair.ProjectId, pair.IssueTypeId)
 		if id == "" {
 			return nil, pgx.ErrNoRows
 		}
@@ -402,12 +435,12 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 		if len(ids)+len(names) > 0 && !slices.Contains(ids, *f.Id) && !slices.Contains(names, *f.Name) {
 			continue
 		}
-		if !matches(*f.Name, q.Get("queryString")) || q.Has("projectId") && c.projects[q.Get("projectId")] != *f.Id {
+		if !matches(*f.Name, q.Get("queryString")) || q.Has("projectId") && !c.uses(q.Get("projectId"), *f.Id) {
 			continue
 		}
 		active := false
-		for _, id := range c.projects {
-			if id == *f.Id {
+		for p := range c.projects {
+			if c.uses(p, *f.Id) {
 				active = true
 				break
 			}

@@ -5064,6 +5064,15 @@
                     },
                     "workflowName": {
                       "type": "string"
+                    },
+                    "schemeId": {
+                      "type": "string"
+                    },
+                    "issueTypeMappings": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
                     }
                   }
                 }
@@ -5107,6 +5116,15 @@
                   "seenWorkflowId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "seenSchemeId": {
+                    "type": "string"
+                  },
+                  "mappingsByIssueTypeOverride": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MappingsByIssueTypeOverride"
+                    }
                   }
                 }
               }
@@ -6916,6 +6934,15 @@
                       "workflowId": {
                         "type": "string",
                         "format": "uuid"
+                      },
+                      "schemeId": {
+                        "type": "string"
+                      },
+                      "issueTypeMappings": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
                       }
                     }
                   }

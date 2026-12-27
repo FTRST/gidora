@@ -14,6 +14,8 @@ import { picturesKey } from '../richtext/pictures'
 import { toEditor } from '../richtext/schema'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
+import { useTypeStatus } from './useTypeStatus'
+import FormField from '../ui/FormField.vue'
 import InlineEdit from '../ui/InlineEdit.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
@@ -157,10 +159,12 @@ async function saveParts(field: PartField) {
 }
 const choiceHint = (field: string) => (choicesFailed.value[field] ? t('issue.loadChoicesFailed') : undefined)
 
+const { choices: typeStatuses, target: typeStatus, problem: typeProblem } = useTypeStatus(() => fields.value, () => draft.value.issuetype)
 type Listed = 'issuetype' | 'priority'
 const startListed = (field: Listed) => startChoosing(field, option(field === 'issuetype' ? 'type' : field, fields.value[field]), async () => (await editMetadata())?.[field])
 async function saveListed(field: Listed) {
-  const errors = await save({ [field]: { id: draft.value[field] } })
+  if (field === 'issuetype' && typeProblem.value) return typeProblem.value
+  const errors = await save({ [field]: { id: draft.value[field], ...(field === 'issuetype' && typeStatus.value && { statusId: typeStatus.value }) } })
   if (errors) return t(errors.parent || field === 'issuetype' && errors.issuetype ? 'parent.typeRefused' : errors[field] ? 'issue.refused' : 'issue.saveFailed')
 }
 
@@ -264,7 +268,10 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       </InlineEdit>
       <InlineEdit v-if="part === 'rest'" :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
         <TypeName :type="fields.issuetype" />
-        <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
+        <template #editor>
+          <SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" />
+          <FormField v-if="typeStatuses.length" :label="t('issue.status')"><SelectInput v-model="typeStatus" :options="typeStatuses" /></FormField>
+        </template>
       </InlineEdit>
       <template v-for="(f, n) in visible[part]" :key="f.key">
         <InlineEdit v-if="f.key === 'description'" :class="n > 0 && 'mt-6'" :label="t('issue.description') + (f.required ? ' *' : '')" :save="f.edit && canEdit && editable ? saveDescription : undefined" @start="description = fields.description ?? null">

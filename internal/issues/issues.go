@@ -925,7 +925,17 @@ func (s *Service) changeIn(r *http.Request, db beginner, u auth.User, in input) 
 				return err
 			}
 		}
-		if in.transition != "" {
+		if i.kind.ID != before.kind.ID {
+			var ref struct{ StatusID string }
+			if raw := in.Fields["issuetype"]; raw != nil && json.Unmarshal(raw, &ref) != nil {
+				return httpapi.Invalid(map[string]string{"issuetype": badType})
+			}
+			choice := ref.StatusID
+			if err := i.changeWorkflow(r.Context(), tx, u, choice); err != nil {
+				return err
+			}
+		}
+		if in.transition != "" || i.status.ID != before.status.ID {
 			if err := i.settleResolution(r.Context(), tx); err != nil {
 				return err
 			}

@@ -24,10 +24,18 @@ export function flow(s: State, id: string) {
   if (!f) throw notFound('The workflow')
   return f
 }
-export const flowOf = (s: State, p: string) => flow(s, s.assignments.get(p) ?? defaultFlow)
-export const columns = (s: State, p: string) => flowOf(s, p).statuses.map((x) => lookup(s, x.statusReference))
+export const schemeOf = (s: State, p: string) => s.workflowSchemes.find(x => x.id === (s.assignedSchemes.get(p) ?? '1'))!
+export const flowOf = (s: State, p: string, k = '') => flow(s, schemeOf(s, p).types[k] ?? schemeOf(s, p).flow)
+function uses(s: State, p: string, f: Flow) {
+  return flowOf(s, p) === f || Object.values(schemeOf(s, p).types).includes(f.id)
+}
+function assignment(s: State, p: string) {
+  const scheme = schemeOf(s, p)
+  return { schemeId: scheme.id, issueTypeMappings: scheme.types }
+}
+export const columns = (s: State, p: string) => [...new Set([flowOf(s, p), ...Object.values(schemeOf(s, p).types).map(id => flow(s, id))].flatMap(f => f.statuses.map(x => lookup(s, x.statusReference))))]
 /** The moves from the current status, if the person who is signed in can change it. */
-const ways = (s: State, i: MockIssue) => !can(s, 'TRANSITION_ISSUES', i.projectId, s.me, i) ? [] : flowOf(s, i.projectId).transitions.filter((t) =>
+const ways = (s: State, i: MockIssue) => !can(s, 'TRANSITION_ISSUES', i.projectId, s.me, i) ? [] : flowOf(s, i.projectId, i.typeId).transitions.filter((t) =>
   t.toStatusReference !== i.statusId && (t.type === 'GLOBAL' || t.links?.some((l) => l.fromStatusReference === i.statusId)))
 export const offered = (s: State, i: MockIssue) => ways(s, i).filter((t) => !needs(s, i, t.conditions).length)
 export const unavailable = (s: State, i: MockIssue) => ways(s, i).map((t) => ({ ...t, needs: needs(s, i, t.conditions) })).filter((t) => t.needs.length)
@@ -71,7 +79,7 @@ function status(s: State, input: S['StatusCreate'], id?: string) {
   return created
 }
 
-function remap(s: State, p: string, next: Flow, mappings: S['StatusMigration'][], record: RecordChange, overrides: S['StatusMappingDTO'][] = []) {
+function remap(s: State, p: string, next: Flow, mappings: S['StatusMigration'][], record: RecordChange, overrides: S['StatusMappingDTO'][] = [], assigning = false) {
   const keep = next.statuses.map((x) => x.statusReference)
   const old = columns(s, p).map((x) => x.id)
   const targets = new Map<string, string>()
@@ -84,7 +92,7 @@ function remap(s: State, p: string, next: Flow, mappings: S['StatusMigration'][]
   add('', mappings)
   for (const m of overrides) if (m.projectId === p) add(m.issueTypeId, m.statusMigrations)
   const missing = new Set<string>()
-  for (const i of s.issues.filter((i) => i.projectId === p && !keep.includes(i.statusId))) {
+  for (const i of s.issues.filter((i) => i.projectId === p && (assigning || flowOf(s, p, i.typeId).id === next.id) && !keep.includes(i.statusId))) {
     const before = { ...i }
     const id = targets.get(i.typeId + '/' + i.statusId) ?? targets.get('/' + i.statusId)
     if (!id) {
@@ -160,10 +168,10 @@ export function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpd
       const normalize = (m: S['StatusMigration']) => ({ oldStatusReference: resolve(m.oldStatusReference), newStatusReference: resolve(m.newStatusReference) })
       const overrides = (update.statusMappings ?? []).map((m) => ({ ...m, statusMigrations: m.statusMigrations.map(normalize) }))
       for (const m of overrides) {
-        if (!s.projects.some((p) => p.id === m.projectId && flowOf(s, p.id) === old)) throw notFound('The project')
+        if (!s.projects.some((p) => p.id === m.projectId && flowOf(s, p.id, m.issueTypeId) === old)) throw notFound('The project')
         if (!s.types.some((t) => t.id === m.issueTypeId)) throw new ApiError(400, 'Choose an issue type.')
       }
-      for (const p of s.projects) if (flowOf(s, p.id) === old) remap(s, p.id, next, (update.defaultStatusMappings ?? []).map(normalize), record, overrides)
+      for (const p of s.projects) if (uses(s, p.id, old)) remap(s, p.id, next, (update.defaultStatusMappings ?? []).map(normalize), record, overrides)
       Object.assign(old, next)
     } else s.workflows.push(next)
     return next
@@ -198,19 +206,31 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
   }
   return {
     getProjectWorkflow: ({ state, params }) => {
-      const f = flowOf(state, project(state, params.projectIdOrKey).id)
-      return { workflowId: f.id, workflowName: f.name }
+      const p = project(state, params.projectIdOrKey).id
+      const f = flowOf(state, p)
+      return { ...assignment(state, p), workflowId: f.id, workflowName: f.name }
     },
     getWorkflowProjects: ({ state }) => {
       if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only server administrators can do this.')
-      return state.projects.filter((p) => can(state, 'BROWSE_PROJECTS', p.id)).map((p) => ({ key: p.key, name: p.name, workflowId: flowOf(state, p.id).id }))
+      return state.projects.filter((p) => can(state, 'BROWSE_PROJECTS', p.id)).map((p) => ({ ...assignment(state, p.id), key: p.key, name: p.name, workflowId: flowOf(state, p.id).id }))
     },
     setProjectWorkflow: ({ state, params, body }) => {
       const p = project(state, params.projectIdOrKey).id
       return write(state, (s) => {
         if (body.seenWorkflowId != null && body.seenWorkflowId !== flowOf(s, p).id) throw new ApiError(409, 'The workflow changed.')
-        remap(s, p, flow(s, body.workflowId), body.statusMappings ?? [], record)
-        s.assignments.set(p, body.workflowId)
+        if ((body.seenSchemeId || Object.keys(schemeOf(s, p).types).length) && body.seenSchemeId !== schemeOf(s, p).id) throw new ApiError(409, 'Reload the scheme.')
+        const next = flow(s, body.workflowId)
+        const overrides = (body.mappingsByIssueTypeOverride ?? []).map(m => ({ projectId: p, issueTypeId: m.issueTypeId!,
+          statusMigrations: (m.statusMappings ?? []).map(x => ({ oldStatusReference: x.oldStatusId!, newStatusReference: x.newStatusId! })) }))
+        remap(s, p, next, body.statusMappings ?? [], record, overrides, true)
+        let scheme = s.workflowSchemes.find(x => x.automatic && x.flow === next.id)
+        if (!scheme) {
+          let name = next.name
+          for (let n = 1; s.workflowSchemes.some(x => x.name.toLowerCase() === name.toLowerCase()); n++) name = next.name + ' (' + n + ')'
+          scheme = { id: String(Math.max(...s.workflowSchemes.map(x => Number(x.id))) + 1), name, description: '', automatic: true, version: 1, flow: next.id, types: {} }
+          s.workflowSchemes.push(scheme)
+        }
+        s.assignedSchemes.set(p, scheme.id)
         return undefined
       })
     },
@@ -263,10 +283,10 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     },
     searchWorkflows: ({ state, query: q }) => {
       admin(state)
-      const selected = q.has('projectId') ? flowOf(state, project(state, q.get('projectId')).id) : undefined
+      const selected = q.has('projectId') ? project(state, q.get('projectId')).id : undefined
       if (q.has('scope') && q.get('scope') !== 'GLOBAL') throw new ApiError(400, 'Only GLOBAL scope is supported.')
-      const all = state.workflows.filter((f) => (!selected || selected === f) && f.name.toLowerCase().includes(q.get('queryString')?.toLowerCase() ?? '') &&
-        (!q.has('isActive') || String(state.projects.some((p) => flowOf(state, p.id) === f)) === q.get('isActive'))).sort((a, b) => a.name.localeCompare(b.name))
+      const all = state.workflows.filter((f) => (!selected || uses(state, selected, f)) && f.name.toLowerCase().includes(q.get('queryString')?.toLowerCase() ?? '') &&
+        (!q.has('isActive') || String(state.projects.some((p) => uses(state, p.id, f))) === q.get('isActive'))).sort((a, b) => a.name.localeCompare(b.name))
       if (!['', 'name', '+name', 'name ASC', '-name', 'name DESC'].includes(q.get('orderBy') ?? '')) throw new ApiError(400, 'Order by name.')
       if (['-name', 'name DESC'].includes(q.get('orderBy') ?? '')) all.reverse()
       const result = page(q, all)
@@ -275,7 +295,7 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     },
     readWorkflows: ({ state, body }) => {
       admin(state)
-      const requested = (body.projectAndIssueTypes ?? []).map((x) => flowOf(state, project(state, x.projectId).id).id).concat(body.workflowIds ?? [])
+      const requested = (body.projectAndIssueTypes ?? []).map((x) => flowOf(state, project(state, x.projectId).id, x.issueTypeId).id).concat(body.workflowIds ?? [])
       return details(state, state.workflows.filter((f) => (!requested.length && !body.workflowNames?.length) || requested.includes(f.id) || body.workflowNames?.includes(f.name)))
     },
     createWorkflows: ({ state, body }) => write(state, (s) => save(s, body, true, record)),
@@ -283,7 +303,8 @@ export function workflowHandlers(project: (s: State, key: unknown) => { id: stri
     deleteInactiveWorkflow: ({ state: s, params }) => {
       admin(s)
       const f = flow(s, params.entityId!)
-      if (f.id === defaultFlow || s.projects.some((p) => flowOf(s, p.id) === f)) throw new ApiError(409, 'Workflow in use.')
+      if (f.id === defaultFlow || s.projects.some(p => uses(s, p.id, f)) || s.workflowSchemes.some(x => !x.automatic && (x.flow === f.id || Object.values(x.types).includes(f.id)))) throw new ApiError(409, 'Workflow in use.')
+      s.workflowSchemes = s.workflowSchemes.filter(x => x.flow !== f.id)
       s.workflows = s.workflows.filter((w) => w !== f)
       s.drafts.delete(f.id)
       return undefined

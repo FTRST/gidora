@@ -165,7 +165,8 @@ in English.
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
   are in the way. You can change their type from search.
 
-- Each project uses one global workflow for all issue types. Changes apply
+- [Workflow schemes](designs/a18-workflow-schemes.md) have no drafts or background publication.
+  Restore deleted projects before editing their shared scheme. Workflow changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
   A workflow has one draft, which only the web app and our own operations know. Nothing compares
   it with the published workflow. The diagram is only for server administrators. A move can restrict

@@ -684,3 +684,18 @@ from them on purpose. Newest last.
 | Request body | POST the rule ID and name, rule event, time queued, owner and current webhook issue. No custom headers or body. | Use the owner's access at each attempt and keep a stable identifier for repeated deliveries. |
 | Pending requests | Queue in the action transaction. Cancel on rule save, stop or deletion, issue deletion or project trash. Send in order per rule and issue. | A changed rule must never redirect waiting requests. |
 | Delivery failures | Log queuing and permanent failure separately. Count one failure per run. Only successful delivery of all requests resets the streak. | A delivery failure cannot undo committed changes. |
+
+### A18. Workflow schemes
+
+| Question | Choice | Reason |
+| --- | --- | --- |
+| Existing projects | Share an automatic scheme per workflow. Keep scheme 1 for new projects. An edit makes another automatic scheme permanent. | Simple assignments still allow deletion of an unused workflow. |
+| Project workflow | Return the default with schemeId and issueTypeMappings (type ID to workflow ID) on both Gidora reads. To leave a mixed scheme, send seenSchemeId and mappingsByIssueTypeOverride. | Old clients cannot silently discard overrides. |
+| Scheme access | Limit scheme administration and usage to server administrators. Filter project IDs by visibility. Empty read filters list all schemes. | Match the workflow catalog. |
+| Drafts | Omit scheme drafts and reject updateDraftIfNeeded. Legacy writes require an inactive scheme. Use updateSchemes with the ID and version from readWorkflowSchemes for active schemes. | Graph drafts cannot stage project migrations. |
+| Assignment | Switch synchronously with 204. A switch can send If-Match with the previous scheme ID, slash and target version. A delete can send the version. Conflicts return 409. | Bulk jobs allow partial success. A switch must be atomic. |
+| Required mappings | Require replacements for occupied statuses absent from the destination. Type mappings take precedence over workflow pairs. The editor asks for every disappearing status. | New issues can appear before save. |
+| Type changes | Keep a valid status. Otherwise accept fields.issuetype.statusId in a type edit. Without it choose the first status in the same category, then the initial status. Use the same fallback on restore and type deletion. | The issue edit contract has no separate workflow migration operation. |
+| Boards | Combine statuses in order of earliest position, breaking ties by ID. Use the issue's own workflow for moves. | Shared statuses appear once. |
+| Trash and imports | Include restricted issues. Block scheme edits while a project using it is in the trash. Repair workflow edits on restore. Stop a running import if its project acquires overrides. | The importer owns a single workflow. Deleted projects cannot be edited through visible_projects. |
+| Deletion | Keep the built-in scheme. Refuse to remove referenced types or workflows and name the schemes. Removing a default mapping restores the built-in workflow. | Every issue needs a workflow. |

@@ -1,5 +1,6 @@
 {
   "platform": {
+    "A18": ["getAllWorkflowSchemes", "createWorkflowScheme", "getWorkflowSchemeProjectAssociations", "assignSchemeToProject", "switchWorkflowSchemeForProject", "readWorkflowSchemes", "updateSchemes", "getRequiredWorkflowSchemeMappings", "deleteWorkflowScheme", "getWorkflowScheme", "updateWorkflowScheme", "deleteDefaultWorkflow", "getDefaultWorkflow", "updateDefaultWorkflow", "deleteWorkflowSchemeIssueType", "getWorkflowSchemeIssueType", "setWorkflowSchemeIssueType", "deleteWorkflowMapping", "getWorkflow", "updateWorkflowMapping", "getProjectUsagesForWorkflowScheme"],
     "A22": ["getAuditRecords", "getBanner", "setBanner", "getConfiguration"],
     "C3": ["getServerInfo", "getCurrentUser", "searchProjects", "createProject", "getProject", "updateProject", "deleteProject"],
     "C4": ["createIssue", "getIssue", "editIssue", "deleteIssue", "assignIssue", "getEditIssueMeta", "getCreateIssueMetaIssueTypes", "getCreateIssueMetaIssueTypeId"],

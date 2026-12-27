@@ -15926,6 +15926,1009 @@
         "x-gidora-item": "S2"
       }
     },
+    "/rest/api/3/workflowscheme": {
+      "get": {
+        "operationId": "getAllWorkflowSchemes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanWorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllWorkflowSchemes)",
+        "x-gidora-item": "A18"
+      },
+      "post": {
+        "operationId": "createWorkflowScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowScheme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createWorkflowScheme)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/project": {
+      "get": {
+        "operationId": "getWorkflowSchemeProjectAssociations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOfWorkflowSchemeAssociations"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorkflowSchemeProjectAssociations)",
+        "x-gidora-item": "A18"
+      },
+      "put": {
+        "operationId": "assignSchemeToProject",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSchemeProjectAssociation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignSchemeToProject)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/project/switch": {
+      "post": {
+        "operationId": "switchWorkflowSchemeForProject",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSchemeProjectSwitchBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (switchWorkflowSchemeForProject)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/read": {
+      "post": {
+        "operationId": "readWorkflowSchemes",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSchemeReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowSchemeReadResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (readWorkflowSchemes)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/update": {
+      "post": {
+        "operationId": "updateSchemes",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSchemeUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          },
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskProgressBeanObject"
+                }
+              }
+            },
+            "description": "See Other"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateSchemes)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/update/mappings": {
+      "post": {
+        "operationId": "getRequiredWorkflowSchemeMappings",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSchemeUpdateRequiredMappingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowSchemeUpdateRequiredMappingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getRequiredWorkflowSchemeMappings)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/{id}": {
+      "delete": {
+        "operationId": "deleteWorkflowScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteWorkflowScheme)",
+        "x-gidora-item": "A18"
+      },
+      "get": {
+        "operationId": "getWorkflowScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "returnDraftIfExists",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorkflowScheme)",
+        "x-gidora-item": "A18"
+      },
+      "put": {
+        "operationId": "updateWorkflowScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowScheme"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateWorkflowScheme)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/{id}/default": {
+      "delete": {
+        "operationId": "deleteDefaultWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updateDraftIfNeeded",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteDefaultWorkflow)",
+        "x-gidora-item": "A18"
+      },
+      "get": {
+        "operationId": "getDefaultWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "returnDraftIfExists",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefaultWorkflow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDefaultWorkflow)",
+        "x-gidora-item": "A18"
+      },
+      "put": {
+        "operationId": "updateDefaultWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefaultWorkflow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateDefaultWorkflow)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/{id}/issuetype/{issueType}": {
+      "delete": {
+        "operationId": "deleteWorkflowSchemeIssueType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "issueType",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updateDraftIfNeeded",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteWorkflowSchemeIssueType)",
+        "x-gidora-item": "A18"
+      },
+      "get": {
+        "operationId": "getWorkflowSchemeIssueType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "issueType",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "returnDraftIfExists",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeWorkflowMapping"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorkflowSchemeIssueType)",
+        "x-gidora-item": "A18"
+      },
+      "put": {
+        "operationId": "setWorkflowSchemeIssueType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "issueType",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeWorkflowMapping"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setWorkflowSchemeIssueType)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/{id}/workflow": {
+      "delete": {
+        "operationId": "deleteWorkflowMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflowName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updateDraftIfNeeded",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteWorkflowMapping)",
+        "x-gidora-item": "A18"
+      },
+      "get": {
+        "operationId": "getWorkflow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflowName",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "returnDraftIfExists",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypesWorkflowMapping"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getWorkflow)",
+        "x-gidora-item": "A18"
+      },
+      "put": {
+        "operationId": "updateWorkflowMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflowName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypesWorkflowMapping"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateWorkflowMapping)",
+        "x-gidora-item": "A18"
+      }
+    },
+    "/rest/api/3/workflowscheme/{workflowSchemeId}/projectUsages": {
+      "get": {
+        "operationId": "getProjectUsagesForWorkflowScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflowSchemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowSchemeProjectUsageDTO"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectUsagesForWorkflowScheme)",
+        "x-gidora-item": "A18"
+      }
+    },
     "/rest/api/3/worklog/deleted": {
       "get": {
         "operationId": "getIdsOfWorklogsDeletedSince",
@@ -19760,6 +20763,15 @@
                     },
                     "workflowName": {
                       "type": "string"
+                    },
+                    "schemeId": {
+                      "type": "string"
+                    },
+                    "issueTypeMappings": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
                     }
                   }
                 }
@@ -19803,6 +20815,15 @@
                   "seenWorkflowId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "seenSchemeId": {
+                    "type": "string"
+                  },
+                  "mappingsByIssueTypeOverride": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MappingsByIssueTypeOverride"
+                    }
                   }
                 }
               }
@@ -20992,6 +22013,15 @@
                       "workflowId": {
                         "type": "string",
                         "format": "uuid"
+                      },
+                      "schemeId": {
+                        "type": "string"
+                      },
+                      "issueTypeMappings": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
                       }
                     }
                   }
@@ -23904,6 +24934,21 @@
         },
         "type": "object"
       },
+      "ContainerOfWorkflowSchemeAssociations": {
+        "additionalProperties": false,
+        "properties": {
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowSchemeAssociations"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "type": "object"
+      },
       "ContextDefaultValueUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -24759,6 +25804,21 @@
         },
         "required": [
           "scope"
+        ],
+        "type": "object"
+      },
+      "DefaultWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "updateDraftIfNeeded": {
+            "type": "boolean"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow"
         ],
         "type": "object"
       },
@@ -28397,6 +29457,42 @@
         ],
         "type": "object"
       },
+      "IssueTypeWorkflowMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "issueType": {
+            "type": "string"
+          },
+          "updateDraftIfNeeded": {
+            "type": "boolean"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IssueTypesWorkflowMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultMapping": {
+            "type": "boolean"
+          },
+          "issueTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "updateDraftIfNeeded": {
+            "type": "boolean"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "IssueUpdateDetails": {
         "additionalProperties": true,
         "properties": {
@@ -29955,6 +31051,44 @@
           }
         }
       },
+      "MappingsByIssueTypeOverride": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeId": {
+            "type": "string"
+          },
+          "statusMappings": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAssociationStatusMapping"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MappingsByWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "newWorkflowId": {
+            "type": "string"
+          },
+          "oldWorkflowId": {
+            "type": "string"
+          },
+          "statusMappings": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAssociationStatusMapping"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "newWorkflowId",
+          "oldWorkflowId",
+          "statusMappings"
+        ],
+        "type": "object"
+      },
       "MentionableGroup": {
         "type": "object",
         "required": [
@@ -31357,6 +32491,48 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/Version"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanWorkflowScheme": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowScheme"
             },
             "readOnly": true,
             "type": "array"
@@ -32850,6 +34026,30 @@
         },
         "type": "object"
       },
+      "ProjectUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ProjectUsagePage": {
+        "additionalProperties": false,
+        "properties": {
+          "nextPageToken": {
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectUsage"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "PropertyKey": {
         "additionalProperties": false,
         "properties": {
@@ -33148,6 +34348,41 @@
         "required": [
           "ids"
         ],
+        "type": "object"
+      },
+      "RequiredMappingByIssueType": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeId": {
+            "type": "string"
+          },
+          "statusIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
+      "RequiredMappingByWorkflows": {
+        "additionalProperties": false,
+        "properties": {
+          "sourceWorkflowId": {
+            "type": "string"
+          },
+          "statusIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "targetWorkflowId": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "Resolution": {
@@ -35958,6 +37193,26 @@
         ],
         "type": "object"
       },
+      "StatusMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "StatusMigration": {
         "additionalProperties": true,
         "properties": {
@@ -36078,6 +37333,25 @@
         "required": [
           "statuses"
         ],
+        "type": "object"
+      },
+      "StatusesPerWorkflow": {
+        "additionalProperties": false,
+        "properties": {
+          "initialStatusId": {
+            "type": "string"
+          },
+          "statuses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "workflowId": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "StringList": {
@@ -37327,6 +38601,18 @@
           }
         }
       },
+      "WorkflowAssociationStatusMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "newStatusId": {
+            "type": "string"
+          },
+          "oldStatusId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "WorkflowCreate": {
         "additionalProperties": false,
         "maximum": 20,
@@ -37604,6 +38890,49 @@
         },
         "type": "object"
       },
+      "WorkflowMetadataAndIssueTypeRestModel": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowMetadataRestModel"
+          }
+        },
+        "required": [
+          "issueTypeIds",
+          "workflow"
+        ],
+        "type": "object"
+      },
+      "WorkflowMetadataRestModel": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersion"
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "name",
+          "version"
+        ],
+        "type": "object"
+      },
       "WorkflowName": {
         "type": "object",
         "description": "A workflow's name and version. Send the version that was read.",
@@ -37710,6 +39039,329 @@
         "required": [
           "ruleKey"
         ],
+        "type": "object"
+      },
+      "WorkflowScheme": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultWorkflow": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "draft": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "issueTypeMappings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "issueTypes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/IssueTypeDetails"
+            },
+            "readOnly": true,
+            "type": "object"
+          },
+          "lastModified": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "lastModifiedUser": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "originalDefaultWorkflow": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "originalIssueTypeMappings": {
+            "additionalProperties": {
+              "readOnly": true,
+              "type": "string"
+            },
+            "readOnly": true,
+            "type": "object"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "updateDraftIfNeeded": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowSchemeAssociation": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "workflowId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueTypeIds",
+          "workflowId"
+        ],
+        "type": "object"
+      },
+      "WorkflowSchemeAssociations": {
+        "additionalProperties": false,
+        "properties": {
+          "projectIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workflowScheme": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowScheme"
+              }
+            ]
+          }
+        },
+        "required": [
+          "projectIds",
+          "workflowScheme"
+        ],
+        "type": "object"
+      },
+      "WorkflowSchemeProjectAssociation": {
+        "additionalProperties": false,
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "workflowSchemeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId"
+        ],
+        "type": "object"
+      },
+      "WorkflowSchemeProjectSwitchBean": {
+        "additionalProperties": true,
+        "properties": {
+          "mappingsByIssueTypeOverride": {
+            "items": {
+              "$ref": "#/components/schemas/MappingsByIssueTypeOverride"
+            },
+            "type": "array"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "targetSchemeId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowSchemeProjectUsageDTO": {
+        "additionalProperties": false,
+        "properties": {
+          "projects": {
+            "$ref": "#/components/schemas/ProjectUsagePage"
+          },
+          "workflowSchemeId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowSchemeReadRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "projectIds": {
+            "items": {
+              "nullable": true,
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "workflowSchemeIds": {
+            "items": {
+              "nullable": true,
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "WorkflowSchemeReadResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultWorkflow": {
+            "$ref": "#/components/schemas/WorkflowMetadataRestModel"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WorkflowScope"
+          },
+          "taskId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersion"
+          },
+          "workflowsForIssueTypes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowMetadataAndIssueTypeRestModel"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "scope",
+          "version",
+          "workflowsForIssueTypes"
+        ],
+        "type": "object"
+      },
+      "WorkflowSchemeUpdateRequest": {
+        "additionalProperties": true,
+        "properties": {
+          "defaultWorkflowId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "statusMappingsByIssueTypeOverride": {
+            "items": {
+              "$ref": "#/components/schemas/MappingsByIssueTypeOverride"
+            },
+            "type": "array"
+          },
+          "statusMappingsByWorkflows": {
+            "items": {
+              "$ref": "#/components/schemas/MappingsByWorkflow"
+            },
+            "type": "array"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersion"
+          },
+          "workflowsForIssueTypes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowSchemeAssociation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "name",
+          "version"
+        ],
+        "type": "object"
+      },
+      "WorkflowSchemeUpdateRequiredMappingsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultWorkflowId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "workflowsForIssueTypes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowSchemeAssociation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "workflowsForIssueTypes"
+        ],
+        "type": "object"
+      },
+      "WorkflowSchemeUpdateRequiredMappingsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "statusMappingsByIssueTypes": {
+            "items": {
+              "$ref": "#/components/schemas/RequiredMappingByIssueType"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "statusMappingsByWorkflows": {
+            "items": {
+              "$ref": "#/components/schemas/RequiredMappingByWorkflows"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/StatusMetadata"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "statusesPerWorkflow": {
+            "items": {
+              "$ref": "#/components/schemas/StatusesPerWorkflow"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
         "type": "object"
       },
       "WorkflowScope": {

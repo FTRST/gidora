@@ -52,7 +52,7 @@ INSERT INTO workflows (name, transitions)
 SELECT 'Large', '[{"id":"0","name":"Create","type":"INITIAL","toStatusReference":"1"}]'::jsonb ||
 	jsonb_agg(jsonb_build_object('id', id::text, 'name', name, 'type', 'GLOBAL', 'toStatusReference', id::text) ORDER BY position) FROM statuses;
 INSERT INTO workflow_statuses SELECT w.id, s.id, s.position FROM workflows w, statuses s WHERE w.name = 'Large';
-UPDATE projects SET workflow_id = (SELECT id FROM workflows WHERE name = 'Large') WHERE key IN ('LARGE', 'PLAN');
+UPDATE projects SET workflow_scheme_id = (SELECT simple_scheme(id) FROM workflows WHERE name = 'Large') WHERE key IN ('LARGE', 'PLAN');
 
 INSERT INTO sprints (project_id, name, state, start_at, end_at, completed_at)
 SELECT p.id, 'Sprint ' || n, (CASE WHEN n <= 60 THEN 'closed' WHEN n = 61 THEN 'active' ELSE 'future' END)::sprint_state,

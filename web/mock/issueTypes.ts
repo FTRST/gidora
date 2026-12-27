@@ -1,5 +1,6 @@
 import type { components } from '../src/api/schema'
-import { canWatch, typesOf, seesIssue, visibleTypes, type MockIssue, type MockTypeScheme, type State } from './data.ts'
+import { flowOf } from './workflows.ts'
+import { categoryOf, canWatch, typesOf, seesIssue, visibleTypes, type MockIssue, type MockTypeScheme, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
 import { levelOf } from './parents.ts'
@@ -96,6 +97,7 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
     deleteIssueType: ({ state, params, query }) => {
       admin(state)
       const old = find(state, params.id)
+      if (state.workflowSchemes.some(x => old.id in x.types)) throw bad('schemes', 'Used by a workflow scheme.', 409)
       const key = 'alternativeIssueTypeId'
       const wanted = query.get(key)
       const next = wanted ? state.types.find((t) => t.id === wanted) : undefined
@@ -111,6 +113,11 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
       for (const issue of next ? issues : []) {
         const before = { ...issue }
         issue.typeId = next!.id
+        const f = flowOf(state, issue.projectId, issue.typeId)
+        if (!f.statuses.some(x => x.statusReference === issue.statusId)) {
+          issue.statusId = f.statuses.find(x => categoryOf(state, x.statusReference).key === categoryOf(state, issue.statusId).key)?.statusReference ?? f.transitions.find(t => t.type === 'INITIAL')!.toStatusReference
+          if (categoryOf(state, issue.statusId).key !== 'new') issue.inBacklog = false
+        }
         issue.updated = new Date().toISOString()
         record(state, issue, before)
       }

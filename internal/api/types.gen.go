@@ -2833,6 +2833,27 @@ func (e StatusEditStatusCategory) Valid() bool {
 	}
 }
 
+// Defines values for StatusMetadataCategory.
+const (
+	StatusMetadataCategoryDONE       StatusMetadataCategory = "DONE"
+	StatusMetadataCategoryINPROGRESS StatusMetadataCategory = "IN_PROGRESS"
+	StatusMetadataCategoryTODO       StatusMetadataCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the StatusMetadataCategory enum.
+func (e StatusMetadataCategory) Valid() bool {
+	switch e {
+	case StatusMetadataCategoryDONE:
+		return true
+	case StatusMetadataCategoryINPROGRESS:
+		return true
+	case StatusMetadataCategoryTODO:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusScopeType.
 const (
 	StatusScopeTypeGLOBAL  StatusScopeType = "GLOBAL"
@@ -5005,6 +5026,11 @@ type Configuration struct {
 	WatchingEnabled           *bool                      `json:"watchingEnabled,omitempty"`
 }
 
+// ContainerOfWorkflowSchemeAssociations defines model for ContainerOfWorkflowSchemeAssociations.
+type ContainerOfWorkflowSchemeAssociations struct {
+	Values []WorkflowSchemeAssociations `json:"values"`
+}
+
 // ContextDefaultValueUpdate defines model for ContextDefaultValueUpdate.
 type ContextDefaultValueUpdate struct {
 	ContextId     int64                          `json:"contextId"`
@@ -5273,6 +5299,12 @@ type DefaultShareScope struct {
 
 // DefaultShareScopeScope defines model for DefaultShareScope.Scope.
 type DefaultShareScopeScope string
+
+// DefaultWorkflow defines model for DefaultWorkflow.
+type DefaultWorkflow struct {
+	UpdateDraftIfNeeded *bool  `json:"updateDraftIfNeeded,omitempty"`
+	Workflow            string `json:"workflow"`
+}
 
 // DeleteAndReplaceVersionBean defines model for DeleteAndReplaceVersionBean.
 type DeleteAndReplaceVersionBean struct {
@@ -6493,6 +6525,21 @@ type IssueTypeWithStatus struct {
 	Subtask  *bool            `json:"subtask,omitempty"`
 }
 
+// IssueTypeWorkflowMapping defines model for IssueTypeWorkflowMapping.
+type IssueTypeWorkflowMapping struct {
+	IssueType           *string `json:"issueType,omitempty"`
+	UpdateDraftIfNeeded *bool   `json:"updateDraftIfNeeded,omitempty"`
+	Workflow            *string `json:"workflow,omitempty"`
+}
+
+// IssueTypesWorkflowMapping defines model for IssueTypesWorkflowMapping.
+type IssueTypesWorkflowMapping struct {
+	DefaultMapping      *bool     `json:"defaultMapping,omitempty"`
+	IssueTypes          *[]string `json:"issueTypes,omitempty"`
+	UpdateDraftIfNeeded *bool     `json:"updateDraftIfNeeded,omitempty"`
+	Workflow            *string   `json:"workflow,omitempty"`
+}
+
 // IssueUpdateDetails defines model for IssueUpdateDetails.
 type IssueUpdateDetails struct {
 	Fields               *map[string]any                    `json:"fields,omitempty"`
@@ -7014,6 +7061,19 @@ type ManagedGroup struct {
 	Schemes  int    `json:"schemes"`
 }
 
+// MappingsByIssueTypeOverride defines model for MappingsByIssueTypeOverride.
+type MappingsByIssueTypeOverride struct {
+	IssueTypeId    *string                             `json:"issueTypeId,omitempty"`
+	StatusMappings *[]WorkflowAssociationStatusMapping `json:"statusMappings,omitempty"`
+}
+
+// MappingsByWorkflow defines model for MappingsByWorkflow.
+type MappingsByWorkflow struct {
+	NewWorkflowId  string                             `json:"newWorkflowId"`
+	OldWorkflowId  string                             `json:"oldWorkflowId"`
+	StatusMappings []WorkflowAssociationStatusMapping `json:"statusMappings"`
+}
+
 // MentionableGroup defines model for MentionableGroup.
 type MentionableGroup struct {
 	GroupId string `json:"groupId"`
@@ -7440,6 +7500,17 @@ type PageBeanVersion struct {
 	StartAt    *int64     `json:"startAt,omitempty"`
 	Total      *int64     `json:"total,omitempty"`
 	Values     *[]Version `json:"values,omitempty"`
+}
+
+// PageBeanWorkflowScheme defines model for PageBeanWorkflowScheme.
+type PageBeanWorkflowScheme struct {
+	IsLast     *bool             `json:"isLast,omitempty"`
+	MaxResults *int32            `json:"maxResults,omitempty"`
+	NextPage   *string           `json:"nextPage,omitempty"`
+	Self       *string           `json:"self,omitempty"`
+	StartAt    *int64            `json:"startAt,omitempty"`
+	Total      *int64            `json:"total,omitempty"`
+	Values     *[]WorkflowScheme `json:"values,omitempty"`
 }
 
 // PageOfChangelogs defines model for PageOfChangelogs.
@@ -7911,6 +7982,17 @@ type ProjectRoleUser struct {
 	AccountId *string `json:"accountId,omitempty"`
 }
 
+// ProjectUsage defines model for ProjectUsage.
+type ProjectUsage struct {
+	Id *string `json:"id,omitempty"`
+}
+
+// ProjectUsagePage defines model for ProjectUsagePage.
+type ProjectUsagePage struct {
+	NextPageToken *string         `json:"nextPageToken,omitempty"`
+	Values        *[]ProjectUsage `json:"values,omitempty"`
+}
+
 // PropertyKey defines model for PropertyKey.
 type PropertyKey struct {
 	Key  *string `json:"key,omitempty"`
@@ -8010,6 +8092,19 @@ type ReorderIssueResolutionsRequest struct {
 	After    *string   `json:"after,omitempty"`
 	Ids      *[]string `json:"ids,omitempty"`
 	Position *string   `json:"position,omitempty"`
+}
+
+// RequiredMappingByIssueType defines model for RequiredMappingByIssueType.
+type RequiredMappingByIssueType struct {
+	IssueTypeId *string   `json:"issueTypeId,omitempty"`
+	StatusIds   *[]string `json:"statusIds,omitempty"`
+}
+
+// RequiredMappingByWorkflows defines model for RequiredMappingByWorkflows.
+type RequiredMappingByWorkflows struct {
+	SourceWorkflowId *string   `json:"sourceWorkflowId,omitempty"`
+	StatusIds        *[]string `json:"statusIds,omitempty"`
+	TargetWorkflowId *string   `json:"targetWorkflowId,omitempty"`
 }
 
 // Resolution defines model for Resolution.
@@ -8894,6 +8989,16 @@ type StatusMappingDTO struct {
 	AdditionalProperties map[string]any    `json:"-"`
 }
 
+// StatusMetadata defines model for StatusMetadata.
+type StatusMetadata struct {
+	Category *StatusMetadataCategory `json:"category,omitempty"`
+	Id       *string                 `json:"id,omitempty"`
+	Name     *string                 `json:"name,omitempty"`
+}
+
+// StatusMetadataCategory defines model for StatusMetadata.Category.
+type StatusMetadataCategory string
+
 // StatusMigration defines model for StatusMigration.
 type StatusMigration struct {
 	NewStatusReference   string         `json:"newStatusReference"`
@@ -8942,6 +9047,13 @@ type StatusUpdateStatusCategory string
 // StatusUpdateRequest defines model for StatusUpdateRequest.
 type StatusUpdateRequest struct {
 	Statuses []StatusUpdate `json:"statuses"`
+}
+
+// StatusesPerWorkflow defines model for StatusesPerWorkflow.
+type StatusesPerWorkflow struct {
+	InitialStatusId *string   `json:"initialStatusId,omitempty"`
+	Statuses        *[]string `json:"statuses,omitempty"`
+	WorkflowId      *string   `json:"workflowId,omitempty"`
 }
 
 // StringList defines model for StringList.
@@ -9372,6 +9484,12 @@ type WebhookTry struct {
 	Time    time.Time       `json:"time"`
 }
 
+// WorkflowAssociationStatusMapping defines model for WorkflowAssociationStatusMapping.
+type WorkflowAssociationStatusMapping struct {
+	NewStatusId *string `json:"newStatusId,omitempty"`
+	OldStatusId *string `json:"oldStatusId,omitempty"`
+}
+
 // WorkflowCreate defines model for WorkflowCreate.
 type WorkflowCreate struct {
 	Description                     *string               `json:"description,omitempty"`
@@ -9458,6 +9576,20 @@ type WorkflowLayout struct {
 	Y *float64 `json:"y,omitempty"`
 }
 
+// WorkflowMetadataAndIssueTypeRestModel defines model for WorkflowMetadataAndIssueTypeRestModel.
+type WorkflowMetadataAndIssueTypeRestModel struct {
+	IssueTypeIds []string                  `json:"issueTypeIds"`
+	Workflow     WorkflowMetadataRestModel `json:"workflow"`
+}
+
+// WorkflowMetadataRestModel defines model for WorkflowMetadataRestModel.
+type WorkflowMetadataRestModel struct {
+	Description string          `json:"description"`
+	Id          string          `json:"id"`
+	Name        string          `json:"name"`
+	Version     DocumentVersion `json:"version"`
+}
+
 // WorkflowName A workflow's name and version. Send the version that was read.
 type WorkflowName struct {
 	Name    string `json:"name"`
@@ -9491,6 +9623,101 @@ type WorkflowRuleConfiguration struct {
 	Id         *string            `json:"id"`
 	Parameters *map[string]string `json:"parameters,omitempty"`
 	RuleKey    string             `json:"ruleKey"`
+}
+
+// WorkflowScheme defines model for WorkflowScheme.
+type WorkflowScheme struct {
+	DefaultWorkflow           *string                      `json:"defaultWorkflow,omitempty"`
+	Description               *string                      `json:"description,omitempty"`
+	Draft                     *bool                        `json:"draft,omitempty"`
+	Id                        *int64                       `json:"id,omitempty"`
+	IssueTypeMappings         *map[string]string           `json:"issueTypeMappings,omitempty"`
+	IssueTypes                *map[string]IssueTypeDetails `json:"issueTypes,omitempty"`
+	LastModified              *string                      `json:"lastModified,omitempty"`
+	LastModifiedUser          *User                        `json:"lastModifiedUser,omitempty"`
+	Name                      *string                      `json:"name,omitempty"`
+	OriginalDefaultWorkflow   *string                      `json:"originalDefaultWorkflow,omitempty"`
+	OriginalIssueTypeMappings *map[string]string           `json:"originalIssueTypeMappings,omitempty"`
+	Self                      *string                      `json:"self,omitempty"`
+	UpdateDraftIfNeeded       *bool                        `json:"updateDraftIfNeeded,omitempty"`
+}
+
+// WorkflowSchemeAssociation defines model for WorkflowSchemeAssociation.
+type WorkflowSchemeAssociation struct {
+	IssueTypeIds []string `json:"issueTypeIds"`
+	WorkflowId   string   `json:"workflowId"`
+}
+
+// WorkflowSchemeAssociations defines model for WorkflowSchemeAssociations.
+type WorkflowSchemeAssociations struct {
+	ProjectIds     []string       `json:"projectIds"`
+	WorkflowScheme WorkflowScheme `json:"workflowScheme"`
+}
+
+// WorkflowSchemeProjectAssociation defines model for WorkflowSchemeProjectAssociation.
+type WorkflowSchemeProjectAssociation struct {
+	ProjectId        string  `json:"projectId"`
+	WorkflowSchemeId *string `json:"workflowSchemeId,omitempty"`
+}
+
+// WorkflowSchemeProjectSwitchBean defines model for WorkflowSchemeProjectSwitchBean.
+type WorkflowSchemeProjectSwitchBean struct {
+	MappingsByIssueTypeOverride *[]MappingsByIssueTypeOverride `json:"mappingsByIssueTypeOverride,omitempty"`
+	ProjectId                   *string                        `json:"projectId,omitempty"`
+	TargetSchemeId              *string                        `json:"targetSchemeId,omitempty"`
+	AdditionalProperties        map[string]any                 `json:"-"`
+}
+
+// WorkflowSchemeProjectUsageDTO defines model for WorkflowSchemeProjectUsageDTO.
+type WorkflowSchemeProjectUsageDTO struct {
+	Projects         *ProjectUsagePage `json:"projects,omitempty"`
+	WorkflowSchemeId *string           `json:"workflowSchemeId,omitempty"`
+}
+
+// WorkflowSchemeReadRequest defines model for WorkflowSchemeReadRequest.
+type WorkflowSchemeReadRequest struct {
+	ProjectIds        *[]*string `json:"projectIds"`
+	WorkflowSchemeIds *[]*string `json:"workflowSchemeIds"`
+}
+
+// WorkflowSchemeReadResponse defines model for WorkflowSchemeReadResponse.
+type WorkflowSchemeReadResponse struct {
+	DefaultWorkflow        *WorkflowMetadataRestModel              `json:"defaultWorkflow,omitempty"`
+	Description            *string                                 `json:"description"`
+	Id                     string                                  `json:"id"`
+	Name                   string                                  `json:"name"`
+	Scope                  WorkflowScope                           `json:"scope"`
+	TaskId                 *string                                 `json:"taskId"`
+	Version                DocumentVersion                         `json:"version"`
+	WorkflowsForIssueTypes []WorkflowMetadataAndIssueTypeRestModel `json:"workflowsForIssueTypes"`
+}
+
+// WorkflowSchemeUpdateRequest defines model for WorkflowSchemeUpdateRequest.
+type WorkflowSchemeUpdateRequest struct {
+	DefaultWorkflowId                 *string                        `json:"defaultWorkflowId,omitempty"`
+	Description                       string                         `json:"description"`
+	Id                                string                         `json:"id"`
+	Name                              string                         `json:"name"`
+	StatusMappingsByIssueTypeOverride *[]MappingsByIssueTypeOverride `json:"statusMappingsByIssueTypeOverride,omitempty"`
+	StatusMappingsByWorkflows         *[]MappingsByWorkflow          `json:"statusMappingsByWorkflows,omitempty"`
+	Version                           DocumentVersion                `json:"version"`
+	WorkflowsForIssueTypes            *[]WorkflowSchemeAssociation   `json:"workflowsForIssueTypes,omitempty"`
+	AdditionalProperties              map[string]any                 `json:"-"`
+}
+
+// WorkflowSchemeUpdateRequiredMappingsRequest defines model for WorkflowSchemeUpdateRequiredMappingsRequest.
+type WorkflowSchemeUpdateRequiredMappingsRequest struct {
+	DefaultWorkflowId      *string                     `json:"defaultWorkflowId"`
+	Id                     string                      `json:"id"`
+	WorkflowsForIssueTypes []WorkflowSchemeAssociation `json:"workflowsForIssueTypes"`
+}
+
+// WorkflowSchemeUpdateRequiredMappingsResponse defines model for WorkflowSchemeUpdateRequiredMappingsResponse.
+type WorkflowSchemeUpdateRequiredMappingsResponse struct {
+	StatusMappingsByIssueTypes *[]RequiredMappingByIssueType `json:"statusMappingsByIssueTypes,omitempty"`
+	StatusMappingsByWorkflows  *[]RequiredMappingByWorkflows `json:"statusMappingsByWorkflows,omitempty"`
+	Statuses                   *[]StatusMetadata             `json:"statuses,omitempty"`
+	StatusesPerWorkflow        *[]StatusesPerWorkflow        `json:"statusesPerWorkflow,omitempty"`
 }
 
 // WorkflowScope defines model for WorkflowScope.
@@ -10651,6 +10878,65 @@ type SearchWorkflowsParams struct {
 	ProjectId   *int64  `form:"projectId,omitempty" json:"projectId,omitempty"`
 }
 
+// GetAllWorkflowSchemesParams defines parameters for GetAllWorkflowSchemes.
+type GetAllWorkflowSchemesParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetWorkflowSchemeProjectAssociationsParams defines parameters for GetWorkflowSchemeProjectAssociations.
+type GetWorkflowSchemeProjectAssociationsParams struct {
+	ProjectId []int64 `form:"projectId" json:"projectId"`
+}
+
+// GetWorkflowSchemeParams defines parameters for GetWorkflowScheme.
+type GetWorkflowSchemeParams struct {
+	ReturnDraftIfExists *bool `form:"returnDraftIfExists,omitempty" json:"returnDraftIfExists,omitempty"`
+}
+
+// DeleteDefaultWorkflowParams defines parameters for DeleteDefaultWorkflow.
+type DeleteDefaultWorkflowParams struct {
+	UpdateDraftIfNeeded *bool `form:"updateDraftIfNeeded,omitempty" json:"updateDraftIfNeeded,omitempty"`
+}
+
+// GetDefaultWorkflowParams defines parameters for GetDefaultWorkflow.
+type GetDefaultWorkflowParams struct {
+	ReturnDraftIfExists *bool `form:"returnDraftIfExists,omitempty" json:"returnDraftIfExists,omitempty"`
+}
+
+// DeleteWorkflowSchemeIssueTypeParams defines parameters for DeleteWorkflowSchemeIssueType.
+type DeleteWorkflowSchemeIssueTypeParams struct {
+	UpdateDraftIfNeeded *bool `form:"updateDraftIfNeeded,omitempty" json:"updateDraftIfNeeded,omitempty"`
+}
+
+// GetWorkflowSchemeIssueTypeParams defines parameters for GetWorkflowSchemeIssueType.
+type GetWorkflowSchemeIssueTypeParams struct {
+	ReturnDraftIfExists *bool `form:"returnDraftIfExists,omitempty" json:"returnDraftIfExists,omitempty"`
+}
+
+// DeleteWorkflowMappingParams defines parameters for DeleteWorkflowMapping.
+type DeleteWorkflowMappingParams struct {
+	WorkflowName        string `form:"workflowName" json:"workflowName"`
+	UpdateDraftIfNeeded *bool  `form:"updateDraftIfNeeded,omitempty" json:"updateDraftIfNeeded,omitempty"`
+}
+
+// GetWorkflowParams defines parameters for GetWorkflow.
+type GetWorkflowParams struct {
+	WorkflowName        *string `form:"workflowName,omitempty" json:"workflowName,omitempty"`
+	ReturnDraftIfExists *bool   `form:"returnDraftIfExists,omitempty" json:"returnDraftIfExists,omitempty"`
+}
+
+// UpdateWorkflowMappingParams defines parameters for UpdateWorkflowMapping.
+type UpdateWorkflowMappingParams struct {
+	WorkflowName string `form:"workflowName" json:"workflowName"`
+}
+
+// GetProjectUsagesForWorkflowSchemeParams defines parameters for GetProjectUsagesForWorkflowScheme.
+type GetProjectUsagesForWorkflowSchemeParams struct {
+	NextPageToken *string `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // GetIdsOfWorklogsDeletedSinceParams defines parameters for GetIdsOfWorklogsDeletedSince.
 type GetIdsOfWorklogsDeletedSinceParams struct {
 	Since *int64 `form:"since,omitempty" json:"since,omitempty"`
@@ -10827,9 +11113,11 @@ type GetStatusHistoryParams struct {
 
 // SetProjectWorkflowJSONBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONBody struct {
-	SeenWorkflowId *openapi_types.UUID `json:"seenWorkflowId,omitempty"`
-	StatusMappings *[]StatusMigration  `json:"statusMappings,omitempty"`
-	WorkflowId     openapi_types.UUID  `json:"workflowId"`
+	MappingsByIssueTypeOverride *[]MappingsByIssueTypeOverride `json:"mappingsByIssueTypeOverride,omitempty"`
+	SeenSchemeId                *string                        `json:"seenSchemeId,omitempty"`
+	SeenWorkflowId              *openapi_types.UUID            `json:"seenWorkflowId,omitempty"`
+	StatusMappings              *[]StatusMigration             `json:"statusMappings,omitempty"`
+	WorkflowId                  openapi_types.UUID             `json:"workflowId"`
 }
 
 // RemoveProvisioningParams defines parameters for RemoveProvisioning.
@@ -11222,6 +11510,36 @@ type CreateWorkflowsJSONRequestBody = WorkflowCreateRequest
 
 // UpdateWorkflowsJSONRequestBody defines body for UpdateWorkflows for application/json ContentType.
 type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
+
+// CreateWorkflowSchemeJSONRequestBody defines body for CreateWorkflowScheme for application/json ContentType.
+type CreateWorkflowSchemeJSONRequestBody = WorkflowScheme
+
+// AssignSchemeToProjectJSONRequestBody defines body for AssignSchemeToProject for application/json ContentType.
+type AssignSchemeToProjectJSONRequestBody = WorkflowSchemeProjectAssociation
+
+// SwitchWorkflowSchemeForProjectJSONRequestBody defines body for SwitchWorkflowSchemeForProject for application/json ContentType.
+type SwitchWorkflowSchemeForProjectJSONRequestBody = WorkflowSchemeProjectSwitchBean
+
+// ReadWorkflowSchemesJSONRequestBody defines body for ReadWorkflowSchemes for application/json ContentType.
+type ReadWorkflowSchemesJSONRequestBody = WorkflowSchemeReadRequest
+
+// UpdateSchemesJSONRequestBody defines body for UpdateSchemes for application/json ContentType.
+type UpdateSchemesJSONRequestBody = WorkflowSchemeUpdateRequest
+
+// GetRequiredWorkflowSchemeMappingsJSONRequestBody defines body for GetRequiredWorkflowSchemeMappings for application/json ContentType.
+type GetRequiredWorkflowSchemeMappingsJSONRequestBody = WorkflowSchemeUpdateRequiredMappingsRequest
+
+// UpdateWorkflowSchemeJSONRequestBody defines body for UpdateWorkflowScheme for application/json ContentType.
+type UpdateWorkflowSchemeJSONRequestBody = WorkflowScheme
+
+// UpdateDefaultWorkflowJSONRequestBody defines body for UpdateDefaultWorkflow for application/json ContentType.
+type UpdateDefaultWorkflowJSONRequestBody = DefaultWorkflow
+
+// SetWorkflowSchemeIssueTypeJSONRequestBody defines body for SetWorkflowSchemeIssueType for application/json ContentType.
+type SetWorkflowSchemeIssueTypeJSONRequestBody = IssueTypeWorkflowMapping
+
+// UpdateWorkflowMappingJSONRequestBody defines body for UpdateWorkflowMapping for application/json ContentType.
+type UpdateWorkflowMappingJSONRequestBody = IssueTypesWorkflowMapping
 
 // GetWorklogsForIdsJSONRequestBody defines body for GetWorklogsForIds for application/json ContentType.
 type GetWorklogsForIdsJSONRequestBody = WorklogIdsRequestBean
@@ -18438,6 +18756,269 @@ func (a Visibility) MarshalJSON() ([]byte, error) {
 		object["value"], err = runtime.JSONMarshal(a.Value)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'value': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for WorkflowSchemeProjectSwitchBean. Returns the specified
+// element and whether it was found
+func (a WorkflowSchemeProjectSwitchBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for WorkflowSchemeProjectSwitchBean
+func (a *WorkflowSchemeProjectSwitchBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for WorkflowSchemeProjectSwitchBean to handle AdditionalProperties
+func (a *WorkflowSchemeProjectSwitchBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["mappingsByIssueTypeOverride"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.MappingsByIssueTypeOverride)
+		if err != nil {
+			return fmt.Errorf("error reading 'mappingsByIssueTypeOverride': %w", err)
+		}
+		delete(object, "mappingsByIssueTypeOverride")
+	}
+
+	if raw, found := object["projectId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.ProjectId)
+		if err != nil {
+			return fmt.Errorf("error reading 'projectId': %w", err)
+		}
+		delete(object, "projectId")
+	}
+
+	if raw, found := object["targetSchemeId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.TargetSchemeId)
+		if err != nil {
+			return fmt.Errorf("error reading 'targetSchemeId': %w", err)
+		}
+		delete(object, "targetSchemeId")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for WorkflowSchemeProjectSwitchBean to handle AdditionalProperties
+func (a WorkflowSchemeProjectSwitchBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.MappingsByIssueTypeOverride != nil {
+		object["mappingsByIssueTypeOverride"], err = runtime.JSONMarshal(a.MappingsByIssueTypeOverride)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'mappingsByIssueTypeOverride': %w", err)
+		}
+	}
+
+	if a.ProjectId != nil {
+		object["projectId"], err = runtime.JSONMarshal(a.ProjectId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'projectId': %w", err)
+		}
+	}
+
+	if a.TargetSchemeId != nil {
+		object["targetSchemeId"], err = runtime.JSONMarshal(a.TargetSchemeId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'targetSchemeId': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for WorkflowSchemeUpdateRequest. Returns the specified
+// element and whether it was found
+func (a WorkflowSchemeUpdateRequest) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for WorkflowSchemeUpdateRequest
+func (a *WorkflowSchemeUpdateRequest) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for WorkflowSchemeUpdateRequest to handle AdditionalProperties
+func (a *WorkflowSchemeUpdateRequest) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["defaultWorkflowId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultWorkflowId)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultWorkflowId': %w", err)
+		}
+		delete(object, "defaultWorkflowId")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["statusMappingsByIssueTypeOverride"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusMappingsByIssueTypeOverride)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusMappingsByIssueTypeOverride': %w", err)
+		}
+		delete(object, "statusMappingsByIssueTypeOverride")
+	}
+
+	if raw, found := object["statusMappingsByWorkflows"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusMappingsByWorkflows)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusMappingsByWorkflows': %w", err)
+		}
+		delete(object, "statusMappingsByWorkflows")
+	}
+
+	if raw, found := object["version"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Version)
+		if err != nil {
+			return fmt.Errorf("error reading 'version': %w", err)
+		}
+		delete(object, "version")
+	}
+
+	if raw, found := object["workflowsForIssueTypes"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.WorkflowsForIssueTypes)
+		if err != nil {
+			return fmt.Errorf("error reading 'workflowsForIssueTypes': %w", err)
+		}
+		delete(object, "workflowsForIssueTypes")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for WorkflowSchemeUpdateRequest to handle AdditionalProperties
+func (a WorkflowSchemeUpdateRequest) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.DefaultWorkflowId != nil {
+		object["defaultWorkflowId"], err = runtime.JSONMarshal(a.DefaultWorkflowId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'defaultWorkflowId': %w", err)
+		}
+	}
+
+	object["description"], err = runtime.JSONMarshal(a.Description)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'description': %w", err)
+	}
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	if a.StatusMappingsByIssueTypeOverride != nil {
+		object["statusMappingsByIssueTypeOverride"], err = runtime.JSONMarshal(a.StatusMappingsByIssueTypeOverride)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'statusMappingsByIssueTypeOverride': %w", err)
+		}
+	}
+
+	if a.StatusMappingsByWorkflows != nil {
+		object["statusMappingsByWorkflows"], err = runtime.JSONMarshal(a.StatusMappingsByWorkflows)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'statusMappingsByWorkflows': %w", err)
+		}
+	}
+
+	object["version"], err = runtime.JSONMarshal(a.Version)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'version': %w", err)
+	}
+
+	if a.WorkflowsForIssueTypes != nil {
+		object["workflowsForIssueTypes"], err = runtime.JSONMarshal(a.WorkflowsForIssueTypes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'workflowsForIssueTypes': %w", err)
 		}
 	}
 

@@ -28,6 +28,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"fields/options":          "createCustomFieldOption updateCustomFieldOption reorderCustomFieldOptions deleteCustomFieldOption",
 		"fields/screens":          "changeScreens",
 		"workflows/service":       "createStatuses updateStatuses deleteStatusesById saveStatuses deleteInactiveWorkflow createWorkflows updateWorkflows setProjectWorkflow renameWorkflow",
+		"workflows/schemes":       "createWorkflowScheme assignSchemeToProject switchWorkflowSchemeForProject updateSchemes deleteWorkflowScheme updateWorkflowScheme deleteDefaultWorkflow updateDefaultWorkflow deleteWorkflowSchemeIssueType setWorkflowSchemeIssueType deleteWorkflowMapping updateWorkflowMapping",
 		"workflows/drafts":        "saveWorkflowDraft discardWorkflowDraft publishWorkflowDraft",
 		"resolutions/resolutions": "createResolution setDefaultResolution moveResolutions updateResolution deleteResolution",
 		"issuetypes/types":        "createIssueType updateIssueType deleteIssueType",
@@ -39,7 +40,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"server/administration":   "setBanner setServerSettings",
 	}
 	exceptions := map[string]string{
-		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField",
+		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows readWorkflowSchemes getRequiredWorkflowSchemeMappings getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField",
 		"fixed options, no writes":            "setSharedTimeTrackingConfiguration",
 		"delivery only":                       "testEmail emailInvitation sendWebhookAgain testWebhook",
 		"personal settings or session":        "setAutoWatch setDevice removeDevice setEmailNotifications setEmailSchedule stopEmails setLanguage setNotificationSettings setProjectNotificationSettings readNotifications setNotificationRead linkOidc unlinkOidc changePassword resetPassword signIn signOut createApiToken deleteApiToken",

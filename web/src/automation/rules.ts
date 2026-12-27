@@ -59,7 +59,6 @@ export function useRuleNames() {
     ])
     if (!settable.data || !types.data || !priorities.data?.values || !found || !peopleHere.data || !groups.data) throw new Error('The choices could not be read.')
     const custom = settable.data.filter((f) => !(f.id in core)).map((f) => ({ key: f.id, name: f.name ?? '', kind: f.kind, trashed: false, options: f.options }))
-    // Each type has the same statuses, those of the project.
     const statuses = new Map(types.data.flatMap((type) => type.statuses ?? []).map((s) => [s.id!, s.name!]))
     const targets = [
       { value: 'assignee', label: t('issue.assignee') }, { value: 'reporter', label: t('issue.reporter') }, { value: 'watchers', label: t('results.watchers') },

@@ -92,6 +92,11 @@ for (const [source, items] of Object.entries(wanted)) {
       ids.add(operationId)
       const op = renameRefsIf(source, strip(found.op))
       op.operationId = operationId
+      // A18 switches in one transaction without a background task.
+      if (id === 'switchWorkflowSchemeForProject') {
+        delete op.responses['303']
+        op.responses['204'] = {}
+      }
       if (id === 'getAuditRecords') {
         for (const name of ['actor', 'category']) op.parameters.push({ in: 'query', name, schema: { type: 'string' } })
         op.responses['400'] = {}

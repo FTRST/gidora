@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Schemes from './Schemes.vue'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
@@ -18,7 +19,7 @@ const props = defineProps<{ project: string }>()
 const emit = defineEmits<{ missing: [] }>()
 const { t } = useI18n()
 const session = useSessionStore()
-const current = ref<{ id: string; name: string }>()
+const current = ref<Awaited<ReturnType<typeof readAssignment>>>()
 const failed = ref(false)
 const open = ref(false)
 const flows = ref<Flow[]>([])
@@ -84,7 +85,7 @@ async function save() {
       body: { workflowId: id, seenWorkflowId: current.value?.id, statusMappings: migrations(removed.value, targets.value) },
     })
     if (response.ok) {
-      current.value = { id, name }
+      current.value = { id, name, types: {}, schemeId: undefined }
       open.value = false
       return
     }
@@ -112,8 +113,10 @@ async function save() {
     <h2 class="text-lg">{{ t('workflow.one') }}</h2>
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load()">{{ t('error.retry') }}</AppButton></EmptyState>
     <template v-else-if="current">
-      <p class="mb-2"><bdi>{{ current.name }}</bdi></p>
-      <AppButton v-if="session.administrator" @click="load(true)">{{ t('workflow.change') }}</AppButton>
+      <p v-if="Object.keys(current.types).length">{{ t('workflow.schemes') }}</p>
+      <p v-else class="mb-2"><bdi>{{ current.name }}</bdi></p>
+      <Schemes v-if="session.administrator" :project="project" @saved="load()" />
+      <AppButton v-if="session.administrator && !Object.keys(current.types).length" @click="load(true)">{{ t('workflow.change') }}</AppButton>
     </template>
     <LoadingSpinner v-if="busy && !open" />
     <AppDialog v-model:open="open" :title="t('workflow.change')" :dirty="selected !== current?.id">

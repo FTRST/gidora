@@ -1,3 +1,4 @@
+import { categoryOf } from './data.ts'
 import type { MockComponent } from './components.ts'
 import type { MockVersion } from './versions.ts'
 import type { Handlers } from './handlers.ts'
@@ -67,19 +68,20 @@ function restore(state: State, idOrKey: unknown, wanted?: string) {
   state.sprints.push(...item.sprints)
   state.components.push(...item.components)
   state.versions.push(...item.versions)
-  const flow = flowOf(state, project.id)
-  const initial = flow.transitions.find((t) => t.type === 'INITIAL')!.toStatusReference
   const name = (id: string) => state.statuses.find((s) => s.id === id)?.name ?? id
   const counts = new Map<string, number>()
   for (const issue of item.issues) {
     issue.key = issue.key.replace(/^[^-]+/, key)
+    const flow = flowOf(state, project.id, issue.typeId)
     if (!flow.statuses.some((s) => s.statusReference === issue.statusId)) {
-      counts.set(issue.statusId, (counts.get(issue.statusId) ?? 0) + 1)
-      issue.statusId = initial
+      const to = flow.statuses.find(x => categoryOf(state, x.statusReference).key === categoryOf(state, issue.statusId).key)?.statusReference ?? flow.transitions.find(t => t.type === 'INITIAL')!.toStatusReference
+      const pair = issue.statusId + '/' + to
+      counts.set(pair, (counts.get(pair) ?? 0) + 1)
+      issue.statusId = to
     }
     settle(state, issue)
   }
-  const statuses = [...counts].map(([from, issues]) => ({ from: name(from), to: name(initial), issues }))
+  const statuses = [...counts].map(([pair, issues]) => ({ from: name(pair.split('/')[0]!), to: name(pair.split('/')[1]!), issues }))
   return { project, answer: { id: project.id, key, lostKeys, statuses, leftBacklog: 0 } }
 }
 
