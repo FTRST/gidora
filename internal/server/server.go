@@ -224,7 +224,7 @@ func New(c Config) (http.Handler, error) {
 		return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
 	}))
 	mux.Handle("/", webApp(c.App))
-	return secureHeaders(crossOrigin.Handler(mux)), nil
+	return secureHeaders(crossOrigin.Handler(mux), strings.HasPrefix(c.URL, "https://")), nil
 }
 
 // serverInfo says "Cloud" because clients use it to choose which API to speak.
@@ -273,12 +273,19 @@ func webApp(app fs.FS) http.Handler {
 	})
 }
 
-func secureHeaders(next http.Handler) http.Handler {
+// secureHeaders limits what a page can load and who can use it. https is for a
+// site with such an address: browsers then never go there without it.
+func secureHeaders(next http.Handler, https bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		h.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=(), payment=(), usb=()")
+		if https {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
 		next.ServeHTTP(w, r)
 	})
 }
