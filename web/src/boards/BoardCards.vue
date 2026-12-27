@@ -226,10 +226,10 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       <template v-for="(status, i) in hiddenIn" :key="status">{{ i ? ' · ' : '' }}<bdi>{{ status }}</bdi></template>
     </p>
     <p v-if="!backlog && !cards.length && !hiddenCount && (filtered || !groups.some((g) => g.count))" class="mb-4 text-muted">{{ t(fits ? 'board.noMatch' : sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
-    <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
-      <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
+    <div v-if="!backlog" class="mb-4 flex flex-wrap gap-x-1 border-b border-rule md:hidden">
+      <AppButton v-for="column in groups" :key="column.id" variant="tab" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"
-        class="min-w-0 grow wrap-anywhere aria-pressed:border-selected-rule aria-pressed:bg-selected aria-pressed:text-selected-ink aria-pressed:underline"
+        class="min-w-0 grow wrap-anywhere"
         @click="active = column.id"><bdi>{{ name('status', column.name) }}</bdi> ({{ column.label }})</AppButton>
     </div>
     <div ref="lists" class="grid gap-4" :class="{ 'md:-mx-2 md:-mt-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto md:px-2 md:pt-2': !backlog }">

@@ -112,7 +112,7 @@ test('change the components of an issue, and read it in the history', async ({ p
   await page.getByRole('button', { name: 'Remove Shop' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(field(page).locator('..')).toContainText('None')
-  await page.getByRole('button', { name: 'History' }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
   await expect(main(page).getByRole('listitem').filter({ hasText: 'Components' })).toHaveCount(2)
 })
 
