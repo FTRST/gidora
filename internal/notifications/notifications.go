@@ -21,7 +21,8 @@ type Event struct {
 	Assignee            string
 	Status              bool
 	ChangeID, CommentID int64
-	// The accounts that the description and the comment didn't mention before.
+	// The accounts and groups that the description or a long text field, and the
+	// comment, didn't mention before, by ID.
 	// Edited says that the comment isn't new, so only they hear about it.
 	Mentioned, InComment []string
 	Edited               bool
@@ -44,7 +45,11 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 			UNION ALL
 			SELECT 2, 'mention', unnest($9::text[]), true
 			UNION ALL
+			`+throughGroups(2, "$9", "$6")+`
+			UNION ALL
 			SELECT 3, 'mention', unnest($7::text[]), false
+			UNION ALL
+			`+throughGroups(3, "$7", "")+`
 			UNION ALL
 			SELECT 4, 'status', w.account_id, false FROM issue_watchers w WHERE w.issue_id = i.id AND w.watching AND $4
 			UNION ALL

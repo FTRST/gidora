@@ -358,7 +358,7 @@ export function seed() {
     linkTypes: linkTypes(),
     issueLinks: [] as MockLink[],
     autoWatch: new Map<string, boolean>(),
-    emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' },
+    emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false, signIn: 'password' as const },
     noEmails: new Set<string>(),
     notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(),
     projectNotify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(),
