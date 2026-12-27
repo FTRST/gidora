@@ -515,6 +515,7 @@
   "jira.forbidden": "Fichier ignoré faute de droits d’accès",
   "jira.found": "Personnes trouvées",
   "jira.free": "Clé de projet disponible",
+  "jira.full": "Fichier ignoré faute de place dans le projet",
   "jira.gaps": "Numéros de ticket laissés libres",
   "jira.gone": "Fichier ignoré car introuvable",
   "jira.groups": "Appartenances aux groupes",

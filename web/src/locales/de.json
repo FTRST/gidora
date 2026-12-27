@@ -515,6 +515,7 @@
   "jira.forbidden": "Datei wegen fehlender Zugriffsrechte übersprungen",
   "jira.found": "Gefundene Personen",
   "jira.free": "Projektschlüssel verfügbar",
+  "jira.full": "Datei wegen fehlenden Platzes im Projekt übersprungen",
   "jira.gaps": "Freigelassene Vorgangsnummern",
   "jira.gone": "Fehlende Datei übersprungen",
   "jira.groups": "Gruppenmitgliedschaften",
