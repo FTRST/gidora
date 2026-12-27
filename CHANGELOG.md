@@ -4,6 +4,8 @@
 
 - [Settings](docs/designs/u4-edit-in-dialogs.md) show their values, and a button opens a dialog to change them. So do projects, board columns, file limits and your password.
 - [Search to choose](docs/designs/u2-search-to-choose.md): type part of a name to choose people, groups, projects, issues, workflows and other long lists. No field asks for an account ID any more.
+- [Content from outside](docs/designs/k3-review-outside-content.md) was reviewed. Requests that arrive very slowly are ended, imports from Jira only connect to public addresses, and deleting an issue type no longer blocks other changes in rare cases.
+- [Who can see and change what](docs/designs/k2-review-access.md) was reviewed for every operation. No problems were found, and a new test repeats the check for operations that come later.
 - [Running Gidora safely](docs/security.md) is a new guide. With an HTTPS address in `GIDORA_URL`, browsers no longer use the site without it. In the new `compose.yaml` Gidora's container can't change its own files.
 - [Choosing an issue](docs/designs/d3-faster-text-search.md) by typing a part of its key or title is much faster on large sites. If PostgreSQL has the extension `pg_trgm`, Gidora adds it and an index at the next start, which can take some seconds.
 - [Repeated wrong passwords](docs/sign-in-limits.md) are refused for up to 15 minutes, and administrators see them in the log. Behind a proxy, set `GIDORA_PROXIES`.
