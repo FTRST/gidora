@@ -28,6 +28,20 @@ const categories: Record<string, string> = {
   people: 'people.title', projects: 'nav.projects', access: 'audit.access', fields: 'results.fields',
   workflows: 'workflow.title', signIn: 'signIn.settings', settings: 'audit.settings', automation: 'automation.title', webhooks: 'webhook.title',
 }
+/** Fields are columns of the server. Those without a name here are shown as they are. */
+const fields: Record<string, string> = {
+  account_id: 'audit.account', actor: 'audit.account', owner: 'webhook.owner', lead_account_id: 'access.lead', group_id: 'groups.group',
+  role_id: 'audit.role', permission: 'audit.permission', project_id: 'issue.project', workflow_id: 'workflow.one', status_id: 'issue.status',
+  type_id: 'issue.type', field_id: 'actions.field', level_id: 'issue.security', screen_id: 'screens.screen', permission_scheme_id: 'schemes.one',
+  issue_type_scheme_id: 'types.scheme', key: 'project.key', name: 'project.name', description: 'issue.description', active: 'people.active',
+  administrator: 'name.administrator', category: 'workflow.category', position: 'board.position', icon: 'types.icon', events: 'webhook.events',
+  event: 'automation.when', jql: 'automation.condition', email: 'signIn.email', password: 'signIn.password', credential: 'webhook.secret', url: 'web.url',
+}
+const fieldName = (name = '') => fields[name] ? t(fields[name]) : name
+function auditText(key = '') {
+  const message = `audit.${key}`
+  return t(message)
+}
 const options = computed(() => [{ value: '', label: t('progress.categories') }, ...Object.entries(categories).map(([value, key]) => ({ value, label: t(key) }))])
 const route = useRoute()
 const router = useRouter()
@@ -100,16 +114,16 @@ function more() {
         <details>
           <summary class="min-h-11 cursor-pointer py-3 font-bold">
             <bdi v-if="entry.created">{{ formatMoment(entry.created) }}</bdi> ·
-            {{ t(categories[entry.category ?? ''] ?? 'audit.title') }} · {{ t('audit.' + entry.summary) }}
+            {{ t(categories[entry.category ?? ''] ?? 'audit.title') }} · {{ auditText(entry.summary) }}
             <bdi>{{ label(entry.objectItem) }}</bdi>
-            <span class="block text-muted"><bdi>{{ entry.description }}</bdi> · {{ t('audit.' + entry.eventSource) }}</span>
+            <span class="block text-muted"><bdi>{{ entry.description }}</bdi> · {{ auditText(entry.eventSource) }}</span>
           </summary>
           <div class="grid gap-2 border-s-4 border-rule ps-3 pb-4">
             <p><bdi>{{ entry.objectItem?.typeName }}</bdi> <bdi>{{ entry.objectItem?.id }}</bdi></p>
-            <p v-if="entry.authorKey">{{ t('members.person') }} <bdi>{{ entry.authorKey }}</bdi></p>
+            <p v-if="entry.authorKey">{{ t('audit.account') }} <bdi>{{ entry.authorKey }}</bdi></p>
             <p v-if="entry.objectItem?.parentId">{{ t('issue.project') }} <bdi>{{ entry.objectItem.parentId }}</bdi></p>
             <dl v-for="change in entry.changedValues" :key="change.fieldName">
-              <dt class="font-bold"><bdi>{{ change.fieldName }}</bdi></dt>
+              <dt class="font-bold"><bdi>{{ fieldName(change.fieldName) }}</bdi></dt>
               <dd v-if="change.changedFrom">{{ t('history.before') }} <bdi>{{ change.changedFrom }}</bdi></dd>
               <dd v-if="change.changedTo">{{ t('history.after') }} <bdi>{{ change.changedTo }}</bdi></dd>
               <dd v-if="!change.changedFrom && !change.changedTo">{{ t('audit.hidden') }}</dd>

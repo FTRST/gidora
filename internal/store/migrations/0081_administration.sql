@@ -60,6 +60,32 @@ CREATE FUNCTION audit_label(v text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
     SELECT CASE WHEN v LIKE '%@%' OR v LIKE '%://%' THEN '' ELSE coalesce(v,'') END
 $$;
 
+-- Entries keep the names of the time, because an ID means nothing to a reader and
+-- its object can be gone later. A name comes with its ID, since names change.
+CREATE FUNCTION audit_name(kind text, field text, v text) RETURNS text LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    source text := CASE
+        WHEN field IN ('account_id','lead_account_id','owner','actor') THEN 'users'
+        WHEN field = 'scheme_id' AND kind LIKE 'security%' THEN 'security_schemes'
+        WHEN field = 'scheme_id' AND kind LIKE 'permission%' THEN 'permission_schemes'
+        WHEN field = 'scheme_id' THEN 'issue_type_schemes'
+        ELSE CASE field WHEN 'group_id' THEN 'groups' WHEN 'role_id' THEN 'roles' WHEN 'project_id' THEN 'projects'
+            WHEN 'workflow_id' THEN 'workflows' WHEN 'status_id' THEN 'statuses' WHEN 'type_id' THEN 'issue_types'
+            WHEN 'default_type_id' THEN 'issue_types' WHEN 'field_id' THEN 'custom_fields' WHEN 'context_id' THEN 'field_contexts'
+            WHEN 'screen_id' THEN 'screens' WHEN 'level_id' THEN 'security_levels' WHEN 'permission_scheme_id' THEN 'permission_schemes'
+            WHEN 'security_scheme_id' THEN 'security_schemes' WHEN 'issue_type_scheme_id' THEN 'issue_type_schemes' END END;
+    found text;
+BEGIN
+    IF source IS NULL OR v IS NULL THEN RETURN NULL; END IF;
+    IF source = 'users' THEN
+        SELECT display_name INTO found FROM users WHERE account_id = v;
+    ELSE
+        EXECUTE format('SELECT name FROM %I WHERE id = %L', source, v) INTO found;
+    END IF;
+    RETURN nullif(audit_label(found), '');
+END;
+$$;
+
 CREATE FUNCTION append_audit(section text, kind text, operation text, previous jsonb, current_values jsonb,
                              hidden text[]) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
@@ -69,9 +95,20 @@ DECLARE
     person text := audit_label(current_setting('gidora.actor_name'));
     account text := current_setting('gidora.actor');
     source text := current_setting('gidora.origin');
-    verb text := CASE operation WHEN 'INSERT' THEN 'created' WHEN 'DELETE' THEN 'deleted' ELSE 'changed' END;
+    -- These rows join two things, or belong to one that can have several.
+    joined text := CASE kind WHEN 'group_members' THEN 'group_id' WHEN 'project_groups' THEN 'group_id' WHEN 'project_members' THEN 'account_id'
+        WHEN 'permission_grants' THEN 'scheme_id' WHEN 'security_members' THEN 'level_id' WHEN 'workflow_statuses' THEN 'workflow_id'
+        WHEN 'issue_type_scheme_items' THEN 'scheme_id' WHEN 'field_context_projects' THEN 'context_id' WHEN 'screen_assignments' THEN 'screen_id'
+        WHEN 'provider_groups' THEN 'group_id' WHEN 'oidc_links' THEN 'account_id' WHEN 'scim_users' THEN 'account_id'
+        WHEN 'scim_group_members' THEN 'group_id' END;
+    verb text := CASE WHEN operation = 'UPDATE' THEN 'changed' WHEN joined IS NULL THEN CASE operation WHEN 'INSERT' THEN 'created' ELSE 'deleted' END
+        WHEN operation = 'INSERT' THEN 'added' ELSE 'removed' END;
     delta jsonb;
 BEGIN
+    IF label = '' THEN
+        label := coalesce(audit_name(kind, coalesce(joined, CASE kind WHEN 'workflow_drafts' THEN 'workflow_id' END),
+            coalesce(item->>joined, object_key)), '');
+    END IF;
     IF operation = 'UPDATE' THEN
         IF previous->'trashed' IS DISTINCT FROM item->'trashed' THEN
             verb := CASE WHEN (item->>'trashed')::boolean THEN 'trashed' ELSE 'restored' END;
@@ -87,7 +124,8 @@ BEGIN
     END IF;
 
     SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
-        'fieldName', field, 'changedFrom', audit_label(before_value), 'changedTo', audit_label(after_value)
+        'fieldName', field, 'changedFrom', coalesce(audit_name(kind, field, before_value) || ' (' || before_value || ')', audit_label(before_value)),
+        'changedTo', coalesce(audit_name(kind, field, after_value) || ' (' || after_value || ')', audit_label(after_value))
     )) ORDER BY field) INTO delta
     FROM (
         SELECT key AS field, previous->>key AS before_value, current_values->>key AS after_value

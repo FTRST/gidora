@@ -39,13 +39,13 @@ func TestAdministrativeWrites(t *testing.T) {
 		"server/administration":   "setBanner setServerSettings",
 	}
 	exceptions := map[string]string{
-		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule",
+		"read or trial":                       "getCustomFieldContextsForProjectsAndIssueTypes parseJqlQueries getBulkPermissions countIssues searchAndReconsileIssuesUsingJqlPost readWorkflows getWorklogsForIds getWorklogsByIssueIdAndWorklogId tryAutomationRule bulkFetchIssues getIsWatchingIssueBulk countIssuesByField",
 		"fixed options, no writes":            "setSharedTimeTrackingConfiguration",
 		"delivery only":                       "testEmail emailInvitation sendWebhookAgain testWebhook",
 		"personal settings or session":        "setAutoWatch setDevice removeDevice setEmailNotifications setEmailSchedule stopEmails setLanguage setNotificationSettings setProjectNotificationSettings readNotifications setNotificationRead linkOidc unlinkOidc changePassword resetPassword signIn signOut createApiToken deleteApiToken",
 		"board or sprint":                     "moveIssuesToBacklogForBoard createBoard deleteBoard moveIssuesToBoard removeIssuesFromEpic moveIssuesToEpic rankIssues estimateIssueForBoard createSprint partiallyUpdateSprint updateSprint deleteSprint moveIssuesToSprintAndRank swapSprint updateBoard setBacklogSettings setBoardColumns createProjectBoard setEstimation completeSprint",
-		"dashboard or filter":                 "createDashboard bulkEditDashboards addGadget removeGadget updateGadget deleteDashboardItemProperty setDashboardItemProperty deleteDashboard updateDashboard copyDashboard createFilter setDefaultShareScope updateFilter deleteFilter setColumns resetColumns setFavouriteForFilter deleteFavouriteForFilter changeFilterOwner addSharePermission deleteSharePermission setIssueNavigatorDefaultColumns setDashboardFavourite deleteDashboardFavourite",
-		"issue data, components and releases": "removeAttachment createComponent deleteComponent updateComponent createIssue editIssue deleteIssue assignIssue addAttachment addComment updateComment deleteComment deleteRemoteIssueLinkByGlobalId createOrUpdateRemoteIssueLink deleteRemoteIssueLinkById updateRemoteIssueLink doTransition addVote removeVote addWatcher removeWatcher addWorklog deleteWorklog updateWorklog linkIssues deleteIssueLink createVersion updateVersion mergeVersions moveVersion deleteAndReplaceVersion",
+		"dashboard or filter":                 "createDashboard bulkEditDashboards addGadget removeGadget updateGadget deleteDashboardItemProperty setDashboardItemProperty deleteDashboard updateDashboard copyDashboard createFilter setDefaultShareScope updateFilter deleteFilter setColumns resetColumns setFavouriteForFilter deleteFavouriteForFilter changeFilterOwner addSharePermission deleteSharePermission setIssueNavigatorDefaultColumns setHomeDashboard deleteHomeDashboard setDashboardFavourite deleteDashboardFavourite",
+		"issue data, components and releases": "removeAttachment createComponent deleteComponent updateComponent createIssue editIssue deleteIssue assignIssue addAttachment addComment updateComment deleteComment deleteRemoteIssueLinkByGlobalId createOrUpdateRemoteIssueLink deleteRemoteIssueLinkById updateRemoteIssueLink doTransition addVote removeVote addWatcher removeWatcher addWorklog deleteWorklog updateWorklog linkIssues deleteIssueLink createVersion updateVersion mergeVersions moveVersion deleteAndReplaceVersion createIssues submitBulkDelete submitBulkEdit submitBulkTransition submitBulkUnwatch submitBulkWatch cancelTask",
 	}
 	known := map[string]bool{}
 	for file, names := range writers {
@@ -103,6 +103,12 @@ func TestAdministrationLog(t *testing.T) {
 	ada.want(201, "POST", "/rest/api/3/project", `{"key":"SECRET","name":"Secret"}`)
 	mei.want(404, "GET", "/rest/api/3/project/SECRET", "")
 	mei.want(403, "GET", auditPath+"?filter=Secret", "")
+	group := ada.want(201, "POST", "/rest/api/3/group", `{"name":"Developers"}`).at("groupId").(string)
+	ada.want(201, "POST", "/rest/api/3/group/user?groupId="+group, `{"accountId":"`+s.mei+`"}`)
+	joined := ada.want(200, "GET", auditPath+"?limit=1", "")
+	equal(t, "action", joined.at("records", 0, "summary"), "added")
+	equal(t, "group", joined.at("records", 0, "objectItem", "name"), "Developers")
+	equal(t, "member", joined.at("records", 0, "changedValues", 0, "changedTo"), "Mei Tanaka ("+s.mei+")")
 	ada.want(201, "POST", webhookPath, webhookBody("Build", "https://chat.example.com/private?hide=this", `,"secret":"a very quiet secret"`))
 	page := ada.want(200, "GET", auditPath+"?limit=1&actor="+s.ada, "")
 	equal(t, "actor", page.at("records", 0, "authorKey"), s.ada)

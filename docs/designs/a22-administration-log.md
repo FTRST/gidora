@@ -17,7 +17,9 @@ workers. A second read could race, and copying request bodies would store
 secrets and miss defaults. No extra locks on business rows. Log inserts
 follow the existing locks. Settings lock only their own row.
 
-Keep IDs and historical display names through removal until expiry. Suppress
+Keep IDs and historical display names through removal until expiry. Values that
+are IDs carry the name of the time, and rows that join two things are added or
+removed under the name of what they belong to. Suppress
 address-like names. Only record that addresses, credentials, queries and
 free-form payloads changed. Show only the host of a webhook. No sessions,
 own preferences, issue activity or reads. Only active server administrators
