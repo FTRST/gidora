@@ -13,7 +13,7 @@ beforeEach(() => {
   handle = createMockServer()
 })
 async function call(method: string, path: string, body?: unknown) {
-  const response = await handle(new Request(`http://localhost${path}`, { method, ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }) }))
+  const response = await handle(new Request(`http://localhost${path}`, { method, ...(/^\/rest\/(devinfo|deployments|builds)\//.test(path) && { headers: { Authorization: 'Bearer mock-development' } }), ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }) }))
   const text = await response.text()
   const isJson = response.headers.get('Content-Type') === 'application/json'
   return { status: response.status, body: text ? (isJson ? JSON.parse(text) : text) : undefined }
@@ -27,7 +27,9 @@ function plain(node: unknown): unknown {
   const out = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, plain(v)]))
   return nullable === true ? { anyOf: [out, { type: 'null' }] } : out
 }
-const ajv = new Ajv({ strict: false, allErrors: true })
+// The published patterns also use a name for digits that JavaScript doesn't know.
+const regExp = Object.assign((pattern: string, flags: string) => new RegExp(pattern.replaceAll('\\p{Digit}', '\\d'), flags), { code: 'new RegExp' })
+const ajv = new Ajv({ strict: false, allErrors: true, code: { regExp } })
 addFormats(ajv)
 ajv.addSchema(plain(contract) as object, 'contract')
 const pointer = (...parts: string[]) => parts.map((p) => '/' + encodeURIComponent(p.replaceAll('~', '~0').replaceAll('/', '~1'))).join('')
@@ -60,7 +62,27 @@ const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:0
 /** One working request for each operation. A new operation needs one here. */
 const selected = { selectedIssueIdsOrKeys: ['DEMO-1'] }
 const bulk = '/rest/api/3/bulk/issues/'
+const pipeline = { id: 'shop', displayName: 'Shop', url: 'https://example.org/shop' }
+const runData = { displayName: 'Release', url: pipeline.url, updateSequenceNumber: 1, state: 'successful', lastUpdated: dates.endDate, issueKeys: ['DEMO-1'] }
+const deploymentPath = '/rest/deployments/0.1/pipelines/shop/environments/test/deployments/1'
+const buildPath = '/rest/builds/0.1/pipelines/shop/builds/1'
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
+  getIssueDevelopment: ['/rest/gidora/1/issue/DEMO-1/development'],
+  storeDevelopmentInformation: ['/rest/devinfo/0.10/bulk', { repositories: [{ id: 'app', name: 'App', url: pipeline.url, updateSequenceId: 1 }] }],
+  getRepository: ['/rest/devinfo/0.10/repository/app'],
+  deleteRepository: ['/rest/devinfo/0.10/repository/app'],
+  deleteEntity: ['/rest/devinfo/0.10/repository/app/commit/hash'],
+  existsByProperties: ['/rest/devinfo/0.10/existsByProperties?team=shop'],
+  deleteByProperties: ['/rest/devinfo/0.10/bulkByProperties?team=shop'],
+  submitDeployments: ['/rest/deployments/0.1/bulk', { deployments: [{ ...runData, deploymentSequenceNumber: 1, pipeline, description: 'Run', environment: { id: 'test', displayName: 'Test', type: 'testing' } }] }],
+  getDeploymentByKey: [deploymentPath],
+  getDeploymentGatingStatusByKey: [deploymentPath + '/gating-status'],
+  deleteDeploymentByKey: [deploymentPath],
+  deleteDeploymentsByProperty: ['/rest/deployments/0.1/bulkByProperties?team=shop'],
+  submitBuilds: ['/rest/builds/0.1/bulk', { builds: [{ ...runData, pipelineId: 'shop', buildNumber: 1 }] }],
+  getBuildByKey: [buildPath],
+  deleteBuildByKey: [buildPath],
+  deleteBuildsByProperty: ['/rest/builds/0.1/bulkByProperties?team=shop'],
   getAuditRecords: ['/rest/api/3/auditing/record'],
   getServerConfiguration: ['/rest/api/3/configuration'],
   getAnnouncement: ['/rest/gidora/1/announcement'],
@@ -682,6 +704,9 @@ describe('the contract', () => {
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'unarchiveIssues' || id === 'getArchivedIssues') await call('PUT', ...examples.archiveIssues)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
+    if (id === 'getRepository') await call('POST', ...examples.storeDevelopmentInformation)
+    if (id === 'getBuildByKey') await call('POST', ...examples.submitBuilds)
+    if (id === 'getDeploymentByKey' || id === 'getDeploymentGatingStatusByKey') await call('POST', ...examples.submitDeployments)
     if (id === 'renewProgramSecret') await call('POST', ...examples.registerProgram)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)

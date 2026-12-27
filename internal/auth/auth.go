@@ -34,6 +34,8 @@ const (
 
 // User is a person with an account.
 type User struct {
+	Program       string // Set only for a delegated access token.
+	GrantID       int64
 	AccountID     string
 	Email         string
 	DisplayName   string

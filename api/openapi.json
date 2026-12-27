@@ -23305,6 +23305,3729 @@
         "x-gidora-item": "A9"
       }
     },
+    "/rest/builds/0.1/bulk": {
+      "post": {
+        "operationId": "submitBuilds",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "builds"
+                ],
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "maxProperties": 5
+                  },
+                  "builds": {
+                    "type": "array",
+                    "items": {
+                      "required": [
+                        "pipelineId",
+                        "buildNumber",
+                        "displayName",
+                        "url",
+                        "state",
+                        "lastUpdated",
+                        "updateSequenceNumber"
+                      ],
+                      "properties": {
+                        "schemaVersion": {
+                          "type": "string",
+                          "enum": [
+                            "1.0"
+                          ],
+                          "default": "1.0"
+                        },
+                        "pipelineId": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "buildNumber": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "updateSequenceNumber": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "format": "URL"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "in_progress",
+                            "successful",
+                            "failed",
+                            "cancelled",
+                            "unknown"
+                          ]
+                        },
+                        "lastUpdated": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "issueKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\w{1,255}-\\d{1,255}$"
+                          },
+                          "minItems": 1,
+                          "maxItems": 100
+                        },
+                        "associations": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                          }
+                        },
+                        "testInfo": {
+                          "type": "object",
+                          "required": [
+                            "totalNumber",
+                            "numberPassed",
+                            "numberFailed"
+                          ],
+                          "properties": {
+                            "totalNumber": {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            "numberPassed": {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            "numberFailed": {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            "numberSkipped": {
+                              "type": "integer",
+                              "format": "int64",
+                              "default": 0
+                            }
+                          }
+                        },
+                        "references": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "commit": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "repositoryUri"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "repositoryUri": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  }
+                                }
+                              },
+                              "ref": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "uri"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "uri": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "minItems": 1,
+                          "maxItems": 5
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "providerMetadata": {
+                    "type": "object",
+                    "properties": {
+                      "product": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "acceptedBuilds": {
+                      "type": "array",
+                      "items": {
+                        "required": [
+                          "pipelineId",
+                          "buildNumber"
+                        ],
+                        "type": "object",
+                        "properties": {
+                          "pipelineId": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "buildNumber": {
+                            "type": "integer",
+                            "format": "int64"
+                          }
+                        }
+                      }
+                    },
+                    "rejectedBuilds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "key",
+                          "errors"
+                        ],
+                        "properties": {
+                          "key": {
+                            "required": [
+                              "pipelineId",
+                              "buildNumber"
+                            ],
+                            "type": "object",
+                            "properties": {
+                              "pipelineId": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "buildNumber": {
+                                "type": "integer",
+                                "format": "int64"
+                              }
+                            }
+                          },
+                          "errors": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "message"
+                              ],
+                              "properties": {
+                                "message": {
+                                  "type": "string"
+                                },
+                                "errorTraceId": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "unknownIssueKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\w{1,255}-\\d{1,255}$"
+                      }
+                    },
+                    "unknownAssociations": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Payload Too Large"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          }
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (submitBuilds)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/builds/0.1/bulkByProperties": {
+      "delete": {
+        "operationId": "deleteBuildsByProperty",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          },
+          {
+            "name": "_updateSequenceNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteBuildsByProperty)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/builds/0.1/pipelines/{pipelineId}/builds/{buildNumber}": {
+      "get": {
+        "operationId": "getBuildByKey",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          },
+          {
+            "name": "pipelineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "buildNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "pipelineId",
+                    "buildNumber",
+                    "displayName",
+                    "url",
+                    "state",
+                    "lastUpdated",
+                    "updateSequenceNumber"
+                  ],
+                  "properties": {
+                    "schemaVersion": {
+                      "type": "string",
+                      "enum": [
+                        "1.0"
+                      ],
+                      "default": "1.0"
+                    },
+                    "pipelineId": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "buildNumber": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "updateSequenceNumber": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "URL"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "in_progress",
+                        "successful",
+                        "failed",
+                        "cancelled",
+                        "unknown"
+                      ]
+                    },
+                    "lastUpdated": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "issueKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\w{1,255}-\\d{1,255}$"
+                      },
+                      "minItems": 1,
+                      "maxItems": 100
+                    },
+                    "associations": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                      }
+                    },
+                    "testInfo": {
+                      "type": "object",
+                      "required": [
+                        "totalNumber",
+                        "numberPassed",
+                        "numberFailed"
+                      ],
+                      "properties": {
+                        "totalNumber": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "numberPassed": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "numberFailed": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "numberSkipped": {
+                          "type": "integer",
+                          "format": "int64",
+                          "default": 0
+                        }
+                      }
+                    },
+                    "references": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "commit": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "repositoryUri"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "repositoryUri": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            }
+                          },
+                          "ref": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "uri"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "uri": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "minItems": 1,
+                      "maxItems": 5
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getBuildByKey)",
+        "x-gidora-item": "A26"
+      },
+      "delete": {
+        "operationId": "deleteBuildByKey",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          },
+          {
+            "name": "pipelineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "buildNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "_updateSequenceNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteBuildByKey)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/deployments/0.1/bulk": {
+      "post": {
+        "operationId": "submitDeployments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "deployments"
+                ],
+                "properties": {
+                  "properties": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "maxProperties": 5
+                  },
+                  "deployments": {
+                    "type": "array",
+                    "items": {
+                      "required": [
+                        "deploymentSequenceNumber",
+                        "updateSequenceNumber",
+                        "displayName",
+                        "url",
+                        "description",
+                        "lastUpdated",
+                        "state",
+                        "pipeline",
+                        "environment"
+                      ],
+                      "properties": {
+                        "deploymentSequenceNumber": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "updateSequenceNumber": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "issueKeys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\w{1,255}-\\d{1,255}$"
+                          },
+                          "minItems": 1,
+                          "maxItems": 100
+                        },
+                        "associations": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                              },
+                              {
+                                "$ref": "#/components/schemas/ServiceIdOrKeysAssociation"
+                              },
+                              {
+                                "$ref": "#/components/schemas/EntityAssociation"
+                              }
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 3
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "url": {
+                          "type": "string",
+                          "format": "uri",
+                          "maxLength": 2000
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "lastUpdated": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "duration": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "pending",
+                            "in_progress",
+                            "cancelled",
+                            "failed",
+                            "rolled_back",
+                            "successful"
+                          ]
+                        },
+                        "pipeline": {
+                          "required": [
+                            "id",
+                            "displayName",
+                            "url"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 255
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "maxLength": 255
+                            },
+                            "url": {
+                              "type": "string",
+                              "format": "uri",
+                              "maxLength": 2000
+                            }
+                          }
+                        },
+                        "environment": {
+                          "required": [
+                            "id",
+                            "displayName",
+                            "type"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "maxLength": 255
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "maxLength": 255
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "unmapped",
+                                "development",
+                                "testing",
+                                "staging",
+                                "production"
+                              ]
+                            }
+                          }
+                        },
+                        "commands": {
+                          "type": "array",
+                          "items": {
+                            "properties": {
+                              "command": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "schemaVersion": {
+                          "type": "string",
+                          "enum": [
+                            "1.0"
+                          ],
+                          "default": "1.0"
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "providerMetadata": {
+                    "type": "object",
+                    "properties": {
+                      "product": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "acceptedDeployments": {
+                      "type": "array",
+                      "items": {
+                        "required": [
+                          "pipelineId",
+                          "environmentId",
+                          "deploymentSequenceNumber"
+                        ],
+                        "properties": {
+                          "pipelineId": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "environmentId": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "deploymentSequenceNumber": {
+                            "type": "integer",
+                            "format": "int64"
+                          }
+                        }
+                      }
+                    },
+                    "rejectedDeployments": {
+                      "type": "array",
+                      "items": {
+                        "required": [
+                          "key",
+                          "errors"
+                        ],
+                        "properties": {
+                          "key": {
+                            "required": [
+                              "pipelineId",
+                              "environmentId",
+                              "deploymentSequenceNumber"
+                            ],
+                            "properties": {
+                              "pipelineId": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "environmentId": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "deploymentSequenceNumber": {
+                                "type": "integer",
+                                "format": "int64"
+                              }
+                            }
+                          },
+                          "errors": {
+                            "type": "array",
+                            "items": {
+                              "required": [
+                                "message"
+                              ],
+                              "properties": {
+                                "message": {
+                                  "type": "string"
+                                },
+                                "errorTraceId": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "unknownIssueKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\w{1,255}-\\d{1,255}$"
+                      }
+                    },
+                    "unknownAssociations": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ServiceIdOrKeysAssociation"
+                          },
+                          {
+                            "$ref": "#/components/schemas/EntityAssociation"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Payload Too Large"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          }
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (submitDeployments)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/deployments/0.1/bulkByProperties": {
+      "delete": {
+        "operationId": "deleteDeploymentsByProperty",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          },
+          {
+            "name": "_updateSequenceNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteDeploymentsByProperty)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/deployments/0.1/pipelines/{pipelineId}/environments/{environmentId}/deployments/{deploymentSequenceNumber}": {
+      "get": {
+        "operationId": "getDeploymentByKey",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          },
+          {
+            "name": "pipelineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "deploymentSequenceNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "required": [
+                    "deploymentSequenceNumber",
+                    "updateSequenceNumber",
+                    "displayName",
+                    "url",
+                    "description",
+                    "lastUpdated",
+                    "state",
+                    "pipeline",
+                    "environment"
+                  ],
+                  "properties": {
+                    "deploymentSequenceNumber": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "updateSequenceNumber": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "issueKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\w{1,255}-\\d{1,255}$"
+                      },
+                      "minItems": 1,
+                      "maxItems": 100
+                    },
+                    "associations": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ServiceIdOrKeysAssociation"
+                          },
+                          {
+                            "$ref": "#/components/schemas/EntityAssociation"
+                          }
+                        ]
+                      },
+                      "minItems": 1,
+                      "maxItems": 3
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "maxLength": 2000
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "lastUpdated": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "unknown",
+                        "pending",
+                        "in_progress",
+                        "cancelled",
+                        "failed",
+                        "rolled_back",
+                        "successful"
+                      ]
+                    },
+                    "pipeline": {
+                      "required": [
+                        "id",
+                        "displayName",
+                        "url"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "url": {
+                          "type": "string",
+                          "format": "uri",
+                          "maxLength": 2000
+                        }
+                      }
+                    },
+                    "environment": {
+                      "required": [
+                        "id",
+                        "displayName",
+                        "type"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "unmapped",
+                            "development",
+                            "testing",
+                            "staging",
+                            "production"
+                          ]
+                        }
+                      }
+                    },
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "properties": {
+                          "command": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "schemaVersion": {
+                      "type": "string",
+                      "enum": [
+                        "1.0"
+                      ],
+                      "default": "1.0"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getDeploymentByKey)",
+        "x-gidora-item": "A26"
+      },
+      "delete": {
+        "operationId": "deleteDeploymentByKey",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "JWT \\S+"
+            }
+          },
+          {
+            "name": "pipelineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "deploymentSequenceNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "_updateSequenceNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteDeploymentByKey)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/deployments/0.1/pipelines/{pipelineId}/environments/{environmentId}/deployments/{deploymentSequenceNumber}/gating-status": {
+      "get": {
+        "operationId": "getDeploymentGatingStatusByKey",
+        "parameters": [
+          {
+            "name": "pipelineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "deploymentSequenceNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deploymentSequenceNumber": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "pipelineId": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "environmentId": {
+                      "type": "string"
+                    },
+                    "updatedTimestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "gatingStatus": {
+                      "type": "string",
+                      "enum": [
+                        "allowed",
+                        "prevented",
+                        "awaiting",
+                        "invalid"
+                      ]
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "required": [
+                          "type",
+                          "issueKey",
+                          "issueLink"
+                        ],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "issue"
+                            ]
+                          },
+                          "issueKey": {
+                            "type": "string",
+                            "pattern": "^\\w{1,255}-\\d{1,255}$"
+                          },
+                          "issueLink": {
+                            "type": "string",
+                            "format": "uri",
+                            "maxLength": 2000
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "required": [
+                      "message"
+                    ],
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "errorTraceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Any other status"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getDeploymentGatingStatusByKey)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/devinfo/0.10/bulk": {
+      "post": {
+        "operationId": "storeDevelopmentInformation",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "repositories"
+                ],
+                "properties": {
+                  "repositories": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "updateSequenceId",
+                        "url"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "description": {
+                          "type": "string",
+                          "maxLength": 1024
+                        },
+                        "forkOf": {
+                          "type": "string",
+                          "maxLength": 1024
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "format": "url"
+                        },
+                        "commits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "updateSequenceId",
+                              "author",
+                              "authorTimestamp",
+                              "displayId",
+                              "fileCount",
+                              "message",
+                              "url"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "issueKeys": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 500,
+                                "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "associations": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                                }
+                              },
+                              "updateSequenceId": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "hash": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "flags": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "MERGE_COMMIT"
+                                  ]
+                                }
+                              },
+                              "message": {
+                                "type": "string",
+                                "maxLength": 1024
+                              },
+                              "author": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "email": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  }
+                                }
+                              },
+                              "fileCount": {
+                                "type": "integer",
+                                "format": "int32",
+                                "minimum": 0
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2000,
+                                "format": "url"
+                              },
+                              "files": {
+                                "type": "array",
+                                "maxItems": 10,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "changeType",
+                                    "linesAdded",
+                                    "linesRemoved",
+                                    "path",
+                                    "url"
+                                  ],
+                                  "properties": {
+                                    "path": {
+                                      "type": "string",
+                                      "maxLength": 1024
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "maxLength": 2000,
+                                      "format": "url"
+                                    },
+                                    "changeType": {
+                                      "type": "string",
+                                      "enum": [
+                                        "ADDED",
+                                        "COPIED",
+                                        "DELETED",
+                                        "MODIFIED",
+                                        "MOVED",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "linesAdded": {
+                                      "type": "integer",
+                                      "format": "int32",
+                                      "minimum": 0
+                                    },
+                                    "linesRemoved": {
+                                      "type": "integer",
+                                      "format": "int32",
+                                      "minimum": 0
+                                    }
+                                  }
+                                }
+                              },
+                              "authorTimestamp": {
+                                "type": "string"
+                              },
+                              "displayId": {
+                                "type": "string",
+                                "maxLength": 255
+                              }
+                            }
+                          },
+                          "minItems": 0,
+                          "maxItems": 400
+                        },
+                        "branches": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "updateSequenceId",
+                              "lastCommit",
+                              "name",
+                              "url"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "maxLength": 1024
+                              },
+                              "issueKeys": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 500,
+                                "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "associations": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                                }
+                              },
+                              "updateSequenceId": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "lastCommit": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "issueKeys",
+                                  "updateSequenceId",
+                                  "author",
+                                  "authorTimestamp",
+                                  "displayId",
+                                  "fileCount",
+                                  "message",
+                                  "url"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "issueKeys": {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "maxItems": 500,
+                                    "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "updateSequenceId": {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  "hash": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "flags": {
+                                    "type": "array",
+                                    "uniqueItems": true,
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "MERGE_COMMIT"
+                                      ]
+                                    }
+                                  },
+                                  "message": {
+                                    "type": "string",
+                                    "maxLength": 1024
+                                  },
+                                  "author": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                      },
+                                      "email": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                      },
+                                      "username": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                      },
+                                      "url": {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                      },
+                                      "avatar": {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                      }
+                                    }
+                                  },
+                                  "fileCount": {
+                                    "type": "integer",
+                                    "format": "int32",
+                                    "minimum": 0
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "maxLength": 2000,
+                                    "format": "url"
+                                  },
+                                  "files": {
+                                    "type": "array",
+                                    "maxItems": 10,
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "changeType",
+                                        "linesAdded",
+                                        "linesRemoved",
+                                        "path",
+                                        "url"
+                                      ],
+                                      "properties": {
+                                        "path": {
+                                          "type": "string",
+                                          "maxLength": 1024
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "maxLength": 2000,
+                                          "format": "url"
+                                        },
+                                        "changeType": {
+                                          "type": "string",
+                                          "enum": [
+                                            "ADDED",
+                                            "COPIED",
+                                            "DELETED",
+                                            "MODIFIED",
+                                            "MOVED",
+                                            "UNKNOWN"
+                                          ]
+                                        },
+                                        "linesAdded": {
+                                          "type": "integer",
+                                          "format": "int32",
+                                          "minimum": 0
+                                        },
+                                        "linesRemoved": {
+                                          "type": "integer",
+                                          "format": "int32",
+                                          "minimum": 0
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "authorTimestamp": {
+                                    "type": "string"
+                                  },
+                                  "displayId": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  }
+                                }
+                              },
+                              "createPullRequestUrl": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            }
+                          },
+                          "minItems": 0,
+                          "maxItems": 400
+                        },
+                        "pullRequests": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "updateSequenceId",
+                              "author",
+                              "commentCount",
+                              "displayId",
+                              "lastUpdate",
+                              "sourceBranch",
+                              "status",
+                              "title",
+                              "url"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "issueKeys": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 500,
+                                "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "associations": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                                }
+                              },
+                              "updateSequenceId": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "OPEN",
+                                  "MERGED",
+                                  "DECLINED",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "title": {
+                                "type": "string",
+                                "maxLength": 1024
+                              },
+                              "author": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "email": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  }
+                                }
+                              },
+                              "commentCount": {
+                                "type": "integer",
+                                "format": "int32"
+                              },
+                              "sourceBranch": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "sourceBranchUrl": {
+                                "type": "string",
+                                "maxLength": 2000,
+                                "format": "url"
+                              },
+                              "lastUpdate": {
+                                "type": "string"
+                              },
+                              "destinationBranch": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "destinationBranchUrl": {
+                                "type": "string",
+                                "maxLength": 2000,
+                                "format": "url"
+                              },
+                              "reviewers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "maxLength": 255
+                                    },
+                                    "approvalStatus": {
+                                      "type": "string",
+                                      "enum": [
+                                        "APPROVED",
+                                        "UNAPPROVED"
+                                      ]
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "maxLength": 2000,
+                                      "format": "url"
+                                    },
+                                    "avatar": {
+                                      "type": "string",
+                                      "maxLength": 2000,
+                                      "format": "url"
+                                    },
+                                    "email": {
+                                      "type": "string",
+                                      "maxLength": 254
+                                    },
+                                    "accountId": {
+                                      "type": "string",
+                                      "maxLength": 128
+                                    }
+                                  }
+                                }
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2000,
+                                "format": "url"
+                              },
+                              "displayId": {
+                                "type": "string",
+                                "maxLength": 255
+                              }
+                            }
+                          },
+                          "minItems": 0,
+                          "maxItems": 400
+                        },
+                        "avatar": {
+                          "type": "string",
+                          "maxLength": 2000,
+                          "format": "url"
+                        },
+                        "avatarDescription": {
+                          "type": "string",
+                          "maxLength": 1024
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 1024
+                        },
+                        "updateSequenceId": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  },
+                  "preventTransitions": {
+                    "type": "boolean"
+                  },
+                  "operationType": {
+                    "type": "string",
+                    "enum": [
+                      "NORMAL",
+                      "BACKFILL"
+                    ]
+                  },
+                  "properties": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "providerMetadata": {
+                    "type": "object",
+                    "properties": {
+                      "product": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "acceptedDevinfoEntities": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "commits": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "branches": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "pullRequests": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "failedDevinfoEntities": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "errorMessages": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "message"
+                              ],
+                              "properties": {
+                                "message": {
+                                  "type": "string"
+                                },
+                                "errorTraceId": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "commits": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "errorMessages": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "message"
+                                    ],
+                                    "properties": {
+                                      "message": {
+                                        "type": "string"
+                                      },
+                                      "errorTraceId": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "branches": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "errorMessages": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "message"
+                                    ],
+                                    "properties": {
+                                      "message": {
+                                        "type": "string"
+                                      },
+                                      "errorTraceId": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "pullRequests": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "id"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "errorMessages": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "message"
+                                    ],
+                                    "properties": {
+                                      "message": {
+                                        "type": "string"
+                                      },
+                                      "errorTraceId": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "unknownIssueKeys": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "unknownAssociations": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Payload Too Large"
+          },
+          "429": {
+            "headers": {
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (storeDevelopmentInformation)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/devinfo/0.10/bulkByProperties": {
+      "delete": {
+        "operationId": "deleteByProperties",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "_updateSequenceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteByProperties)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/devinfo/0.10/existsByProperties": {
+      "get": {
+        "operationId": "existsByProperties",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "_updateSequenceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hasDataMatchingProperties": {
+                      "type": "boolean",
+                      "readOnly": true
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (existsByProperties)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/devinfo/0.10/repository/{repositoryId}": {
+      "get": {
+        "operationId": "getRepository",
+        "parameters": [
+          {
+            "name": "repositoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "updateSequenceId",
+                    "url"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "forkOf": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "url"
+                    },
+                    "commits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "updateSequenceId",
+                          "author",
+                          "authorTimestamp",
+                          "displayId",
+                          "fileCount",
+                          "message",
+                          "url"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "issueKeys": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 500,
+                            "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "associations": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                            }
+                          },
+                          "updateSequenceId": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "hash": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "flags": {
+                            "type": "array",
+                            "uniqueItems": true,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "MERGE_COMMIT"
+                              ]
+                            }
+                          },
+                          "message": {
+                            "type": "string",
+                            "maxLength": 1024
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "email": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "username": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "avatar": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            }
+                          },
+                          "fileCount": {
+                            "type": "integer",
+                            "format": "int32",
+                            "minimum": 0
+                          },
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "format": "url"
+                          },
+                          "files": {
+                            "type": "array",
+                            "maxItems": 10,
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "changeType",
+                                "linesAdded",
+                                "linesRemoved",
+                                "path",
+                                "url"
+                              ],
+                              "properties": {
+                                "path": {
+                                  "type": "string",
+                                  "maxLength": 1024
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "maxLength": 2000,
+                                  "format": "url"
+                                },
+                                "changeType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ADDED",
+                                    "COPIED",
+                                    "DELETED",
+                                    "MODIFIED",
+                                    "MOVED",
+                                    "UNKNOWN"
+                                  ]
+                                },
+                                "linesAdded": {
+                                  "type": "integer",
+                                  "format": "int32",
+                                  "minimum": 0
+                                },
+                                "linesRemoved": {
+                                  "type": "integer",
+                                  "format": "int32",
+                                  "minimum": 0
+                                }
+                              }
+                            }
+                          },
+                          "authorTimestamp": {
+                            "type": "string"
+                          },
+                          "displayId": {
+                            "type": "string",
+                            "maxLength": 255
+                          }
+                        }
+                      },
+                      "minItems": 0,
+                      "maxItems": 400
+                    },
+                    "branches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "updateSequenceId",
+                          "lastCommit",
+                          "name",
+                          "url"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "maxLength": 1024
+                          },
+                          "issueKeys": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 500,
+                            "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "associations": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                            }
+                          },
+                          "updateSequenceId": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "name": {
+                            "type": "string",
+                            "maxLength": 512
+                          },
+                          "lastCommit": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "issueKeys",
+                              "updateSequenceId",
+                              "author",
+                              "authorTimestamp",
+                              "displayId",
+                              "fileCount",
+                              "message",
+                              "url"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "issueKeys": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 500,
+                                "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "updateSequenceId": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "hash": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "flags": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "MERGE_COMMIT"
+                                  ]
+                                }
+                              },
+                              "message": {
+                                "type": "string",
+                                "maxLength": 1024
+                              },
+                              "author": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "email": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "maxLength": 2000
+                                  }
+                                }
+                              },
+                              "fileCount": {
+                                "type": "integer",
+                                "format": "int32",
+                                "minimum": 0
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2000,
+                                "format": "url"
+                              },
+                              "files": {
+                                "type": "array",
+                                "maxItems": 10,
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "changeType",
+                                    "linesAdded",
+                                    "linesRemoved",
+                                    "path",
+                                    "url"
+                                  ],
+                                  "properties": {
+                                    "path": {
+                                      "type": "string",
+                                      "maxLength": 1024
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "maxLength": 2000,
+                                      "format": "url"
+                                    },
+                                    "changeType": {
+                                      "type": "string",
+                                      "enum": [
+                                        "ADDED",
+                                        "COPIED",
+                                        "DELETED",
+                                        "MODIFIED",
+                                        "MOVED",
+                                        "UNKNOWN"
+                                      ]
+                                    },
+                                    "linesAdded": {
+                                      "type": "integer",
+                                      "format": "int32",
+                                      "minimum": 0
+                                    },
+                                    "linesRemoved": {
+                                      "type": "integer",
+                                      "format": "int32",
+                                      "minimum": 0
+                                    }
+                                  }
+                                }
+                              },
+                              "authorTimestamp": {
+                                "type": "string"
+                              },
+                              "displayId": {
+                                "type": "string",
+                                "maxLength": 255
+                              }
+                            }
+                          },
+                          "createPullRequestUrl": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        }
+                      },
+                      "minItems": 0,
+                      "maxItems": 400
+                    },
+                    "pullRequests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "updateSequenceId",
+                          "author",
+                          "commentCount",
+                          "displayId",
+                          "lastUpdate",
+                          "sourceBranch",
+                          "status",
+                          "title",
+                          "url"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "issueKeys": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": 500,
+                            "pattern": "^\\p{L}[\\p{L}\\p{Digit}_]{1,255}-\\p{Digit}{1,255}$",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "associations": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/IssueIdOrKeysAssociation"
+                            }
+                          },
+                          "updateSequenceId": {
+                            "type": "integer",
+                            "format": "int64"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "MERGED",
+                              "DECLINED",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "title": {
+                            "type": "string",
+                            "maxLength": 1024
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "email": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "username": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "avatar": {
+                                "type": "string",
+                                "maxLength": 2000
+                              }
+                            }
+                          },
+                          "commentCount": {
+                            "type": "integer",
+                            "format": "int32"
+                          },
+                          "sourceBranch": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "sourceBranchUrl": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "format": "url"
+                          },
+                          "lastUpdate": {
+                            "type": "string"
+                          },
+                          "destinationBranch": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "destinationBranchUrl": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "format": "url"
+                          },
+                          "reviewers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "maxLength": 255
+                                },
+                                "approvalStatus": {
+                                  "type": "string",
+                                  "enum": [
+                                    "APPROVED",
+                                    "UNAPPROVED"
+                                  ]
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "maxLength": 2000,
+                                  "format": "url"
+                                },
+                                "avatar": {
+                                  "type": "string",
+                                  "maxLength": 2000,
+                                  "format": "url"
+                                },
+                                "email": {
+                                  "type": "string",
+                                  "maxLength": 254
+                                },
+                                "accountId": {
+                                  "type": "string",
+                                  "maxLength": 128
+                                }
+                              }
+                            }
+                          },
+                          "url": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "format": "url"
+                          },
+                          "displayId": {
+                            "type": "string",
+                            "maxLength": 255
+                          }
+                        }
+                      },
+                      "minItems": 0,
+                      "maxItems": 400
+                    },
+                    "avatar": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "url"
+                    },
+                    "avatarDescription": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "id": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "updateSequenceId": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getRepository)",
+        "x-gidora-item": "A26"
+      },
+      "delete": {
+        "operationId": "deleteRepository",
+        "parameters": [
+          {
+            "name": "repositoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "_updateSequenceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteRepository)",
+        "x-gidora-item": "A26"
+      }
+    },
+    "/rest/devinfo/0.10/repository/{repositoryId}/{entityType}/{entityId}": {
+      "delete": {
+        "operationId": "deleteEntity",
+        "parameters": [
+          {
+            "name": "repositoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "commit",
+                "branch",
+                "pull_request"
+              ]
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "_updateSequenceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "errorMessages"
+                  ],
+                  "properties": {
+                    "errorMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "message"
+                        ],
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "errorTraceId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (deleteEntity)",
+        "x-gidora-item": "A26"
+      }
+    },
     "/rest/gidora/1/announcement": {
       "get": {
         "operationId": "getAnnouncement",
@@ -24678,6 +28401,60 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P11"
+      }
+    },
+    "/rest/gidora/1/issue/{issueIdOrKey}/development": {
+      "get": {
+        "operationId": "getIssueDevelopment",
+        "parameters": [
+          {
+            "name": "issueIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDevelopment"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A26"
       }
     },
     "/rest/gidora/1/issue/{issueIdOrKey}/unavailable-moves": {
@@ -33217,6 +36994,38 @@
         },
         "type": "object"
       },
+      "DevelopmentItem": {
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "author",
+          "detail",
+          "state",
+          "updated"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Device": {
         "type": "object",
         "required": [
@@ -33343,6 +37152,61 @@
               "oauth"
             ],
             "description": "How Gidora signs in to the mail server: not at all, with a password, or with OAuth."
+          }
+        }
+      },
+      "EntityAssociation": {
+        "type": "object",
+        "required": [
+          "associationType",
+          "values"
+        ],
+        "properties": {
+          "associationType": {
+            "type": "string",
+            "maxLength": 255,
+            "enum": [
+              "commit",
+              "repository"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "commitHash",
+                    "repositoryId"
+                  ],
+                  "properties": {
+                    "commitHash": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "repositoryId": {
+                      "type": "string",
+                      "maxLength": 255
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "repositoryId"
+                  ],
+                  "properties": {
+                    "repositoryId": {
+                      "type": "string",
+                      "maxLength": 255
+                    }
+                  }
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 500
           }
         }
       },
@@ -35292,6 +39156,52 @@
           }
         }
       },
+      "IssueDevelopment": {
+        "type": "object",
+        "required": [
+          "pullRequests",
+          "branches",
+          "commits",
+          "builds",
+          "deployments",
+          "totalCommits"
+        ],
+        "properties": {
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevelopmentItem"
+            }
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevelopmentItem"
+            }
+          },
+          "commits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevelopmentItem"
+            }
+          },
+          "builds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevelopmentItem"
+            }
+          },
+          "deployments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevelopmentItem"
+            }
+          },
+          "totalCommits": {
+            "type": "integer"
+          }
+        }
+      },
       "IssueError": {
         "additionalProperties": false,
         "properties": {
@@ -35469,6 +39379,31 @@
                 "$ref": "#/components/schemas/SecurityLevel"
               }
             ]
+          }
+        }
+      },
+      "IssueIdOrKeysAssociation": {
+        "required": [
+          "associationType",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "associationType": {
+            "type": "string",
+            "enum": [
+              "issueKeys",
+              "issueIdOrKeys"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "(\\w{1,255}-\\d{1,255}|\\d{1,255})"
+            },
+            "minItems": 1,
+            "maxItems": 500
           }
         }
       },
@@ -44354,6 +48289,30 @@
           },
           "banner": {
             "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+          }
+        }
+      },
+      "ServiceIdOrKeysAssociation": {
+        "type": "object",
+        "required": [
+          "associationType",
+          "values"
+        ],
+        "properties": {
+          "associationType": {
+            "type": "string",
+            "enum": [
+              "serviceIdOrKeys"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "minItems": 1,
+            "maxItems": 500
           }
         }
       },

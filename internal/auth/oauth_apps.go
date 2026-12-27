@@ -15,7 +15,7 @@ import (
 
 const oauthPath = "/rest/gidora/1/oauth/"
 
-var scopes = []string{"read:jira-work", "write:jira-work", "read:jira-user", "manage:jira-project", "manage:jira-configuration", "manage:jira-webhook", "offline_access"}
+var scopes = []string{"read:jira-work", "write:jira-work", "read:jira-user", "manage:jira-project", "manage:jira-configuration", "manage:jira-webhook", "send:gidora-development", "offline_access"}
 var missingProgram = httpapi.Fail(404, "Program not found.")
 
 func (s *Service) OAuthRoutes(mux *http.ServeMux) {
@@ -200,6 +200,21 @@ func (s *Service) saveProgram(w http.ResponseWriter, r *http.Request, u User) er
 			row = tx.QueryRow(ctx, `UPDATE oauth_apps SET secret_hash=$2 WHERE id=$1 AND secret_hash IS NOT NULL RETURNING `+programColumns, id, hash)
 		case r.Method == "DELETE":
 			status = 204
+			var locked string
+			if err := tx.QueryRow(ctx, "SELECT id FROM oauth_apps WHERE id=$1 FOR UPDATE", id).Scan(&locked); err == pgx.ErrNoRows {
+				return missingProgram
+			} else if err != nil {
+				return err
+			}
+			for {
+				done, err := tx.Exec(ctx, `DELETE FROM development WHERE id IN (SELECT id FROM development WHERE client=$1 LIMIT 200)`, id)
+				if err != nil {
+					return err
+				}
+				if done.RowsAffected() < 200 {
+					break
+				}
+			}
 			row = tx.QueryRow(ctx, "DELETE FROM oauth_apps WHERE id=$1 RETURNING "+programColumns, id)
 		default:
 			row = tx.QueryRow(ctx, `UPDATE oauth_apps SET name=$2,description=$3,redirects=$4,scopes=$5,active=$6,revision=gen_random_uuid()::text
