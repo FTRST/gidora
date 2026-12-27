@@ -135,7 +135,7 @@ test('a link opens its issue even if marking fails', async ({ page }) => {
 test('a visible tab checks each minute, a hidden tab waits until it returns', async ({ page }) => {
   await page.clock.install()
   // Without a stream. live-notifications.spec.ts tests the stream.
-  await page.route('**/rest/gidora/1/news', (route) => route.fulfill({ status: 503 }))
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'EventSource'))
   let calls = 0
   await page.route('**' + path + '/count', (route) => route.fulfill({ json: { count: ++calls } }))
   await open(page, '/')
