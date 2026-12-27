@@ -16,7 +16,8 @@ const parts = (page: Page, text: Text = en) => {
     name: large.getByRole('textbox', { name: text['components.name'] + ' *' }),
     add: large.getByRole('button', { name: text['people.add'] }),
     person: inner.getByLabel(text['components.name'] + ' *'),
-    question: page.getByText(text['dialog.discardQuestion']),
+    // The page has a closed dialog with this title too.
+    question: page.getByText(text['dialog.discardQuestion']).filter({ visible: true }),
   }
 }
 /** How far the content of the large dialog is scrolled. */
