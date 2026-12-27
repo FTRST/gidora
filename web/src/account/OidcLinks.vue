@@ -77,7 +77,7 @@ async function submit() {
   busy.value = false
 }
 async function refused(status: number, otherwise: string) {
-  error.value = status === 400 ? 'password.wrong' : otherwise
+  error.value = status === 400 ? 'password.wrong' : status === 429 ? 'signIn.limited' : otherwise
   if (status === 400) await focusError('#oidc-link')
 }
 /** Shows how things are now, also if they had changed in another tab. */

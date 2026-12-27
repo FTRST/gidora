@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -62,7 +63,12 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 	if err := passwordsAllowed(r.Context(), s.DB); err != nil {
 		return err
 	}
-	user, found, err := s.one(r.Context(), "SELECT "+Columns+" FROM users u WHERE email_matches(u.email, $1) AND u.active", strings.TrimSpace(details.Email))
+	email := strings.TrimSpace(details.Email)
+	attempt, err := s.try(w, r, email, false)
+	if err != nil {
+		return err
+	}
+	user, found, err := s.one(r.Context(), "SELECT "+Columns+" FROM users u WHERE email_matches(u.email, $1) AND u.active", email)
 	if err != nil {
 		return err
 	}
@@ -80,6 +86,9 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 	if len(details.Password) > 4*1000 || !passwordMatches(details.Password, hash) || !found {
 		return httpapi.Fail(http.StatusUnauthorized, "The email address or password is wrong.")
 	}
+	if err := attempt.right(r.Context()); err != nil {
+		return err
+	}
 
 	err = s.startSession(w, r, "", func(tx pgx.Tx) (string, time.Duration, error) {
 		if err := passwordsAllowed(r.Context(), tx); err != nil {
@@ -95,6 +104,9 @@ func (s *Service) signIn(w http.ResponseWriter, r *http.Request) error {
 	})
 	if err != nil {
 		return err
+	}
+	if err := s.remember(w, r, user.AccountID); err != nil {
+		slog.Error("remember browser", "error", err)
 	}
 	return s.session(w, r, user)
 }
@@ -151,10 +163,14 @@ func (s *Service) signOut(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Service) setCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
-	http.SetCookie(w, &http.Cookie{
-		Name: cookieName, Value: value, Path: "/", MaxAge: maxAge,
+	http.SetCookie(w, s.cookie(r, cookieName, value, maxAge))
+}
+
+func (s *Service) cookie(r *http.Request, name, value string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name: name, Value: value, Path: "/", MaxAge: maxAge,
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: strings.HasPrefix(s.Origin(r), "https://"),
-	})
+	}
 }
 
 // signedInOnly refuses API tokens, so a leaked token can't make more tokens.

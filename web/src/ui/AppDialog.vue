@@ -31,7 +31,7 @@ const asking = ref(false)
 // Without a field to start at, the text is read out with the title.
 const described = ref(false)
 // Other tabs and closed dialogs inside this one have fields too.
-const firstField = () => [...body.value?.querySelectorAll<HTMLElement>('input:enabled, select:enabled, textarea:enabled, a[href]') ?? []].find(field => field.checkVisibility())
+const firstField = () => [...body.value?.querySelectorAll<HTMLElement>(':is(input, select, textarea, a[href]):not(:disabled)') ?? []].find(field => field.checkVisibility())
 const { active } = useTabs(() => props.tabs ?? [], tab)
 watch(active, async () => {
   await nextTick()
@@ -108,7 +108,7 @@ const sizes = () => props.large
       <h2 :id="id" class="min-w-0 grow text-lg">{{ title }}</h2>
       <IconButton icon="close" :label="t('action.close')" @click="requestClose" />
     </header>
-    <TabList v-if="tabs?.length" :label="title" class="border-b border-rule px-4 pb-3" />
+    <TabList v-if="tabs?.length" :label="title" class="px-4" />
     <!-- In a very low window, such as at 400% zoom, the whole dialog scrolls. So it
     does when many tabs leave too little room. -->
     <div :id="`${id}-text`" ref="body"

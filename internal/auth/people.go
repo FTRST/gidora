@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/mail"
 	"strings"
@@ -275,7 +276,7 @@ func (s *Service) resetPassword(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return s.setPassword(w, r, body.Password, body.Token, "", "")
+	return s.setPassword(w, r, body.Password, body.Token, User{}, "")
 }
 
 func (s *Service) changePassword(w http.ResponseWriter, r *http.Request, u User) error {
@@ -283,15 +284,21 @@ func (s *Service) changePassword(w http.ResponseWriter, r *http.Request, u User)
 	if err != nil {
 		return err
 	}
-	return s.setPassword(w, r, body.Password, "", u.AccountID, body.Current)
+	return s.setPassword(w, r, body.Password, "", u, body.Current)
 }
 
-func (s *Service) setPassword(w http.ResponseWriter, r *http.Request, password, token, id, current string) error {
+var (
+	errCurrent = httpapi.Invalid(map[string]string{"current": "Enter your current password."})
+	errLink    = httpapi.Invalid(map[string]string{"token": "Request a new password link."})
+)
+
+// setPassword is for u with their current password, or for whoever has a link.
+func (s *Service) setPassword(w http.ResponseWriter, r *http.Request, password, token string, u User, current string) error {
 	if n := utf8.RuneCountInString(password); n < minPassword || n > maxPassword {
 		return httpapi.Invalid(map[string]string{"password": "Use 12 to 128 characters."})
 	}
-	ctx := r.Context()
-	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+	ctx, id := r.Context(), u.AccountID
+	change := func(tx pgx.Tx) error {
 		if err := passwordsAllowed(ctx, tx); err != nil {
 			return err
 		}
@@ -299,7 +306,7 @@ func (s *Service) setPassword(w http.ResponseWriter, r *http.Request, password, 
 		if id == "" {
 			err := tx.QueryRow(ctx, `SELECT account_id FROM users WHERE active AND reset_hash = $1 AND reset_until > clock_timestamp() FOR UPDATE`, hashSecret(token)).Scan(&id)
 			if errors.Is(err, pgx.ErrNoRows) {
-				return httpapi.Invalid(map[string]string{"token": "Request a new password link."})
+				return errLink
 			}
 			if err != nil {
 				return err
@@ -319,16 +326,25 @@ func (s *Service) setPassword(w http.ResponseWriter, r *http.Request, password, 
 				return err
 			}
 			if !passwordMatches(current, hash) {
-				return httpapi.Invalid(map[string]string{"current": "Enter your current password."})
+				return errCurrent
 			}
 		}
 		if _, err := tx.Exec(ctx, "UPDATE users SET password_hash = $2, reset_hash = NULL, reset_until = NULL WHERE account_id = $1", id, hashPassword(password)); err != nil {
 			return err
 		}
 		return endSessions(ctx, tx, id, keep)
-	})
-	if err != nil {
+	}
+	if u.AccountID != "" {
+		if err := s.change(w, r, u, current, change); err != nil {
+			return err
+		}
+	} else if err := pgx.BeginFunc(ctx, s.DB, change); err == errLink {
+		return s.wrongSecret(w, r, err)
+	} else if err != nil {
 		return err
+	} else if err := s.remember(w, r, id); err != nil {
+		// Whoever can't sign in because of a stranger's attempts gets in with a link.
+		slog.Error("remember browser", "error", err)
 	}
 	w.WriteHeader(204)
 	return nil

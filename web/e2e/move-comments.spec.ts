@@ -55,7 +55,7 @@ test('a move from the issue saves the comment and the resolution', async ({ page
   await expect(main.getByText(resolution)).toBeVisible()
   await expect(main.getByText('Nobody needs this any more.')).toBeVisible()
   expect(await saved(page, key)).toEqual({ status: '3', resolution, comments: 1 })
-  await main.getByRole('button', { name: 'History' }).click()
+  await main.getByRole('tab', { name: 'History' }).click()
   await expect(main.getByRole('listitem').filter({ hasText: 'Resolution' })).toContainText(resolution)
 })
 

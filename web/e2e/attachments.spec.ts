@@ -33,7 +33,7 @@ test('add, open, refuse and delete files', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(files.getByRole('listitem')).toHaveCount(1)
   await expect(files.getByRole('heading', { name: 'Files' })).toBeFocused()
-  await page.getByRole('button', { name: 'History' }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
   await expect(page.getByRole('region', { name: 'Activity' }).getByText('steps.txt')).toHaveCount(2)
 })
 
