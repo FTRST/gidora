@@ -6,6 +6,7 @@ import { api, type Schemas } from '../api/client'
 import { showMore } from '../app/focus'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
+import CheckBox from '../ui/CheckBox.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
@@ -24,12 +25,16 @@ const creating = ref(false)
 
 // The text to look for is in the address, so a link shows the same list.
 const query = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
+const archived = computed(() => route.query.archived === '1')
 const typed = ref(query.value)
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(typed, (text) => {
   clearTimeout(timer)
-  if (text.trim() !== query.value) timer = setTimeout(() => router.replace({ query: text.trim() ? { q: text.trim() } : {} }), 250)
+  if (text.trim() !== query.value) timer = setTimeout(() => show(text), 250)
 })
+function show(text: string, away = archived.value) {
+  void router.replace({ query: { ...(text.trim() && { q: text.trim() }), ...(away && { archived: '1' }) } })
+}
 onBeforeUnmount(() => clearTimeout(timer))
 
 const found = ref<Schemas['Project'][]>()
@@ -44,7 +49,7 @@ async function load(more = false) {
   if (!more) found.value = undefined
   let page
   try {
-    page = (await api.GET('/rest/api/3/project/search', { params: { query: { query: query.value, orderBy: 'name', startAt: found.value?.length ?? 0, maxResults: 50 } } })).data
+    page = (await api.GET('/rest/api/3/project/search', { params: { query: { query: query.value, status: [archived.value ? 'archived' : 'live'], orderBy: 'name', startAt: found.value?.length ?? 0, maxResults: 50 } } })).data
   } catch {
     // Handled below, like an answer without data.
   }
@@ -54,7 +59,7 @@ async function load(more = false) {
   found.value = [...(found.value ?? []), ...page.values]
   total.value = page.total ?? 0
 }
-watch(query, (text) => {
+watch([query, archived], ([text]) => {
   if (text !== typed.value.trim()) typed.value = text // Back and Forward
   void load()
 }, { immediate: true })
@@ -68,6 +73,7 @@ watch(query, (text) => {
   <div class="max-w-3xl">
     <EmptyState v-if="permissionsFailed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
     <FormField :label="t('project.find')"><TextInput v-model="typed" type="search" dir="auto" autocomplete="off" /></FormField>
+    <CheckBox class="mb-2" :label="t('archive.onlyProjects')" :model-value="archived" @update:model-value="show(typed, $event)" />
     <ul v-if="found?.length" ref="list" class="border-t border-hair">
       <li v-for="project in found" :key="project.id" class="border-b border-hair">
         <RouterLink :to="`/projects/${project.key}`" class="group flex min-h-16 items-center gap-4 py-2 wrap-anywhere">
@@ -82,6 +88,7 @@ watch(query, (text) => {
     <EmptyState v-if="failed" class="mt-4" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load(!!found)">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!found" />
     <EmptyState v-else-if="found.length === 0 && query" :title="t('project.noMatch')" />
+    <EmptyState v-else-if="found.length === 0 && archived" :title="t('archive.noProjects')" />
     <EmptyState v-else-if="found.length === 0" :title="t('project.none')" :text="canCreate ? t('project.noneAdmin') : t('project.noneMember')">
       <AppButton v-if="canCreate" variant="primary" @click="creating = true">{{ t('project.create') }}</AppButton>
     </EmptyState>

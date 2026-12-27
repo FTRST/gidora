@@ -3,6 +3,9 @@ import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import ArchiveDialog from '../archive/ArchiveDialog.vue'
+import ArchiveNotice from '../archive/ArchiveNotice.vue'
+import { archiveIssue } from '../archive/archive'
 import { usePermissions } from '../projects/permissions'
 import { catchFocus } from '../app/focus'
 import { useDates } from '../app/dates'
@@ -31,6 +34,7 @@ import IssueLinks from './IssueLinks.vue'
 import IssueParent from './IssueParent.vue'
 import { levels } from './levels'
 import { openBlockers } from './links'
+import TellPeople from './TellPeople.vue'
 import TransitionDialog from './TransitionDialog.vue'
 import UnavailableMoves from './UnavailableMoves.vue'
 import IssueDialog from './IssueDialog.vue'
@@ -50,14 +54,14 @@ const name = useNames()
 const { option, person, nobody, people, reporters } = useChoices()
 const route = useRoute()
 const router = useRouter()
-const { status, id, fields, screen, inBacklog, hasPlace, load, refresh, save: saveFields, saveStatus } = useIssue(() => String(route.params.key))
+const { status, id, fields, screen, inBacklog, hasPlace, archive, load, refresh, save: saveFields, saveStatus } = useIssue(() => String(route.params.key))
 const { can, failed, missing, loadPermissions } = usePermissions('issueKey', () => status.value === 'ready' ? id.value : undefined)
 provide(picturesKey, { issue: () => id.value, files: () => fields.value.attachment ?? [], canAdd: () => can('CREATE_ATTACHMENTS'), changed: refresh })
 watch(missing, (gone) => {
   if (gone) status.value = 'missing'
 })
-// A scheme can allow the assignee and the reporter more.
-watch([() => [fields.value.assignee?.accountId, fields.value.reporter?.accountId].join(), id, status], ([people, key, now], [before, oldKey, old]) => {
+// A scheme can allow the assignee and the reporter more, and nobody can change what is archived.
+watch([() => [fields.value.assignee?.accountId, fields.value.reporter?.accountId, archive.value?.at].join(), id, status], ([people, key, now], [before, oldKey, old]) => {
   if (now === 'ready' && old === now && key === oldKey && people !== before) void loadPermissions()
 })
 // The page that lists the issue. With sprints, a finished one may have none.
@@ -202,6 +206,20 @@ async function askForFields() {
   }
 }
 
+// Sub-tasks go along with their parent.
+const canArchive = computed(() => can('ADMINISTER_PROJECTS') && !archive.value && (level.value !== levels.subtask || !fields.value.parent))
+const archiving = ref(false)
+const away = ref(true)
+function startArchiving(put: boolean) {
+  away.value = put
+  archiving.value = true
+}
+async function archived() {
+  await refreshAfterMove()
+  activity.value?.[0]?.reload()
+  void catchFocus(() => document.querySelector<HTMLElement>('[data-archived]') ?? document.querySelector<HTMLElement>('main h1'))
+}
+
 function startAssignee() {
   const current = fields.value.assignee
   return startChoosing('assignee', current ? person(current) : nobody(), () => people(fields.value.project?.id ?? '', current, id.value))
@@ -231,8 +249,17 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
           :to="{ path: listed.path, query: { project: fields.project?.key } }">
           {{ t(listed.text) }}
         </RouterLink>
+        <TellPeople v-if="can('ADD_COMMENTS')" :key="id" :issue="id" />
         <AppButton v-if="canEdit" @click="editingAll = true">{{ t('issue.editAll') }}</AppButton>
+        <AppButton v-if="canArchive" @click="startArchiving(true)">{{ t('archive.start') }}</AppButton>
       </div>
+      <ArchiveNotice v-if="archive" class="mb-3" :at="archive.at" :by="archive.by?.displayName" :can-restore="archive.canRestore && !archive.project" @restore="startArchiving(false)">
+        <template v-if="archive.project">
+          {{ t('archive.projectIssue') }}
+          <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${fields.project?.key}`"><bdi>{{ fields.project?.name }}</bdi></RouterLink>
+        </template>
+        <template v-else>{{ t('archive.readOnly') }} {{ archive.withParent ? t('archive.withParent') : '' }}</template>
+      </ArchiveNotice>
       <EmptyState v-if="failed" :title="t('error.title')"><AppButton @click="loadPermissions">{{ t('error.retry') }}</AppButton></EmptyState>
       <InlineEdit :label="t('issue.summary')" :save="canEdit ? saveSummary : undefined" @start="draft.summary = fields.summary ?? ''">
         <template #heading><PageHeader plain :title="fields.summary ?? ''" /></template>
@@ -314,8 +341,8 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <CustomField v-else-if="f.field" :class="part === 'text' && n > 0 && 'mt-6'" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :place="{ issueKey: id }" :save="f.edit && canEdit ? save : undefined" />
       </template>
       <IssueParent v-if="part === 'first' && level < levels.epic" :fields="fields" :save="canEdit && metadata?.order.includes('parent') ? save : undefined" />
-      <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
-      <Votes v-if="part === 'first' && fields.votes" :key="'votes-' + id" :issue="id" :summary="fields.votes" :resolved="!!fields.resolution" :refresh="refresh" @missing="status = 'missing'" />
+      <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :fixed="!!archive" :refresh="refresh" @missing="status = 'missing'" />
+      <Votes v-if="part === 'first' && fields.votes" :key="'votes-' + id" :issue="id" :summary="fields.votes" :resolved="!!fields.resolution || !!archive" :refresh="refresh" @missing="status = 'missing'" />
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
       <IssueChildren v-if="part === 'text' && level > levels.subtask" :key="level" class="mt-8" :issue="id" :fields="fields" :can-create="can('CREATE_ISSUES')" :refresh="refreshAfterMove" />
       <IssueLinks v-if="part === 'text'" class="mt-8" :issue="id" :links="fields.issuelinks ?? []" :can-link="can('LINK_ISSUES')" :refresh="refreshAfterMove" />
@@ -331,6 +358,11 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       </template>
     </component>
     <TransitionDialog ref="moveDialog" />
+    <ArchiveDialog v-model:open="archiving" :title="t(away ? 'archive.startIssue' : 'archive.restoreIssue')" :away="away" :run="() => archiveIssue(id, away)" @done="archived">
+      <p>{{ t(away ? 'archive.startIssueText' : 'archive.restoreIssueText') }}</p>
+      <p v-if="away && fields.sprint">{{ t('archive.leavesSprint') }} <bdi class="font-bold">{{ fields.sprint.name }}</bdi></p>
+      <p v-if="fields.subtasks?.length">{{ t('archive.subtasks', { count: fields.subtasks.length }) }}</p>
+    </ArchiveDialog>
     <IssueDialog v-if="canEdit" v-model:open="editingAll" :issue="{ metadata: editMetadata, key: id, fields, save, canAssign: can('ASSIGN_ISSUES') }" />
   </article>
 </template>

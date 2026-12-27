@@ -184,6 +184,7 @@ async function submit() {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/groups">{{ t('groups.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/roles">{{ t('roles.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/permissions">{{ t('schemes.title') }}</RouterLink>
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/notifications">{{ t('told.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/security">{{ t('security.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/sign-in">{{ t('signIn.settings') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/email">{{ t('email.title') }}</RouterLink>

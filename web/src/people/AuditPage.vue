@@ -33,9 +33,10 @@ const fields: Record<string, string> = {
   account_id: 'audit.account', actor: 'audit.account', owner: 'webhook.owner', lead_account_id: 'access.lead', group_id: 'groups.group',
   role_id: 'audit.role', permission: 'audit.permission', project_id: 'issue.project', workflow_id: 'workflow.one', status_id: 'issue.status',
   type_id: 'issue.type', field_id: 'actions.field', level_id: 'issue.security', screen_id: 'screens.screen', permission_scheme_id: 'schemes.one',
-  issue_type_scheme_id: 'types.scheme', key: 'project.key', name: 'project.name', description: 'issue.description', active: 'people.active',
+  issue_type_scheme_id: 'types.scheme', notification_scheme_id: 'told.one', archived_at: 'archive.entry', key: 'project.key', name: 'project.name', description: 'issue.description', active: 'people.active',
   administrator: 'name.administrator', category: 'workflow.category', position: 'board.position', icon: 'types.icon', events: 'webhook.events',
   event: 'automation.when', jql: 'automation.condition', email: 'signIn.email', password: 'signIn.password', credential: 'webhook.secret', url: 'web.url',
+  scopes: 'oauth.choose', redirects: 'oauth.addresses', secret_hash: 'oauth.secret',
 }
 const fieldName = (name = '') => fields[name] ? t(fields[name]) : name
 function auditText(key = '') {

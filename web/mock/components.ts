@@ -113,7 +113,7 @@ export function componentHandlers(record: (state: State, issue: MockIssue, befor
     if (!found) throw notFound('The component')
     return found
   }
-  const count = (state: State, c: MockComponent) => state.issues.filter((i) => i.components.includes(c.id) && seesIssue(state, i)).length
+  const count = (state: State, c: MockComponent) => state.issues.filter((i) => i.components.includes(c.id) && !i.archived && seesIssue(state, i)).length
   function full(state: State, view: Views, c: MockComponent) {
     const person = (id?: string) => id ? view.user(state.users.find((u) => u.accountId === id)!) : undefined
     const id = chosenBy(state, c)

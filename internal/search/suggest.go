@@ -73,7 +73,7 @@ func (s *service) reference(w http.ResponseWriter, r *http.Request, u auth.User)
 }
 
 // Every statement below returns names and values for the viewer, $1, that contain
-// the text $2, up to the limit $3. They repeat the conditions of the lookups in
+// the text $2, up to the limit $3. What is archived finds nothing, so it isn't offered. They repeat the conditions of the lookups in
 // resolve.go: a value is offered only to someone who could search for it.
 //
 // A value is the name, unless a search for the name would find something else or
@@ -81,14 +81,14 @@ func (s *service) reference(w http.ResponseWriter, r *http.Request, u auth.User)
 
 const projectSuggestions = `
  SELECT p.name || ' (' || p.key || ')', p.key FROM projects p
- WHERE p.id IN (SELECT visible_projects($1)) AND
+ WHERE p.id IN (SELECT visible_projects($1)) AND p.archived_at IS NULL AND
    (strpos(lower(p.name), lower($2)) > 0 OR strpos(lower(p.key), lower($2)) > 0 OR p.id = project_with_key(upper($2)))
  ORDER BY lower(p.key) = lower($2) DESC, lower(p.name), p.id LIMIT $3`
 
 // A former key of the project works too.
 var issueSuggestions = `
  SELECT v.key || ' ' || v.summary, v.key FROM (SELECT p.key || '-' || i.number AS key, i.* FROM issues i
-   JOIN projects p ON p.id = i.project_id WHERE ` + access.VisibleIssue("i", "$1") + `) v
+   JOIN projects p ON p.id = i.project_id WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `) v
  WHERE strpos(lower(v.key || ' ' || v.summary), lower($2)) > 0
    OR ($2 ~ '-' AND v.project_id = project_with_key(upper(split_part($2, '-', 1))) AND starts_with(v.number::text, split_part($2, '-', 2)))
  ORDER BY v.key = upper($2) DESC, starts_with(v.key, upper($2)) DESC, v.updated_at DESC, v.id DESC LIMIT $3`
@@ -106,7 +106,7 @@ var personSuggestions = `
  FROM found ORDER BY lower(display_name), account_id LIMIT $3`
 
 var labelSuggestions = `
- SELECT label, label FROM (SELECT DISTINCT unnest(i.labels) AS label FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `) l
+ SELECT label, label FROM (SELECT DISTINCT unnest(i.labels) AS label FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `) l
  WHERE strpos(lower(label), lower($2)) > 0 ORDER BY lower(label), label LIMIT $3`
 
 // listSuggestions takes a query for the id, name and place of what the viewer
@@ -123,14 +123,14 @@ func listSuggestions(known string) string {
 // Open sprints come first, and then the newest.
 var sprintSuggestions = listSuggestions(`SELECT s.id, s.name,
    ARRAY[CASE s.state WHEN 'active' THEN 0 WHEN 'future' THEN 1 ELSE 2 END, -s.id] AS place
-   FROM sprints s WHERE s.project_id IN (SELECT visible_projects($1))`)
+   FROM sprints s WHERE s.project_id IN (SELECT visible_projects($1)) AND s.project_id NOT IN (SELECT id FROM projects WHERE archived_at IS NOT NULL)`)
 
-var componentSuggestions = listSuggestions(`SELECT c.id, c.name, 0 AS place FROM components c WHERE c.project_id IN (SELECT visible_projects($1))`)
+var componentSuggestions = listSuggestions(`SELECT c.id, c.name, 0 AS place FROM components c WHERE c.project_id IN (SELECT visible_projects($1)) AND c.project_id NOT IN (SELECT id FROM projects WHERE archived_at IS NOT NULL)`)
 
 // Those to come are first, then what was released last, and archived ones are last.
 var versionSuggestions = listSuggestions(`SELECT v.id, v.name,
    ARRAY[CASE WHEN v.archived THEN 2 WHEN v.released THEN 1 ELSE 0 END, CASE WHEN v.released THEN -v.position ELSE v.position END] AS place
-   FROM versions v WHERE v.project_id IN (SELECT visible_projects($1))`)
+   FROM versions v WHERE v.project_id IN (SELECT visible_projects($1)) AND v.project_id NOT IN (SELECT id FROM projects WHERE archived_at IS NOT NULL)`)
 
 var levelSuggestions = listSuggestions(`SELECT DISTINCT l.id, l.name, 0 AS place FROM security_levels l
    JOIN projects p ON p.security_scheme_id = l.scheme_id WHERE ` + access.VisibleLevel("$1"))

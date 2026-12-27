@@ -29,7 +29,7 @@ const router = useRouter()
 const session = useSessionStore()
 const LAST = 'gidora.project'
 const LAST_BOARD = 'gidora.board'
-type Board = { id: number; name: string; key: string; project: string }
+type Board = { id: number; name: string; key: string; project: string; archived?: boolean }
 const boards = shallowRef<Board[]>([])
 /** The boards of a project, its first one first. */
 const boardsOf = (key: string) => boards.value.filter((b) => b.key === key).sort((a, b) => a.id - b.id)
@@ -107,10 +107,10 @@ async function recount() {
   sums.value = fresh
 }
 
-async function list(signal: AbortSignal) {
+async function list(signal: AbortSignal, project?: string) {
   const all: Board[] = []
   for (;;) {
-    const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { startAt: all.length, maxResults: 100 } } })
+    const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { startAt: all.length, maxResults: 100, ...(project && { projectKeyOrId: project }) } } })
     if (!data?.values) throw new Error()
     for (const b of data.values) {
       const { projectKey: key, projectName: project } = b.location ?? {}
@@ -132,10 +132,14 @@ async function load(key: string, signal: AbortSignal, quiet = false) {
   let match = boards.value.find((b) => b.key === project)
   if (!match && project) {
     // A bookmark or the last choice can still have a former project key.
-    const { data } = await api.GET('/rest/agile/1.0/board', { signal, params: { query: { projectKeyOrId: project } } })
+    const found = await list(signal, project)
     if (signal.aborted) return
-    if (!data?.values) throw new Error()
-    match = boards.value.find((b) => b.id === data.values?.[0]?.id)
+    match = boards.value.find((b) => b.id === found[0]?.id)
+    // Only its own address opens an archived project, whose boards aren't in the list.
+    if (!match && key && found.length) {
+      boards.value = [...boards.value, ...found.map((b) => ({ ...b, archived: true }))]
+      match = boards.value.find((b) => b.id === found[0]!.id)
+    }
   }
   if (!key) match = boards.value.find((b) => String(b.id) === asked.value) ?? match ?? boards.value[0]
   if (!match) {
@@ -434,6 +438,10 @@ watch([wanted, status, title, boardId], ([key, state, title, id]) => {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/projects">{{ t('nav.projects') }}</RouterLink>
   </EmptyState>
   <template v-else>
+    <p v-if="boardsOf(wanted)[0]?.archived" class="mb-4 border-s-4 border-rule ps-3 font-bold">
+      {{ t('archive.projectReadOnly') }}
+      <RouterLink class="inline-flex min-h-11 items-center text-accent underline" :to="`/projects/${wanted}`">{{ t('issue.project') }}</RouterLink>
+    </p>
     <p v-if="large" class="mb-4 border-s-4 border-rule ps-3 font-bold">
       {{ t('board.limit') }}
       <RouterLink class="inline-flex min-h-11 items-center text-accent underline" :to="{ path: '/search', query: { jql: `project = &quot;${wanted}&quot;` } }">{{ t('nav.search') }}</RouterLink>

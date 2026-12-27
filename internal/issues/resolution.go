@@ -70,6 +70,9 @@ func (i issue) saveResolution(ctx context.Context, tx pgx.Tx) (err error) {
 // SettleResolutions does the same for all issues i that fit which, after their
 // status or its category changed. Lock their projects first. $3 in which is arg.
 func SettleResolutions(ctx context.Context, tx pgx.Tx, u auth.User, which string, arg any) error {
+	if err := access.Upkeep(ctx, tx); err != nil {
+		return err
+	}
 	all, err := metadata.LockResolutions(ctx, tx, false)
 	if err != nil {
 		return err

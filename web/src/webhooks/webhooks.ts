@@ -15,7 +15,7 @@ export const eventGroups: { title: string; events: WebhookEvent[] }[] = [
   { title: 'activity.comments', events: ['comment_created', 'comment_updated', 'comment_deleted'] },
   { title: 'attachment.title', events: ['attachment_created', 'attachment_deleted'] },
   { title: 'webhook.sprints', events: ['sprint_created', 'sprint_updated', 'sprint_started', 'sprint_closed', 'sprint_deleted'] },
-  { title: 'nav.projects', events: ['project_created', 'project_updated', 'project_soft_deleted', 'project_restored_deleted', 'project_deleted'] },
+  { title: 'nav.projects', events: ['project_created', 'project_updated', 'project_soft_deleted', 'project_restored_deleted', 'project_archived', 'project_restored_archived', 'project_deleted'] },
 ]
 /** The key of a message that depends on a value. */
 export const message = (...parts: string[]) => ['webhook', ...parts].join('.')

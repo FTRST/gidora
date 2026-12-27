@@ -12,7 +12,7 @@ import FormField from '../ui/FormField.vue'
 import SelectInput from '../ui/SelectInput.vue'
 
 // Which types the project offers. Only server administrators choose the scheme.
-const props = defineProps<{ project: string; types: readonly Schemas['IssueTypeDetails'][] }>()
+const props = defineProps<{ project: string; types: readonly Schemas['IssueTypeDetails'][]; fixed?: boolean }>()
 const emit = defineEmits<{ changed: [types: Schemas['IssueTypeDetails'][]] }>()
 const { t } = useI18n()
 const session = useSessionStore()
@@ -79,7 +79,7 @@ async function save() {
     <ul class="mb-2 flex flex-wrap gap-x-4 gap-y-1">
       <li v-for="type in types" :key="type.id" class="min-w-0"><TypeName :type="type" /></li>
     </ul>
-    <AppButton v-if="session.administrator" @click="start">{{ t('types.choose') }}</AppButton>
+    <AppButton v-if="session.administrator && !fixed" @click="start">{{ t('types.choose') }}</AppButton>
     <p v-if="!open" role="alert" class="text-accent">{{ error && t(error) }}</p>
     <AppDialog v-model:open="open" :title="t('types.choose')" :dirty="selected !== current?.id && !inTheWay.count">
       <form id="project-types" class="wrap-anywhere" @submit.prevent="save">

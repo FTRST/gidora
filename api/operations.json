@@ -38,7 +38,9 @@
     "A6": ["getHierarchy"],
     "A9": ["getSharedTimeTrackingConfiguration", "setSharedTimeTrackingConfiguration", "getIssueWorklog", "addWorklog", "deleteWorklog", "getWorklog", "updateWorklog", "getIdsOfWorklogsDeletedSince", "getWorklogsForIds", "getIdsOfWorklogsModifiedSince", "getWorklogsByIssueIdAndWorklogId"],
     "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"],
-    "A8": ["createVersion", "getVersion", "updateVersion", "moveVersion", "mergeVersions", "deleteAndReplaceVersion", "getVersionRelatedIssues", "getVersionUnresolvedIssues", "getProjectVersionsPaginated", "getProjectVersions"]
+    "A8": ["createVersion", "getVersion", "updateVersion", "moveVersion", "mergeVersions", "deleteAndReplaceVersion", "getVersionRelatedIssues", "getVersionUnresolvedIssues", "getProjectVersionsPaginated", "getProjectVersions"],
+    "A21": ["getEvents", "notify", "getNotificationSchemes", "createNotificationScheme", "getNotificationSchemeToProjectMappings", "getNotificationScheme", "updateNotificationScheme", "addNotifications", "deleteNotificationScheme", "removeNotificationFromNotificationScheme", "getNotificationSchemeForProject"],
+    "A17": ["archiveIssues", "unarchiveIssues", "archiveIssuesAsync", "archiveProject"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],

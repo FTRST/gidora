@@ -18,7 +18,7 @@ const (
 )
 
 var (
-	kinds   = []string{"assignment", "mention", "status", "comment", "rule"}
+	kinds   = []string{"assignment", "mention", "status", "comment", "update", "message", "rule"}
 	choices = []string{usual, "app", "none"}
 )
 

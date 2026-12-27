@@ -138,7 +138,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(page.locator('main li').first()).toBeVisible()
     await check()
     await page.goto(`/projects/${key}`)
-    await page.locator('main summary').click()
+    await page.locator('main summary').first().click()
     await expect(page.locator('main details li').first()).toBeVisible()
     await check()
     await page.goto(`/people/permissions/${id}`)

@@ -1,7 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
-import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, visibleVoters, voterIds, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
+import { inGroup, knownLevels, seesIssue, isFound, canWatch, visibleUsers, visibleVoters, voterIds, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
 import { seconds } from '../src/issues/duration.ts'
 import { tracking, visibleWork } from './worklogs.ts'
 import { componentIds } from './components.ts'
@@ -346,7 +346,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
     if (op === '!=' || op === 'not in') return (!hit && !empty) !== negated
     return hit !== negated
   }
-  const found = state.issues.filter((i) => seesIssue(state, i) && (!tree.where || matches(i, tree.where)))
+  const found = state.issues.filter((i) => isFound(state, i) && (!tree.where || matches(i, tree.where)))
   return found.sort((a, b) => {
     for (const { field, direction } of tree.orderBy?.fields ?? [{ field: { name: 'created' }, direction: 'desc' }]) {
       const sortValue = (i: MockIssue) => ['watcher', 'voter'].includes(field.name) ? read(field.name, i).join(',') : field.name === 'sprint' ? firstSprint(state, i)

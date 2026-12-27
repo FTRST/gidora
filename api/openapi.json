@@ -4576,6 +4576,38 @@
         "x-gidora-item": "R4"
       }
     },
+    "/rest/api/3/events": {
+      "get": {
+        "operationId": "getEvents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IssueEvent"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getEvents)",
+        "x-gidora-item": "A21"
+      }
+    },
     "/rest/api/3/field": {
       "get": {
         "operationId": "getFields",
@@ -8016,6 +8048,118 @@
         "x-gidora-item": "C4"
       }
     },
+    "/rest/api/3/issue/archive": {
+      "put": {
+        "operationId": "archiveIssues",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueArchivalSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueArchivalSyncResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "412": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Precondition Failed"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (archiveIssues)",
+        "x-gidora-item": "A17"
+      },
+      "post": {
+        "operationId": "archiveIssuesAsync",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveIssueAsyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "412": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Precondition Failed"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (archiveIssuesAsync)",
+        "x-gidora-item": "A17"
+      }
+    },
     "/rest/api/3/issue/bulk": {
       "post": {
         "operationId": "createIssues",
@@ -8227,6 +8371,63 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCreateIssueMetaIssueTypeId)",
         "x-gidora-item": "C4"
+      }
+    },
+    "/rest/api/3/issue/unarchive": {
+      "put": {
+        "operationId": "unarchiveIssues",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueArchivalSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueArchivalSyncResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "412": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Precondition Failed"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (unarchiveIssues)",
+        "x-gidora-item": "A17"
       }
     },
     "/rest/api/3/issue/watching": {
@@ -9034,6 +9235,55 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getEditIssueMeta)",
         "x-gidora-item": "C4"
+      }
+    },
+    "/rest/api/3/issue/{issueIdOrKey}/notify": {
+      "post": {
+        "operationId": "notify",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notification"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "write:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (notify)",
+        "x-gidora-item": "A21"
       }
     },
     "/rest/api/3/issue/{issueIdOrKey}/remotelink": {
@@ -12050,6 +12300,579 @@
         "x-gidora-item": "C3"
       }
     },
+    "/rest/api/3/notificationscheme": {
+      "get": {
+        "operationId": "getNotificationSchemes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": "0",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": "50",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "items": {
+                "default": "",
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "items": {
+                "default": "",
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "onlyDefault",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanNotificationScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getNotificationSchemes)",
+        "x-gidora-item": "A21"
+      },
+      "post": {
+        "operationId": "createNotificationScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNotificationSchemeDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSchemeId"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createNotificationScheme)",
+        "x-gidora-item": "A21"
+      }
+    },
+    "/rest/api/3/notificationscheme/project": {
+      "get": {
+        "operationId": "getNotificationSchemeToProjectMappings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": "0",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": "50",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "notificationSchemeId",
+            "schema": {
+              "items": {
+                "default": "",
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "items": {
+                "default": "",
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanNotificationSchemeAndProjectMappingJsonBean"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getNotificationSchemeToProjectMappings)",
+        "x-gidora-item": "A21"
+      }
+    },
+    "/rest/api/3/notificationscheme/{id}": {
+      "get": {
+        "operationId": "getNotificationScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-configuration"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getNotificationScheme)",
+        "x-gidora-item": "A21"
+      },
+      "put": {
+        "operationId": "updateNotificationScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationSchemeDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateNotificationScheme)",
+        "x-gidora-item": "A21"
+      }
+    },
+    "/rest/api/3/notificationscheme/{id}/notification": {
+      "put": {
+        "operationId": "addNotifications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddNotificationsDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addNotifications)",
+        "x-gidora-item": "A21"
+      }
+    },
+    "/rest/api/3/notificationscheme/{notificationSchemeId}": {
+      "delete": {
+        "operationId": "deleteNotificationScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificationSchemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteNotificationScheme)",
+        "x-gidora-item": "A21"
+      }
+    },
+    "/rest/api/3/notificationscheme/{notificationSchemeId}/notification/{notificationId}": {
+      "delete": {
+        "operationId": "removeNotificationFromNotificationScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificationSchemeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "notificationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeNotificationFromNotificationScheme)",
+        "x-gidora-item": "A21"
+      }
+    },
     "/rest/api/3/permissions": {
       "get": {
         "operationId": "getAllPermissions",
@@ -13061,6 +13884,48 @@
         "x-gidora-item": "C3"
       }
     },
+    "/rest/api/3/project/{projectIdOrKey}/archive": {
+      "post": {
+        "operationId": "archiveProject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "manage:jira-project"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (archiveProject)",
+        "x-gidora-item": "A17"
+      }
+    },
     "/rest/api/3/project/{projectIdOrKey}/component": {
       "get": {
         "operationId": "getProjectComponentsPaginated",
@@ -13738,6 +14603,54 @@
         ],
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectIssueSecurityScheme)",
         "x-gidora-item": "P7"
+      }
+    },
+    "/rest/api/3/project/{projectKeyOrId}/notificationscheme": {
+      "get": {
+        "operationId": "getNotificationSchemeForProject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectKeyOrId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getNotificationSchemeForProject)",
+        "x-gidora-item": "A21"
       }
     },
     "/rest/api/3/project/{projectKeyOrId}/permissionscheme": {
@@ -16909,6 +17822,44 @@
         "x-gidora-item": "A14"
       }
     },
+    "/rest/gidora/1/bulk/archive": {
+      "post": {
+        "operationId": "submitBulkArchive",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueBulkDeletePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedBulkOperation"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A17"
+      }
+    },
     "/rest/gidora/1/dashboard/{id}/favourite": {
       "put": {
         "operationId": "setDashboardFavourite",
@@ -19490,6 +20441,67 @@
             "description": "Not Found"
           }
         }
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/archived-issues": {
+      "get": {
+        "operationId": "getArchivedIssues",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchivedIssues"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A17"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/backlog-estimates": {
@@ -22793,6 +23805,22 @@
         },
         "type": "object"
       },
+      "AddNotificationsDetails": {
+        "additionalProperties": true,
+        "properties": {
+          "notificationSchemeEvents": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationSchemeEventDetails"
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "notificationSchemeEvents"
+        ],
+        "type": "object"
+      },
       "AnnouncementBannerConfiguration": {
         "additionalProperties": false,
         "properties": {
@@ -23002,6 +24030,84 @@
           "transitionRejected"
         ],
         "type": "object"
+      },
+      "ArchiveIssueAsyncRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "jql": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ArchivedIssue": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "summary",
+          "issueType",
+          "at",
+          "withParent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "issueType": {
+            "$ref": "#/components/schemas/IssueTypeDetails"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "$ref": "#/components/schemas/User"
+          },
+          "withParent": {
+            "type": "boolean",
+            "description": "A sub-task, which comes back only with its parent."
+          }
+        }
+      },
+      "ArchivedIssues": {
+        "type": "object",
+        "required": [
+          "startAt",
+          "maxResults",
+          "total",
+          "canRestore",
+          "values"
+        ],
+        "properties": {
+          "startAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxResults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "canRestore": {
+            "type": "boolean"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedIssue"
+            }
+          }
+        }
       },
       "AssociatedItemBean": {
         "additionalProperties": false,
@@ -25096,6 +26202,32 @@
         ],
         "type": "object"
       },
+      "CreateNotificationSchemeDetails": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "maxLength": 4000,
+            "type": "string",
+            "writeOnly": true
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string",
+            "writeOnly": true
+          },
+          "notificationSchemeEvents": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationSchemeEventDetails"
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "CreateProjectDetails": {
         "additionalProperties": false,
         "properties": {
@@ -25989,6 +27121,26 @@
         },
         "type": "object"
       },
+      "Error": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "issueIdsOrKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ErrorCollection": {
         "additionalProperties": false,
         "properties": {
@@ -26016,6 +27168,27 @@
         "properties": {
           "message": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Errors": {
+        "additionalProperties": false,
+        "properties": {
+          "issueIsSubtask": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "issuesInArchivedProjects": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "issuesInUnlicensedProjects": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "issuesNotFound": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "userDoesNotHavePermission": {
+            "$ref": "#/components/schemas/Error"
           }
         },
         "type": "object"
@@ -26104,6 +27277,73 @@
             }
           }
         }
+      },
+      "EventNotification": {
+        "additionalProperties": false,
+        "properties": {
+          "emailAddress": {
+            "type": "string"
+          },
+          "expand": {
+            "type": "string"
+          },
+          "field": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldDetails"
+              }
+            ]
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupName"
+              }
+            ]
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "notificationType": {
+            "enum": [
+              "CurrentAssignee",
+              "Reporter",
+              "CurrentUser",
+              "ProjectLead",
+              "ComponentLead",
+              "User",
+              "Group",
+              "ProjectRole",
+              "EmailAddress",
+              "AllWatchers",
+              "UserCustomField",
+              "GroupCustomField"
+            ],
+            "type": "string"
+          },
+          "parameter": {
+            "type": "string"
+          },
+          "projectRole": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              }
+            ]
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserDetails"
+              }
+            ]
+          }
+        },
+        "type": "object"
       },
       "ExpandPrioritySchemePage": {
         "additionalProperties": true,
@@ -27050,7 +28290,20 @@
               "status",
               "comment",
               "mention",
-              "rule"
+              "rule",
+              "message",
+              "update"
+            ]
+          },
+          "event": {
+            "type": "string",
+            "description": "What happened, for the kind update.",
+            "enum": [
+              "created",
+              "updated",
+              "assigned",
+              "commentEdited",
+              "workLogged"
             ]
           },
           "actor": {
@@ -27384,6 +28637,31 @@
             "type": "boolean"
           }
         }
+      },
+      "IssueArchivalSyncRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "issueIdsOrKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "IssueArchivalSyncResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "$ref": "#/components/schemas/Errors"
+          },
+          "numberOfIssuesUpdated": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
       },
       "IssueBean": {
         "additionalProperties": false,
@@ -27746,6 +29024,21 @@
             "type": "string"
           },
           "id": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IssueEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "name": {
             "readOnly": true,
             "type": "string"
           }
@@ -31306,6 +32599,268 @@
           }
         }
       },
+      "Notification": {
+        "additionalProperties": true,
+        "properties": {
+          "htmlBody": {
+            "type": "string"
+          },
+          "restrict": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationRecipientsRestrictions"
+              }
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "textBody": {
+            "type": "string"
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationRecipients"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "NotificationEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "templateEvent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationEvent"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "NotificationRecipients": {
+        "additionalProperties": true,
+        "properties": {
+          "assignee": {
+            "type": "boolean"
+          },
+          "groupIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupName"
+            },
+            "type": "array"
+          },
+          "reporter": {
+            "type": "boolean"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/UserDetails"
+            },
+            "type": "array"
+          },
+          "voters": {
+            "type": "boolean"
+          },
+          "watchers": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationRecipientsRestrictions": {
+        "additionalProperties": false,
+        "properties": {
+          "groupIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupName"
+            },
+            "type": "array"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/RestrictedPermission"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationScheme": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "expand": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notificationSchemeEvents": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationSchemeEvent"
+            },
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scope"
+              }
+            ]
+          },
+          "self": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "readOnly": true
+          },
+          "default": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "NotificationSchemeAndProjectMappingJsonBean": {
+        "additionalProperties": false,
+        "properties": {
+          "notificationSchemeId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationSchemeEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/NotificationEvent"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/EventNotification"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationSchemeEventDetails": {
+        "additionalProperties": true,
+        "properties": {
+          "event": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationSchemeEventTypeId"
+              }
+            ]
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationSchemeNotificationDetails"
+            },
+            "maxLength": 255,
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "event",
+          "notifications"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "NotificationSchemeEventTypeId": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "NotificationSchemeId": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "NotificationSchemeNotificationDetails": {
+        "additionalProperties": true,
+        "maxLength": 255,
+        "properties": {
+          "notificationType": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "parameter": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "notificationType"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
       "NotificationSettings": {
         "type": "object",
         "description": "Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.",
@@ -31343,6 +32898,22 @@
             ]
           },
           "rule": {
+            "type": "string",
+            "enum": [
+              "all",
+              "app",
+              "none"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "enum": [
+              "all",
+              "app",
+              "none"
+            ]
+          },
+          "update": {
             "type": "string",
             "enum": [
               "all",
@@ -32088,6 +33659,90 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/IssueTypeToContextMapping"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanNotificationScheme": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationScheme"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanNotificationSchemeAndProjectMappingJsonBean": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationSchemeAndProjectMappingJsonBean"
             },
             "readOnly": true,
             "type": "array"
@@ -33899,6 +35554,24 @@
               "app",
               "none"
             ]
+          },
+          "message": {
+            "type": "string",
+            "enum": [
+              "general",
+              "all",
+              "app",
+              "none"
+            ]
+          },
+          "update": {
+            "type": "string",
+            "enum": [
+              "general",
+              "all",
+              "app",
+              "none"
+            ]
           }
         }
       },
@@ -34453,6 +36126,18 @@
             "type": "integer"
           }
         }
+      },
+      "RestrictedPermission": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "RichTextDocument": {
         "type": "object",
@@ -37561,6 +39246,22 @@
         "type": "object",
         "writeOnly": true
       },
+      "UpdateNotificationSchemeDetails": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "maxLength": 4000,
+            "type": "string",
+            "writeOnly": true
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "type": "object"
+      },
       "UpdateProjectDetails": {
         "additionalProperties": false,
         "properties": {
@@ -38469,6 +40170,8 @@
           "project_updated",
           "project_soft_deleted",
           "project_restored_deleted",
+          "project_archived",
+          "project_restored_archived",
           "project_deleted"
         ]
       },

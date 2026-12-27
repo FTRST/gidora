@@ -724,6 +724,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/field": {
         parameters: {
             query?: never;
@@ -1316,6 +1332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/issue/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["archiveIssues"];
+        post: operations["archiveIssuesAsync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/issue/bulk": {
         parameters: {
             query?: never;
@@ -1373,6 +1405,22 @@ export interface paths {
         };
         get: operations["getCreateIssueMetaIssueTypeId"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["unarchiveIssues"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1502,6 +1550,22 @@ export interface paths {
         get: operations["getEditIssueMeta"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/{issueIdOrKey}/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2020,6 +2084,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/notificationscheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNotificationSchemes"];
+        put?: never;
+        post: operations["createNotificationScheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/notificationscheme/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNotificationSchemeToProjectMappings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/notificationscheme/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNotificationScheme"];
+        put: operations["updateNotificationScheme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/notificationscheme/{id}/notification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["addNotifications"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/notificationscheme/{notificationSchemeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteNotificationScheme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/notificationscheme/{notificationSchemeId}/notification/{notificationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeNotificationFromNotificationScheme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/permissions": {
         parameters: {
             query?: never;
@@ -2180,6 +2340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/project/{projectIdOrKey}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/project/{projectIdOrKey}/component": {
         parameters: {
             query?: never;
@@ -2332,6 +2508,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getProjectIssueSecurityScheme"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/project/{projectKeyOrId}/notificationscheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNotificationSchemeForProject"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3070,6 +3262,22 @@ export interface paths {
         get: operations["getBulkJobs"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/bulk/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitBulkArchive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3956,6 +4164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/project/{projectIdOrKey}/archived-issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getArchivedIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/backlog-estimates": {
         parameters: {
             query?: never;
@@ -4776,6 +5000,11 @@ export interface components {
             isAnyIssueType?: boolean;
             issueTypeIds?: (string | null)[] | null;
         };
+        AddNotificationsDetails: {
+            notificationSchemeEvents: components["schemas"]["NotificationSchemeEventDetails"][];
+        } & {
+            [key: string]: unknown;
+        };
         AnnouncementBannerConfiguration: {
             readonly hashId?: string;
             readonly isDismissible?: boolean;
@@ -4835,6 +5064,30 @@ export interface components {
             transitionApproved: string;
             transitionRejected: string;
         } | null;
+        ArchiveIssueAsyncRequest: {
+            jql?: string;
+        };
+        ArchivedIssue: {
+            id: string;
+            key: string;
+            summary: string;
+            issueType: components["schemas"]["IssueTypeDetails"];
+            /** Format: date-time */
+            at: string;
+            by?: components["schemas"]["User"];
+            /** @description A sub-task, which comes back only with its parent. */
+            withParent: boolean;
+        };
+        ArchivedIssues: {
+            /** Format: int64 */
+            startAt: number;
+            /** Format: int32 */
+            maxResults: number;
+            /** Format: int64 */
+            total: number;
+            canRestore: boolean;
+            values: components["schemas"]["ArchivedIssue"][];
+        };
         AssociatedItemBean: {
             readonly id?: string;
             readonly name?: string;
@@ -5428,6 +5681,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        CreateNotificationSchemeDetails: {
+            description?: string;
+            name: string;
+            notificationSchemeEvents?: components["schemas"]["NotificationSchemeEventDetails"][];
+        } & {
+            [key: string]: unknown;
+        };
         CreateProjectDetails: {
             /** @enum {string} */
             assigneeType?: "PROJECT_LEAD" | "UNASSIGNED";
@@ -5666,6 +5926,12 @@ export interface components {
             key?: string;
             value?: unknown;
         };
+        Error: {
+            /** Format: int64 */
+            count?: number;
+            issueIdsOrKeys?: string[];
+            message?: string;
+        };
         ErrorCollection: {
             errorMessages?: string[];
             errors?: {
@@ -5676,6 +5942,13 @@ export interface components {
         };
         ErrorMessage: {
             message?: string;
+        };
+        Errors: {
+            issueIsSubtask?: components["schemas"]["Error"];
+            issuesInArchivedProjects?: components["schemas"]["Error"];
+            issuesInUnlicensedProjects?: components["schemas"]["Error"];
+            issuesNotFound?: components["schemas"]["Error"];
+            userDoesNotHavePermission?: components["schemas"]["Error"];
         };
         EstimateField: {
             id: string;
@@ -5702,6 +5975,20 @@ export interface components {
             fieldId: string | null;
             /** @description The number fields to choose from. */
             fields: components["schemas"]["EstimateField"][];
+        };
+        EventNotification: {
+            emailAddress?: string;
+            expand?: string;
+            field?: components["schemas"]["FieldDetails"];
+            group?: components["schemas"]["GroupName"];
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            notificationType?: "CurrentAssignee" | "Reporter" | "CurrentUser" | "ProjectLead" | "ComponentLead" | "User" | "Group" | "ProjectRole" | "EmailAddress" | "AllWatchers" | "UserCustomField" | "GroupCustomField";
+            parameter?: string;
+            projectRole?: components["schemas"]["ProjectRole"];
+            recipient?: string;
+            user?: components["schemas"]["UserDetails"];
         };
         ExpandPrioritySchemePage: {
             /** Format: int32 */
@@ -5947,7 +6234,12 @@ export interface components {
             securityLevel?: string;
             summary: string;
             /** @enum {string} */
-            kind: "assignment" | "status" | "comment" | "mention" | "rule";
+            kind: "assignment" | "status" | "comment" | "mention" | "rule" | "message" | "update";
+            /**
+             * @description What happened, for the kind update.
+             * @enum {string}
+             */
+            event?: "created" | "updated" | "assigned" | "commentEdited" | "workLogged";
             actor: {
                 accountId: string;
                 displayName: string;
@@ -6051,6 +6343,14 @@ export interface components {
             name: string;
             administrator: boolean;
         };
+        IssueArchivalSyncRequest: {
+            issueIdsOrKeys?: string[];
+        };
+        IssueArchivalSyncResponse: {
+            errors?: components["schemas"]["Errors"];
+            /** Format: int64 */
+            numberOfIssuesUpdated?: number;
+        };
         IssueBean: {
             readonly changelog?: components["schemas"]["PageOfChangelogs"];
             readonly editmeta?: components["schemas"]["IssueUpdateMetadata"];
@@ -6143,6 +6443,11 @@ export interface components {
         IssueError: {
             readonly errorMessage?: string;
             readonly id?: string;
+        };
+        IssueEvent: {
+            /** Format: int64 */
+            readonly id?: number;
+            readonly name?: string;
         };
         IssueFields: {
             summary?: string;
@@ -7117,6 +7422,82 @@ export interface components {
             /** @description True if left out. */
             active?: boolean;
         };
+        Notification: {
+            htmlBody?: string;
+            restrict?: components["schemas"]["NotificationRecipientsRestrictions"];
+            subject?: string;
+            textBody?: string;
+            to?: components["schemas"]["NotificationRecipients"];
+        } & {
+            [key: string]: unknown;
+        };
+        NotificationEvent: {
+            description?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            templateEvent?: components["schemas"]["NotificationEvent"];
+        };
+        NotificationRecipients: {
+            assignee?: boolean;
+            groupIds?: string[];
+            groups?: components["schemas"]["GroupName"][];
+            reporter?: boolean;
+            users?: components["schemas"]["UserDetails"][];
+            voters?: boolean;
+            watchers?: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        NotificationRecipientsRestrictions: {
+            groupIds?: string[];
+            groups?: components["schemas"]["GroupName"][];
+            permissions?: components["schemas"]["RestrictedPermission"][];
+        };
+        NotificationScheme: {
+            description?: string;
+            expand?: string;
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            notificationSchemeEvents?: components["schemas"]["NotificationSchemeEvent"][];
+            projects?: number[];
+            scope?: components["schemas"]["Scope"];
+            self?: string;
+            /** Format: int64 */
+            readonly version?: number;
+            readonly default?: boolean;
+        };
+        NotificationSchemeAndProjectMappingJsonBean: {
+            notificationSchemeId?: string;
+            projectId?: string;
+        };
+        NotificationSchemeEvent: {
+            event?: components["schemas"]["NotificationEvent"];
+            notifications?: components["schemas"]["EventNotification"][];
+        };
+        NotificationSchemeEventDetails: {
+            event: components["schemas"]["NotificationSchemeEventTypeId"];
+            notifications: components["schemas"]["NotificationSchemeNotificationDetails"][];
+        } & {
+            [key: string]: unknown;
+        };
+        NotificationSchemeEventTypeId: {
+            id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        NotificationSchemeId: {
+            readonly id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        NotificationSchemeNotificationDetails: {
+            notificationType: string;
+            parameter?: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** @description Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere. */
         NotificationSettings: {
             /** @enum {string} */
@@ -7129,6 +7510,10 @@ export interface components {
             comment?: "all" | "app" | "none";
             /** @enum {string} */
             rule?: "all" | "app" | "none";
+            /** @enum {string} */
+            message?: "all" | "app" | "none";
+            /** @enum {string} */
+            update?: "all" | "app" | "none";
         };
         Operations: {
             readonly linkGroups?: components["schemas"]["SoftwareLinkGroup"][];
@@ -7370,6 +7755,34 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["IssueTypeToContextMapping"][];
+        };
+        PageBeanNotificationScheme: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["NotificationScheme"][];
+        };
+        PageBeanNotificationSchemeAndProjectMappingJsonBean: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["NotificationSchemeAndProjectMappingJsonBean"][];
         };
         PageBeanPriority: {
             readonly isLast?: boolean;
@@ -7886,6 +8299,10 @@ export interface components {
             comment?: "general" | "all" | "app" | "none";
             /** @enum {string} */
             rule?: "general" | "all" | "app" | "none";
+            /** @enum {string} */
+            message?: "general" | "all" | "app" | "none";
+            /** @enum {string} */
+            update?: "general" | "all" | "app" | "none";
         };
         ProjectNotificationSettings: {
             id: string;
@@ -8043,6 +8460,12 @@ export interface components {
             lostKeys: string[];
             statuses: components["schemas"]["StatusReplacement"][];
             leftBacklog: number;
+        };
+        RestrictedPermission: {
+            id?: string;
+            key?: string;
+        } & {
+            [key: string]: unknown;
         };
         RichTextDocument: {
             /** @enum {string} */
@@ -8937,6 +9360,12 @@ export interface components {
             /** @enum {string} */
             searcherKey?: "com.atlassian.jira.plugin.system.customfieldtypes:cascadingselectsearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:daterange" | "com.atlassian.jira.plugin.system.customfieldtypes:datetimerange" | "com.atlassian.jira.plugin.system.customfieldtypes:exactnumber" | "com.atlassian.jira.plugin.system.customfieldtypes:exacttextsearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:grouppickersearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:labelsearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:multiselectsearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:numberrange" | "com.atlassian.jira.plugin.system.customfieldtypes:projectsearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:textsearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:userpickergroupsearcher" | "com.atlassian.jira.plugin.system.customfieldtypes:versionsearcher";
         };
+        UpdateNotificationSchemeDetails: {
+            description?: string;
+            name?: string;
+        } & {
+            [key: string]: unknown;
+        };
         UpdateProjectDetails: {
             /** @enum {string} */
             assigneeType?: "PROJECT_LEAD" | "UNASSIGNED";
@@ -9231,7 +9660,7 @@ export interface components {
             again: boolean;
         };
         /** @enum {string} */
-        WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "worklog_created" | "worklog_updated" | "worklog_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_deleted";
+        WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "worklog_created" | "worklog_updated" | "worklog_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_archived" | "project_restored_archived" | "project_deleted";
         /**
          * @description address also stands for a name that doesn't exist.
          * @enum {string}
@@ -12923,6 +13352,40 @@ export interface operations {
             };
         };
     };
+    getEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueEvent"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getFields: {
         parameters: {
             query?: never;
@@ -15524,6 +15987,126 @@ export interface operations {
             };
         };
     };
+    archiveIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueArchivalSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueArchivalSyncResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    archiveIssuesAsync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveIssueAsyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     createIssues: {
         parameters: {
             query?: never;
@@ -15682,6 +16265,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    unarchiveIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueArchivalSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueArchivalSyncResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
         };
     };
@@ -16287,6 +16930,53 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notification"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18912,6 +19602,429 @@ export interface operations {
             };
         };
     };
+    getNotificationSchemes: {
+        parameters: {
+            query?: {
+                startAt?: string;
+                maxResults?: string;
+                id?: string[];
+                projectId?: string[];
+                onlyDefault?: boolean;
+                expand?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanNotificationScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createNotificationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateNotificationSchemeDetails"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSchemeId"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    getNotificationSchemeToProjectMappings: {
+        parameters: {
+            query?: {
+                startAt?: string;
+                maxResults?: string;
+                notificationSchemeId?: string[];
+                projectId?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanNotificationSchemeAndProjectMappingJsonBean"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    getNotificationScheme: {
+        parameters: {
+            query?: {
+                expand?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateNotificationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNotificationSchemeDetails"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    addNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddNotificationsDetails"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    deleteNotificationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationSchemeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    removeNotificationFromNotificationScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notificationSchemeId: string;
+                notificationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
     getAllPermissions: {
         parameters: {
             query?: never;
@@ -19663,6 +20776,56 @@ export interface operations {
             };
         };
     };
+    archiveProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getProjectComponentsPaginated: {
         parameters: {
             query?: {
@@ -20139,6 +21302,51 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNotificationSchemeForProject: {
+        parameters: {
+            query?: {
+                expand?: string;
+            };
+            header?: never;
+            path: {
+                projectKeyOrId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22809,6 +24017,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BulkJob"][];
                 };
+            };
+        };
+    };
+    submitBulkArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBulkDeletePayload"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmittedBulkOperation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -25738,6 +26991,53 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getArchivedIssues: {
+        parameters: {
+            query?: {
+                query?: string;
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchivedIssues"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

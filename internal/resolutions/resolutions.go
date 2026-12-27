@@ -294,6 +294,9 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 			WHERE i.project_id = p.id AND r.resolution_id = $1)`, old.ID); err != nil {
 			return err
 		}
+		if err := access.Upkeep(ctx, tx); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, "UPDATE issue_resolutions SET resolution_id = $2 WHERE resolution_id = $1 RETURNING issue_id", old.ID, next.ID)
 		if err != nil {
 			return err

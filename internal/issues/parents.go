@@ -123,6 +123,9 @@ func (i *issue) settleParent(ctx context.Context, tx pgx.Tx, u auth.User, before
 		if err != nil {
 			return nil, err
 		}
+		if parent.archived.at != nil {
+			return nil, httpapi.Invalid(map[string]string{"parent": "This issue is archived. Bring it back first."})
+		}
 		if message := i.wrongParent(parent); message != "" {
 			return nil, httpapi.Invalid(map[string]string{"parent": message})
 		}
@@ -160,6 +163,9 @@ func (i issue) freeChildren(ctx context.Context, tx pgx.Tx, u auth.User) error {
 	if len(seen) > 0 {
 		return &httpapi.Error{Status: http.StatusBadRequest, Fields: map[string]string{
 			"issuetype": fmt.Sprintf("Issues below this one: %d. First give them another parent or type.", len(seen))}}
+	}
+	if err := access.Upkeep(ctx, tx); err != nil { // some can be archived
+		return err
 	}
 	rows, err := tx.Query(ctx, `UPDATE issues i SET parent_id = NULL, updated_at = clock_timestamp()
 		WHERE i.parent_id = $1 AND i.project_id IN (SELECT visible_projects($2)) RETURNING i.id`, i.id, u.AccountID)
@@ -288,7 +294,7 @@ func (e Epic) API(origin string) map[string]any {
 // there are. done limits them to those that are finished or aren't.
 func Epics(ctx context.Context, db metadata.Querier, viewer auth.User, project int64, done *bool, startAt int64, size int32) ([]Epic, int64, error) {
 	from := ` FROM issues i JOIN statuses st ON st.id = i.status_id JOIN issue_types t ON t.id = i.type_id
-		WHERE i.project_id = $2 AND t.level = 1 AND ($3::boolean IS NULL OR (st.category = 'done') = $3) AND ` + access.VisibleIssue("i", "$1")
+		WHERE i.project_id = $2 AND t.level = 1 AND ($3::boolean IS NULL OR (st.category = 'done') = $3) AND ` + access.InProject("i") + ` AND ` + access.VisibleIssue("i", "$1")
 	rows, err := db.Query(ctx, "SELECT count(*)"+from, viewer.AccountID, project, done)
 	if err != nil {
 		return nil, 0, err

@@ -55,6 +55,7 @@ export function createMockServer(providers: string | { id: string; name: string;
       files,
     }
     try {
+      state.reading = request.method === 'GET'
       const handler = handlers[operation.id] as (c: Context<OperationId>) => unknown
       const reply = handler(context as Context<OperationId>)
       followParents(state)
