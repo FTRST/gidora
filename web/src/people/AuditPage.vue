@@ -30,6 +30,7 @@ const categories: Record<string, string> = {
 }
 /** Fields are columns of the server. Those without a name here are shown as they are. */
 const fields: Record<string, string> = {
+  scheme_id: 'audit.scheme', detached: 'fields.detached', required: 'screens.required', context_id: 'fields.settings', type_ids: 'fields.types',
   version: 'audit.version',
   board_id: 'nav.board', filter_id: 'search.jql',
   expires_at: 'audit.expiration', grant_id: 'audit.access', field_ids: 'results.fields', property_keys: 'audit.propertyKeys',

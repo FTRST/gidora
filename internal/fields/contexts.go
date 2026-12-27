@@ -183,6 +183,26 @@ func find(all []fieldContext, id string) (*fieldContext, error) {
 
 // save checks c against the other contexts and writes it. A new one has no ID.
 func (s service) save(ctx context.Context, tx pgx.Tx, u auth.User, f Field, all []fieldContext, c *fieldContext) error {
+	if c.General {
+		// Do not silently replace the settings that a named list still shares.
+		var other bool
+		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM field_contexts WHERE field_id=$1 AND detached AND id<>$2)", f.ID, c.ID).Scan(&other); err != nil {
+			return err
+		}
+		if other {
+			return sharedContext
+		}
+	}
+	if len(c.Projects) > 0 {
+		var conflict bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM field_scheme_projects WHERE project_id=ANY($1) AND project_id IN (SELECT visible_projects($2)))
+			OR EXISTS(SELECT FROM field_scheme_items WHERE context_id=$3)`, c.Projects, u.AccountID, c.ID).Scan(&conflict); err != nil {
+			return err
+		}
+		if conflict {
+			return sharedContext
+		}
+	}
 	c.Name = strings.TrimSpace(c.Name)
 	if !valid(c.Name) {
 		return badName
@@ -224,7 +244,7 @@ func (s service) save(ctx context.Context, tx pgx.Tx, u auth.User, f Field, all 
 			return err
 		}
 	} else if _, err := tx.Exec(ctx, `UPDATE field_contexts SET name = nullif($2, $3), description = nullif($4, $5), all_projects = $6,
-			type_ids = $7, default_value = nullif($8, '') WHERE field_id = $1 AND id = $9`, append(args, c.ID)...); err != nil {
+			detached = detached AND NOT $6 AND NOT $10, type_ids = $7, default_value = nullif($8, '') WHERE field_id = $1 AND id = $9`, append(args, c.ID, len(c.Projects) > 0)...); err != nil {
 		return err
 	}
 	// Projects in the trash stay, unless the context is for all.
@@ -327,6 +347,13 @@ func (s service) deleteContext(w http.ResponseWriter, r *http.Request, u auth.Us
 		c, err := find(all, r.PathValue("contextId"))
 		if err != nil {
 			return nil, err
+		}
+		var shared bool
+		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM field_scheme_items WHERE context_id=$1)", c.ID).Scan(&shared); err != nil {
+			return nil, err
+		}
+		if shared {
+			return nil, sharedContext
 		}
 		if len(all) == 1 {
 			return nil, httpapi.Fail(400, "This is the only context. Move the field to the trash instead.")

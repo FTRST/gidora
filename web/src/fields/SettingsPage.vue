@@ -30,6 +30,8 @@ const translate = useNames()
 const field = ref<Field>()
 const list = ref<Settings[]>([])
 const choices = ref<Record<string, Choice[]>>({})
+const shared = ref(new Set<string>())
+const associated = ref<string[]>([])
 const projects = ref<{ id: string; name: string }[]>([])
 const types = ref<{ id: string; name: string }[]>([])
 const failed = ref(false)
@@ -47,14 +49,26 @@ async function load() {
       missing.value = true
       return
     }
-    const [settings, everyProject, { data: everyType }] = await Promise.all([
+    const [settings, everyProject, { data: everyType }, used] = await Promise.all([
       settingsOf(found.id),
-      all<Schemas['Project']>((startAt) => api.GET('/rest/api/3/project/search', { params: { query: { startAt, maxResults: 100, orderBy: 'name' } } })),
+      all<Schemas['Project']>((startAt) => api.GET('/rest/api/3/project/search', { params: { query: { startAt, maxResults: 100, orderBy: 'name', status: ['live', 'archived'] } } })),
       api.GET('/rest/api/3/issuetype'),
+      all<Schemas['FieldProjectAssociation']>(startAt => api.GET('/rest/api/3/field/{fieldId}/association/project', {
+        params: { path: { fieldId: found.id }, query: { startAt, maxResults: 100 } },
+      })),
     ])
     if (!everyType) throw new Error()
+    const assigned = new Set<string>()
+    for (let n = 0; n < everyProject.length; n += 100) {
+      const projectId = everyProject.slice(n, n + 100).map(p => Number(p.id))
+      const { data, response } = await api.GET('/rest/api/3/config/fieldschemes/projects', { params: { query: { projectId, maxResults: 100 } } })
+      if (!data?.values) throw response
+      for (const v of data.values) if (v.schemeId! > 1) assigned.add(String(v.projectId))
+    }
     const options = hasChoices(found) ? await Promise.all(settings.map(async (s) => [s.id!, await choicesIn(found.id, s.id!)] as const)) : []
     if (mine !== latest) return
+    shared.value = assigned
+    associated.value = used.map(v => v.projectId!)
     projects.value = everyProject.map((p) => ({ id: p.id ?? '', name: isolate(`${isolate(p.name)} (${p.key})`) }))
     types.value = everyType.map((x) => ({ id: x.id ?? '', name: translate('type', x.name) }))
     choices.value = Object.fromEntries(options)
@@ -84,7 +98,8 @@ const names = (options?: Choice[]): ActionNames =>
 const text = useActionText(() => names(Object.values(choices.value).flat()))
 const general = computed(() => list.value.find((s) => !s.projectIds))
 const namesOf = (ids: string[], from: { id: string; name: string }[]) => ids.map((x) => from.find((p) => p.id === x)?.name ?? x).join(' · ')
-const places = (s: Settings) => s.projectIds ? namesOf(s.projectIds, projects.value) || t('fields.noProjects') : t(list.value.length > 1 ? 'fields.otherProjects' : 'fields.allProjects')
+const generalLabel = computed(() => shared.value.size ? 'fields.withoutList' : list.value.length > 1 ? 'fields.otherProjects' : 'fields.allProjects')
+const places = (s: Settings) => s.projectIds ? namesOf(s.projectIds, projects.value) || t('fields.noProjects') : t(generalLabel.value)
 
 const open = ref(false)
 const busy = ref(false)
@@ -183,6 +198,7 @@ async function submit() {
     if (response.status === 400 && refused?.name) errors.value.name = t('fields.nameTaken')
     else if (response.status === 400 && refused?.defaultValue) errors.value.value = t('issue.refused')
     else if ((flows.value = inMoves(problem))) error.value = 'actions.choiceInUse'
+    else if (response.status === 409) error.value = 'fields.inList'
     else error.value = failure(response.status)
     void focusWrong()
   } catch {
@@ -205,7 +221,14 @@ void load()
     <LoadingSpinner v-else-if="!field" />
     <section v-else class="max-w-3xl wrap-anywhere">
       <h2 class="mb-3 text-xl tracking-normal normal-case"><bdi>{{ field.name }}</bdi> · <bdi>{{ field.id }}</bdi></h2>
-      <p class="mb-3">{{ t('fields.settingsHint') }}</p>
+      <h3>{{ t('fields.usedIn') }}</h3>
+      <div v-if="associated.length" class="mb-3 flex flex-wrap gap-x-4">
+        <RouterLink v-for="p in associated" :key="p" :to="{ path: '/fields/projects', query: { project: p } }" class="inline-flex min-h-11 max-w-full items-center font-bold text-accent underline">
+          <bdi>{{ namesOf([p], projects) }}</bdi>
+        </RouterLink>
+      </div>
+      <p v-else class="mb-3">{{ t('fields.noProjects') }}</p>
+      <p class="mb-3">{{ t(shared.size ? 'fields.sharedHint' : 'fields.settingsHint') }}</p>
       <ul>
         <li v-for="s in list" :key="s.id" class="border-t border-hair py-4">
           <h3 :id="'settings-' + s.id" tabindex="-1" class="font-bold tracking-normal normal-case"><bdi>{{ s.name }}</bdi></h3>
@@ -232,11 +255,11 @@ void load()
       <template v-else>
         <FormField :label="t('project.name')" :error="errors.name"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
         <FormField v-if="!general || general === chosen" :label="t('nav.projects')">
-          <SelectInput :model-value="some.projects ? 'some' : ''" :options="scopes(list.length > 1 ? 'fields.otherProjects' : 'fields.allProjects', 'fields.someProjects')" @update:model-value="some.projects = !!$event" />
+          <SelectInput :model-value="some.projects ? 'some' : ''" :options="scopes(generalLabel, 'fields.someProjects')" @update:model-value="some.projects = !!$event" />
         </FormField>
         <fieldset v-if="some.projects" class="mb-4 min-w-0" :data-wrong="!!errors.projects || undefined" :aria-describedby="errors.projects && 'projects-error'">
           <legend class="font-bold">{{ t('fields.pickProjects') }}</legend>
-          <CheckBox v-for="p in projects" :key="p.id" :label="p.name" :hint="taken(p.id) && t('fields.projectTaken', { name: isolate(taken(p.id)!.name) })" :disabled="!!taken(p.id)"
+          <CheckBox v-for="p in projects" :key="p.id" :label="p.name" :hint="shared.has(p.id) ? t('fields.shared') : taken(p.id) && t('fields.projectTaken', { name: isolate(taken(p.id)!.name) })" :disabled="shared.has(p.id) || !!taken(p.id)"
             :model-value="picked.projects.includes(p.id)" @update:model-value="toggle('projects', p.id, $event)" />
           <p id="projects-error" role="alert" class="text-sm font-bold text-accent">{{ errors.projects }}</p>
         </fieldset>

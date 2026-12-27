@@ -46,7 +46,8 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
   const schemeOf = (state: State, project: string) => state.projectTypeSchemes.get(project) ?? usual
   const projectsOf = (state: State, s: MockTypeScheme) => state.projects.filter((p) => schemeOf(state, p.id) === s.id).sort((a, b) => a.key.localeCompare(b.key))
   const present = (s: MockTypeScheme): S['IssueTypeScheme'] => ({ id: s.id, name: s.name, description: s.description, isDefault: s.id === usual, ...(s.default && { defaultIssueTypeId: s.default }) })
-  const usedAlone = (state: State, id: string) => state.fields.flatMap((f) => f.contexts).some((c) => c.types.length === 1 && c.types[0] === id)
+  const scopes = (state: State) => [...state.fields.flatMap(f => f.contexts), ...state.fieldLists.lists.flatMap(l => [...l.items.values()])]
+  const usedAlone = (state: State, id: string) => scopes(state).some((c) => c.types.length === 1 && c.types[0] === id)
   function blocked(state: State, uses: (x: State['trash'][number]) => boolean) {
     const trash = state.trash.filter(uses)
     if (trash.length) throw bad('trash', trash.map((x) => x.project.key).sort().join(', '), 409)
@@ -122,7 +123,8 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
         issue.updated = new Date().toISOString()
         record(state, issue, before)
       }
-      for (const c of state.fields.flatMap((f) => f.contexts)) {
+      for (const l of state.fieldLists.lists) for (const values of l.settings.values()) values.delete(Number(old.id))
+      for (const c of scopes(state)) {
         if (c.types.includes(old.id)) c.types = [...new Set(c.types.flatMap((id) => id !== old.id ? [id] : next ? [next.id] : []))].sort()
       }
       for (const s of state.typeSchemes) {

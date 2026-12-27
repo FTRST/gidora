@@ -1,3 +1,4 @@
+import { initialLists } from './fieldSchemes.ts'
 // Made-up data for the mock server. Everyone and everything here is invented.
 import type { components } from '../src/api/schema'
 import type { MockComponent } from './components.ts'
@@ -434,6 +435,7 @@ export function seed() {
     withoutFinished: new Set<string>(),
     estimates: new Map<string, string>(),
     screens: initialScreens(),
+    fieldLists: initialLists(),
     groups: groups(),
     projectGroups: new Map<string, number>(),
     roles: initialRoles(),

@@ -1189,6 +1189,42 @@ func (e FieldWasClauseOperator) Valid() bool {
 	}
 }
 
+// Defines values for FieldsSchemeItemParameterRendererType.
+const (
+	FieldsSchemeItemParameterRendererTypeAtlassianWikiRenderer FieldsSchemeItemParameterRendererType = "atlassian-wiki-renderer"
+	FieldsSchemeItemParameterRendererTypeJiraTextRenderer      FieldsSchemeItemParameterRendererType = "jira-text-renderer"
+)
+
+// Valid indicates whether the value is a known member of the FieldsSchemeItemParameterRendererType enum.
+func (e FieldsSchemeItemParameterRendererType) Valid() bool {
+	switch e {
+	case FieldsSchemeItemParameterRendererTypeAtlassianWikiRenderer:
+		return true
+	case FieldsSchemeItemParameterRendererTypeJiraTextRenderer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FieldsSchemeItemWorkTypeParameterRendererType.
+const (
+	FieldsSchemeItemWorkTypeParameterRendererTypeAtlassianWikiRenderer FieldsSchemeItemWorkTypeParameterRendererType = "atlassian-wiki-renderer"
+	FieldsSchemeItemWorkTypeParameterRendererTypeJiraTextRenderer      FieldsSchemeItemWorkTypeParameterRendererType = "jira-text-renderer"
+)
+
+// Valid indicates whether the value is a known member of the FieldsSchemeItemWorkTypeParameterRendererType enum.
+func (e FieldsSchemeItemWorkTypeParameterRendererType) Valid() bool {
+	switch e {
+	case FieldsSchemeItemWorkTypeParameterRendererTypeAtlassianWikiRenderer:
+		return true
+	case FieldsSchemeItemWorkTypeParameterRendererTypeJiraTextRenderer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FoundGroupManagedBy.
 const (
 	FoundGroupManagedByADMINS      FoundGroupManagedBy = "ADMINS"
@@ -3454,6 +3490,39 @@ func (e TaskProgressBeanObjectStatus) Valid() bool {
 	case TaskProgressBeanObjectStatusFAILED:
 		return true
 	case TaskProgressBeanObjectStatusRUNNING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskProgressBeanRemoveOptionFromIssuesResultStatus.
+const (
+	TaskProgressBeanRemoveOptionFromIssuesResultStatusCANCELLED       TaskProgressBeanRemoveOptionFromIssuesResultStatus = "CANCELLED"
+	TaskProgressBeanRemoveOptionFromIssuesResultStatusCANCELREQUESTED TaskProgressBeanRemoveOptionFromIssuesResultStatus = "CANCEL_REQUESTED"
+	TaskProgressBeanRemoveOptionFromIssuesResultStatusCOMPLETE        TaskProgressBeanRemoveOptionFromIssuesResultStatus = "COMPLETE"
+	TaskProgressBeanRemoveOptionFromIssuesResultStatusDEAD            TaskProgressBeanRemoveOptionFromIssuesResultStatus = "DEAD"
+	TaskProgressBeanRemoveOptionFromIssuesResultStatusENQUEUED        TaskProgressBeanRemoveOptionFromIssuesResultStatus = "ENQUEUED"
+	TaskProgressBeanRemoveOptionFromIssuesResultStatusFAILED          TaskProgressBeanRemoveOptionFromIssuesResultStatus = "FAILED"
+	TaskProgressBeanRemoveOptionFromIssuesResultStatusRUNNING         TaskProgressBeanRemoveOptionFromIssuesResultStatus = "RUNNING"
+)
+
+// Valid indicates whether the value is a known member of the TaskProgressBeanRemoveOptionFromIssuesResultStatus enum.
+func (e TaskProgressBeanRemoveOptionFromIssuesResultStatus) Valid() bool {
+	switch e {
+	case TaskProgressBeanRemoveOptionFromIssuesResultStatusCANCELLED:
+		return true
+	case TaskProgressBeanRemoveOptionFromIssuesResultStatusCANCELREQUESTED:
+		return true
+	case TaskProgressBeanRemoveOptionFromIssuesResultStatusCOMPLETE:
+		return true
+	case TaskProgressBeanRemoveOptionFromIssuesResultStatusDEAD:
+		return true
+	case TaskProgressBeanRemoveOptionFromIssuesResultStatusENQUEUED:
+		return true
+	case TaskProgressBeanRemoveOptionFromIssuesResultStatusFAILED:
+		return true
+	case TaskProgressBeanRemoveOptionFromIssuesResultStatusRUNNING:
 		return true
 	default:
 		return false
@@ -6426,6 +6495,12 @@ type AssociatedItemBean struct {
 	TypeName   *string `json:"typeName,omitempty"`
 }
 
+// AssociationContextObject defines model for AssociationContextObject.
+type AssociationContextObject struct {
+	Identifier *map[string]any `json:"identifier,omitempty"`
+	Type       string          `json:"type"`
+}
+
 // Attachment defines model for Attachment.
 type Attachment struct {
 	Author               *UserDetails   `json:"author,omitempty"`
@@ -7246,6 +7321,26 @@ type CreateCustomFieldContext struct {
 	ProjectIds   *[]string `json:"projectIds,omitempty"`
 }
 
+// CreateFieldAssociationSchemeLinksBean defines model for CreateFieldAssociationSchemeLinksBean.
+type CreateFieldAssociationSchemeLinksBean struct {
+	Associations *string `json:"associations,omitempty"`
+	Projects     *string `json:"projects,omitempty"`
+}
+
+// CreateFieldAssociationSchemeRequest defines model for CreateFieldAssociationSchemeRequest.
+type CreateFieldAssociationSchemeRequest struct {
+	Description *string `json:"description,omitempty"`
+	Name        string  `json:"name"`
+}
+
+// CreateFieldAssociationSchemeResponse defines model for CreateFieldAssociationSchemeResponse.
+type CreateFieldAssociationSchemeResponse struct {
+	Description *string                                `json:"description,omitempty"`
+	Id          *int64                                 `json:"id,omitempty"`
+	Links       *CreateFieldAssociationSchemeLinksBean `json:"links,omitempty"`
+	Name        *string                                `json:"name,omitempty"`
+}
+
 // CreateIssueSecuritySchemeDetails defines model for CreateIssueSecuritySchemeDetails.
 type CreateIssueSecuritySchemeDetails struct {
 	Description          *string                    `json:"description,omitempty"`
@@ -7534,6 +7629,12 @@ type DeleteAndReplaceVersionBean struct {
 	MoveFixIssuesTo            *int64                    `json:"moveFixIssuesTo,omitempty"`
 }
 
+// DeleteFieldAssociationSchemeResponse defines model for DeleteFieldAssociationSchemeResponse.
+type DeleteFieldAssociationSchemeResponse struct {
+	Deleted *bool   `json:"deleted,omitempty"`
+	Id      *string `json:"id,omitempty"`
+}
+
 // DevelopmentItem defines model for DevelopmentItem.
 type DevelopmentItem struct {
 	Author  string    `json:"author"`
@@ -7647,6 +7748,9 @@ type ErrorCollection struct {
 	Status        *int32             `json:"status,omitempty"`
 }
 
+// ErrorCollections defines model for ErrorCollections.
+type ErrorCollections = map[string]any
+
 // ErrorMessage defines model for ErrorMessage.
 type ErrorMessage struct {
 	Message *string `json:"message,omitempty"`
@@ -7757,6 +7861,55 @@ type Field struct {
 	TypeDisplayName       *string        `json:"typeDisplayName,omitempty"`
 }
 
+// FieldAssociationParameters defines model for FieldAssociationParameters.
+type FieldAssociationParameters struct {
+	Description  *string `json:"description,omitempty"`
+	IsRequired   bool    `json:"isRequired"`
+	RendererType *string `json:"rendererType,omitempty"`
+}
+
+// FieldAssociationSchemeFieldSearchResult defines model for FieldAssociationSchemeFieldSearchResult.
+type FieldAssociationSchemeFieldSearchResult struct {
+	AllowedOperations     *[]string                         `json:"allowedOperations,omitempty"`
+	FieldId               *string                           `json:"fieldId,omitempty"`
+	Parameters            *SearchResultFieldParameters      `json:"parameters,omitempty"`
+	RestrictedToWorkTypes *[]string                         `json:"restrictedToWorkTypes,omitempty"`
+	WorkTypeParameters    *[]SearchResultWorkTypeParameters `json:"workTypeParameters,omitempty"`
+}
+
+// FieldAssociationSchemeLinks defines model for FieldAssociationSchemeLinks.
+type FieldAssociationSchemeLinks struct {
+	Associations *string `json:"associations,omitempty"`
+	Projects     *string `json:"projects,omitempty"`
+}
+
+// FieldAssociationSchemeLinksBean defines model for FieldAssociationSchemeLinksBean.
+type FieldAssociationSchemeLinksBean struct {
+	Associations *string `json:"associations,omitempty"`
+	Projects     *string `json:"projects,omitempty"`
+}
+
+// FieldAssociationSchemeMatchedFilters defines model for FieldAssociationSchemeMatchedFilters.
+type FieldAssociationSchemeMatchedFilters struct {
+	ProjectIds *[]int64 `json:"projectIds,omitempty"`
+	Query      *string  `json:"query,omitempty"`
+}
+
+// FieldAssociationSchemeProjectSearchResult defines model for FieldAssociationSchemeProjectSearchResult.
+type FieldAssociationSchemeProjectSearchResult struct {
+	AvatarUrls *map[string]string `json:"avatarUrls,omitempty"`
+	Deleted    *bool              `json:"deleted,omitempty"`
+	Id         *string            `json:"id,omitempty"`
+	Key        *string            `json:"key,omitempty"`
+	Name       *string            `json:"name,omitempty"`
+}
+
+// FieldAssociationsRequest defines model for FieldAssociationsRequest.
+type FieldAssociationsRequest struct {
+	AssociationContexts *[]AssociationContextObject `json:"associationContexts,omitempty"`
+	Fields              *[]FieldIdentifierObject    `json:"fields,omitempty"`
+}
+
 // FieldChangedClause defines model for FieldChangedClause.
 type FieldChangedClause struct {
 	Field      JqlQueryField                 `json:"field"`
@@ -7796,6 +7949,12 @@ type FieldDetails struct {
 	Searchable  *bool         `json:"searchable,omitempty"`
 }
 
+// FieldIdentifierObject defines model for FieldIdentifierObject.
+type FieldIdentifierObject struct {
+	Identifier *map[string]any `json:"identifier,omitempty"`
+	Type       string          `json:"type"`
+}
+
 // FieldLastUsed defines model for FieldLastUsed.
 type FieldLastUsed struct {
 	Type  *FieldLastUsedType `json:"type,omitempty"`
@@ -7817,6 +7976,11 @@ type FieldMetadata struct {
 	Operations      *[]string       `json:"operations,omitempty"`
 	Required        *bool           `json:"required,omitempty"`
 	Schema          *JsonTypeBean   `json:"schema,omitempty"`
+}
+
+// FieldProjectAssociation defines model for FieldProjectAssociation.
+type FieldProjectAssociation struct {
+	ProjectId *string `json:"projectId,omitempty"`
 }
 
 // FieldReferenceData defines model for FieldReferenceData.
@@ -7844,6 +8008,38 @@ type FieldReferenceDataOrderable string
 
 // FieldReferenceDataSearchable defines model for FieldReferenceData.Searchable.
 type FieldReferenceDataSearchable string
+
+// FieldSchemeToFieldsPartialFailure defines model for FieldSchemeToFieldsPartialFailure.
+type FieldSchemeToFieldsPartialFailure struct {
+	Error       *string `json:"error,omitempty"`
+	FieldId     string  `json:"fieldId"`
+	SchemeId    int64   `json:"schemeId"`
+	Success     bool    `json:"success"`
+	WorkTypeIds []int64 `json:"workTypeIds"`
+}
+
+// FieldSchemeToFieldsResponse defines model for FieldSchemeToFieldsResponse.
+type FieldSchemeToFieldsResponse struct {
+	Results []FieldSchemeToFieldsPartialFailure `json:"results"`
+}
+
+// FieldSchemeToProjectsPartialFailure defines model for FieldSchemeToProjectsPartialFailure.
+type FieldSchemeToProjectsPartialFailure struct {
+	Error     *string `json:"error,omitempty"`
+	ProjectId int64   `json:"projectId"`
+	SchemeId  int64   `json:"schemeId"`
+	Success   bool    `json:"success"`
+}
+
+// FieldSchemeToProjectsRequest defines model for FieldSchemeToProjectsRequest.
+type FieldSchemeToProjectsRequest struct {
+	ProjectIds []int64 `json:"projectIds"`
+}
+
+// FieldSchemeToProjectsResponse defines model for FieldSchemeToProjectsResponse.
+type FieldSchemeToProjectsResponse struct {
+	Results []FieldSchemeToProjectsPartialFailure `json:"results"`
+}
 
 // FieldSettings defines model for FieldSettings.
 type FieldSettings struct {
@@ -7894,6 +8090,27 @@ type Fields struct {
 	Summary      *string              `json:"summary,omitempty"`
 	Timetracking *TimeTrackingDetails `json:"timetracking,omitempty"`
 }
+
+// FieldsSchemeItemParameter defines model for FieldsSchemeItemParameter.
+type FieldsSchemeItemParameter struct {
+	Description  *string                                `json:"description,omitempty"`
+	IsRequired   *bool                                  `json:"isRequired,omitempty"`
+	RendererType *FieldsSchemeItemParameterRendererType `json:"rendererType,omitempty"`
+}
+
+// FieldsSchemeItemParameterRendererType defines model for FieldsSchemeItemParameter.RendererType.
+type FieldsSchemeItemParameterRendererType string
+
+// FieldsSchemeItemWorkTypeParameter defines model for FieldsSchemeItemWorkTypeParameter.
+type FieldsSchemeItemWorkTypeParameter struct {
+	Description  *string                                        `json:"description,omitempty"`
+	IsRequired   *bool                                          `json:"isRequired,omitempty"`
+	RendererType *FieldsSchemeItemWorkTypeParameterRendererType `json:"rendererType,omitempty"`
+	WorkTypeId   *int64                                         `json:"workTypeId,omitempty"`
+}
+
+// FieldsSchemeItemWorkTypeParameterRendererType defines model for FieldsSchemeItemWorkTypeParameter.RendererType.
+type FieldsSchemeItemWorkTypeParameterRendererType string
 
 // FileLimitChange defines model for FileLimitChange.
 type FileLimitChange struct {
@@ -8046,6 +8263,40 @@ type FunctionReferenceDataIsList string
 
 // FunctionReferenceDataSupportsListAndSingleValueOperators defines model for FunctionReferenceData.SupportsListAndSingleValueOperators.
 type FunctionReferenceDataSupportsListAndSingleValueOperators string
+
+// GetFieldAssociationParametersResponse defines model for GetFieldAssociationParametersResponse.
+type GetFieldAssociationParametersResponse struct {
+	FieldId            string                      `json:"fieldId"`
+	Parameters         *FieldAssociationParameters `json:"parameters,omitempty"`
+	WorkTypeParameters *[]WorkTypeParameters       `json:"workTypeParameters,omitempty"`
+}
+
+// GetFieldAssociationSchemeByIdResponse defines model for GetFieldAssociationSchemeByIdResponse.
+type GetFieldAssociationSchemeByIdResponse struct {
+	Description *string                      `json:"description,omitempty"`
+	FieldsCount *int64                       `json:"fieldsCount,omitempty"`
+	Id          *string                      `json:"id,omitempty"`
+	IsDefault   *bool                        `json:"isDefault,omitempty"`
+	Links       *FieldAssociationSchemeLinks `json:"links,omitempty"`
+	Name        *string                      `json:"name,omitempty"`
+}
+
+// GetFieldAssociationSchemeResponse defines model for GetFieldAssociationSchemeResponse.
+type GetFieldAssociationSchemeResponse struct {
+	Description    *string                               `json:"description,omitempty"`
+	FieldsCount    *int64                                `json:"fieldsCount,omitempty"`
+	Id             *int64                                `json:"id,omitempty"`
+	IsDefault      *bool                                 `json:"isDefault,omitempty"`
+	Links          *FieldAssociationSchemeLinksBean      `json:"links,omitempty"`
+	MatchedFilters *FieldAssociationSchemeMatchedFilters `json:"matchedFilters,omitempty"`
+	Name           *string                               `json:"name,omitempty"`
+}
+
+// GetProjectsWithFieldSchemesResponse defines model for GetProjectsWithFieldSchemesResponse.
+type GetProjectsWithFieldSchemesResponse struct {
+	ProjectId *int64 `json:"projectId,omitempty"`
+	SchemeId  *int64 `json:"schemeId,omitempty"`
+}
 
 // GidoraNotification defines model for GidoraNotification.
 type GidoraNotification struct {
@@ -9688,6 +9939,19 @@ type MentionableGroup struct {
 	TooLarge bool `json:"tooLarge"`
 }
 
+// MinimalFieldSchemeToFieldsPartialFailure defines model for MinimalFieldSchemeToFieldsPartialFailure.
+type MinimalFieldSchemeToFieldsPartialFailure struct {
+	Error    *string `json:"error,omitempty"`
+	FieldId  string  `json:"fieldId"`
+	SchemeId int64   `json:"schemeId"`
+	Success  bool    `json:"success"`
+}
+
+// MinimalFieldSchemeToFieldsResponse defines model for MinimalFieldSchemeToFieldsResponse.
+type MinimalFieldSchemeToFieldsResponse struct {
+	Results []MinimalFieldSchemeToFieldsPartialFailure `json:"results"`
+}
+
 // MoveChoice defines model for MoveChoice.
 type MoveChoice struct {
 	Id   *string        `json:"id,omitempty"`
@@ -9971,6 +10235,61 @@ type PageBean2ComponentJsonBean struct {
 	Values     *[]ComponentJsonBean `json:"values,omitempty"`
 }
 
+// PageBean2FieldAssociationSchemeFieldSearchResult defines model for PageBean2FieldAssociationSchemeFieldSearchResult.
+type PageBean2FieldAssociationSchemeFieldSearchResult struct {
+	IsLast     *bool                                      `json:"isLast,omitempty"`
+	MaxResults *int32                                     `json:"maxResults,omitempty"`
+	NextPage   *string                                    `json:"nextPage,omitempty"`
+	Self       *string                                    `json:"self,omitempty"`
+	StartAt    *int64                                     `json:"startAt,omitempty"`
+	Total      *int64                                     `json:"total,omitempty"`
+	Values     *[]FieldAssociationSchemeFieldSearchResult `json:"values,omitempty"`
+}
+
+// PageBean2FieldAssociationSchemeProjectSearchResult defines model for PageBean2FieldAssociationSchemeProjectSearchResult.
+type PageBean2FieldAssociationSchemeProjectSearchResult struct {
+	IsLast     *bool                                        `json:"isLast,omitempty"`
+	MaxResults *int32                                       `json:"maxResults,omitempty"`
+	NextPage   *string                                      `json:"nextPage,omitempty"`
+	Self       *string                                      `json:"self,omitempty"`
+	StartAt    *int64                                       `json:"startAt,omitempty"`
+	Total      *int64                                       `json:"total,omitempty"`
+	Values     *[]FieldAssociationSchemeProjectSearchResult `json:"values,omitempty"`
+}
+
+// PageBean2GetFieldAssociationSchemeResponse defines model for PageBean2GetFieldAssociationSchemeResponse.
+type PageBean2GetFieldAssociationSchemeResponse struct {
+	IsLast     *bool                                `json:"isLast,omitempty"`
+	MaxResults *int32                               `json:"maxResults,omitempty"`
+	NextPage   *string                              `json:"nextPage,omitempty"`
+	Self       *string                              `json:"self,omitempty"`
+	StartAt    *int64                               `json:"startAt,omitempty"`
+	Total      *int64                               `json:"total,omitempty"`
+	Values     *[]GetFieldAssociationSchemeResponse `json:"values,omitempty"`
+}
+
+// PageBean2GetProjectsWithFieldSchemesResponse defines model for PageBean2GetProjectsWithFieldSchemesResponse.
+type PageBean2GetProjectsWithFieldSchemesResponse struct {
+	IsLast     *bool                                  `json:"isLast,omitempty"`
+	MaxResults *int32                                 `json:"maxResults,omitempty"`
+	NextPage   *string                                `json:"nextPage,omitempty"`
+	Self       *string                                `json:"self,omitempty"`
+	StartAt    *int64                                 `json:"startAt,omitempty"`
+	Total      *int64                                 `json:"total,omitempty"`
+	Values     *[]GetProjectsWithFieldSchemesResponse `json:"values,omitempty"`
+}
+
+// PageBean2ProjectFieldBean defines model for PageBean2ProjectFieldBean.
+type PageBean2ProjectFieldBean struct {
+	IsLast     *bool               `json:"isLast,omitempty"`
+	MaxResults *int32              `json:"maxResults,omitempty"`
+	NextPage   *string             `json:"nextPage,omitempty"`
+	Self       *string             `json:"self,omitempty"`
+	StartAt    *int64              `json:"startAt,omitempty"`
+	Total      *int64              `json:"total,omitempty"`
+	Values     *[]ProjectFieldBean `json:"values,omitempty"`
+}
+
 // PageBeanChangelog defines model for PageBeanChangelog.
 type PageBeanChangelog struct {
 	IsLast     *bool        `json:"isLast,omitempty"`
@@ -10079,6 +10398,17 @@ type PageBeanField struct {
 	StartAt    *int64   `json:"startAt,omitempty"`
 	Total      *int64   `json:"total,omitempty"`
 	Values     *[]Field `json:"values,omitempty"`
+}
+
+// PageBeanFieldProjectAssociation defines model for PageBeanFieldProjectAssociation.
+type PageBeanFieldProjectAssociation struct {
+	IsLast     *bool                      `json:"isLast,omitempty"`
+	MaxResults *int32                     `json:"maxResults,omitempty"`
+	NextPage   *string                    `json:"nextPage,omitempty"`
+	Self       *string                    `json:"self,omitempty"`
+	StartAt    *int64                     `json:"startAt,omitempty"`
+	Total      *int64                     `json:"total,omitempty"`
+	Values     *[]FieldProjectAssociation `json:"values,omitempty"`
 }
 
 // PageBeanFilterDetails defines model for PageBeanFilterDetails.
@@ -10498,6 +10828,13 @@ type PagedListUserDetailsApplicationUser struct {
 	StartIndex *int32         `json:"start-index,omitempty"`
 }
 
+// ParameterRemovalDetails defines model for ParameterRemovalDetails.
+type ParameterRemovalDetails struct {
+	Parameters  *[]string `json:"parameters,omitempty"`
+	SchemeId    *int64    `json:"schemeId,omitempty"`
+	WorkTypeIds *[]int64  `json:"workTypeIds,omitempty"`
+}
+
 // ParsedJqlQueries defines model for ParsedJqlQueries.
 type ParsedJqlQueries struct {
 	Queries []ParsedJqlQuery `json:"queries"`
@@ -10882,6 +11219,15 @@ type ProjectDetails struct {
 // ProjectDetailsProjectTypeKey defines model for ProjectDetails.ProjectTypeKey.
 type ProjectDetailsProjectTypeKey string
 
+// ProjectFieldBean defines model for ProjectFieldBean.
+type ProjectFieldBean struct {
+	Description *string `json:"description,omitempty"`
+	FieldId     *string `json:"fieldId,omitempty"`
+	IsRequired  *bool   `json:"isRequired,omitempty"`
+	ProjectId   *int64  `json:"projectId,omitempty"`
+	WorkTypeId  *int64  `json:"workTypeId,omitempty"`
+}
+
 // ProjectFileUse defines model for ProjectFileUse.
 type ProjectFileUse struct {
 	// Deleted Whether the project is in the trash.
@@ -11216,6 +11562,29 @@ type RemoteObject struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// RemoveFieldAssociationsRequestItem defines model for RemoveFieldAssociationsRequestItem.
+type RemoveFieldAssociationsRequestItem struct {
+	SchemeIds []int64 `json:"schemeIds"`
+}
+
+// RemoveFieldParametersResult defines model for RemoveFieldParametersResult.
+type RemoveFieldParametersResult struct {
+	Results *[]SuccessOrErrorResults `json:"results,omitempty"`
+}
+
+// RemoveFieldParametersResultError defines model for RemoveFieldParametersResultError.
+type RemoveFieldParametersResultError struct {
+	Code    *string `json:"code,omitempty"`
+	Message *string `json:"message,omitempty"`
+}
+
+// RemoveOptionFromIssuesResult defines model for RemoveOptionFromIssuesResult.
+type RemoveOptionFromIssuesResult struct {
+	Errors           *SimpleErrorCollection `json:"errors,omitempty"`
+	ModifiedIssues   *[]int64               `json:"modifiedIssues,omitempty"`
+	UnmodifiedIssues *[]int64               `json:"unmodifiedIssues,omitempty"`
+}
+
 // ReorderIssuePriorities defines model for ReorderIssuePriorities.
 type ReorderIssuePriorities struct {
 	After    *string   `json:"after,omitempty"`
@@ -11485,6 +11854,21 @@ type SearchAutoCompleteFilter struct {
 	ProjectIds             *[]int64 `json:"projectIds,omitempty"`
 }
 
+// SearchResultFieldParameters defines model for SearchResultFieldParameters.
+type SearchResultFieldParameters struct {
+	Description  *string `json:"description,omitempty"`
+	IsRequired   *bool   `json:"isRequired,omitempty"`
+	RendererType *string `json:"rendererType,omitempty"`
+}
+
+// SearchResultWorkTypeParameters defines model for SearchResultWorkTypeParameters.
+type SearchResultWorkTypeParameters struct {
+	Description  *string `json:"description,omitempty"`
+	IsRequired   *bool   `json:"isRequired,omitempty"`
+	RendererType *string `json:"rendererType,omitempty"`
+	WorkTypeId   *string `json:"workTypeId,omitempty"`
+}
+
 // SearchWarning defines model for SearchWarning.
 type SearchWarning struct {
 	Details *SearchWarningLimitDetails `json:"details,omitempty"`
@@ -11724,6 +12108,13 @@ type SignInSettingsGroupsSource string
 // SignedOut defines model for SignedOut.
 type SignedOut struct {
 	Url string `json:"url"`
+}
+
+// SimpleErrorCollection defines model for SimpleErrorCollection.
+type SimpleErrorCollection struct {
+	ErrorMessages  *[]string          `json:"errorMessages,omitempty"`
+	Errors         *map[string]string `json:"errors,omitempty"`
+	HttpStatusCode *int32             `json:"httpStatusCode,omitempty"`
 }
 
 // SimpleLink defines model for SimpleLink.
@@ -12385,6 +12776,15 @@ type SubmittedBulkOperation struct {
 	TaskId *string `json:"taskId,omitempty"`
 }
 
+// SuccessOrErrorResults defines model for SuccessOrErrorResults.
+type SuccessOrErrorResults struct {
+	Error       *RemoveFieldParametersResultError `json:"error,omitempty"`
+	FieldId     *string                           `json:"fieldId,omitempty"`
+	SchemeId    *int64                            `json:"schemeId,omitempty"`
+	Success     *bool                             `json:"success,omitempty"`
+	WorkTypeIds *[]int64                          `json:"workTypeIds,omitempty"`
+}
+
 // SuggestedIssue defines model for SuggestedIssue.
 type SuggestedIssue struct {
 	Id          *int64  `json:"id,omitempty"`
@@ -12434,6 +12834,26 @@ type TaskProgressBeanObject struct {
 
 // TaskProgressBeanObjectStatus defines model for TaskProgressBeanObject.Status.
 type TaskProgressBeanObjectStatus string
+
+// TaskProgressBeanRemoveOptionFromIssuesResult defines model for TaskProgressBeanRemoveOptionFromIssuesResult.
+type TaskProgressBeanRemoveOptionFromIssuesResult struct {
+	Description    *string                                            `json:"description,omitempty"`
+	ElapsedRuntime int64                                              `json:"elapsedRuntime"`
+	Finished       *int64                                             `json:"finished,omitempty"`
+	Id             string                                             `json:"id"`
+	LastUpdate     int64                                              `json:"lastUpdate"`
+	Message        *string                                            `json:"message,omitempty"`
+	Progress       int64                                              `json:"progress"`
+	Result         *RemoveOptionFromIssuesResult                      `json:"result,omitempty"`
+	Self           string                                             `json:"self"`
+	Started        *int64                                             `json:"started,omitempty"`
+	Status         TaskProgressBeanRemoveOptionFromIssuesResultStatus `json:"status"`
+	Submitted      int64                                              `json:"submitted"`
+	SubmittedBy    int64                                              `json:"submittedBy"`
+}
+
+// TaskProgressBeanRemoveOptionFromIssuesResultStatus defines model for TaskProgressBeanRemoveOptionFromIssuesResult.Status.
+type TaskProgressBeanRemoveOptionFromIssuesResultStatus string
 
 // TimeTrackingConfiguration defines model for TimeTrackingConfiguration.
 type TimeTrackingConfiguration struct {
@@ -12538,6 +12958,53 @@ type UpdateCustomFieldDetailsSearcherKey string
 // UpdateDefaultScreenScheme defines model for UpdateDefaultScreenScheme.
 type UpdateDefaultScreenScheme struct {
 	ScreenSchemeId *string `json:"screenSchemeId,omitempty"`
+}
+
+// UpdateFieldAssociationSchemeLinksBean defines model for UpdateFieldAssociationSchemeLinksBean.
+type UpdateFieldAssociationSchemeLinksBean struct {
+	Associations *string `json:"associations,omitempty"`
+	Projects     *string `json:"projects,omitempty"`
+}
+
+// UpdateFieldAssociationSchemeRequest defines model for UpdateFieldAssociationSchemeRequest.
+type UpdateFieldAssociationSchemeRequest struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
+// UpdateFieldAssociationSchemeResponse defines model for UpdateFieldAssociationSchemeResponse.
+type UpdateFieldAssociationSchemeResponse struct {
+	Description *string                                `json:"description,omitempty"`
+	Id          *int64                                 `json:"id,omitempty"`
+	Links       *UpdateFieldAssociationSchemeLinksBean `json:"links,omitempty"`
+	Name        *string                                `json:"name,omitempty"`
+}
+
+// UpdateFieldAssociationsRequestItem defines model for UpdateFieldAssociationsRequestItem.
+type UpdateFieldAssociationsRequestItem struct {
+	RestrictedToWorkTypes *[]int64 `json:"restrictedToWorkTypes,omitempty"`
+	SchemeIds             []int64  `json:"schemeIds"`
+}
+
+// UpdateFieldSchemeParametersPartialFailure defines model for UpdateFieldSchemeParametersPartialFailure.
+type UpdateFieldSchemeParametersPartialFailure struct {
+	Error      *string `json:"error,omitempty"`
+	FieldId    string  `json:"fieldId"`
+	SchemeId   int64   `json:"schemeId"`
+	Success    bool    `json:"success"`
+	WorkTypeId *int64  `json:"workTypeId,omitempty"`
+}
+
+// UpdateFieldSchemeParametersRequest defines model for UpdateFieldSchemeParametersRequest.
+type UpdateFieldSchemeParametersRequest struct {
+	Parameters         *FieldsSchemeItemParameter           `json:"parameters,omitempty"`
+	SchemeIds          *[]int64                             `json:"schemeIds,omitempty"`
+	WorkTypeParameters *[]FieldsSchemeItemWorkTypeParameter `json:"workTypeParameters,omitempty"`
+}
+
+// UpdateFieldSchemeParametersResponse defines model for UpdateFieldSchemeParametersResponse.
+type UpdateFieldSchemeParametersResponse struct {
+	Results []UpdateFieldSchemeParametersPartialFailure `json:"results"`
 }
 
 // UpdateIssueSecurityLevelDetails defines model for UpdateIssueSecurityLevelDetails.
@@ -13015,6 +13482,14 @@ type WebhookTry struct {
 // WebhooksExpirationDate defines model for WebhooksExpirationDate.
 type WebhooksExpirationDate struct {
 	ExpirationDate *int64 `json:"expirationDate,omitempty"`
+}
+
+// WorkTypeParameters defines model for WorkTypeParameters.
+type WorkTypeParameters struct {
+	Description  *string `json:"description,omitempty"`
+	IsRequired   bool    `json:"isRequired"`
+	RendererType *string `json:"rendererType,omitempty"`
+	WorkTypeId   int64   `json:"workTypeId"`
 }
 
 // WorkflowAssociationStatusMapping defines model for WorkflowAssociationStatusMapping.
@@ -13907,6 +14382,51 @@ type DeleteComponentParams struct {
 	MoveIssuesTo *string `form:"moveIssuesTo,omitempty" json:"moveIssuesTo,omitempty"`
 }
 
+// GetFieldAssociationSchemesParams defines parameters for GetFieldAssociationSchemes.
+type GetFieldAssociationSchemesParams struct {
+	ProjectId  *[]int64 `form:"projectId,omitempty" json:"projectId,omitempty"`
+	Query      *string  `form:"query,omitempty" json:"query,omitempty"`
+	StartAt    *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// RemoveFieldsAssociatedWithSchemesJSONBody defines body for RemoveFieldsAssociatedWithSchemes for application/json ContentType.
+type RemoveFieldsAssociatedWithSchemesJSONBody map[string]RemoveFieldAssociationsRequestItem
+
+// UpdateFieldsAssociatedWithSchemesJSONBody defines body for UpdateFieldsAssociatedWithSchemes for application/json ContentType.
+type UpdateFieldsAssociatedWithSchemesJSONBody map[string][]UpdateFieldAssociationsRequestItem
+
+// RemoveFieldAssociationSchemeItemParametersJSONBody defines body for RemoveFieldAssociationSchemeItemParameters for application/json ContentType.
+type RemoveFieldAssociationSchemeItemParametersJSONBody map[string][]ParameterRemovalDetails
+
+// UpdateFieldAssociationSchemeItemParametersJSONBody defines body for UpdateFieldAssociationSchemeItemParameters for application/json ContentType.
+type UpdateFieldAssociationSchemeItemParametersJSONBody map[string][]UpdateFieldSchemeParametersRequest
+
+// GetProjectsWithFieldSchemesParams defines parameters for GetProjectsWithFieldSchemes.
+type GetProjectsWithFieldSchemesParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ProjectId  []int64 `form:"projectId" json:"projectId"`
+}
+
+// AssociateProjectsToFieldAssociationSchemesJSONBody defines body for AssociateProjectsToFieldAssociationSchemes for application/json ContentType.
+type AssociateProjectsToFieldAssociationSchemesJSONBody map[string]FieldSchemeToProjectsRequest
+
+// SearchFieldAssociationSchemeFieldsParams defines parameters for SearchFieldAssociationSchemeFields.
+type SearchFieldAssociationSchemeFieldsParams struct {
+	StartAt    *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	FieldId    *[]string `form:"fieldId,omitempty" json:"fieldId,omitempty"`
+}
+
+// SearchFieldAssociationSchemeProjectsParams defines parameters for SearchFieldAssociationSchemeProjects.
+type SearchFieldAssociationSchemeProjectsParams struct {
+	StartAt    *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ProjectId  *[]int64 `form:"projectId,omitempty" json:"projectId,omitempty"`
+	Query      *string  `form:"query,omitempty" json:"query,omitempty"`
+}
+
 // GetAllDashboardsParams defines parameters for GetAllDashboards.
 type GetAllDashboardsParams struct {
 	Filter     *GetAllDashboardsParamsFilter `form:"filter,omitempty" json:"filter,omitempty"`
@@ -13995,6 +14515,12 @@ type GetTrashedFieldsPaginatedParams struct {
 // GetTrashedFieldsPaginatedParamsExpand defines parameters for GetTrashedFieldsPaginated.
 type GetTrashedFieldsPaginatedParamsExpand string
 
+// GetFieldProjectAssociationsParams defines parameters for GetFieldProjectAssociations.
+type GetFieldProjectAssociationsParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // GetContextsForFieldParams defines parameters for GetContextsForField.
 type GetContextsForFieldParams struct {
 	IsAnyIssueType  *bool    `form:"isAnyIssueType,omitempty" json:"isAnyIssueType,omitempty"`
@@ -14039,6 +14565,12 @@ type GetOptionsForContextParams struct {
 	OnlyOptions *bool   `form:"onlyOptions,omitempty" json:"onlyOptions,omitempty"`
 	StartAt     *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// ReplaceCustomFieldOptionParams defines parameters for ReplaceCustomFieldOption.
+type ReplaceCustomFieldOptionParams struct {
+	ReplaceWith *int64  `form:"replaceWith,omitempty" json:"replaceWith,omitempty"`
+	Jql         *string `form:"jql,omitempty" json:"jql,omitempty"`
 }
 
 // GetScreensForFieldParams defines parameters for GetScreensForField.
@@ -14781,6 +15313,15 @@ type GetAssignedPermissionSchemeParams struct {
 // AssignPermissionSchemeParams defines parameters for AssignPermissionScheme.
 type AssignPermissionSchemeParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetProjectFieldsParams defines parameters for GetProjectFields.
+type GetProjectFieldsParams struct {
+	StartAt    *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ProjectId  []int64   `form:"projectId" json:"projectId"`
+	WorkTypeId []int64   `form:"workTypeId" json:"workTypeId"`
+	FieldId    *[]string `form:"fieldId,omitempty" json:"fieldId,omitempty"`
 }
 
 // SearchResolutionsParams defines parameters for SearchResolutions.
@@ -15915,6 +16456,30 @@ type CreateComponentJSONRequestBody = ProjectComponent
 // UpdateComponentJSONRequestBody defines body for UpdateComponent for application/json ContentType.
 type UpdateComponentJSONRequestBody = ProjectComponent
 
+// CreateFieldAssociationSchemeJSONRequestBody defines body for CreateFieldAssociationScheme for application/json ContentType.
+type CreateFieldAssociationSchemeJSONRequestBody = CreateFieldAssociationSchemeRequest
+
+// RemoveFieldsAssociatedWithSchemesJSONRequestBody defines body for RemoveFieldsAssociatedWithSchemes for application/json ContentType.
+type RemoveFieldsAssociatedWithSchemesJSONRequestBody RemoveFieldsAssociatedWithSchemesJSONBody
+
+// UpdateFieldsAssociatedWithSchemesJSONRequestBody defines body for UpdateFieldsAssociatedWithSchemes for application/json ContentType.
+type UpdateFieldsAssociatedWithSchemesJSONRequestBody UpdateFieldsAssociatedWithSchemesJSONBody
+
+// RemoveFieldAssociationSchemeItemParametersJSONRequestBody defines body for RemoveFieldAssociationSchemeItemParameters for application/json ContentType.
+type RemoveFieldAssociationSchemeItemParametersJSONRequestBody RemoveFieldAssociationSchemeItemParametersJSONBody
+
+// UpdateFieldAssociationSchemeItemParametersJSONRequestBody defines body for UpdateFieldAssociationSchemeItemParameters for application/json ContentType.
+type UpdateFieldAssociationSchemeItemParametersJSONRequestBody UpdateFieldAssociationSchemeItemParametersJSONBody
+
+// AssociateProjectsToFieldAssociationSchemesJSONRequestBody defines body for AssociateProjectsToFieldAssociationSchemes for application/json ContentType.
+type AssociateProjectsToFieldAssociationSchemesJSONRequestBody AssociateProjectsToFieldAssociationSchemesJSONBody
+
+// UpdateFieldAssociationSchemeJSONRequestBody defines body for UpdateFieldAssociationScheme for application/json ContentType.
+type UpdateFieldAssociationSchemeJSONRequestBody = UpdateFieldAssociationSchemeRequest
+
+// CloneFieldAssociationSchemeJSONRequestBody defines body for CloneFieldAssociationScheme for application/json ContentType.
+type CloneFieldAssociationSchemeJSONRequestBody = CreateFieldAssociationSchemeRequest
+
 // SetSharedTimeTrackingConfigurationJSONRequestBody defines body for SetSharedTimeTrackingConfiguration for application/json ContentType.
 type SetSharedTimeTrackingConfigurationJSONRequestBody = TimeTrackingConfiguration
 
@@ -15941,6 +16506,12 @@ type CopyDashboardJSONRequestBody = DashboardDetails
 
 // CreateCustomFieldJSONRequestBody defines body for CreateCustomField for application/json ContentType.
 type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean
+
+// RemoveAssociationsJSONRequestBody defines body for RemoveAssociations for application/json ContentType.
+type RemoveAssociationsJSONRequestBody = FieldAssociationsRequest
+
+// CreateAssociationsJSONRequestBody defines body for CreateAssociations for application/json ContentType.
+type CreateAssociationsJSONRequestBody = FieldAssociationsRequest
 
 // UpdateCustomFieldJSONRequestBody defines body for UpdateCustomField for application/json ContentType.
 type UpdateCustomFieldJSONRequestBody = UpdateCustomFieldDetails
