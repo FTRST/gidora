@@ -144,7 +144,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     }
     await check()
     await page.locator('main li').filter({ hasText: 'DEMO' }).getByRole('button').click()
-    await expect(page.locator('dialog[open] select')).toHaveCount(4)
+    await expect(page.locator('dialog[open] select')).toHaveCount(5)
     await check()
   })
 }
