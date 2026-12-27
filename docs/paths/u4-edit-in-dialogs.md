@@ -1,6 +1,6 @@
 # U4: Create and edit in dialogs everywhere
 
-Issue: [#293](https://github.com/occupysaas/gidora/issues/293), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#293](https://github.com/occupysaas/gidora/issues/293), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** U, Interface
 - **Size:** Large

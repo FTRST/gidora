@@ -1,6 +1,6 @@
 # K2: Review who can see and change what
 
-Issue: [#304](https://github.com/occupysaas/gidora/issues/304), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#304](https://github.com/occupysaas/gidora/issues/304), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** K, Security
 - **Size:** Large

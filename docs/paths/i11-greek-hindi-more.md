@@ -1,6 +1,6 @@
 # I11: Greek, Hindi, Indonesian and Turkish
 
-Issue: [#302](https://github.com/occupysaas/gidora/issues/302), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#302](https://github.com/occupysaas/gidora/issues/302), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** I, Languages and accessibility
 - **Size:** Large

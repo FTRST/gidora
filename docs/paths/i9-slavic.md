@@ -1,6 +1,6 @@
 # I9: Bulgarian, Croatian, Czech, Polish, Slovak, Slovenian and Ukrainian
 
-Issue: [#300](https://github.com/occupysaas/gidora/issues/300), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#300](https://github.com/occupysaas/gidora/issues/300), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** I, Languages and accessibility
 - **Size:** Large

@@ -68,8 +68,7 @@ What the areas under [After 0.1.0](#after-010) left open. The same rules apply: 
 
 ### New areas
 
-Tracks R, M, H and A. The same rules apply: only "Needs"
-decides the order.
+Tracks R, M, H and A. The same rules apply: only "Needs" decides the order.
 
 #### Reports and dashboards
 
@@ -131,8 +130,8 @@ decides the order.
 
 ### Before 1.0.0
 
-What has to happen [before 1.0.0](https://github.com/occupysaas/gidora/issues/43). The same rules apply: only
-"Needs" decides the order.
+What has to happen before 1.0.0. The same rules apply: only "Needs" decides the
+order.
 
 #### Interface
 
@@ -267,9 +266,6 @@ The live status is always the issue list:
 `gh issue list -R occupysaas/gidora --label path --limit 100`.
 
 ## Later
-
-The [security review](https://github.com/occupysaas/gidora/issues/43) comes last and is
-needed for 1.0.0.
 
 Some operations of the public API descriptions aren't planned. Besides those marked as
 deprecated there, these groups stay out:

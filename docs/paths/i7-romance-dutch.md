@@ -1,6 +1,6 @@
 # I7: Spanish, Catalan, Italian, Romanian and Dutch
 
-Issue: [#298](https://github.com/occupysaas/gidora/issues/298), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#298](https://github.com/occupysaas/gidora/issues/298), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** I, Languages and accessibility
 - **Size:** Large

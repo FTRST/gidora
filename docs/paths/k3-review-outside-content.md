@@ -1,6 +1,6 @@
 # K3: Review content that comes from outside
 
-Issue: [#305](https://github.com/occupysaas/gidora/issues/305), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#305](https://github.com/occupysaas/gidora/issues/305), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** K, Security
 - **Size:** Large

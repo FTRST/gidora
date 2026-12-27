@@ -1,6 +1,6 @@
 # U3: A large dialog with tabs
 
-Issue: [#292](https://github.com/occupysaas/gidora/issues/292), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#292](https://github.com/occupysaas/gidora/issues/292), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** U, Interface
 - **Size:** Medium

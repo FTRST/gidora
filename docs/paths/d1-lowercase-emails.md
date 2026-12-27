@@ -1,6 +1,6 @@
 # D1: Store email addresses in lower case
 
-Issue: [#294](https://github.com/occupysaas/gidora/issues/294), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#294](https://github.com/occupysaas/gidora/issues/294), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** D, Database
 - **Size:** Medium

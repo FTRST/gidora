@@ -1,6 +1,6 @@
 # K4: Safer settings, builds and releases
 
-Issue: [#306](https://github.com/occupysaas/gidora/issues/306), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#306](https://github.com/occupysaas/gidora/issues/306), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** K, Security
 - **Size:** Medium

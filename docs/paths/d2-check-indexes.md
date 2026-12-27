@@ -1,6 +1,6 @@
 # D2: Check the indexes
 
-Issue: [#295](https://github.com/occupysaas/gidora/issues/295), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#295](https://github.com/occupysaas/gidora/issues/295), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** D, Database
 - **Size:** Large

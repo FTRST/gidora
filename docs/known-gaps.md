@@ -5,8 +5,8 @@ what you can work on. Missing from this list? That is worth
 [reporting](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
 
 **Don't use it for sensitive data or expose it to the internet.** There has been
-no [security review](https://github.com/occupysaas/gidora/issues/43), and
-nothing limits repeated sign-in attempts.
+no [security review](paths/README.md#security), and nothing limits repeated
+sign-in attempts.
 
 ## In the web app
 

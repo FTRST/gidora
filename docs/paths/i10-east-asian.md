@@ -1,6 +1,6 @@
 # I10: Chinese, Japanese, Korean, Thai and Vietnamese
 
-Issue: [#301](https://github.com/occupysaas/gidora/issues/301), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#301](https://github.com/occupysaas/gidora/issues/301), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** I, Languages and accessibility
 - **Size:** Large

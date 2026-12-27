@@ -1,6 +1,6 @@
 # D3: Faster search for parts of names and texts
 
-Issue: [#296](https://github.com/occupysaas/gidora/issues/296), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#296](https://github.com/occupysaas/gidora/issues/296), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** D, Database
 - **Size:** Medium

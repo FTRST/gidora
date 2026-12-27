@@ -1,6 +1,6 @@
 # K1: Slow down repeated sign-in attempts
 
-Issue: [#303](https://github.com/occupysaas/gidora/issues/303), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#303](https://github.com/occupysaas/gidora/issues/303), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** K, Security
 - **Size:** Medium

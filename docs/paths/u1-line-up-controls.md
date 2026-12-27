@@ -1,6 +1,6 @@
 # U1: Line up fields, lists and buttons
 
-Issue: [#290](https://github.com/occupysaas/gidora/issues/290), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#290](https://github.com/occupysaas/gidora/issues/290), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** U, Interface
 - **Size:** Medium

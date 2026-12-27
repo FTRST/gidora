@@ -1,6 +1,6 @@
 # I8: Danish, Finnish, Norwegian, Swedish and Hungarian
 
-Issue: [#299](https://github.com/occupysaas/gidora/issues/299), part of [#43](https://github.com/occupysaas/gidora/issues/43)
+Issue: [#299](https://github.com/occupysaas/gidora/issues/299), part of [Before 1.0.0](README.md#before-100)
 
 - **Track:** I, Languages and accessibility
 - **Size:** Large
