@@ -275,8 +275,8 @@ func (s *Service) BulkSet(w http.ResponseWriter, r *http.Request, u auth.User) e
 		f := in.Filter
 		hasValue := len(f.CurrentValue) > 0
 		switch {
-		case len(f.EntityIds) == 0 && !hasValue:
-			errs["filter"] = "Name issues or a value to match."
+		case len(f.EntityIds) == 0 && !hasValue && f.HasProperty == nil:
+			errs["filter"] = "Name issues, a value to match or hasProperty."
 		case hasDuplicates(f.EntityIds):
 			errs["filter"] = "Name each issue once."
 		case f.HasProperty != nil && !*f.HasProperty && hasValue:

@@ -88,8 +88,8 @@ doesn't fit is refused or done another way, with a row in `docs/compat/decisions
 missing key or thing: 404. Setting: 201 new, 200 replaced with the property; deleting: 204; missing: 404.
 
 **Bulk operations** run in one transaction and answer 303 with a finished task, as deleting a field does (no
-task service). Hidden or missing issue IDs are ignored. A bulk request must name its issues or a value to
-match; an empty filter would change every visible issue, so it gives 400. `bulkSetIssueProperty` takes a
+task service). Hidden or missing issue IDs are ignored. A bulk request must name its issues, a value to
+match or `hasProperty`; an empty filter would change every visible issue, so it gives 400. `bulkSetIssueProperty` takes a
 constant `value` only; `expression` gives 400 (Jira expressions don't exist here, H5).
 
 ## What changes

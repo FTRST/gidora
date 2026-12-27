@@ -406,7 +406,7 @@ export function propertyHandlers(find: (state: State, value: string) => MockIssu
       const hasValue = !!filter && 'currentValue' in filter
       const hasProperty = filter && typeof filter.hasProperty === 'boolean' ? filter.hasProperty : undefined
       if (!filter) errs.filter = 'Name issues or a value to match.'
-      else if (ids.length === 0 && !hasValue) errs.filter = 'Name issues or a value to match.'
+      else if (ids.length === 0 && !hasValue && hasProperty === undefined) errs.filter = 'Name issues, a value to match or hasProperty.'
       else if (new Set(ids).size !== ids.length) errs.filter = 'Name each issue once.'
       else if (hasProperty === false && hasValue) errs.filter = 'currentValue needs hasProperty to be true.'
       if (Object.keys(errs).length) throw bad(errs)
