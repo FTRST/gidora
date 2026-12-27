@@ -85,9 +85,6 @@ func (p Project) API(origin string, viewer auth.User) api.Project {
 	return out
 }
 
-// API returns the project in the API's format.
-func (p Project) API(origin string, viewer auth.User) api.Project { return p.api(origin, viewer) }
-
 // Link returns the short form of a project, as it appears inside an issue.
 func Link(origin string, id int64, key, name string) api.Project {
 	text, self, kind, no := strconv.FormatInt(id, 10), selfLink(origin, id), api.ProjectProjectTypeKeySoftware, false
