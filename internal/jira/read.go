@@ -12,8 +12,8 @@ import (
 )
 
 type Person struct {
-	AccountID, DisplayName, EmailAddress string
-	Active                               *bool
+	AccountID, DisplayName, EmailAddress, AccountType string
+	Active                                            *bool
 }
 
 type Project struct {
@@ -31,6 +31,7 @@ type Issue struct {
 	Raw     json.RawMessage `json:"-"`
 	custom  map[string][]string
 	Fields  struct {
+		Parent                             *struct{}
 		Summary, Created, Updated, DueDate string
 		Labels                             []string
 		Creator, Reporter, Assignee        Person
