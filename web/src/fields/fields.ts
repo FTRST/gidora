@@ -2,6 +2,7 @@ import { api, type Schemas } from '../api/client'
 
 export type Field = Schemas['Field']
 export type Choice = Schemas['CustomFieldContextOption']
+export type Settings = Schemas['FieldSettings']
 export const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:'
 export const kind = (field: Field) => field.schema.custom?.slice(prefix.length) ?? ''
 export const hasChoices = (field: Field) => kind(field) === 'select' || kind(field) === 'multiselect'
@@ -20,9 +21,25 @@ export async function all<T>(read: (startAt: number) => Promise<{ data?: Page<T>
   }
 }
 
-/** All the choices of one field. */
-export function choicesOf(fieldId: string) {
-  const path = { fieldId, contextId: Number(fieldId.slice('customfield_'.length)) }
+/** Where a field exists. Each entry has its own choices and default value. */
+export async function settingsOf(fieldId: string) {
+  const { data, response } = await api.GET('/rest/gidora/1/field/{fieldId}/context', { params: { path: { fieldId } } })
+  if (!data) throw response
+  return data
+}
+
+/** All the choices of a field, for a rule that counts in every project. */
+export async function choicesOf(fieldId: string): Promise<Choice[]> {
+  const settings = await settingsOf(fieldId)
+  const lists = await Promise.all(settings.map(async ({ id, name }) => {
+    const found = await choicesIn(fieldId, id!)
+    return settings.length > 1 ? found.map((o) => ({ ...o, value: `${o.value} (${name})` })) : found
+  }))
+  return lists.flat()
+}
+
+export function choicesIn(fieldId: string, context: string) {
+  const path = { fieldId, contextId: Number(context) }
   return all<Choice>((startAt) => api.GET(options, { params: { path, query: { startAt, maxResults: 100 } } }))
 }
 

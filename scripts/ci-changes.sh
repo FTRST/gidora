@@ -14,7 +14,7 @@ while IFS= read -r file; do
 	scripts/smoke-upgrade.sh) upgrade=true ;;
 	internal/store/migrations/*) go=true browser=true clients=true upgrade=true ;;
 	web/embed.go) go=true browser=true ;;
-	web/src/locales/*) go=true web=true browser=true ;;
+	web/src/locales/*) go=true web=true browser=true provider=true ;;
 	compat/zeroauthy* | web/provider/*) web=true provider=true ;;
 	web/src/pages/SignInPage.vue | web/src/people/SignInSettings.vue | web/src/account/* | web/src/stores/session.ts) web=true browser=true provider=true ;;
 	web/e2e/* | web/playwright.config.ts) web=true browser=true ;;

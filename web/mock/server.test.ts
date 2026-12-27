@@ -44,6 +44,7 @@ const form = new FormData()
 form.append('file', new File(['Hello'], 'hello.txt', { type: 'text/plain' }))
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
+const settings = '/rest/gidora/1/field/customfield_10001/context'
 const definition = { name: 'Color', type: 'com.atlassian.jira.plugin.system.customfieldtypes:select' }
 const sprint = '/rest/agile/1.0/sprint/60000'
 const ownSprint = '/rest/gidora/1/sprint/60000'
@@ -62,6 +63,18 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getNotificationCount: ['/rest/gidora/1/notifications/count'],
   setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
   readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
+  getNews: ['/rest/gidora/1/news'],
+  getDevices: ['/rest/gidora/1/devices'],
+  setDevice: ['/rest/gidora/1/devices', { endpoint: 'https://push.example.net/1', p256dh: 'key', auth: 'secret', name: 'Firefox, Linux' }],
+  removeDevice: ['/rest/gidora/1/devices/60000'],
+  getWebhooks: ['/rest/gidora/1/webhook'],
+  createWebhook: ['/rest/gidora/1/webhook', { name: 'Chat', url: 'https://chat.example.com/hook', events: ['jira:issue_created'], jql: 'project = DEMO', secret: 'a secret of enough length' }],
+  getWebhook: ['/rest/gidora/1/webhook/60000'],
+  changeWebhook: ['/rest/gidora/1/webhook/60000', { active: false, takeOver: true }],
+  deleteWebhook: ['/rest/gidora/1/webhook/60000'],
+  testWebhook: ['/rest/gidora/1/webhook/60000/test'],
+  getDeviceSettings: ['/rest/gidora/1/device-settings'],
+  setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],
   testEmail: ['/rest/gidora/1/email/test'],
   emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
@@ -76,15 +89,21 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   changePassword: ['/rest/gidora/1/password', { current: 'any', password: crypto.randomUUID() }],
   resetPassword: ['/rest/gidora/1/password', { password: crypto.randomUUID() }],
   getOidcLink: ['/rest/gidora/1/oidc/link'],
+  linkOidc: ['/rest/gidora/1/oidc/link', { provider: 'main', current: 'any' }],
   unlinkOidc: ['/rest/gidora/1/oidc/link', { current: 'any' }],
   unlinkPersonOidc: ['/rest/gidora/1/people/user-mei/oidc-link'],
   getOidc: ['/rest/gidora/1/oidc'],
   getJiraRun: ['/rest/gidora/1/jira-import'],
   changeJiraRun: ['/rest/gidora/1/jira-import', { action: 'list', site: 'https://example.atlassian.net', email: 'ada@example.com', token: crypto.randomUUID() }],
   getSignInSettings: ['/rest/gidora/1/sign-in-settings'],
-  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: ['example.com'], groups: [{ providerGroup: 'Team A', groupId: 'group-support' }], administratorGroups: ['Root'] }],
+  changeSignInSettings: ['/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], groups: [{ providerGroup: 'Team A', groupId: 'group-support' }], administratorGroups: ['Root'] }],
+  getProvisioning: ['/rest/gidora/1/provisioning'],
+  createProvisioningToken: ['/rest/gidora/1/provisioning/main/token', { keepOld: false }],
+  removeProvisioning: ['/rest/gidora/1/provisioning/main'],
+  releaseAccount: ['/rest/gidora/1/people/user-mei/provider'],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
+  finishOidcAt: ['/rest/gidora/1/oidc/callback/partners'],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
   signOut: ['/rest/gidora/1/session'],
@@ -152,6 +171,21 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getTrashedFieldsPaginated: [field + '/search/trashed'],
   getFieldsPaginated: [field + '/search'],
   getContextsForField: [extra + '/context'],
+  createCustomFieldContext: [extra + '/context', { name: 'Demo', projectIds: ['10000'], issueTypeIds: ['1'] }],
+  updateCustomFieldContext: [extra + '/context/10001', { name: 'Usual' }],
+  deleteCustomFieldContext: [extra + '/context/10002'],
+  assignProjectsToCustomFieldContext: [extra + '/context/10001/project', { projectIds: ['10000'] }],
+  removeCustomFieldContextFromProjects: [extra + '/context/10002/project/remove', { projectIds: ['10000'] }],
+  addIssueTypesToContext: [extra + '/context/10001/issuetype', { issueTypeIds: ['1'] }],
+  removeIssueTypesFromContext: [extra + '/context/10002/issuetype/remove', { issueTypeIds: ['1'] }],
+  getProjectContextMapping: [extra + '/context/projectmapping'],
+  getIssueTypeMappingsForContexts: [extra + '/context/issuetypemapping'],
+  getCustomFieldContextsForProjectsAndIssueTypes: [extra + '/context/mapping', { mappings: [{ projectId: '10000', issueTypeId: '1' }] }],
+  getContextDefaultValues: [extra + '/context/defaultValues'],
+  setContextDefaultValues: [extra + '/context/defaultValues', { contexts: [{ contextId: 10001, defaultValues: [{ isAnyIssueType: true, value: { type: 'option.single', optionId: '10001' } }] }] }],
+  getFieldSettings: [settings],
+  addFieldSettings: [settings, { name: 'Demo', projectIds: ['10000'], issueTypeIds: [], defaultValue: '' }],
+  changeFieldSettings: [settings + '/10001', { name: 'Color', projectIds: null, issueTypeIds: ['1'], defaultValue: '10001' }],
   getOptionsForContext: [options],
   createCustomFieldOption: [options, { options: [{ value: 'Blue' }] }],
   updateCustomFieldOption: [options, { options: [{ id: '10001', disabled: true }] }],
@@ -161,6 +195,23 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getFields: ['/rest/api/3/field'],
   getIssueAllTypes: ['/rest/api/3/issuetype'],
   searchPriorities: ['/rest/api/3/priority/search'],
+  createIssueType: ['/rest/api/3/issuetype', { name: 'Incident', description: 'Something needs quick help.' }],
+  getIssueType: ['/rest/api/3/issuetype/2'],
+  updateIssueType: ['/rest/api/3/issuetype/2', { name: 'Defect', avatarId: 4 }],
+  deleteIssueType: ['/rest/api/3/issuetype/2?alternativeIssueTypeId=1'],
+  getAlternativeIssueTypes: ['/rest/api/3/issuetype/2/alternatives'],
+  getIssueTypesForProject: ['/rest/api/3/issuetype/project?projectId=10000'],
+  getIssueTypeCatalogue: ['/rest/gidora/1/issue-types'],
+  getAllIssueTypeSchemes: ['/rest/api/3/issuetypescheme'],
+  getIssueTypeSchemesMapping: ['/rest/api/3/issuetypescheme/mapping'],
+  getIssueTypeSchemeForProjects: ['/rest/api/3/issuetypescheme/project?projectId=10000'],
+  createIssueTypeScheme: ['/rest/api/3/issuetypescheme', { name: 'Support', issueTypeIds: ['2', '1'], defaultIssueTypeId: '1' }],
+  updateIssueTypeScheme: ['/rest/api/3/issuetypescheme/1', { name: 'Everything', defaultIssueTypeId: '3' }],
+  deleteIssueTypeScheme: ['/rest/api/3/issuetypescheme/'],
+  addIssueTypesToIssueTypeScheme: ['/rest/api/3/issuetypescheme/1/issuetype', { issueTypeIds: [''] }],
+  removeIssueTypeFromIssueTypeScheme: ['/rest/api/3/issuetypescheme/1/issuetype/'],
+  reorderIssueTypesInIssueTypeScheme: ['/rest/api/3/issuetypescheme/1/issuetype/move', { issueTypeIds: ['3'], position: 'First' }],
+  assignIssueTypeSchemeToProject: ['/rest/api/3/issuetypescheme/project', { projectId: '10000', issueTypeSchemeId: '1' }],
   searchResolutions: ['/rest/api/3/resolution/search'],
   getResolution: ['/rest/api/3/resolution/1'],
   createResolution: ['/rest/api/3/resolution', { name: 'Duplicate', description: 'Another issue has it.' }],
@@ -175,6 +226,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteStatusesById: ['/rest/api/3/statuses?id=99'],
   getStatusesById: ['/rest/api/3/statuses?id=1'],
   search: ['/rest/api/3/statuses/search'],
+  getWorkflowDrafts: ['/rest/gidora/1/workflow-drafts'],
+  saveWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`, {}],
+  discardWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft`],
+  publishWorkflowDraft: [`/rest/gidora/1/workflow/${spare}/draft/publish`, {}],
   searchWorkflows: ['/rest/api/3/workflows/search'],
   readWorkflows: ['/rest/api/3/workflows', { workflowNames: ['Default'] }],
   createWorkflows: ['/rest/api/3/workflows/create', { workflows: [{ name: 'New', ...simple }] }],
@@ -292,12 +347,27 @@ describe('the contract', () => {
     expect(operationList.map((o) => o.id).sort()).toEqual(ids.sort())
   })
 
-  it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+  // The stream of getNews has no end to wait for. It has a test of its own.
+  it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
       handle = createMockServer('Example')
       await call('GET', ...examples.startOidc)
       if (id === 'unlinkPersonOidc') await call('POST', '/rest/gidora/1/session', { email: 'ada@example.com', password: 'any' })
     }
+    if (id === 'getProvisioning' || id === 'createProvisioningToken' || id === 'removeProvisioning' || id === 'releaseAccount') {
+      handle = createMockServer('Example', [{ accountId: 'user-mei', provider: 'main', active: false }])
+      if (id !== 'createProvisioningToken') await call('POST', ...examples.createProvisioningToken)
+    }
+    if (id === 'addIssueTypesToIssueTypeScheme' || id === 'removeIssueTypeFromIssueTypeScheme') {
+      const { body } = await call('POST', ...examples.createIssueType)
+      if (id === 'addIssueTypesToIssueTypeScheme') examples[id][1] = { issueTypeIds: [body.id] }
+      else {
+        await call('PUT', '/rest/api/3/issuetypescheme/1/issuetype', { issueTypeIds: [body.id] })
+        examples[id][0] = '/rest/api/3/issuetypescheme/1/issuetype/' + body.id
+      }
+    }
+    if (id === 'deleteIssueTypeScheme') examples[id][0] = '/rest/api/3/issuetypescheme/' + (await call('POST', ...examples.createIssueTypeScheme)).body.issueTypeSchemeId
     if (id === 'deleteStatusesById') {
       const created = await call('POST', ...examples.createStatuses)
       examples[id][0] = '/rest/api/3/statuses?id=' + created.body[0].id
@@ -308,14 +378,32 @@ describe('the contract', () => {
       if (id === 'deleteInactiveWorkflow') examples[id][0] = '/rest/api/3/workflow/' + flow.id
       else examples[id][1] = { workflows: [{ id: flow.id, version: flow.version, ...simple }] }
     }
-    if (examples[id][0].startsWith(extra) || id === 'getFieldUsage' || id === 'getCustomFieldOption') {
+    if (id.endsWith('WorkflowDraft') || id === 'getWorkflowDrafts') {
+      const flow = (await call('POST', ...examples.createWorkflows)).body.workflows[0]
+      const seen = { name: 'To Do', description: '', statusCategory: 'TODO' }
+      const body = { baseVersion: 1, transitions: flow.transitions, statuses: [{ statusReference: flow.statuses[0].statusReference, ...seen, seen }] }
+      const draft = `/rest/gidora/1/workflow/${flow.id}/draft`
+      if (id === 'saveWorkflowDraft') examples[id] = [draft, body]
+      else {
+        const { revision } = (await call('PUT', draft, body)).body
+        if (id === 'discardWorkflowDraft') examples[id][0] = `${draft}?revision=${revision}`
+        if (id === 'publishWorkflowDraft') examples[id] = [draft + '/publish', { revision }]
+      }
+    }
+    if (examples[id][0].startsWith(extra) || examples[id][0].startsWith(settings) || id === 'getFieldUsage' || id === 'getCustomFieldOption') {
       await call('POST', field, definition)
       await call('POST', options, { options: [{ value: 'Red' }] })
       if (id === 'restoreCustomField' || id === 'deleteCustomField') await call('POST', extra + '/trash')
+      if (['deleteCustomFieldContext', 'removeCustomFieldContextFromProjects', 'removeIssueTypesFromContext'].includes(id)) await call('POST', ...examples.createCustomFieldContext)
+      // Two contexts can't both be for all projects.
+      if (id === 'removeCustomFieldContextFromProjects') await call('DELETE', extra + '/context/10001')
     }
     if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
+    if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
+    if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
+    if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (id === 'getIssueEstimationForBoard' || id === 'estimateIssueForBoard') {
       await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
@@ -359,6 +447,19 @@ describe('the contract', () => {
 })
 
 describe('the mock server', () => {
+  it('tells open pages of news until someone signs out', async () => {
+    const reply = await handle(new Request('http://localhost/rest/gidora/1/news'))
+    expect(reply.headers.get('Content-Type')).toBe('text/event-stream')
+    const reader = reply.body!.pipeThrough(new TextDecoderStream()).getReader()
+    const news = { done: false, value: 'event: news\ndata: 1\n\n' }
+    expect(await reader.read()).toEqual(news)
+    await call('PUT', ...examples.setNotificationRead)
+    expect(await reader.read()).toEqual(news)
+    await call('DELETE', '/rest/gidora/1/session')
+    expect((await reader.read()).done).toBe(true)
+    expect((await handle(new Request('http://localhost/rest/gidora/1/news'))).status).toBe(401)
+  })
+
   it('limits membersOf to administrators even without validation', async () => {
     const count = async (jql: string) => (await call('POST', '/rest/api/3/search/approximate-count', { jql })).body.count
     const jql = 'assignee in membersOf("gidora-administrators")'
@@ -369,6 +470,26 @@ describe('the mock server', () => {
       const queries = ['reporter in membersOf("' + group + '")']
       expect((await call('POST', '/rest/api/3/jql/parse?validation=none', { queries })).status).toBe(400)
     }
+  })
+
+  it('lets a provider manage accounts until an administrator takes them over', async () => {
+    handle = createMockServer('Example', [{ accountId: 'user-mei', provider: 'main', active: false }, { accountId: 'user-noam', provider: 'main', active: true }])
+    const [provisioning, mei] = ['/rest/gidora/1/provisioning', '/rest/gidora/1/people/user-mei']
+    const settings = { passwords: true, accountDomains: [], groupsSource: 'scim' }
+    expect((await call('PUT', '/rest/gidora/1/sign-in-settings', settings)).body.errors).toHaveProperty('groupsSource')
+    await call('POST', provisioning + '/main/token', { keepOld: true })
+    expect((await call('GET', provisioning)).body[0]).not.toHaveProperty('oldTokenUntil')
+    await call('POST', provisioning + '/main/token', { keepOld: true })
+    expect((await call('GET', provisioning)).body[0]).toHaveProperty('oldTokenUntil')
+    expect((await call('PUT', '/rest/gidora/1/sign-in-settings', settings)).status).toBe(204)
+    expect((await call('GET', '/rest/gidora/1/people?query=mei')).body[0]).toMatchObject({ managedBy: { name: 'Example' }, deactivatedByProvider: true })
+    expect((await call('PUT', mei, { active: true })).status).toBe(409)
+    expect((await call('DELETE', mei + '/provider')).status).toBe(204)
+    expect((await call('PUT', mei, { active: true })).status).toBe(204)
+    expect((await call('DELETE', provisioning + '/main')).status).toBe(204)
+    expect((await call('GET', provisioning)).body).toMatchObject([{ id: 'main', accounts: 1 }])
+    expect((await call('DELETE', provisioning + '/main?release=true')).status).toBe(204)
+    expect((await call('DELETE', provisioning + '/main?release=true')).status).toBe(404)
   })
 
   const keys = (body: { issues: { key: string }[] }) => body.issues.map((i) => i.key)
@@ -1060,6 +1181,32 @@ it('saves a comment and a resolution with a move, or nothing', async () => {
   expect((await call('GET', issue)).body.fields.resolution).toBeNull()
 })
 
+it('offers the types of the project, and deletes one with a replacement', async () => {
+  const types = '/rest/api/3/issuetype'
+  const schemes = '/rest/api/3/issuetypescheme'
+  const { id } = (await call('POST', types, { name: 'Incident' })).body
+  expect((await call('POST', types, { name: 'incident' })).status).toBe(409)
+  const project = (await call('GET', '/rest/api/3/project/DEMO')).body
+  expect(project.issueTypes.map((x: { id: string }) => x.id)).toEqual(['1', '2', '3'])
+  const incident = { fields: { project: { key: 'DEMO' }, issuetype: { id }, summary: 'Down' } }
+  expect((await call('POST', '/rest/api/3/issue', incident)).status).toBe(400)
+
+  const only = (await call('POST', schemes, { name: 'Support', issueTypeIds: [id] })).body.issueTypeSchemeId
+  const refused = await call('PUT', schemes + '/project', { projectId: project.id, issueTypeSchemeId: only })
+  expect([refused.status, Number(refused.body.errors.issues) > 0]).toEqual([400, true])
+  expect((await call('PUT', schemes + '/1/issuetype', { issueTypeIds: [id] })).status).toBe(204)
+  expect((await call('PUT', schemes + '/1', { defaultIssueTypeId: id })).status).toBe(204)
+  expect((await call('GET', '/rest/api/3/issue/createmeta/DEMO/issuetypes')).body.defaultIssueTypeId).toBe(id)
+  const made = (await call('POST', '/rest/api/3/issue', incident)).body.key
+
+  expect((await call('DELETE', `${types}/${id}?alternativeIssueTypeId=2`)).body.errors).toEqual({ schemes: 'Support' })
+  await call('DELETE', `${schemes}/${only}`)
+  expect((await call('DELETE', `${types}/${id}`)).status).toBe(404)
+  expect((await call('DELETE', `${types}/${id}?alternativeIssueTypeId=2`)).status).toBe(204)
+  expect((await call('GET', '/rest/api/3/issue/' + made)).body.fields.issuetype.id).toBe('2')
+  expect((await call('GET', '/rest/api/3/issue/createmeta/DEMO/issuetypes')).body.defaultIssueTypeId).toBe('2')
+})
+
 it('takes only pictures that are files of the issue', async () => {
   const text = (id: string, type = 'file') => ({ type: 'doc', version: 1, content: [{ type: 'mediaSingle', content: [{ type: 'media', attrs: { type, id, collection: '' } }] }] })
   const path = file.replace('58002', '58001')
@@ -1073,4 +1220,26 @@ it('takes only pictures that are files of the issue', async () => {
   expect((await call('DELETE', path)).status).toBe(204)
   expect(await save('58001')).toBe(204)
   expect((await call('POST', issue + '/comment', { body: text('58001') })).status).toBe(400)
+})
+
+it('hides values where a field doesn’t exist, and keeps them', async () => {
+  await call('POST', field, definition)
+  const [red] = (await call('POST', options, { options: [{ value: 'Red' }] })).body.options
+  const value = async () => (await call('GET', issue)).body.fields.customfield_10001
+  expect((await call('PUT', issue, { fields: { customfield_10001: red } })).status).toBe(204)
+  const { project, issuetype } = (await call('GET', issue)).body.fields
+  const own = { name: 'Own', projectIds: [project.id], issueTypeIds: [], defaultValue: '' }
+  const { id } = (await call('POST', settings, own)).body
+  expect((await call('POST', settings, { ...own, name: 'Other' })).status).toBe(400)
+  const green = (await call('POST', `${extra}/context/${id}/option`, { options: [{ value: 'Green' }] })).body.options[0]
+  expect(await value()).toMatchObject({ value: 'Red' })
+  expect((await call('PUT', issue, { fields: { customfield_10001: red } })).status).toBe(204)
+  const others = ['1', '2', '3'].filter((x) => x !== issuetype.id)
+  expect((await call('PUT', `${settings}/${id}`, { ...own, issueTypeIds: others, defaultValue: green.id })).status).toBe(204)
+  expect(await value()).toBeNull()
+  expect((await call('PUT', issue, { fields: { customfield_10001: null } })).status).toBe(400)
+  const made = await call('POST', '/rest/api/3/issue', { fields: { project: { id: project.id }, issuetype: { id: others[0] }, summary: 'New' } })
+  expect((await call('GET', `/rest/api/3/issue/${made.body.key}`)).body.fields.customfield_10001).toMatchObject({ value: 'Green' })
+  expect((await call('DELETE', `${extra}/context/${id}`)).status).toBe(204)
+  expect(await value()).toMatchObject({ value: 'Red' })
 })

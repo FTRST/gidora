@@ -2414,6 +2414,675 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getContextsForField)",
         "x-gidora-item": "F1"
+      },
+      "post": {
+        "operationId": "createCustomFieldContext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomFieldContext"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateCustomFieldContext"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createCustomFieldContext)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/defaultValues": {
+      "get": {
+        "operationId": "getContextDefaultValues",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contextId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "issueTypeId",
+            "schema": {
+              "items": {
+                "default": "",
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanContextDefaultValues"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getContextDefaultValues)",
+        "x-gidora-item": "F8"
+      },
+      "put": {
+        "operationId": "setContextDefaultValues",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFieldContextDefaultValuesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setContextDefaultValues)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/issuetypemapping": {
+      "get": {
+        "operationId": "getIssueTypeMappingsForContexts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contextId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanIssueTypeToContextMapping"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypeMappingsForContexts)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/mapping": {
+      "post": {
+        "operationId": "getCustomFieldContextsForProjectsAndIssueTypes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectIssueTypeMappings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanContextForProjectAndIssueType"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getCustomFieldContextsForProjectsAndIssueTypes)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/projectmapping": {
+      "get": {
+        "operationId": "getProjectContextMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contextId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanCustomFieldContextProjectMapping"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectContextMapping)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/{contextId}": {
+      "put": {
+        "operationId": "updateCustomFieldContext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFieldContextUpdateDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateCustomFieldContext)",
+        "x-gidora-item": "F8"
+      },
+      "delete": {
+        "operationId": "deleteCustomFieldContext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteCustomFieldContext)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/{contextId}/issuetype": {
+      "put": {
+        "operationId": "addIssueTypesToContext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddIssueTypesToContext"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addIssueTypesToContext)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/{contextId}/issuetype/remove": {
+      "post": {
+        "operationId": "removeIssueTypesFromContext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeIssueTypesFromContext)",
+        "x-gidora-item": "F8"
       }
     },
     "/rest/api/3/field/{fieldId}/context/{contextId}/option": {
@@ -2786,6 +3455,140 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteCustomFieldOption)",
         "x-gidora-item": "F1"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/{contextId}/project": {
+      "put": {
+        "operationId": "assignProjectsToCustomFieldContext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignProjectsToCustomFieldContext)",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/api/3/field/{fieldId}/context/{contextId}/project/remove": {
+      "post": {
+        "operationId": "removeCustomFieldContextFromProjects",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeCustomFieldContextFromProjects)",
+        "x-gidora-item": "F8"
       }
     },
     "/rest/api/3/field/{id}": {
@@ -5596,6 +6399,851 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueAllTypes)",
         "x-gidora-item": "A1"
+      },
+      "post": {
+        "operationId": "createIssueType",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeCreateBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeDetails"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueType)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetype/project": {
+      "get": {
+        "operationId": "getIssueTypesForProject",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IssueTypeDetails"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypesForProject)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetype/{id}": {
+      "get": {
+        "operationId": "getIssueType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeDetails"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueType)",
+        "x-gidora-item": "A5"
+      },
+      "put": {
+        "operationId": "updateIssueType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeUpdateBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeDetails"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateIssueType)",
+        "x-gidora-item": "A5"
+      },
+      "delete": {
+        "operationId": "deleteIssueType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "alternativeIssueTypeId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "423": {
+            "description": "Locked"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueType)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetype/{id}/alternatives": {
+      "get": {
+        "operationId": "getAlternativeIssueTypes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IssueTypeDetails"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAlternativeIssueTypes)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetypescheme": {
+      "get": {
+        "operationId": "getAllIssueTypeSchemes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "default": "id",
+              "enum": [
+                "name",
+                "-name",
+                "+name",
+                "id",
+                "-id",
+                "+id"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "queryString",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanIssueTypeScheme"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllIssueTypeSchemes)",
+        "x-gidora-item": "A5"
+      },
+      "post": {
+        "operationId": "createIssueTypeScheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeSchemeDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeSchemeID"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Conflict"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueTypeScheme)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetypescheme/mapping": {
+      "get": {
+        "operationId": "getIssueTypeSchemesMapping",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issueTypeSchemeId",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanIssueTypeSchemeMapping"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypeSchemesMapping)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetypescheme/project": {
+      "get": {
+        "operationId": "getIssueTypeSchemeForProjects",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanIssueTypeSchemeProjects"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueTypeSchemeForProjects)",
+        "x-gidora-item": "A5"
+      },
+      "put": {
+        "operationId": "assignIssueTypeSchemeToProject",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeSchemeProjectAssociation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (assignIssueTypeSchemeToProject)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}": {
+      "put": {
+        "operationId": "updateIssueTypeScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeSchemeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeSchemeUpdateDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateIssueTypeScheme)",
+        "x-gidora-item": "A5"
+      },
+      "delete": {
+        "operationId": "deleteIssueTypeScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeSchemeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueTypeScheme)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}/issuetype": {
+      "put": {
+        "operationId": "addIssueTypesToIssueTypeScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeSchemeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueTypeIds"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (addIssueTypesToIssueTypeScheme)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}/issuetype/move": {
+      "put": {
+        "operationId": "reorderIssueTypesInIssueTypeScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeSchemeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderOfIssueTypes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (reorderIssueTypesInIssueTypeScheme)",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}/issuetype/{issueTypeId}": {
+      "delete": {
+        "operationId": "removeIssueTypeFromIssueTypeScheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueTypeSchemeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "issueTypeId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeIssueTypeFromIssueTypeScheme)",
+        "x-gidora-item": "A5"
       }
     },
     "/rest/api/3/jql/autocompletedata": {
@@ -9486,6 +11134,148 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/gidora/1/device-settings": {
+      "get": {
+        "operationId": "getDeviceSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      },
+      "put": {
+        "operationId": "setDeviceSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/devices": {
+      "get": {
+        "operationId": "getDevices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Devices"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      },
+      "put": {
+        "operationId": "setDevice",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/devices/{id}": {
+      "delete": {
+        "operationId": "removeDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
     "/rest/gidora/1/email": {
       "get": {
         "operationId": "getEmailSettings",
@@ -9696,6 +11486,148 @@
         "x-gidora-item": "N5"
       }
     },
+    "/rest/gidora/1/field/{fieldId}/context": {
+      "get": {
+        "operationId": "getFieldSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldSettings"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F8"
+      },
+      "post": {
+        "operationId": "addFieldSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSettings"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/gidora/1/field/{fieldId}/context/{contextId}": {
+      "put": {
+        "operationId": "changeFieldSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F8"
+      }
+    },
     "/rest/gidora/1/field/{fieldId}/usage": {
       "get": {
         "operationId": "getFieldUsage",
@@ -9818,6 +11750,31 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P5"
+      }
+    },
+    "/rest/gidora/1/issue-types": {
+      "get": {
+        "operationId": "getIssueTypeCatalogue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeCatalogue"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A5"
       }
     },
     "/rest/gidora/1/issue/{issueIdOrKey}/comment-visibility": {
@@ -9986,6 +11943,37 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N5"
+      }
+    },
+    "/rest/gidora/1/news": {
+      "get": {
+        "operationId": "getNews",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
       }
     },
     "/rest/gidora/1/notification-settings": {
@@ -10299,18 +12287,18 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "enabled",
-                    "passwords"
+                    "passwords",
+                    "providers"
                   ],
                   "properties": {
-                    "enabled": {
-                      "type": "boolean"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
                     "passwords": {
                       "type": "boolean"
+                    },
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SignInProvider"
+                      }
                     }
                   }
                 }
@@ -10386,6 +12374,77 @@
         "x-gidora-item": "L1"
       }
     },
+    "/rest/gidora/1/oidc/callback/{providerId}": {
+      "get": {
+        "operationId": "finishOidcAt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "providerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "iss",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_description",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_uri",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L6"
+      }
+    },
     "/rest/gidora/1/oidc/link": {
       "get": {
         "operationId": "getOidcLink",
@@ -10394,23 +12453,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "name",
-                    "linked",
-                    "hasPassword"
-                  ],
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "linked": {
-                      "type": "boolean"
-                    },
-                    "hasPassword": {
-                      "type": "boolean"
-                    }
-                  }
+                  "$ref": "#/components/schemas/SignInLinks"
                 }
               }
             },
@@ -10426,6 +12469,67 @@
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L2"
       },
+      "post": {
+        "operationId": "linkOidc",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string"
+                  },
+                  "current": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "url"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L6"
+      },
       "delete": {
         "operationId": "unlinkOidc",
         "requestBody": {
@@ -10434,10 +12538,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "current"
-                ],
                 "properties": {
+                  "provider": {
+                    "type": "string"
+                  },
                   "current": {
                     "type": "string"
                   }
@@ -10477,6 +12581,13 @@
           {
             "in": "query",
             "name": "return",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
             "schema": {
               "type": "string"
             }
@@ -10684,6 +12795,9 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
           }
         },
         "x-source": "Gidora's own operation",
@@ -10760,6 +12874,37 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L2"
+      }
+    },
+    "/rest/gidora/1/people/{accountId}/provider": {
+      "delete": {
+        "operationId": "releaseAccount",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
       }
     },
     "/rest/gidora/1/permissionscheme/{schemeId}/default": {
@@ -11569,6 +13714,126 @@
         }
       }
     },
+    "/rest/gidora/1/provisioning": {
+      "get": {
+        "operationId": "getProvisioning",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Provisioning"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/provisioning/{providerId}": {
+      "delete": {
+        "operationId": "removeProvisioning",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/provisioning/{providerId}/token": {
+      "post": {
+        "operationId": "createProvisioningToken",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProvisioningToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedProvisioningToken"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
     "/rest/gidora/1/role/{id}": {
       "get": {
         "operationId": "getRoleDetails",
@@ -12121,6 +14386,399 @@
         "x-gidora-item": "C3"
       }
     },
+    "/rest/gidora/1/webhook": {
+      "get": {
+        "operationId": "getWebhooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteWebhook"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWebhook"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}": {
+      "get": {
+        "operationId": "getWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "put": {
+        "operationId": "changeWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/workflow-drafts": {
+      "get": {
+        "operationId": "getWorkflowDrafts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowDraft"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/draft": {
+      "put": {
+        "operationId": "saveWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDraftChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDraft"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      },
+      "delete": {
+        "operationId": "discardWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/draft/publish": {
+      "post": {
+        "operationId": "publishWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDraftRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
     "/rest/gidora/1/workflow/{id}/name": {
       "put": {
         "operationId": "renameWorkflow",
@@ -12528,6 +15186,21 @@
           }
         }
       },
+      "AccountDomain": {
+        "type": "object",
+        "required": [
+          "domain",
+          "provider"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        }
+      },
       "ActorsMap": {
         "additionalProperties": false,
         "properties": {
@@ -12562,6 +15235,23 @@
         "required": [
           "name"
         ],
+        "type": "object"
+      },
+      "AddIssueTypesToContext": {
+        "additionalProperties": false,
+        "properties": {
+          "isAnyIssueType": {
+            "type": "boolean"
+          },
+          "issueTypeIds": {
+            "items": {
+              "nullable": true,
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "ApiToken": {
@@ -13428,6 +16118,104 @@
         ],
         "type": "object"
       },
+      "ContextDefaultValueUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "contextId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "defaultValues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeDefaultValueUpdate"
+            },
+            "type": "array"
+          },
+          "mode": {
+            "default": "merge",
+            "enum": [
+              "merge",
+              "replace"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "contextId",
+          "defaultValues"
+        ],
+        "type": "object"
+      },
+      "ContextDefaultValues": {
+        "additionalProperties": false,
+        "properties": {
+          "contextId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "defaultValues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeDefaultValue"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "contextId"
+        ],
+        "type": "object"
+      },
+      "ContextForProjectAndIssueType": {
+        "additionalProperties": false,
+        "properties": {
+          "contextId": {
+            "type": "string"
+          },
+          "issueTypeId": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contextId",
+          "issueTypeId",
+          "projectId"
+        ],
+        "type": "object"
+      },
+      "CreateCustomFieldContext": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "issueTypeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "CreateIssueSecuritySchemeDetails": {
         "additionalProperties": true,
         "properties": {
@@ -13669,6 +16457,17 @@
         },
         "type": "object"
       },
+      "CreatedProvisioningToken": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
       "CustomFieldContext": {
         "additionalProperties": false,
         "properties": {
@@ -13697,6 +16496,21 @@
         ],
         "type": "object"
       },
+      "CustomFieldContextDefaultValuesUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "contexts": {
+            "items": {
+              "$ref": "#/components/schemas/ContextDefaultValueUpdate"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "contexts"
+        ],
+        "type": "object"
+      },
       "CustomFieldContextOption": {
         "additionalProperties": false,
         "properties": {
@@ -13718,6 +16532,41 @@
           "id",
           "value"
         ],
+        "type": "object"
+      },
+      "CustomFieldContextProjectMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "contextId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "isGlobalContext": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "projectId": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "contextId"
+        ],
+        "type": "object"
+      },
+      "CustomFieldContextUpdateDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "name": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
         "type": "object"
       },
       "CustomFieldCreatedContextOptionsList": {
@@ -13831,6 +16680,60 @@
           }
         },
         "type": "object"
+      },
+      "Device": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created",
+          "current"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "Whether it is the browser that asks."
+          }
+        }
+      },
+      "DeviceSettings": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Devices": {
+        "type": "object",
+        "required": [
+          "devices"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The server's public key for subscriptions. Left out while alerts are turned off for the server."
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Device"
+            }
+          }
+        }
       },
       "DocumentVersion": {
         "additionalProperties": false,
@@ -14363,6 +17266,40 @@
           }
         },
         "type": "object"
+      },
+      "FieldSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "projectIds",
+          "issueTypeIds",
+          "defaultValue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectIds": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "issueTypeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "defaultValue": {
+            "type": "string"
+          }
+        }
       },
       "FieldUpdateOperation": {
         "additionalProperties": false,
@@ -15459,6 +18396,795 @@
         },
         "type": "object"
       },
+      "IssueTypeCatalogue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "types",
+          "schemes"
+        ],
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeInUse"
+            }
+          },
+          "schemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeSchemeInUse"
+            }
+          }
+        }
+      },
+      "IssueTypeCreateBean": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "hierarchyLevel": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "subtask",
+              "standard"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValue": {
+        "additionalProperties": false,
+        "properties": {
+          "isAnyIssueType": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "issueTypeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IssueTypeDefaultValuePayload"
+              }
+            ],
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "IssueTypeDefaultValueCascadingOptionPayload": {
+        "properties": {
+          "cascadingOptionId": {
+            "type": "string"
+          },
+          "optionId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "option.cascading"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "optionId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueDatePickerPayload": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "datepicker"
+            ],
+            "type": "string"
+          },
+          "useCurrent": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueDateTimePickerPayload": {
+        "properties": {
+          "dateTime": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "datetimepicker"
+            ],
+            "type": "string"
+          },
+          "useCurrent": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueFloatPayload": {
+        "properties": {
+          "number": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "float"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeDateFieldPayload": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "forge.date"
+            ],
+            "type": "string"
+          },
+          "useCurrent": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeDateTimeFieldPayload": {
+        "properties": {
+          "dateTime": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "forge.datetime"
+            ],
+            "type": "string"
+          },
+          "useCurrent": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeGroupFieldPayload": {
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "forge.group"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeMultiGroupFieldPayload": {
+        "properties": {
+          "groupIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "type": {
+            "enum": [
+              "forge.group.list"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupIds",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeMultiStringFieldPayload": {
+        "properties": {
+          "type": {
+            "enum": [
+              "forge.string.list"
+            ],
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeMultiUserFieldPayload": {
+        "properties": {
+          "accountIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "forge.user.list"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountIds",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeNumberFieldPayload": {
+        "properties": {
+          "number": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "forge.number"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeObjectFieldPayload": {
+        "properties": {
+          "object": {
+            "type": "object"
+          },
+          "type": {
+            "enum": [
+              "forge.object"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeStringFieldPayload": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "forge.string"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueForgeUserFieldPayload": {
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "forge.user"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueLabelsPayload": {
+        "properties": {
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "labels"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "labels",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueLongTextPayload": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "longtext"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueMultiUserPickerPayload": {
+        "properties": {
+          "accountIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "multi.user.select"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountIds",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueMultipleGroupPickerPayload": {
+        "properties": {
+          "groupIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "type": {
+            "enum": [
+              "grouppicker.multiple"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupIds",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueMultipleOptionPayload": {
+        "properties": {
+          "optionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "option.multiple"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "optionIds",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueMultipleVersionPayload": {
+        "properties": {
+          "type": {
+            "enum": [
+              "version.multiple"
+            ],
+            "type": "string"
+          },
+          "versionIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "type",
+          "versionIds"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValuePayload": {
+        "discriminator": {
+          "mapping": {
+            "datepicker": "#/components/schemas/IssueTypeDefaultValueDatePickerPayload",
+            "datetimepicker": "#/components/schemas/IssueTypeDefaultValueDateTimePickerPayload",
+            "float": "#/components/schemas/IssueTypeDefaultValueFloatPayload",
+            "forge.date": "#/components/schemas/IssueTypeDefaultValueForgeDateFieldPayload",
+            "forge.datetime": "#/components/schemas/IssueTypeDefaultValueForgeDateTimeFieldPayload",
+            "forge.group": "#/components/schemas/IssueTypeDefaultValueForgeGroupFieldPayload",
+            "forge.group.list": "#/components/schemas/IssueTypeDefaultValueForgeMultiGroupFieldPayload",
+            "forge.number": "#/components/schemas/IssueTypeDefaultValueForgeNumberFieldPayload",
+            "forge.object": "#/components/schemas/IssueTypeDefaultValueForgeObjectFieldPayload",
+            "forge.string": "#/components/schemas/IssueTypeDefaultValueForgeStringFieldPayload",
+            "forge.string.list": "#/components/schemas/IssueTypeDefaultValueForgeMultiStringFieldPayload",
+            "forge.user": "#/components/schemas/IssueTypeDefaultValueForgeUserFieldPayload",
+            "forge.user.list": "#/components/schemas/IssueTypeDefaultValueForgeMultiUserFieldPayload",
+            "grouppicker.multiple": "#/components/schemas/IssueTypeDefaultValueMultipleGroupPickerPayload",
+            "grouppicker.single": "#/components/schemas/IssueTypeDefaultValueSingleGroupPickerPayload",
+            "labels": "#/components/schemas/IssueTypeDefaultValueLabelsPayload",
+            "longtext": "#/components/schemas/IssueTypeDefaultValueLongTextPayload",
+            "multi.user.select": "#/components/schemas/IssueTypeDefaultValueMultiUserPickerPayload",
+            "option.cascading": "#/components/schemas/IssueTypeDefaultValueCascadingOptionPayload",
+            "option.multiple": "#/components/schemas/IssueTypeDefaultValueMultipleOptionPayload",
+            "option.single": "#/components/schemas/IssueTypeDefaultValueSingleOptionPayload",
+            "project": "#/components/schemas/IssueTypeDefaultValueProjectPayload",
+            "readonly": "#/components/schemas/IssueTypeDefaultValueReadOnlyPayload",
+            "single.user.select": "#/components/schemas/IssueTypeDefaultValueSingleUserPickerPayload",
+            "textarea": "#/components/schemas/IssueTypeDefaultValueTextAreaPayload",
+            "textfield": "#/components/schemas/IssueTypeDefaultValueTextFieldPayload",
+            "url": "#/components/schemas/IssueTypeDefaultValueUrlPayload",
+            "version.multiple": "#/components/schemas/IssueTypeDefaultValueMultipleVersionPayload",
+            "version.single": "#/components/schemas/IssueTypeDefaultValueSingleVersionPayload"
+          },
+          "propertyName": "type"
+        },
+        "nullable": true,
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueCascadingOptionPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueMultipleOptionPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueSingleOptionPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueSingleUserPickerPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueMultiUserPickerPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueSingleGroupPickerPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueMultipleGroupPickerPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueDatePickerPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueDateTimePickerPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueUrlPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueProjectPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueFloatPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueLabelsPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueTextFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueTextAreaPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueLongTextPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueReadOnlyPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueSingleVersionPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueMultipleVersionPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeStringFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeMultiStringFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeObjectFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeDateFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeDateTimeFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeGroupFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeMultiGroupFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeNumberFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeUserFieldPayload"
+          },
+          {
+            "$ref": "#/components/schemas/IssueTypeDefaultValueForgeMultiUserFieldPayload"
+          }
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueProjectPayload": {
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "project"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueReadOnlyPayload": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "readonly"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueSingleGroupPickerPayload": {
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "grouppicker.single"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "groupId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueSingleOptionPayload": {
+        "properties": {
+          "optionId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "option.single"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "optionId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueSingleUserPickerPayload": {
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "single.user.select"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueSingleVersionPayload": {
+        "properties": {
+          "type": {
+            "enum": [
+              "version.single"
+            ],
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "versionId"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueTextAreaPayload": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "textarea"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueTextFieldPayload": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "textfield"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueTypeDefaultValueUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "isAnyIssueType": {
+            "nullable": true,
+            "type": "boolean"
+          },
+          "issueTypeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "operation": {
+            "default": "set",
+            "enum": [
+              "set",
+              "removeOverride"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
+          "value": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IssueTypeDefaultValuePayload"
+              }
+            ],
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "IssueTypeDefaultValueUrlPayload": {
+        "properties": {
+          "type": {
+            "enum": [
+              "url"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ],
+        "type": "object"
+      },
       "IssueTypeDetails": {
         "additionalProperties": false,
         "properties": {
@@ -15511,6 +19237,55 @@
           }
         },
         "type": "object"
+      },
+      "IssueTypeIds": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeIds": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "issueTypeIds"
+        ],
+        "type": "object"
+      },
+      "IssueTypeInUse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "avatarId",
+          "issues",
+          "inUse"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "avatarId": {
+            "type": "integer"
+          },
+          "issues": {
+            "type": "integer"
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        }
       },
       "IssueTypeIssueCreateMetadata": {
         "additionalProperties": false,
@@ -15572,6 +19347,241 @@
           "subtask": {
             "readOnly": true,
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "IssueTypeScheme": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultIssueTypeId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "IssueTypeSchemeDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultIssueTypeId": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "description": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "issueTypeIds": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "name": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "issueTypeIds",
+          "name"
+        ],
+        "type": "object"
+      },
+      "IssueTypeSchemeID": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeSchemeId": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueTypeSchemeId"
+        ],
+        "type": "object"
+      },
+      "IssueTypeSchemeInUse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description",
+          "isDefault",
+          "issueTypeIds",
+          "projects"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "defaultIssueTypeId": {
+            "type": "string"
+          },
+          "issueTypeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "key",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "IssueTypeSchemeMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeId": {
+            "type": "string"
+          },
+          "issueTypeSchemeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueTypeId",
+          "issueTypeSchemeId"
+        ],
+        "type": "object"
+      },
+      "IssueTypeSchemeProjectAssociation": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeSchemeId": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "projectId": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "issueTypeSchemeId",
+          "projectId"
+        ],
+        "type": "object"
+      },
+      "IssueTypeSchemeProjects": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeScheme": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueTypeScheme"
+              }
+            ]
+          },
+          "projectIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "issueTypeScheme",
+          "projectIds"
+        ],
+        "type": "object"
+      },
+      "IssueTypeSchemeUpdateDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultIssueTypeId": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "description": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "name": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "type": "object"
+      },
+      "IssueTypeToContextMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "contextId": {
+            "type": "string"
+          },
+          "isAnyIssueType": {
+            "type": "boolean"
+          },
+          "issueTypeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contextId"
+        ],
+        "type": "object"
+      },
+      "IssueTypeUpdateBean": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -16449,6 +20459,42 @@
           }
         }
       },
+      "NewDevice": {
+        "type": "object",
+        "required": [
+          "endpoint",
+          "p256dh",
+          "auth",
+          "name"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "p256dh": {
+            "type": "string"
+          },
+          "auth": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "NewProvisioningToken": {
+        "type": "object",
+        "required": [
+          "keepOld"
+        ],
+        "properties": {
+          "keepOld": {
+            "type": "boolean"
+          }
+        }
+      },
       "NewUserDetails": {
         "additionalProperties": true,
         "properties": {
@@ -16490,6 +20536,40 @@
           "products"
         ],
         "type": "object"
+      },
+      "NewWebhook": {
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "events"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            },
+            "description": "At least one, each once."
+          },
+          "jql": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "16 to 255 characters. Signs every request."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "True if left out."
+          }
+        }
       },
       "NotificationSettings": {
         "type": "object",
@@ -16571,6 +20651,35 @@
         ],
         "type": "object"
       },
+      "OrderOfIssueTypes": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "issueTypeIds": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          },
+          "position": {
+            "enum": [
+              "First",
+              "Last"
+            ],
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "issueTypeIds"
+        ],
+        "type": "object"
+      },
       "PageBeanChangelog": {
         "additionalProperties": false,
         "properties": {
@@ -16606,6 +20715,90 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/Changelog"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanContextDefaultValues": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ContextDefaultValues"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanContextForProjectAndIssueType": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ContextForProjectAndIssueType"
             },
             "readOnly": true,
             "type": "array"
@@ -16690,6 +20883,48 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/CustomFieldContextOption"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanCustomFieldContextProjectMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/CustomFieldContextProjectMapping"
             },
             "readOnly": true,
             "type": "array"
@@ -16816,6 +21051,174 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/GroupDetails"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanIssueTypeScheme": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeScheme"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanIssueTypeSchemeMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeSchemeMapping"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanIssueTypeSchemeProjects": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeSchemeProjects"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanIssueTypeToContextMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeToContextMapping"
             },
             "readOnly": true,
             "type": "array"
@@ -17549,6 +21952,12 @@
           },
           "oidcLinked": {
             "type": "boolean"
+          },
+          "managedBy": {
+            "$ref": "#/components/schemas/SignInProvider"
+          },
+          "deactivatedByProvider": {
+            "type": "boolean"
           }
         }
       },
@@ -18075,6 +22484,23 @@
         ],
         "type": "object"
       },
+      "ProjectIds": {
+        "additionalProperties": false,
+        "properties": {
+          "projectIds": {
+            "items": {
+              "type": "string",
+              "writeOnly": true
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "projectIds"
+        ],
+        "type": "object"
+      },
       "ProjectInsight": {
         "additionalProperties": false,
         "properties": {
@@ -18104,6 +22530,41 @@
         },
         "required": [
           "levels"
+        ],
+        "type": "object"
+      },
+      "ProjectIssueTypeMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "issueTypeId": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "projectId": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "issueTypeId",
+          "projectId"
+        ],
+        "type": "object",
+        "writeOnly": true
+      },
+      "ProjectIssueTypeMappings": {
+        "additionalProperties": false,
+        "properties": {
+          "mappings": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectIssueTypeMapping"
+            },
+            "type": "array",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "mappings"
         ],
         "type": "object"
       },
@@ -18370,6 +22831,55 @@
           },
           "groupId": {
             "type": "string"
+          }
+        }
+      },
+      "Provisioning": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "available",
+          "accounts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "accounts": {
+            "type": "integer"
+          },
+          "tokenCreated": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "oldTokenUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastCall": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "address",
+              "domain",
+              "administrator",
+              "request",
+              "server"
+            ]
+          },
+          "problemAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -19196,6 +23706,10 @@
           "email": {
             "type": "boolean",
             "description": "Whether this server can send email."
+          },
+          "push": {
+            "type": "boolean",
+            "description": "Whether this server can send alerts to devices."
           }
         }
       },
@@ -19280,8 +23794,11 @@
           "accountDomains": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/AccountDomain"
             }
+          },
+          "groupsProvider": {
+            "type": "string"
           },
           "groups": {
             "type": "array",
@@ -19294,6 +23811,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "groupsSource": {
+            "type": "string",
+            "enum": [
+              "signIn",
+              "scim"
+            ]
           }
         }
       },
@@ -19312,15 +23836,73 @@
           }
         }
       },
+      "SignInLink": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "linked",
+          "available"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SignInLinks": {
+        "type": "object",
+        "required": [
+          "hasPassword",
+          "links"
+        ],
+        "properties": {
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignInLink"
+            }
+          }
+        }
+      },
+      "SignInProvider": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "SignInSettings": {
         "type": "object",
         "required": [
           "passwords",
           "accountDomains",
-          "provider",
+          "providers",
           "viaProvider",
+          "groupsProvider",
           "groups",
-          "administratorGroups"
+          "administratorGroups",
+          "groupsSource"
         ],
         "properties": {
           "passwords": {
@@ -19329,14 +23911,20 @@
           "accountDomains": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/AccountDomain"
             }
           },
-          "provider": {
-            "type": "string"
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignInProvider"
+            }
           },
           "viaProvider": {
             "type": "boolean"
+          },
+          "groupsProvider": {
+            "type": "string"
           },
           "groups": {
             "type": "array",
@@ -19349,6 +23937,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "groupsSource": {
+            "type": "string",
+            "enum": [
+              "signIn",
+              "scim"
+            ]
           }
         }
       },
@@ -19475,6 +24070,93 @@
           }
         },
         "type": "object"
+      },
+      "SiteWebhook": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "events",
+          "jql",
+          "signed",
+          "active",
+          "state",
+          "owner",
+          "created",
+          "waiting",
+          "lost"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "Can contain a secret."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            },
+            "description": "At least one, each once."
+          },
+          "jql": {
+            "type": "string",
+            "description": "Limits events about issues, comments and files. Empty for all."
+          },
+          "signed": {
+            "type": "boolean",
+            "description": "Whether it has a secret, which is never shown."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "on",
+              "failing",
+              "off",
+              "unreachable",
+              "invalidQuery",
+              "ownerLost"
+            ],
+            "description": "failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over."
+          },
+          "queryProblem": {
+            "type": "string",
+            "description": "What is wrong with the JQL, for the state invalidQuery."
+          },
+          "owner": {
+            "$ref": "#/components/schemas/User"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Events that are still to be sent."
+          },
+          "lost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Events given up since it was last turned on."
+          },
+          "failingSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastTry": {
+            "$ref": "#/components/schemas/WebhookTry"
+          }
+        }
       },
       "SoftwareIssueBean": {
         "additionalProperties": false,
@@ -21672,6 +26354,92 @@
         },
         "type": "object"
       },
+      "WebhookChange": {
+        "type": "object",
+        "description": "What is left out stays.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            },
+            "description": "At least one, each once."
+          },
+          "jql": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string",
+            "description": "Empty to stop signing."
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "takeOver": {
+            "type": "boolean",
+            "description": "Makes the caller the owner, whose view is sent."
+          }
+        }
+      },
+      "WebhookEvent": {
+        "type": "string",
+        "enum": [
+          "jira:issue_created",
+          "jira:issue_updated",
+          "jira:issue_deleted",
+          "comment_created",
+          "comment_updated",
+          "comment_deleted",
+          "attachment_created",
+          "attachment_deleted",
+          "sprint_created",
+          "sprint_updated",
+          "sprint_started",
+          "sprint_closed",
+          "sprint_deleted",
+          "project_created",
+          "project_updated",
+          "project_soft_deleted",
+          "project_restored_deleted",
+          "project_deleted"
+        ]
+      },
+      "WebhookProblem": {
+        "type": "string",
+        "enum": [
+          "address",
+          "certificate",
+          "timeout",
+          "connection"
+        ],
+        "description": "address also stands for a name that doesn't exist."
+      },
+      "WebhookTry": {
+        "type": "object",
+        "required": [
+          "time"
+        ],
+        "description": "The status of the answer, or why there was none.",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/WebhookProblem"
+          }
+        }
+      },
       "WorkflowCreate": {
         "additionalProperties": false,
         "maximum": 20,
@@ -21750,6 +26518,189 @@
           }
         },
         "type": "object"
+      },
+      "WorkflowDraft": {
+        "type": "object",
+        "required": [
+          "workflowId",
+          "revision",
+          "baseVersion",
+          "changedBy",
+          "changedAt",
+          "description",
+          "statuses",
+          "transitions",
+          "statusMappings",
+          "problems"
+        ],
+        "properties": {
+          "workflowId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "changedBy": {
+            "type": "object",
+            "required": [
+              "accountId",
+              "displayName"
+            ],
+            "properties": {
+              "accountId": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              }
+            }
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDraftStatus"
+            }
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTransitions"
+            }
+          },
+          "statusMappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusMigration"
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDraftProblem"
+            }
+          }
+        }
+      },
+      "WorkflowDraftChange": {
+        "type": "object",
+        "description": "revision is the draft that was read, or missing for a new one. baseVersion is the version of the workflow that the draft would replace. An existing draft keeps it if it's missing.",
+        "required": [
+          "statuses",
+          "transitions"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": {
+            "type": "string"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDraftStatus"
+            }
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowTransitions"
+            }
+          },
+          "statusMappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusMigration"
+            }
+          }
+        }
+      },
+      "WorkflowDraftProblem": {
+        "type": "object",
+        "description": "Something to repair before publishing. id is the screen, role, group, person or field that a move names.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "statusDeleted",
+              "statusName",
+              "statusChanged",
+              "unreachable",
+              "screen",
+              "rule",
+              "action"
+            ]
+          },
+          "statusReference": {
+            "type": "string"
+          },
+          "transitionId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkflowDraftRevision": {
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkflowDraftStatus": {
+        "type": "object",
+        "description": "A status in a draft. seen is the shared status as it was read. Without it, the status is new and statusReference is only a name inside the draft.",
+        "required": [
+          "statusReference",
+          "name",
+          "statusCategory"
+        ],
+        "properties": {
+          "statusReference": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "statusCategory": {
+            "type": "string",
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "DONE"
+            ]
+          },
+          "seen": {
+            "$ref": "#/components/schemas/StatusSeen"
+          }
+        }
       },
       "WorkflowLayout": {
         "additionalProperties": false,

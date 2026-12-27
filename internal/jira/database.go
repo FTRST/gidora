@@ -18,7 +18,11 @@ type comparison struct {
 	admin    string
 	statuses []metadata.Status
 	limits   limits
+	types    []metadata.Type
 }
+
+// builtIn stands for the types of a server that isn't there yet.
+var builtIn = []metadata.Type{{Entry: metadata.Entry{Name: "Task"}}, {Entry: metadata.Entry{Name: "Bug"}}, {Entry: metadata.Entry{Name: "Story"}}}
 
 func readLimits(ctx context.Context, db metadata.Querier) (limits, error) {
 	rows, err := db.Query(ctx, "SELECT 'role/' || lower(name), id::text FROM roles UNION ALL SELECT 'group/' || lower(name), id::text FROM groups")
@@ -32,7 +36,7 @@ func readLimits(ctx context.Context, db metadata.Querier) (limits, error) {
 }
 
 func compare(ctx context.Context, db *pgxpool.Pool) (comparison, error) {
-	d := comparison{db: db}
+	d := comparison{db: db, types: builtIn}
 	if db == nil {
 		return d, nil
 	}
@@ -51,6 +55,10 @@ func compare(ctx context.Context, db *pgxpool.Pool) (comparison, error) {
 	d.limits, err = readLimits(ctx, db)
 	if err != nil {
 		return d, errors.New("cannot read Gidora roles and groups")
+	}
+	d.types, err = metadata.NewProjectTypes(ctx, db)
+	if err != nil {
+		return d, errors.New("cannot read Gidora issue types")
 	}
 	return d, nil
 }

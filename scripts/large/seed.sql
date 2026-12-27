@@ -135,8 +135,9 @@ WHERE c.id % 150 = 0 AND c.author_account_id <> p.account_id;
 -- 27 fields, three of each kind. A choice field has 50 choices.
 INSERT INTO custom_fields (name, kind) SELECT initcap(kind) || ' ' || n, kind FROM generate_series(1, 3) n,
 	unnest(ARRAY['textfield', 'textarea', 'float', 'datepicker', 'datetime', 'select', 'multiselect', 'userpicker', 'multiuserpicker']) kind;
-INSERT INTO custom_options (field_id, value, position)
-SELECT f.id, 'Choice ' || n, n FROM custom_fields f, generate_series(1, 50) n WHERE f.kind IN ('select', 'multiselect') ORDER BY f.id, n;
+INSERT INTO field_contexts (id, field_id, all_projects) SELECT id, id, true FROM custom_fields;
+INSERT INTO custom_options (field_id, context_id, value, position)
+SELECT f.id, f.id, 'Choice ' || n, n FROM custom_fields f, generate_series(1, 50) n WHERE f.kind IN ('select', 'multiselect') ORDER BY f.id, n;
 CREATE TEMP TABLE choices AS SELECT id, field_id, position FROM custom_options;
 CREATE UNIQUE INDEX ON choices (field_id, position);
 ANALYZE choices;

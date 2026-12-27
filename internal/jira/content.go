@@ -205,7 +205,10 @@ func (p *importProject) historyID(field, id, text string) string {
 	case "assignee", "reporter":
 		return p.accounts[id]
 	case "issuetype":
-		list = metadata.Types
+		if t, ok := metadata.FindType(p.types, "", text); ok {
+			return strconv.Itoa(t.ID)
+		}
+		return ""
 	case "priority":
 		list = metadata.Priorities
 	case "resolution":

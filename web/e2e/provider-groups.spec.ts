@@ -1,16 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { open } from './helpers'
+import { answerWith, open } from './helpers'
 
 /** A server of its own with a provider, where Ada, an administrator, is signed in. */
 async function provider(page: Page, name = 'Example') {
   const handle = createMockServer(name)
-  await page.route('**/rest/**', async (route) => {
-    const req = route.request()
-    const reply = await handle(new Request(req.url(), { method: req.method(), body: req.postData() }))
-    await route.fulfill({ status: reply.status, headers: Object.fromEntries(reply.headers), body: await reply.text() })
-  })
+  await answerWith(page, handle)
   return async (groups: object[], administratorGroups: string[] = []) => {
     const body = JSON.stringify({ passwords: true, accountDomains: [], groups, administratorGroups })
     const reply = await handle(new Request('http://localhost/rest/gidora/1/sign-in-settings', { method: 'PUT', body }))

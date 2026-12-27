@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch }
 import { useI18n } from 'vue-i18n'
 import TransitionDialog from '../issues/TransitionDialog.vue'
 import { useNames } from '../issues/names'
+import TypeName from '../issues/TypeName.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -250,7 +251,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               <span class="text-lg font-bold leading-tight"><bdi>{{ card.fields?.summary }}</bdi><SecurityTag :name="card.fields?.security?.name" /></span>
               <span class="flex flex-wrap gap-2 text-sm">
                 <span v-if="column.statuses.length > 1 || sections" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
-                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span>{{ name('type', card.fields?.issuetype?.name) }}</span>
+                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span><TypeName :type="card.fields?.issuetype" /></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name('priority', card.fields?.priority?.name) }}</span>
                 <span v-if="points(card) != null" class="min-w-0 rounded bg-tag px-2">{{ show(points(card)!) }}</span>
               </span>

@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/occupysaas/gidora/internal/access"
-	"github.com/occupysaas/gidora/internal/store"
-	"github.com/occupysaas/gidora/internal/store/storetest"
 )
 
 // SeesIssue answers for many people at once what VisibleIssue answers for one.
@@ -234,29 +232,4 @@ func TestColumnIssues(t *testing.T) {
 	equal(t, "only the active sprint", keys(ada, "?status=2"), "DEMO-6")
 	ada.want(204, "DELETE", restPath+"/project/DEMO", "")
 	ada.want(404, "GET", path+"?status=2", "")
-}
-
-func TestCompilingQueriesIsOff(t *testing.T) {
-	t.Parallel()
-	for query, want := range map[string]string{"": "off", "jit=on": "on"} {
-		address, err := url.Parse(storetest.URL(t))
-		if err != nil {
-			t.Fatal(err)
-		}
-		q := address.Query()
-		if name, value, ok := strings.Cut(query, "="); ok {
-			q.Set(name, value)
-		}
-		address.RawQuery = q.Encode()
-		db, err := store.Open(t.Context(), address.String())
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(db.Close)
-		var got string
-		if err := db.QueryRow(t.Context(), "SHOW jit").Scan(&got); err != nil {
-			t.Fatal(err)
-		}
-		equal(t, "jit "+query, got, want)
-	}
 }

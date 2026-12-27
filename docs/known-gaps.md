@@ -1,7 +1,7 @@
 # Known gaps
 
-What the previews don't do yet. If something here matters to you, add a
-👍 to its issue, or open one. Missing from this list? That is worth
+What the previews don't do yet. The [roadmap](paths/README.md#next) shows what is planned and
+what you can work on. Missing from this list? That is worth
 [reporting](https://github.com/occupysaas/gidora/issues/new?template=interface-feedback.yml).
 
 **Don't use it for sensitive data or expose it to the internet.** There has been
@@ -10,9 +10,11 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
-- [Single sign-on](single-sign-on.md) supports one provider. Changes to
-  groups there arrive when someone signs in again, and it doesn't deactivate
-  accounts. An older invitation
+- [Single sign-on](single-sign-on.md) takes groups from one provider only. Without
+  [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
+  someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
+  provider, has no groups inside groups, and can't give the address of a deleted person to
+  a new one. Nobody is told by email about a new link to their account. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - [Sprints](designs/b4-sprints.md) have no reports. A board shows
@@ -30,7 +32,12 @@ nothing limits repeated sign-in attempts.
   of these reach them in the app and by [email](email.md), in general and for single projects.
   [Emails](designs/n7-quiet-notifications.md) can come once a day and pause in quiet hours,
   which are the same on each chosen day. If Gidora doesn't run for a day, it drops the
-  emails that were due. The time zone someone chooses only counts for emails.
+  emails that were due. The time zone someone chooses only counts for emails and alerts.
+- [Alerts on devices](designs/n9-live-notifications.md) don't work on phones that allow
+  them only for installed apps, or if the server reaches the internet through a proxy. One
+  that is already on a screen stays there when the notification is read elsewhere. An open
+  page can take ten minutes to notice a change of a group's role in a project, of a permission
+  scheme, a security level or administrator rights. Boards and issues don't update by themselves.
 - [Issue security](designs/p7-issue-security.md) leaves gaps in issue numbers.
   It covers whole issues. Fields have no separate restrictions.
 - [Comments for a role or group](designs/p11-private-comments.md) don't change the
@@ -44,16 +51,18 @@ nothing limits repeated sign-in attempts.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
   separately after the graph. When two people change the same thing, the second one
-  [has to reload](designs/s6-workflow-names.md) and enter their changes again.
+  [has to reload](designs/s6-workflow-names.md) and enter their changes again, or can keep
+  them as a [draft](designs/s10-workflow-diagram.md).
 - An import from Jira that hasn't finished can't be resumed after someone changes the
   statuses or moves of its workflow.
 - A project has one board. Only saved columns can have
   [limits](designs/s11-column-limits.md).
-- [Custom fields](https://github.com/occupysaas/gidora/issues/147) share one
-  definition across projects. Unless you choose [columns](designs/f9-search-columns.md),
+- [Custom fields](designs/f8-field-contexts.md) have one default value for each group of
+  projects, and none for people. Nothing replaces a choice on all issues at once.
+  Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
-- No sub-tasks or links between issues.
-- No [reports or dashboards](https://github.com/occupysaas/gidora/issues/37).
+- No [sub-tasks](paths/a6-epics-subtasks.md) or [links between issues](paths/a4-issue-links.md).
+- No [reports or dashboards](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
 - The board has no filters. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
@@ -108,8 +117,14 @@ in English.
   screens, tabs, screen schemes, issue type screen schemes or field configuration
   operations.
 
+- [Issue types](designs/a5-issue-types.md) are all on one level, and their icons are a fixed
+  set of drawings. They have no properties yet. Refused changes to schemes say how many issues
+  are in the way, but nothing changes the type of many issues at once.
+
 - Each project uses one global workflow for all issue types. Changes apply
-  immediately. There are no server drafts. A move can restrict
+  immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
+  A workflow has one draft, which only the web app and our own operations know. Nothing compares
+  it with the published workflow. The diagram is only for server administrators. A move can restrict
   [who can make it](designs/s7-more-move-rules.md) and
   [ask for fields](designs/f6-fields-on-transitions.md), a
   [comment and a resolution](designs/s8-comments-on-moves.md), and
@@ -122,9 +137,13 @@ in English.
 - Gidora has a small part of the Jira Cloud REST API.
   [`api/operations.json`](../api/operations.json) lists the operations, and
   [the decisions](compat/decisions.md) say where they differ.
-  [The rest](https://github.com/occupysaas/gidora/issues/41) comes later.
+  [More will follow](paths/README.md#rest-api).
 - One client has been tested, [jira-cli](compat/clients.md).
-- No [webhooks or apps](https://github.com/occupysaas/gidora/issues/40).
+- [Webhooks](webhooks.md) have no page yet and show no past deliveries. They send everything that
+  their owner, an administrator, can see, and nothing about changes to many issues at once.
+  Jira’s own operations for webhooks are missing.
+- No [apps](paths/README.md#webhooks-and-apps), and no
+  [rules that run by themselves](paths/README.md#automation).
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.
@@ -134,8 +153,9 @@ in English.
   skips files over the limit, unavailable files, files of the wrong size and
   watches Jira hides. Pictures inside
   texts show only their description, though their files come over. The check uses
-  file sizes and watch counts only. Review the default permission scheme and global field
-  names and choices before importing, including choices from restricted issues.
+  file sizes and watch counts only. Review the default permission scheme, field names
+  and choices before importing, including choices from restricted issues. Other projects
+  get them too until you limit the fields.
   Database copies contain original issue data. Tests use a made-up Jira.
   The [import page](designs/j5-import-page.md) accepts only sites directly under
   atlassian.net. Enter the token again after a restart. Clearing the report

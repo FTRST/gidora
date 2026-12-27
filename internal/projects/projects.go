@@ -20,6 +20,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
 )
@@ -54,13 +55,14 @@ type Project struct {
 	// Only projects in the trash have a time. DeletedBy is empty if unknown.
 	Deleted   *time.Time
 	DeletedBy string
+	Types     []metadata.Type // that it offers, in order
 }
 
 func (p Project) api(origin string, viewer auth.User) api.Project {
 	id, self := strconv.FormatInt(p.ID, 10), selfLink(origin, p.ID)
 	kind, style := api.ProjectProjectTypeKeySoftware, api.ProjectStyle("classic")
 	lead, no, yes := p.Lead.API(origin, viewer), false, true
-	types := metadata.TypesAPI(origin)
+	types := metadata.TypesAPI(p.Types, origin)
 	out := api.Project{
 		Self: &self, Id: &id, Key: &p.Key, Name: &p.Name, Description: &p.Description, Lead: &lead,
 		ProjectTypeKey: &kind, Style: &style, Simplified: &no, IsPrivate: &yes, IssueTypes: &types,
@@ -86,6 +88,10 @@ func selfLink(origin string, id int64) string {
 
 const (
 	tables = " FROM projects p JOIN users u ON u.account_id = p.lead_account_id WHERE "
+	types  = `(SELECT json_agg(json_build_object('ID', t.id, 'Name', t.name, 'Description', t.description, 'Icon', t.icon,
+			'Default', t.id IS NOT DISTINCT FROM s.default_type_id) ORDER BY i.position, t.id)
+		FROM issue_type_schemes s JOIN issue_type_scheme_items i ON i.scheme_id = s.id JOIN issue_types t ON t.id = i.type_id
+		WHERE s.id = p.issue_type_scheme_id)`
 	// Every condition for projects starts with one of these. $1 is the viewer.
 	visible = "p.id IN (SELECT visible_projects($1))"
 	trashed = `(p.deleted_at IS NOT NULL
@@ -93,14 +99,36 @@ const (
 )
 
 func (s *Service) list(ctx context.Context, where string, args ...any) ([]Project, error) {
-	rows, err := s.DB.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), "+
+	return list(ctx, s.DB, where, args...)
+}
+
+// Read returns the project with this ID if viewer can see it, or nil.
+func Read(ctx context.Context, db metadata.Querier, viewer auth.User, id int64) (*Project, error) {
+	found, err := list(ctx, db, visible+" AND p.id = $2", viewer.AccountID, id)
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	return &found[0], nil
+}
+
+// Event is what webhooks say about the project.
+func (p Project) Event(origin string, viewer auth.User) map[string]any {
+	viewer.Outside = true
+	return map[string]any{
+		"self": selfLink(origin, p.ID), "id": strconv.FormatInt(p.ID, 10), "key": p.Key, "name": p.Name,
+		"projectLead": p.Lead.API(origin, viewer),
+	}
+}
+
+func list(ctx context.Context, db metadata.Querier, where string, args ...any) ([]Project, error) {
+	rows, err := db.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), "+types+", "+
 		auth.Columns+tables+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Project, err error) {
 		l := &p.Lead
-		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
+		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &p.Types, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
 		return p, err
 	})
 }
@@ -174,8 +202,8 @@ func (s *Service) statuses(w http.ResponseWriter, r *http.Request, u auth.User) 
 	for n, e := range entries {
 		all[n] = e.API(origin)
 	}
-	out := make([]api.IssueTypeWithStatus, len(metadata.Types))
-	for i, t := range metadata.TypesAPI(origin) {
+	out := make([]api.IssueTypeWithStatus, len(p.Types))
+	for i, t := range metadata.TypesAPI(p.Types, origin) {
 		out[i] = api.IssueTypeWithStatus{Self: t.Self, Id: t.Id, Name: t.Name, Subtask: t.Subtask, Statuses: &all}
 	}
 	httpapi.JSON(w, http.StatusOK, out)
@@ -419,10 +447,19 @@ func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *st
 			}
 		}
 		id, err := write(tx)
-		if err != nil || lead == nil {
+		if err != nil {
 			return err
 		}
-		return changeMember(ctx, tx, id, u.AccountID, *lead, access.LeadRole, false)
+		if lead != nil {
+			if err := changeMember(ctx, tx, id, u.AccountID, *lead, access.LeadRole, false); err != nil {
+				return err
+			}
+		}
+		kind := events.ProjectUpdated
+		if project == 0 {
+			kind = events.ProjectCreated
+		}
+		return events.Queue(ctx, tx, events.Event{Kind: kind, Actor: u.AccountID, Project: id})
 	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.ConstraintName == "projects_key" {
@@ -442,9 +479,11 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 	}
 	sql := `WITH freed AS (DELETE FROM former_project_keys WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2)) RETURNING key)
 		UPDATE projects SET deleted_at = now(), deleted_by = $2, trashed_keys = ARRAY(SELECT key FROM freed) WHERE id = $1`
+	kind := events.ProjectSoftDeleted
 	switch undo {
 	case "", "true":
 	case "false":
+		kind = events.ProjectDeleted
 		sql = "DELETE FROM projects WHERE id = $1"
 	default:
 		return httpapi.Fail(http.StatusBadRequest, "enableUndo must be true or false.")
@@ -453,7 +492,18 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if _, err := access.Require(r.Context(), tx, u.AccountID, p.ID, access.AdministerProjects); err != nil {
 			return err
 		}
-		_, err := tx.Exec(r.Context(), sql+" AND id IN (SELECT visible_projects($2))", p.ID, u.AccountID)
+		// Its name may have changed before the lock.
+		last, err := Read(r.Context(), tx, u, p.ID)
+		if err != nil {
+			return err
+		}
+		if last == nil {
+			return notFound
+		}
+		if err := events.Queue(r.Context(), tx, events.Event{Kind: kind, Actor: u.AccountID, Project: p.ID, Body: last.Event(s.Auth.Origin(r), u)}); err != nil {
+			return err
+		}
+		_, err = tx.Exec(r.Context(), sql+" AND id IN (SELECT visible_projects($2))", p.ID, u.AccountID)
 		return err
 	})
 	if err != nil {
@@ -466,12 +516,22 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 // purge deletes a project in the trash for good. It takes only the ID, because
 // several projects in the trash can have had the same key.
 func (s *Service) purge(w http.ResponseWriter, r *http.Request, u auth.User) error {
-	done, err := s.DB.Exec(r.Context(), "DELETE FROM projects p WHERE p.id::text = $2 AND "+trashed, u.AccountID, r.PathValue("projectIdOrKey"))
+	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		found, err := list(r.Context(), tx, "p.id::text = $2 AND "+trashed+" FOR UPDATE OF p", u.AccountID, r.PathValue("projectIdOrKey"))
+		if err != nil {
+			return err
+		}
+		if len(found) == 0 {
+			return notFound
+		}
+		p := found[0]
+		if _, err := tx.Exec(r.Context(), "DELETE FROM projects p WHERE p.id = $2 AND "+trashed, u.AccountID, p.ID); err != nil {
+			return err
+		}
+		return events.Queue(r.Context(), tx, events.Event{Kind: events.ProjectDeleted, Actor: u.AccountID, Project: p.ID, Body: p.Event(s.Auth.Origin(r), u)})
+	})
 	if err != nil {
 		return err
-	}
-	if done.RowsAffected() == 0 {
-		return notFound
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil

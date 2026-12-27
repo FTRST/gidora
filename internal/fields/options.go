@@ -21,28 +21,10 @@ type Option = api.CustomFieldContextOption
 var badOptions = httpapi.Invalid(map[string]string{"options": "Use distinct choices with 1 to 255 characters each."})
 var noOption = httpapi.Fail(404, "The choice was not found.")
 
-func (s service) contexts(w http.ResponseWriter, r *http.Request, _ auth.User) error {
-	var c api.CustomFieldContext
-	err := s.DB.QueryRow(r.Context(), "SELECT id::text, name, description FROM custom_fields WHERE NOT trashed AND 'customfield_' || id = $1", r.PathValue("fieldId")).Scan(&c.Id, &c.Name, &c.Description)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return missing
-	}
-	if err != nil {
-		return err
-	}
-	c.IsAnyIssueType, c.IsGlobalContext = true, true
-	q := r.URL.Query()
-	out := []api.CustomFieldContext{}
-	if (!q.Has("contextId") || slices.Contains(q["contextId"], c.Id)) && q.Get("isAnyIssueType") != "false" && q.Get("isGlobalContext") != "false" {
-		out = append(out, c)
-	}
-	return page(w, r, s.Origin(r), out)
-}
-
-func (s service) option(w http.ResponseWriter, r *http.Request, _ auth.User) error {
+func (s service) option(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	var value string
 	err := s.DB.QueryRow(r.Context(), `SELECT o.value FROM custom_options o JOIN custom_fields f ON f.id = o.field_id
-		WHERE NOT f.trashed AND o.id::text = $1`, r.PathValue("id")).Scan(&value)
+		WHERE NOT f.trashed AND o.id::text = $2 AND `+VisibleOption("$1"), u.AccountID, r.PathValue("id")).Scan(&value)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return noOption
 	}
@@ -53,13 +35,19 @@ func (s service) option(w http.ResponseWriter, r *http.Request, _ auth.User) err
 	return nil
 }
 
-// Options reads all the choices for a form in one query.
-func Options(ctx context.Context, db metadata.Querier, ids []int64) (map[int64][]Option, error) {
+// Options reads all the choices of these contexts in one query.
+func Options(ctx context.Context, db metadata.Querier, contexts []int64) (map[int64][]Option, error) {
+	return readOptions(ctx, db, "context_id", contexts)
+}
+
+// readOptions reads the choices by context_id or field_id. Those that lost their
+// context are never offered.
+func readOptions(ctx context.Context, db metadata.Querier, by string, ids []int64) (map[int64][]Option, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	rows, err := db.Query(ctx, `SELECT field_id, id::text, value, disabled FROM custom_options
-		WHERE field_id = ANY($1) ORDER BY field_id, position`, ids)
+	rows, err := db.Query(ctx, `SELECT `+by+`, id::text, value, disabled FROM custom_options
+		WHERE `+by+` = ANY($1) AND context_id IS NOT NULL ORDER BY context_id, position`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -73,29 +61,30 @@ func Options(ctx context.Context, db metadata.Querier, ids []int64) (map[int64][
 	return out, err
 }
 
-func choices(r *http.Request, db metadata.Querier, lock bool) (int64, []Option, error) {
-	query := `SELECT id FROM custom_fields WHERE NOT trashed AND 'customfield_' || id = $1
-		AND id::text = $2 AND kind IN ('select', 'multiselect')`
+// choices returns the IDs of the field and the context that r names, and the choices.
+func choices(r *http.Request, db metadata.Querier, lock bool) (field, id int64, all []Option, err error) {
+	query := `SELECT f.id, c.id FROM custom_fields f JOIN field_contexts c ON c.field_id = f.id
+		WHERE NOT f.trashed AND 'customfield_' || f.id = $1 AND c.id::text = $2 AND f.kind IN ('select', 'multiselect')`
 	if lock {
 		query += " FOR UPDATE"
 	}
 	rows, err := db.Query(r.Context(), query, r.PathValue("fieldId"), r.PathValue("contextId"))
 	if err != nil {
-		return 0, nil, err
+		return 0, 0, nil, err
 	}
-	id, err := pgx.CollectOneRow(rows, pgx.RowTo[int64])
+	ids, err := pgx.CollectOneRow(rows, pgx.RowToStructByPos[struct{ Field, Context int64 }])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, nil, missing
+		return 0, 0, nil, missing
 	}
 	if err != nil {
-		return 0, nil, err
+		return 0, 0, nil, err
 	}
-	all, err := Options(r.Context(), db, []int64{id})
-	return id, all[id], err
+	options, err := Options(r.Context(), db, []int64{ids.Context})
+	return ids.Field, ids.Context, options[ids.Context], err
 }
 
 func (s service) options(w http.ResponseWriter, r *http.Request, _ auth.User) error {
-	_, all, err := choices(r, s.DB, false)
+	_, _, all, err := choices(r, s.DB, false)
 	if err != nil {
 		return err
 	}
@@ -129,23 +118,28 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 		return err
 	}
 	err = pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		id, all, err := choices(r, tx, true)
+		field, id, all, err := choices(r, tx, true)
 		if err != nil {
 			return err
 		}
 		switch {
 		case r.Method == "DELETE":
-			if err := notInMoves(ctx, tx, "choice", r.PathValue("fieldId"), r.PathValue("optionId")); err != nil {
+			if err := notInMoves(ctx, tx, "choice", r.PathValue("fieldId"), []string{r.PathValue("optionId")}); err != nil {
 				return err
 			}
 			if err := access.InTrash(ctx, tx, `EXISTS (SELECT 1 FROM custom_values v JOIN issues i ON i.id = v.issue_id
-				WHERE i.project_id = p.id AND v.field_id = $1 AND v.option_id::text = $2)`, id, r.PathValue("optionId")); err != nil {
+				WHERE i.project_id = p.id AND v.field_id = $1 AND v.option_id::text = $2)`, field, r.PathValue("optionId")); err != nil {
 				return err
 			}
-			tag, err := tx.Exec(ctx, "DELETE FROM custom_options WHERE field_id = $1 AND id::text = $2", id, r.PathValue("optionId"))
+			tag, err := tx.Exec(ctx, "DELETE FROM custom_options WHERE context_id = $1 AND id::text = $2", id, r.PathValue("optionId"))
 			if err == nil && tag.RowsAffected() == 0 {
 				return noOption
 			}
+			if err != nil {
+				return err
+			}
+			_, err = tx.Exec(ctx, `UPDATE field_contexts SET default_value =
+				nullif(array_to_string(array_remove(string_to_array(default_value, ','), $2), ','), '') WHERE id = $1`, id, r.PathValue("optionId"))
 			return err
 		case r.Method == "POST":
 			b := create
@@ -153,7 +147,7 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 				return badOptions
 			}
 			if len(all)+len(*b.Options) > 1000 {
-				return httpapi.Fail(400, "A field can have at most 1000 choices.")
+				return httpapi.Fail(400, "There can be at most 1000 choices.")
 			}
 			var values []string
 			var disabled []bool
@@ -165,10 +159,10 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 				values = append(values, v)
 				disabled = append(disabled, o.Disabled != nil && *o.Disabled)
 			}
-			rows, err := tx.Query(ctx, `INSERT INTO custom_options(field_id, value, disabled, position)
-				SELECT $1, v, d, n + coalesce((SELECT max(position) FROM custom_options WHERE field_id = $1), 0)
+			rows, err := tx.Query(ctx, `INSERT INTO custom_options(field_id, context_id, value, disabled, position)
+				SELECT $4, $1, v, d, n + coalesce((SELECT max(position) FROM custom_options WHERE context_id = $1), 0)
 				FROM unnest($2::text[], $3::boolean[]) WITH ORDINALITY AS a(v, d, n)
-				RETURNING id::text, value, disabled`, id, values, disabled)
+				RETURNING id::text, value, disabled`, id, values, disabled, field)
 			if err != nil {
 				return err
 			}
@@ -183,7 +177,7 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 				return httpapi.Fail(400, "Choose distinct options and a position or an anchor.")
 			}
 			_, err = tx.Exec(ctx, `UPDATE custom_options SET position = a.n FROM unnest($2::text[]) WITH ORDINALITY AS a(key, n)
-				WHERE field_id = $1 AND id::text = a.key`, id, ordered)
+				WHERE context_id = $1 AND id::text = a.key`, id, ordered)
 			return err
 		default:
 			b := update
@@ -218,7 +212,7 @@ func (s service) mutate(w http.ResponseWriter, r *http.Request, _ auth.User) err
 			}
 			_, err = tx.Exec(ctx, `UPDATE custom_options SET value = a.v, disabled = a.d
 				FROM unnest($2::text[], $3::text[], $4::boolean[]) AS a(key, v, d)
-				WHERE field_id = $1 AND id::text = a.key`, id, ids, values, disabled)
+				WHERE context_id = $1 AND id::text = a.key`, id, ids, values, disabled)
 			return err
 		}
 	})

@@ -20,9 +20,9 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 		return err
 	}
 	creating := before.id == 0
-	kind := before.typeID
+	kind := before.kind.ID
 	if creating {
-		kind = i.typeID
+		kind = i.kind.ID
 	}
 	screen, err := fields.Form(ctx, tx, u.AccountID, i.projectID, kind, in.screen)
 	if err != nil {
@@ -83,10 +83,10 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 			if existing[k] {
 				continue
 			}
-			raw = custom[k]
+			raw, given = custom[k] // with a default value
 			var text string
 			var list []json.RawMessage
-			empty = empty || isNull(raw) || json.Unmarshal(raw, &text) == nil && strings.TrimSpace(text) == "" ||
+			empty = !given || isNull(raw) || json.Unmarshal(raw, &text) == nil && strings.TrimSpace(text) == "" ||
 				json.Unmarshal(raw, &list) == nil && len(list) == 0 || f.Kind == "textarea" && blankDocument(raw)
 		}
 		if empty {
@@ -142,13 +142,17 @@ func blankDocument(raw json.RawMessage) bool {
 	return !filled(doc)
 }
 
-func (s *Service) onForm(ctx context.Context, u auth.User, all []api.FieldCreateMetadata, project int64, kind int, id int64, origin string) ([]api.FieldCreateMetadata, error) {
+func (s *Service) onForm(ctx context.Context, u auth.User, all formFields, project int64, kind int, id int64, origin string) ([]api.FieldCreateMetadata, error) {
 	create := id == 0
 	screen, err := fields.Screen(ctx, s.DB, u.AccountID, project, kind)
 	if err != nil {
 		return nil, err
 	}
-	return s.securityField(ctx, u, origin, project, id, formMetadata(all, screen, create, nil))
+	here, err := all.of(project, kind)
+	if err != nil {
+		return nil, err
+	}
+	return s.securityField(ctx, u, origin, project, id, formMetadata(here, screen, create, nil))
 }
 
 func formMetadata(all []api.FieldCreateMetadata, screen []fields.ScreenField, create bool, transition *move) []api.FieldCreateMetadata {

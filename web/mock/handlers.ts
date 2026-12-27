@@ -1,7 +1,7 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import { act } from './actions.ts'
-import { activeFields, customChanges, customMeta, details, fieldHandlers, setCustom } from './fields.ts'
+import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
@@ -10,10 +10,11 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockComment, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
+import { managerOf, provisioningHandlers } from './provisioning.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
@@ -21,10 +22,13 @@ import { reference, suggestions } from './suggestions.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
+import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
+import { issueTypeHandlers } from './issueTypes.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
-import { keyTaken, purge, trash, trashHandlers } from './trash.ts'
+import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
 import { checkPictures } from './pictures.ts'
+import { webhookHandlers } from './webhooks.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
 import { readers, type Views } from './views.ts'
 
@@ -37,7 +41,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'startOidc' | 'finishOidc' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -71,6 +75,27 @@ function admin(state: State) {
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
 function passwordsAllowed(state: State) {
   if (!state.signInSettings.passwords) throw new ApiError(403, 'Passwords are turned off. Sign in through your provider.')
+}
+const findProvider = (state: State, id?: string | null) => id ? state.providers.find((p) => p.id === id) : state.providers[0]
+function linksOf(state: State, id: string) {
+  const links = state.oidcLinks.get(id) ?? new Set<string>()
+  state.oidcLinks.set(id, links)
+  return links
+}
+/** Checks the password of an account that has one that works, and says if it has. */
+function confirmed(state: State, current = '') {
+  const saved = state.passwords.get(state.me)
+  if (!state.signInSettings.passwords || saved === '') return false
+  if (!current || (saved !== undefined && saved !== hash(current))) throw new ApiError(400, '', { current: 'Enter your current password.' })
+  return true
+}
+function finishLink(state: State, id: string) {
+  if (!state.providers.some((p) => p.id === id)) return redirect('/sign-in?error=oidc-unavailable')
+  const mine = state.signedIn && state.linking === id
+  state.linking = ''
+  if (!mine) return redirect('/sign-in?error=oidc-expired')
+  linksOf(state, state.me).add(id)
+  return redirect('/account')
 }
 function link(state: State, id: string) {
   if (!userOf(state, id).active) throw notFound('The person')
@@ -172,7 +197,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   const read: Record<string, (i: MockIssue) => string> = {
     security: i => securityOf(state, i.projectId)?.levels.find(l => l.id === i.level)?.name ?? '',
     summary: (i) => i.summary,
-    issuetype: (i) => nameOf(issueTypes, i.typeId),
+    issuetype: (i) => nameOf(state.types, i.typeId),
     status: (i) => nameOf(state.statuses, i.statusId),
     resolution: (i) => resolutionOf(state, i)?.name ?? '',
     location: (i) => i.inBacklog && !hasSprints(state, i.projectId) ? 'Backlog' : 'Board',
@@ -235,7 +260,6 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
     input[key] = ops[0].set
   }
-  setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
   if ('watches' in input) throw new ApiError(400, '', { watches: 'This field cannot be set.' })
   if ('reporter' in input) {
     const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
@@ -255,7 +279,9 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     issue.description = d as Doc | null
   }
   if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
-  if ('issuetype' in input) issue.typeId = choose(input.issuetype, issueTypes, 'issuetype', issue.typeId)
+  if ('issuetype' in input) issue.typeId = choose(input.issuetype, typesOf(state, issue.projectId), 'issuetype', issue.typeId)
+  if (creating) issue.custom = defaults(state, issue)
+  setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
   if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
   const levels = securityOf(state, issue.projectId)?.levels ?? []
   if ('security' in input) {
@@ -386,10 +412,10 @@ function boardIssues(c: Any, place: Place, statuses?: string[]) {
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
-function editableFields(view: Views) {
+function editableFields(view: Views, types: { id: string }[]) {
   return [
     { key: 'summary', name: 'Summary', required: true, operations: ['set'], schema: schema('string', 'summary') },
-    { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: issueTypes.map((t) => view.issueType(t.id)) },
+    { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: types.map((t) => view.issueType(t.id)) },
     { key: 'description', name: 'Description', required: false, operations: ['set'], schema: schema('string', 'description') },
     { key: 'priority', name: 'Priority', required: false, operations: ['set'], schema: schema('priority', 'priority'), allowedValues: priorities.map((p) => view.priority(p.id)), hasDefaultValue: true, defaultValue: view.priority('3') },
     { key: 'assignee', name: 'Assignee', required: false, operations: ['set'], schema: schema('user', 'assignee') },
@@ -412,7 +438,7 @@ const readOnlyFields = [
 ]
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
-  const all = [...editableFields(view), ...customMeta(state, view.api),
+  const all = [...editableFields(view, typesOf(state, project)), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
@@ -486,7 +512,7 @@ function myFilters(state: State, query = new URLSearchParams()) {
 const redirect = (Location: string) => new Response(null, { status: 302, headers: { Location } })
 
 const session = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) =>
-  state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)), language: state.languages.get(state.me) ?? '', email: !!state.emails.server } : { signedIn: false, administrator: false }
+  state.signedIn ? { signedIn: true, administrator: state.admins.has(state.me), user: view.user(userOf(state, state.me)), language: state.languages.get(state.me) ?? '', email: !!state.emails.server, push: state.push } : { signedIn: false, administrator: false }
 
 const emailing = (state: State) => {
   admin(state)
@@ -494,7 +520,7 @@ const emailing = (state: State) => {
 }
 
 const columnNames = ({ state, view }: Pick<Context<OperationId>, 'state' | 'view'>) => new Map([
-  ['issuekey', 'Key'], ...[...editableFields(view), ...readOnlyFields].map((f) => [f.key, f.name] as const), ...activeFields(state).map((f) => [f.id, f.name] as const),
+  ['issuekey', 'Key'], ...[...editableFields(view, []), ...readOnlyFields].map((f) => [f.key, f.name] as const), ...activeFields(state).map((f) => [f.id, f.name] as const),
 ])
 
 export const handlers: Handlers = {
@@ -534,26 +560,36 @@ export const handlers: Handlers = {
     return undefined
   },
   ...notificationHandlers,
+  ...webhookHandlers,
   ...workflowHandlers(findProject, record),
-  getOidc: ({ state }) => ({ enabled: !!state.provider, passwords: state.signInSettings.passwords, ...(state.provider && { name: state.provider }) }),
+  ...draftHandlers(record),
+  getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),
   getSignInSettings: ({ state }) => {
     admin(state)
-    return { ...state.signInSettings, provider: state.provider, viaProvider: state.viaProvider }
+    return { ...state.signInSettings, providers: state.providers, viaProvider: state.viaProvider }
   },
   changeSignInSettings: ({ state, body }) => {
     admin(state)
-    const accountDomains = [...new Set(body.accountDomains.map((d) => d.trim().toLowerCase()))]
-    if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
+    const accountDomains = body.accountDomains.map(({ domain, provider }) => ({ domain: domain.trim().toLowerCase(), provider }))
+      .filter((d, i, all) => all.findIndex((x) => x.domain === d.domain && x.provider === d.provider) === i)
+    if (accountDomains.length > 100 || accountDomains.some((d) => !/^[^\s@*[\]]+\.[^\s@*[\]]+$/.test(d.domain))) throw new ApiError(400, '', { accountDomains: 'Enter domains such as example.com.' })
     if (state.signInSettings.passwords && !body.passwords && !state.viaProvider) throw new ApiError(409, 'Sign in through the provider first, to be sure that it works.')
-    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups } = body
+    const { groups = state.signInSettings.groups, administratorGroups = state.signInSettings.administratorGroups, groupsProvider = state.signInSettings.groupsProvider, groupsSource = state.signInSettings.groupsSource } = body
+    const known = [...state.providers.map((p) => p.id), ...state.signInSettings.accountDomains.map((d) => d.provider), state.signInSettings.groupsProvider]
+    if (!known.includes(groupsProvider)) throw new ApiError(400, '', { groupsProvider: 'Choose a provider that is set up.' })
+    if (!accountDomains.every((d) => known.includes(d.provider))) throw new ApiError(400, '', { accountDomains: 'Choose a provider that is set up.' })
+    const { groupsProvider: before, groupsSource: way } = state.signInSettings
+    if (groupsSource === 'scim' && !state.scimAccess.has(groupsProvider) && (before !== groupsProvider || way !== groupsSource)) throw new ApiError(400, '', { groupsSource: 'Make an access token for the provider first.' })
     const named = (name: string) => !!name.trim() && [...name].length <= 255
     if (groups.length > 500 || !groups.every((m) => named(m.providerGroup) && state.groups.some((g) => g.groupId === m.groupId && !g.builtIn))) throw new ApiError(400, '', { groups: "Choose groups that exist and aren't built in." })
     if (administratorGroups.length > 100 || !administratorGroups.every(named)) throw new ApiError(400, '', { administratorGroups: 'Enter groups with 1 to 255 characters.' })
-    state.signInSettings = { passwords: body.passwords, accountDomains, groups, administratorGroups }
+    state.signInSettings = { passwords: body.passwords, accountDomains, groupsProvider, groupsSource, groups, administratorGroups }
     return undefined
   },
+  // Every provider has Mei signed in.
   startOidc: ({ state, query }) => {
-    if (!state.provider) return redirect('/sign-in?error=oidc-unavailable')
+    const provider = findProvider(state, query.get('provider'))
+    if (!provider) return redirect('/sign-in?error=oidc-unavailable')
     const dest = query.get('return') ?? '/'
     try {
       const decoded = decodeURIComponent(dest)
@@ -563,26 +599,50 @@ export const handlers: Handlers = {
       return redirect('/sign-in?error=oidc-refused')
     }
     const mei = userOf(state, 'user-mei')
+    const links = linksOf(state, mei.accountId)
+    if (!links.has(provider.id)) {
+      const inUse = state.passwords.get(mei.accountId) !== '' || state.admins.has(mei.accountId)
+      if (links.size || provider.id !== 'main' && inUse) return redirect('/sign-in?error=oidc-no-account')
+    }
     if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
-    state.oidcLinks.add(mei.accountId)
+    links.add(provider.id)
     state.me = mei.accountId
     state.signedIn = state.viaProvider = true
     return redirect(dest)
   },
-  finishOidc: ({ state }) => redirect(state.provider ? '/sign-in?error=oidc-expired' : '/sign-in?error=oidc-unavailable'),
-  getOidcLink: ({ state }) => ({ name: state.provider, linked: state.oidcLinks.has(state.me), hasPassword: state.passwords.get(state.me) !== '' }),
+  finishOidc: ({ state }) => finishLink(state, 'main'),
+  finishOidcAt: ({ state, params }) => finishLink(state, params.providerId!),
+  getOidcLink: ({ state }) => ({
+    hasPassword: state.passwords.get(state.me) !== '',
+    links: [
+      ...state.providers.map((p) => ({ ...p, linked: linksOf(state, state.me).has(p.id), available: true })),
+      // The real server only knows the issuer of a former provider.
+      ...[...linksOf(state, state.me)].filter((id) => !state.providers.some((p) => p.id === id)).map((id) => ({ id, name: id, linked: true, available: false })),
+    ],
+  }),
+  linkOidc: ({ state, view, body }) => {
+    const provider = findProvider(state, body.provider)
+    if (!provider) throw notFound('The sign-in provider')
+    confirmed(state, body.current)
+    if (linksOf(state, state.me).has(provider.id)) throw new ApiError(409, 'The account is already linked to this provider.')
+    state.linking = provider.id
+    return { url: `${new URL(view.api).origin}/rest/gidora/1/oidc/callback${provider.id === 'main' ? '' : '/' + provider.id}?state=mock` }
+  },
   unlinkOidc: ({ state, body }) => {
-    passwordsAllowed(state)
-    if (!state.provider) throw notFound('The sign-in link')
-    if (state.passwords.get(state.me) === '') throw new ApiError(409)
-    if (!body.current || (state.passwords.has(state.me) && state.passwords.get(state.me) !== hash(body.current))) throw new ApiError(400, '', { current: 'Enter your current password.' })
-    if (!state.oidcLinks.delete(state.me)) throw notFound('The sign-in link')
+    const links = linksOf(state, state.me)
+    const id = findProvider(state, body.provider)?.id ?? body.provider ?? ''
+    if (!confirmed(state, body.current) && !state.providers.some((p) => p.id !== id && links.has(p.id))) {
+      passwordsAllowed(state)
+      throw new ApiError(409, 'Set a password before removing the link.')
+    }
+    if (!links.delete(id)) throw notFound('The sign-in link')
     return undefined
   },
   unlinkPersonOidc: ({ state, params }) => {
     admin(state)
     if (params.accountId === state.me) throw new ApiError(403)
-    if (!state.oidcLinks.delete(params.accountId!)) throw notFound('The sign-in link')
+    if (!linksOf(state, params.accountId!).size) throw notFound('The sign-in link')
+    state.oidcLinks.delete(params.accountId!)
     return undefined
   },
   // Starts signed in. Any password works for a made-up person's email address.
@@ -592,10 +652,13 @@ export const handlers: Handlers = {
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
     if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
     Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: false })
+    c.state.devices = c.state.devices.filter((d) => !d.current)
     return session(c)
   },
   signOut: ({ state }) => {
     state.signedIn = false
+    state.devices = state.devices.filter((d) => !d.current)
+    state.news.forEach((send) => send())
     return undefined
   },
   getApiTokens: ({ state }) => state.tokens,
@@ -613,7 +676,7 @@ export const handlers: Handlers = {
   listPeople: ({ state, view, query }) => {
     admin(state)
     const all = state.users.filter((u) => matches(query.get('query'), u.displayName, u.emailAddress)).sort((a, b) => a.displayName.localeCompare(b.displayName))
-    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: state.oidcLinks.has(u.accountId) }))
+    return page(query, all).values.map((u) => ({ user: view.user(u), administrator: state.admins.has(u.accountId), oidcLinked: linksOf(state, u.accountId).size > 0, ...managerOf(state, u.accountId) }))
   },
   invitePerson: ({ state, body }) => {
     const user = addUser(state, body.name, body.email)
@@ -632,6 +695,7 @@ export const handlers: Handlers = {
     const active = body.active ?? u.active
     const administrator = body.administrator ?? state.admins.has(id)
     if (!(active && administrator) && !state.users.some((v) => v.accountId !== id && v.active && state.admins.has(v.accountId))) throw new ApiError(400, 'Keep one active administrator.')
+    if (body.active && state.managed.get(id)?.active === false) throw new ApiError(409, 'The sign-in provider deactivated this account. Manage it in Gidora first.')
     u.active = active
     if (administrator) state.admins.add(id)
     else state.admins.delete(id)
@@ -748,7 +812,8 @@ export const handlers: Handlers = {
     }
     requireAccess(state, projectOf(c).id)
     const gone = trash(state, projectOf(c))
-    if (!forever) state.trash.push(gone)
+    if (forever) forgetProject(state, gone.project.id)
+    else state.trash.push(gone)
     return undefined
   },
 
@@ -831,13 +896,13 @@ export const handlers: Handlers = {
     return { fields: Object.fromEntries(form(c.state, c.view, i.projectId, i.typeId, 'edit', undefined, i).map((f) => [f.key, f])) }
   },
   getCreateIssueMetaIssueTypes: (c) => {
-    projectOf(c)
-    const { values, startAt, maxResults, total } = page(c.query, issueTypes.map((t) => c.view.issueType(t.id)))
-    return { issueTypes: values, startAt, maxResults, total }
+    const { id } = projectOf(c)
+    const { values, startAt, maxResults, total } = page(c.query, typesOf(c.state, id).map((t) => c.view.issueType(t.id)))
+    return { issueTypes: values, startAt, maxResults, total, defaultIssueTypeId: typeScheme(c.state, id).default ?? typeScheme(c.state, id).types[0] }
   },
   getCreateIssueMetaIssueTypeId: (c) => {
     const project = projectOf(c)
-    if (!issueTypes.some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
+    if (!typesOf(c.state, project.id).some((t) => t.id === c.params.issueTypeId)) throw notFound('The issue type')
     const { values, startAt, maxResults, total } = page(c.query, form(c.state, c.view, project.id, c.params.issueTypeId!, 'create').map((f) => ({ ...f, fieldId: f.key })))
     return { fields: values, startAt, maxResults, total }
   },
@@ -1058,23 +1123,25 @@ export const handlers: Handlers = {
     return c.view.filter(filter)
   },
 
-  ...fieldHandlers((view) => [...editableFields(view), ...readOnlyFields].map((f) => ({
+  ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
     id: f.key, key: f.key, name: f.name, schema: f.schema,
   }))),
   getFields: ({ view, state }) => [
-    ...[...editableFields(view), ...readOnlyFields].map((f) => ({
+    ...[...editableFields(view, []), ...readOnlyFields].map((f) => ({
       id: f.key, key: f.key, name: f.name, custom: false, navigable: true, schema: f.schema,
     })),
     ...activeFields(state).map(details),
   ],
-  getIssueAllTypes: ({ view }) => issueTypes.map((t) => view.issueType(t.id)),
+  getIssueAllTypes: ({ state, view }) => visibleTypes(state).map((t) => view.issueType(t.id)),
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
+  ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
   getStatuses: ({ state, view }) => state.statuses.map((s) => view.status(s.id)),
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
-    const statuses = columns(c.state, projectOf(c).id)
-    return issueTypes.map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
+    const { id } = projectOf(c)
+    const statuses = columns(c.state, id)
+    return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
   },
   getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => seesIssue(state, i)).flatMap((i) => i.labels))].sort()),
 
@@ -1106,6 +1173,7 @@ export const handlers: Handlers = {
   },
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
   ...groupHandlers,
+  ...provisioningHandlers,
   bulkGetGroups: ({ state, view, query }) => page(query, [...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map(view.group)),
   getUsersFromGroup: ({ state, view, query }) => {
     admin(state)

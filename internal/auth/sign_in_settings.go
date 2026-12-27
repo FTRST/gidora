@@ -38,15 +38,17 @@ func passwordsAllowed(ctx context.Context, tx interface {
 	return err
 }
 
-// viaProvider says whether the request's session began at the provider that is set now.
+// viaProvider says whether the request's session began at one of the providers that
+// are set up now, and the account can still sign in there.
 func (o *openID) viaProvider(ctx context.Context, r *http.Request) (bool, error) {
 	cookie, err := r.Cookie(cookieName)
-	if err != nil || o.config.Issuer == "" {
+	if err != nil {
 		return false, nil
 	}
 	var is bool
-	err = o.accounts.DB.QueryRow(ctx, "SELECT EXISTS (SELECT FROM sessions WHERE token_hash = $1 AND issuer = $2 AND expires_at > now())",
-		hashSecret(cookie.Value), o.config.Issuer).Scan(&is)
+	err = o.accounts.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM sessions JOIN oidc_links USING (account_id, issuer)
+		WHERE token_hash = $1 AND issuer = ANY($2) AND expires_at > now())`,
+		hashSecret(cookie.Value), o.issuers()).Scan(&is)
 	return is, err
 }
 
@@ -54,9 +56,16 @@ func (o *openID) getSettings(w http.ResponseWriter, r *http.Request, u User) err
 	if !access.Administer.Allows(u.Administrator, nil) {
 		return adminOnly
 	}
-	out := api.SignInSettings{Provider: o.config.Name}
-	err := o.accounts.DB.QueryRow(r.Context(), "SELECT passwords, account_domains, administrator_groups FROM sign_in_settings").Scan(&out.Passwords, &out.AccountDomains, &out.AdministratorGroups)
+	out := api.SignInSettings{Providers: o.names()}
+	err := o.accounts.DB.QueryRow(r.Context(), "SELECT passwords, administrator_groups, groups_provider, groups_source FROM sign_in_settings").Scan(&out.Passwords, &out.AdministratorGroups, &out.GroupsProvider, &out.GroupsSource)
 	if err != nil {
+		return err
+	}
+	rows, err := o.accounts.DB.Query(r.Context(), "SELECT domain, provider FROM account_domains ORDER BY domain, provider")
+	if err != nil {
+		return err
+	}
+	if out.AccountDomains, err = pgx.CollectRows(rows, pgx.RowToStructByPos[api.AccountDomain]); err != nil {
 		return err
 	}
 	if out.Groups, err = readGroupMappings(r.Context(), o.accounts.DB); err != nil {
@@ -77,10 +86,10 @@ func (o *openID) changeSettings(w http.ResponseWriter, r *http.Request, u User) 
 	if err != nil {
 		return err
 	}
-	domains := []string{}
+	domains := []api.AccountDomain{}
 	for _, d := range body.AccountDomains {
-		d = strings.ToLower(strings.TrimSpace(d))
-		if !validDomain(d) {
+		d.Domain = strings.ToLower(strings.TrimSpace(d.Domain))
+		if !validDomain(d.Domain) {
 			return httpapi.Invalid(map[string]string{"accountDomains": "Enter domains such as example.com."})
 		}
 		if !slices.Contains(domains, d) {
@@ -116,16 +125,56 @@ func (o *openID) changeSettings(w http.ResponseWriter, r *http.Request, u User) 
 				return err
 			}
 		}
-		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET passwords = $1, account_domains = $2", body.Passwords, domains); err != nil {
+		if _, err := tx.Exec(ctx, "UPDATE sign_in_settings SET passwords = $1", body.Passwords); err != nil {
 			return err
 		}
-		return mapGroups(ctx, tx, body)
+		if err := o.checkProviders(ctx, tx, domains, body.GroupsProvider); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM account_domains"); err != nil {
+			return err
+		}
+		for _, d := range domains {
+			if _, err := tx.Exec(ctx, "INSERT INTO account_domains (domain, provider) VALUES ($1, $2)", d.Domain, d.Provider); err != nil {
+				return err
+			}
+		}
+		return o.mapGroups(ctx, tx, body)
 	})
 	if err != nil {
 		return err
 	}
 	w.WriteHeader(204)
 	return nil
+}
+
+// checkProviders refuses IDs that nobody has. One that the settings already name
+// may stay, so that they can be saved while a provider isn't set up.
+func (o *openID) checkProviders(ctx context.Context, tx pgx.Tx, domains []api.AccountDomain, groups *string) error {
+	known := []string{}
+	if err := tx.QueryRow(ctx, "SELECT ARRAY(SELECT provider FROM account_domains UNION SELECT groups_provider FROM sign_in_settings)").Scan(&known); err != nil {
+		return err
+	}
+	for _, p := range o.providers {
+		known = append(known, p.ID)
+	}
+	if groups != nil && !slices.Contains(known, *groups) {
+		return httpapi.Invalid(map[string]string{"groupsProvider": "Choose a provider that is set up."})
+	}
+	for _, d := range domains {
+		if !slices.Contains(known, d.Provider) {
+			return httpapi.Invalid(map[string]string{"accountDomains": "Choose a provider that is set up."})
+		}
+	}
+	return nil
+}
+
+// domainTrust says if the settings list the address's domain, and if they trust
+// the provider with it.
+func domainTrust(ctx context.Context, tx pgx.Tx, email, provider string) (listed, trusted bool, err error) {
+	domain := strings.ToLower(email[strings.LastIndexByte(email, '@')+1:])
+	err = tx.QueryRow(ctx, "SELECT count(*) > 0, coalesce(bool_or(provider = $2), false) FROM account_domains WHERE domain = $1", domain, provider).Scan(&listed, &trusted)
+	return listed, trusted, err
 }
 
 func validDomain(d string) bool {
@@ -136,26 +185,29 @@ func validDomain(d string) bool {
 	return err == nil && a.Address == "someone@"+d && !strings.ContainsAny(d, "[]@*")
 }
 
-// newAccount makes an account for someone whose verified address is in one of
-// the allowed domains. It finds no rows if there may be none, or if another
-// request has just made it.
+// cleanName makes a name from a provider fit on one line.
+func cleanName(name string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, name))
+}
+
+// newAccount makes an account for someone whose verified address is in a domain
+// that the provider is trusted with. It finds no rows if the address can't be
+// used, or if another request has just made the account.
 func newAccount(ctx context.Context, tx pgx.Tx, person *identity) (id string, err error) {
 	a, err := mail.ParseAddress(person.email)
 	if err != nil || a.Address != person.email {
 		return "", pgx.ErrNoRows
 	}
-	at := strings.LastIndexByte(person.email, '@')
-	name := strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-		return r
-	}, person.name))
+	name := cleanName(person.name)
 	if name == "" || utf8.RuneCountInString(name) > 255 {
-		name = person.email[:at]
+		name = person.email[:strings.LastIndexByte(person.email, '@')]
 	}
 	err = tx.QueryRow(ctx, `INSERT INTO users (email, display_name, password_hash)
-		SELECT $1, $2, '' FROM sign_in_settings WHERE $3 = ANY(account_domains)
-		ON CONFLICT DO NOTHING RETURNING account_id`, person.email, name, strings.ToLower(person.email[at+1:])).Scan(&id)
+		VALUES ($1, $2, '') ON CONFLICT DO NOTHING RETURNING account_id`, person.email, name).Scan(&id)
 	return id, err
 }

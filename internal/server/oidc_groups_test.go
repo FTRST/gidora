@@ -291,9 +291,9 @@ func TestGroupsClaimAndScopes(t *testing.T) {
 	p := newIssuer(t, s)
 	id := s.newGroup(ada, "Support")
 	ada.want(204, "PUT", settingsPath, mapped("Team A", id))
-	h, err := New(Config{DB: s.db, URL: s.url, OIDC: auth.OIDCConfig{
+	h, err := New(Config{DB: s.db, URL: s.url, OIDC: []auth.OIDCConfig{{
 		Issuer: p.url, ClientID: "app", GroupsClaim: "https://example.org/teams", Scopes: " groups  email teams ",
-	}})
+	}}})
 	if err != nil {
 		t.Fatal(err)
 	}

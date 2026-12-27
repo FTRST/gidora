@@ -143,7 +143,8 @@ async function submit() {
         <p v-if="field.description" class="whitespace-pre-wrap"><bdi>{{ field.description }}</bdi></p>
         <div class="mt-2 flex flex-wrap gap-2">
           <AppButton :aria-describedby="field.id" @click="start(n ? 'restore' : 'edit', field)">{{ t(n ? 'fields.restore' : 'fields.edit') }}</AppButton>
-          <RouterLink v-if="!n && hasChoices(field)" :to="'/fields/' + field.id" :aria-describedby="field.id" class="inline-flex min-h-11 items-center px-2 font-bold text-accent underline">{{ t('fields.choices') }}</RouterLink>
+          <RouterLink v-if="!n && hasChoices(field) && field.contextsCount === 1" :to="'/fields/' + field.id" :aria-describedby="field.id" class="inline-flex min-h-11 items-center px-2 font-bold text-accent underline">{{ t('fields.choices') }}</RouterLink>
+          <RouterLink v-if="!n" :to="'/fields/' + field.id + '/settings'" :aria-describedby="field.id" class="inline-flex min-h-11 items-center px-2 font-bold text-accent underline">{{ t('fields.settings') }}</RouterLink>
           <AppButton :aria-describedby="field.id" :variant="n ? 'danger' : 'secondary'" @click="start(n ? 'remove' : 'trash', field)">{{ t(n ? 'fields.remove' : 'fields.trash') }}</AppButton>
         </div>
       </li>

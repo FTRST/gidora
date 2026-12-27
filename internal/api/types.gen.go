@@ -5,6 +5,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -156,6 +157,24 @@ func (e ConditionGroupUpdateOperation) Valid() bool {
 	case ConditionGroupUpdateOperationALL:
 		return true
 	case ConditionGroupUpdateOperationANY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ContextDefaultValueUpdateMode.
+const (
+	Merge   ContextDefaultValueUpdateMode = "merge"
+	Replace ContextDefaultValueUpdateMode = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ContextDefaultValueUpdateMode enum.
+func (e ContextDefaultValueUpdateMode) Valid() bool {
+	switch e {
+	case Merge:
+		return true
+	case Replace:
 		return true
 	default:
 		return false
@@ -696,6 +715,477 @@ func (e GroupLabelType) Valid() bool {
 	}
 }
 
+// Defines values for IssueTypeCreateBeanType.
+const (
+	Standard IssueTypeCreateBeanType = "standard"
+	Subtask  IssueTypeCreateBeanType = "subtask"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeCreateBeanType enum.
+func (e IssueTypeCreateBeanType) Valid() bool {
+	switch e {
+	case Standard:
+		return true
+	case Subtask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueCascadingOptionPayloadType.
+const (
+	OptionCascading IssueTypeDefaultValueCascadingOptionPayloadType = "option.cascading"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueCascadingOptionPayloadType enum.
+func (e IssueTypeDefaultValueCascadingOptionPayloadType) Valid() bool {
+	switch e {
+	case OptionCascading:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueDatePickerPayloadType.
+const (
+	Datepicker IssueTypeDefaultValueDatePickerPayloadType = "datepicker"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueDatePickerPayloadType enum.
+func (e IssueTypeDefaultValueDatePickerPayloadType) Valid() bool {
+	switch e {
+	case Datepicker:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueDateTimePickerPayloadType.
+const (
+	Datetimepicker IssueTypeDefaultValueDateTimePickerPayloadType = "datetimepicker"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueDateTimePickerPayloadType enum.
+func (e IssueTypeDefaultValueDateTimePickerPayloadType) Valid() bool {
+	switch e {
+	case Datetimepicker:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueFloatPayloadType.
+const (
+	Float IssueTypeDefaultValueFloatPayloadType = "float"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueFloatPayloadType enum.
+func (e IssueTypeDefaultValueFloatPayloadType) Valid() bool {
+	switch e {
+	case Float:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeDateFieldPayloadType.
+const (
+	ForgeDate IssueTypeDefaultValueForgeDateFieldPayloadType = "forge.date"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeDateFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeDateFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeDate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeDateTimeFieldPayloadType.
+const (
+	ForgeDatetime IssueTypeDefaultValueForgeDateTimeFieldPayloadType = "forge.datetime"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeDateTimeFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeDateTimeFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeDatetime:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeGroupFieldPayloadType.
+const (
+	ForgeGroup IssueTypeDefaultValueForgeGroupFieldPayloadType = "forge.group"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeGroupFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeGroupFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeGroup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeMultiGroupFieldPayloadType.
+const (
+	ForgeGroupList IssueTypeDefaultValueForgeMultiGroupFieldPayloadType = "forge.group.list"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeMultiGroupFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeMultiGroupFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeGroupList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeMultiStringFieldPayloadType.
+const (
+	ForgeStringList IssueTypeDefaultValueForgeMultiStringFieldPayloadType = "forge.string.list"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeMultiStringFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeMultiStringFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeStringList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeMultiUserFieldPayloadType.
+const (
+	ForgeUserList IssueTypeDefaultValueForgeMultiUserFieldPayloadType = "forge.user.list"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeMultiUserFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeMultiUserFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeUserList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeNumberFieldPayloadType.
+const (
+	ForgeNumber IssueTypeDefaultValueForgeNumberFieldPayloadType = "forge.number"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeNumberFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeNumberFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeNumber:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeObjectFieldPayloadType.
+const (
+	ForgeObject IssueTypeDefaultValueForgeObjectFieldPayloadType = "forge.object"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeObjectFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeObjectFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeObject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeStringFieldPayloadType.
+const (
+	ForgeString IssueTypeDefaultValueForgeStringFieldPayloadType = "forge.string"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeStringFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeStringFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeString:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueForgeUserFieldPayloadType.
+const (
+	ForgeUser IssueTypeDefaultValueForgeUserFieldPayloadType = "forge.user"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueForgeUserFieldPayloadType enum.
+func (e IssueTypeDefaultValueForgeUserFieldPayloadType) Valid() bool {
+	switch e {
+	case ForgeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueLabelsPayloadType.
+const (
+	Labels IssueTypeDefaultValueLabelsPayloadType = "labels"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueLabelsPayloadType enum.
+func (e IssueTypeDefaultValueLabelsPayloadType) Valid() bool {
+	switch e {
+	case Labels:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueLongTextPayloadType.
+const (
+	Longtext IssueTypeDefaultValueLongTextPayloadType = "longtext"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueLongTextPayloadType enum.
+func (e IssueTypeDefaultValueLongTextPayloadType) Valid() bool {
+	switch e {
+	case Longtext:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueMultiUserPickerPayloadType.
+const (
+	MultiUserSelect IssueTypeDefaultValueMultiUserPickerPayloadType = "multi.user.select"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueMultiUserPickerPayloadType enum.
+func (e IssueTypeDefaultValueMultiUserPickerPayloadType) Valid() bool {
+	switch e {
+	case MultiUserSelect:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueMultipleGroupPickerPayloadType.
+const (
+	GrouppickerMultiple IssueTypeDefaultValueMultipleGroupPickerPayloadType = "grouppicker.multiple"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueMultipleGroupPickerPayloadType enum.
+func (e IssueTypeDefaultValueMultipleGroupPickerPayloadType) Valid() bool {
+	switch e {
+	case GrouppickerMultiple:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueMultipleOptionPayloadType.
+const (
+	OptionMultiple IssueTypeDefaultValueMultipleOptionPayloadType = "option.multiple"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueMultipleOptionPayloadType enum.
+func (e IssueTypeDefaultValueMultipleOptionPayloadType) Valid() bool {
+	switch e {
+	case OptionMultiple:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueMultipleVersionPayloadType.
+const (
+	VersionMultiple IssueTypeDefaultValueMultipleVersionPayloadType = "version.multiple"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueMultipleVersionPayloadType enum.
+func (e IssueTypeDefaultValueMultipleVersionPayloadType) Valid() bool {
+	switch e {
+	case VersionMultiple:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueProjectPayloadType.
+const (
+	IssueTypeDefaultValueProjectPayloadTypeProject IssueTypeDefaultValueProjectPayloadType = "project"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueProjectPayloadType enum.
+func (e IssueTypeDefaultValueProjectPayloadType) Valid() bool {
+	switch e {
+	case IssueTypeDefaultValueProjectPayloadTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueReadOnlyPayloadType.
+const (
+	Readonly IssueTypeDefaultValueReadOnlyPayloadType = "readonly"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueReadOnlyPayloadType enum.
+func (e IssueTypeDefaultValueReadOnlyPayloadType) Valid() bool {
+	switch e {
+	case Readonly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueSingleGroupPickerPayloadType.
+const (
+	GrouppickerSingle IssueTypeDefaultValueSingleGroupPickerPayloadType = "grouppicker.single"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueSingleGroupPickerPayloadType enum.
+func (e IssueTypeDefaultValueSingleGroupPickerPayloadType) Valid() bool {
+	switch e {
+	case GrouppickerSingle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueSingleOptionPayloadType.
+const (
+	OptionSingle IssueTypeDefaultValueSingleOptionPayloadType = "option.single"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueSingleOptionPayloadType enum.
+func (e IssueTypeDefaultValueSingleOptionPayloadType) Valid() bool {
+	switch e {
+	case OptionSingle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueSingleUserPickerPayloadType.
+const (
+	SingleUserSelect IssueTypeDefaultValueSingleUserPickerPayloadType = "single.user.select"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueSingleUserPickerPayloadType enum.
+func (e IssueTypeDefaultValueSingleUserPickerPayloadType) Valid() bool {
+	switch e {
+	case SingleUserSelect:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueSingleVersionPayloadType.
+const (
+	VersionSingle IssueTypeDefaultValueSingleVersionPayloadType = "version.single"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueSingleVersionPayloadType enum.
+func (e IssueTypeDefaultValueSingleVersionPayloadType) Valid() bool {
+	switch e {
+	case VersionSingle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueTextAreaPayloadType.
+const (
+	Textarea IssueTypeDefaultValueTextAreaPayloadType = "textarea"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueTextAreaPayloadType enum.
+func (e IssueTypeDefaultValueTextAreaPayloadType) Valid() bool {
+	switch e {
+	case Textarea:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueTextFieldPayloadType.
+const (
+	Textfield IssueTypeDefaultValueTextFieldPayloadType = "textfield"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueTextFieldPayloadType enum.
+func (e IssueTypeDefaultValueTextFieldPayloadType) Valid() bool {
+	switch e {
+	case Textfield:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueUpdateOperation.
+const (
+	RemoveOverride IssueTypeDefaultValueUpdateOperation = "removeOverride"
+	Set            IssueTypeDefaultValueUpdateOperation = "set"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueUpdateOperation enum.
+func (e IssueTypeDefaultValueUpdateOperation) Valid() bool {
+	switch e {
+	case RemoveOverride:
+		return true
+	case Set:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IssueTypeDefaultValueUrlPayloadType.
+const (
+	Url IssueTypeDefaultValueUrlPayloadType = "url"
+)
+
+// Valid indicates whether the value is a known member of the IssueTypeDefaultValueUrlPayloadType enum.
+func (e IssueTypeDefaultValueUrlPayloadType) Valid() bool {
+	switch e {
+	case Url:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for JiraStatusStatusCategory.
 const (
 	JiraStatusStatusCategoryDONE       JiraStatusStatusCategory = "DONE"
@@ -740,31 +1230,31 @@ func (e JiraWorkflowStatusStatusCategory) Valid() bool {
 
 // Defines values for JqlQueryClauseTimePredicateOperator.
 const (
-	After  JqlQueryClauseTimePredicateOperator = "after"
-	Before JqlQueryClauseTimePredicateOperator = "before"
-	By     JqlQueryClauseTimePredicateOperator = "by"
-	During JqlQueryClauseTimePredicateOperator = "during"
-	From   JqlQueryClauseTimePredicateOperator = "from"
-	On     JqlQueryClauseTimePredicateOperator = "on"
-	To     JqlQueryClauseTimePredicateOperator = "to"
+	JqlQueryClauseTimePredicateOperatorAfter  JqlQueryClauseTimePredicateOperator = "after"
+	JqlQueryClauseTimePredicateOperatorBefore JqlQueryClauseTimePredicateOperator = "before"
+	JqlQueryClauseTimePredicateOperatorBy     JqlQueryClauseTimePredicateOperator = "by"
+	JqlQueryClauseTimePredicateOperatorDuring JqlQueryClauseTimePredicateOperator = "during"
+	JqlQueryClauseTimePredicateOperatorFrom   JqlQueryClauseTimePredicateOperator = "from"
+	JqlQueryClauseTimePredicateOperatorOn     JqlQueryClauseTimePredicateOperator = "on"
+	JqlQueryClauseTimePredicateOperatorTo     JqlQueryClauseTimePredicateOperator = "to"
 )
 
 // Valid indicates whether the value is a known member of the JqlQueryClauseTimePredicateOperator enum.
 func (e JqlQueryClauseTimePredicateOperator) Valid() bool {
 	switch e {
-	case After:
+	case JqlQueryClauseTimePredicateOperatorAfter:
 		return true
-	case Before:
+	case JqlQueryClauseTimePredicateOperatorBefore:
 		return true
-	case By:
+	case JqlQueryClauseTimePredicateOperatorBy:
 		return true
-	case During:
+	case JqlQueryClauseTimePredicateOperatorDuring:
 		return true
-	case From:
+	case JqlQueryClauseTimePredicateOperatorFrom:
 		return true
-	case On:
+	case JqlQueryClauseTimePredicateOperatorOn:
 		return true
-	case To:
+	case JqlQueryClauseTimePredicateOperatorTo:
 		return true
 	default:
 		return false
@@ -950,16 +1440,34 @@ func (e NotificationSettingsStatus) Valid() bool {
 
 // Defines values for OrderOfCustomFieldOptionsPosition.
 const (
-	First OrderOfCustomFieldOptionsPosition = "First"
-	Last  OrderOfCustomFieldOptionsPosition = "Last"
+	OrderOfCustomFieldOptionsPositionFirst OrderOfCustomFieldOptionsPosition = "First"
+	OrderOfCustomFieldOptionsPositionLast  OrderOfCustomFieldOptionsPosition = "Last"
 )
 
 // Valid indicates whether the value is a known member of the OrderOfCustomFieldOptionsPosition enum.
 func (e OrderOfCustomFieldOptionsPosition) Valid() bool {
 	switch e {
-	case First:
+	case OrderOfCustomFieldOptionsPositionFirst:
 		return true
-	case Last:
+	case OrderOfCustomFieldOptionsPositionLast:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrderOfIssueTypesPosition.
+const (
+	OrderOfIssueTypesPositionFirst OrderOfIssueTypesPosition = "First"
+	OrderOfIssueTypesPositionLast  OrderOfIssueTypesPosition = "Last"
+)
+
+// Valid indicates whether the value is a known member of the OrderOfIssueTypesPosition enum.
+func (e OrderOfIssueTypesPosition) Valid() bool {
+	switch e {
+	case OrderOfIssueTypesPositionFirst:
+		return true
+	case OrderOfIssueTypesPositionLast:
 		return true
 	default:
 		return false
@@ -1194,6 +1702,33 @@ func (e ProjectNotificationChoicesStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProvisioningProblem.
+const (
+	ProvisioningProblemAddress       ProvisioningProblem = "address"
+	ProvisioningProblemAdministrator ProvisioningProblem = "administrator"
+	ProvisioningProblemDomain        ProvisioningProblem = "domain"
+	ProvisioningProblemRequest       ProvisioningProblem = "request"
+	ProvisioningProblemServer        ProvisioningProblem = "server"
+)
+
+// Valid indicates whether the value is a known member of the ProvisioningProblem enum.
+func (e ProvisioningProblem) Valid() bool {
+	switch e {
+	case ProvisioningProblemAddress:
+		return true
+	case ProvisioningProblemAdministrator:
+		return true
+	case ProvisioningProblemDomain:
+		return true
+	case ProvisioningProblemRequest:
+		return true
+	case ProvisioningProblemServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QuietHoursDays.
 const (
 	Friday    QuietHoursDays = "friday"
@@ -1332,6 +1867,72 @@ func (e SharePermissionType) Valid() bool {
 	case SharePermissionTypeProjectUnknown:
 		return true
 	case SharePermissionTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignInChangeGroupsSource.
+const (
+	SignInChangeGroupsSourceScim   SignInChangeGroupsSource = "scim"
+	SignInChangeGroupsSourceSignIn SignInChangeGroupsSource = "signIn"
+)
+
+// Valid indicates whether the value is a known member of the SignInChangeGroupsSource enum.
+func (e SignInChangeGroupsSource) Valid() bool {
+	switch e {
+	case SignInChangeGroupsSourceScim:
+		return true
+	case SignInChangeGroupsSourceSignIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignInSettingsGroupsSource.
+const (
+	SignInSettingsGroupsSourceScim   SignInSettingsGroupsSource = "scim"
+	SignInSettingsGroupsSourceSignIn SignInSettingsGroupsSource = "signIn"
+)
+
+// Valid indicates whether the value is a known member of the SignInSettingsGroupsSource enum.
+func (e SignInSettingsGroupsSource) Valid() bool {
+	switch e {
+	case SignInSettingsGroupsSourceScim:
+		return true
+	case SignInSettingsGroupsSourceSignIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SiteWebhookState.
+const (
+	SiteWebhookStateFailing      SiteWebhookState = "failing"
+	SiteWebhookStateInvalidQuery SiteWebhookState = "invalidQuery"
+	SiteWebhookStateOff          SiteWebhookState = "off"
+	SiteWebhookStateOn           SiteWebhookState = "on"
+	SiteWebhookStateOwnerLost    SiteWebhookState = "ownerLost"
+	SiteWebhookStateUnreachable  SiteWebhookState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the SiteWebhookState enum.
+func (e SiteWebhookState) Valid() bool {
+	switch e {
+	case SiteWebhookStateFailing:
+		return true
+	case SiteWebhookStateInvalidQuery:
+		return true
+	case SiteWebhookStateOff:
+		return true
+	case SiteWebhookStateOn:
+		return true
+	case SiteWebhookStateOwnerLost:
+		return true
+	case SiteWebhookStateUnreachable:
 		return true
 	default:
 		return false
@@ -1677,6 +2278,150 @@ func (e VisibilityType) Valid() bool {
 	case VisibilityTypeGroup:
 		return true
 	case VisibilityTypeRole:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookEvent.
+const (
+	AttachmentCreated      WebhookEvent = "attachment_created"
+	AttachmentDeleted      WebhookEvent = "attachment_deleted"
+	CommentCreated         WebhookEvent = "comment_created"
+	CommentDeleted         WebhookEvent = "comment_deleted"
+	CommentUpdated         WebhookEvent = "comment_updated"
+	JiraIssueCreated       WebhookEvent = "jira:issue_created"
+	JiraIssueDeleted       WebhookEvent = "jira:issue_deleted"
+	JiraIssueUpdated       WebhookEvent = "jira:issue_updated"
+	ProjectCreated         WebhookEvent = "project_created"
+	ProjectDeleted         WebhookEvent = "project_deleted"
+	ProjectRestoredDeleted WebhookEvent = "project_restored_deleted"
+	ProjectSoftDeleted     WebhookEvent = "project_soft_deleted"
+	ProjectUpdated         WebhookEvent = "project_updated"
+	SprintClosed           WebhookEvent = "sprint_closed"
+	SprintCreated          WebhookEvent = "sprint_created"
+	SprintDeleted          WebhookEvent = "sprint_deleted"
+	SprintStarted          WebhookEvent = "sprint_started"
+	SprintUpdated          WebhookEvent = "sprint_updated"
+)
+
+// Valid indicates whether the value is a known member of the WebhookEvent enum.
+func (e WebhookEvent) Valid() bool {
+	switch e {
+	case AttachmentCreated:
+		return true
+	case AttachmentDeleted:
+		return true
+	case CommentCreated:
+		return true
+	case CommentDeleted:
+		return true
+	case CommentUpdated:
+		return true
+	case JiraIssueCreated:
+		return true
+	case JiraIssueDeleted:
+		return true
+	case JiraIssueUpdated:
+		return true
+	case ProjectCreated:
+		return true
+	case ProjectDeleted:
+		return true
+	case ProjectRestoredDeleted:
+		return true
+	case ProjectSoftDeleted:
+		return true
+	case ProjectUpdated:
+		return true
+	case SprintClosed:
+		return true
+	case SprintCreated:
+		return true
+	case SprintDeleted:
+		return true
+	case SprintStarted:
+		return true
+	case SprintUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookProblem.
+const (
+	WebhookProblemAddress     WebhookProblem = "address"
+	WebhookProblemCertificate WebhookProblem = "certificate"
+	WebhookProblemConnection  WebhookProblem = "connection"
+	WebhookProblemTimeout     WebhookProblem = "timeout"
+)
+
+// Valid indicates whether the value is a known member of the WebhookProblem enum.
+func (e WebhookProblem) Valid() bool {
+	switch e {
+	case WebhookProblemAddress:
+		return true
+	case WebhookProblemCertificate:
+		return true
+	case WebhookProblemConnection:
+		return true
+	case WebhookProblemTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowDraftProblemType.
+const (
+	WorkflowDraftProblemTypeAction        WorkflowDraftProblemType = "action"
+	WorkflowDraftProblemTypeRule          WorkflowDraftProblemType = "rule"
+	WorkflowDraftProblemTypeScreen        WorkflowDraftProblemType = "screen"
+	WorkflowDraftProblemTypeStatusChanged WorkflowDraftProblemType = "statusChanged"
+	WorkflowDraftProblemTypeStatusDeleted WorkflowDraftProblemType = "statusDeleted"
+	WorkflowDraftProblemTypeStatusName    WorkflowDraftProblemType = "statusName"
+	WorkflowDraftProblemTypeUnreachable   WorkflowDraftProblemType = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowDraftProblemType enum.
+func (e WorkflowDraftProblemType) Valid() bool {
+	switch e {
+	case WorkflowDraftProblemTypeAction:
+		return true
+	case WorkflowDraftProblemTypeRule:
+		return true
+	case WorkflowDraftProblemTypeScreen:
+		return true
+	case WorkflowDraftProblemTypeStatusChanged:
+		return true
+	case WorkflowDraftProblemTypeStatusDeleted:
+		return true
+	case WorkflowDraftProblemTypeStatusName:
+		return true
+	case WorkflowDraftProblemTypeUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkflowDraftStatusStatusCategory.
+const (
+	WorkflowDraftStatusStatusCategoryDONE       WorkflowDraftStatusStatusCategory = "DONE"
+	WorkflowDraftStatusStatusCategoryINPROGRESS WorkflowDraftStatusStatusCategory = "IN_PROGRESS"
+	WorkflowDraftStatusStatusCategoryTODO       WorkflowDraftStatusStatusCategory = "TODO"
+)
+
+// Valid indicates whether the value is a known member of the WorkflowDraftStatusStatusCategory enum.
+func (e WorkflowDraftStatusStatusCategory) Valid() bool {
+	switch e {
+	case WorkflowDraftStatusStatusCategoryDONE:
+		return true
+	case WorkflowDraftStatusStatusCategoryINPROGRESS:
+		return true
+	case WorkflowDraftStatusStatusCategoryTODO:
 		return true
 	default:
 		return false
@@ -2058,6 +2803,36 @@ func (e GetCommentsParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for GetAllIssueTypeSchemesParamsOrderBy.
+const (
+	GetAllIssueTypeSchemesParamsOrderById        GetAllIssueTypeSchemesParamsOrderBy = "id"
+	GetAllIssueTypeSchemesParamsOrderByMinusId   GetAllIssueTypeSchemesParamsOrderBy = "-id"
+	GetAllIssueTypeSchemesParamsOrderByMinusName GetAllIssueTypeSchemesParamsOrderBy = "-name"
+	GetAllIssueTypeSchemesParamsOrderByName      GetAllIssueTypeSchemesParamsOrderBy = "name"
+	GetAllIssueTypeSchemesParamsOrderByPlusId    GetAllIssueTypeSchemesParamsOrderBy = "+id"
+	GetAllIssueTypeSchemesParamsOrderByPlusName  GetAllIssueTypeSchemesParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the GetAllIssueTypeSchemesParamsOrderBy enum.
+func (e GetAllIssueTypeSchemesParamsOrderBy) Valid() bool {
+	switch e {
+	case GetAllIssueTypeSchemesParamsOrderById:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByMinusId:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByMinusName:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByName:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByPlusId:
+		return true
+	case GetAllIssueTypeSchemesParamsOrderByPlusName:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ParseJqlQueriesParamsValidation.
 const (
 	ParseJqlQueriesParamsValidationNone   ParseJqlQueriesParamsValidation = "none"
@@ -2240,6 +3015,12 @@ type AccountChange struct {
 	Administrator *bool `json:"administrator,omitempty"`
 }
 
+// AccountDomain defines model for AccountDomain.
+type AccountDomain struct {
+	Domain   string `json:"domain"`
+	Provider string `json:"provider"`
+}
+
 // ActorsMap defines model for ActorsMap.
 type ActorsMap struct {
 	Group   *[]string `json:"group,omitempty"`
@@ -2251,6 +3032,12 @@ type ActorsMap struct {
 type AddGroupBean struct {
 	Name                 string         `json:"name"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// AddIssueTypesToContext defines model for AddIssueTypesToContext.
+type AddIssueTypesToContext struct {
+	IsAnyIssueType *bool      `json:"isAnyIssueType,omitempty"`
+	IssueTypeIds   *[]*string `json:"issueTypeIds"`
 }
 
 // ApiToken defines model for ApiToken.
@@ -2531,6 +3318,38 @@ type ConditionGroupUpdate struct {
 // ConditionGroupUpdateOperation defines model for ConditionGroupUpdate.Operation.
 type ConditionGroupUpdateOperation string
 
+// ContextDefaultValueUpdate defines model for ContextDefaultValueUpdate.
+type ContextDefaultValueUpdate struct {
+	ContextId     int64                          `json:"contextId"`
+	DefaultValues []IssueTypeDefaultValueUpdate  `json:"defaultValues"`
+	Mode          *ContextDefaultValueUpdateMode `json:"mode,omitempty"`
+}
+
+// ContextDefaultValueUpdateMode defines model for ContextDefaultValueUpdate.Mode.
+type ContextDefaultValueUpdateMode string
+
+// ContextDefaultValues defines model for ContextDefaultValues.
+type ContextDefaultValues struct {
+	ContextId     int64                    `json:"contextId"`
+	DefaultValues *[]IssueTypeDefaultValue `json:"defaultValues,omitempty"`
+}
+
+// ContextForProjectAndIssueType defines model for ContextForProjectAndIssueType.
+type ContextForProjectAndIssueType struct {
+	ContextId   string `json:"contextId"`
+	IssueTypeId string `json:"issueTypeId"`
+	ProjectId   string `json:"projectId"`
+}
+
+// CreateCustomFieldContext defines model for CreateCustomFieldContext.
+type CreateCustomFieldContext struct {
+	Description  *string   `json:"description,omitempty"`
+	Id           *string   `json:"id,omitempty"`
+	IssueTypeIds *[]string `json:"issueTypeIds,omitempty"`
+	Name         string    `json:"name"`
+	ProjectIds   *[]string `json:"projectIds,omitempty"`
+}
+
 // CreateIssueSecuritySchemeDetails defines model for CreateIssueSecuritySchemeDetails.
 type CreateIssueSecuritySchemeDetails struct {
 	Description          *string                    `json:"description,omitempty"`
@@ -2600,6 +3419,11 @@ type CreatedIssue struct {
 	Watchers   *NestedResponse `json:"watchers,omitempty"`
 }
 
+// CreatedProvisioningToken defines model for CreatedProvisioningToken.
+type CreatedProvisioningToken struct {
+	Token string `json:"token"`
+}
+
 // CustomFieldContext defines model for CustomFieldContext.
 type CustomFieldContext struct {
 	Description     string `json:"description"`
@@ -2609,12 +3433,30 @@ type CustomFieldContext struct {
 	Name            string `json:"name"`
 }
 
+// CustomFieldContextDefaultValuesUpdate defines model for CustomFieldContextDefaultValuesUpdate.
+type CustomFieldContextDefaultValuesUpdate struct {
+	Contexts []ContextDefaultValueUpdate `json:"contexts"`
+}
+
 // CustomFieldContextOption defines model for CustomFieldContextOption.
 type CustomFieldContextOption struct {
 	Disabled bool    `json:"disabled"`
 	Id       string  `json:"id"`
 	OptionId *string `json:"optionId,omitempty"`
 	Value    string  `json:"value"`
+}
+
+// CustomFieldContextProjectMapping defines model for CustomFieldContextProjectMapping.
+type CustomFieldContextProjectMapping struct {
+	ContextId       *string `json:"contextId,omitempty"`
+	IsGlobalContext *bool   `json:"isGlobalContext,omitempty"`
+	ProjectId       *string `json:"projectId,omitempty"`
+}
+
+// CustomFieldContextUpdateDetails defines model for CustomFieldContextUpdateDetails.
+type CustomFieldContextUpdateDetails struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
 }
 
 // CustomFieldCreatedContextOptionsList defines model for CustomFieldCreatedContextOptionsList.
@@ -2656,6 +3498,29 @@ type CustomFieldOptionUpdate struct {
 // CustomFieldUpdatedContextOptionsList defines model for CustomFieldUpdatedContextOptionsList.
 type CustomFieldUpdatedContextOptionsList struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
+}
+
+// Device defines model for Device.
+type Device struct {
+	Created time.Time `json:"created"`
+
+	// Current Whether it is the browser that asks.
+	Current bool   `json:"current"`
+	Id      string `json:"id"`
+	Name    string `json:"name"`
+}
+
+// DeviceSettings defines model for DeviceSettings.
+type DeviceSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
+// Devices defines model for Devices.
+type Devices struct {
+	Devices []Device `json:"devices"`
+
+	// Key The server's public key for subscriptions. Left out while alerts are turned off for the server.
+	Key *string `json:"key,omitempty"`
 }
 
 // DocumentVersion defines model for DocumentVersion.
@@ -2844,6 +3709,15 @@ type FieldReferenceDataOrderable string
 
 // FieldReferenceDataSearchable defines model for FieldReferenceData.Searchable.
 type FieldReferenceDataSearchable string
+
+// FieldSettings defines model for FieldSettings.
+type FieldSettings struct {
+	DefaultValue string    `json:"defaultValue"`
+	Id           *string   `json:"id,omitempty"`
+	IssueTypeIds []string  `json:"issueTypeIds"`
+	Name         string    `json:"name"`
+	ProjectIds   *[]string `json:"projectIds"`
+}
 
 // FieldUpdateOperation defines model for FieldUpdateOperation.
 type FieldUpdateOperation struct {
@@ -3179,6 +4053,322 @@ type IssueTransition struct {
 	AdditionalProperties map[string]any            `json:"-"`
 }
 
+// IssueTypeCatalogue defines model for IssueTypeCatalogue.
+type IssueTypeCatalogue struct {
+	Schemes []IssueTypeSchemeInUse `json:"schemes"`
+	Types   []IssueTypeInUse       `json:"types"`
+}
+
+// IssueTypeCreateBean defines model for IssueTypeCreateBean.
+type IssueTypeCreateBean struct {
+	Description    *string                  `json:"description,omitempty"`
+	HierarchyLevel *int32                   `json:"hierarchyLevel,omitempty"`
+	Name           string                   `json:"name"`
+	Type           *IssueTypeCreateBeanType `json:"type,omitempty"`
+}
+
+// IssueTypeCreateBeanType defines model for IssueTypeCreateBean.Type.
+type IssueTypeCreateBeanType string
+
+// IssueTypeDefaultValue defines model for IssueTypeDefaultValue.
+type IssueTypeDefaultValue struct {
+	IsAnyIssueType *bool                        `json:"isAnyIssueType"`
+	IssueTypeId    *string                      `json:"issueTypeId"`
+	Value          *IssueTypeDefaultValue_Value `json:"value"`
+}
+
+// IssueTypeDefaultValue_Value defines model for IssueTypeDefaultValue.Value.
+type IssueTypeDefaultValue_Value struct {
+	union json.RawMessage
+}
+
+// IssueTypeDefaultValueCascadingOptionPayload defines model for IssueTypeDefaultValueCascadingOptionPayload.
+type IssueTypeDefaultValueCascadingOptionPayload struct {
+	CascadingOptionId *string                                         `json:"cascadingOptionId,omitempty"`
+	OptionId          string                                          `json:"optionId"`
+	Type              IssueTypeDefaultValueCascadingOptionPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueCascadingOptionPayloadType defines model for IssueTypeDefaultValueCascadingOptionPayload.Type.
+type IssueTypeDefaultValueCascadingOptionPayloadType string
+
+// IssueTypeDefaultValueDatePickerPayload defines model for IssueTypeDefaultValueDatePickerPayload.
+type IssueTypeDefaultValueDatePickerPayload struct {
+	Date       *string                                    `json:"date,omitempty"`
+	Type       IssueTypeDefaultValueDatePickerPayloadType `json:"type"`
+	UseCurrent *bool                                      `json:"useCurrent,omitempty"`
+}
+
+// IssueTypeDefaultValueDatePickerPayloadType defines model for IssueTypeDefaultValueDatePickerPayload.Type.
+type IssueTypeDefaultValueDatePickerPayloadType string
+
+// IssueTypeDefaultValueDateTimePickerPayload defines model for IssueTypeDefaultValueDateTimePickerPayload.
+type IssueTypeDefaultValueDateTimePickerPayload struct {
+	DateTime   *string                                        `json:"dateTime,omitempty"`
+	Type       IssueTypeDefaultValueDateTimePickerPayloadType `json:"type"`
+	UseCurrent *bool                                          `json:"useCurrent,omitempty"`
+}
+
+// IssueTypeDefaultValueDateTimePickerPayloadType defines model for IssueTypeDefaultValueDateTimePickerPayload.Type.
+type IssueTypeDefaultValueDateTimePickerPayloadType string
+
+// IssueTypeDefaultValueFloatPayload defines model for IssueTypeDefaultValueFloatPayload.
+type IssueTypeDefaultValueFloatPayload struct {
+	Number float64                               `json:"number"`
+	Type   IssueTypeDefaultValueFloatPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueFloatPayloadType defines model for IssueTypeDefaultValueFloatPayload.Type.
+type IssueTypeDefaultValueFloatPayloadType string
+
+// IssueTypeDefaultValueForgeDateFieldPayload defines model for IssueTypeDefaultValueForgeDateFieldPayload.
+type IssueTypeDefaultValueForgeDateFieldPayload struct {
+	Date       *string                                        `json:"date,omitempty"`
+	Type       IssueTypeDefaultValueForgeDateFieldPayloadType `json:"type"`
+	UseCurrent *bool                                          `json:"useCurrent,omitempty"`
+}
+
+// IssueTypeDefaultValueForgeDateFieldPayloadType defines model for IssueTypeDefaultValueForgeDateFieldPayload.Type.
+type IssueTypeDefaultValueForgeDateFieldPayloadType string
+
+// IssueTypeDefaultValueForgeDateTimeFieldPayload defines model for IssueTypeDefaultValueForgeDateTimeFieldPayload.
+type IssueTypeDefaultValueForgeDateTimeFieldPayload struct {
+	DateTime   *string                                            `json:"dateTime,omitempty"`
+	Type       IssueTypeDefaultValueForgeDateTimeFieldPayloadType `json:"type"`
+	UseCurrent *bool                                              `json:"useCurrent,omitempty"`
+}
+
+// IssueTypeDefaultValueForgeDateTimeFieldPayloadType defines model for IssueTypeDefaultValueForgeDateTimeFieldPayload.Type.
+type IssueTypeDefaultValueForgeDateTimeFieldPayloadType string
+
+// IssueTypeDefaultValueForgeGroupFieldPayload defines model for IssueTypeDefaultValueForgeGroupFieldPayload.
+type IssueTypeDefaultValueForgeGroupFieldPayload struct {
+	GroupId string                                          `json:"groupId"`
+	Type    IssueTypeDefaultValueForgeGroupFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueForgeGroupFieldPayloadType defines model for IssueTypeDefaultValueForgeGroupFieldPayload.Type.
+type IssueTypeDefaultValueForgeGroupFieldPayloadType string
+
+// IssueTypeDefaultValueForgeMultiGroupFieldPayload defines model for IssueTypeDefaultValueForgeMultiGroupFieldPayload.
+type IssueTypeDefaultValueForgeMultiGroupFieldPayload struct {
+	GroupIds []string                                             `json:"groupIds"`
+	Type     IssueTypeDefaultValueForgeMultiGroupFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueForgeMultiGroupFieldPayloadType defines model for IssueTypeDefaultValueForgeMultiGroupFieldPayload.Type.
+type IssueTypeDefaultValueForgeMultiGroupFieldPayloadType string
+
+// IssueTypeDefaultValueForgeMultiStringFieldPayload defines model for IssueTypeDefaultValueForgeMultiStringFieldPayload.
+type IssueTypeDefaultValueForgeMultiStringFieldPayload struct {
+	Type   IssueTypeDefaultValueForgeMultiStringFieldPayloadType `json:"type"`
+	Values *[]string                                             `json:"values,omitempty"`
+}
+
+// IssueTypeDefaultValueForgeMultiStringFieldPayloadType defines model for IssueTypeDefaultValueForgeMultiStringFieldPayload.Type.
+type IssueTypeDefaultValueForgeMultiStringFieldPayloadType string
+
+// IssueTypeDefaultValueForgeMultiUserFieldPayload defines model for IssueTypeDefaultValueForgeMultiUserFieldPayload.
+type IssueTypeDefaultValueForgeMultiUserFieldPayload struct {
+	AccountIds []string                                            `json:"accountIds"`
+	Type       IssueTypeDefaultValueForgeMultiUserFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueForgeMultiUserFieldPayloadType defines model for IssueTypeDefaultValueForgeMultiUserFieldPayload.Type.
+type IssueTypeDefaultValueForgeMultiUserFieldPayloadType string
+
+// IssueTypeDefaultValueForgeNumberFieldPayload defines model for IssueTypeDefaultValueForgeNumberFieldPayload.
+type IssueTypeDefaultValueForgeNumberFieldPayload struct {
+	Number float64                                          `json:"number"`
+	Type   IssueTypeDefaultValueForgeNumberFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueForgeNumberFieldPayloadType defines model for IssueTypeDefaultValueForgeNumberFieldPayload.Type.
+type IssueTypeDefaultValueForgeNumberFieldPayloadType string
+
+// IssueTypeDefaultValueForgeObjectFieldPayload defines model for IssueTypeDefaultValueForgeObjectFieldPayload.
+type IssueTypeDefaultValueForgeObjectFieldPayload struct {
+	Object *map[string]any                                  `json:"object,omitempty"`
+	Type   IssueTypeDefaultValueForgeObjectFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueForgeObjectFieldPayloadType defines model for IssueTypeDefaultValueForgeObjectFieldPayload.Type.
+type IssueTypeDefaultValueForgeObjectFieldPayloadType string
+
+// IssueTypeDefaultValueForgeStringFieldPayload defines model for IssueTypeDefaultValueForgeStringFieldPayload.
+type IssueTypeDefaultValueForgeStringFieldPayload struct {
+	Text *string                                          `json:"text,omitempty"`
+	Type IssueTypeDefaultValueForgeStringFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueForgeStringFieldPayloadType defines model for IssueTypeDefaultValueForgeStringFieldPayload.Type.
+type IssueTypeDefaultValueForgeStringFieldPayloadType string
+
+// IssueTypeDefaultValueForgeUserFieldPayload defines model for IssueTypeDefaultValueForgeUserFieldPayload.
+type IssueTypeDefaultValueForgeUserFieldPayload struct {
+	AccountId string                                         `json:"accountId"`
+	Type      IssueTypeDefaultValueForgeUserFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueForgeUserFieldPayloadType defines model for IssueTypeDefaultValueForgeUserFieldPayload.Type.
+type IssueTypeDefaultValueForgeUserFieldPayloadType string
+
+// IssueTypeDefaultValueLabelsPayload defines model for IssueTypeDefaultValueLabelsPayload.
+type IssueTypeDefaultValueLabelsPayload struct {
+	Labels []string                               `json:"labels"`
+	Type   IssueTypeDefaultValueLabelsPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueLabelsPayloadType defines model for IssueTypeDefaultValueLabelsPayload.Type.
+type IssueTypeDefaultValueLabelsPayloadType string
+
+// IssueTypeDefaultValueLongTextPayload defines model for IssueTypeDefaultValueLongTextPayload.
+type IssueTypeDefaultValueLongTextPayload struct {
+	Text *string                                  `json:"text,omitempty"`
+	Type IssueTypeDefaultValueLongTextPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueLongTextPayloadType defines model for IssueTypeDefaultValueLongTextPayload.Type.
+type IssueTypeDefaultValueLongTextPayloadType string
+
+// IssueTypeDefaultValueMultiUserPickerPayload defines model for IssueTypeDefaultValueMultiUserPickerPayload.
+type IssueTypeDefaultValueMultiUserPickerPayload struct {
+	AccountIds []string                                        `json:"accountIds"`
+	Type       IssueTypeDefaultValueMultiUserPickerPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueMultiUserPickerPayloadType defines model for IssueTypeDefaultValueMultiUserPickerPayload.Type.
+type IssueTypeDefaultValueMultiUserPickerPayloadType string
+
+// IssueTypeDefaultValueMultipleGroupPickerPayload defines model for IssueTypeDefaultValueMultipleGroupPickerPayload.
+type IssueTypeDefaultValueMultipleGroupPickerPayload struct {
+	GroupIds []string                                            `json:"groupIds"`
+	Type     IssueTypeDefaultValueMultipleGroupPickerPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueMultipleGroupPickerPayloadType defines model for IssueTypeDefaultValueMultipleGroupPickerPayload.Type.
+type IssueTypeDefaultValueMultipleGroupPickerPayloadType string
+
+// IssueTypeDefaultValueMultipleOptionPayload defines model for IssueTypeDefaultValueMultipleOptionPayload.
+type IssueTypeDefaultValueMultipleOptionPayload struct {
+	OptionIds []string                                       `json:"optionIds"`
+	Type      IssueTypeDefaultValueMultipleOptionPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueMultipleOptionPayloadType defines model for IssueTypeDefaultValueMultipleOptionPayload.Type.
+type IssueTypeDefaultValueMultipleOptionPayloadType string
+
+// IssueTypeDefaultValueMultipleVersionPayload defines model for IssueTypeDefaultValueMultipleVersionPayload.
+type IssueTypeDefaultValueMultipleVersionPayload struct {
+	Type       IssueTypeDefaultValueMultipleVersionPayloadType `json:"type"`
+	VersionIds []string                                        `json:"versionIds"`
+}
+
+// IssueTypeDefaultValueMultipleVersionPayloadType defines model for IssueTypeDefaultValueMultipleVersionPayload.Type.
+type IssueTypeDefaultValueMultipleVersionPayloadType string
+
+// IssueTypeDefaultValuePayload defines model for IssueTypeDefaultValuePayload.
+type IssueTypeDefaultValuePayload struct {
+	union json.RawMessage
+}
+
+// IssueTypeDefaultValueProjectPayload defines model for IssueTypeDefaultValueProjectPayload.
+type IssueTypeDefaultValueProjectPayload struct {
+	ProjectId string                                  `json:"projectId"`
+	Type      IssueTypeDefaultValueProjectPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueProjectPayloadType defines model for IssueTypeDefaultValueProjectPayload.Type.
+type IssueTypeDefaultValueProjectPayloadType string
+
+// IssueTypeDefaultValueReadOnlyPayload defines model for IssueTypeDefaultValueReadOnlyPayload.
+type IssueTypeDefaultValueReadOnlyPayload struct {
+	Text *string                                  `json:"text,omitempty"`
+	Type IssueTypeDefaultValueReadOnlyPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueReadOnlyPayloadType defines model for IssueTypeDefaultValueReadOnlyPayload.Type.
+type IssueTypeDefaultValueReadOnlyPayloadType string
+
+// IssueTypeDefaultValueSingleGroupPickerPayload defines model for IssueTypeDefaultValueSingleGroupPickerPayload.
+type IssueTypeDefaultValueSingleGroupPickerPayload struct {
+	GroupId string                                            `json:"groupId"`
+	Type    IssueTypeDefaultValueSingleGroupPickerPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueSingleGroupPickerPayloadType defines model for IssueTypeDefaultValueSingleGroupPickerPayload.Type.
+type IssueTypeDefaultValueSingleGroupPickerPayloadType string
+
+// IssueTypeDefaultValueSingleOptionPayload defines model for IssueTypeDefaultValueSingleOptionPayload.
+type IssueTypeDefaultValueSingleOptionPayload struct {
+	OptionId string                                       `json:"optionId"`
+	Type     IssueTypeDefaultValueSingleOptionPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueSingleOptionPayloadType defines model for IssueTypeDefaultValueSingleOptionPayload.Type.
+type IssueTypeDefaultValueSingleOptionPayloadType string
+
+// IssueTypeDefaultValueSingleUserPickerPayload defines model for IssueTypeDefaultValueSingleUserPickerPayload.
+type IssueTypeDefaultValueSingleUserPickerPayload struct {
+	AccountId string                                           `json:"accountId"`
+	Type      IssueTypeDefaultValueSingleUserPickerPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueSingleUserPickerPayloadType defines model for IssueTypeDefaultValueSingleUserPickerPayload.Type.
+type IssueTypeDefaultValueSingleUserPickerPayloadType string
+
+// IssueTypeDefaultValueSingleVersionPayload defines model for IssueTypeDefaultValueSingleVersionPayload.
+type IssueTypeDefaultValueSingleVersionPayload struct {
+	Type      IssueTypeDefaultValueSingleVersionPayloadType `json:"type"`
+	VersionId string                                        `json:"versionId"`
+}
+
+// IssueTypeDefaultValueSingleVersionPayloadType defines model for IssueTypeDefaultValueSingleVersionPayload.Type.
+type IssueTypeDefaultValueSingleVersionPayloadType string
+
+// IssueTypeDefaultValueTextAreaPayload defines model for IssueTypeDefaultValueTextAreaPayload.
+type IssueTypeDefaultValueTextAreaPayload struct {
+	Text *string                                  `json:"text,omitempty"`
+	Type IssueTypeDefaultValueTextAreaPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueTextAreaPayloadType defines model for IssueTypeDefaultValueTextAreaPayload.Type.
+type IssueTypeDefaultValueTextAreaPayloadType string
+
+// IssueTypeDefaultValueTextFieldPayload defines model for IssueTypeDefaultValueTextFieldPayload.
+type IssueTypeDefaultValueTextFieldPayload struct {
+	Text *string                                   `json:"text,omitempty"`
+	Type IssueTypeDefaultValueTextFieldPayloadType `json:"type"`
+}
+
+// IssueTypeDefaultValueTextFieldPayloadType defines model for IssueTypeDefaultValueTextFieldPayload.Type.
+type IssueTypeDefaultValueTextFieldPayloadType string
+
+// IssueTypeDefaultValueUpdate defines model for IssueTypeDefaultValueUpdate.
+type IssueTypeDefaultValueUpdate struct {
+	IsAnyIssueType *bool                                 `json:"isAnyIssueType"`
+	IssueTypeId    *string                               `json:"issueTypeId"`
+	Operation      *IssueTypeDefaultValueUpdateOperation `json:"operation"`
+	Value          *IssueTypeDefaultValueUpdate_Value    `json:"value"`
+}
+
+// IssueTypeDefaultValueUpdateOperation defines model for IssueTypeDefaultValueUpdate.Operation.
+type IssueTypeDefaultValueUpdateOperation string
+
+// IssueTypeDefaultValueUpdate_Value defines model for IssueTypeDefaultValueUpdate.Value.
+type IssueTypeDefaultValueUpdate_Value struct {
+	union json.RawMessage
+}
+
+// IssueTypeDefaultValueUrlPayload defines model for IssueTypeDefaultValueUrlPayload.
+type IssueTypeDefaultValueUrlPayload struct {
+	Type IssueTypeDefaultValueUrlPayloadType `json:"type"`
+	Url  string                              `json:"url"`
+}
+
+// IssueTypeDefaultValueUrlPayloadType defines model for IssueTypeDefaultValueUrlPayload.Type.
+type IssueTypeDefaultValueUrlPayloadType string
+
 // IssueTypeDetails defines model for IssueTypeDetails.
 type IssueTypeDetails struct {
 	AvatarId       *int64              `json:"avatarId,omitempty"`
@@ -3191,6 +4381,21 @@ type IssueTypeDetails struct {
 	Scope          *Scope              `json:"scope,omitempty"`
 	Self           *string             `json:"self,omitempty"`
 	Subtask        *bool               `json:"subtask,omitempty"`
+}
+
+// IssueTypeIds defines model for IssueTypeIds.
+type IssueTypeIds struct {
+	IssueTypeIds *[]string `json:"issueTypeIds,omitempty"`
+}
+
+// IssueTypeInUse defines model for IssueTypeInUse.
+type IssueTypeInUse struct {
+	AvatarId    int    `json:"avatarId"`
+	Description string `json:"description"`
+	Id          string `json:"id"`
+	InUse       bool   `json:"inUse"`
+	Issues      int    `json:"issues"`
+	Name        string `json:"name"`
 }
 
 // IssueTypeIssueCreateMetadata defines model for IssueTypeIssueCreateMetadata.
@@ -3207,6 +4412,82 @@ type IssueTypeIssueCreateMetadata struct {
 	Scope          *Scope                    `json:"scope,omitempty"`
 	Self           *string                   `json:"self,omitempty"`
 	Subtask        *bool                     `json:"subtask,omitempty"`
+}
+
+// IssueTypeScheme defines model for IssueTypeScheme.
+type IssueTypeScheme struct {
+	DefaultIssueTypeId *string `json:"defaultIssueTypeId,omitempty"`
+	Description        *string `json:"description,omitempty"`
+	Id                 string  `json:"id"`
+	IsDefault          *bool   `json:"isDefault,omitempty"`
+	Name               string  `json:"name"`
+}
+
+// IssueTypeSchemeDetails defines model for IssueTypeSchemeDetails.
+type IssueTypeSchemeDetails struct {
+	DefaultIssueTypeId *string   `json:"defaultIssueTypeId,omitempty"`
+	Description        *string   `json:"description,omitempty"`
+	IssueTypeIds       *[]string `json:"issueTypeIds,omitempty"`
+	Name               *string   `json:"name,omitempty"`
+}
+
+// IssueTypeSchemeID defines model for IssueTypeSchemeID.
+type IssueTypeSchemeID struct {
+	IssueTypeSchemeId *string `json:"issueTypeSchemeId,omitempty"`
+}
+
+// IssueTypeSchemeInUse defines model for IssueTypeSchemeInUse.
+type IssueTypeSchemeInUse struct {
+	DefaultIssueTypeId *string  `json:"defaultIssueTypeId,omitempty"`
+	Description        string   `json:"description"`
+	Id                 string   `json:"id"`
+	IsDefault          bool     `json:"isDefault"`
+	IssueTypeIds       []string `json:"issueTypeIds"`
+	Name               string   `json:"name"`
+	Projects           []struct {
+		Id   string `json:"id"`
+		Key  string `json:"key"`
+		Name string `json:"name"`
+	} `json:"projects"`
+}
+
+// IssueTypeSchemeMapping defines model for IssueTypeSchemeMapping.
+type IssueTypeSchemeMapping struct {
+	IssueTypeId       string `json:"issueTypeId"`
+	IssueTypeSchemeId string `json:"issueTypeSchemeId"`
+}
+
+// IssueTypeSchemeProjectAssociation defines model for IssueTypeSchemeProjectAssociation.
+type IssueTypeSchemeProjectAssociation struct {
+	IssueTypeSchemeId *string `json:"issueTypeSchemeId,omitempty"`
+	ProjectId         *string `json:"projectId,omitempty"`
+}
+
+// IssueTypeSchemeProjects defines model for IssueTypeSchemeProjects.
+type IssueTypeSchemeProjects struct {
+	IssueTypeScheme IssueTypeScheme `json:"issueTypeScheme"`
+	ProjectIds      []string        `json:"projectIds"`
+}
+
+// IssueTypeSchemeUpdateDetails defines model for IssueTypeSchemeUpdateDetails.
+type IssueTypeSchemeUpdateDetails struct {
+	DefaultIssueTypeId *string `json:"defaultIssueTypeId,omitempty"`
+	Description        *string `json:"description,omitempty"`
+	Name               *string `json:"name,omitempty"`
+}
+
+// IssueTypeToContextMapping defines model for IssueTypeToContextMapping.
+type IssueTypeToContextMapping struct {
+	ContextId      string  `json:"contextId"`
+	IsAnyIssueType *bool   `json:"isAnyIssueType,omitempty"`
+	IssueTypeId    *string `json:"issueTypeId,omitempty"`
+}
+
+// IssueTypeUpdateBean defines model for IssueTypeUpdateBean.
+type IssueTypeUpdateBean struct {
+	AvatarId    *int64  `json:"avatarId,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
 }
 
 // IssueTypeWithStatus defines model for IssueTypeWithStatus.
@@ -3511,6 +4792,19 @@ type NewApiToken struct {
 	Name string `json:"name"`
 }
 
+// NewDevice defines model for NewDevice.
+type NewDevice struct {
+	Auth     string `json:"auth"`
+	Endpoint string `json:"endpoint"`
+	Name     string `json:"name"`
+	P256dh   string `json:"p256dh"`
+}
+
+// NewProvisioningToken defines model for NewProvisioningToken.
+type NewProvisioningToken struct {
+	KeepOld bool `json:"keepOld"`
+}
+
 // NewUserDetails defines model for NewUserDetails.
 type NewUserDetails struct {
 	ApplicationKeys      *[]string      `json:"applicationKeys,omitempty"`
@@ -3522,6 +4816,21 @@ type NewUserDetails struct {
 	Products             []string       `json:"products"`
 	Self                 *string        `json:"self,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// NewWebhook defines model for NewWebhook.
+type NewWebhook struct {
+	// Active True if left out.
+	Active *bool `json:"active,omitempty"`
+
+	// Events At least one, each once.
+	Events []WebhookEvent `json:"events"`
+	Jql    *string        `json:"jql,omitempty"`
+	Name   string         `json:"name"`
+
+	// Secret 16 to 255 characters. Signs every request.
+	Secret *string `json:"secret,omitempty"`
+	Url    string  `json:"url"`
 }
 
 // NotificationSettings Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere.
@@ -3560,6 +4869,16 @@ type OrderOfCustomFieldOptions struct {
 // OrderOfCustomFieldOptionsPosition defines model for OrderOfCustomFieldOptions.Position.
 type OrderOfCustomFieldOptionsPosition string
 
+// OrderOfIssueTypes defines model for OrderOfIssueTypes.
+type OrderOfIssueTypes struct {
+	After        *string                    `json:"after,omitempty"`
+	IssueTypeIds *[]string                  `json:"issueTypeIds,omitempty"`
+	Position     *OrderOfIssueTypesPosition `json:"position,omitempty"`
+}
+
+// OrderOfIssueTypesPosition defines model for OrderOfIssueTypes.Position.
+type OrderOfIssueTypesPosition string
+
 // PageBeanChangelog defines model for PageBeanChangelog.
 type PageBeanChangelog struct {
 	IsLast     *bool        `json:"isLast,omitempty"`
@@ -3569,6 +4888,28 @@ type PageBeanChangelog struct {
 	StartAt    *int64       `json:"startAt,omitempty"`
 	Total      *int64       `json:"total,omitempty"`
 	Values     *[]Changelog `json:"values,omitempty"`
+}
+
+// PageBeanContextDefaultValues defines model for PageBeanContextDefaultValues.
+type PageBeanContextDefaultValues struct {
+	IsLast     *bool                   `json:"isLast,omitempty"`
+	MaxResults *int32                  `json:"maxResults,omitempty"`
+	NextPage   *string                 `json:"nextPage,omitempty"`
+	Self       *string                 `json:"self,omitempty"`
+	StartAt    *int64                  `json:"startAt,omitempty"`
+	Total      *int64                  `json:"total,omitempty"`
+	Values     *[]ContextDefaultValues `json:"values,omitempty"`
+}
+
+// PageBeanContextForProjectAndIssueType defines model for PageBeanContextForProjectAndIssueType.
+type PageBeanContextForProjectAndIssueType struct {
+	IsLast     *bool                            `json:"isLast,omitempty"`
+	MaxResults *int32                           `json:"maxResults,omitempty"`
+	NextPage   *string                          `json:"nextPage,omitempty"`
+	Self       *string                          `json:"self,omitempty"`
+	StartAt    *int64                           `json:"startAt,omitempty"`
+	Total      *int64                           `json:"total,omitempty"`
+	Values     *[]ContextForProjectAndIssueType `json:"values,omitempty"`
 }
 
 // PageBeanCustomFieldContext defines model for PageBeanCustomFieldContext.
@@ -3591,6 +4932,17 @@ type PageBeanCustomFieldContextOption struct {
 	StartAt    *int64                      `json:"startAt,omitempty"`
 	Total      *int64                      `json:"total,omitempty"`
 	Values     *[]CustomFieldContextOption `json:"values,omitempty"`
+}
+
+// PageBeanCustomFieldContextProjectMapping defines model for PageBeanCustomFieldContextProjectMapping.
+type PageBeanCustomFieldContextProjectMapping struct {
+	IsLast     *bool                               `json:"isLast,omitempty"`
+	MaxResults *int32                              `json:"maxResults,omitempty"`
+	NextPage   *string                             `json:"nextPage,omitempty"`
+	Self       *string                             `json:"self,omitempty"`
+	StartAt    *int64                              `json:"startAt,omitempty"`
+	Total      *int64                              `json:"total,omitempty"`
+	Values     *[]CustomFieldContextProjectMapping `json:"values,omitempty"`
 }
 
 // PageBeanField defines model for PageBeanField.
@@ -3624,6 +4976,50 @@ type PageBeanGroupDetails struct {
 	StartAt    *int64          `json:"startAt,omitempty"`
 	Total      *int64          `json:"total,omitempty"`
 	Values     *[]GroupDetails `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeScheme defines model for PageBeanIssueTypeScheme.
+type PageBeanIssueTypeScheme struct {
+	IsLast     *bool              `json:"isLast,omitempty"`
+	MaxResults *int32             `json:"maxResults,omitempty"`
+	NextPage   *string            `json:"nextPage,omitempty"`
+	Self       *string            `json:"self,omitempty"`
+	StartAt    *int64             `json:"startAt,omitempty"`
+	Total      *int64             `json:"total,omitempty"`
+	Values     *[]IssueTypeScheme `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeSchemeMapping defines model for PageBeanIssueTypeSchemeMapping.
+type PageBeanIssueTypeSchemeMapping struct {
+	IsLast     *bool                     `json:"isLast,omitempty"`
+	MaxResults *int32                    `json:"maxResults,omitempty"`
+	NextPage   *string                   `json:"nextPage,omitempty"`
+	Self       *string                   `json:"self,omitempty"`
+	StartAt    *int64                    `json:"startAt,omitempty"`
+	Total      *int64                    `json:"total,omitempty"`
+	Values     *[]IssueTypeSchemeMapping `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeSchemeProjects defines model for PageBeanIssueTypeSchemeProjects.
+type PageBeanIssueTypeSchemeProjects struct {
+	IsLast     *bool                      `json:"isLast,omitempty"`
+	MaxResults *int32                     `json:"maxResults,omitempty"`
+	NextPage   *string                    `json:"nextPage,omitempty"`
+	Self       *string                    `json:"self,omitempty"`
+	StartAt    *int64                     `json:"startAt,omitempty"`
+	Total      *int64                     `json:"total,omitempty"`
+	Values     *[]IssueTypeSchemeProjects `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeToContextMapping defines model for PageBeanIssueTypeToContextMapping.
+type PageBeanIssueTypeToContextMapping struct {
+	IsLast     *bool                        `json:"isLast,omitempty"`
+	MaxResults *int32                       `json:"maxResults,omitempty"`
+	NextPage   *string                      `json:"nextPage,omitempty"`
+	Self       *string                      `json:"self,omitempty"`
+	StartAt    *int64                       `json:"startAt,omitempty"`
+	Total      *int64                       `json:"total,omitempty"`
+	Values     *[]IssueTypeToContextMapping `json:"values,omitempty"`
 }
 
 // PageBeanPriority defines model for PageBeanPriority.
@@ -3837,9 +5233,11 @@ type Permissions struct {
 
 // Person defines model for Person.
 type Person struct {
-	Administrator bool `json:"administrator"`
-	OidcLinked    bool `json:"oidcLinked"`
-	User          User `json:"user"`
+	Administrator         bool            `json:"administrator"`
+	DeactivatedByProvider *bool           `json:"deactivatedByProvider,omitempty"`
+	ManagedBy             *SignInProvider `json:"managedBy,omitempty"`
+	OidcLinked            bool            `json:"oidcLinked"`
+	User                  User            `json:"user"`
 }
 
 // Priority defines model for Priority.
@@ -3986,6 +5384,11 @@ type ProjectIdentifiers struct {
 	Self *string `json:"self,omitempty"`
 }
 
+// ProjectIds defines model for ProjectIds.
+type ProjectIds struct {
+	ProjectIds *[]string `json:"projectIds,omitempty"`
+}
+
 // ProjectInsight defines model for ProjectInsight.
 type ProjectInsight struct {
 	LastIssueUpdateTime *time.Time `json:"lastIssueUpdateTime,omitempty"`
@@ -3995,6 +5398,17 @@ type ProjectInsight struct {
 // ProjectIssueSecurityLevels defines model for ProjectIssueSecurityLevels.
 type ProjectIssueSecurityLevels struct {
 	Levels *[]SecurityLevel `json:"levels,omitempty"`
+}
+
+// ProjectIssueTypeMapping defines model for ProjectIssueTypeMapping.
+type ProjectIssueTypeMapping struct {
+	IssueTypeId *string `json:"issueTypeId,omitempty"`
+	ProjectId   *string `json:"projectId,omitempty"`
+}
+
+// ProjectIssueTypeMappings defines model for ProjectIssueTypeMappings.
+type ProjectIssueTypeMappings struct {
+	Mappings *[]ProjectIssueTypeMapping `json:"mappings,omitempty"`
 }
 
 // ProjectLandingPageInfo defines model for ProjectLandingPageInfo.
@@ -4095,6 +5509,22 @@ type ProviderGroup struct {
 	GroupId       string `json:"groupId"`
 	ProviderGroup string `json:"providerGroup"`
 }
+
+// Provisioning defines model for Provisioning.
+type Provisioning struct {
+	Accounts      int                  `json:"accounts"`
+	Available     bool                 `json:"available"`
+	Id            string               `json:"id"`
+	LastCall      *time.Time           `json:"lastCall,omitempty"`
+	Name          string               `json:"name"`
+	OldTokenUntil *time.Time           `json:"oldTokenUntil,omitempty"`
+	Problem       *ProvisioningProblem `json:"problem,omitempty"`
+	ProblemAt     *time.Time           `json:"problemAt,omitempty"`
+	TokenCreated  *time.Time           `json:"tokenCreated,omitempty"`
+}
+
+// ProvisioningProblem defines model for Provisioning.Problem.
+type ProvisioningProblem string
 
 // QuietHours defines model for QuietHours.
 type QuietHours struct {
@@ -4361,8 +5791,11 @@ type Session struct {
 
 	// Language The language of emails to this person. Empty until it is set.
 	Language *string `json:"language,omitempty"`
-	SignedIn bool    `json:"signedIn"`
-	User     *User   `json:"user,omitempty"`
+
+	// Push Whether this server can send alerts to devices.
+	Push     *bool `json:"push,omitempty"`
+	SignedIn bool  `json:"signedIn"`
+	User     *User `json:"user,omitempty"`
 }
 
 // SetDefaultResolutionRequest defines model for SetDefaultResolutionRequest.
@@ -4385,11 +5818,16 @@ type SharePermissionType string
 
 // SignInChange defines model for SignInChange.
 type SignInChange struct {
-	AccountDomains      []string         `json:"accountDomains"`
-	AdministratorGroups *[]string        `json:"administratorGroups,omitempty"`
-	Groups              *[]ProviderGroup `json:"groups,omitempty"`
-	Passwords           bool             `json:"passwords"`
+	AccountDomains      []AccountDomain           `json:"accountDomains"`
+	AdministratorGroups *[]string                 `json:"administratorGroups,omitempty"`
+	Groups              *[]ProviderGroup          `json:"groups,omitempty"`
+	GroupsProvider      *string                   `json:"groupsProvider,omitempty"`
+	GroupsSource        *SignInChangeGroupsSource `json:"groupsSource,omitempty"`
+	Passwords           bool                      `json:"passwords"`
 }
+
+// SignInChangeGroupsSource defines model for SignInChange.GroupsSource.
+type SignInChangeGroupsSource string
 
 // SignInDetails defines model for SignInDetails.
 type SignInDetails struct {
@@ -4397,15 +5835,40 @@ type SignInDetails struct {
 	Password string `json:"password"`
 }
 
+// SignInLink defines model for SignInLink.
+type SignInLink struct {
+	Available bool   `json:"available"`
+	Id        string `json:"id"`
+	Linked    bool   `json:"linked"`
+	Name      string `json:"name"`
+}
+
+// SignInLinks defines model for SignInLinks.
+type SignInLinks struct {
+	HasPassword bool         `json:"hasPassword"`
+	Links       []SignInLink `json:"links"`
+}
+
+// SignInProvider defines model for SignInProvider.
+type SignInProvider struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // SignInSettings defines model for SignInSettings.
 type SignInSettings struct {
-	AccountDomains      []string        `json:"accountDomains"`
-	AdministratorGroups []string        `json:"administratorGroups"`
-	Groups              []ProviderGroup `json:"groups"`
-	Passwords           bool            `json:"passwords"`
-	Provider            string          `json:"provider"`
-	ViaProvider         bool            `json:"viaProvider"`
+	AccountDomains      []AccountDomain            `json:"accountDomains"`
+	AdministratorGroups []string                   `json:"administratorGroups"`
+	Groups              []ProviderGroup            `json:"groups"`
+	GroupsProvider      string                     `json:"groupsProvider"`
+	GroupsSource        SignInSettingsGroupsSource `json:"groupsSource"`
+	Passwords           bool                       `json:"passwords"`
+	Providers           []SignInProvider           `json:"providers"`
+	ViaProvider         bool                       `json:"viaProvider"`
 }
+
+// SignInSettingsGroupsSource defines model for SignInSettings.GroupsSource.
+type SignInSettingsGroupsSource string
 
 // SimpleLink defines model for SimpleLink.
 type SimpleLink struct {
@@ -4448,6 +5911,46 @@ type SimplifiedHierarchyLevel struct {
 	Name                   *string             `json:"name,omitempty"`
 	ProjectConfigurationId *int64              `json:"projectConfigurationId,omitempty"`
 }
+
+// SiteWebhook defines model for SiteWebhook.
+type SiteWebhook struct {
+	Active  bool      `json:"active"`
+	Created time.Time `json:"created"`
+
+	// Events At least one, each once.
+	Events       []WebhookEvent `json:"events"`
+	FailingSince *time.Time     `json:"failingSince,omitempty"`
+	Id           string         `json:"id"`
+
+	// Jql Limits events about issues, comments and files. Empty for all.
+	Jql string `json:"jql"`
+
+	// LastTry The status of the answer, or why there was none.
+	LastTry *WebhookTry `json:"lastTry,omitempty"`
+
+	// Lost Events given up since it was last turned on.
+	Lost  int64  `json:"lost"`
+	Name  string `json:"name"`
+	Owner User   `json:"owner"`
+
+	// QueryProblem What is wrong with the JQL, for the state invalidQuery.
+	QueryProblem *string `json:"queryProblem,omitempty"`
+
+	// Signed Whether it has a secret, which is never shown.
+	Signed bool `json:"signed"`
+
+	// State failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over.
+	State SiteWebhookState `json:"state"`
+
+	// Url Can contain a secret.
+	Url string `json:"url"`
+
+	// Waiting Events that are still to be sent.
+	Waiting int64 `json:"waiting"`
+}
+
+// SiteWebhookState failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over.
+type SiteWebhookState string
 
 // SoftwareIssueBean defines model for SoftwareIssueBean.
 type SoftwareIssueBean struct {
@@ -5127,6 +6630,37 @@ type Watchers struct {
 	Watchers   *[]UserDetails `json:"watchers,omitempty"`
 }
 
+// WebhookChange What is left out stays.
+type WebhookChange struct {
+	Active *bool `json:"active,omitempty"`
+
+	// Events At least one, each once.
+	Events *[]WebhookEvent `json:"events,omitempty"`
+	Jql    *string         `json:"jql,omitempty"`
+	Name   *string         `json:"name,omitempty"`
+
+	// Secret Empty to stop signing.
+	Secret *string `json:"secret,omitempty"`
+
+	// TakeOver Makes the caller the owner, whose view is sent.
+	TakeOver *bool   `json:"takeOver,omitempty"`
+	Url      *string `json:"url,omitempty"`
+}
+
+// WebhookEvent defines model for WebhookEvent.
+type WebhookEvent string
+
+// WebhookProblem address also stands for a name that doesn't exist.
+type WebhookProblem string
+
+// WebhookTry The status of the answer, or why there was none.
+type WebhookTry struct {
+	// Problem address also stands for a name that doesn't exist.
+	Problem *WebhookProblem `json:"problem,omitempty"`
+	Status  *int32          `json:"status,omitempty"`
+	Time    time.Time       `json:"time"`
+}
+
 // WorkflowCreate defines model for WorkflowCreate.
 type WorkflowCreate struct {
 	Description                     *string               `json:"description,omitempty"`
@@ -5149,6 +6683,63 @@ type WorkflowCreateResponse struct {
 	Statuses  *[]JiraWorkflowStatus `json:"statuses,omitempty"`
 	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
 }
+
+// WorkflowDraft defines model for WorkflowDraft.
+type WorkflowDraft struct {
+	BaseVersion int64     `json:"baseVersion"`
+	ChangedAt   time.Time `json:"changedAt"`
+	ChangedBy   struct {
+		AccountId   string `json:"accountId"`
+		DisplayName string `json:"displayName"`
+	} `json:"changedBy"`
+	Description    string                 `json:"description"`
+	Problems       []WorkflowDraftProblem `json:"problems"`
+	Revision       string                 `json:"revision"`
+	StatusMappings []StatusMigration      `json:"statusMappings"`
+	Statuses       []WorkflowDraftStatus  `json:"statuses"`
+	Transitions    []WorkflowTransitions  `json:"transitions"`
+	WorkflowId     string                 `json:"workflowId"`
+}
+
+// WorkflowDraftChange revision is the draft that was read, or missing for a new one. baseVersion is the version of the workflow that the draft would replace. An existing draft keeps it if it's missing.
+type WorkflowDraftChange struct {
+	BaseVersion    *int64                `json:"baseVersion,omitempty"`
+	Description    *string               `json:"description,omitempty"`
+	Revision       *string               `json:"revision,omitempty"`
+	StatusMappings *[]StatusMigration    `json:"statusMappings,omitempty"`
+	Statuses       []WorkflowDraftStatus `json:"statuses"`
+	Transitions    []WorkflowTransitions `json:"transitions"`
+}
+
+// WorkflowDraftProblem Something to repair before publishing. id is the screen, role, group, person or field that a move names.
+type WorkflowDraftProblem struct {
+	Id              *string                  `json:"id,omitempty"`
+	StatusReference *string                  `json:"statusReference,omitempty"`
+	TransitionId    *string                  `json:"transitionId,omitempty"`
+	Type            WorkflowDraftProblemType `json:"type"`
+}
+
+// WorkflowDraftProblemType defines model for WorkflowDraftProblem.Type.
+type WorkflowDraftProblemType string
+
+// WorkflowDraftRevision defines model for WorkflowDraftRevision.
+type WorkflowDraftRevision struct {
+	Revision string `json:"revision"`
+}
+
+// WorkflowDraftStatus A status in a draft. seen is the shared status as it was read. Without it, the status is new and statusReference is only a name inside the draft.
+type WorkflowDraftStatus struct {
+	Description *string `json:"description,omitempty"`
+	Name        string  `json:"name"`
+
+	// Seen A status as it was read.
+	Seen            *StatusSeen                       `json:"seen,omitempty"`
+	StatusCategory  WorkflowDraftStatusStatusCategory `json:"statusCategory"`
+	StatusReference string                            `json:"statusReference"`
+}
+
+// WorkflowDraftStatusStatusCategory defines model for WorkflowDraftStatus.StatusCategory.
+type WorkflowDraftStatusStatusCategory string
 
 // WorkflowLayout defines model for WorkflowLayout.
 type WorkflowLayout struct {
@@ -5482,6 +7073,34 @@ type GetContextsForFieldParams struct {
 	MaxResults      *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
+// GetContextDefaultValuesParams defines parameters for GetContextDefaultValues.
+type GetContextDefaultValuesParams struct {
+	ContextId   *[]int64  `form:"contextId,omitempty" json:"contextId,omitempty"`
+	IssueTypeId *[]string `form:"issueTypeId,omitempty" json:"issueTypeId,omitempty"`
+	StartAt     *int64    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetIssueTypeMappingsForContextsParams defines parameters for GetIssueTypeMappingsForContexts.
+type GetIssueTypeMappingsForContextsParams struct {
+	ContextId  *[]int64 `form:"contextId,omitempty" json:"contextId,omitempty"`
+	StartAt    *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetCustomFieldContextsForProjectsAndIssueTypesParams defines parameters for GetCustomFieldContextsForProjectsAndIssueTypes.
+type GetCustomFieldContextsForProjectsAndIssueTypesParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetProjectContextMappingParams defines parameters for GetProjectContextMapping.
+type GetProjectContextMappingParams struct {
+	ContextId  *[]int64 `form:"contextId,omitempty" json:"contextId,omitempty"`
+	StartAt    *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // GetOptionsForContextParams defines parameters for GetOptionsForContext.
 type GetOptionsForContextParams struct {
 	OptionId    *int64  `form:"optionId,omitempty" json:"optionId,omitempty"`
@@ -5721,6 +7340,44 @@ type GetSecurityLevelMembersParams struct {
 	SchemeId   *[]string `form:"schemeId,omitempty" json:"schemeId,omitempty"`
 	LevelId    *[]string `form:"levelId,omitempty" json:"levelId,omitempty"`
 	Expand     *string   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetIssueTypesForProjectParams defines parameters for GetIssueTypesForProject.
+type GetIssueTypesForProjectParams struct {
+	ProjectId int64  `form:"projectId" json:"projectId"`
+	Level     *int32 `form:"level,omitempty" json:"level,omitempty"`
+}
+
+// DeleteIssueTypeParams defines parameters for DeleteIssueType.
+type DeleteIssueTypeParams struct {
+	AlternativeIssueTypeId *string `form:"alternativeIssueTypeId,omitempty" json:"alternativeIssueTypeId,omitempty"`
+}
+
+// GetAllIssueTypeSchemesParams defines parameters for GetAllIssueTypeSchemes.
+type GetAllIssueTypeSchemesParams struct {
+	StartAt     *int64                               `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32                               `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]int64                             `form:"id,omitempty" json:"id,omitempty"`
+	OrderBy     *GetAllIssueTypeSchemesParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Expand      *string                              `form:"expand,omitempty" json:"expand,omitempty"`
+	QueryString *string                              `form:"queryString,omitempty" json:"queryString,omitempty"`
+}
+
+// GetAllIssueTypeSchemesParamsOrderBy defines parameters for GetAllIssueTypeSchemes.
+type GetAllIssueTypeSchemesParamsOrderBy string
+
+// GetIssueTypeSchemesMappingParams defines parameters for GetIssueTypeSchemesMapping.
+type GetIssueTypeSchemesMappingParams struct {
+	StartAt           *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults        *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	IssueTypeSchemeId *[]int64 `form:"issueTypeSchemeId,omitempty" json:"issueTypeSchemeId,omitempty"`
+}
+
+// GetIssueTypeSchemeForProjectsParams defines parameters for GetIssueTypeSchemeForProjects.
+type GetIssueTypeSchemeForProjectsParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ProjectId  []int64 `form:"projectId" json:"projectId"`
 }
 
 // GetFieldAutoCompleteForQueryStringParams defines parameters for GetFieldAutoCompleteForQueryString.
@@ -6046,14 +7703,32 @@ type FinishOidcParams struct {
 	ErrorUri         *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
 }
 
+// FinishOidcAtParams defines parameters for FinishOidcAt.
+type FinishOidcAtParams struct {
+	State            *string `form:"state,omitempty" json:"state,omitempty"`
+	Code             *string `form:"code,omitempty" json:"code,omitempty"`
+	Iss              *string `form:"iss,omitempty" json:"iss,omitempty"`
+	Error            *string `form:"error,omitempty" json:"error,omitempty"`
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
+	ErrorUri         *string `form:"error_uri,omitempty" json:"error_uri,omitempty"`
+}
+
 // UnlinkOidcJSONBody defines body for UnlinkOidc for application/json ContentType.
 type UnlinkOidcJSONBody struct {
-	Current string `json:"current"`
+	Current  *string `json:"current,omitempty"`
+	Provider *string `json:"provider,omitempty"`
+}
+
+// LinkOidcJSONBody defines body for LinkOidc for application/json ContentType.
+type LinkOidcJSONBody struct {
+	Current  *string `json:"current,omitempty"`
+	Provider *string `json:"provider,omitempty"`
 }
 
 // StartOidcParams defines parameters for StartOidc.
 type StartOidcParams struct {
-	Return *string `form:"return,omitempty" json:"return,omitempty"`
+	Return   *string `form:"return,omitempty" json:"return,omitempty"`
+	Provider *string `form:"provider,omitempty" json:"provider,omitempty"`
 }
 
 // ListPeopleParams defines parameters for ListPeople.
@@ -6099,6 +7774,11 @@ type SetProjectWorkflowJSONBody struct {
 	WorkflowId     openapi_types.UUID  `json:"workflowId"`
 }
 
+// RemoveProvisioningParams defines parameters for RemoveProvisioning.
+type RemoveProvisioningParams struct {
+	Release *bool `form:"release,omitempty" json:"release,omitempty"`
+}
+
 // SetRoleDetailsJSONBody defines body for SetRoleDetails for application/json ContentType.
 type SetRoleDetailsJSONBody struct {
 	Default     *SetRoleDetailsJSONBodyDefault `json:"default,omitempty"`
@@ -6109,6 +7789,11 @@ type SetRoleDetailsJSONBody struct {
 
 // SetRoleDetailsJSONBodyDefault defines model for SetRoleDetailsJSONBody.Default.
 type SetRoleDetailsJSONBodyDefault bool
+
+// DiscardWorkflowDraftParams defines parameters for DiscardWorkflowDraft.
+type DiscardWorkflowDraftParams struct {
+	Revision string `form:"revision" json:"revision"`
+}
 
 // GetIssuesForBacklogJSISParams defines parameters for GetIssuesForBacklogJSIS.
 type GetIssuesForBacklogJSISParams struct {
@@ -6179,6 +7864,24 @@ type CreateCustomFieldJSONRequestBody = CustomFieldDefinitionJsonBean
 // UpdateCustomFieldJSONRequestBody defines body for UpdateCustomField for application/json ContentType.
 type UpdateCustomFieldJSONRequestBody = UpdateCustomFieldDetails
 
+// CreateCustomFieldContextJSONRequestBody defines body for CreateCustomFieldContext for application/json ContentType.
+type CreateCustomFieldContextJSONRequestBody = CreateCustomFieldContext
+
+// SetContextDefaultValuesJSONRequestBody defines body for SetContextDefaultValues for application/json ContentType.
+type SetContextDefaultValuesJSONRequestBody = CustomFieldContextDefaultValuesUpdate
+
+// GetCustomFieldContextsForProjectsAndIssueTypesJSONRequestBody defines body for GetCustomFieldContextsForProjectsAndIssueTypes for application/json ContentType.
+type GetCustomFieldContextsForProjectsAndIssueTypesJSONRequestBody = ProjectIssueTypeMappings
+
+// UpdateCustomFieldContextJSONRequestBody defines body for UpdateCustomFieldContext for application/json ContentType.
+type UpdateCustomFieldContextJSONRequestBody = CustomFieldContextUpdateDetails
+
+// AddIssueTypesToContextJSONRequestBody defines body for AddIssueTypesToContext for application/json ContentType.
+type AddIssueTypesToContextJSONRequestBody = AddIssueTypesToContext
+
+// RemoveIssueTypesFromContextJSONRequestBody defines body for RemoveIssueTypesFromContext for application/json ContentType.
+type RemoveIssueTypesFromContextJSONRequestBody = IssueTypeIds
+
 // CreateCustomFieldOptionJSONRequestBody defines body for CreateCustomFieldOption for application/json ContentType.
 type CreateCustomFieldOptionJSONRequestBody = BulkCustomFieldOptionCreateRequest
 
@@ -6187,6 +7890,12 @@ type UpdateCustomFieldOptionJSONRequestBody = BulkCustomFieldOptionUpdateRequest
 
 // ReorderCustomFieldOptionsJSONRequestBody defines body for ReorderCustomFieldOptions for application/json ContentType.
 type ReorderCustomFieldOptionsJSONRequestBody = OrderOfCustomFieldOptions
+
+// AssignProjectsToCustomFieldContextJSONRequestBody defines body for AssignProjectsToCustomFieldContext for application/json ContentType.
+type AssignProjectsToCustomFieldContextJSONRequestBody = ProjectIds
+
+// RemoveCustomFieldContextFromProjectsJSONRequestBody defines body for RemoveCustomFieldContextFromProjects for application/json ContentType.
+type RemoveCustomFieldContextFromProjectsJSONRequestBody = ProjectIds
 
 // CreateFilterJSONRequestBody defines body for CreateFilter for application/json ContentType.
 type CreateFilterJSONRequestBody = Filter
@@ -6232,6 +7941,27 @@ type AddWatcherJSONRequestBody = AddWatcherJSONBody
 
 // CreateIssueSecuritySchemeJSONRequestBody defines body for CreateIssueSecurityScheme for application/json ContentType.
 type CreateIssueSecuritySchemeJSONRequestBody = CreateIssueSecuritySchemeDetails
+
+// CreateIssueTypeJSONRequestBody defines body for CreateIssueType for application/json ContentType.
+type CreateIssueTypeJSONRequestBody = IssueTypeCreateBean
+
+// UpdateIssueTypeJSONRequestBody defines body for UpdateIssueType for application/json ContentType.
+type UpdateIssueTypeJSONRequestBody = IssueTypeUpdateBean
+
+// CreateIssueTypeSchemeJSONRequestBody defines body for CreateIssueTypeScheme for application/json ContentType.
+type CreateIssueTypeSchemeJSONRequestBody = IssueTypeSchemeDetails
+
+// AssignIssueTypeSchemeToProjectJSONRequestBody defines body for AssignIssueTypeSchemeToProject for application/json ContentType.
+type AssignIssueTypeSchemeToProjectJSONRequestBody = IssueTypeSchemeProjectAssociation
+
+// UpdateIssueTypeSchemeJSONRequestBody defines body for UpdateIssueTypeScheme for application/json ContentType.
+type UpdateIssueTypeSchemeJSONRequestBody = IssueTypeSchemeUpdateDetails
+
+// AddIssueTypesToIssueTypeSchemeJSONRequestBody defines body for AddIssueTypesToIssueTypeScheme for application/json ContentType.
+type AddIssueTypesToIssueTypeSchemeJSONRequestBody = IssueTypeIds
+
+// ReorderIssueTypesInIssueTypeSchemeJSONRequestBody defines body for ReorderIssueTypesInIssueTypeScheme for application/json ContentType.
+type ReorderIssueTypesInIssueTypeSchemeJSONRequestBody = OrderOfIssueTypes
 
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
@@ -6308,6 +8038,12 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
+// SetDeviceSettingsJSONRequestBody defines body for SetDeviceSettings for application/json ContentType.
+type SetDeviceSettingsJSONRequestBody = DeviceSettings
+
+// SetDeviceJSONRequestBody defines body for SetDevice for application/json ContentType.
+type SetDeviceJSONRequestBody = NewDevice
+
 // SetEmailNotificationsJSONRequestBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONRequestBody = SetEmailNotificationsJSONBody
 
@@ -6316,6 +8052,12 @@ type SetEmailScheduleJSONRequestBody = EmailSchedule
 
 // EmailPasswordLinkJSONRequestBody defines body for EmailPasswordLink for application/json ContentType.
 type EmailPasswordLinkJSONRequestBody = PasswordLink
+
+// AddFieldSettingsJSONRequestBody defines body for AddFieldSettings for application/json ContentType.
+type AddFieldSettingsJSONRequestBody = FieldSettings
+
+// ChangeFieldSettingsJSONRequestBody defines body for ChangeFieldSettings for application/json ContentType.
+type ChangeFieldSettingsJSONRequestBody = FieldSettings
 
 // RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
 type RenameGroupJSONRequestBody = GroupChange
@@ -6340,6 +8082,9 @@ type SetNotificationReadJSONRequestBody SetNotificationReadJSONBody
 
 // UnlinkOidcJSONRequestBody defines body for UnlinkOidc for application/json ContentType.
 type UnlinkOidcJSONRequestBody UnlinkOidcJSONBody
+
+// LinkOidcJSONRequestBody defines body for LinkOidc for application/json ContentType.
+type LinkOidcJSONRequestBody LinkOidcJSONBody
 
 // ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
 type ResetPasswordJSONRequestBody = PasswordReset
@@ -6368,6 +8113,9 @@ type RestoreProjectJSONRequestBody = ProjectRestoration
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody
 
+// CreateProvisioningTokenJSONRequestBody defines body for CreateProvisioningToken for application/json ContentType.
+type CreateProvisioningTokenJSONRequestBody = NewProvisioningToken
+
 // SetRoleDetailsJSONRequestBody defines body for SetRoleDetails for application/json ContentType.
 type SetRoleDetailsJSONRequestBody SetRoleDetailsJSONBody
 
@@ -6391,6 +8139,18 @@ type SaveStatusesJSONRequestBody = StatusEdits
 
 // CreateApiTokenJSONRequestBody defines body for CreateApiToken for application/json ContentType.
 type CreateApiTokenJSONRequestBody = NewApiToken
+
+// CreateWebhookJSONRequestBody defines body for CreateWebhook for application/json ContentType.
+type CreateWebhookJSONRequestBody = NewWebhook
+
+// ChangeWebhookJSONRequestBody defines body for ChangeWebhook for application/json ContentType.
+type ChangeWebhookJSONRequestBody = WebhookChange
+
+// SaveWorkflowDraftJSONRequestBody defines body for SaveWorkflowDraft for application/json ContentType.
+type SaveWorkflowDraftJSONRequestBody = WorkflowDraftChange
+
+// PublishWorkflowDraftJSONRequestBody defines body for PublishWorkflowDraft for application/json ContentType.
+type PublishWorkflowDraftJSONRequestBody = WorkflowDraftRevision
 
 // RenameWorkflowJSONRequestBody defines body for RenameWorkflow for application/json ContentType.
 type RenameWorkflowJSONRequestBody = WorkflowName
@@ -12803,6 +14563,1151 @@ func (a WorkflowUpdate) MarshalJSON() ([]byte, error) {
 		}
 	}
 	return runtime.JSONMarshal(object)
+}
+
+// AsIssueTypeDefaultValuePayload returns the union data inside the IssueTypeDefaultValue_Value as a IssueTypeDefaultValuePayload
+func (t IssueTypeDefaultValue_Value) AsIssueTypeDefaultValuePayload() (IssueTypeDefaultValuePayload, error) {
+	var body IssueTypeDefaultValuePayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValuePayload overwrites any union data inside the IssueTypeDefaultValue_Value as the provided IssueTypeDefaultValuePayload
+func (t *IssueTypeDefaultValue_Value) FromIssueTypeDefaultValuePayload(v IssueTypeDefaultValuePayload) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValuePayload performs a merge with any union data inside the IssueTypeDefaultValue_Value, using the provided IssueTypeDefaultValuePayload
+func (t *IssueTypeDefaultValue_Value) MergeIssueTypeDefaultValuePayload(v IssueTypeDefaultValuePayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t IssueTypeDefaultValue_Value) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *IssueTypeDefaultValue_Value) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsIssueTypeDefaultValueCascadingOptionPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueCascadingOptionPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueCascadingOptionPayload() (IssueTypeDefaultValueCascadingOptionPayload, error) {
+	var body IssueTypeDefaultValueCascadingOptionPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueCascadingOptionPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueCascadingOptionPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueCascadingOptionPayload(v IssueTypeDefaultValueCascadingOptionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"option.cascading"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueCascadingOptionPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueCascadingOptionPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueCascadingOptionPayload(v IssueTypeDefaultValueCascadingOptionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"option.cascading"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueMultipleOptionPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueMultipleOptionPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueMultipleOptionPayload() (IssueTypeDefaultValueMultipleOptionPayload, error) {
+	var body IssueTypeDefaultValueMultipleOptionPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueMultipleOptionPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueMultipleOptionPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueMultipleOptionPayload(v IssueTypeDefaultValueMultipleOptionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"option.multiple"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueMultipleOptionPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueMultipleOptionPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueMultipleOptionPayload(v IssueTypeDefaultValueMultipleOptionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"option.multiple"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueSingleOptionPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueSingleOptionPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueSingleOptionPayload() (IssueTypeDefaultValueSingleOptionPayload, error) {
+	var body IssueTypeDefaultValueSingleOptionPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueSingleOptionPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueSingleOptionPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueSingleOptionPayload(v IssueTypeDefaultValueSingleOptionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"option.single"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueSingleOptionPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueSingleOptionPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueSingleOptionPayload(v IssueTypeDefaultValueSingleOptionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"option.single"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueSingleUserPickerPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueSingleUserPickerPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueSingleUserPickerPayload() (IssueTypeDefaultValueSingleUserPickerPayload, error) {
+	var body IssueTypeDefaultValueSingleUserPickerPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueSingleUserPickerPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueSingleUserPickerPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueSingleUserPickerPayload(v IssueTypeDefaultValueSingleUserPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"single.user.select"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueSingleUserPickerPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueSingleUserPickerPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueSingleUserPickerPayload(v IssueTypeDefaultValueSingleUserPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"single.user.select"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueMultiUserPickerPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueMultiUserPickerPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueMultiUserPickerPayload() (IssueTypeDefaultValueMultiUserPickerPayload, error) {
+	var body IssueTypeDefaultValueMultiUserPickerPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueMultiUserPickerPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueMultiUserPickerPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueMultiUserPickerPayload(v IssueTypeDefaultValueMultiUserPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"multi.user.select"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueMultiUserPickerPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueMultiUserPickerPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueMultiUserPickerPayload(v IssueTypeDefaultValueMultiUserPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"multi.user.select"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueSingleGroupPickerPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueSingleGroupPickerPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueSingleGroupPickerPayload() (IssueTypeDefaultValueSingleGroupPickerPayload, error) {
+	var body IssueTypeDefaultValueSingleGroupPickerPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueSingleGroupPickerPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueSingleGroupPickerPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueSingleGroupPickerPayload(v IssueTypeDefaultValueSingleGroupPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"grouppicker.single"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueSingleGroupPickerPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueSingleGroupPickerPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueSingleGroupPickerPayload(v IssueTypeDefaultValueSingleGroupPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"grouppicker.single"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueMultipleGroupPickerPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueMultipleGroupPickerPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueMultipleGroupPickerPayload() (IssueTypeDefaultValueMultipleGroupPickerPayload, error) {
+	var body IssueTypeDefaultValueMultipleGroupPickerPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueMultipleGroupPickerPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueMultipleGroupPickerPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueMultipleGroupPickerPayload(v IssueTypeDefaultValueMultipleGroupPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"grouppicker.multiple"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueMultipleGroupPickerPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueMultipleGroupPickerPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueMultipleGroupPickerPayload(v IssueTypeDefaultValueMultipleGroupPickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"grouppicker.multiple"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueDatePickerPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueDatePickerPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueDatePickerPayload() (IssueTypeDefaultValueDatePickerPayload, error) {
+	var body IssueTypeDefaultValueDatePickerPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueDatePickerPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueDatePickerPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueDatePickerPayload(v IssueTypeDefaultValueDatePickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"datepicker"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueDatePickerPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueDatePickerPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueDatePickerPayload(v IssueTypeDefaultValueDatePickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"datepicker"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueDateTimePickerPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueDateTimePickerPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueDateTimePickerPayload() (IssueTypeDefaultValueDateTimePickerPayload, error) {
+	var body IssueTypeDefaultValueDateTimePickerPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueDateTimePickerPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueDateTimePickerPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueDateTimePickerPayload(v IssueTypeDefaultValueDateTimePickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"datetimepicker"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueDateTimePickerPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueDateTimePickerPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueDateTimePickerPayload(v IssueTypeDefaultValueDateTimePickerPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"datetimepicker"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueUrlPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueUrlPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueUrlPayload() (IssueTypeDefaultValueUrlPayload, error) {
+	var body IssueTypeDefaultValueUrlPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueUrlPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueUrlPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueUrlPayload(v IssueTypeDefaultValueUrlPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"url"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueUrlPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueUrlPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueUrlPayload(v IssueTypeDefaultValueUrlPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"url"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueProjectPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueProjectPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueProjectPayload() (IssueTypeDefaultValueProjectPayload, error) {
+	var body IssueTypeDefaultValueProjectPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueProjectPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueProjectPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueProjectPayload(v IssueTypeDefaultValueProjectPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"project"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueProjectPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueProjectPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueProjectPayload(v IssueTypeDefaultValueProjectPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"project"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueFloatPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueFloatPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueFloatPayload() (IssueTypeDefaultValueFloatPayload, error) {
+	var body IssueTypeDefaultValueFloatPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueFloatPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueFloatPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueFloatPayload(v IssueTypeDefaultValueFloatPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"float"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueFloatPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueFloatPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueFloatPayload(v IssueTypeDefaultValueFloatPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"float"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueLabelsPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueLabelsPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueLabelsPayload() (IssueTypeDefaultValueLabelsPayload, error) {
+	var body IssueTypeDefaultValueLabelsPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueLabelsPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueLabelsPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueLabelsPayload(v IssueTypeDefaultValueLabelsPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"labels"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueLabelsPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueLabelsPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueLabelsPayload(v IssueTypeDefaultValueLabelsPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"labels"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueTextFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueTextFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueTextFieldPayload() (IssueTypeDefaultValueTextFieldPayload, error) {
+	var body IssueTypeDefaultValueTextFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueTextFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueTextFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueTextFieldPayload(v IssueTypeDefaultValueTextFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"textfield"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueTextFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueTextFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueTextFieldPayload(v IssueTypeDefaultValueTextFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"textfield"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueTextAreaPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueTextAreaPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueTextAreaPayload() (IssueTypeDefaultValueTextAreaPayload, error) {
+	var body IssueTypeDefaultValueTextAreaPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueTextAreaPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueTextAreaPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueTextAreaPayload(v IssueTypeDefaultValueTextAreaPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"textarea"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueTextAreaPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueTextAreaPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueTextAreaPayload(v IssueTypeDefaultValueTextAreaPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"textarea"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueLongTextPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueLongTextPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueLongTextPayload() (IssueTypeDefaultValueLongTextPayload, error) {
+	var body IssueTypeDefaultValueLongTextPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueLongTextPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueLongTextPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueLongTextPayload(v IssueTypeDefaultValueLongTextPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"longtext"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueLongTextPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueLongTextPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueLongTextPayload(v IssueTypeDefaultValueLongTextPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"longtext"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueReadOnlyPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueReadOnlyPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueReadOnlyPayload() (IssueTypeDefaultValueReadOnlyPayload, error) {
+	var body IssueTypeDefaultValueReadOnlyPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueReadOnlyPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueReadOnlyPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueReadOnlyPayload(v IssueTypeDefaultValueReadOnlyPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"readonly"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueReadOnlyPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueReadOnlyPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueReadOnlyPayload(v IssueTypeDefaultValueReadOnlyPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"readonly"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueSingleVersionPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueSingleVersionPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueSingleVersionPayload() (IssueTypeDefaultValueSingleVersionPayload, error) {
+	var body IssueTypeDefaultValueSingleVersionPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueSingleVersionPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueSingleVersionPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueSingleVersionPayload(v IssueTypeDefaultValueSingleVersionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"version.single"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueSingleVersionPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueSingleVersionPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueSingleVersionPayload(v IssueTypeDefaultValueSingleVersionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"version.single"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueMultipleVersionPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueMultipleVersionPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueMultipleVersionPayload() (IssueTypeDefaultValueMultipleVersionPayload, error) {
+	var body IssueTypeDefaultValueMultipleVersionPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueMultipleVersionPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueMultipleVersionPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueMultipleVersionPayload(v IssueTypeDefaultValueMultipleVersionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"version.multiple"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueMultipleVersionPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueMultipleVersionPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueMultipleVersionPayload(v IssueTypeDefaultValueMultipleVersionPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"version.multiple"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeStringFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeStringFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeStringFieldPayload() (IssueTypeDefaultValueForgeStringFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeStringFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeStringFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeStringFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeStringFieldPayload(v IssueTypeDefaultValueForgeStringFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.string"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeStringFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeStringFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeStringFieldPayload(v IssueTypeDefaultValueForgeStringFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.string"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeMultiStringFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeMultiStringFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeMultiStringFieldPayload() (IssueTypeDefaultValueForgeMultiStringFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeMultiStringFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeMultiStringFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeMultiStringFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeMultiStringFieldPayload(v IssueTypeDefaultValueForgeMultiStringFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.string.list"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeMultiStringFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeMultiStringFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeMultiStringFieldPayload(v IssueTypeDefaultValueForgeMultiStringFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.string.list"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeObjectFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeObjectFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeObjectFieldPayload() (IssueTypeDefaultValueForgeObjectFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeObjectFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeObjectFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeObjectFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeObjectFieldPayload(v IssueTypeDefaultValueForgeObjectFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.object"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeObjectFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeObjectFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeObjectFieldPayload(v IssueTypeDefaultValueForgeObjectFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.object"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeDateFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeDateFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeDateFieldPayload() (IssueTypeDefaultValueForgeDateFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeDateFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeDateFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeDateFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeDateFieldPayload(v IssueTypeDefaultValueForgeDateFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.date"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeDateFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeDateFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeDateFieldPayload(v IssueTypeDefaultValueForgeDateFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.date"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeDateTimeFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeDateTimeFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeDateTimeFieldPayload() (IssueTypeDefaultValueForgeDateTimeFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeDateTimeFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeDateTimeFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeDateTimeFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeDateTimeFieldPayload(v IssueTypeDefaultValueForgeDateTimeFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.datetime"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeDateTimeFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeDateTimeFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeDateTimeFieldPayload(v IssueTypeDefaultValueForgeDateTimeFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.datetime"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeGroupFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeGroupFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeGroupFieldPayload() (IssueTypeDefaultValueForgeGroupFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeGroupFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeGroupFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeGroupFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeGroupFieldPayload(v IssueTypeDefaultValueForgeGroupFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.group"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeGroupFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeGroupFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeGroupFieldPayload(v IssueTypeDefaultValueForgeGroupFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.group"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeMultiGroupFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeMultiGroupFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeMultiGroupFieldPayload() (IssueTypeDefaultValueForgeMultiGroupFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeMultiGroupFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeMultiGroupFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeMultiGroupFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeMultiGroupFieldPayload(v IssueTypeDefaultValueForgeMultiGroupFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.group.list"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeMultiGroupFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeMultiGroupFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeMultiGroupFieldPayload(v IssueTypeDefaultValueForgeMultiGroupFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.group.list"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeNumberFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeNumberFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeNumberFieldPayload() (IssueTypeDefaultValueForgeNumberFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeNumberFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeNumberFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeNumberFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeNumberFieldPayload(v IssueTypeDefaultValueForgeNumberFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.number"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeNumberFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeNumberFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeNumberFieldPayload(v IssueTypeDefaultValueForgeNumberFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.number"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeUserFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeUserFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeUserFieldPayload() (IssueTypeDefaultValueForgeUserFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeUserFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeUserFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeUserFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeUserFieldPayload(v IssueTypeDefaultValueForgeUserFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.user"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeUserFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeUserFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeUserFieldPayload(v IssueTypeDefaultValueForgeUserFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.user"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsIssueTypeDefaultValueForgeMultiUserFieldPayload returns the union data inside the IssueTypeDefaultValuePayload as a IssueTypeDefaultValueForgeMultiUserFieldPayload
+func (t IssueTypeDefaultValuePayload) AsIssueTypeDefaultValueForgeMultiUserFieldPayload() (IssueTypeDefaultValueForgeMultiUserFieldPayload, error) {
+	var body IssueTypeDefaultValueForgeMultiUserFieldPayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValueForgeMultiUserFieldPayload overwrites any union data inside the IssueTypeDefaultValuePayload as the provided IssueTypeDefaultValueForgeMultiUserFieldPayload
+func (t *IssueTypeDefaultValuePayload) FromIssueTypeDefaultValueForgeMultiUserFieldPayload(v IssueTypeDefaultValueForgeMultiUserFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.user.list"}`))
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValueForgeMultiUserFieldPayload performs a merge with any union data inside the IssueTypeDefaultValuePayload, using the provided IssueTypeDefaultValueForgeMultiUserFieldPayload
+func (t *IssueTypeDefaultValuePayload) MergeIssueTypeDefaultValueForgeMultiUserFieldPayload(v IssueTypeDefaultValueForgeMultiUserFieldPayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"forge.user.list"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t IssueTypeDefaultValuePayload) Discriminator() (string, error) {
+	var discriminator struct {
+		Discriminator string `json:"type"`
+	}
+	err := runtime.JSONUnmarshal(t.union, &discriminator)
+	return discriminator.Discriminator, err
+}
+
+func (t IssueTypeDefaultValuePayload) ValueByDiscriminator() (any, error) {
+	discriminator, err := t.Discriminator()
+	if err != nil {
+		return nil, err
+	}
+	switch discriminator {
+	case "datepicker":
+		return t.AsIssueTypeDefaultValueDatePickerPayload()
+	case "datetimepicker":
+		return t.AsIssueTypeDefaultValueDateTimePickerPayload()
+	case "float":
+		return t.AsIssueTypeDefaultValueFloatPayload()
+	case "forge.date":
+		return t.AsIssueTypeDefaultValueForgeDateFieldPayload()
+	case "forge.datetime":
+		return t.AsIssueTypeDefaultValueForgeDateTimeFieldPayload()
+	case "forge.group":
+		return t.AsIssueTypeDefaultValueForgeGroupFieldPayload()
+	case "forge.group.list":
+		return t.AsIssueTypeDefaultValueForgeMultiGroupFieldPayload()
+	case "forge.number":
+		return t.AsIssueTypeDefaultValueForgeNumberFieldPayload()
+	case "forge.object":
+		return t.AsIssueTypeDefaultValueForgeObjectFieldPayload()
+	case "forge.string":
+		return t.AsIssueTypeDefaultValueForgeStringFieldPayload()
+	case "forge.string.list":
+		return t.AsIssueTypeDefaultValueForgeMultiStringFieldPayload()
+	case "forge.user":
+		return t.AsIssueTypeDefaultValueForgeUserFieldPayload()
+	case "forge.user.list":
+		return t.AsIssueTypeDefaultValueForgeMultiUserFieldPayload()
+	case "grouppicker.multiple":
+		return t.AsIssueTypeDefaultValueMultipleGroupPickerPayload()
+	case "grouppicker.single":
+		return t.AsIssueTypeDefaultValueSingleGroupPickerPayload()
+	case "labels":
+		return t.AsIssueTypeDefaultValueLabelsPayload()
+	case "longtext":
+		return t.AsIssueTypeDefaultValueLongTextPayload()
+	case "multi.user.select":
+		return t.AsIssueTypeDefaultValueMultiUserPickerPayload()
+	case "option.cascading":
+		return t.AsIssueTypeDefaultValueCascadingOptionPayload()
+	case "option.multiple":
+		return t.AsIssueTypeDefaultValueMultipleOptionPayload()
+	case "option.single":
+		return t.AsIssueTypeDefaultValueSingleOptionPayload()
+	case "project":
+		return t.AsIssueTypeDefaultValueProjectPayload()
+	case "readonly":
+		return t.AsIssueTypeDefaultValueReadOnlyPayload()
+	case "single.user.select":
+		return t.AsIssueTypeDefaultValueSingleUserPickerPayload()
+	case "textarea":
+		return t.AsIssueTypeDefaultValueTextAreaPayload()
+	case "textfield":
+		return t.AsIssueTypeDefaultValueTextFieldPayload()
+	case "url":
+		return t.AsIssueTypeDefaultValueUrlPayload()
+	case "version.multiple":
+		return t.AsIssueTypeDefaultValueMultipleVersionPayload()
+	case "version.single":
+		return t.AsIssueTypeDefaultValueSingleVersionPayload()
+	default:
+		return nil, errors.New("unknown discriminator value: " + discriminator)
+	}
+}
+
+func (t IssueTypeDefaultValuePayload) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *IssueTypeDefaultValuePayload) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsIssueTypeDefaultValuePayload returns the union data inside the IssueTypeDefaultValueUpdate_Value as a IssueTypeDefaultValuePayload
+func (t IssueTypeDefaultValueUpdate_Value) AsIssueTypeDefaultValuePayload() (IssueTypeDefaultValuePayload, error) {
+	var body IssueTypeDefaultValuePayload
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromIssueTypeDefaultValuePayload overwrites any union data inside the IssueTypeDefaultValueUpdate_Value as the provided IssueTypeDefaultValuePayload
+func (t *IssueTypeDefaultValueUpdate_Value) FromIssueTypeDefaultValuePayload(v IssueTypeDefaultValuePayload) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeIssueTypeDefaultValuePayload performs a merge with any union data inside the IssueTypeDefaultValueUpdate_Value, using the provided IssueTypeDefaultValuePayload
+func (t *IssueTypeDefaultValueUpdate_Value) MergeIssueTypeDefaultValuePayload(v IssueTypeDefaultValuePayload) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t IssueTypeDefaultValueUpdate_Value) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *IssueTypeDefaultValueUpdate_Value) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
 }
 
 // AsCompoundClause returns the union data inside the JqlQueryClause as a CompoundClause

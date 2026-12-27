@@ -156,6 +156,9 @@ func (c *Client) importProjects(ctx context.Context, keys []string, known people
 			}
 			continue
 		}
+		if err := job.readTypes(ctx, conn); err != nil {
+			return fmt.Errorf("import %s: %w", key, writeError(ctx, err))
+		}
 		if err := job.readPages(ctx, c, out); err != nil {
 			return fmt.Errorf("import %s: %w. Repeat the command to resume", key, err)
 		}

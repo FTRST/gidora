@@ -1,8 +1,10 @@
 // Made-up data for the mock server. Everyone and everything here is invented.
 import type { components } from '../src/api/schema'
+import { existsFor } from './contexts.ts'
 import type { MockField } from './fields.ts'
 import { initialScreens } from './screens.ts'
 import type { Trashed } from './trash.ts'
+import type { MockWebhook } from './webhooks.ts'
 
 export interface MockUser {
   accountId: string
@@ -47,6 +49,14 @@ export interface MockChange {
   created: string
   items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string }[]
 }
+export interface MockDevice {
+  id: string
+  accountId: string
+  name: string
+  created: string
+  current: boolean
+}
+
 export interface MockNotification {
   id: string
   recipient: string
@@ -137,11 +147,22 @@ export const statuses = [
   { id: '3', name: 'Done', category: 3 },
 ]
 export const categoryOf = (state: State, statusId: string) => statusCategories.find((c) => c.id === state.statuses.find((s) => s.id === statusId)?.category)!
-export const issueTypes = [
-  { id: '1', name: 'Task', description: 'A piece of work.', subtask: false },
-  { id: '2', name: 'Bug', description: 'Something that is broken.', subtask: false },
-  { id: '3', name: 'Story', description: 'Something a user wants to do.', subtask: false },
+/** The icon is the number of a drawing. */
+export type MockType = { id: string; name: string; description: string; icon: number }
+/** The first type is the default, unless the scheme names another one. */
+export type MockTypeScheme = { id: string; name: string; description: string; types: string[]; default?: string }
+const issueTypes = (): MockType[] => [
+  { id: '1', name: 'Task', description: 'A piece of work.', icon: 1 },
+  { id: '2', name: 'Bug', description: 'Something that is broken.', icon: 2 },
+  { id: '3', name: 'Story', description: 'Something a user wants to do.', icon: 3 },
 ]
+export const typeScheme = (state: State, project: string) => state.typeSchemes.find((s) => s.id === (state.projectTypeSchemes.get(project) ?? '1'))!
+/** The types that a project offers, in their order. */
+export const typesOf = (state: State, project: string) => typeScheme(state, project).types.map((id) => state.types.find((t) => t.id === id)!)
+/** The types that someone may know: those of the projects they see. */
+export function visibleTypes(state: State) {
+  return state.types.filter((t) => state.admins.has(state.me) || state.projects.some((p) => canWatch(state, p.id, state.me) && typesOf(state, p.id).includes(t)))
+}
 export const priorities = [
   { id: '1', name: 'Highest', statusColor: '#b42318' },
   { id: '2', name: 'High', statusColor: '#c4320a' },
@@ -289,7 +310,8 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], withoutFinished: new Set<string>(), estimates: new Map<string, string>(), screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), defaultScheme: 1, projectSchemes: new Map(projects.map(p => [p.id, 1])), provider: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as string[], groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Set<string>(), workflows, assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), resolutions: resolutions(), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), projectNotify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), schedules: new Map<string, components['schemas']['EmailSchedule']>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, components['schemas']['BoardColumn'][]>() }
+  return { types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
+    webhooks: [] as MockWebhook[], news: new Set<() => void>(), push: false, devices: [] as MockDevice[], trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], withoutFinished: new Set<string>(), estimates: new Map<string, string>(), screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), defaultScheme: 1, projectSchemes: new Map(projects.map(p => [p.id, 1])), providers: [] as { id: string; name: string }[], linking: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as { domain: string; provider: string }[], groupsProvider: 'main', groupsSource: 'signIn' as 'signIn' | 'scim', groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Map<string, Set<string>>(), scimAccess: new Map<string, Pick<components['schemas']['Provisioning'], 'tokenCreated' | 'oldTokenUntil' | 'lastCall' | 'problem' | 'problemAt'>>(), managed: new Map<string, { provider: string; active: boolean }>(), workflows, drafts: new Map<string, components['schemas']['WorkflowDraft']>(), assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), resolutions: resolutions(), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), projectNotify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), schedules: new Map<string, components['schemas']['EmailSchedule']>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, components['schemas']['BoardColumn'][]>() }
 }
 export type State = ReturnType<typeof seed>
 
@@ -345,7 +367,7 @@ export function grantReasons(state: State, project: string, id: string, issue?: 
       case 'group': return groupsOf(state, id).filter((g) => g.groupId === value).map((g) => ({ permission, type, group: g.name }) as const)
       case 'user': return value === id ? [{ permission, type }] : []
       case 'projectLead': return state.projects.some((p) => p.id === project && p.leadAccountId === id) ? [{ permission, type }] : []
-      case 'userCustomField': return value && issue?.custom?.[value]?.includes(id) && state.fields.some(f => f.id === value && !f.trashed) ? [{ permission, type }] : []
+      case 'userCustomField': return value && issue?.custom?.[value]?.includes(id) && state.fields.some(f => f.id === value && !f.trashed && existsFor(f, issue)) ? [{ permission, type }] : []
       case 'reporter': return issue?.reporter === id ? [{ permission, type }] : []
       case 'assignee': return issue?.assignee === id ? [{ permission, type }] : []
     }

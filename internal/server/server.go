@@ -20,6 +20,7 @@ import (
 	"github.com/occupysaas/gidora/internal/filters"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/issuetypes"
 	"github.com/occupysaas/gidora/internal/jira"
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -30,6 +31,7 @@ import (
 	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/trash"
 	"github.com/occupysaas/gidora/internal/users"
+	"github.com/occupysaas/gidora/internal/webhooks"
 	"github.com/occupysaas/gidora/internal/workflows"
 )
 
@@ -43,12 +45,17 @@ type Config struct {
 	URL string
 	// Version is Gidora's own, such as 0.1.0-rc.1, or dev.
 	Version string
-	OIDC    auth.OIDCConfig
+	// OIDC lists the sign-in providers, in the order of their buttons.
+	OIDC []auth.OIDCConfig
 	// Mail is nil if email isn't set up.
 	Mail *mail.Sender
 	// FileLimit is the largest attachment in bytes. With 0 nobody can add any.
 	FileLimit int64
 	Jira      *jira.Runner
+	// Live is nil if pages can't hear of news and have to ask.
+	Live *notifications.Live
+	// Webhooks is nil if nothing sends their events from here.
+	Webhooks *webhooks.Service
 }
 
 // New returns the handler for the whole site.
@@ -99,15 +106,19 @@ func New(c Config) (http.Handler, error) {
 	issueList.Routes(mux)
 	issueList.MoveRoutes(mux)
 	issueList.WatchRoutes(mux)
+	if c.Webhooks == nil {
+		c.Webhooks = &webhooks.Service{DB: c.DB}
+	}
+	c.Webhooks.Routes(mux, accounts, issueList)
 	perms := permissions{issueList}
 	mux.HandleFunc("GET /rest/api/3/permissions", accounts.Require(allPermissions))
 	mux.HandleFunc("GET /rest/api/3/mypermissions", accounts.Require(perms.mine))
 	mux.HandleFunc("POST /rest/api/3/permissions/check", accounts.Require(perms.bulk))
 	search.Routes(mux, issueList)
-	fields.Routes(mux, accounts, issues.SystemFields)
+	fields.Routes(mux, accounts, issues.SystemFields, issues.CheckDefault)
 	fields.ScreenRoutes(mux, accounts)
 	filters.Routes(mux, accounts, issues.SystemFields)
-	notifications.Routes(mux, accounts)
+	notifications.Routes(mux, accounts, c.Live)
 	(&comments.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
@@ -117,6 +128,7 @@ func New(c Config) (http.Handler, error) {
 	boardList.EstimateRoutes(mux)
 	(&metadata.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	resolutions.Routes(mux, accounts)
+	issuetypes.Routes(mux, accounts)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r), c.Version))

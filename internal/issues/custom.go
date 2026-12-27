@@ -23,38 +23,144 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 )
 
-func (s *Service) formFields(r *http.Request, u auth.User) ([]api.FieldCreateMetadata, error) {
-	origin := s.Auth.Origin(r)
-	out := fieldInfo(origin, u)
-	all, err := fields.List(r.Context(), s.DB, nil)
-	if err != nil {
-		return nil, err
+// formFields describes the fields of forms. What custom fields offer depends on the
+// project and the type.
+type formFields struct {
+	system  []api.FieldCreateMetadata
+	types   map[int64][]metadata.Type // by project
+	custom  []fields.Field
+	uses    fields.Uses
+	options map[int64][]fields.Option // by context
+	origin  string
+}
+
+// formFields reads what the forms of these projects need, in one go.
+func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (form formFields, err error) {
+	form.origin = s.Auth.Origin(r)
+	form.system = fieldInfo(form.origin, u)
+	if form.types, err = metadata.ProjectTypes(r.Context(), s.DB, u.AccountID, projects...); err != nil {
+		return form, err
+	}
+	if form.custom, err = fields.List(r.Context(), s.DB, nil); err != nil {
+		return form, err
 	}
 	var ids []int64
-	for _, f := range all {
-		if f.Choices() {
-			ids = append(ids, f.ID)
+	for _, f := range form.custom {
+		ids = append(ids, f.ID)
+	}
+	if form.uses, err = fields.ReadUses(r.Context(), s.DB, u.AccountID, projects, ids); err != nil {
+		return form, err
+	}
+	form.options, err = fields.Options(r.Context(), s.DB, form.uses.Contexts())
+	return form, err
+}
+
+// of returns the fields that exist in a project for a type.
+func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, error) {
+	out := slices.Clone(form.system)
+	types := []any{}
+	for _, t := range form.types[project] {
+		types = append(types, t.API(form.origin))
+	}
+	for n := range out {
+		if *out[n].Key == "issuetype" {
+			out[n].AllowedValues = &types
 		}
 	}
-	options, err := fields.Options(r.Context(), s.DB, ids)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range all {
+	uses := form.uses.Of(project, kind)
+	for _, f := range form.custom {
+		use, ok := uses[f.ID]
+		if !ok {
+			continue
+		}
 		key, schema := f.Key(), f.Schema()
 		meta := api.FieldCreateMetadata{Key: &key, FieldId: &key, Name: &f.Name, Schema: &schema, Required: new(bool), HasDefaultValue: new(bool), Operations: &[]string{"set"}}
+		options := form.options[use.Context]
 		if f.Choices() {
 			allowed := []any{}
-			for _, o := range options[f.ID] {
+			for _, o := range options {
 				if !o.Disabled {
-					allowed = append(allowed, choiceValue(origin, o.Id, o.Value))
+					allowed = append(allowed, choiceValue(form.origin, o.Id, o.Value))
 				}
 			}
 			meta.AllowedValues = &allowed
 		}
+		if _, list := defaultValue(f, use.Default, options); len(list) > 0 {
+			value, err := values{f.ID: list}.render(f, form.origin, nil)
+			if err != nil {
+				return nil, err
+			}
+			meta.DefaultValue, meta.HasDefaultValue = value, new(true)
+		}
 		out = append(out, meta)
 	}
 	return out, nil
+}
+
+// CheckDefault says what is wrong with the text of a default value, if anything.
+func CheckDefault(f fields.Field, text string, options []fields.Option) string {
+	_, message := parseValues(f, actionValue(f.Kind, text), options, nil)
+	return message
+}
+
+// defaultValue returns what a new issue gets in a field that the request leaves out,
+// as the API takes it and as it is stored. Choices that are disabled don't count.
+func defaultValue(f fields.Field, text string, options []fields.Option) (json.RawMessage, []value) {
+	if f.Choices() {
+		ids := slices.DeleteFunc(splitIDs(text), func(id string) bool {
+			return !slices.ContainsFunc(options, func(o fields.Option) bool { return o.Id == id && !o.Disabled })
+		})
+		text = strings.Join(ids, ",")
+	}
+	raw := actionValue(f.Kind, text)
+	list, message := parseValues(f, raw, options, nil)
+	if message != "" {
+		return nil, nil
+	}
+	return raw, list
+}
+
+// addDefaults gives the fields that the request leaves out their default values. The
+// lock keeps them as they are until the issue is saved.
+func (i issue) addDefaults(ctx context.Context, tx pgx.Tx, u auth.User, custom map[string]json.RawMessage) error {
+	if _, err := fields.LockScreens(ctx, tx); err != nil {
+		return err
+	}
+	all, err := fields.List(ctx, tx, nil)
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for _, f := range all {
+		if _, sent := custom[f.Key()]; !sent {
+			ids = append(ids, f.ID)
+		}
+	}
+	uses, err := fields.ReadUses(ctx, tx, u.AccountID, []int64{i.projectID}, ids)
+	if err != nil {
+		return err
+	}
+	here := uses.Of(i.projectID, i.kind.ID)
+	var contexts []int64
+	for _, f := range all {
+		if use := here[f.ID]; f.Choices() && use.Default != "" {
+			contexts = append(contexts, use.Context)
+		}
+	}
+	options, err := fields.Options(ctx, tx, contexts)
+	if err != nil {
+		return err
+	}
+	for _, f := range all {
+		use := here[f.ID]
+		if use.Default == "" {
+			continue
+		}
+		if raw, list := defaultValue(f, use.Default, options[use.Context]); len(list) > 0 {
+			custom[f.Key()] = raw
+		}
+	}
+	return nil
 }
 
 func choiceValue(origin, id, value string) map[string]string {
@@ -104,6 +210,8 @@ func MomentHistory(t time.Time) (string, string) {
 	return t.UTC().Format(TimeFormat), t.UTC().Format("2006-01-02 15:04:05 UTC")
 }
 
+// readValues leaves out the values of fields that don't exist for their issue. They
+// stay stored, in case the field comes back.
 func readValues(ctx context.Context, db metadata.Querier, viewer string, issues, ids []int64) (map[int64]values, error) {
 	out := map[int64]values{}
 	if len(ids) == 0 || len(issues) == 0 {
@@ -114,7 +222,7 @@ func readValues(ctx context.Context, db metadata.Querier, viewer string, issues,
 		FROM custom_values v JOIN issues i ON i.id = v.issue_id
 		JOIN custom_fields f ON f.id = v.field_id AND NOT f.trashed
 		LEFT JOIN custom_options o ON o.id = v.option_id LEFT JOIN users u ON u.account_id = v.account_id
-		WHERE `+access.VisibleIssue("i", "$1")+` AND v.issue_id = ANY($2) AND v.field_id = ANY($3)
+		WHERE `+access.VisibleIssue("i", "$1")+` AND v.issue_id = ANY($2) AND v.field_id = ANY($3) AND `+fields.Exists("v.field_id", "i")+`
 		ORDER BY v.issue_id, v.field_id, v.position`, viewer, issues, ids)
 	if err != nil {
 		return nil, err
@@ -131,14 +239,14 @@ func readValues(ctx context.Context, db metadata.Querier, viewer string, issues,
 	return out, err
 }
 
-func (s *Service) customPage(ctx context.Context, viewer string, found []issue, wanted fieldFilter, people map[string]bool) ([]fields.Field, map[int64]values, error) {
+func customPage(ctx context.Context, db metadata.Querier, viewer string, found []issue, wanted fieldFilter, people map[string]bool) ([]fields.Field, map[int64]values, error) {
 	if !wanted.all && !slices.ContainsFunc(slices.Collect(maps.Keys(wanted.include)), func(k string) bool { return strings.HasPrefix(k, "customfield_") }) {
 		return nil, nil, nil
 	}
 	all := wanted.custom
 	if all == nil {
 		var err error
-		all, err = fields.List(ctx, s.DB, nil)
+		all, err = fields.List(ctx, db, nil)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -151,7 +259,7 @@ func (s *Service) customPage(ctx context.Context, viewer string, found []issue, 
 	for _, i := range found {
 		issues = append(issues, i.id)
 	}
-	data, err := readValues(ctx, s.DB, viewer, issues, ids)
+	data, err := readValues(ctx, db, viewer, issues, ids)
 	for _, row := range data {
 		for _, list := range row {
 			for _, v := range list {
@@ -245,6 +353,7 @@ func parseValues(f fields.Field, raw json.RawMessage, options []fields.Option, b
 	}
 	parts := []json.RawMessage{raw}
 	if len(raw) > 0 && raw[0] == '[' {
+		parts = nil // or the first part would overwrite raw
 		if json.Unmarshal(raw, &parts) != nil || len(parts) > 0 && !f.Multiple() {
 			return nil, bad
 		}
@@ -363,12 +472,12 @@ func historyText(list []value) (string, string) {
 // get a value or lose it.
 type customChange struct {
 	fields    []fields.Field
-	options   map[int64][]fields.Option
+	options   map[int64][]fields.Option // by field
 	old, next values
 }
 
 // readCustom locks and checks the fields in input. It also reads those in also, for
-// actions, except any that are gone or in the trash.
+// actions, except any that don't exist for the issue as it will be.
 func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map[string]json.RawMessage, also []string) (customChange, error) {
 	c := customChange{next: values{}}
 	keys := slices.AppendSeq(slices.Clone(also), maps.Keys(input))
@@ -386,15 +495,25 @@ func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 	if c.fields, err = fields.List(ctx, tx, keys); err != nil {
 		return c, err
 	}
-	var ids, choices []int64
+	var ids []int64
+	for _, f := range c.fields {
+		ids = append(ids, f.ID)
+	}
+	uses, err := fields.ReadUses(ctx, tx, u.AccountID, []int64{i.projectID}, ids)
+	if err != nil {
+		return c, err
+	}
+	here := uses.Of(i.projectID, i.kind.ID)
+	c.fields = slices.DeleteFunc(c.fields, func(f fields.Field) bool { _, ok := here[f.ID]; return !ok })
+	var contexts []int64
 	for _, f := range c.fields {
 		delete(errs, f.Key())
-		ids = append(ids, f.ID)
 		if f.Choices() {
-			choices = append(choices, f.ID)
+			contexts = append(contexts, here[f.ID].Context)
 		}
 	}
-	if c.options, err = fields.Options(ctx, tx, choices); err != nil {
+	options, err := fields.Options(ctx, tx, contexts)
+	if err != nil {
 		return c, err
 	}
 	data, err := readValues(ctx, tx, u.AccountID, []int64{i.id}, ids)
@@ -402,7 +521,11 @@ func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 		return c, err
 	}
 	c.old = data[i.id]
+	c.options = map[int64][]fields.Option{}
 	for _, f := range c.fields {
+		if f.Choices() {
+			c.options[f.ID] = withKept(options[here[f.ID].Context], c.old[f.ID])
+		}
 		raw, given := input[f.Key()]
 		if !given {
 			continue
@@ -439,6 +562,18 @@ func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 		return c, httpapi.Invalid(errs)
 	}
 	return c, nil
+}
+
+// withKept adds the choices of other contexts that an issue still has. Like disabled
+// ones they can stay, but not be chosen.
+func withKept(offered []fields.Option, old []value) []fields.Option {
+	all := slices.Clone(offered)
+	for _, v := range old {
+		if v.Option != nil && !slices.ContainsFunc(offered, func(o fields.Option) bool { return o.Id == *v.Option }) {
+			all = append(all, fields.Option{Id: *v.Option, Value: v.Label, Disabled: true})
+		}
+	}
+	return all
 }
 
 // namePeople adds the names of people to a list of values. It leaves out those that

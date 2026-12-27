@@ -20,9 +20,13 @@ const seesCommentOf = (state: State, issue: MockIssue, commentId: string | undef
   const comment = commentId && issue.comments.find((c) => c.id === commentId)
   return !comment || seesComment(state, issue, comment, id)
 }
+/** Lets the open pages read again. */
+const tell = (state: State) => state.news.forEach((send) => send())
+
 /** Deletes the messages about a comment for those who can't see it. */
 export function forget(state: State, issue: MockIssue, commentId: string) {
   issue.notifications = issue.notifications.filter((n) => n.commentId !== commentId || seesCommentOf(state, issue, commentId, n.recipient))
+  tell(state)
 }
 
 export function notify(state: State, issue: MockIssue, event: Event) {
@@ -53,6 +57,7 @@ export function notify(state: State, issue: MockIssue, event: Event) {
       commentId, changeId: event.changeId,
     })
   }
+  if (recipients.size) tell(state)
 }
 
 function visible(state: State) {
@@ -99,7 +104,65 @@ function checkSchedule({ timeZone, daily, quiet }: Schedule) {
   if (Object.keys(fields).length) throw new ApiError(400, '', fields)
 }
 
+// Any P-256 key will do, since nothing is ever sent.
+const serverKey = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4'
+
+function admin(state: State) {
+  if (!state.admins.has(state.me)) throw new ApiError(403, 'Only server administrators can manage alerts for this server.')
+}
+
 export const notificationHandlers = {
+  getNews({ state }: { state: State }) {
+    const text = new TextEncoder()
+    let end = () => {}
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (event: string) => controller.enqueue(text.encode(`event: ${event}\ndata: 1\n\n`))
+        const me = state.me
+        const news = () => {
+          if (state.signedIn && state.me === me) return send('news')
+          end()
+          controller.close()
+        }
+        const beat = setInterval(() => send('beat'), 25_000)
+        end = () => {
+          clearInterval(beat)
+          state.news.delete(news)
+        }
+        state.news.add(news)
+        send('news')
+      },
+      cancel: () => end(),
+    })
+    return new Response(body, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform' } })
+  },
+  getDevices: ({ state }: { state: State }) => ({
+    ...(state.push && { key: serverKey }),
+    devices: state.devices.filter((d) => d.accountId === state.me).map(({ id, name, created, current }) => ({ id, name, created, current })),
+  }),
+  setDevice({ state, body }: { state: State; body: components['schemas']['NewDevice'] }) {
+    if (!body.name?.trim() || !body.endpoint?.startsWith('https://')) throw new ApiError(400, '', { endpoint: 'Send the subscription that the browser returned.' })
+    const others = state.devices.filter((d) => !d.current)
+    if (!state.push || others.filter((d) => d.accountId === state.me).length >= 10) throw new ApiError(409, 'Alerts are off, or there are 10 devices.')
+    state.devices = [{ id: String(state.nextId++), accountId: state.me, name: body.name.trim(), created: new Date().toISOString(), current: true }, ...others]
+    return undefined
+  },
+  removeDevice({ state, params }: { state: State; params: Record<string, string> }) {
+    const found = state.devices.find((d) => d.id === params.id && d.accountId === state.me)
+    if (!found) throw notFound('The device')
+    state.devices = state.devices.filter((d) => d !== found)
+    return undefined
+  },
+  getDeviceSettings({ state }: { state: State }) {
+    admin(state)
+    return { enabled: state.push }
+  },
+  setDeviceSettings({ state, body }: { state: State; body: components['schemas']['DeviceSettings'] }) {
+    admin(state)
+    if (typeof body.enabled !== 'boolean') throw new ApiError(400, '', { enabled: 'Send true or false.' })
+    state.push = body.enabled
+    return undefined
+  },
   getNotificationSettings: ({ state }: { state: State }) => ({ assignment: 'all' as const, mention: 'all' as const, status: 'all' as const, comment: 'all' as const, ...state.notify.get(state.me) }),
   setNotificationSettings({ state, body }: { state: State; body: Record<string, 'all' | 'app' | 'none'> }) {
     if (Object.entries(body).some(([kind, choice]) => !events.includes(kind) || !['all', 'app', 'none'].includes(choice))) throw new ApiError(400, 'Send all, app or none for each event.')
@@ -156,6 +219,7 @@ export const notificationHandlers = {
     const found = visible(state).find(({ n }) => n.id === params.id)
     if (!found) throw notFound('The notification')
     found.n.read = body.read
+    tell(state)
     return undefined
   },
   readNotifications({ state, body }: { state: State; body: unknown }) {
@@ -164,6 +228,7 @@ export const notificationHandlers = {
     const index = rows.findIndex(({ n }) => n.id === body.through)
     if (index < 0) throw notFound('The notification')
     for (const { n } of rows.slice(index)) n.read = true
+    tell(state)
     return undefined
   },
 }

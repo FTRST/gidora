@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
 )
@@ -30,16 +31,17 @@ type Change struct {
 
 // Record adds an entry to the issue's history, or nothing if there are no
 // changes. Call it in the transaction that makes the changes, with the issue
-// locked, so that entries are in the order of their times.
+// locked, so that entries are in the order of their times. Webhooks hear about it.
 func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) (int64, error) {
 	ids, err := RecordAll(ctx, tx, []int64{issueID}, author, changes...)
 	if err != nil || len(ids) == 0 {
 		return 0, err
 	}
-	return ids[0], nil
+	return ids[0], events.Queue(ctx, tx, events.Event{Kind: events.IssueUpdated, Actor: author.AccountID, Issue: issueID, Change: ids[0]})
 }
 
-// RecordAll adds the same entry to several issues.
+// RecordAll adds the same entry to several issues. It is for one action on many
+// issues, about which webhooks don't hear.
 func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.User, changes ...Change) ([]int64, error) {
 	if len(changes) == 0 {
 		return nil, nil
@@ -77,9 +79,6 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 			changes = append(changes, Change{Field: field, From: from, FromText: fromText, To: to, ToText: toText})
 		}
 	}
-	choice := func(field string, list []metadata.Entry, from, to int) {
-		add(field, strconv.Itoa(from), metadata.ByID(list, from).Name, strconv.Itoa(to), metadata.ByID(list, to).Name)
-	}
 	text := func(field, from, to string) { add(field, "", from, "", to) }
 	day := func(due *time.Time) string {
 		if due == nil {
@@ -93,7 +92,9 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	if !sameJSON(before.description, i.description) {
 		changes = append(changes, Change{Field: "description"})
 	}
-	choice("issuetype", metadata.Types, before.typeID, i.typeID)
+	if i.kind.ID != before.kind.ID {
+		changes = append(changes, TypeChange(before.kind, i.kind))
+	}
 	add("status", strconv.Itoa(before.status.ID), before.status.Name, strconv.Itoa(i.status.ID), i.status.Name)
 	if i.resolution.ID != before.resolution.ID {
 		changes = append(changes, ResolutionChange(before.resolution, i.resolution))
@@ -101,7 +102,8 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	if !i.hasSprints {
 		text("location", before.location(), i.location())
 	}
-	choice("priority", metadata.Priorities, before.priorityID, i.priorityID)
+	priority := func(id int) string { return metadata.ByID(metadata.Priorities, id).Name }
+	add("priority", strconv.Itoa(before.priorityID), priority(before.priorityID), strconv.Itoa(i.priorityID), priority(i.priorityID))
 	if from, to := deref(before.assignee), deref(i.assignee); from != to {
 		names, err := namesOf(ctx, tx, from, to)
 		if err != nil {
@@ -156,6 +158,48 @@ func namesOf(ctx context.Context, tx pgx.Tx, ids ...string) (map[string]string, 
 	return names, err
 }
 
+// shownChanges are the entries of issue $2 without fields that are in the trash.
+var shownChanges = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
+		CROSS JOIN LATERAL (
+			SELECT jsonb_agg(item ORDER BY n) AS items
+			FROM jsonb_array_elements(c.items) WITH ORDINALITY AS a(item, n)
+			WHERE item->>'fieldId' IS NULL OR EXISTS (
+				SELECT 1 FROM custom_fields f WHERE NOT f.trashed AND 'customfield_' || f.id = item->>'fieldId')
+		) shown
+		WHERE ` + access.VisibleIssue("i", "$1") + ` AND c.issue_id = $2 AND shown.items IS NOT NULL`
+
+type changeItem struct {
+	Change
+	FieldType string `json:"fieldtype"`
+}
+
+func changeItems(changes []Change) []changeItem {
+	items := make([]changeItem, len(changes))
+	for n, c := range changes {
+		kind := "custom"
+		if c.FieldID == "" {
+			c.FieldID = c.Field
+			kind = "jira"
+		}
+		items[n] = changeItem{c, kind}
+	}
+	return items
+}
+
+// ReadChange returns the ID and items of one entry in an issue's history, or nil
+// if there is nothing that viewer can see.
+func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issueID, changeID int64) (map[string]any, error) {
+	rows, err := db.Query(ctx, "SELECT shown.items"+shownChanges+" AND c.id = $3", viewer.AccountID, issueID, changeID)
+	if err != nil {
+		return nil, err
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[[]Change])
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	return map[string]any{"id": strconv.FormatInt(changeID, 10), "items": changeItems(found[0])}, nil
+}
+
 // history answers with the changes to an issue, oldest first.
 func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	startAt, maxResults, err := httpapi.Page(r.URL.Query(), 100, 100)
@@ -166,19 +210,11 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if err != nil {
 		return err
 	}
-	var from = ` FROM issue_changes c JOIN issues i ON i.id = c.issue_id
-		CROSS JOIN LATERAL (
-			SELECT jsonb_agg(item ORDER BY n) AS items
-			FROM jsonb_array_elements(c.items) WITH ORDINALITY AS a(item, n)
-			WHERE item->>'fieldId' IS NULL OR EXISTS (
-				SELECT 1 FROM custom_fields f WHERE NOT f.trashed AND 'customfield_' || f.id = item->>'fieldId')
-		) shown
-		WHERE ` + access.VisibleIssue("i", "$1") + ` AND c.issue_id = $2 AND shown.items IS NOT NULL`
 	var total int64
-	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from, u.AccountID, i.id).Scan(&total); err != nil {
+	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+shownChanges, u.AccountID, i.id).Scan(&total); err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, shown.items"+from+" ORDER BY c.id LIMIT $3 OFFSET $4",
+	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, shown.items"+shownChanges+" ORDER BY c.id LIMIT $3 OFFSET $4",
 		u.AccountID, i.id, maxResults, startAt)
 	if err != nil {
 		return err
@@ -202,24 +238,11 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 		return err
 	}
 	origin := s.Auth.Origin(r)
-	type item struct {
-		Change
-		FieldType string `json:"fieldtype"`
-	}
 	values := make([]map[string]any, len(entries))
 	for n, e := range entries {
-		items := make([]item, len(e.Items))
-		for m, c := range e.Items {
-			kind := "custom"
-			if c.FieldID == "" {
-				c.FieldID = c.Field
-				kind = "jira"
-			}
-			items[m] = item{c, kind}
-		}
 		values[n] = map[string]any{
 			"id": strconv.FormatInt(e.ID, 10), "author": people[e.Author].API(origin, u),
-			"created": e.Created.UTC().Format(TimeFormat), "items": items,
+			"created": e.Created.UTC().Format(TimeFormat), "items": changeItems(e.Items),
 		}
 	}
 	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)

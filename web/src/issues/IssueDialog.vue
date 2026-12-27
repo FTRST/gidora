@@ -150,10 +150,10 @@ async function loadChoices(project: string) {
   const mine = ++latest
   const f = props.issue?.fields
   loadingFields.value = true
-  const types = (options: Option[]) => {
+  const types = (options: Option[], usual: string) => {
     if (mine !== latest) return ''
     lists.value.issuetype = options
-    if (!options.some(o => o.value === draft.value.issuetype)) suggest('issuetype', options[0]?.value ?? '')
+    if (!options.some(o => o.value === draft.value.issuetype)) suggest('issuetype', usual)
     return draft.value.issuetype
   }
   loadFailed.value = false
@@ -197,7 +197,7 @@ async function loadChoices(project: string) {
   lists.value.resolution = [...(undecided ? [{ value: '', label: t('resolution.choose') }] : []), ...named.resolution]
   if (!undecided && !named.resolution.some(o => o.value === draft.value.resolution)) suggest('resolution', named.usualResolution)
   const has = (field: 'issuetype' | 'priority') => lists.value[field].some((o) => o.value === draft.value[field])
-  if (!props.moving && !has('issuetype')) suggest('issuetype', named.issuetype[0]?.value ?? '')
+  if (!props.moving && !has('issuetype')) suggest('issuetype', named.usualType || (named.issuetype[0]?.value ?? ''))
   if (named.priority.length && !has('priority')) suggest('priority', named.usual || (named.priority[0]?.value ?? ''))
   if (props.moving) {
     await nextTick()

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import DeviceList from '../account/DeviceList.vue'
 import EmailSchedule from '../account/EmailSchedule.vue'
 import NotificationSettings from '../account/NotificationSettings.vue'
-import OidcLink from '../account/OidcLink.vue'
+import OidcLinks from '../account/OidcLinks.vue'
 import PersonalSwitch from '../account/PersonalSwitch.vue'
 import ProjectNotifications from '../account/ProjectNotifications.vue'
 import ApiTokens from '../account/ApiTokens.vue'
+import { forget } from '../notifications/device'
 import PasswordForm from '../people/PasswordForm.vue'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
@@ -15,9 +18,18 @@ import PageHeader from '../ui/PageHeader.vue'
 
 const { t } = useI18n()
 const session = useSessionStore()
+const route = useRoute()
+const router = useRouter()
 const failed = ref(false)
+const linkProblem = ref('')
 const passwords = ref<boolean>()
 onMounted(async () => {
+  // Linking a provider that didn't work ends here.
+  const { error, ...query } = route.query
+  if (error !== undefined) {
+    linkProblem.value = error === 'oidc-taken' ? 'oidc.taken' : 'oidc.linkFailed'
+    void router.replace({ query, hash: route.hash })
+  }
   try {
     passwords.value = (await api.GET('/rest/gidora/1/oidc')).data?.passwords ?? true
   } catch {
@@ -26,6 +38,7 @@ onMounted(async () => {
 })
 async function signOut() {
   failed.value = !(await session.signOut())
+  if (!failed.value) void forget()
 }
 </script>
 
@@ -34,11 +47,13 @@ async function signOut() {
     <RouterLink v-if="session.administrator" to="/people" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('people.title') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/fields" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('fields.title') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/screens" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('screens.title') }}</RouterLink>
+    <RouterLink v-if="session.administrator" to="/issue-types" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('fields.types') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/resolutions" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('resolution.title') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/workflows" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('workflow.title') }}</RouterLink>
     <AppButton @click="signOut">{{ t('account.signOut') }}</AppButton>
   </PageHeader>
   <div role="alert">
+    <p v-if="linkProblem" class="mb-4 font-bold text-accent">{{ t(linkProblem) }}</p>
     <p v-if="failed" class="mb-4 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p>
   </div>
   <div class="grid max-w-3xl gap-8">
@@ -51,8 +66,9 @@ async function signOut() {
     <NotificationSettings />
     <ProjectNotifications />
     <PersonalSwitch v-if="session.email" path="/rest/gidora/1/email-notifications" :words="{ title: 'email.notifications', text: 'email.explanation', on: 'email.enable', off: 'email.disable' }" />
-    <EmailSchedule v-if="session.email" />
-    <OidcLink :passwords />
+    <DeviceList v-if="session.push" />
+    <EmailSchedule v-if="session.email || session.push" />
+    <OidcLinks :passwords />
     <PasswordForm v-if="passwords" />
     <ApiTokens />
   </div>

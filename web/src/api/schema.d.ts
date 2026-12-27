@@ -349,7 +349,119 @@ export interface paths {
         };
         get: operations["getContextsForField"];
         put?: never;
+        post: operations["createCustomFieldContext"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/defaultValues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getContextDefaultValues"];
+        put: operations["setContextDefaultValues"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/issuetypemapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueTypeMappingsForContexts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getCustomFieldContextsForProjectsAndIssueTypes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/projectmapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectContextMapping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/{contextId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateCustomFieldContext"];
+        post?: never;
+        delete: operations["deleteCustomFieldContext"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/{contextId}/issuetype": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["addIssueTypesToContext"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/{contextId}/issuetype/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeIssueTypesFromContext"];
         delete?: never;
         options?: never;
         head?: never;
@@ -399,6 +511,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["deleteCustomFieldOption"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/{contextId}/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["assignProjectsToCustomFieldContext"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/field/{fieldId}/context/{contextId}/project/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeCustomFieldContextFromProjects"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -909,8 +1053,168 @@ export interface paths {
         };
         get: operations["getIssueAllTypes"];
         put?: never;
+        post: operations["createIssueType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetype/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueTypesForProject"];
+        put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetype/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueType"];
+        put: operations["updateIssueType"];
+        post?: never;
+        delete: operations["deleteIssueType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetype/{id}/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAlternativeIssueTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetypescheme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllIssueTypeSchemes"];
+        put?: never;
+        post: operations["createIssueTypeScheme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetypescheme/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueTypeSchemesMapping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetypescheme/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueTypeSchemeForProjects"];
+        put: operations["assignIssueTypeSchemeToProject"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateIssueTypeScheme"];
+        post?: never;
+        delete: operations["deleteIssueTypeScheme"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}/issuetype": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["addIssueTypesToIssueTypeScheme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}/issuetype/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["reorderIssueTypesInIssueTypeScheme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issuetypescheme/{issueTypeSchemeId}/issuetype/{issueTypeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeIssueTypeFromIssueTypeScheme"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1732,6 +2036,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/device-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDeviceSettings"];
+        put: operations["setDeviceSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDevices"];
+        put: operations["setDevice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/email": {
         parameters: {
             query?: never;
@@ -1828,6 +2180,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/field/{fieldId}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFieldSettings"];
+        put?: never;
+        post: operations["addFieldSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/field/{fieldId}/context/{contextId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changeFieldSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/field/{fieldId}/usage": {
         parameters: {
             query?: never;
@@ -1869,6 +2253,22 @@ export interface paths {
         };
         get?: never;
         put: operations["renameGroup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/issue-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueTypeCatalogue"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1933,6 +2333,22 @@ export interface paths {
         };
         get?: never;
         put: operations["setLanguage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNews"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2084,6 +2500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/oidc/callback/{providerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["finishOidcAt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/oidc/link": {
         parameters: {
             query?: never;
@@ -2093,7 +2525,7 @@ export interface paths {
         };
         get: operations["getOidcLink"];
         put?: never;
-        post?: never;
+        post: operations["linkOidc"];
         delete: operations["unlinkOidc"];
         options?: never;
         head?: never;
@@ -2191,6 +2623,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["unlinkPersonOidc"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/people/{accountId}/provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["releaseAccount"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2405,6 +2853,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/provisioning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProvisioning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/provisioning/{providerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeProvisioning"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/provisioning/{providerId}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createProvisioningToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/role/{id}": {
         parameters: {
             query?: never;
@@ -2565,6 +3061,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWebhooks"];
+        put?: never;
+        post: operations["createWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/webhook/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWebhook"];
+        put: operations["changeWebhook"];
+        post?: never;
+        delete: operations["deleteWebhook"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/webhook/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/workflow-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWorkflowDrafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/workflow/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveWorkflowDraft"];
+        post?: never;
+        delete: operations["discardWorkflowDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/workflow/{id}/draft/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["publishWorkflowDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/workflow/{id}/name": {
         parameters: {
             query?: never;
@@ -2644,6 +3236,10 @@ export interface components {
             administrator?: boolean;
             active?: boolean;
         };
+        AccountDomain: {
+            domain: string;
+            provider: string;
+        };
         ActorsMap: {
             group?: string[];
             groupId?: string[];
@@ -2653,6 +3249,10 @@ export interface components {
             name: string;
         } & {
             [key: string]: unknown;
+        };
+        AddIssueTypesToContext: {
+            isAnyIssueType?: boolean;
+            issueTypeIds?: (string | null)[] | null;
         };
         ApiToken: {
             id: string;
@@ -2879,6 +3479,33 @@ export interface components {
             /** @enum {string} */
             operation: "ANY" | "ALL";
         } | null;
+        ContextDefaultValueUpdate: {
+            /** Format: int64 */
+            contextId: number;
+            defaultValues: components["schemas"]["IssueTypeDefaultValueUpdate"][];
+            /**
+             * @default merge
+             * @enum {string}
+             */
+            mode: "merge" | "replace";
+        };
+        ContextDefaultValues: {
+            /** Format: int64 */
+            contextId: number;
+            defaultValues?: components["schemas"]["IssueTypeDefaultValue"][];
+        };
+        ContextForProjectAndIssueType: {
+            contextId: string;
+            issueTypeId: string;
+            projectId: string;
+        };
+        CreateCustomFieldContext: {
+            description?: string;
+            readonly id?: string;
+            issueTypeIds?: string[];
+            name: string;
+            projectIds?: string[];
+        };
         CreateIssueSecuritySchemeDetails: {
             description?: string;
             levels?: components["schemas"]["SecuritySchemeLevelBean"][];
@@ -2942,6 +3569,9 @@ export interface components {
             readonly transition?: components["schemas"]["NestedResponse"];
             readonly watchers?: components["schemas"]["NestedResponse"];
         };
+        CreatedProvisioningToken: {
+            token: string;
+        };
         CustomFieldContext: {
             description: string;
             id: string;
@@ -2949,11 +3579,23 @@ export interface components {
             isGlobalContext: boolean;
             name: string;
         };
+        CustomFieldContextDefaultValuesUpdate: {
+            contexts: components["schemas"]["ContextDefaultValueUpdate"][];
+        };
         CustomFieldContextOption: {
             disabled: boolean;
             id: string;
             optionId?: string;
             value: string;
+        };
+        CustomFieldContextProjectMapping: {
+            readonly contextId: string;
+            readonly isGlobalContext?: boolean;
+            readonly projectId?: string;
+        };
+        CustomFieldContextUpdateDetails: {
+            description?: string;
+            name?: string;
         };
         CustomFieldCreatedContextOptionsList: {
             options?: components["schemas"]["CustomFieldContextOption"][];
@@ -2982,6 +3624,22 @@ export interface components {
         };
         CustomFieldUpdatedContextOptionsList: {
             options?: components["schemas"]["CustomFieldOptionUpdate"][];
+        };
+        Device: {
+            id: string;
+            name: string;
+            /** Format: date-time */
+            created: string;
+            /** @description Whether it is the browser that asks. */
+            current: boolean;
+        };
+        DeviceSettings: {
+            enabled: boolean;
+        };
+        Devices: {
+            /** @description The server's public key for subscriptions. Left out while alerts are turned off for the server. */
+            key?: string;
+            devices: components["schemas"]["Device"][];
         };
         DocumentVersion: {
             id?: string;
@@ -3137,6 +3795,13 @@ export interface components {
             searchable?: "true" | "false";
             types?: string[];
             value?: string;
+        };
+        FieldSettings: {
+            id?: string;
+            name: string;
+            projectIds: string[] | null;
+            issueTypeIds: string[];
+            defaultValue: string;
         };
         FieldUpdateOperation: {
             add?: unknown;
@@ -3444,6 +4109,277 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        IssueTypeCatalogue: {
+            types: components["schemas"]["IssueTypeInUse"][];
+            schemes: components["schemas"]["IssueTypeSchemeInUse"][];
+        };
+        IssueTypeCreateBean: {
+            description?: string;
+            /** Format: int32 */
+            hierarchyLevel?: number;
+            name: string;
+            /** @enum {string} */
+            type?: "subtask" | "standard";
+        };
+        IssueTypeDefaultValue: {
+            isAnyIssueType?: boolean | null;
+            issueTypeId?: string | null;
+            value?: components["schemas"]["IssueTypeDefaultValuePayload"] | null;
+        };
+        IssueTypeDefaultValueCascadingOptionPayload: {
+            cascadingOptionId?: string;
+            optionId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "option.cascading";
+        };
+        IssueTypeDefaultValueDatePickerPayload: {
+            date?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "datepicker";
+            /** @default false */
+            useCurrent: boolean;
+        };
+        IssueTypeDefaultValueDateTimePickerPayload: {
+            dateTime?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "datetimepicker";
+            /** @default false */
+            useCurrent: boolean;
+        };
+        IssueTypeDefaultValueFloatPayload: {
+            /** Format: double */
+            number: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "float";
+        };
+        IssueTypeDefaultValueForgeDateFieldPayload: {
+            date?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.date";
+            /** @default false */
+            useCurrent: boolean;
+        };
+        IssueTypeDefaultValueForgeDateTimeFieldPayload: {
+            dateTime?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.datetime";
+            /** @default false */
+            useCurrent: boolean;
+        };
+        IssueTypeDefaultValueForgeGroupFieldPayload: {
+            groupId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.group";
+        };
+        IssueTypeDefaultValueForgeMultiGroupFieldPayload: {
+            groupIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.group.list";
+        };
+        IssueTypeDefaultValueForgeMultiStringFieldPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.string.list";
+            values?: string[];
+        };
+        IssueTypeDefaultValueForgeMultiUserFieldPayload: {
+            accountIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.user.list";
+        };
+        IssueTypeDefaultValueForgeNumberFieldPayload: {
+            /** Format: double */
+            number: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.number";
+        };
+        IssueTypeDefaultValueForgeObjectFieldPayload: {
+            object?: Record<string, never>;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.object";
+        };
+        IssueTypeDefaultValueForgeStringFieldPayload: {
+            text?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.string";
+        };
+        IssueTypeDefaultValueForgeUserFieldPayload: {
+            accountId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "forge.user";
+        };
+        IssueTypeDefaultValueLabelsPayload: {
+            labels: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "labels";
+        };
+        IssueTypeDefaultValueLongTextPayload: {
+            text?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "longtext";
+        };
+        IssueTypeDefaultValueMultiUserPickerPayload: {
+            accountIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "multi.user.select";
+        };
+        IssueTypeDefaultValueMultipleGroupPickerPayload: {
+            groupIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "grouppicker.multiple";
+        };
+        IssueTypeDefaultValueMultipleOptionPayload: {
+            optionIds: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "option.multiple";
+        };
+        IssueTypeDefaultValueMultipleVersionPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "version.multiple";
+            versionIds: string[];
+        };
+        IssueTypeDefaultValuePayload: (components["schemas"]["IssueTypeDefaultValueCascadingOptionPayload"] | components["schemas"]["IssueTypeDefaultValueMultipleOptionPayload"] | components["schemas"]["IssueTypeDefaultValueSingleOptionPayload"] | components["schemas"]["IssueTypeDefaultValueSingleUserPickerPayload"] | components["schemas"]["IssueTypeDefaultValueMultiUserPickerPayload"] | components["schemas"]["IssueTypeDefaultValueSingleGroupPickerPayload"] | components["schemas"]["IssueTypeDefaultValueMultipleGroupPickerPayload"] | components["schemas"]["IssueTypeDefaultValueDatePickerPayload"] | components["schemas"]["IssueTypeDefaultValueDateTimePickerPayload"] | components["schemas"]["IssueTypeDefaultValueUrlPayload"] | components["schemas"]["IssueTypeDefaultValueProjectPayload"] | components["schemas"]["IssueTypeDefaultValueFloatPayload"] | components["schemas"]["IssueTypeDefaultValueLabelsPayload"] | components["schemas"]["IssueTypeDefaultValueTextFieldPayload"] | components["schemas"]["IssueTypeDefaultValueTextAreaPayload"] | components["schemas"]["IssueTypeDefaultValueLongTextPayload"] | components["schemas"]["IssueTypeDefaultValueReadOnlyPayload"] | components["schemas"]["IssueTypeDefaultValueSingleVersionPayload"] | components["schemas"]["IssueTypeDefaultValueMultipleVersionPayload"] | components["schemas"]["IssueTypeDefaultValueForgeStringFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeMultiStringFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeObjectFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeDateFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeDateTimeFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeGroupFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeMultiGroupFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeNumberFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeUserFieldPayload"] | components["schemas"]["IssueTypeDefaultValueForgeMultiUserFieldPayload"]) | null;
+        IssueTypeDefaultValueProjectPayload: {
+            projectId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "project";
+        };
+        IssueTypeDefaultValueReadOnlyPayload: {
+            text?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "readonly";
+        };
+        IssueTypeDefaultValueSingleGroupPickerPayload: {
+            groupId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "grouppicker.single";
+        };
+        IssueTypeDefaultValueSingleOptionPayload: {
+            optionId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "option.single";
+        };
+        IssueTypeDefaultValueSingleUserPickerPayload: {
+            accountId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "single.user.select";
+        };
+        IssueTypeDefaultValueSingleVersionPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "version.single";
+            versionId: string;
+        };
+        IssueTypeDefaultValueTextAreaPayload: {
+            text?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "textarea";
+        };
+        IssueTypeDefaultValueTextFieldPayload: {
+            text?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "textfield";
+        };
+        IssueTypeDefaultValueUpdate: {
+            isAnyIssueType?: boolean | null;
+            issueTypeId?: string | null;
+            /**
+             * @default set
+             * @enum {string|null}
+             */
+            operation: "set" | "removeOverride" | null;
+            value?: components["schemas"]["IssueTypeDefaultValuePayload"] | null;
+        };
+        IssueTypeDefaultValueUrlPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "url";
+            url: string;
+        };
         IssueTypeDetails: {
             /** Format: int64 */
             readonly avatarId?: number;
@@ -3458,6 +4394,17 @@ export interface components {
             readonly scope?: components["schemas"]["Scope"];
             readonly self?: string;
             readonly subtask?: boolean;
+        };
+        IssueTypeIds: {
+            issueTypeIds: string[];
+        };
+        IssueTypeInUse: {
+            id: string;
+            name: string;
+            description: string;
+            avatarId: number;
+            issues: number;
+            inUse: boolean;
         };
         IssueTypeIssueCreateMetadata: {
             /** Format: int64 */
@@ -3477,6 +4424,63 @@ export interface components {
             readonly scope?: components["schemas"]["Scope"];
             readonly self?: string;
             readonly subtask?: boolean;
+        };
+        IssueTypeScheme: {
+            defaultIssueTypeId?: string;
+            description?: string;
+            id: string;
+            isDefault?: boolean;
+            name: string;
+        };
+        IssueTypeSchemeDetails: {
+            defaultIssueTypeId?: string;
+            description?: string;
+            issueTypeIds: string[];
+            name: string;
+        };
+        IssueTypeSchemeID: {
+            readonly issueTypeSchemeId: string;
+        };
+        IssueTypeSchemeInUse: {
+            id: string;
+            name: string;
+            description: string;
+            isDefault: boolean;
+            defaultIssueTypeId?: string;
+            issueTypeIds: string[];
+            projects: {
+                id: string;
+                key: string;
+                name: string;
+            }[];
+        };
+        IssueTypeSchemeMapping: {
+            issueTypeId: string;
+            issueTypeSchemeId: string;
+        };
+        IssueTypeSchemeProjectAssociation: {
+            issueTypeSchemeId: string;
+            projectId: string;
+        };
+        IssueTypeSchemeProjects: {
+            issueTypeScheme: components["schemas"]["IssueTypeScheme"];
+            projectIds: string[];
+        };
+        IssueTypeSchemeUpdateDetails: {
+            defaultIssueTypeId?: string;
+            description?: string;
+            name?: string;
+        };
+        IssueTypeToContextMapping: {
+            contextId: string;
+            isAnyIssueType?: boolean;
+            issueTypeId?: string;
+        };
+        IssueTypeUpdateBean: {
+            /** Format: int64 */
+            avatarId?: number;
+            description?: string;
+            name?: string;
         };
         IssueTypeWithStatus: {
             readonly id: string;
@@ -3703,6 +4707,15 @@ export interface components {
         NewApiToken: {
             name: string;
         };
+        NewDevice: {
+            endpoint: string;
+            p256dh: string;
+            auth: string;
+            name: string;
+        };
+        NewProvisioningToken: {
+            keepOld: boolean;
+        };
         NewUserDetails: {
             applicationKeys?: string[];
             displayName?: string;
@@ -3714,6 +4727,17 @@ export interface components {
             readonly self?: string;
         } & {
             [key: string]: unknown;
+        };
+        NewWebhook: {
+            name: string;
+            url: string;
+            /** @description At least one, each once. */
+            events: components["schemas"]["WebhookEvent"][];
+            jql?: string;
+            /** @description 16 to 255 characters. Signs every request. */
+            secret?: string;
+            /** @description True if left out. */
+            active?: boolean;
         };
         /** @description Where someone hears about each kind of event: in the app and by email (all), only in the app, or nowhere. */
         NotificationSettings: {
@@ -3737,6 +4761,12 @@ export interface components {
             /** @enum {string} */
             position?: "First" | "Last";
         };
+        OrderOfIssueTypes: {
+            after?: string;
+            issueTypeIds: string[];
+            /** @enum {string} */
+            position?: "First" | "Last";
+        };
         PageBeanChangelog: {
             readonly isLast?: boolean;
             /** Format: int32 */
@@ -3750,6 +4780,34 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["Changelog"][];
+        };
+        PageBeanContextDefaultValues: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["ContextDefaultValues"][];
+        };
+        PageBeanContextForProjectAndIssueType: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["ContextForProjectAndIssueType"][];
         };
         PageBeanCustomFieldContext: {
             readonly isLast?: boolean;
@@ -3778,6 +4836,20 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["CustomFieldContextOption"][];
+        };
+        PageBeanCustomFieldContextProjectMapping: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["CustomFieldContextProjectMapping"][];
         };
         PageBeanField: {
             readonly isLast?: boolean;
@@ -3820,6 +4892,62 @@ export interface components {
             /** Format: int64 */
             readonly total?: number;
             readonly values?: components["schemas"]["GroupDetails"][];
+        };
+        PageBeanIssueTypeScheme: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["IssueTypeScheme"][];
+        };
+        PageBeanIssueTypeSchemeMapping: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["IssueTypeSchemeMapping"][];
+        };
+        PageBeanIssueTypeSchemeProjects: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["IssueTypeSchemeProjects"][];
+        };
+        PageBeanIssueTypeToContextMapping: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["IssueTypeToContextMapping"][];
         };
         PageBeanPriority: {
             readonly isLast?: boolean;
@@ -4051,6 +5179,8 @@ export interface components {
             user: components["schemas"]["User"];
             administrator: boolean;
             oidcLinked: boolean;
+            managedBy?: components["schemas"]["SignInProvider"];
+            deactivatedByProvider?: boolean;
         };
         Priority: {
             /** Format: int64 */
@@ -4182,6 +5312,9 @@ export interface components {
             /** Format: uri */
             readonly self: string;
         };
+        ProjectIds: {
+            projectIds: string[];
+        };
         ProjectInsight: {
             /** Format: date-time */
             readonly lastIssueUpdateTime?: string;
@@ -4190,6 +5323,13 @@ export interface components {
         };
         ProjectIssueSecurityLevels: {
             readonly levels: components["schemas"]["SecurityLevel"][];
+        };
+        ProjectIssueTypeMapping: {
+            issueTypeId: string;
+            projectId: string;
+        };
+        ProjectIssueTypeMappings: {
+            mappings: components["schemas"]["ProjectIssueTypeMapping"][];
         };
         ProjectLandingPageInfo: {
             attributes?: {
@@ -4267,6 +5407,22 @@ export interface components {
         ProviderGroup: {
             providerGroup: string;
             groupId: string;
+        };
+        Provisioning: {
+            id: string;
+            name: string;
+            available: boolean;
+            accounts: number;
+            /** Format: date-time */
+            tokenCreated?: string;
+            /** Format: date-time */
+            oldTokenUntil?: string;
+            /** Format: date-time */
+            lastCall?: string;
+            /** @enum {string} */
+            problem?: "address" | "domain" | "administrator" | "request" | "server";
+            /** Format: date-time */
+            problemAt?: string;
         };
         QuietHours: {
             from: string;
@@ -4502,6 +5658,8 @@ export interface components {
             language?: string;
             /** @description Whether this server can send email. */
             email?: boolean;
+            /** @description Whether this server can send alerts to devices. */
+            push?: boolean;
         };
         SetDefaultResolutionRequest: {
             id: string;
@@ -4518,21 +5676,41 @@ export interface components {
         };
         SignInChange: {
             passwords: boolean;
-            accountDomains: string[];
+            accountDomains: components["schemas"]["AccountDomain"][];
+            groupsProvider?: string;
             groups?: components["schemas"]["ProviderGroup"][];
             administratorGroups?: string[];
+            /** @enum {string} */
+            groupsSource?: "signIn" | "scim";
         };
         SignInDetails: {
             email: string;
             password: string;
         };
+        SignInLink: {
+            id: string;
+            name: string;
+            linked: boolean;
+            available: boolean;
+        };
+        SignInLinks: {
+            hasPassword: boolean;
+            links: components["schemas"]["SignInLink"][];
+        };
+        SignInProvider: {
+            id: string;
+            name: string;
+        };
         SignInSettings: {
             passwords: boolean;
-            accountDomains: string[];
-            provider: string;
+            accountDomains: components["schemas"]["AccountDomain"][];
+            providers: components["schemas"]["SignInProvider"][];
             viaProvider: boolean;
+            groupsProvider: string;
             groups: components["schemas"]["ProviderGroup"][];
             administratorGroups: string[];
+            /** @enum {string} */
+            groupsSource: "signIn" | "scim";
         };
         SimpleLink: {
             href?: string;
@@ -4579,6 +5757,42 @@ export interface components {
             name?: string;
             /** Format: int64 */
             projectConfigurationId?: number;
+        };
+        SiteWebhook: {
+            id: string;
+            name: string;
+            /** @description Can contain a secret. */
+            url: string;
+            /** @description At least one, each once. */
+            events: components["schemas"]["WebhookEvent"][];
+            /** @description Limits events about issues, comments and files. Empty for all. */
+            jql: string;
+            /** @description Whether it has a secret, which is never shown. */
+            signed: boolean;
+            active: boolean;
+            /**
+             * @description failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over.
+             * @enum {string}
+             */
+            state: "on" | "failing" | "off" | "unreachable" | "invalidQuery" | "ownerLost";
+            /** @description What is wrong with the JQL, for the state invalidQuery. */
+            queryProblem?: string;
+            owner: components["schemas"]["User"];
+            /** Format: date-time */
+            created: string;
+            /**
+             * Format: int64
+             * @description Events that are still to be sent.
+             */
+            waiting: number;
+            /**
+             * Format: int64
+             * @description Events given up since it was last turned on.
+             */
+            lost: number;
+            /** Format: date-time */
+            failingSince?: string;
+            lastTry?: components["schemas"]["WebhookTry"];
         };
         SoftwareIssueBean: {
             readonly changelog?: {
@@ -5229,6 +6443,34 @@ export interface components {
             readonly watchCount?: number;
             readonly watchers?: components["schemas"]["UserDetails"][];
         };
+        /** @description What is left out stays. */
+        WebhookChange: {
+            name?: string;
+            url?: string;
+            /** @description At least one, each once. */
+            events?: components["schemas"]["WebhookEvent"][];
+            jql?: string;
+            /** @description Empty to stop signing. */
+            secret?: string;
+            active?: boolean;
+            /** @description Makes the caller the owner, whose view is sent. */
+            takeOver?: boolean;
+        };
+        /** @enum {string} */
+        WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_deleted";
+        /**
+         * @description address also stands for a name that doesn't exist.
+         * @enum {string}
+         */
+        WebhookProblem: "address" | "certificate" | "timeout" | "connection";
+        /** @description The status of the answer, or why there was none. */
+        WebhookTry: {
+            /** Format: date-time */
+            time: string;
+            /** Format: int32 */
+            status?: number;
+            problem?: components["schemas"]["WebhookProblem"];
+        };
         WorkflowCreate: {
             description?: string;
             loopedTransitionContainerLayout?: components["schemas"]["WorkflowLayout"];
@@ -5245,6 +6487,53 @@ export interface components {
         WorkflowCreateResponse: {
             statuses?: components["schemas"]["JiraWorkflowStatus"][];
             workflows?: components["schemas"]["JiraWorkflow"][];
+        };
+        WorkflowDraft: {
+            workflowId: string;
+            revision: string;
+            /** Format: int64 */
+            baseVersion: number;
+            changedBy: {
+                accountId: string;
+                displayName: string;
+            };
+            /** Format: date-time */
+            changedAt: string;
+            description: string;
+            statuses: components["schemas"]["WorkflowDraftStatus"][];
+            transitions: components["schemas"]["WorkflowTransitions"][];
+            statusMappings: components["schemas"]["StatusMigration"][];
+            problems: components["schemas"]["WorkflowDraftProblem"][];
+        };
+        /** @description revision is the draft that was read, or missing for a new one. baseVersion is the version of the workflow that the draft would replace. An existing draft keeps it if it's missing. */
+        WorkflowDraftChange: {
+            revision?: string;
+            /** Format: int64 */
+            baseVersion?: number;
+            description?: string;
+            statuses: components["schemas"]["WorkflowDraftStatus"][];
+            transitions: components["schemas"]["WorkflowTransitions"][];
+            statusMappings?: components["schemas"]["StatusMigration"][];
+        };
+        /** @description Something to repair before publishing. id is the screen, role, group, person or field that a move names. */
+        WorkflowDraftProblem: {
+            /** @enum {string} */
+            type: "statusDeleted" | "statusName" | "statusChanged" | "unreachable" | "screen" | "rule" | "action";
+            statusReference?: string;
+            transitionId?: string;
+            id?: string;
+        };
+        WorkflowDraftRevision: {
+            revision: string;
+        };
+        /** @description A status in a draft. seen is the shared status as it was read. Without it, the status is new and statusReference is only a name inside the draft. */
+        WorkflowDraftStatus: {
+            statusReference: string;
+            name: string;
+            description?: string;
+            /** @enum {string} */
+            statusCategory: "TODO" | "IN_PROGRESS" | "DONE";
+            seen?: components["schemas"]["StatusSeen"];
         };
         WorkflowLayout: {
             /** Format: double */
@@ -7115,6 +8404,580 @@ export interface operations {
             };
         };
     };
+    createCustomFieldContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomFieldContext"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateCustomFieldContext"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getContextDefaultValues: {
+        parameters: {
+            query?: {
+                contextId?: number[];
+                issueTypeId?: string[];
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanContextDefaultValues"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    setContextDefaultValues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldContextDefaultValuesUpdate"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueTypeMappingsForContexts: {
+        parameters: {
+            query?: {
+                contextId?: number[];
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanIssueTypeToContextMapping"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getCustomFieldContextsForProjectsAndIssueTypes: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectIssueTypeMappings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanContextForProjectAndIssueType"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getProjectContextMapping: {
+        parameters: {
+            query?: {
+                contextId?: number[];
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanCustomFieldContextProjectMapping"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    updateCustomFieldContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+                contextId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldContextUpdateDetails"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    deleteCustomFieldContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+                contextId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    addIssueTypesToContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+                contextId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddIssueTypesToContext"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    removeIssueTypesFromContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+                contextId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeIds"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     getOptionsForContext: {
         parameters: {
             query?: {
@@ -7389,6 +9252,128 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    assignProjectsToCustomFieldContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+                contextId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectIds"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    removeCustomFieldContextFromProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+                contextId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectIds"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Bad Request */
             400: {
@@ -9658,6 +11643,832 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssueTypeDetails"][];
+                };
+            };
+        };
+    };
+    createIssueType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeCreateBean"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueTypesForProject: {
+        parameters: {
+            query: {
+                projectId: number;
+                level?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeDetails"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateIssueType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeUpdateBean"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteIssueType: {
+        parameters: {
+            query?: {
+                alternativeIssueTypeId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Locked */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAlternativeIssueTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeDetails"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAllIssueTypeSchemes: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                id?: number[];
+                orderBy?: "name" | "-name" | "+name" | "id" | "-id" | "+id";
+                expand?: string;
+                queryString?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanIssueTypeScheme"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createIssueTypeScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeSchemeDetails"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeSchemeID"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    getIssueTypeSchemesMapping: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                issueTypeSchemeId?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanIssueTypeSchemeMapping"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueTypeSchemeForProjects: {
+        parameters: {
+            query: {
+                startAt?: number;
+                maxResults?: number;
+                projectId: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanIssueTypeSchemeProjects"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    assignIssueTypeSchemeToProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeSchemeProjectAssociation"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    updateIssueTypeScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueTypeSchemeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeSchemeUpdateDetails"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    deleteIssueTypeScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueTypeSchemeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    addIssueTypesToIssueTypeScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueTypeSchemeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueTypeIds"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    reorderIssueTypesInIssueTypeScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueTypeSchemeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderOfIssueTypes"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    removeIssueTypeFromIssueTypeScheme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueTypeSchemeId: number;
+                issueTypeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -12852,6 +15663,208 @@ export interface operations {
             };
         };
     };
+    getDeviceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setDeviceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceSettings"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devices"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDevice"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getEmailSettings: {
         parameters: {
             query?: never;
@@ -13149,6 +16162,156 @@ export interface operations {
             };
         };
     };
+    getFieldSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSettings"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addFieldSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldSettings"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeFieldSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fieldId: string;
+                contextId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldSettings"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getFieldUsage: {
         parameters: {
             query?: never;
@@ -13274,6 +16437,40 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueTypeCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueTypeCatalogue"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13475,6 +16672,54 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13796,9 +17041,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        enabled: boolean;
-                        name?: string;
                         passwords: boolean;
+                        providers: components["schemas"]["SignInProvider"][];
                     };
                 };
             };
@@ -13830,6 +17074,34 @@ export interface operations {
             };
         };
     };
+    finishOidcAt: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                iss?: string;
+                error?: string;
+                error_description?: string;
+                error_uri?: string;
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getOidcLink: {
         parameters: {
             query?: never;
@@ -13845,11 +17117,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name: string;
-                        linked: boolean;
-                        hasPassword: boolean;
-                    };
+                    "application/json": components["schemas"]["SignInLinks"];
                 };
             };
             /** @description Unauthorized */
@@ -13868,6 +17136,77 @@ export interface operations {
             };
         };
     };
+    linkOidc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider?: string;
+                    current?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     unlinkOidc: {
         parameters: {
             query?: never;
@@ -13878,7 +17217,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    current: string;
+                    provider?: string;
+                    current?: string;
                 };
             };
         };
@@ -13931,6 +17271,7 @@ export interface operations {
         parameters: {
             query?: {
                 return?: string;
+                provider?: string;
             };
             header?: never;
             path?: never;
@@ -14160,6 +17501,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     passwordLink: {
@@ -14213,6 +17561,47 @@ export interface operations {
         };
     };
     unlinkPersonOidc: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    releaseAccount: {
         parameters: {
             query?: never;
             header?: never;
@@ -15073,6 +18462,144 @@ export interface operations {
             };
         };
     };
+    getProvisioning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Provisioning"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeProvisioning: {
+        parameters: {
+            query?: {
+                release?: boolean;
+            };
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createProvisioningToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                providerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProvisioningToken"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedProvisioningToken"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getRoleDetails: {
         parameters: {
             query?: never;
@@ -15759,6 +19286,484 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWebhook"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteWebhook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookTry"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWorkflowDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDraft"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveWorkflowDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowDraftChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDraft"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    discardWorkflowDraft: {
+        parameters: {
+            query: {
+                revision: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publishWorkflowDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowDraftRevision"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -65,6 +65,69 @@ What the areas under [After 0.1.0](#after-010) left open. The same rules apply: 
 | [B6 Choose the sprint on an issue](b6-sprint-field.md) | Small | nothing | [#162](https://github.com/occupysaas/gidora/issues/162) |
 | [B7 Estimates](b7-estimates.md) | Medium | nothing | [#163](https://github.com/occupysaas/gidora/issues/163) |
 
+### New areas
+
+Tracks R, M, H and A are the areas that come next. The same rules apply: only "Needs"
+decides the order.
+
+#### Reports and dashboards
+
+| Item | Size | Needs | Issue |
+|---|---|---|---|
+| [R1 What issues were like on a day](r1-report-history.md) | Medium | nothing | [#197](https://github.com/occupysaas/gidora/issues/197) |
+| [R2 Sprint reports](r2-sprint-reports.md) | Large | R1 | [#198](https://github.com/occupysaas/gidora/issues/198) |
+| [R3 Velocity and progress over time](r3-progress-reports.md) | Medium | R1 | [#199](https://github.com/occupysaas/gidora/issues/199) |
+| [R4 Dashboards in the server](r4-dashboards.md) | Large | A13 | [#201](https://github.com/occupysaas/gidora/issues/201) |
+| [R5 Arrange dashboards in the app](r5-dashboard-pages.md) | Large | R4 | [#202](https://github.com/occupysaas/gidora/issues/202) |
+| [R6 Reports on dashboards](r6-report-gadgets.md) | Medium | R2, R3, R5 | [#203](https://github.com/occupysaas/gidora/issues/203) |
+
+#### Automation
+
+| Item | Size | Needs | Issue |
+|---|---|---|---|
+| [M1 Rules in the server](m1-automation-rules.md) | Large | nothing | [#204](https://github.com/occupysaas/gidora/issues/204) |
+| [M2 Page to manage rules](m2-automation-pages.md) | Large | M1 | [#205](https://github.com/occupysaas/gidora/issues/205) |
+| [M3 Rules on a schedule](m3-scheduled-rules.md) | Medium | M1 | [#206](https://github.com/occupysaas/gidora/issues/206) |
+| [M4 Rules that send email or web requests](m4-rule-messages.md) | Medium | M1, H1 | [#208](https://github.com/occupysaas/gidora/issues/208) |
+
+#### Webhooks and apps
+
+| Item | Size | Needs | Issue |
+|---|---|---|---|
+| [H1 Webhooks in the server](h1-webhooks.md) | Large | nothing | [#207](https://github.com/occupysaas/gidora/issues/207) |
+| [H2 Page to manage webhooks](h2-webhook-pages.md) | Medium | H1 | [#209](https://github.com/occupysaas/gidora/issues/209) |
+| [H3 Let other programs act for someone (OAuth 2.0)](h3-oauth-apps.md) | Large | nothing | [#210](https://github.com/occupysaas/gidora/issues/210) |
+| [H4 Webhooks that programs register](h4-app-webhooks.md) | Medium | H1, H3 | [#211](https://github.com/occupysaas/gidora/issues/211) |
+| [H5 Which kinds of apps are possible](h5-app-study.md) | Medium | H3 | [#212](https://github.com/occupysaas/gidora/issues/212) |
+
+#### REST API
+
+| Item | Size | Needs | Issue |
+|---|---|---|---|
+| [A4 Links between issues](a4-issue-links.md) | Medium | nothing | [#213](https://github.com/occupysaas/gidora/issues/213) |
+| [A5 Issue types that administrators define](a5-issue-types.md) | Large | nothing | [#214](https://github.com/occupysaas/gidora/issues/214) |
+| [A6 Epics and sub-tasks](a6-epics-subtasks.md) | Large | A5 | [#215](https://github.com/occupysaas/gidora/issues/215) |
+| [A7 Components](a7-components.md) | Medium | nothing | [#216](https://github.com/occupysaas/gidora/issues/216) |
+| [A8 Versions and releases](a8-versions.md) | Large | nothing | [#217](https://github.com/occupysaas/gidora/issues/217) |
+| [A9 Log work and track time](a9-time-tracking.md) | Large | nothing | [#218](https://github.com/occupysaas/gidora/issues/218) |
+| [A10 Priorities that administrators define](a10-priorities.md) | Medium | nothing | [#219](https://github.com/occupysaas/gidora/issues/219) |
+| [A11 Links from issues to other pages](a11-web-links.md) | Small | A4 | [#220](https://github.com/occupysaas/gidora/issues/220) |
+| [A12 Votes on issues](a12-issue-likes.md) | Small | nothing | [#221](https://github.com/occupysaas/gidora/issues/221) |
+| [A13 Share saved filters](a13-shared-filters.md) | Medium | nothing | [#200](https://github.com/occupysaas/gidora/issues/200) |
+| [A14 Change many issues at once](a14-bulk-changes.md) | Large | nothing | [#222](https://github.com/occupysaas/gidora/issues/222) |
+| [A15 Data that programs keep on issues and projects](a15-stored-properties.md) | Medium | nothing | [#223](https://github.com/occupysaas/gidora/issues/223) |
+| [A16 Pictures and categories for projects](a16-project-details.md) | Medium | nothing | [#224](https://github.com/occupysaas/gidora/issues/224) |
+| [A17 Archive issues and projects](a17-archive.md) | Medium | nothing | [#225](https://github.com/occupysaas/gidora/issues/225) |
+| [A18 A workflow for each issue type](a18-workflow-schemes.md) | Large | A5 | [#226](https://github.com/occupysaas/gidora/issues/226) |
+| [A19 Published operations for screens](a19-screen-operations.md) | Large | A5 | [#228](https://github.com/occupysaas/gidora/issues/228) |
+| [A20 Which fields each project has](a20-field-schemes.md) | Medium | A19 | [#229](https://github.com/occupysaas/gidora/issues/229) |
+| [A21 Who hears of what, for each project](a21-notification-schemes.md) | Medium | nothing | [#230](https://github.com/occupysaas/gidora/issues/230) |
+| [A22 Log of administrative changes, and server settings](a22-audit-log.md) | Medium | nothing | [#231](https://github.com/occupysaas/gidora/issues/231) |
+| [A23 Remaining operations for people, roles and security](a23-people-operations.md) | Medium | nothing | [#232](https://github.com/occupysaas/gidora/issues/232) |
+| [A24 Remaining operations for issues, search and workflows](a24-issue-operations.md) | Medium | nothing | [#233](https://github.com/occupysaas/gidora/issues/233) |
+| [A25 Remaining operations for boards](a25-board-operations.md) | Medium | S12 | [#234](https://github.com/occupysaas/gidora/issues/234) |
+| [A26 Commits, builds and deployments on issues](a26-development-info.md) | Large | H3 | [#235](https://github.com/occupysaas/gidora/issues/235) |
+
 ## After 0.1.0
 
 These five areas are finished:
@@ -161,15 +224,17 @@ The live status is always the issue list:
 
 ## Later
 
-These areas have no briefs yet and can't be claimed. Add a 👍 to an issue to vote
-for it. Votes and 0.1.0 feedback help set the order. The security review is
-needed for 1.0.0 whatever the votes say.
+The [security review](https://github.com/occupysaas/gidora/issues/43) comes last and is
+needed for 1.0.0.
 
-- [Reports and dashboards](https://github.com/occupysaas/gidora/issues/37)
-- [Automation](https://github.com/occupysaas/gidora/issues/38)
-- [Webhooks and app support](https://github.com/occupysaas/gidora/issues/40)
-- [Remaining REST API operations](https://github.com/occupysaas/gidora/issues/41)
-- [Security review for 1.0.0](https://github.com/occupysaas/gidora/issues/43)
+Some operations of the public API descriptions aren't planned. Besides those marked as
+deprecated there, these groups stay out:
+
+- **They only work inside apps for Atlassian's cloud. H5 looks at what could take their place.** App data policies, App migration, App properties, Dynamic modules, Issue custom field configuration (apps), Issue custom field options (apps), Issue custom field values (apps), JQL functions (apps), UI modifications (apps), Migration of Connect modules to Forge, Issue panels, Service Registry, Workflow transition rules, Jira expressions, Agents.
+- **They belong to paid plans, licenses or services that Gidora doesn't have.** Application roles, License metrics, Plans, Teams in plan, Classification levels, Project classification levels, Policies, Issue redaction, Project templates, Project features, Project email.
+- **They connect other products. A26 covers code, builds and deployments first.** Feature Flags, DevOps Components, Operations, Remote Links, Security Information.
+
+If you need something that has no item, open an issue and say what it's for.
 
 ## Claiming
 

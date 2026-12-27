@@ -1,13 +1,16 @@
 import type { MockIssue, State } from './data.ts'
 import { seesIssue } from './data.ts'
+import { contextFor, existsFor } from './contexts.ts'
 import { ApiError, notFound } from './errors.ts'
 import { activeFields } from './fields.ts'
 import type { Handlers } from './handlers.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
 import { isIn } from './sprints.ts'
 
-const numbers = (state: State) => activeFields(state).filter((f) => f.kind === 'float').map(({ id, name }) => ({ id, name }))
-export const estimateField = (state: State, project: string) => numbers(state).find((f) => f.id === state.estimates.get(project))
+const numbers = (state: State, project: string) => activeFields(state).filter((f) => f.kind === 'float' && contextFor(f, project)).map(({ id, name }) => ({ id, name }))
+const estimateOf = (state: State, issue: MockIssue, field: string) =>
+  existsFor(state.fields.find((f) => f.id === field)!, issue) ? issue.custom?.[field]?.[0] as number | undefined : undefined
+export const estimateField = (state: State, project: string) => numbers(state, project).find((f) => f.id === state.estimates.get(project))
 
 // Without an exponent, like the server.
 const plain = (n: number) => /e/.test(String(n)) ? n.toLocaleString('en', { useGrouping: false, maximumSignificantDigits: 15 }) : String(n)
@@ -24,7 +27,7 @@ export function estimates(state: State, project: string, keyOf: (issue: MockIssu
   const lists: Record<string, (number | undefined)[]> = {}
   for (const issue of state.issues) {
     const key = issue.projectId === project && seesIssue(state, issue) ? keyOf(issue) : undefined
-    if (key !== undefined) (lists[key] ??= []).push(issue.custom?.[field.id]?.[0] as number | undefined)
+    if (key !== undefined) (lists[key] ??= []).push(estimateOf(state, issue, field.id))
   }
   const sums = Object.fromEntries(Object.entries(lists).map(([key, all]) => {
     const known = all.filter((n) => n !== undefined)
@@ -49,8 +52,8 @@ export function estimateHandlers(issueOf: (c: Asked) => MockIssue, edit: (state:
   }
   function answer(c: Asked) {
     const { field, issue } = chosen(c)
-    const value = issue.custom?.[field.id]?.[0]
-    return { fieldId: field.id, value: value === undefined ? null : plain(value as number) }
+    const value = estimateOf(c.state, issue, field.id)
+    return { fieldId: field.id, value: value === undefined ? null : plain(value) }
   }
   return {
     getIssueEstimationForBoard: answer,
@@ -64,13 +67,16 @@ export function estimateHandlers(issueOf: (c: Asked) => MockIssue, edit: (state:
       edit(c.state, issue, { [field.id]: text ? Number(text) : null })
       return answer(c)
     },
-    getEstimation: ({ state, params }) => ({ fieldId: estimateField(state, findProject(state, params.projectIdOrKey).id)?.id ?? null, fields: numbers(state) }),
+    getEstimation: ({ state, params }) => {
+      const { id } = findProject(state, params.projectIdOrKey)
+      return { fieldId: estimateField(state, id)?.id ?? null, fields: numbers(state, id) }
+    },
     setEstimation: ({ state, params, body }) => {
       const { id } = findProject(state, params.projectIdOrKey)
       requireAccess(state, id, 'ADMINISTER_PROJECTS')
       const { fieldId } = body
       if (fieldId === null) state.estimates.delete(id)
-      else if (numbers(state).some((f) => f.id === fieldId)) state.estimates.set(id, fieldId)
+      else if (numbers(state, id).some((f) => f.id === fieldId)) state.estimates.set(id, fieldId)
       else throw new ApiError(400, '', { fieldId: 'Choose a number field, or null for no estimates.' })
       return undefined
     },

@@ -12,7 +12,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import TextInput from '../ui/TextInput.vue'
 import ManagedBy from './ManagedBy.vue'
-import { providerName } from './provider'
+import { groupsProvider } from './provider'
 
 type Group = Schemas['ManagedGroup']
 type Action = 'groups.add' | 'groups.rename' | 'groups.delete'
@@ -33,7 +33,7 @@ const busy = ref(false)
 async function load() {
   failed.value = false
   try {
-    const [{ data }, name] = await Promise.all([api.GET('/rest/gidora/1/group'), providerName()])
+    const [{ data }, { name }] = await Promise.all([api.GET('/rest/gidora/1/group'), groupsProvider()])
     provider.value = name
     list.value = data
     failed.value = !data

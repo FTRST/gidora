@@ -39,8 +39,9 @@ func Screen(ctx context.Context, db metadata.Querier, viewer string, project int
 	return Form(ctx, db, viewer, project, kind, "")
 }
 
-// Form uses the assigned screen unless the workflow names one. Only moves take a
-// comment and a resolution.
+// Form uses the assigned screen unless the workflow names one. It leaves out fields
+// that don't exist for the project and type. Only moves take a comment and a
+// resolution.
 func Form(ctx context.Context, db metadata.Querier, viewer string, project int64, kind int, screenID string) ([]ScreenField, error) {
 	rows, err := db.Query(ctx, `SELECT item, coalesce(c.name,''), coalesce(c.kind,'')
 		FROM screens s CROSS JOIN LATERAL jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, pos)
@@ -49,7 +50,7 @@ func Form(ctx context.Context, db metadata.Querier, viewer string, project int64
 			SELECT screen_id FROM screen_assignments
 			WHERE project_id = $1 AND project_id IN (SELECT visible_projects($2))
 				AND type_id IN ('', $3) ORDER BY type_id DESC LIMIT 1), 1)
-		AND (c.id IS NULL OR NOT c.trashed) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
+		AND (c.id IS NULL OR NOT c.trashed AND EXISTS (SELECT 1 FROM field_context(c.id, $1, $3::text::integer))) ORDER BY pos`, project, viewer, strconv.Itoa(kind), screenID)
 	if err != nil {
 		return nil, err
 	}
@@ -159,10 +160,6 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		if b.ProjectId == nil || b.IssueTypeId == nil {
 			return httpapi.Fail(400, "Choose a project and scope.")
 		}
-		if _, ok := metadata.Find(metadata.Types, *b.IssueTypeId, ""); !ok && *b.IssueTypeId != "" {
-			return httpapi.Fail(400, "Unknown issue type.")
-		}
-
 		err := tx.QueryRow(ctx, `SELECT id FROM projects WHERE id::text = $1 AND id IN (SELECT visible_projects($2)) FOR SHARE`, *b.ProjectId, viewer).Scan(&project)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Fail(404, "Project not found.")
@@ -177,6 +174,16 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 	}
 	if tag.RowsAffected() == 0 {
 		return httpapi.Fail(409, "Reload the screens and try again.")
+	}
+	// Whoever deletes a type takes this lock too.
+	if b.Action == "assign" && *b.IssueTypeId != "" {
+		types, err := metadata.ReadTypes(ctx, tx, viewer)
+		if err != nil {
+			return err
+		}
+		if _, ok := metadata.FindType(types, *b.IssueTypeId, ""); !ok {
+			return httpapi.Fail(400, "Unknown issue type.")
+		}
 	}
 	var s api.IssueScreen
 	if b.Action != "create" {

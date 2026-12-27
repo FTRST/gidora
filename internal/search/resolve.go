@@ -61,6 +61,18 @@ var levelLookup = `
  JOIN projects p ON p.security_scheme_id=l.scheme_id
  WHERE ` + access.VisibleLevel("$1")
 
+// Choices of several contexts can have the same name too.
+var optionLookup = `
+ SELECT v.field, v.name, o.id, o.id::text = v.name FROM unnest($2::bigint[], $3::text[]) v(field, name)
+ JOIN custom_options o ON o.field_id = v.field AND (o.id::text = v.name OR o.folded = lower(v.name))
+ WHERE ` + fields.VisibleOption("$1") + ` ORDER BY o.id`
+
+// choice is what a query says about a field with choices.
+type choice struct {
+	field int64
+	text  string
+}
+
 const stateLookup = "SELECT id FROM sprints WHERE state = $2::text::sprint_state AND project_id IN (SELECT visible_projects($1))"
 
 var sprintStates = map[string]string{"openSprints()": "active", "closedSprints()": "closed", "futureSprints()": "future"}
@@ -68,10 +80,11 @@ var sprintStates = map[string]string{"openSprints()": "active", "closedSprints()
 type references struct {
 	levels, sprints, sprintFunctions map[string][]int64
 	custom                           map[jql.Field]fields.Field
-	options                          map[int64][]fields.Option
+	options                          map[choice][]int64
 	projects, issues, people, groups map[string]string
 	statuses                         []metadata.Status
 	resolutions                      []metadata.Resolution
+	types                            []metadata.Type
 }
 
 func (refs references) forField(field jql.Field) map[string]string {
@@ -91,8 +104,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 }
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
-	choices := map[int64]bool{}
-	refs := references{levels: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
+	refs := references{options: map[choice][]int64{}, levels: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
 		if e == nil {
@@ -101,7 +113,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 		collect(e.Left)
 		collect(e.Right)
 		if f := q.Custom[e.Field]; f.Choices() && e.Values[0].Kind != jql.Empty {
-			choices[f.ID] = true
+			for _, v := range e.Values {
+				refs.options[choice{f.ID, v.Text}] = nil
+			}
 		}
 		for _, v := range e.Values {
 			if e.Field == "level" && v.Kind != jql.Empty {
@@ -148,12 +162,14 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 	if err := refs.findLists(ctx, tx, viewer); err != nil {
 		return refs, err
 	}
-	var err error
-	refs.options, err = fields.Options(ctx, tx, slices.Collect(maps.Keys(choices)))
+	err := refs.findOptions(ctx, tx, viewer)
 	if err != nil {
 		return refs, err
 	}
 	if refs.statuses, err = metadata.ReadStatuses(ctx, tx); err != nil {
+		return refs, err
+	}
+	if refs.types, err = metadata.ReadTypes(ctx, tx, viewer); err != nil {
 		return refs, err
 	}
 	refs.resolutions, err = metadata.ReadResolutions(ctx, tx)
@@ -174,6 +190,36 @@ func (refs references) findLists(ctx context.Context, tx pgx.Tx, viewer string) 
 		return err
 	}
 	return lookupIDs(ctx, tx, viewer, sprintLookup, refs.sprints)
+}
+
+func (refs references) findOptions(ctx context.Context, tx pgx.Tx, viewer string) error {
+	if len(refs.options) == 0 {
+		return nil
+	}
+	var ids []int64
+	var names []string
+	for c := range refs.options {
+		ids, names = append(ids, c.field), append(names, c.text)
+	}
+	rows, err := tx.Query(ctx, optionLookup, viewer, ids, names)
+	if err != nil {
+		return err
+	}
+	exact := map[choice]int64{}
+	var c choice
+	var id int64
+	var byID bool
+	_, err = pgx.ForEachRow(rows, []any{&c.field, &c.text, &id, &byID}, func() error {
+		refs.options[c] = append(refs.options[c], id)
+		if byID {
+			exact[c] = id
+		}
+		return nil
+	})
+	for c, id := range exact {
+		refs.options[c] = []int64{id}
+	}
+	return err
 }
 
 func lookupIDs(ctx context.Context, tx pgx.Tx, viewer, query string, found map[string][]int64) error {
@@ -243,20 +289,6 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 		field = "duedate"
 	case "datetime":
 		field = "created"
-	case "select", "multiselect":
-		var id string
-		for _, o := range b.refs.options[f.ID] {
-			if o.Id == v.Text {
-				return strconv.ParseInt(o.Id, 10, 64)
-			}
-			if strings.EqualFold(o.Value, v.Text) {
-				id = o.Id
-			}
-		}
-		if id == "" {
-			return nil, invalid
-		}
-		return strconv.ParseInt(id, 10, 64)
 	}
 	switch field {
 	case "labels":
@@ -274,18 +306,19 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 		if s, ok := metadata.FindStatus(b.refs.statuses, v.Text); ok {
 			return s.ID, nil
 		}
-	case "type", "priority":
-		list := metadata.Types
-		if field == "priority" {
-			list = metadata.Priorities
+	case "type":
+		t, ok := metadata.FindType(b.refs.types, v.Text, "")
+		if !ok {
+			t, ok = metadata.FindType(b.refs.types, "", v.Text)
 		}
-		for _, e := range list {
+		if ok {
+			return t.ID, nil
+		}
+	case "priority":
+		for _, e := range metadata.Priorities {
 			if strconv.Itoa(e.ID) == v.Text || strings.EqualFold(e.Name, v.Text) {
-				if field == "priority" {
-					// Smaller priority IDs mean higher priority.
-					return -e.ID, nil
-				}
-				return e.ID, nil
+				// Smaller priority IDs mean higher priority.
+				return -e.ID, nil
 			}
 		}
 	case "statusCategory":

@@ -150,6 +150,10 @@
         "email": {
           "type": "boolean",
           "description": "Whether this server can send email."
+        },
+        "push": {
+          "type": "boolean",
+          "description": "Whether this server can send alerts to devices."
         }
       }
     },
@@ -281,6 +285,12 @@
           "type": "boolean"
         },
         "oidcLinked": {
+          "type": "boolean"
+        },
+        "managedBy": {
+          "$ref": "#/components/schemas/SignInProvider"
+        },
+        "deactivatedByProvider": {
           "type": "boolean"
         }
       }
@@ -474,10 +484,12 @@
       "required": [
         "passwords",
         "accountDomains",
-        "provider",
+        "providers",
         "viaProvider",
+        "groupsProvider",
         "groups",
-        "administratorGroups"
+        "administratorGroups",
+        "groupsSource"
       ],
       "properties": {
         "passwords": {
@@ -486,14 +498,20 @@
         "accountDomains": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/components/schemas/AccountDomain"
           }
         },
-        "provider": {
-          "type": "string"
+        "providers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SignInProvider"
+          }
         },
         "viaProvider": {
           "type": "boolean"
+        },
+        "groupsProvider": {
+          "type": "string"
         },
         "groups": {
           "type": "array",
@@ -506,6 +524,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "groupsSource": {
+          "type": "string",
+          "enum": [
+            "signIn",
+            "scim"
+          ]
         }
       }
     },
@@ -522,8 +547,11 @@
         "accountDomains": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/components/schemas/AccountDomain"
           }
+        },
+        "groupsProvider": {
+          "type": "string"
         },
         "groups": {
           "type": "array",
@@ -535,6 +563,84 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "groupsSource": {
+          "type": "string",
+          "enum": [
+            "signIn",
+            "scim"
+          ]
+        }
+      }
+    },
+    "AccountDomain": {
+      "type": "object",
+      "required": [
+        "domain",
+        "provider"
+      ],
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        }
+      }
+    },
+    "SignInProvider": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "SignInLink": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "linked",
+        "available"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "linked": {
+          "type": "boolean"
+        },
+        "available": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SignInLinks": {
+      "type": "object",
+      "required": [
+        "hasPassword",
+        "links"
+      ],
+      "properties": {
+        "hasPassword": {
+          "type": "boolean"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SignInLink"
           }
         }
       }
@@ -1810,6 +1916,692 @@
           "$ref": "#/components/schemas/ProjectNotificationChoices"
         }
       }
+    },
+    "WorkflowDraftStatus": {
+      "type": "object",
+      "description": "A status in a draft. seen is the shared status as it was read. Without it, the status is new and statusReference is only a name inside the draft.",
+      "required": [
+        "statusReference",
+        "name",
+        "statusCategory"
+      ],
+      "properties": {
+        "statusReference": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statusCategory": {
+          "type": "string",
+          "enum": [
+            "TODO",
+            "IN_PROGRESS",
+            "DONE"
+          ]
+        },
+        "seen": {
+          "$ref": "#/components/schemas/StatusSeen"
+        }
+      }
+    },
+    "WorkflowDraftChange": {
+      "type": "object",
+      "description": "revision is the draft that was read, or missing for a new one. baseVersion is the version of the workflow that the draft would replace. An existing draft keeps it if it's missing.",
+      "required": [
+        "statuses",
+        "transitions"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string"
+        },
+        "baseVersion": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowDraftStatus"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowTransitions"
+          }
+        },
+        "statusMappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusMigration"
+          }
+        }
+      }
+    },
+    "WorkflowDraftProblem": {
+      "type": "object",
+      "description": "Something to repair before publishing. id is the screen, role, group, person or field that a move names.",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "statusDeleted",
+            "statusName",
+            "statusChanged",
+            "unreachable",
+            "screen",
+            "rule",
+            "action"
+          ]
+        },
+        "statusReference": {
+          "type": "string"
+        },
+        "transitionId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "WorkflowDraft": {
+      "type": "object",
+      "required": [
+        "workflowId",
+        "revision",
+        "baseVersion",
+        "changedBy",
+        "changedAt",
+        "description",
+        "statuses",
+        "transitions",
+        "statusMappings",
+        "problems"
+      ],
+      "properties": {
+        "workflowId": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "baseVersion": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "changedBy": {
+          "type": "object",
+          "required": [
+            "accountId",
+            "displayName"
+          ],
+          "properties": {
+            "accountId": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            }
+          }
+        },
+        "changedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string"
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowDraftStatus"
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowTransitions"
+          }
+        },
+        "statusMappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StatusMigration"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorkflowDraftProblem"
+          }
+        }
+      }
+    },
+    "WorkflowDraftRevision": {
+      "type": "object",
+      "required": [
+        "revision"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string"
+        }
+      }
+    },
+    "Device": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "created",
+        "current"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "current": {
+          "type": "boolean",
+          "description": "Whether it is the browser that asks."
+        }
+      }
+    },
+    "Devices": {
+      "type": "object",
+      "required": [
+        "devices"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The server's public key for subscriptions. Left out while alerts are turned off for the server."
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Device"
+          }
+        }
+      }
+    },
+    "NewDevice": {
+      "type": "object",
+      "required": [
+        "endpoint",
+        "p256dh",
+        "auth",
+        "name"
+      ],
+      "properties": {
+        "endpoint": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "p256dh": {
+          "type": "string"
+        },
+        "auth": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "DeviceSettings": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Provisioning": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "available",
+        "accounts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "accounts": {
+          "type": "integer"
+        },
+        "tokenCreated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "oldTokenUntil": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastCall": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "problem": {
+          "type": "string",
+          "enum": [
+            "address",
+            "domain",
+            "administrator",
+            "request",
+            "server"
+          ]
+        },
+        "problemAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "NewProvisioningToken": {
+      "type": "object",
+      "required": [
+        "keepOld"
+      ],
+      "properties": {
+        "keepOld": {
+          "type": "boolean"
+        }
+      }
+    },
+    "CreatedProvisioningToken": {
+      "type": "object",
+      "required": [
+        "token"
+      ],
+      "properties": {
+        "token": {
+          "type": "string"
+        }
+      }
+    },
+    "FieldSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "projectIds",
+        "issueTypeIds",
+        "defaultValue"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "projectIds": {
+          "type": "array",
+          "nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "issueTypeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "defaultValue": {
+          "type": "string"
+        }
+      }
+    },
+    "IssueTypeInUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "avatarId",
+        "issues",
+        "inUse"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "avatarId": {
+          "type": "integer"
+        },
+        "issues": {
+          "type": "integer"
+        },
+        "inUse": {
+          "type": "boolean"
+        }
+      }
+    },
+    "IssueTypeSchemeInUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "isDefault",
+        "issueTypeIds",
+        "projects"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "defaultIssueTypeId": {
+          "type": "string"
+        },
+        "issueTypeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "key",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "IssueTypeCatalogue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "types",
+        "schemes"
+      ],
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueTypeInUse"
+          }
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IssueTypeSchemeInUse"
+          }
+        }
+      }
+    },
+    "WebhookEvent": {
+      "type": "string",
+      "enum": [
+        "jira:issue_created",
+        "jira:issue_updated",
+        "jira:issue_deleted",
+        "comment_created",
+        "comment_updated",
+        "comment_deleted",
+        "attachment_created",
+        "attachment_deleted",
+        "sprint_created",
+        "sprint_updated",
+        "sprint_started",
+        "sprint_closed",
+        "sprint_deleted",
+        "project_created",
+        "project_updated",
+        "project_soft_deleted",
+        "project_restored_deleted",
+        "project_deleted"
+      ]
+    },
+    "WebhookProblem": {
+      "type": "string",
+      "enum": [
+        "address",
+        "certificate",
+        "timeout",
+        "connection"
+      ],
+      "description": "address also stands for a name that doesn't exist."
+    },
+    "SiteWebhook": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "url",
+        "events",
+        "jql",
+        "signed",
+        "active",
+        "state",
+        "owner",
+        "created",
+        "waiting",
+        "lost"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "description": "Can contain a secret."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WebhookEvent"
+          },
+          "description": "At least one, each once."
+        },
+        "jql": {
+          "type": "string",
+          "description": "Limits events about issues, comments and files. Empty for all."
+        },
+        "signed": {
+          "type": "boolean",
+          "description": "Whether it has a secret, which is never shown."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "on",
+            "failing",
+            "off",
+            "unreachable",
+            "invalidQuery",
+            "ownerLost"
+          ],
+          "description": "failing: nothing arrived since failingSince. unreachable and invalidQuery: the server turned it off. ownerLost: it stands still until an administrator takes it over."
+        },
+        "queryProblem": {
+          "type": "string",
+          "description": "What is wrong with the JQL, for the state invalidQuery."
+        },
+        "owner": {
+          "$ref": "#/components/schemas/User"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "waiting": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Events that are still to be sent."
+        },
+        "lost": {
+          "type": "integer",
+          "format": "int64",
+          "description": "Events given up since it was last turned on."
+        },
+        "failingSince": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastTry": {
+          "$ref": "#/components/schemas/WebhookTry"
+        }
+      }
+    },
+    "WebhookTry": {
+      "type": "object",
+      "required": [
+        "time"
+      ],
+      "description": "The status of the answer, or why there was none.",
+      "properties": {
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "problem": {
+          "$ref": "#/components/schemas/WebhookProblem"
+        }
+      }
+    },
+    "NewWebhook": {
+      "type": "object",
+      "required": [
+        "name",
+        "url",
+        "events"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WebhookEvent"
+          },
+          "description": "At least one, each once."
+        },
+        "jql": {
+          "type": "string"
+        },
+        "secret": {
+          "type": "string",
+          "description": "16 to 255 characters. Signs every request."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "True if left out."
+        }
+      }
+    },
+    "WebhookChange": {
+      "type": "object",
+      "description": "What is left out stays.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WebhookEvent"
+          },
+          "description": "At least one, each once."
+        },
+        "jql": {
+          "type": "string"
+        },
+        "secret": {
+          "type": "string",
+          "description": "Empty to stop signing."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "takeOver": {
+          "type": "boolean",
+          "description": "Makes the caller the owner, whose view is sent."
+        }
+      }
     }
   },
   "securitySchemeProperties": {
@@ -2258,7 +3050,8 @@
           "400": {},
           "401": {},
           "403": {},
-          "404": {}
+          "404": {},
+          "409": {}
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P2"
@@ -2351,18 +3144,18 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "enabled",
-                    "passwords"
+                    "passwords",
+                    "providers"
                   ],
                   "properties": {
-                    "enabled": {
-                      "type": "boolean"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
                     "passwords": {
                       "type": "boolean"
+                    },
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SignInProvider"
+                      }
                     }
                   }
                 }
@@ -2381,6 +3174,13 @@
           {
             "in": "query",
             "name": "return",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provider",
             "schema": {
               "type": "string"
             }
@@ -2461,6 +3261,76 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L1"
+      }
+    },
+    "/rest/gidora/1/oidc/callback/{providerId}": {
+      "get": {
+        "operationId": "finishOidcAt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "providerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "iss",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_description",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_uri",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L6"
       }
     },
     "/rest/gidora/1/role/{id}": {
@@ -2574,23 +3444,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "name",
-                    "linked",
-                    "hasPassword"
-                  ],
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "linked": {
-                      "type": "boolean"
-                    },
-                    "hasPassword": {
-                      "type": "boolean"
-                    }
-                  }
+                  "$ref": "#/components/schemas/SignInLinks"
                 }
               }
             }
@@ -2601,6 +3455,54 @@
         "x-source": "Gidora's own operation",
         "x-gidora-item": "L2"
       },
+      "post": {
+        "operationId": "linkOidc",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string"
+                  },
+                  "current": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "url"
+                  ],
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L6"
+      },
       "delete": {
         "operationId": "unlinkOidc",
         "requestBody": {
@@ -2609,10 +3511,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "current"
-                ],
                 "properties": {
+                  "provider": {
+                    "type": "string"
+                  },
                   "current": {
                     "type": "string"
                   }
@@ -4072,6 +4974,697 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "N7"
+      }
+    },
+    "/rest/gidora/1/workflow-drafts": {
+      "get": {
+        "operationId": "getWorkflowDrafts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowDraft"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/draft": {
+      "put": {
+        "operationId": "saveWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDraftChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDraft"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      },
+      "delete": {
+        "operationId": "discardWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/workflow/{id}/draft/publish": {
+      "post": {
+        "operationId": "publishWorkflowDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDraftRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/news": {
+      "get": {
+        "operationId": "getNews",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "429": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/devices": {
+      "get": {
+        "operationId": "getDevices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Devices"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      },
+      "put": {
+        "operationId": "setDevice",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/devices/{id}": {
+      "delete": {
+        "operationId": "removeDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/device-settings": {
+      "get": {
+        "operationId": "getDeviceSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      },
+      "put": {
+        "operationId": "setDeviceSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/provisioning": {
+      "get": {
+        "operationId": "getProvisioning",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Provisioning"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/provisioning/{providerId}": {
+      "delete": {
+        "operationId": "removeProvisioning",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/provisioning/{providerId}/token": {
+      "post": {
+        "operationId": "createProvisioningToken",
+        "parameters": [
+          {
+            "name": "providerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProvisioningToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedProvisioningToken"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/people/{accountId}/provider": {
+      "delete": {
+        "operationId": "releaseAccount",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L7"
+      }
+    },
+    "/rest/gidora/1/field/{fieldId}/context": {
+      "get": {
+        "operationId": "getFieldSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldSettings"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F8"
+      },
+      "post": {
+        "operationId": "addFieldSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSettings"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/gidora/1/field/{fieldId}/context/{contextId}": {
+      "put": {
+        "operationId": "changeFieldSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fieldId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "F8"
+      }
+    },
+    "/rest/gidora/1/issue-types": {
+      "get": {
+        "operationId": "getIssueTypeCatalogue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueTypeCatalogue"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A5"
+      }
+    },
+    "/rest/gidora/1/webhook": {
+      "get": {
+        "operationId": "getWebhooks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteWebhook"
+                  }
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWebhook"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}": {
+      "get": {
+        "operationId": "getWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "put": {
+        "operationId": "changeWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteWebhook"
+                }
+              }
+            }
+          },
+          "400": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTry"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H1"
       }
     }
   }

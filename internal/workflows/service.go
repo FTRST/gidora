@@ -32,13 +32,19 @@ type catalog struct {
 	projects map[string]string
 	statuses map[string]metadata.Status
 	order    []string
-	named    map[string][]string // IDs that conditions can name, by parameter. Set by save.
+	named    map[string][]string // IDs that conditions can name, by parameter. Set by loadNames.
 	screens  []string
 	flows    []api.JiraWorkflow
+	problems *[]api.WorkflowDraftProblem // while a draft is checked
+}
+
+func newCatalog(ctx context.Context, tx pgx.Tx, u auth.User) *catalog {
+	return &catalog{ctx: ctx, tx: tx, user: u, projects: map[string]string{}, statuses: map[string]metadata.Status{}}
 }
 
 // Routes registers status, workflow and project assignment operations.
 func Routes(mux *http.ServeMux, a *auth.Service) {
+	draftRoutes(mux, a)
 	for _, pattern := range []string{
 		"GET " + projectPath, "PUT " + projectPath,
 		"PUT /rest/gidora/1/statuses", "PUT /rest/gidora/1/workflow/{id}/name",
@@ -53,7 +59,7 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				opts.IsoLevel = pgx.RepeatableRead
 			}
 			err := pgx.BeginTxFunc(r.Context(), a.DB, opts, func(tx pgx.Tx) error {
-				c := catalog{ctx: r.Context(), tx: tx, user: u, projects: map[string]string{}, statuses: map[string]metadata.Status{}}
+				c := newCatalog(r.Context(), tx, u)
 				key := r.PathValue("projectIdOrKey")
 				var project string
 				if key != "" {
@@ -73,15 +79,8 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 					return httpapi.Fail(403, "Only server administrators can do this.")
 				}
 				if r.Method == "PUT" || r.Method == "POST" {
-					raw, err := httpapi.Read[map[string]any](w, r)
-					if err != nil {
-						return err
-					}
-					if err = clean(raw, false); err != nil {
-						return err
-					}
-					c.body, err = json.Marshal(raw)
-					if err != nil {
+					var err error
+					if c.body, err = readBody(w, r); err != nil {
 						return err
 					}
 				}
@@ -101,24 +100,40 @@ func Routes(mux *http.ServeMux, a *auth.Service) {
 				}
 				return err
 			})
-			var pg *pgconn.PgError
-			switch {
-			case errors.Is(err, pgx.ErrNoRows):
-				return httpapi.Fail(404, "The requested item was not found.")
-			case errors.As(err, &pg) && pg.Code == "23505":
-				return bad("Choose a unique name.")
-			case errors.As(err, &pg) && pg.Code == "23503":
-				return httpapi.Fail(409, "This item is still in use.")
-			case err != nil:
-				return err
-			case out == nil:
-				w.WriteHeader(204)
-			default:
-				httpapi.JSON(w, 200, out)
-			}
-			return nil
+			return answer(w, out, err)
 		}))
 	}
+}
+
+// readBody returns the body without what isn't supported but empty.
+func readBody(w http.ResponseWriter, r *http.Request) (json.RawMessage, error) {
+	raw, err := httpapi.Read[map[string]any](w, r)
+	if err != nil {
+		return nil, err
+	}
+	if err = clean(raw, false); err != nil {
+		return nil, err
+	}
+	return json.Marshal(raw)
+}
+
+func answer(w http.ResponseWriter, out any, err error) error {
+	var pg *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return httpapi.Fail(404, "The requested item was not found.")
+	case errors.As(err, &pg) && pg.Code == "23505":
+		return bad("Choose a unique name.")
+	case errors.As(err, &pg) && pg.Code == "23503":
+		return httpapi.Fail(409, "This item is still in use.")
+	case err != nil:
+		return err
+	case out == nil:
+		w.WriteHeader(204)
+	default:
+		httpapi.JSON(w, 200, out)
+	}
+	return nil
 }
 
 func decode[T any](data json.RawMessage) (T, error) {
@@ -147,18 +162,26 @@ func LockChanges(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
+// lock keeps concurrent administrative batches in the same order, and makes sure
+// that the person is still an administrator.
+func (c *catalog) lock() error {
+	if err := LockChanges(c.ctx, c.tx); err != nil {
+		return err
+	}
+	var admin bool
+	if err := c.tx.QueryRow(c.ctx, "SELECT active AND administrator FROM users WHERE account_id=$1 FOR SHARE", c.user.AccountID).Scan(&admin); err != nil {
+		return err
+	}
+	if !admin {
+		return httpapi.Fail(403, "Only server administrators can do this.")
+	}
+	return nil
+}
+
 func (c *catalog) load(write bool) error {
 	if write {
-		// Keep concurrent administrative batches in the same lock order.
-		if err := LockChanges(c.ctx, c.tx); err != nil {
+		if err := c.lock(); err != nil {
 			return err
-		}
-		var admin bool
-		if err := c.tx.QueryRow(c.ctx, "SELECT active AND administrator FROM users WHERE account_id=$1 FOR SHARE", c.user.AccountID).Scan(&admin); err != nil {
-			return err
-		}
-		if !admin {
-			return httpapi.Fail(403, "Only server administrators can do this.")
 		}
 		if _, err := c.tx.Exec(c.ctx, "SELECT FROM projects WHERE id IN (SELECT visible_projects($1)) ORDER BY id FOR UPDATE", c.user.AccountID); err != nil {
 			return err
@@ -293,7 +316,10 @@ func (c *catalog) rename(id string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A name means nothing to an unfinished Jira import, so it can go on.
+	// A name means nothing to an unfinished Jira import or a draft, so they can go on.
+	if _, err = c.tx.Exec(c.ctx, "UPDATE workflow_drafts SET base_version=$1 WHERE workflow_id=$2 AND base_version=$3", out.Version, id, in.Version); err != nil {
+		return nil, err
+	}
 	_, err = c.tx.Exec(c.ctx, "UPDATE jira_imports SET workflow_version=$1 WHERE workflow_id=$2 AND workflow_version=$3 AND state='running'", out.Version, id, in.Version)
 	return out, err
 }
@@ -317,7 +343,7 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if strings.HasSuffix(r.URL.Path, "/create") || strings.HasSuffix(r.URL.Path, "/update") {
-		return c.save(r)
+		return c.save(strings.HasSuffix(r.URL.Path, "/create"))
 	}
 	var in api.WorkflowReadRequest
 	if r.Method == "POST" {
@@ -328,12 +354,20 @@ func (c *catalog) workflow(r *http.Request) (any, error) {
 		}
 	}
 	ids, names := value(in.WorkflowIds), value(in.WorkflowNames)
-	for _, pair := range value(in.ProjectAndIssueTypes) {
+	pairs := value(in.ProjectAndIssueTypes)
+	var types []metadata.Type
+	if len(pairs) > 0 {
+		var err error
+		if types, err = metadata.ReadTypes(c.ctx, c.tx, c.user.AccountID); err != nil {
+			return nil, err
+		}
+	}
+	for _, pair := range pairs {
 		id := c.projects[pair.ProjectId]
 		if id == "" {
 			return nil, pgx.ErrNoRows
 		}
-		if _, ok := metadata.Find(metadata.Types, pair.IssueTypeId, ""); !ok {
+		if _, ok := metadata.FindType(types, pair.IssueTypeId, ""); !ok {
 			return nil, bad("Choose an issue type.")
 		}
 		ids = append(ids, id)

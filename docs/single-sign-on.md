@@ -1,7 +1,8 @@
 # Single sign-on
 
-Gidora can use one identity provider that speaks OpenID Connect. Passwords keep
-working next to it until you [turn them off](#turn-passwords-off).
+Gidora can use identity providers that speak OpenID Connect. Passwords keep
+working next to them until you [turn them off](#turn-passwords-off). Most servers need one
+provider. There can be [several](#use-several-providers).
 
 - **People need an account in Gidora first.** An administrator adds them in
   People, with the email address the provider has for them. Or
@@ -25,15 +26,22 @@ first time they sign in. It is a standard account without a project role, so
 they see nothing until someone adds them to a project. Subdomains must be listed
 separately. People who were deactivated stay out.
 
-Taking a domain off the list doesn't change the accounts that exist. Gidora
-doesn't notice when someone leaves your organization: deactivate them in People,
-which also ends their sessions and API tokens.
+Taking a domain off the list doesn't change the accounts that exist. When someone
+leaves your organization, deactivate them in People, which also ends their sessions and
+API tokens. Or [let the provider do it](#let-the-provider-manage-accounts).
+
+With [several providers](#use-several-providers), enter each domain for the providers that
+you trust with its addresses. As soon as a domain is listed, no other provider can create
+or link an account by an address there.
 
 ## Turn passwords off
 
-On the same page. You must have signed in through the provider yourself, which
+On the same page. You must have signed in through a provider yourself, which
 shows that it works. Sessions that began with a password end at once, and open
 password links stop working. API tokens keep working.
+
+With several providers, first ask people to link one on their account page. Someone with
+only a password can otherwise come back only through the main provider, by their address.
 
 If the provider fails later, whoever runs the server can turn passwords back on:
 
@@ -70,14 +78,132 @@ each sign-in through the provider gives or takes these rights, even if someone g
 them by hand. The last active administrator who can sign in keeps them.
 
 > [!IMPORTANT]
-> Gidora notices a change at the provider only when the person signs in again. While
+> Unless the provider [sends its groups with SCIM](#groups-with-scim), Gidora notices a
+> change there only when the person signs in again. While
 > you use groups, sessions from the provider therefore end after 12 hours. Sessions that
 > began with a password last longer, and API tokens keep working with the groups the person
 > had. If someone must lose access now, deactivate the account in People. That ends
 > their sessions and API tokens at once.
 
-If you connect another provider, check the entries first: its groups may have the
-same names and other members.
+With several providers, choose on the same page which one decides about groups and
+administrators. At first it is the main one. Signing in through another one leaves both as
+they are. So someone who left the deciding provider keeps their groups as long as they can
+sign in another way: deactivate the account.
+
+If you replace a provider with another one, or let another one decide, check the entries
+first: its groups may have the same names and other members.
+
+## Let the provider manage accounts
+
+With SCIM 2.0, a provider can add people here, change their names and addresses, and
+deactivate them. Deactivating ends their sessions, API tokens and password links at once.
+What they wrote stays.
+
+1. If you have several providers, or let people sign up at yours, first
+   [list your own domains](#give-accounts-to-a-domain) for the providers you trust with them.
+2. In **People → Sign-in settings**, under **Accounts from the provider**, create an access
+   token. It is shown once and doesn't expire.
+3. At the provider, enter the token and the address shown there, such as
+   `https://gidora.example.com/rest/gidora/1/scim/v2`. The provider must send the token as
+   `Authorization: Bearer …`.
+4. Let the provider send `userName` or `emails` with the address that people sign in with,
+   and `externalId` with an ID that never changes.
+5. Try it with one person. The page shows when the provider last called and its last problem.
+
+To replace the token, choose if the old one works for another 24 hours. If someone else
+may have it, end it at once.
+
+**Which accounts the provider gets.** It manages those that it creates. If an address has
+an account here already, creating the person takes that account over, but only if:
+
+- it is active,
+- it has no link to another provider, and
+- it has no password and no administrator rights, or the provider is the main one.
+
+Otherwise the provider gets the error 409, and Gidora's log says which account and why.
+
+**The first sign-in** still needs an address that the provider has verified. Only the
+provider that manages an account can link it by its address.
+
+**Coming and going.** People shows who manages an account. An administrator can deactivate
+it too, and the provider can't undo that. To let someone back in whom the provider
+deactivated, choose **Manage in Gidora** and then **Reactivate**. Someone deleted at the
+provider comes back with the same address and `externalId`. If a new person gets the address
+of someone who left, change the old account's address at the provider before you delete it
+there.
+
+The last administrator who can sign in can't be deactivated this way. When an address
+changes, scripts must use the new one with their API tokens.
+
+Removing the token leaves all accounts as they are. **From then on nobody is deactivated by
+the provider**, so watch for that yourself.
+
+### Groups with SCIM
+
+The provider can also send its groups. Changes then count at once, without a new sign-in.
+
+1. Create the token, and let the provider send its groups and their members.
+2. Then choose **With SCIM, as soon as they change** in the sign-in settings, and enter the
+   groups as [above](#take-groups-from-the-provider).
+
+This order matters: a group here gets exactly the members of the provider's group, and
+everyone else leaves it. As long as the provider hasn't sent a group with that name, nothing
+changes. The same goes for groups of server administrators, but administrators whom the
+provider doesn't manage keep their rights. Only people whom the provider manages can be in
+its groups, and groups inside groups aren't supported.
+
+Signing in then no longer changes groups. Sessions still end after 12 hours.
+
+We haven't tested this with a real provider yet, and don't know if zeroauthy can send SCIM.
+
+## Use several providers
+
+The settings `GIDORA_OIDC_*` describe the main provider. List the others with an ID that
+you choose, such as `partners`, in small letters and digits. Each has the same settings,
+with its ID in capitals in the name:
+
+```bash
+GIDORA_OIDC_PROVIDERS="partners"    # several IDs are separated by spaces or commas
+GIDORA_OIDC_PARTNERS_ISSUER=https://login.example.org
+GIDORA_OIDC_PARTNERS_CLIENT_ID=...
+GIDORA_OIDC_PARTNERS_CLIENT_SECRET=...
+GIDORA_OIDC_PARTNERS_NAME="Partners"
+```
+
+Register the callback address with the ID at the end there, such as
+`https://gidora.example.com/rest/gidora/1/oidc/callback/partners`. The main provider keeps
+its address without an ID. The sign-in page shows the main provider first, then the others
+as listed. Two providers can't have the same issuer.
+
+With Docker Compose, put these into `compose.override.yaml` next to `compose.yaml`, and
+the secret into `.env`:
+
+```yaml
+services:
+  gidora:
+    environment:
+      GIDORA_OIDC_PROVIDERS: partners
+      GIDORA_OIDC_PARTNERS_ISSUER: https://login.example.org
+      GIDORA_OIDC_PARTNERS_CLIENT_ID: gidora
+      GIDORA_OIDC_PARTNERS_CLIENT_SECRET: ${PARTNERS_CLIENT_SECRET}
+      GIDORA_OIDC_PARTNERS_NAME: Partners
+```
+
+Keep an ID for the same provider: domains and groups in the sign-in settings refer to it.
+You can change the name at any time.
+
+**People add a provider on their account page**, where they also see and remove their links.
+Only the main provider links an account that has a password by its email address. No
+provider does so for an account that has a link already, and only the main one for
+administrators. Otherwise anyone whom the other provider lets claim an address could take
+the account over.
+
+An invited account without a password belongs to the first provider that verifies its
+address. To prevent that for your own domain, [list it](#give-accounts-to-a-domain) for the
+providers that may.
+
+If you remove a provider, its links stay but don't work. They work again if you set it up
+again with the same issuer. Sessions that began there go on until they end.
 
 ## Set up zeroauthy
 
@@ -155,5 +281,8 @@ after `OpenID sign-in failed`.
 | `code exchange` | The client secret and the callback address |
 | `ID token` | The issuer, the client ID, and the clocks of both computers |
 | `unverified` | The address isn't verified at the provider |
-| `no-account` | Nobody in Gidora has this address, or that account is already linked to someone else |
+| `no-account` | Nobody in Gidora has this address, or its domain is listed for other providers only |
+| `the account has another way to sign in …` | The person must sign in as usual and add the provider on the account page. If their ID at the provider changed, an administrator can remove the link in People. If another provider manages the account, only that one links it by its address |
+| `answer from another provider` | The callback address of each provider, which ends with its ID |
+| `response issuer` | The provider named another issuer than the one in the settings |
 | `missing cookie` or `unknown or expired attempt` | People must open Gidora at the address in `GIDORA_URL`, and finish within ten minutes |

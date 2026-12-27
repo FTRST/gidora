@@ -1,7 +1,8 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
-import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
+import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
+import { existsFor, knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
 
@@ -42,8 +43,12 @@ function sprintIds(state: State, value: string, isFunction = false) {
 
 const reference = (f: MockField) => 'cf[' + f.context + ']'
 export const catalog = (state: State) => new Map(activeFields(state).map(f => [reference(f), f]))
-const choice = (f: MockField, value: string) => f.options.find(o => o.id === value) ??
-  f.options.find(o => o.value.toLowerCase() === value.toLowerCase())
+/** An ID, or a name in every context that the person knows. */
+function choiceIds(state: State, f: MockField, value: string) {
+  const known = f.options.filter(o => knowsOption(state, f, o))
+  const exact = known.filter(o => o.id === value)
+  return (exact.length ? exact : known.filter(o => o.value.toLowerCase() === value.toLowerCase())).map(o => o.id)
+}
 const person = (name: string, f?: MockField) => people.includes(name) || f?.kind.endsWith('userpicker')
 
 // A query can have more significant digits than a stored issue number.
@@ -143,14 +148,14 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     if (validate) {
       if (dated(f) && (!instant(value, Date.now()) || value.startsWith('0000-') || value.startsWith('0000/'))) invalid()
-      if (f?.kind.endsWith('select') && !choice(f, value)) invalid()
+      if (f?.kind.endsWith('select') && !choiceIds(state, f, value).length) invalid()
       const equal = (v: string) => v.toLowerCase() === value.toLowerCase()
       if (field === 'project' && !state.projects.some((p) => canWatch(state, p.id, state.me) && [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(equal))) invalid()
       if (field === 'key' && !state.issues.some((i) => seesIssue(state, i) && issueKeys(state, i).some(equal))) invalid()
       if (person(field, f) && !personId(state, value)) invalid()
       if (field === 'level' && !levelIds(state, value).length) invalid()
       if (field === 'sprint' && !sprintIds(state, value).length) invalid()
-      const choices = field === 'type' ? issueTypes : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
+      const choices = field === 'type' ? visibleTypes(state) : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
     }
     return { value }
@@ -244,7 +249,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
   function read(field: string, i: MockIssue) {
     const f = custom.get(field)
     if (!f) return fields[field as keyof typeof fields](state, i).map(v => v.toLowerCase())
-    const list = i.custom?.[f.id] ?? []
+    const list = existsFor(f, i) ? i.custom?.[f.id] ?? [] : []
     if (f.kind === 'textarea') return list.map(v => plain(v as Record<string, unknown>).replace(/^ +| +$/g, '')).filter(Boolean)
     return list.map(String)
   }
@@ -273,7 +278,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       if (node.field.name === 'level' && 'value' in v) return levelIds(state, v.value)
       if (node.field.name === 'sprint' && 'value' in v) return sprintIds(state, v.value)
       if (!('value' in v)) return 'empty'
-      if (f?.kind.endsWith('select')) return choice(f, v.value)!.id
+      if (f?.kind.endsWith('select')) return choiceIds(state, f, v.value)
       if (f?.kind === 'datepicker') return instant(v.value, now)!.slice(0, 10)
       if (f?.kind === 'datetime') return instant(v.value, now)!
       if (!person(node.field.name, f)) return v.value.toLowerCase()
@@ -329,7 +334,7 @@ function firstSprint(state: State, i: MockIssue) {
 const named = (list: { id: string; name: string }[], id: string) => [id, ...list.filter((x) => x.id === id).map((x) => x.name)]
 type Values = (state: State, issue: MockIssue) => string[]
 const project: Values = (state, i) => state.projects.filter((p) => p.id === i.projectId).flatMap((p) => [p.id, p.key, p.name, ...(p.formerKeys ?? [])])
-const type: Values = (_, i) => named(issueTypes, i.typeId)
+const type: Values = (state, i) => named(state.types, i.typeId)
 function plain(node: Record<string, unknown>): string {
   if (node.type === 'text') return String(node.text)
   return Array.isArray(node.content) ? node.content.map(plain).join('') + ' ' : ''

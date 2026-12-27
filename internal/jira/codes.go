@@ -76,6 +76,7 @@ var codes = map[string]string{
 	"Issues keeping their original keys":                                 "keys",
 	"Restricted work logs omitted from originals":                        "restrictedLogs",
 	"Issues changed to Task with a type label":                           "task",
+	"Issues changed to another type with a type label":                   "otherType",
 	"Issues keeping their type":                                          "types",
 	"Issues with priority changed to Medium":                             "medium",
 	"Issues keeping their priority":                                      "priorities",

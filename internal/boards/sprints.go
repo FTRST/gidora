@@ -14,6 +14,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
 )
@@ -153,8 +154,11 @@ func (s *Service) createSprint(w http.ResponseWriter, r *http.Request, u auth.Us
 		if _, err := access.Require(ctx, tx, u.AccountID, b.ProjectID, access.ManageSprints); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, "INSERT INTO sprints (project_id, name, goal, start_at, end_at) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-			b.ProjectID, sprint.Name, sprint.Goal, sprint.Start, sprint.End).Scan(&sprint.ID)
+		if err := tx.QueryRow(ctx, "INSERT INTO sprints (project_id, name, goal, start_at, end_at) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+			b.ProjectID, sprint.Name, sprint.Goal, sprint.Start, sprint.End).Scan(&sprint.ID); err != nil {
+			return err
+		}
+		return events.Queue(ctx, tx, events.Event{Kind: events.SprintCreated, Actor: u.AccountID, Sprint: sprint.ID})
 	})
 	if err != nil {
 		return err
@@ -271,9 +275,15 @@ func (s *Service) updateSprint(full bool) func(http.ResponseWriter, *http.Reques
 				}
 			}
 			out = sprint
-			_, err := tx.Exec(ctx, "UPDATE sprints SET name = $2, goal = $3, state = $4::text::sprint_state, start_at = $5, end_at = $6 WHERE id = $1",
-				sprint.ID, sprint.Name, sprint.Goal, string(sprint.State), sprint.Start, sprint.End)
-			return err
+			if _, err := tx.Exec(ctx, "UPDATE sprints SET name = $2, goal = $3, state = $4::text::sprint_state, start_at = $5, end_at = $6 WHERE id = $1",
+				sprint.ID, sprint.Name, sprint.Goal, string(sprint.State), sprint.Start, sprint.End); err != nil || ends {
+				return err // closeSprint told webhooks
+			}
+			kind := events.SprintUpdated
+			if starts {
+				kind = events.SprintStarted
+			}
+			return events.Queue(ctx, tx, events.Event{Kind: kind, Actor: u.AccountID, Sprint: sprint.ID})
 		})
 		if err != nil {
 			return err
@@ -299,7 +309,10 @@ func closeSprint(ctx context.Context, tx pgx.Tx, u auth.User, sprint *issues.Spr
 		return err
 	}
 	sprint.State = api.Closed
-	return tx.QueryRow(ctx, "UPDATE sprints SET state = 'closed', completed_at = clock_timestamp() WHERE id = $1 RETURNING completed_at", sprint.ID).Scan(&sprint.Completed)
+	if err := tx.QueryRow(ctx, "UPDATE sprints SET state = 'closed', completed_at = clock_timestamp() WHERE id = $1 RETURNING completed_at", sprint.ID).Scan(&sprint.Completed); err != nil {
+		return err
+	}
+	return events.Queue(ctx, tx, events.Event{Kind: events.SprintClosed, Actor: u.AccountID, Sprint: sprint.ID})
 }
 
 func (s *Service) deleteSprint(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -313,8 +326,10 @@ func (s *Service) deleteSprint(w http.ResponseWriter, r *http.Request, u auth.Us
 		if err := issues.EmptySprint(ctx, tx, u, sprint, nil); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, "DELETE FROM sprints WHERE id = $1", sprint.ID)
-		return err
+		if _, err := tx.Exec(ctx, "DELETE FROM sprints WHERE id = $1", sprint.ID); err != nil {
+			return err
+		}
+		return events.Queue(ctx, tx, events.Event{Kind: events.SprintDeleted, Actor: u.AccountID, Sprint: sprint.ID, Project: sprint.ProjectID, Body: sprint.API(s.Auth.Origin(r))})
 	})
 	if err != nil {
 		return err

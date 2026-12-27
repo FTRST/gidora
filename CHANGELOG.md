@@ -5,6 +5,37 @@
 - [Faster with large projects](docs/designs/p13-large-projects.md): searches for watchers,
   words, sprints and people no longer slow down or time out with 100,000 issues. A board
   with more than 1,000 issues shows more of each column on demand, so every card can be reached.
+- [Your own issue types](docs/designs/a5-issue-types.md): server administrators add, rename
+  and delete issue types and choose their icons. Schemes say which types a project offers,
+  in which order, and which one new issues start with. Deleting a type gives its issues
+  another one. Existing projects keep Task, Bug and Story.
+- [Webhooks](docs/designs/h1-webhooks.md): tell other systems about changes to issues, comments,
+  files, sprints and projects, signed and with repeated tries. Server administrators manage
+  them with the API for now. They send all that an administrator can see, also comments that only
+  some people can read. `GIDORA_WEBHOOK_NETWORKS` opens networks that aren't public:
+  see the [guide](docs/webhooks.md).
+- [Notifications while the app is open, and on devices](docs/designs/n9-live-notifications.md):
+  they appear at once and all tabs agree. If a server administrator allows it, people can
+  also turn on alerts in each browser, which appear when Gidora is closed. A proxy must
+  not collect the answers of one address: see the [guide](docs/notifications.md).
+- [Accounts from the provider](docs/designs/l7-deactivate-from-provider.md): a sign-in
+  provider can add, change and deactivate accounts and fill groups with SCIM 2.0. This
+  starts when a server administrator makes an access token for it in the sign-in settings.
+  People shows who manages an account.
+- Searches with custom fields answer faster and no longer time out on a busy server. Gidora
+  turns off PostgreSQL's query compilation (`jit`) for its own connections. To keep it, add
+  `?jit=on` to the database address.
+- [Different choices for each project](docs/designs/f8-field-contexts.md): give a custom
+  field other choices and a default value for some projects or issue types, or limit it to
+  them. Values that no longer fit are kept. Choices for some projects
+  only are known only to people who see one of these projects or an issue with the choice.
+- [Several sign-in providers](docs/designs/l6-several-providers.md): add more OpenID Connect
+  providers with `GIDORA_OIDC_PROVIDERS`. People link and remove them on their account page.
+  Email domains name the providers they trust, and one provider decides about groups.
+  Existing settings, links and callback addresses stay as they are.
+- [Workflow diagram and drafts](docs/designs/s10-workflow-diagram.md): see a workflow as a
+  picture, also by keyboard, and prepare changes as a draft that server administrators
+  share. Issues follow the published workflow until someone publishes the draft.
 - [Quieter notifications](docs/designs/n7-quiet-notifications.md): get one email a day
   instead of one for each event, choose quiet hours and your time zone, and choose
   something else for single projects. Everything stays as it was until you change it.

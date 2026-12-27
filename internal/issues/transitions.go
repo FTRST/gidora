@@ -73,8 +73,11 @@ func (s *Service) transitions(w http.ResponseWriter, r *http.Request, u auth.Use
 			}
 			if expanded[key] == nil {
 				if meta == nil {
-					meta, err = s.formFields(r, u)
+					form, err := s.formFields(r, u, i.projectID)
 					if err != nil {
+						return err
+					}
+					if meta, err = form.of(i.projectID, i.kind.ID); err != nil {
 						return err
 					}
 					resolutions, err := metadata.ReadResolutions(r.Context(), s.DB)
@@ -83,7 +86,7 @@ func (s *Service) transitions(w http.ResponseWriter, r *http.Request, u auth.Use
 					}
 					meta = append(meta, moveFields(s.Auth.Origin(r), resolutions)...)
 				}
-				screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.typeID, entry.screen)
+				screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.kind.ID, entry.screen)
 				if err != nil {
 					return err
 				}

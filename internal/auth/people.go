@@ -21,6 +21,7 @@ func (s *Service) PeopleRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+people, s.Require(signedInOnly(s.createPerson)))
 	mux.HandleFunc("POST /rest/api/3/user", s.Require(s.createPerson))
 	mux.HandleFunc("PUT "+people+"/{accountId}", s.Require(signedInOnly(s.changeAccount)))
+	mux.HandleFunc("DELETE "+people+"/{accountId}/provider", s.Require(signedInOnly(s.releaseAccount)))
 	mux.HandleFunc("POST "+people+"/{accountId}/link", s.Require(signedInOnly(s.passwordLink)))
 	mux.HandleFunc("PUT /rest/gidora/1/password", s.Require(signedInOnly(s.changePassword)))
 	mux.HandleFunc("POST /rest/gidora/1/password", httpapi.Handle(s.resetPassword))
@@ -38,7 +39,8 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 	if err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), "SELECT "+Columns+`, EXISTS (SELECT FROM oidc_links WHERE account_id = u.account_id) FROM users u
+	rows, err := s.DB.Query(r.Context(), "SELECT "+Columns+`, EXISTS (SELECT FROM oidc_links WHERE account_id = u.account_id), m.provider, m.provider IS NOT NULL AND NOT m.active
+		FROM users u LEFT JOIN scim_users m USING (account_id)
 		WHERE u.account_id IN (SELECT visible_users($1)) AND EXISTS
         (SELECT 1 FROM users v WHERE v.account_id = $1 AND v.administrator AND v.active) AND
 		(strpos(lower(u.display_name), lower($2)) > 0 OR strpos(lower(u.email), lower($2)) > 0)
@@ -46,15 +48,16 @@ func (s *Service) listPeople(w http.ResponseWriter, r *http.Request, u User) err
 	if err != nil {
 		return err
 	}
-	type person struct {
-		api.Person
-		OIDCLinked bool `json:"oidcLinked"`
-	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (person, error) {
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (api.Person, error) {
 		var v User
-		var linked bool
-		err := row.Scan(&v.AccountID, &v.Email, &v.DisplayName, &v.Administrator, &v.Active, &linked)
-		return person{api.Person{User: v.API(s.Origin(r), u), Administrator: v.Administrator}, linked}, err
+		var linked, ended bool
+		var manager *string
+		err := row.Scan(&v.AccountID, &v.Email, &v.DisplayName, &v.Administrator, &v.Active, &v.TimeZone, &linked, &manager, &ended)
+		out := api.Person{User: v.API(s.Origin(r), u), Administrator: v.Administrator, OidcLinked: linked}
+		if manager != nil {
+			out.ManagedBy, out.DeactivatedByProvider = &api.SignInProvider{Id: *manager, Name: s.openID.name(*manager)}, &ended
+		}
+		return out, err
 	})
 	if err != nil {
 		return err
@@ -184,6 +187,11 @@ func (s *Service) changeAccount(w http.ResponseWriter, r *http.Request, u User) 
 	}
 	ctx, id := r.Context(), r.PathValue("accountId")
 	err = s.administer(ctx, u, func(tx pgx.Tx) error {
+		if body.Active != nil {
+			if err := decideByHand(ctx, tx, id, *body.Active); err != nil {
+				return err
+			}
+		}
 		var active bool
 		err := tx.QueryRow(ctx, `UPDATE users SET active = coalesce($2, active), administrator = coalesce($3, administrator)
 		WHERE account_id = $1 RETURNING active`, id, body.Active, body.Administrator).Scan(&active)
@@ -201,17 +209,54 @@ func (s *Service) changeAccount(w http.ResponseWriter, r *http.Request, u User) 
 			return httpapi.Fail(400, "Keep at least one active administrator.")
 		}
 		if !active {
-			for _, sql := range []string{
-				"UPDATE users SET reset_hash = NULL, reset_until = NULL WHERE account_id = $1",
-				"DELETE FROM sessions WHERE account_id = $1",
-				"DELETE FROM api_tokens WHERE account_id = $1",
-			} {
-				if _, err := tx.Exec(ctx, sql, id); err != nil {
-					return err
-				}
-			}
+			return endAccess(ctx, tx, id)
 		}
 		return nil
+	})
+	if err != nil {
+		return err
+	}
+	w.WriteHeader(204)
+	return nil
+}
+
+// endAccess ends every way in that an account has just now. Unfinished links to
+// providers go with their sessions. The caller has made the account inactive.
+func endAccess(ctx context.Context, tx pgx.Tx, id string) error {
+	for _, sql := range []string{
+		"UPDATE users SET reset_hash = NULL, reset_until = NULL WHERE account_id = $1",
+		"DELETE FROM sessions WHERE account_id = $1",
+		"DELETE FROM api_tokens WHERE account_id = $1",
+	} {
+		if _, err := tx.Exec(ctx, sql, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// decideByHand remembers what an administrator does with an account that a
+// provider manages, so that neither lets in someone whom the other keeps out.
+func decideByHand(ctx context.Context, tx pgx.Tx, id string, active bool) error {
+	if _, err := tx.Exec(ctx, "UPDATE scim_users SET blocked = NOT $2 WHERE account_id = $1", id, active); err != nil || !active {
+		return err
+	}
+	var ended bool
+	err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM scim_users WHERE account_id = $1 AND NOT active)", id).Scan(&ended)
+	if err == nil && ended {
+		return httpapi.Fail(409, "The sign-in provider deactivated this account. Manage it in Gidora first.")
+	}
+	return err
+}
+
+// releaseAccount ends a provider's part in an account and leaves it as it is.
+func (s *Service) releaseAccount(w http.ResponseWriter, r *http.Request, u User) error {
+	err := s.administer(r.Context(), u, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(r.Context(), "DELETE FROM scim_users WHERE account_id = $1", r.PathValue("accountId"))
+		if err == nil && tag.RowsAffected() == 0 {
+			return httpapi.Fail(404, "No provider manages this account.")
+		}
+		return err
 	})
 	if err != nil {
 		return err

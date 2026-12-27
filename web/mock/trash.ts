@@ -25,14 +25,20 @@ export function trash(state: State, project: MockProject): Trashed {
   return found
 }
 
+/** Fields that were only in a project that is gone for good don't come to the others. */
+export function forgetProject(state: State, project: string) {
+  for (const c of state.fields.flatMap((f) => f.contexts)) c.projects &&= c.projects.filter((id) => id !== project)
+}
+
 /** Deletes a project in the trash for good. */
 export function purge(state: State, id: unknown) {
   if (!can(state, 'ADMINISTER') || !state.trash.some((x) => x.project.id === id)) throw notFound('The project')
   state.trash = state.trash.filter((x) => x.project.id !== id)
+  forgetProject(state, id as string)
 }
 
 // Unlike the server, the mock lets people delete what a project in the trash
-// uses, apart from permission schemes and issue statuses.
+// uses, apart from permission schemes, issue types, resolutions and issue statuses.
 function restore(state: State, idOrKey: unknown, wanted?: string) {
   if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only server administrators can restore projects.')
   const found = state.trash.filter((x) => x.project.id === idOrKey || x.project.key === idOrKey)

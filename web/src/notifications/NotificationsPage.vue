@@ -15,7 +15,10 @@ import PageHeader from '../ui/PageHeader.vue'
 import { useNotificationCount } from './count'
 
 type Notification = Schemas['GidoraNotification']
-type Entry = { first: Notification; events: Notification[] }
+/** `fresh`: it was unread when it was loaded. Such rows stay together, so that
+ * nothing moves when they are read somewhere else. */
+type Row = Notification & { fresh: boolean }
+type Entry = { first: Row; events: Row[]; read: boolean }
 const path = '/rest/gidora/1/notifications'
 const { t } = useI18n()
 const { formatTime } = useDates()
@@ -26,7 +29,7 @@ const session = useSessionStore()
 const notifications = useNotificationCount()
 const unread = computed(() => route.query.unread === 'true')
 const list = useTemplateRef<HTMLElement>('list')
-const rows = ref<Notification[]>([])
+const rows = ref<Row[]>([])
 const cursor = ref<string>()
 const busy = ref(false)
 const failure = ref<'missing' | 'failed'>()
@@ -37,9 +40,10 @@ const entries = computed(() => {
   const groups: Entry[] = []
   for (const row of rows.value) {
     const last = groups.at(-1)
-    if (!row.read && last && !last.first.read && last.first.issueKey === row.issueKey) last.events.push(row)
-    else groups.push({ first: row, events: [row] })
+    if (row.fresh && last?.first.fresh && last.first.issueKey === row.issueKey) last.events.push(row)
+    else groups.push({ first: row, events: [row], read: true })
   }
+  for (const entry of groups) entry.read = entry.events.every((row) => row.read)
   return groups
 })
 
@@ -48,7 +52,7 @@ function destination(entry: Entry) {
   return `/browse/${entry.first.issueKey}` + (comment ? `#comment-${comment.commentId}` : '')
 }
 
-let newest: Notification | undefined
+let newest: Row | undefined
 let version = 0
 onBeforeUnmount(() => version++)
 
@@ -71,7 +75,8 @@ async function load(more = false) {
     const { data, response } = await api.GET(path, { params: { query } })
     if (mine !== version) return
     if (!data) return fail(response.status)
-    rows.value = more ? [...rows.value, ...data.values] : data.values
+    const loaded = data.values.map((row) => ({ ...row, fresh: !row.read }))
+    rows.value = more ? [...rows.value, ...loaded] : loaded
     cursor.value = data.nextCursor
     if (!more) {
       newest = rows.value[0]
@@ -98,22 +103,30 @@ watch([unread, () => session.status, () => session.user?.accountId], () => {
   if (session.status === 'signedIn') void load()
 }, { immediate: true })
 
-// Counts can stay at 100, or a read elsewhere can offset an arrival.
+// Another tab or device may have read some, and new ones may have arrived. Mark
+// those that were read, but only offer the new ones, because someone may be reading.
 watch([() => notifications.checked, busy], async ([checked, working], _, onCleanup) => {
-  if (!checked || working || failure.value || arrived.value || !notifications.count || document.hidden) return
+  if (!checked || working || failure.value || document.hidden) return
+  if (!notifications.count) {
+    for (const row of rows.value) row.read = true
+    return
+  }
   const mine = version
   const controller = new AbortController()
   onCleanup(() => controller.abort())
   try {
-    const query = { unread: unread.value, maxResults: 1 }
+    const query = { maxResults: Math.min(100, rows.value.length + 1) }
     const { data } = await api.GET(path, { params: { query }, signal: controller.signal })
-    const latest = data?.values[0]
-    if (controller.signal.aborted || mine !== version || !latest) return
+    if (controller.signal.aborted || mine !== version || !data) return
+    const read = new Map(data.values.map((row) => [row.id, row.read]))
+    for (const row of rows.value) row.read = read.get(row.id) ?? row.read
     // The first row may have left the unread view. Compare with the original
     // boundary, including the fractional seconds in the server's UTC times.
-    const time = latest.created.slice(0, -1)
     const before = newest?.created.slice(0, -1)
-    arrived.value = !newest || !before || time > before || (time === before && BigInt(latest.id) > BigInt(newest.id))
+    arrived.value ||= data.values.some((row) => {
+      const time = row.created.slice(0, -1)
+      return (!row.read || !unread.value) && (!newest || !before || time > before || (time === before && BigInt(row.id) > BigInt(newest.id)))
+    })
   } catch {
     // Check again with the next count.
   }
@@ -126,7 +139,7 @@ async function mark(entry?: Entry) {
   busy.value = true
   try {
     if (entry) {
-      const read = !entry.first.read
+      const read = !entry.read
       for (const { id } of entry.events) {
         const { response } = await api.PUT(`${path}/{id}`, { params: { path: { id } }, body: { read } })
         if (mine !== version) return false
@@ -153,7 +166,7 @@ async function mark(entry?: Entry) {
 }
 
 async function open(event: MouseEvent, entry: Entry) {
-  if (entry.first.read) return
+  if (entry.read) return
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button === 1) {
     void mark(entry)
     return
@@ -179,7 +192,7 @@ async function open(event: MouseEvent, entry: Entry) {
       <ol ref="list" class="divide-y divide-hair">
         <li v-for="entry in entries" :key="entry.first.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
           <div class="min-w-0 grow basis-80">
-            <RouterLink :id="`notification-${entry.first.id}`" :to="destination(entry)" :class="{ 'font-bold': !entry.first.read }" class="flex min-h-11 flex-wrap items-center gap-x-2 text-accent hover:underline" @click.capture="open($event, entry)" @auxclick.middle="open($event, entry)">
+            <RouterLink :id="`notification-${entry.first.id}`" :to="destination(entry)" :class="{ 'font-bold': !entry.read }" class="flex min-h-11 flex-wrap items-center gap-x-2 text-accent hover:underline" @click.capture="open($event, entry)" @auxclick.middle="open($event, entry)">
               <bdi>{{ entry.first.issueKey }}</bdi><bdi>{{ entry.first.summary }}</bdi>
               <SecurityTag :name="entry.first.securityLevel" />
             </RouterLink>
@@ -192,7 +205,7 @@ async function open(event: MouseEvent, entry: Entry) {
               <time class="ms-2 text-sm text-muted" :datetime="row.created">{{ formatTime(row.created) }}</time>
             </p>
           </div>
-          <AppButton :aria-describedby="`notification-${entry.first.id}`" @click="mark(entry)">{{ entry.first.read ? t('notification.markUnread') : t('notification.markRead') }}</AppButton>
+          <AppButton :aria-describedby="`notification-${entry.first.id}`" @click="mark(entry)">{{ entry.read ? t('notification.markUnread') : t('notification.markRead') }}</AppButton>
         </li>
       </ol>
       <LoadingSpinner v-if="busy" />

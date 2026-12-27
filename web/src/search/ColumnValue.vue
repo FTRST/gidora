@@ -5,6 +5,7 @@ import type { Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import CustomValue from '../issues/CustomValue.vue'
 import { useNames } from '../issues/names'
+import TypeName from '../issues/TypeName.vue'
 import RichText from '../richtext/RichText'
 import type { Doc } from '../richtext/doc'
 import type { Column } from './columns'
@@ -18,7 +19,6 @@ const fields = computed(() => props.issue.fields)
 const text = computed(() => {
   const f = fields.value
   switch (props.column.id) {
-    case 'issuetype': return name('type', f?.issuetype?.name)
     case 'status': return name('status', f?.status?.name)
     case 'priority': return name('priority', f?.priority?.name)
     case 'resolution': return name('resolution', f?.resolution?.name)
@@ -41,6 +41,7 @@ const list = computed(() => props.column.id === 'labels' ? fields.value?.labels
 <template>
   <CustomValue v-if="column.custom" :field="column.custom" :value="fields?.[column.id]" />
   <RichText v-else-if="column.id === 'description' && fields?.description" :doc="fields.description as Doc" />
+  <TypeName v-else-if="column.id === 'issuetype' && fields?.issuetype" :type="fields.issuetype" />
   <span v-else-if="list?.length" class="flex min-w-0 flex-wrap gap-1">
     <bdi v-for="(item, index) in list" :key="index" class="min-w-0 rounded bg-tag px-2">{{ item }}</bdi>
   </span>

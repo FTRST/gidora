@@ -99,6 +99,12 @@ func (p *importProject) readPages(ctx context.Context, c *Client, out io.Writer)
 	})
 }
 
+func (p *importProject) readTypes(ctx context.Context, db metadata.Querier) error {
+	all, err := metadata.ProjectTypes(ctx, db, p.admin, p.id)
+	p.types = all[p.id]
+	return err
+}
+
 func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIssue) error {
 	if err := p.match(ctx, tx, p.people); err != nil {
 		return err
@@ -118,6 +124,16 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 		if err := p.workflow(ctx, tx, extra); err != nil {
 			return err
 		}
+	}
+	// saveFields needs the screens, whose lock comes before that of the types.
+	if _, err := tx.Exec(ctx, "SELECT version FROM screen_revision FOR UPDATE"); err != nil {
+		return err
+	}
+	if err := metadata.LockTypes(ctx, tx, false); err != nil {
+		return err
+	}
+	if err := p.readTypes(ctx, tx); err != nil {
+		return err
 	}
 	var batch pgx.Batch
 	for _, i := range rows {
@@ -224,9 +240,8 @@ func (p *importProject) insertIssue(b *pgx.Batch, i *pageIssue) error {
 			labels = append(labels, clean)
 		}
 	}
-	kind, ok := metadata.Find(metadata.Types, "", f.IssueType.Name)
-	if !ok {
-		kind, _ = metadata.Find(metadata.Types, "", "Task")
+	kind, same := p.kind(f.IssueType.Name)
+	if !same {
 		label := typeLabel(f.IssueType.Name)
 		if !slices.Contains(labels, label) {
 			labels = append(labels, label)

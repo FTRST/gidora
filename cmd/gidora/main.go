@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -26,8 +27,10 @@ import (
 	"github.com/occupysaas/gidora/internal/jira"
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/notifications"
+	"github.com/occupysaas/gidora/internal/outbound"
 	"github.com/occupysaas/gidora/internal/server"
 	"github.com/occupysaas/gidora/internal/store"
+	"github.com/occupysaas/gidora/internal/webhooks"
 	"github.com/occupysaas/gidora/web"
 	"golang.org/x/term"
 )
@@ -58,7 +61,11 @@ Settings, from the environment:
   GIDORA_OIDC_NAME           button label, single sign-on by default
   GIDORA_OIDC_GROUPS_CLAIM   claim in the ID token with someone's groups, groups by default
   GIDORA_OIDC_SCOPES         more scopes to ask for, separated by spaces
+  GIDORA_OIDC_PROVIDERS      IDs of more providers, such as partners. Each has the settings above
+                             with its ID in the name, such as GIDORA_OIDC_PARTNERS_ISSUER
   GIDORA_ATTACHMENT_MB       largest file on an issue in MiB, 25 by default; 0 turns files off
+  GIDORA_WEBHOOK_NETWORKS    networks that webhooks may reach besides public addresses, such as
+                             10.0.0.0/8,fd00:1::/64. Only these also work without HTTPS
   GIDORA_SMTP_ADDR           mail server, such as smtp.example.com:587, for sending email
   GIDORA_SMTP_FROM           sender, such as Gidora <gidora@example.com>
   GIDORA_SMTP_USERNAME       leave empty if the server needs no sign-in
@@ -146,9 +153,17 @@ func run(ctx context.Context, ready func(address string)) error {
 	if err != nil {
 		return err
 	}
+	providers, err := auth.ReadOIDC(os.Environ())
+	if err != nil {
+		return err
+	}
 	limit, err := fileLimit()
 	if err != nil {
 		return err
+	}
+	networks, err := outbound.ReadNetworks(os.Getenv("GIDORA_WEBHOOK_NETWORKS"))
+	if err != nil {
+		return fmt.Errorf("GIDORA_WEBHOOK_NETWORKS: %w", err)
 	}
 	addr := os.Getenv("GIDORA_ADDR")
 	if addr == "" {
@@ -165,30 +180,25 @@ func run(ctx context.Context, ready func(address string)) error {
 	}
 	defer db.Close()
 	imports := &jira.Runner{}
+	live := &notifications.Live{DB: db}
+	hooks := &webhooks.Service{DB: db, Networks: networks, Host: ln.Addr().String()}
 	handler, err := server.New(server.Config{
 		Jira: imports,
 		App:  web.Dist(), DB: db, URL: site, Version: version, Mail: sender, FileLimit: limit,
-		OIDC: auth.OIDCConfig{
-			Issuer:       os.Getenv("GIDORA_OIDC_ISSUER"),
-			ClientID:     os.Getenv("GIDORA_OIDC_CLIENT_ID"),
-			ClientSecret: os.Getenv("GIDORA_OIDC_CLIENT_SECRET"),
-			Name:         os.Getenv("GIDORA_OIDC_NAME"),
-			GroupsClaim:  os.Getenv("GIDORA_OIDC_GROUPS_CLAIM"),
-			Scopes:       os.Getenv("GIDORA_OIDC_SCOPES"),
-		},
+		OIDC: providers, Live: live, Webhooks: hooks,
 	})
 	if err != nil {
 		return err
 	}
+	working, stop := context.WithCancel(ctx)
+	var work sync.WaitGroup
+	// Before the database closes, so that the last message is finished.
+	defer func() { stop(); work.Wait() }()
+	work.Go(func() { live.Run(working) })
+	work.Go(func() { hooks.Run(working) })
+	work.Go(func() { notifications.Alerts{DB: db, Site: site}.Run(working) })
 	if sender != nil {
-		sending, stop := context.WithCancel(ctx)
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			notifications.Emails{DB: db, Mail: sender, Site: site}.Run(sending)
-		}()
-		// Before the database closes, so that the last message is finished.
-		defer func() { stop(); <-done }()
+		work.Go(func() { notifications.Emails{DB: db, Mail: sender, Site: site}.Run(working) })
 	}
 	srv := &http.Server{
 		Handler:           handler,

@@ -35,15 +35,18 @@ export const router = createRouter({
     { path: '/people/groups', name: 'groups', meta: { title: 'groups.title' }, component: () => import('./people/GroupsPage.vue') },
     { path: '/people/groups/:id', name: 'group', meta: { title: 'groups.group' }, component: () => import('./people/GroupPage.vue') },
     { path: '/people/sign-in', name: 'signInSettings', meta: { title: 'signIn.settings' }, component: () => import('./people/SignInSettings.vue') },
+    { path: '/people/device-alerts', name: 'deviceSettings', meta: { title: 'device.title' }, component: () => import('./notifications/DeviceSettings.vue') },
     { path: '/people/email', name: 'emailSettings', meta: { title: 'email.title' }, component: () => import('./people/EmailSettings.vue') },
     { path: '/people/jira-import', name: 'jiraImport', meta: { title: 'jira.title' }, component: () => import('./people/JiraImport.vue') },
     { path: '/email/stop/:token', meta: { title: 'email.stop', public: true }, component: () => import('./notifications/StopEmails.vue') },
     { path: '/people', name: 'people', meta: { title: 'people.title' }, component: () => import('./people/PeoplePage.vue') },
     { path: '/screens', name: 'screens', meta: { title: 'screens.title' }, component: () => import('./fields/ScreensPage.vue') },
+    { path: '/issue-types', name: 'issueTypes', meta: { title: 'fields.types' }, component: () => import('./fields/IssueTypesPage.vue') },
     { path: '/resolutions', name: 'resolutions', meta: { title: 'resolution.title' }, component: () => import('./fields/ResolutionsPage.vue') },
     { path: '/fields', name: 'fields', meta: { title: 'fields.title' }, component: () => import('./fields/FieldsPage.vue') },
     { path: '/fields/:id', name: 'choices', meta: { title: 'fields.choices' }, component: () => import('./fields/ChoicesPage.vue') },
-    { path: '/workflows/:id?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
+    { path: '/fields/:id/settings', name: 'fieldSettings', meta: { title: 'fields.settings' }, component: () => import('./fields/SettingsPage.vue') },
+    { path: '/workflows/:id?/:draft(draft)?', meta: { title: 'workflow.title' }, component: () => import('./workflows/WorkflowsPage.vue') },
     { path: '/password', meta: { title: 'password.set', public: true }, component: PasswordForm, props: { reset: true } },
     { path: '/browse/:key', meta: { title: 'issue.title' }, component: () => import('./issues/IssuePage.vue') },
     { path: '/deleted-projects', name: 'deletedProjects', meta: { title: 'trash.title' }, component: () => import('./projects/DeletedProjectsPage.vue') },
@@ -69,7 +72,7 @@ export const afterSignIn = (to: unknown) => (typeof to === 'string' && /^\/(?![/
 router.beforeEach(async (to) => {
   const session = useSessionStore()
   if (session.status === 'unknown') await session.load()
-  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'jiraImport', 'fields', 'screens', 'choices', 'resolutions', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
+  if (['people', 'roles', 'groups', 'group', 'schemes', 'scheme', 'security', 'signInSettings', 'emailSettings', 'deviceSettings', 'jiraImport', 'fields', 'screens', 'choices', 'issueTypes', 'resolutions', 'deletedProjects'].includes(String(to.name)) && session.status === 'signedIn' && !session.administrator) return '/'
   if (session.status === 'signedOut' && !to.meta.public) return { path: '/sign-in', query: to.fullPath === '/' ? {} : { to: to.fullPath } }
   if (session.status === 'signedIn' && to.path === '/sign-in') return afterSignIn(to.query.to)
 })
