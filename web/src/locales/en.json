@@ -337,7 +337,7 @@
   "email.sent": "The mail server accepted the message to {address}.",
   "email.server": "Mail server",
   "email.signIn": "Sign-in",
-  "email.signInNone": "Not at all",
+  "email.signInNone": "Without signing in",
   "email.signInOauth": "With OAuth",
   "email.signInPassword": "With a password",
   "email.stop": "Stop these emails",
