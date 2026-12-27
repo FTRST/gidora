@@ -192,7 +192,7 @@ func TestSettings(t *testing.T) {
 func TestTexts(t *testing.T) {
 	t.Parallel()
 	for language := range catalogs() {
-		for _, key := range []string{"email.stop", "email.open", "email.why", "email.link", "email.linkNote", "email.testText", "password.set",
+		for _, key := range []string{"email.stop", "email.open", "email.why", "email.link", "email.linkNote", "email.testText", "email.notText", "password.set",
 			"notification.assignment", "notification.comment", "notification.mention", "notification.status", "name.toDo", "name.inProgress", "name.done"} {
 			if Translate(language, key) == "" {
 				t.Errorf("%s has no %s", language, key)

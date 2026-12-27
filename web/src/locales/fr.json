@@ -276,6 +276,7 @@
   "email.from": "Expéditeur",
   "email.link": "{actor} vous a envoyé un lien pour définir votre mot de passe Gidora",
   "email.linkNote": "Le lien peut être utilisé une seule fois dans les 7 jours. Si vous n’attendiez pas ce message, vous pouvez l’ignorer.",
+  "email.notText": "[Une image ou un autre contenu qui n’est pas affiché ici]",
   "email.notifications": "Notifications par e-mail",
   "email.off": "L’envoi d’e-mails n’est pas configuré",
   "email.offText": "La personne qui gère ce serveur peut y connecter un serveur de messagerie. Gidora pourra alors envoyer des notifications et des liens de création de mot de passe.",
