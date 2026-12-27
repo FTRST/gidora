@@ -64,6 +64,29 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
+func TestSecureHeaders(t *testing.T) {
+	t.Parallel()
+	for site, want := range map[string]string{"": "", "http://127.0.0.1:8080": "", "https://gidora.example.com": "max-age=31536000"} {
+		handler, err := New(Config{App: fstest.MapFS{"index.html": {}}, URL: site})
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Also on errors and API answers.
+		for _, path := range []string{"/", "/assets/missing.js", "/rest/api/3/nothing"} {
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+			if got := rec.Header().Get("Strict-Transport-Security"); got != want {
+				t.Errorf("%q %s: Strict-Transport-Security = %q, want %q", site, path, got, want)
+			}
+			for _, name := range []string{"Content-Security-Policy", "Cross-Origin-Resource-Policy", "Permissions-Policy", "Referrer-Policy", "X-Content-Type-Options"} {
+				if rec.Header().Get(name) == "" {
+					t.Errorf("%q %s: no %s", site, path, name)
+				}
+			}
+		}
+	}
+}
+
 func TestWebAppNotBuilt(t *testing.T) {
 	t.Parallel()
 	rec := get(t, fstest.MapFS{".gitkeep": {}}, "GET", "/")

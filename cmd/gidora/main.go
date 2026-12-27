@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/signal"
@@ -146,6 +147,16 @@ func siteURL() (string, error) {
 	return text, nil
 }
 
+// unencrypted says whether passwords leave the computer without HTTPS.
+func unencrypted(site string) bool {
+	u, err := url.Parse(site)
+	if err != nil || u.Scheme != "http" {
+		return false
+	}
+	ip, err := netip.ParseAddr(u.Hostname())
+	return u.Hostname() != "localhost" && (err != nil || !ip.IsLoopback())
+}
+
 // fileLimit reads GIDORA_ATTACHMENT_MB and returns bytes.
 func fileLimit() (int64, error) {
 	text := os.Getenv("GIDORA_ATTACHMENT_MB")
@@ -188,6 +199,9 @@ func run(ctx context.Context, ready func(address string)) error {
 	site, err := siteURL()
 	if err != nil {
 		return err
+	}
+	if unencrypted(site) {
+		slog.Warn("GIDORA_URL has no HTTPS, so others on the way can read passwords: see docs/security.md")
 	}
 	sender, err := mail.New(mail.Config{
 		Addr:     os.Getenv("GIDORA_SMTP_ADDR"),

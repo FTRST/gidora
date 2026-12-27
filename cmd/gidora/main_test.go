@@ -59,6 +59,18 @@ func TestRunRefusesBadSettings(t *testing.T) {
 	}
 }
 
+func TestUnencrypted(t *testing.T) {
+	t.Parallel()
+	for site, want := range map[string]bool{
+		"": false, "https://gidora.example.com": false, "http://localhost:8080": false, "http://127.0.0.1:8080": false, "http://[::1]:8080": false,
+		"http://gidora.example.com": true, "http://192.168.1.5:8080": true, "http://localhost.example.com": true,
+	} {
+		if got := unencrypted(site); got != want {
+			t.Errorf("unencrypted(%q) = %v, want %v", site, got, want)
+		}
+	}
+}
+
 func TestRunRefusesIncompleteProvider(t *testing.T) {
 	t.Setenv("GIDORA_ADDR", "127.0.0.1:0")
 	t.Setenv("GIDORA_DATABASE_URL", storetest.URL(t))

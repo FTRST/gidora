@@ -81,7 +81,7 @@ docker compose stop gidora
 ```
 
 Check installed extensions with `\dx` in psql. If the source database uses
-`citext`, the destination PostgreSQL server needs it available to restore the dump.
+`citext` or `pg_trgm`, the destination PostgreSQL server needs it available to restore the dump.
 
 Then get the new version: `compose.yaml` from its release, with the version in
 `.env`, or `git pull` in a copy of the repository. Start it with the command that
@@ -110,6 +110,7 @@ go run ./cmd/gidora
 Then open <http://127.0.0.1:8080>. For live reload, also run `npm run dev` in
 `web/`. `go run ./cmd/gidora help` lists the settings.
 
+Before others use it, read [Running Gidora safely](docs/security.md).
 Behind a proxy, also set `GIDORA_PROXIES`, so that
 [limits for sign-in attempts](docs/sign-in-limits.md) count for each visitor.
 

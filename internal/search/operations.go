@@ -123,8 +123,8 @@ func (s *service) picker(w http.ResponseWriter, r *http.Request, u auth.User) er
  SELECT p.key||'-'||i.number AS key,i.* FROM issues i JOIN projects p ON p.id=i.project_id JOIN issue_types t ON t.id=i.type_id
  WHERE `+access.VisibleIssue("i", "$1")+" AND "+access.Listed("i")+`
  AND ($5::text='' OR p.id::text=$5)
- AND (p.id IS DISTINCT FROM project_with_key(upper(split_part($4,'-',1))) OR i.number::text<>split_part($4,'-',2))
- AND (`+filter+")"+suggestionOrder, append([]any{ownPlan, u.AccountID}, b.args...)...)
+ AND (p.id IS DISTINCT FROM (SELECT project_with_key(upper(split_part($4,'-',1)))) OR i.number::text<>split_part($4,'-',2))
+ AND (`+filter+")"+issuesWith(text), append([]any{ownPlan, u.AccountID}, b.args...)...)
 		if err != nil {
 			return err
 		}
