@@ -12,6 +12,8 @@ export interface Lists {
   required: string[]
   custom: Custom[]
   issuetype: Option[]
+  /** The type a new issue starts with. */
+  usualType: string
   priority: Option[]
   resolution: Option[]
   security: Option[]
@@ -45,6 +47,7 @@ export function useChoices() {
       custom: customFields(fields), issuetype: all('type', type), priority: all('priority', priority), resolution: all('resolution', resolution),
       security: [...(defaultLevel === 'default' ? [{ value: 'default', label: t('security.default') }] : []), { value: '', label: t('security.open') }, ...levels.map(l => ({ value: l.id!, label: l.name! }))],
       defaultLevel,
+      usualType: '',
       usual: (priority?.defaultValue as Named | undefined)?.id ?? '',
       usualResolution: (resolution?.defaultValue as Named | undefined)?.id ?? '',
     }
@@ -60,12 +63,13 @@ export function useChoices() {
   }
 
   /** For a new issue in this project. */
-  async function forProject(projectIdOrKey: string, showTypes: (types: Option[]) => string) {
+  async function forProject(projectIdOrKey: string, showTypes: (types: Option[], usual: string) => string) {
     try {
-      const { data } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', { params: { path: { projectIdOrKey } } })
+      const { data } = await api.GET('/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes', { params: { path: { projectIdOrKey }, query: { maxResults: 200 } } })
       const types = data?.issueTypes?.filter((type) => !type.subtask)
       if (!types?.[0]?.id) return
-      const issueTypeId = showTypes(types.map(v => option('type', v)))
+      const usualType = String((data as { defaultIssueTypeId?: string }).defaultIssueTypeId ?? types[0].id)
+      const issueTypeId = showTypes(types.map(v => option('type', v)), usualType)
       if (!issueTypeId) return
       const fields: Schemas['FieldMetadata'][] = []
       for (;;) {
@@ -74,7 +78,7 @@ export function useChoices() {
         })
         if (!meta?.fields) return
         fields.push(...meta.fields)
-        if (!meta.fields.length || fields.length >= (meta.total ?? 0)) return lists(fields, { allowedValues: types })
+        if (!meta.fields.length || fields.length >= (meta.total ?? 0)) return { ...lists(fields, { allowedValues: types }), usualType }
       }
     } catch {
       return

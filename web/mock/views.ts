@@ -5,7 +5,7 @@ import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssu
 import { levelInfo } from './security.ts'
 import { presentResolution, resolutionOf } from './resolutions.ts'
 import { pictureTypes } from '../src/richtext/pictures.ts'
-import { securityOf, watcherIds, projectGroups, issueTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, watcherIds, projectGroups, typesOf, priorities, statusCategories } from './data.ts'
 import { notFound } from './errors.ts'
 import { boardType, presentSprint } from './sprints.ts'
 
@@ -62,7 +62,7 @@ export function views(state: State, origin: string) {
     simplified: false,
     style: 'classic',
     isPrivate: false,
-    issueTypes: issueTypes.map((t) => issueType(t.id)),
+    issueTypes: typesOf(state, p.id).map((t) => issueType(t.id)),
     avatarUrls,
   })
   const category = (id: number): S['StatusCategory'] => ({
@@ -74,8 +74,8 @@ export function views(state: State, origin: string) {
     return { self: `${api}/status/${id}`, id, name: s.name, description: s.description, iconUrl: `${origin}/`, statusCategory: category(s.category) }
   }
   const issueType = (id: string): S['IssueTypeDetails'] => {
-    const t = issueTypes.find((x) => x.id === id)!
-    return { self: `${api}/issuetype/${id}`, ...t, iconUrl: `${origin}/`, hierarchyLevel: 0 }
+    const { name, description, icon } = state.types.find((x) => x.id === id)!
+    return { self: `${api}/issuetype/${id}`, id, name, description, avatarId: icon, subtask: false, hierarchyLevel: 0 }
   }
   const priority = (id: string): S['Priority'] => {
     const p = priorities.find((x) => x.id === id)!

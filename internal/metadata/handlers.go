@@ -19,7 +19,7 @@ type Service struct {
 
 // Routes adds the operations.
 func (s *Service) Routes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /rest/api/3/issuetype", s.Auth.Require(list(s, TypesAPI)))
+	mux.HandleFunc("GET /rest/api/3/issuetype", s.Auth.Require(s.types))
 	mux.HandleFunc("GET /rest/api/3/status", s.Auth.Require(s.statuses))
 	mux.HandleFunc("GET /rest/api/3/statuscategory", s.Auth.Require(list(s, categoriesAPI)))
 	mux.HandleFunc("GET /rest/api/3/priority/search", s.Auth.Require(s.priorities))
@@ -31,6 +31,15 @@ func list[T any](s *Service, all func(origin string) []T) func(http.ResponseWrit
 		httpapi.JSON(w, http.StatusOK, all(s.Auth.Origin(r)))
 		return nil
 	}
+}
+
+func (s *Service) types(w http.ResponseWriter, r *http.Request, u auth.User) error {
+	all, err := ReadTypes(r.Context(), s.DB, u.AccountID)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusOK, TypesAPI(all, s.Auth.Origin(r)))
+	return nil
 }
 
 func (s *Service) statuses(w http.ResponseWriter, r *http.Request, _ auth.User) error {

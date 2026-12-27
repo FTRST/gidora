@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Your own issue types](docs/designs/a5-issue-types.md): server administrators add, rename
+  and delete issue types and choose their icons. Schemes say which types a project offers,
+  in which order, and which one new issues start with. Deleting a type gives its issues
+  another one. Existing projects keep Task, Bug and Story.
 - [Webhooks](docs/designs/h1-webhooks.md): tell other systems about changes to issues, comments,
   files, sprints and projects, signed and with repeated tries. Server administrators manage
   them with the API for now. They send all that an administrator can see, also comments that only

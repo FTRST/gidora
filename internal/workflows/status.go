@@ -245,11 +245,18 @@ func (c *catalog) remap(project string, old, next *api.JiraWorkflow, defaults []
 	if err := add("", defaults); err != nil {
 		return err
 	}
+	var types []metadata.Type
+	if len(overrides) > 0 {
+		var err error
+		if types, err = metadata.ReadTypes(c.ctx, c.tx, c.user.AccountID); err != nil {
+			return err
+		}
+	}
 	for _, m := range overrides {
 		if c.projects[m.ProjectId] != *old.Id {
 			return pgx.ErrNoRows
 		}
-		if _, ok := metadata.Find(metadata.Types, m.IssueTypeId, ""); !ok {
+		if _, ok := metadata.FindType(types, m.IssueTypeId, ""); !ok {
 			return bad("Choose an issue type.")
 		}
 		if err := add(m.ProjectId+"/"+m.IssueTypeId, m.StatusMigrations); err != nil {

@@ -79,9 +79,6 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 			changes = append(changes, Change{Field: field, From: from, FromText: fromText, To: to, ToText: toText})
 		}
 	}
-	choice := func(field string, list []metadata.Entry, from, to int) {
-		add(field, strconv.Itoa(from), metadata.ByID(list, from).Name, strconv.Itoa(to), metadata.ByID(list, to).Name)
-	}
 	text := func(field, from, to string) { add(field, "", from, "", to) }
 	day := func(due *time.Time) string {
 		if due == nil {
@@ -95,7 +92,9 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	if !sameJSON(before.description, i.description) {
 		changes = append(changes, Change{Field: "description"})
 	}
-	choice("issuetype", metadata.Types, before.typeID, i.typeID)
+	if i.kind.ID != before.kind.ID {
+		changes = append(changes, TypeChange(before.kind, i.kind))
+	}
 	add("status", strconv.Itoa(before.status.ID), before.status.Name, strconv.Itoa(i.status.ID), i.status.Name)
 	if i.resolution.ID != before.resolution.ID {
 		changes = append(changes, ResolutionChange(before.resolution, i.resolution))
@@ -103,7 +102,8 @@ func (i issue) changesFrom(ctx context.Context, tx pgx.Tx, before issue) ([]Chan
 	if !i.hasSprints {
 		text("location", before.location(), i.location())
 	}
-	choice("priority", metadata.Priorities, before.priorityID, i.priorityID)
+	priority := func(id int) string { return metadata.ByID(metadata.Priorities, id).Name }
+	add("priority", strconv.Itoa(before.priorityID), priority(before.priorityID), strconv.Itoa(i.priorityID), priority(i.priorityID))
 	if from, to := deref(before.assignee), deref(i.assignee); from != to {
 		names, err := namesOf(ctx, tx, from, to)
 		if err != nil {

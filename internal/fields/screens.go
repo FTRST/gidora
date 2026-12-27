@@ -160,10 +160,6 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 		if b.ProjectId == nil || b.IssueTypeId == nil {
 			return httpapi.Fail(400, "Choose a project and scope.")
 		}
-		if _, ok := metadata.Find(metadata.Types, *b.IssueTypeId, ""); !ok && *b.IssueTypeId != "" {
-			return httpapi.Fail(400, "Unknown issue type.")
-		}
-
 		err := tx.QueryRow(ctx, `SELECT id FROM projects WHERE id::text = $1 AND id IN (SELECT visible_projects($2)) FOR SHARE`, *b.ProjectId, viewer).Scan(&project)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return httpapi.Fail(404, "Project not found.")
@@ -178,6 +174,16 @@ func saveScreen(ctx context.Context, tx pgx.Tx, viewer string, b api.ScreenChang
 	}
 	if tag.RowsAffected() == 0 {
 		return httpapi.Fail(409, "Reload the screens and try again.")
+	}
+	// Whoever deletes a type takes this lock too.
+	if b.Action == "assign" && *b.IssueTypeId != "" {
+		types, err := metadata.ReadTypes(ctx, tx, viewer)
+		if err != nil {
+			return err
+		}
+		if _, ok := metadata.FindType(types, *b.IssueTypeId, ""); !ok {
+			return httpapi.Fail(400, "Unknown issue type.")
+		}
 	}
 	var s api.IssueScreen
 	if b.Action != "create" {

@@ -22,8 +22,8 @@ func (r reply) texts(list any, key string) string {
 
 func TestMetadataLists(t *testing.T) {
 	t.Parallel()
-	s := newSite(t)
-	mei := s.signIn("mei@example.com")
+	s, _, mei, noam, _ := newIssueSite(t)
+	equal(t, "types without a project", len(noam.want(200, "GET", restPath+"/issuetype", "").body.([]any)), 0)
 	for path, want := range map[string]string{
 		"/issuetype":      "Task, Bug, Story",
 		"/status":         "To Do, In Progress, Done",

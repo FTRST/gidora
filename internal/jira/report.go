@@ -34,6 +34,19 @@ type report struct {
 	findings  map[string]*finding
 	notes     []any // Fixed English strings or a note with arguments.
 	limits    limits
+	types     []metadata.Type // that the project in Gidora offers
+}
+
+// kind returns the type for a type in Jira, and whether it has the same name.
+func (r *report) kind(name string) (metadata.Type, bool) {
+	t, same := metadata.FindType(r.types, "", name)
+	if !same {
+		var ok bool
+		if t, ok = metadata.FindType(r.types, "", "Task"); !ok {
+			t = metadata.FirstType(r.types)
+		}
+	}
+	return t, same
 }
 
 type finding struct {
@@ -97,10 +110,13 @@ func (r *report) issue(i *Issue) error {
 		r.people.add(log.Author)
 		r.people.add(log.UpdateAuthor)
 	}
-	if _, ok := metadata.Find(metadata.Types, "", f.IssueType.Name); !ok {
-		r.add(changes, "Issues changed to Task with a type label", 1, key)
-	} else {
+	switch kind, same := r.kind(f.IssueType.Name); {
+	case same:
 		r.add(comes, "Issues keeping their type", 1, key)
+	case kind.Name == "Task":
+		r.add(changes, "Issues changed to Task with a type label", 1, key)
+	default:
+		r.add(changes, "Issues changed to another type with a type label", 1, key)
 	}
 	if _, ok := metadata.Find(metadata.Priorities, "", f.Priority.Name); !ok {
 		r.add(changes, "Issues with priority changed to Medium", 1, key)

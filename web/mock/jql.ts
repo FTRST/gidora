@@ -1,7 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
-import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, issueTypes, priorities } from './data.ts'
+import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
 import { existsFor, knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
@@ -155,7 +155,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (person(field, f) && !personId(state, value)) invalid()
       if (field === 'level' && !levelIds(state, value).length) invalid()
       if (field === 'sprint' && !sprintIds(state, value).length) invalid()
-      const choices = field === 'type' ? issueTypes : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
+      const choices = field === 'type' ? visibleTypes(state) : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
     }
     return { value }
@@ -334,7 +334,7 @@ function firstSprint(state: State, i: MockIssue) {
 const named = (list: { id: string; name: string }[], id: string) => [id, ...list.filter((x) => x.id === id).map((x) => x.name)]
 type Values = (state: State, issue: MockIssue) => string[]
 const project: Values = (state, i) => state.projects.filter((p) => p.id === i.projectId).flatMap((p) => [p.id, p.key, p.name, ...(p.formerKeys ?? [])])
-const type: Values = (_, i) => named(issueTypes, i.typeId)
+const type: Values = (state, i) => named(state.types, i.typeId)
 function plain(node: Record<string, unknown>): string {
   if (node.type === 'text') return String(node.text)
   return Array.isArray(node.content) ? node.content.map(plain).join('') + ' ' : ''

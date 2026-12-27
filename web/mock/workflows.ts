@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { parseActions } from './actions.ts'
 import type { Handlers } from './handlers.ts'
-import { defaultFlow, categoryOf, issueTypes, type Flow, type MockIssue, type State } from './data.ts'
+import { defaultFlow, categoryOf, type Flow, type MockIssue, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
 import { condition, needs } from './rules.ts'
@@ -161,7 +161,7 @@ export function save(s: State, body: S['WorkflowCreateRequest'] | S['WorkflowUpd
       const overrides = (update.statusMappings ?? []).map((m) => ({ ...m, statusMigrations: m.statusMigrations.map(normalize) }))
       for (const m of overrides) {
         if (!s.projects.some((p) => p.id === m.projectId && flowOf(s, p.id) === old)) throw notFound('The project')
-        if (!issueTypes.some((t) => t.id === m.issueTypeId)) throw new ApiError(400, 'Choose an issue type.')
+        if (!s.types.some((t) => t.id === m.issueTypeId)) throw new ApiError(400, 'Choose an issue type.')
       }
       for (const p of s.projects) if (flowOf(s, p.id) === old) remap(s, p.id, next, (update.defaultStatusMappings ?? []).map(normalize), record, overrides)
       Object.assign(old, next)

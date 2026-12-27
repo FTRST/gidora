@@ -153,11 +153,16 @@ func suggestable(field jql.Field, custom fields.Field) bool {
 	return suggestionLookup(field, custom) != ""
 }
 
-// Everyone who is signed in can list these anyway.
-func sharedValues(ctx context.Context, tx pgx.Tx, field jql.Field) ([]metadata.Entry, error) {
+// sharedValues returns the values that viewer can also list elsewhere.
+func sharedValues(ctx context.Context, tx pgx.Tx, viewer string, field jql.Field) ([]metadata.Entry, error) {
 	switch field {
 	case "type":
-		return metadata.Types, nil
+		all, err := metadata.ReadTypes(ctx, tx, viewer)
+		var out []metadata.Entry
+		for _, t := range all {
+			out = append(out, t.Entry)
+		}
+		return out, err
 	case "priority":
 		return metadata.Priorities, nil
 	case "resolution":
@@ -227,7 +232,7 @@ func (s *service) suggestions(w http.ResponseWriter, r *http.Request, u auth.Use
 			_, err = pgx.ForEachRow(rows, []any{&name, &value}, func() error { add(name, value); return nil })
 			return err
 		}
-		entries, err := sharedValues(ctx, tx, field)
+		entries, err := sharedValues(ctx, tx, u.AccountID, field)
 		for _, e := range entries {
 			if len(results) < int(limit) && strings.Contains(strings.ToLower(e.Name), strings.ToLower(typed)) {
 				add(e.Name, entryValue(entries, e))

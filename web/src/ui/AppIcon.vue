@@ -28,6 +28,18 @@ const paths = {
   up: 'M12 20V4M6 10l6-6 6 6',
   down: 'M12 4v16M6 14l6 6 6-6',
   arrow: 'M4 12h16M14 6l6 6-6 6',
+  task: 'M4 4h16v16H4zM8 12l3 3 5-6',
+  bug: 'M8 9h8v6a4 4 0 0 1-8 0zM9 9V8a3 3 0 0 1 6 0v1M8 12H4M16 12h4M8 16l-3 3M16 16l3 3M8 9L5 6M16 9l3-3',
+  bookmark: 'M6 4h12v16l-6-5-6 5z',
+  star: 'M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z',
+  flag: 'M6 21V4h12l-3 4 3 4H6',
+  bolt: 'M13 3L5 13h6l-1 8 9-11h-6z',
+  question: 'M4 4h16v13h-8l-4 4v-4H4zM10 8.500a2 2 0 1 1 2 2M12 13.500h.01',
+  wrench: 'M15 4a5 5 0 0 0-5 7l-6 6 3 3 6-6a5 5 0 0 0 7-5l-3 3-4-1-1-4z',
+  document: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  search: 'M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 15l5 5',
+  bulb: 'M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM10 21h4',
+  shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
 }
 export type IconName = keyof typeof paths
 // These point along the line of text, so they turn around in Hebrew.

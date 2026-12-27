@@ -142,12 +142,21 @@ func badTypes(message string) error {
 	return httpapi.Invalid(map[string]string{"issueTypeIds": message})
 }
 
-func typeIDs(ids []string) ([]int, error) {
+var missingType = httpapi.Fail(404, "An issue type was not found.")
+
+func typeIDs(ctx context.Context, db metadata.Querier, viewer string, ids []string) ([]int, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	all, err := metadata.ReadTypes(ctx, db, viewer)
+	if err != nil {
+		return nil, err
+	}
 	var out []int
 	for _, id := range ids {
-		found, ok := metadata.Find(metadata.Types, id, "")
+		found, ok := metadata.FindType(all, id, "")
 		if !ok || id == "" {
-			return nil, httpapi.Fail(404, "An issue type was not found.")
+			return nil, missingType
 		}
 		if slices.Contains(out, found.ID) {
 			return nil, badTypes("Name each issue type once.")
@@ -193,6 +202,14 @@ func (s service) save(ctx context.Context, tx pgx.Tx, u auth.User, f Field, all 
 	}
 	if c.Types == nil {
 		c.Types = []int{}
+	}
+	// Whoever deletes a type takes the lock on screens too.
+	var known int
+	if err := tx.QueryRow(ctx, "SELECT count(*) FROM issue_types WHERE id = ANY($1)", c.Types).Scan(&known); err != nil {
+		return err
+	}
+	if known < len(c.Types) {
+		return missingType
 	}
 	// A context keeps following the name of its field until it gets its own.
 	args := []any{f.ID, c.Name, f.Name, c.Description, f.Description, c.General, c.Types, c.Default}
@@ -253,7 +270,7 @@ func (s service) addContext(w http.ResponseWriter, r *http.Request, u auth.User)
 	if b.Description != nil {
 		c.Description = *b.Description
 	}
-	if c.Types, err = typeIDs(deref(b.IssueTypeIds)); err != nil {
+	if c.Types, err = typeIDs(r.Context(), s.DB, u.AccountID, deref(b.IssueTypeIds)); err != nil {
 		return err
 	}
 	err = s.edit(r, u, deref(b.ProjectIds), func(_ pgx.Tx, _ Field, _ []fieldContext, projects []int64) (*fieldContext, error) {
@@ -390,7 +407,7 @@ func (s service) addTypes(w http.ResponseWriter, r *http.Request, u auth.User) e
 			ids = append(ids, *id)
 		}
 	}
-	types, err := typeIDs(ids)
+	types, err := typeIDs(r.Context(), s.DB, u.AccountID, ids)
 	if err != nil {
 		return err
 	}
@@ -422,7 +439,7 @@ func (s service) removeTypes(w http.ResponseWriter, r *http.Request, u auth.User
 	if err != nil {
 		return err
 	}
-	types, err := typeIDs(deref(b.IssueTypeIds))
+	types, err := typeIDs(r.Context(), s.DB, u.AccountID, deref(b.IssueTypeIds))
 	if err != nil {
 		return err
 	}
@@ -491,17 +508,20 @@ func (s service) mapping(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if err != nil {
 		return err
 	}
-	var projects []string
+	var projects, kinds []string
 	for n, m := range b.Mappings {
 		if slices.Contains(b.Mappings[:n], m) {
 			return httpapi.Invalid(map[string]string{"mappings": "Name each project and issue type once."})
 		}
-		if _, err := typeIDs([]string{m.IssueTypeID}); err != nil {
-			return err
+		if !slices.Contains(kinds, m.IssueTypeID) {
+			kinds = append(kinds, m.IssueTypeID)
 		}
 		if !slices.Contains(projects, m.ProjectID) {
 			projects = append(projects, m.ProjectID)
 		}
+	}
+	if _, err := typeIDs(r.Context(), s.DB, u.AccountID, kinds); err != nil {
+		return err
 	}
 	rows, err := s.DB.Query(r.Context(), "SELECT id FROM projects WHERE id::text = ANY($1) AND id IN (SELECT visible_projects($2))", projects, u.AccountID)
 	if err != nil {
@@ -732,12 +752,12 @@ func (s service) settings(w http.ResponseWriter, r *http.Request, u auth.User) e
 	return nil
 }
 
-func (s service) apply(ctx context.Context, tx pgx.Tx, f Field, c *fieldContext, b api.FieldSettings, projects []int64) (err error) {
+func (s service) apply(ctx context.Context, tx pgx.Tx, u auth.User, f Field, c *fieldContext, b api.FieldSettings, projects []int64) (err error) {
 	if b.ProjectIds != nil && len(projects)+c.Hidden == 0 {
 		return badProjects("Name at least one project.")
 	}
 	c.Name, c.Projects, c.General = b.Name, projects, b.ProjectIds == nil
-	if c.Types, err = typeIDs(b.IssueTypeIds); err != nil {
+	if c.Types, err = typeIDs(ctx, tx, u.AccountID, b.IssueTypeIds); err != nil {
 		return err
 	}
 	return s.setDefault(ctx, tx, f, c, b.DefaultValue)
@@ -750,7 +770,7 @@ func (s service) addSettings(w http.ResponseWriter, r *http.Request, u auth.User
 	}
 	var c fieldContext
 	err = s.edit(r, u, deref(b.ProjectIds), func(tx pgx.Tx, f Field, _ []fieldContext, projects []int64) (*fieldContext, error) {
-		return &c, s.apply(r.Context(), tx, f, &c, b, projects)
+		return &c, s.apply(r.Context(), tx, u, f, &c, b, projects)
 	})
 	if err != nil {
 		return err
@@ -771,7 +791,7 @@ func (s service) changeSettings(w http.ResponseWriter, r *http.Request, u auth.U
 			return nil, err
 		}
 		next := *c
-		return &next, s.apply(r.Context(), tx, f, &next, b, projects)
+		return &next, s.apply(r.Context(), tx, u, f, &next, b, projects)
 	})
 	if err != nil {
 		return err

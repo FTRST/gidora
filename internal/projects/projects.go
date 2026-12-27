@@ -55,13 +55,14 @@ type Project struct {
 	// Only projects in the trash have a time. DeletedBy is empty if unknown.
 	Deleted   *time.Time
 	DeletedBy string
+	Types     []metadata.Type // that it offers, in order
 }
 
 func (p Project) api(origin string, viewer auth.User) api.Project {
 	id, self := strconv.FormatInt(p.ID, 10), selfLink(origin, p.ID)
 	kind, style := api.ProjectProjectTypeKeySoftware, api.ProjectStyle("classic")
 	lead, no, yes := p.Lead.API(origin, viewer), false, true
-	types := metadata.TypesAPI(origin)
+	types := metadata.TypesAPI(p.Types, origin)
 	out := api.Project{
 		Self: &self, Id: &id, Key: &p.Key, Name: &p.Name, Description: &p.Description, Lead: &lead,
 		ProjectTypeKey: &kind, Style: &style, Simplified: &no, IsPrivate: &yes, IssueTypes: &types,
@@ -87,6 +88,10 @@ func selfLink(origin string, id int64) string {
 
 const (
 	tables = " FROM projects p JOIN users u ON u.account_id = p.lead_account_id WHERE "
+	types  = `(SELECT json_agg(json_build_object('ID', t.id, 'Name', t.name, 'Description', t.description, 'Icon', t.icon,
+			'Default', t.id IS NOT DISTINCT FROM s.default_type_id) ORDER BY i.position, t.id)
+		FROM issue_type_schemes s JOIN issue_type_scheme_items i ON i.scheme_id = s.id JOIN issue_types t ON t.id = i.type_id
+		WHERE s.id = p.issue_type_scheme_id)`
 	// Every condition for projects starts with one of these. $1 is the viewer.
 	visible = "p.id IN (SELECT visible_projects($1))"
 	trashed = `(p.deleted_at IS NOT NULL
@@ -116,14 +121,14 @@ func (p Project) Event(origin string, viewer auth.User) map[string]any {
 }
 
 func list(ctx context.Context, db metadata.Querier, where string, args ...any) ([]Project, error) {
-	rows, err := db.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), "+
+	rows, err := db.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), "+types+", "+
 		auth.Columns+tables+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Project, err error) {
 		l := &p.Lead
-		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
+		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &p.Types, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
 		return p, err
 	})
 }
@@ -197,8 +202,8 @@ func (s *Service) statuses(w http.ResponseWriter, r *http.Request, u auth.User) 
 	for n, e := range entries {
 		all[n] = e.API(origin)
 	}
-	out := make([]api.IssueTypeWithStatus, len(metadata.Types))
-	for i, t := range metadata.TypesAPI(origin) {
+	out := make([]api.IssueTypeWithStatus, len(p.Types))
+	for i, t := range metadata.TypesAPI(p.Types, origin) {
 		out[i] = api.IssueTypeWithStatus{Self: t.Self, Id: t.Id, Name: t.Name, Subtask: t.Subtask, Statuses: &all}
 	}
 	httpapi.JSON(w, http.StatusOK, out)

@@ -4,6 +4,7 @@ package demo
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"embed"
 	"encoding/json"
@@ -144,10 +145,23 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 		if len(boards.Values) == 0 {
 			return fmt.Errorf("%s has no board", p.key)
 		}
+		var types struct {
+			IssueTypes         []struct{ ID, Name string }
+			DefaultIssueTypeID string
+		}
+		if err := admin.send(ctx, "GET", "/rest/api/3/issue/createmeta/"+p.key+"/issuetypes?maxResults=200", nil, &types); err != nil {
+			return err
+		}
+		// The types can have been renamed since an earlier demo.
+		kinds := map[string]string{}
+		for _, t := range types.IssueTypes {
+			kinds[t.Name] = t.ID
+		}
 		backlog := fmt.Sprintf("/rest/agile/1.0/backlog/%d/issue", boards.Values[0].ID)
 		for _, i := range p.issues {
 			var created struct{ ID string }
-			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue", object{"fields": i.fields(p.key, ids)}, &created); err != nil {
+			kind := cmp.Or(kinds[i.kind], types.DefaultIssueTypeID)
+			if err := clients[i.reporter].send(ctx, "POST", "/rest/api/3/issue", object{"fields": i.fields(p.key, kind, ids)}, &created); err != nil {
 				return fmt.Errorf("%q: %w", i.summary, err)
 			}
 			for _, said := range i.comments {
@@ -199,9 +213,9 @@ func fill(ctx context.Context, db *pgxpool.Pool, password string) error {
 	return nil
 }
 
-func (i issue) fields(project string, ids map[string]string) object {
+func (i issue) fields(project, kind string, ids map[string]string) object {
 	fields := object{
-		"project": object{"key": project}, "issuetype": object{"name": i.kind},
+		"project": object{"key": project}, "issuetype": object{"id": kind},
 		"summary": i.summary, "labels": append([]string{}, i.labels...),
 	}
 	if i.priority != "" {

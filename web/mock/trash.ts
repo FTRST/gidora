@@ -38,7 +38,7 @@ export function purge(state: State, id: unknown) {
 }
 
 // Unlike the server, the mock lets people delete what a project in the trash
-// uses, apart from permission schemes and issue statuses.
+// uses, apart from permission schemes, issue types, resolutions and issue statuses.
 function restore(state: State, idOrKey: unknown, wanted?: string) {
   if (!can(state, 'ADMINISTER')) throw new ApiError(403, 'Only server administrators can restore projects.')
   const found = state.trash.filter((x) => x.project.id === idOrKey || x.project.key === idOrKey)

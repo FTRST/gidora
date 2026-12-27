@@ -85,6 +85,7 @@ type references struct {
 	projects, issues, people, groups map[string]string
 	statuses                         []metadata.Status
 	resolutions                      []metadata.Resolution
+	types                            []metadata.Type
 }
 
 func (refs references) forField(field jql.Field) map[string]string {
@@ -167,6 +168,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 		return refs, err
 	}
 	if refs.statuses, err = metadata.ReadStatuses(ctx, tx); err != nil {
+		return refs, err
+	}
+	if refs.types, err = metadata.ReadTypes(ctx, tx, viewer); err != nil {
 		return refs, err
 	}
 	refs.resolutions, err = metadata.ReadResolutions(ctx, tx)
@@ -303,18 +307,19 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 		if s, ok := metadata.FindStatus(b.refs.statuses, v.Text); ok {
 			return s.ID, nil
 		}
-	case "type", "priority":
-		list := metadata.Types
-		if field == "priority" {
-			list = metadata.Priorities
+	case "type":
+		t, ok := metadata.FindType(b.refs.types, v.Text, "")
+		if !ok {
+			t, ok = metadata.FindType(b.refs.types, "", v.Text)
 		}
-		for _, e := range list {
+		if ok {
+			return t.ID, nil
+		}
+	case "priority":
+		for _, e := range metadata.Priorities {
 			if strconv.Itoa(e.ID) == v.Text || strings.EqualFold(e.Name, v.Text) {
-				if field == "priority" {
-					// Smaller priority IDs mean higher priority.
-					return -e.ID, nil
-				}
-				return e.ID, nil
+				// Smaller priority IDs mean higher priority.
+				return -e.ID, nil
 			}
 		}
 	case "statusCategory":

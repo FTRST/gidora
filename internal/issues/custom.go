@@ -27,6 +27,7 @@ import (
 // project and the type.
 type formFields struct {
 	system  []api.FieldCreateMetadata
+	types   map[int64][]metadata.Type // by project
 	custom  []fields.Field
 	uses    fields.Uses
 	options map[int64][]fields.Option // by context
@@ -37,6 +38,9 @@ type formFields struct {
 func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (form formFields, err error) {
 	form.origin = s.Auth.Origin(r)
 	form.system = fieldInfo(form.origin, u)
+	if form.types, err = metadata.ProjectTypes(r.Context(), s.DB, u.AccountID, projects...); err != nil {
+		return form, err
+	}
 	if form.custom, err = fields.List(r.Context(), s.DB, nil); err != nil {
 		return form, err
 	}
@@ -54,6 +58,15 @@ func (s *Service) formFields(r *http.Request, u auth.User, projects ...int64) (f
 // of returns the fields that exist in a project for a type.
 func (form formFields) of(project int64, kind int) ([]api.FieldCreateMetadata, error) {
 	out := slices.Clone(form.system)
+	types := []any{}
+	for _, t := range form.types[project] {
+		types = append(types, t.API(form.origin))
+	}
+	for n := range out {
+		if *out[n].Key == "issuetype" {
+			out[n].AllowedValues = &types
+		}
+	}
 	uses := form.uses.Of(project, kind)
 	for _, f := range form.custom {
 		use, ok := uses[f.ID]
@@ -127,7 +140,7 @@ func (i issue) addDefaults(ctx context.Context, tx pgx.Tx, u auth.User, custom m
 	if err != nil {
 		return err
 	}
-	here := uses.Of(i.projectID, i.typeID)
+	here := uses.Of(i.projectID, i.kind.ID)
 	var contexts []int64
 	for _, f := range all {
 		if use := here[f.ID]; f.Choices() && use.Default != "" {
@@ -490,7 +503,7 @@ func (i issue) readCustom(ctx context.Context, tx pgx.Tx, u auth.User, input map
 	if err != nil {
 		return c, err
 	}
-	here := uses.Of(i.projectID, i.typeID)
+	here := uses.Of(i.projectID, i.kind.ID)
 	c.fields = slices.DeleteFunc(c.fields, func(f fields.Field) bool { _, ok := here[f.ID]; return !ok })
 	var contexts []int64
 	for _, f := range c.fields {

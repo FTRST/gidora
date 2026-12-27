@@ -32,6 +32,8 @@ out and say why in `docs/compat/decisions.md`.
 
 `createIssueType`, `getIssueTypesForProject`, `deleteIssueType`, `getIssueType`, `updateIssueType`, `getAlternativeIssueTypes`, `getIssueTypePropertyKeys`, `deleteIssueTypeProperty`, `getIssueTypeProperty`, `setIssueTypeProperty`, `getAllIssueTypeSchemes`, `createIssueTypeScheme`, `getIssueTypeSchemesMapping`, `getIssueTypeSchemeForProjects`, `assignIssueTypeSchemeToProject`, `deleteIssueTypeScheme`, `updateIssueTypeScheme`, `addIssueTypesToIssueTypeScheme`, `reorderIssueTypesInIssueTypeScheme`, `removeIssueTypeFromIssueTypeScheme`
 
+A15 builds the four operations for issue type properties, with those of other entities.
+
 ## Decisions needed
 
 - What happens to issues whose type is deleted or no longer offered.

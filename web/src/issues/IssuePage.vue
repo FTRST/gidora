@@ -28,6 +28,7 @@ import UnavailableMoves from './UnavailableMoves.vue'
 import IssueDialog from './IssueDialog.vue'
 import Watchers from './Watchers.vue'
 import SecurityTag from './SecurityTag.vue'
+import TypeName from './TypeName.vue'
 import SprintField from './SprintField.vue'
 import StatusTag from './StatusTag.vue'
 import { useChoices, type Option } from './choices'
@@ -228,7 +229,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <template #editor><SelectInput v-model="draft.security" :options="metadata?.security ?? []" /></template>
       </InlineEdit>
       <InlineEdit v-if="part === 'rest'" :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
-        {{ name('type', fields.issuetype?.name) }}
+        <TypeName :type="fields.issuetype" />
         <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
       </InlineEdit>
       <template v-for="(f, n) in visible[part]" :key="f.key">

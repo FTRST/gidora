@@ -1,6 +1,6 @@
 import type { components } from '../src/api/schema'
 import { contextFor } from './contexts.ts'
-import { categoryOf, issueTypes, type Doc, type MockIssue, type State } from './data.ts'
+import { categoryOf, type Doc, type MockIssue, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { can } from './permissions.ts'
 
@@ -38,7 +38,7 @@ export function changeScreens(state: State, body: S['ScreenChange']) {
   switch (action) {
     case 'assign':
       if (!state.projects.some(p => p.id === projectId && can(state, 'BROWSE_PROJECTS', p.id))) throw notFound('The project')
-      if (issueTypeId !== '' && !issueTypes.some(t => t.id === issueTypeId)) throw new ApiError(400, 'Unknown issue type.')
+      if (issueTypeId !== '' && !state.types.some(t => t.id === issueTypeId)) throw new ApiError(400, 'Unknown issue type.')
       data.assignments = data.assignments.filter(a => a.projectId !== projectId || a.issueTypeId !== issueTypeId)
       if (id) data.assignments.push({ id, projectId: projectId!, issueTypeId: issueTypeId! })
       break
