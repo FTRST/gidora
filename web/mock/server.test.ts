@@ -956,6 +956,21 @@ describe('notifications', () => {
     expect(values.filter((n: { commentId?: string }) => n.commentId === id).map((n: { kind: string }) => n.kind)).toEqual(['mention'])
   })
 
+  it('tells people that long text fields mention them, once for each change', async () => {
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const mention = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'user-mei', text: '@Mei' } }] }] }
+    const long = { ...definition, type: definition.type.replace('select', 'textarea') }
+    const [notes, more] = [(await call('POST', field, long)).body.id, (await call('POST', field, long)).body.id]
+    for (const fields of [{ [notes]: mention, [more]: mention }, { [notes]: mention }, { [notes]: doc('Quiet') }, { description: mention, [notes]: mention }]) {
+      expect((await call('PUT', issue, { fields })).status).toBe(204)
+    }
+    const made = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { id: '1' }, summary: 'New', [notes]: mention } })
+    expect(made.status).toBe(201)
+    await as('mei')
+    const { values } = (await call('GET', path)).body
+    expect(values.map((n: { kind: string }) => n.kind)).toEqual(['mention', 'mention', 'mention'])
+  })
+
   it('hides a limited comment and its message from others', async () => {
     const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
     const mention = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'user-mei', text: '@Mei' } }] }] }
