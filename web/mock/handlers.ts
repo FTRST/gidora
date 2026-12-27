@@ -44,6 +44,7 @@ import { workflowHandlers, flowOf, offered, unavailable, columns } from './workf
 import { issueTypeHandlers } from './issueTypes.ts'
 import { presentResolution, resolutionHandlers, resolutionOf, settle } from './resolutions.ts'
 import { forgetProject, keyTaken, purge, trash, trashHandlers } from './trash.ts'
+import { fileHandlers, room } from './files.ts'
 import { checkPictures } from './pictures.ts'
 import { automationHandlers } from './automation.ts'
 import { developmentHandlers } from './development.ts'
@@ -995,6 +996,8 @@ export const handlers: Handlers = {
     const files = c.files
     if (!files?.length) throw new ApiError(400, 'Send at least one file in a form field named file.')
     if (files.length > 20 || files.some(f => f.data.length > 25 << 20)) throw new ApiError(413, 'Send up to 20 files of at most 25 MiB each.')
+    const left = room(c.state, issue.projectId)
+    if (left !== undefined && (left === 0 || files.reduce((sum, f) => sum + f.data.length, 0) > left)) throw new ApiError(413, 'This project has no room for these files.')
     const added = files.map((f) => ({ id: newId(c.state), author: c.state.me, created: now(), ...f }))
     issue.files.push(...added)
     issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: added.map((f) => ({ field: 'attachment', from: '', to: f.name, toId: f.id })) })
@@ -1248,6 +1251,7 @@ export const handlers: Handlers = {
   },
   ...roleHandlers,
   ...trashHandlers,
+  ...fileHandlers,
   ...schemeHandlers,
   ...notificationSchemeHandlers,
   ...securityHandlers,
