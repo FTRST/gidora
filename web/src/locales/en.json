@@ -811,7 +811,7 @@
   "fields.settings": "Projects and default value",
   "fields.settingsHint": "A project uses its own settings if it has any, and otherwise the ones for all other projects. Issues without this field keep its old value but don’t show it.",
   "fields.shared": "Uses a shared field list",
-  "fields.sharedHint": "For projects with a shared field list, the list determines which issue types have this field. They use the same choices and default value as the general settings.",
+  "fields.sharedHint": "For projects with a shared field list, the list determines which issue types have this field. The choices and default value come from the general settings.",
   "fields.someProjects": "Only some projects",
   "fields.someTypes": "Only some issue types",
   "fields.suspendGrants": "Moving this field to the trash suspends its grants and notifications until you restore it. Affected schemes ({count}).",

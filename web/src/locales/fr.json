@@ -146,7 +146,7 @@
   "audit.removed": "Retrait",
   "audit.restored": "Restauration",
   "audit.role": "Rôle",
-  "audit.scheme": "Configuration",
+  "audit.scheme": "Profil",
   "audit.settings": "Paramètres du serveur",
   "audit.show": "Afficher l’annonce",
   "audit.system": "Modification automatique",
