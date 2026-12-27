@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- [Dialogs](docs/designs/u3-large-dialog.md) can be large, with tabs, and open others inside them. Saving opens the tab with the first error. No settings use the large size yet.
+- [Dialogs](docs/designs/u3-large-dialog.md) can be large, with tabs, and open others inside them. Saving opens the tab with the first error. No settings use the large size yet. Tabs no longer look like buttons.
 - [Languages](docs/designs/i6-many-languages.md) load on demand. Translators can check plural forms and list missing or outdated messages with notes.
 - [Email addresses](docs/designs/d1-lowercase-emails.md) are now stored and returned in lower case, including existing addresses.
 - [Fields and buttons](docs/designs/u1-line-up-controls.md) stay level when labels wrap or errors appear. Long issue tabs wrap on narrow screens.
