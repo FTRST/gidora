@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 // Tests share one server and so its statuses. These answer for it instead.
 const long = `Waiting for ${'x'.repeat(48)}`
@@ -51,7 +50,7 @@ test('any number of columns stay in one row and fit the page', async ({ page, is
     await expect(last).toBeInViewport()
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await checkPage(page)
 })
 
 test('a status with the name of a priority is not translated', async ({ page, isMobile }) => {

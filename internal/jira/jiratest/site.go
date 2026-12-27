@@ -81,6 +81,27 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(200)
 	case "issue/SHOP-1/watchers", "issue/DEMO-1/watchers", "issue/SHOP-3/watchers", "issue/DEMO-3/watchers":
 		send(object{"watchCount": 1, "watchers": []object{noam}})
+	case "issue/SHOP-1/votes", "issue/DEMO-1/votes":
+		send(object{"votes": 2, "voters": []object{noam, mei}})
+	case "issue/SHOP-1/worklog", "issue/DEMO-1/worklog":
+		logs := []object{
+			{"author": mei, "updateAuthor": ada, "created": date, "updated": "2026-12-26T12:00:00Z", "started": "2026-12-24T09:00:00.000+0200", "timeSpentSeconds": 5400, "comment": comments(0)["comments"].([]object)[0]["body"]},
+			{"author": noam, "created": date, "updated": date, "started": date, "timeSpentSeconds": 60},
+			{"author": noam, "created": date, "updated": date, "started": date, "timeSpentSeconds": 120, "visibility": object{"type": "role", "value": "Members"}},
+		}
+		send(object{"startAt": start, "total": len(logs), "maxResults": 2, "worklogs": logs[min(start, len(logs)):min(start+2, len(logs))]})
+	case "issue/SHOP-1/remotelink", "issue/DEMO-1/remotelink":
+		page := object{"url": "https://example.com/plan", "title": "The plan"}
+		send([]object{
+			{"id": 1, "self": "https://example.com/1", "globalId": "plan", "relationship": "described by", "object": page},
+			{"id": 2, "globalId": "plan", "object": page},
+			{"id": 3, "object": object{"url": "https://example.com/two", "title": "Two\nlines", "icon": object{"url16x16": "icon.png"}}},
+			{"id": 4, "object": object{"url": "javascript:alert(1)", "title": "Bad"}},
+		})
+	case "issue/SHOP-3/remotelink":
+		send([]object{})
+	case "issue/DEMO-3/remotelink":
+		w.WriteHeader(403)
 	case "serverInfo":
 		send(object{"deploymentType": "Cloud"})
 	case "myself":
@@ -100,7 +121,13 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "project/SHOP/roledetails", "project/DEMO/roledetails":
 		send([]object{{"id": 1, "name": "Members"}})
 	case "project/SHOP/role/1", "project/DEMO/role/1":
-		send(object{"actors": []object{{"displayName": "Noam Levy", "actorUser": object{"accountId": "noam"}}, {"actorGroup": object{"name": "team"}}}})
+		send(object{"actors": []object{{"displayName": "Noam Levy", "actorUser": object{"accountId": "noam"}}, {"displayName": "Chat", "actorUser": object{"accountId": "chat"}}, {"actorGroup": object{"name": "team"}}}})
+	case "user/bulk":
+		var found []object
+		for _, id := range q["accountId"] {
+			found = append(found, object{"accountId": id, "accountType": map[bool]string{true: "app", false: "atlassian"}[id == "chat"]})
+		}
+		page(found...)
 	case "field":
 		const prefix = "com.atlassian.jira.plugin.system.customfieldtypes:"
 		var defs []object
@@ -112,7 +139,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} {
 			defs = append(defs, object{"id": "customfield_" + strconv.Itoa(n+1), "name": f[0], "schema": object{"custom": prefix + f[1]}})
 		}
-		send(append(defs, object{"id": "customfield_42", "name": "Iteration", "schema": object{"custom": "com.pyxis.greenhopper.jira:gh-sprint"}}))
+		send(append(defs, object{"id": "customfield_42", "name": "Iteration", "schema": object{"custom": "com.pyxis.greenhopper.jira:gh-sprint"}}, object{"id": "customfield_43", "name": "Rank", "schema": object{"custom": "com.pyxis.greenhopper.jira:gh-lexo-rank"}}))
 	case "search/approximate-count":
 		send(object{"count": 2})
 	case "search/jql":
@@ -198,10 +225,10 @@ func (s *Site) issue(key string, n int) object {
 		id = "20"
 	}
 	number := strconv.Itoa(n)
-	f := object{"summary": "Fix the cart", "created": date, "updated": date, "reporter": ada, "priority": object{"name": "High"}, "status": todo, "comment": object{"total": 0, "comments": []object{}}}
+	f := object{"summary": "Fix the cart", "created": date, "updated": date, "reporter": ada, "priority": object{"name": "High"}, "status": todo, "comment": object{"total": 0, "comments": []object{}}, "customfield_43": "0|i" + number + ":"}
 	if n == 1 {
-		link := object{"type": "link", "attrs": object{"href": "javascript:void(0)"}}
-		f["description"] = object{"type": "doc", "version": 1, "content": []object{{"type": "paragraph", "content": []object{{"type": "text", "text": "Review", "marks": []object{link, link}}}}}}
+		mark := object{"type": "link", "attrs": object{"href": "javascript:void(0)"}}
+		f["description"] = object{"type": "doc", "version": 1, "content": []object{{"type": "paragraph", "content": []object{{"type": "text", "text": "Review", "marks": []object{mark, mark}}}}}}
 		f["issuetype"] = object{"name": "Epic"}
 		f["priority"] = object{"name": "Urgent"}
 		f["security"] = object{"id": "7"}
@@ -218,8 +245,16 @@ func (s *Site) issue(key string, n int) object {
 		f["components"] = []object{{"name": "Cart"}}
 		f["versions"] = []object{{"name": "Two "}, {"name": "One", "description": "The first", "releaseDate": "2026-12-01", "released": true}}
 		f["fixVersions"] = []object{{"name": "two"}, {"name": "Never", "releaseDate": "soon", "archived": true}}
-		f["issuelinks"] = []object{{"id": "1"}}
+		// The two projects are linked, and each end says so.
+		link := object{"id": "1", "type": object{"name": "blocks", "inward": "is blocked by", "outward": "blocks"}}
+		if key == "SHOP" {
+			link["outwardIssue"] = object{"id": "201", "key": "DEMO-1"}
+		} else {
+			link["inwardIssue"] = object{"id": "101", "key": "SHOP-1"}
+		}
+		f["issuelinks"] = []object{link}
 		f["worklog"] = object{"total": 3}
+		f["timetracking"] = object{"originalEstimateSeconds": 7200, "remainingEstimateSeconds": 0}
 		f["votes"] = object{"votes": 2}
 	} else {
 		f["issuetype"] = object{"name": "Sub-task", "subtask": true}
@@ -228,7 +263,7 @@ func (s *Site) issue(key string, n int) object {
 			f["customfield_42"] = []object{{"id": 5}, {"id": 8}, {"id": 6}}
 		}
 		f["customfield_2"] = object{"value": "Red"}
-		f["parent"] = object{"key": key + "-1"}
+		f["parent"] = object{"id": id + "1", "key": key + "-1", "fields": object{"issuetype": object{"name": "Epic", "hierarchyLevel": 1}}}
 		f["status"] = done
 		f["resolution"] = object{"name": "Fixed"}
 	}

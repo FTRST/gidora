@@ -36,7 +36,7 @@ func TestImportIssueTypes(t *testing.T) {
  FROM issues i JOIN issue_types t ON t.id=i.type_id WHERE i.project_id IN (SELECT visible_projects('admin'))`).Scan(&got); err != nil {
 		t.Fatal(err)
 	}
-	// Sub-task exists, but the import has no parents for them.
+	// Sub-task exists, but the parent here is an epic, and that doesn't fit.
 	if got != "epic,job labelled" {
 		t.Errorf("types = %q", got)
 	}

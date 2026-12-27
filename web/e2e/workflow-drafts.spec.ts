@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const messages = { en, de, he }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -142,7 +141,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     const text = messages[locale]
     const { id, status } = await newFlow(page)

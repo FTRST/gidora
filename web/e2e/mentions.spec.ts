@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { doc, newIssue, open } from './helpers'
+import { checkPage, doc, newIssue, open } from './helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const box = (page: Page) => page.getByRole('textbox', { name: 'Comment' })
@@ -70,6 +69,6 @@ for (const [locale, theme] of [['en', 'dark'], ['he', 'light']] as const) {
     await page.locator('[contenteditable=true]').pressSequentially('@')
     await expect(page.getByRole('listbox').getByRole('option').first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

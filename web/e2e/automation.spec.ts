@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 // In the mock's data, a rule changed DEMO-5 and commented on it.
 let server: ReturnType<typeof createMockServer>
@@ -42,7 +41,7 @@ for (const [locale, theme, text] of [['en', 'dark', 'Automatic'], ['de', 'light'
       await expect(marks(page)).toContainText(text)
       await expect(marks(page)).toContainText(name)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
   })
 }

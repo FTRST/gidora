@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkDialog, checkPage, newIssue, open } from './helpers'
 
 const letters = () => Array.from({ length: 6 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('')
 const edit = (field: string) => ({ name: `Edit: ${field}` })
@@ -105,7 +104,8 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       await open(page, path, locale, theme)
       await expect(page.locator('main bdi').first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
+      await checkDialog(page, path.startsWith('/projects?') ? 'new project' : 'new member')
     }
   })
 }

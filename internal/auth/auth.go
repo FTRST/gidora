@@ -140,7 +140,7 @@ func (s *Service) user(r *http.Request) (User, bool, error) {
 func (s *Service) userByToken(ctx context.Context, email, token string) (User, bool, error) {
 	hash := hashSecret(token)
 	user, ok, err := s.one(ctx, `SELECT `+Columns+` FROM users u JOIN api_tokens t USING (account_id)
-		WHERE t.token_hash = $1 AND ($2 = '' OR lower(u.email) = lower($2)) AND u.active`, hash, email)
+		WHERE t.token_hash = $1 AND ($2 = '' OR email_matches(u.email, $2)) AND u.active`, hash, email)
 	if err != nil || !ok {
 		return user, ok, err
 	}
@@ -151,7 +151,7 @@ func (s *Service) userByToken(ctx context.Context, email, token string) (User, b
 }
 
 // Columns are the columns of users, as u, that ScanUser reads.
-const Columns = "u.account_id, u.email, u.display_name, u.administrator, u.active, u.time_zone"
+const Columns = "u.account_id, u.email::text, u.display_name, u.administrator, u.active, u.time_zone"
 
 // ScanUser reads a row of Columns.
 func ScanUser(row pgx.CollectableRow) (User, error) {

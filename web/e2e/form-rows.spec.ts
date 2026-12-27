@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { misaligned } from './alignment'
 import { open } from './helpers'
 
 // The point of FormRow: whatever shares a line has the same top and height.
@@ -45,6 +46,14 @@ for (const locale of ['en', 'de', 'he']) {
     await page.locator('main').getByRole('button').first().click()
     await expect(page.locator('[aria-invalid=true]')).toHaveCount(1)
     expectLevel(await lines(page))
+    await page.setViewportSize({ width: isMobile ? 320 : 768, height: 800 })
+    // Keep the long label and force two lines even in the shortest translation.
+    await page.locator('[data-form-row]').last().getByRole('button').evaluate(button => {
+      button.style.whiteSpace = 'pre-line'
+      button.textContent += '\n' + button.textContent
+    })
+    expect(await misaligned(page)).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
 }
 

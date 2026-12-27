@@ -870,3 +870,18 @@ from them on purpose. Newest last.
 | Integer plurals | Use pipe-separated forms in order of first occurrence at 1, 2, 3, 5, 0, 11 and 100. Fold special million and older Hebrew tens forms into the ordinary plural. | Keep the browser and mail in agreement across locale data versions. |
 | Translation review | Report changed English by a per-key digest for optional translations. Require notes on ambiguous short labels. | Keep useful translations visible while identifying work for reviewers. |
 | Display conventions | Sort by the displayed language, keep protocol and uniqueness rules stable, let the browser form capitals by language and use installed fonts for scripts outside the shipped font. | Respect local writing conventions without downloading fonts. |
+
+### D1. Email addresses
+
+| Operation | Decision | Reason |
+| --- | --- | --- |
+| Email addresses | Store and return the whole address in lower case. Original capitals are lost, including on upgrade. | Sign-in and account uniqueness already ignore case. |
+| Email comparisons | Use the database locale for lower case. Use citext only if installed at migration time. | The same address must work for sign-in, imports and provider links. Gidora needs no permission to install extensions. |
+| Address collisions | Stop the upgrade if accounts collide. Combine duplicate demo reset markers only. | Accounts have distinct access and history. A marker records membership of a set. |
+| SCIM address spelling | Return one lower-case primary emails.value and lower userName if it contains @. Preserve other user names. Match both attributes ignoring case. | RFC 7643 defines both as case insensitive. The user name can supply the address. |
+| Jira import addresses | Lower the saved login, people and preview addresses. Leave the source CSV and command-line credentials as supplied. | Matching uses the database. The editable CSV also works offline. |
+| Sign-in domains | Fold domains in PostgreSQL and count distinct domain and provider pairs after folding. | Domain trust and address matching must agree on case. |
+| Web controls (U1) | Share label, control and message rows with CSS subgrid. Wrap button groups and tabs. Compare the clickable boxes on each line to within one pixel. | Translations and validation messages can wrap independently. A pixel allows for rounding. |
+| Parents in the Jira import (J7) | Replaces the rule that they stay behind. Set in the last step if they are in the same project and the levels fit. "Subtask" and "Sub-task" are the same name. A sub-task whose parent isn't there becomes Task with a label. | A parent can have a higher number than its child, and a sub-task needs one here. |
+| Links in the Jira import (J7) | Made in the last step when both issues are here and neither is archived. A link between two projects comes with the second one. Types match by name, and missing ones are added. | Jira names a link on both issues, so no list of waiting links is needed. |
+| Work logs and votes in the Jira import (J7) | Replaces the rules that they stay behind. Work logs keep author, editor, dates and text, and a limit if a role or group has its name. Votes need the list of voters. No history entries. | Same rules as for comments and watchers. Jira's entries hold its own IDs and texts of issues that readers may not see. |

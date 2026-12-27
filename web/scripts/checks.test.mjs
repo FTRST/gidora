@@ -152,6 +152,10 @@ for (const [name, entry, status] of [
 }
 
 for (const [name, file, line, status] of [
+  ['a field beside a button fails', 'pages/A.vue', '<template><div class="flex gap-2"><FormField />\n<AppButton /></div></template>', 1],
+  ['fields in a responsive grid fail', 'pages/A.vue', '<template><form class="grid sm:grid-cols-2"><FormField /><FormField /></form></template>', 1],
+  ['a vertical stack passes', 'pages/A.vue', '<template><div class="flex flex-col"><FormField /><AppButton /></div></template>', 0],
+  ['a form row passes', 'pages/A.vue', '<template><FormRow><FormField /><FormActions><AppButton /></FormActions></FormRow></template>', 0],
   ['a hand-aligned row fails', 'pages/A.vue', '<div class="flex items-end gap-2">', 1],
   ['hand-aligned CSS fails', 'pages/A.vue', '.row { align-items: flex-end; }', 1],
   ['a raw input fails', 'pages/A.vue', '<input v-model="x" />', 1],

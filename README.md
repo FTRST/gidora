@@ -80,6 +80,9 @@ docker compose exec -T db pg_dump -U gidora -Fc gidora > gidora.dump
 docker compose stop gidora
 ```
 
+Check installed extensions with `\dx` in psql. If the source database uses
+`citext`, the destination PostgreSQL server needs it available to restore the dump.
+
 Then get the new version: `compose.yaml` from its release, with the version in
 `.env`, or `git pull` in a copy of the repository. Start it with the command that
 you started with, such as `docker compose up -d`. Accounts, sessions and API tokens
@@ -124,6 +127,10 @@ once, and how to allow alerts on devices.
 ## Let rules change issues
 
 [Automation rules](docs/automation.md) set fields, assign, move and comment by themselves.
+
+## Bring projects from Jira
+
+[Import from Jira](docs/import-from-jira.md) copies projects from a Jira Cloud site.
 
 ## Tell other systems
 

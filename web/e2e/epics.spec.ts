@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const main = (page: Page) => page.getByRole('main')
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
@@ -132,7 +131,7 @@ for (const [locale, theme, text] of [['en', 'dark', en], ['de', 'light', de], ['
     await open(page, `/browse/${story}`, locale, theme)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await expect(region(page, text['parent.subtasks']).getByRole('listitem')).toHaveCount(1)
     await fits()

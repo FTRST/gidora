@@ -45,7 +45,7 @@ func TestCheck(t *testing.T) {
 		"SHOP-1, SHOP-3", "DEMO-1, DEMO-3", "Comes over", "Changes", "Stays behind",
 		"Version references 4", "Sprints on Scrum boards 3", "Restricted comments 1", "Secured issues limited to project administrators 1",
 		"Unsafe links removed 2", "Unsupported custom field values 1", "History items with author and date 101",
-		"Missing issue numbers left unused 1", "Issues with priority changed to Medium 1", "Sub-task relationships 1",
+		"Missing issue numbers left unused 1", "Issues with priority changed to Medium 1", "Parents in other projects or at another level 1", "Links to other projects, added once both are imported 1", "Work logs 2", "Restricted work logs 1", "Votes (identities unchecked) 2", "Web links are only read", "Apps with a role in the project 1", "Direct role members subject to account matching 1",
 		"Issues changed to Task with a type label 1", "Issues keeping their type 1", "Files (contents unchecked) 1", "Watches (identities unchecked) 1",
 		"People without an email address 1", "Comments 1", "Custom field values 5", "Statuses by name and category 2",
 	} {
@@ -53,7 +53,7 @@ func TestCheck(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out.String())
 		}
 	}
-	if strings.Contains(out.String(), "@") || site.CommentRequests.Load() != 4 {
+	if strings.Contains(out.String(), "Chat") || strings.Contains(out.String(), "@") || site.CommentRequests.Load() != 4 {
 		t.Fatal("address in report or wrong number of comment pages")
 	}
 	read := func() string {
@@ -68,7 +68,7 @@ func TestCheck(t *testing.T) {
 		t.Fatal("people file isn't private")
 	}
 	data := read()
-	if !strings.Contains(data, "mei,'=Mei Tanaka,,false") || strings.Count(data, "ada@example.com") != 1 {
+	if strings.Contains(data, "chat") || !strings.Contains(data, "mei,'=Mei Tanaka,,false") || strings.Count(data, "ada@example.com") != 1 {
 		t.Fatal("wrong CSV")
 	}
 	edited := strings.Replace(data, ",,false", ",mei@example.com,false", 1) + "extra,Extra,,true\n"
@@ -178,7 +178,7 @@ func TestFindings(t *testing.T) {
 	if r.findings["Restricted comments"] == nil || f.count != 7 {
 		t.Fatal("inspected a private comment")
 	}
-	type limit = struct{ Type, Value string }
+	type limit = visibility
 	r.limits = limits{"role/quiet": "7", "group/team": "8"}
 	quiet := &limit{Type: "role", Value: "Quiet"}
 	for _, tc := range []struct {

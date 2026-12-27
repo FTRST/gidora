@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 const path = '/rest/api/3/resolution'
 // All specs share the list, so each test adds entries of its own.
@@ -87,7 +86,7 @@ for (const [locale, theme, addName, remove] of [
     await open(page, '/resolutions', locale, theme)
     const fits = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await expect(entry(page, name)).toBeVisible()
     await fits()

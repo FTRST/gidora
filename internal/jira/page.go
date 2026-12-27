@@ -22,6 +22,7 @@ type pageIssue struct {
 	number   int
 	local    int64
 	comments []Comment
+	worklogs []Worklog
 	history  []History
 }
 
@@ -69,6 +70,9 @@ func (p *importProject) readPages(ctx context.Context, c *Client, out io.Writer)
 				return err
 			}
 			if err := p.issue(&row.Issue); err != nil {
+				return err
+			}
+			if err := p.report.worklogs(ctx, c, i, func(w Worklog) { row.worklogs = append(row.worklogs, w) }); err != nil {
 				return err
 			}
 			for _, comment := range row.comments {
@@ -169,6 +173,9 @@ func (p *importProject) savePage(ctx context.Context, tx pgx.Tx, rows []*pageIss
 	}
 	for _, i := range rows {
 		if err := p.comments(&content, i); err != nil {
+			return err
+		}
+		if err := p.saveWorklogs(&content, i); err != nil {
 			return err
 		}
 		if err := p.changes(&content, i); err != nil {
@@ -343,7 +350,7 @@ func (p *importProject) insertIssue(b *pgx.Batch, i *pageIssue) error {
 			labels = append(labels, clean)
 		}
 	}
-	kind, same := p.kind(f.IssueType.Name)
+	kind, same, _ := p.place(&i.Issue)
 	if !same {
 		label := typeLabel(f.IssueType.Name)
 		if !slices.Contains(labels, label) {
@@ -365,12 +372,13 @@ func (p *importProject) insertIssue(b *pgx.Batch, i *pageIssue) error {
 	}
 	b.Queue(`WITH saved AS (
  INSERT INTO issues (project_id,number,type_id,status_id,priority_id,summary,description,
- assignee_account_id,reporter_account_id,labels,due_date,created_at,updated_at,rank,level_id)
- SELECT $1,$2,$3,$4,$5,$6,$7,nullif($8::text,''),$9,$10,$11,$12,$13,$14,$15
+ assignee_account_id,reporter_account_id,labels,due_date,created_at,updated_at,rank,level_id,original_estimate,remaining_estimate)
+ SELECT $1,$2,$3,$4,$5,$6,$7,nullif($8::text,''),$9,$10,$11,$12,$13,$14,$15,$20,$21
  WHERE $1 IN (SELECT visible_projects($16)) RETURNING id),
  mapped AS (INSERT INTO jira_ids(site,kind,jira_id,local_id,project_id) SELECT $17,'issue',$18,id::text,$1 FROM saved)
  INSERT INTO jira_originals(issue_id,data) SELECT id,$19 FROM saved RETURNING issue_id`,
 		p.id, i.number, kind.ID, p.mapped[f.Status.ID].ID, priority.ID, summary, description, p.accounts[f.Assignee.AccountID],
-		p.author(i.Key, "reporter", f.Reporter.AccountID), labels, due, created, updated, issues.InitialRank(i.number), level, p.admin, p.site, i.ID, raw).QueryRow(func(row pgx.Row) error { return row.Scan(&i.local) })
+		p.author(i.Key, "reporter", f.Reporter.AccountID), labels, due, created, updated, issues.InitialRank(i.number), level, p.admin, p.site, i.ID, raw,
+		seconds(f.TimeTracking.OriginalEstimateSeconds), seconds(f.TimeTracking.RemainingEstimateSeconds)).QueryRow(func(row pgx.Row) error { return row.Scan(&i.local) })
 	return nil
 }

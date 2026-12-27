@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const file = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('abc') })
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -149,6 +148,6 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(dialog(page).getByText(name)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     expect(await dialog(page).evaluate(d => [...d.querySelectorAll('div'), d].filter(e => e === d || getComputedStyle(e).overflowY === 'auto').every(e => e.scrollWidth <= e.clientWidth))).toBe(true)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
   })
 }

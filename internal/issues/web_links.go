@@ -66,6 +66,11 @@ func readWebLink(w http.ResponseWriter, r *http.Request) (api.RemoteIssueLinkReq
 	if err != nil {
 		return in, err
 	}
+	return in, invalid(CheckWebLink(&in))
+}
+
+// CheckWebLink returns what is wrong with a link, by field.
+func CheckWebLink(in *api.RemoteIssueLinkRequest) map[string]string {
 	in.AdditionalProperties = nil
 	errs := map[string]string{}
 	if in.GlobalId != nil && !validGlobalID(*in.GlobalId) {
@@ -92,13 +97,10 @@ func readWebLink(w http.ResponseWriter, r *http.Request) (api.RemoteIssueLinkReq
 		icon("object.status.icon", o.Status.Icon)
 	}
 	data, err := json.Marshal(in)
-	if err != nil {
-		return in, err
-	}
-	if len(data) > 16*1024 {
+	if err != nil || len(data) > 16*1024 {
 		errs["object"] = "Use at most 16 KiB for a web link."
 	}
-	return in, invalid(errs)
+	return errs
 }
 
 type webKey struct {

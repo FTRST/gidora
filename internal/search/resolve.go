@@ -37,7 +37,7 @@ var issueLookup = `
 // use this to find out addresses.
 var personLookup = `
  SELECT DISTINCT ON (v) v, u.account_id FROM unnest($2::text[]) v
- JOIN users u ON u.account_id = v OR lower(u.display_name) = lower(v) OR lower(u.email) = lower(v)
+ JOIN users u ON u.account_id = v OR lower(u.display_name) = lower(v) OR email_matches(u.email, v)
    AND (u.account_id = $1 OR EXISTS (SELECT 1 FROM users a WHERE a.account_id = $1 AND a.administrator))
  WHERE u.account_id IN (SELECT visible_users($1))
     OR u.account_id IN (SELECT unnest(ARRAY[i.assignee_account_id, i.reporter_account_id]) FROM issues i WHERE ` + access.VisibleIssue("i", "$1") + `)

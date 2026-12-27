@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 type Handle = ReturnType<typeof createMockServer>
 const both = [{ id: 'main', name: 'Example' }, { id: 'partners', name: 'Partners' }]
@@ -128,7 +127,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     const long = [{ id: 'main', name: 'Example'.repeat(12) }, { id: 'partners', name: 'Partners and their many helpers '.repeat(3).trim() }]
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     const handle = await serve(page, long)
     await open(page, '/sign-in?to=/account', locale, theme)

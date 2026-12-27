@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/url"
 	"slices"
 	"strconv"
@@ -181,6 +182,9 @@ func (c *Client) project(ctx context.Context, key string, r *report) error {
 			if err := c.Comments(ctx, i, func(comment Comment) { r.comment(i.Key, comment) }); err != nil {
 				return err
 			}
+			if err := r.worklogs(ctx, c, i, func(Worklog) {}); err != nil {
+				return err
+			}
 		}
 		if err := c.Histories(ctx, batch, r.history); err != nil {
 			return err
@@ -200,7 +204,7 @@ func (c *Client) roles(ctx context.Context, path string, r *report) error {
 	if err := c.read(ctx, path+"/roledetails", nil, nil, &roles); err != nil {
 		return err
 	}
-	r.members = map[string]bool{}
+	found := people{}
 	for _, role := range roles {
 		var details struct {
 			Actors []struct {
@@ -219,10 +223,28 @@ func (c *Client) roles(ctx context.Context, path string, r *report) error {
 			}
 			if a.ActorUser.AccountID != "" {
 				a.ActorUser.DisplayName = a.DisplayName
-				r.people.add(a.ActorUser)
-				r.members[a.ActorUser.AccountID] = true
+				found.add(a.ActorUser)
 			}
 		}
+	}
+	// Jira gives its own apps, such as the one for Slack, a role in every project.
+	// Only the account says so.
+	for ids := range slices.Chunk(slices.Sorted(maps.Keys(found)), 50) {
+		err := values(ctx, c, platform+"user/bulk", url.Values{"accountId": ids}, func(p Person) error {
+			if p.AccountType == "app" && found[p.AccountID].AccountID != "" {
+				delete(found, p.AccountID)
+				r.add(behind, "Apps with a role in the project", 1, "")
+			}
+			return nil
+		})
+		if err != nil && !errors.Is(err, denied) && !errors.Is(err, missing) {
+			return err
+		}
+	}
+	r.members = map[string]bool{}
+	for id, p := range found {
+		r.people.add(p)
+		r.members[id] = true
 	}
 	r.add(changes, "Direct role members subject to account matching", len(r.members), "")
 	return nil

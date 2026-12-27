@@ -1,12 +1,11 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import de from '../src/locales/de.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
   test(`Jira import in ${locale}, ${theme}`, async ({ page, isMobile }) => {
@@ -25,7 +24,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
       const audit = async () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+        await checkPage(page)
       }
       const button = (name: string) => page.getByRole('button', { name, exact: true })
       const token = page.getByLabel(t['jira.token'], { exact: true })

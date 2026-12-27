@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']] as const) {
   test(`custom search results in ${locale}, ${theme} fit and pass accessibility checks`, async ({ page, isMobile }) => {
@@ -27,7 +26,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
       for (const name of names.slice(0, 5)) await expect(page.getByText(name, { exact: true }).filter({ visible: true })).toBeVisible()
       await expect(page.getByText(names[5]!, { exact: true })).toHaveCount(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
       if (!isMobile) {
         // So many columns show cards. A table has headings to sort by.
         await open(page, `/search?jql=${encodeURIComponent(jql)}&columns=issuekey,summary,${ids[1]}`, locale, theme)

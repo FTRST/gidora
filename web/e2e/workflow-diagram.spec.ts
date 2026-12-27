@@ -1,9 +1,8 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { open } from './helpers'
+import { checkPage, open } from './helpers'
 
 const messages = { en, de, he }
 
@@ -78,7 +77,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await expect(options).toHaveCount(4)
     await options.last().click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await checkPage(page)
     // No text is cut or runs out of its box.
     expect(await options.evaluateAll((all) => all.filter((o) => o.scrollWidth > o.clientWidth || o.scrollHeight > o.clientHeight).length)).toBe(0)
     // The second and third status share a row, which runs the other way in Hebrew.

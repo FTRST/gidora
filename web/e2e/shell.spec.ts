@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { open } from './helpers'
+import { checkDialog, checkPage, open } from './helpers'
 
 test('the language menu works by keyboard, and the choice survives a reload', async ({ page }) => {
   await page.goto('/')
@@ -77,7 +76,8 @@ for (const path of ['/', '/components', '/account']) {
       await open(page, path, locale, theme)
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'he' ? 'rtl' : 'ltr')
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
+      if (path === '/account') await checkDialog(page, 'new token')
     })
   }
 }

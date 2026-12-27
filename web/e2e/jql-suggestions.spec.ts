@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { newIssue, open } from './helpers'
+import { checkPage, newIssue, open } from './helpers'
 
 const box = (page: Page) => page.locator('main').getByRole('combobox')
 const options = (page: Page) => page.getByRole('option')
@@ -138,7 +137,7 @@ for (const [locale, theme, detail] of [['en', 'dark', ''], ['de', 'light', 'In A
     await start(page, locale, theme)
     const check = async () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await box(page).fill('labels = ' + label.slice(-12))
     await expect(option(page, label)).toBeVisible()

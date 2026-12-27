@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, open } from './helpers'
+import { answerWith, checkPage, open } from './helpers'
 
 // Each test has a server of its own, with the webhooks "Build server", which works, and "Team chat", which doesn't.
 let server: ReturnType<typeof createMockServer>
@@ -307,7 +306,7 @@ for (const [locale, theme, add, edit] of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       const box = page.getByRole('dialog')
       if (await box.isVisible()) expect(await box.evaluate((d) => Math.max(...[d, ...d.children].map((e) => e.scrollWidth - e.clientWidth)))).toBeLessThanOrEqual(0)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await checkPage(page)
     }
     await open(page, hooks, locale, theme)
     await expect(main(page).getByRole('listitem').first()).toBeVisible()
