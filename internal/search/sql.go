@@ -10,6 +10,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
+	"github.com/occupysaas/gidora/internal/worktime"
 )
 
 var columns = map[jql.Field]string{
@@ -18,10 +19,12 @@ var columns = map[jql.Field]string{
 	"resolution":     "(SELECT r.resolution_id FROM issue_resolutions r WHERE r.issue_id = i.id)",
 	"priority":       "(-i.priority_id)",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
-	"voter":   "nullif(" + access.VoterIDs(true) + ", '{}')",
-	"votes":   "cardinality(" + access.VoterIDs(false) + ")",
-	"watcher": "watcher_ids(i.id, i.project_id)", // only for sorting
-	"created": "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
+	"voter":     "nullif(" + access.VoterIDs(true) + ", '{}')",
+	"timeSpent": worktime.Spent, "originalEstimate": "i.original_estimate", "remainingEstimate": "i.remaining_estimate",
+	"worklogAuthor": "nullif(ARRAY(SELECT w.author_account_id" + worktime.Visible + "), '{}')",
+	"votes":         "cardinality(" + access.VoterIDs(false) + ")",
+	"watcher":       "watcher_ids(i.id, i.project_id)", // only for sorting
+	"created":       "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
 }
 
@@ -77,6 +80,30 @@ func (b *builder) expression(e *jql.Expr, negated bool) (string, error) {
 		return b.custom(e, f, negated)
 	}
 	switch e.Field {
+	case "worklogDate":
+		some := "EXISTS (SELECT 1" + worktime.Visible + ")"
+		if e.Values[0].Kind == jql.Empty {
+			if negative(e, negated) {
+				return some, nil
+			}
+			return "NOT " + some, nil
+		}
+		params, err := b.params(e)
+		if err != nil {
+			return "", err
+		}
+		op := comparisons[e.Op]
+		if e.Op == jql.NotEqual {
+			op = "="
+		}
+		if e.Op == jql.NotIn {
+			op = "IN"
+		}
+		test := "EXISTS (SELECT 1" + worktime.Visible + " AND (w.started AT TIME ZONE 'UTC')::date " + op + " (" + params + "))"
+		if negative(e, negated) {
+			return "(" + some + " AND NOT " + test + ")", nil
+		}
+		return test, nil
 	case "watcher":
 		return b.watchers(e, negated)
 	case "sprint":
@@ -143,7 +170,7 @@ func (b *builder) builtin(e *jql.Expr, negated bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if e.Field == "labels" || e.Field == "voter" {
+	if e.Field == "labels" || e.Field == "worklogAuthor" || e.Field == "voter" {
 		array := "ARRAY[" + values + "]::text[]"
 		if e.Values[0].Kind == jql.MembersOf {
 			array = "ARRAY(" + values + ")"

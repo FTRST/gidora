@@ -11,6 +11,7 @@ export const one = '/rest/gidora/1/webhook/{id}'
 /** Every kind of event. A new one needs its name here and the message webhook.event.NAME. */
 export const eventGroups: { title: string; events: WebhookEvent[] }[] = [
   { title: 'roles.issues', events: ['jira:issue_created', 'jira:issue_updated', 'jira:issue_deleted'] },
+  { title: 'work.title', events: ['worklog_created', 'worklog_updated', 'worklog_deleted'] },
   { title: 'activity.comments', events: ['comment_created', 'comment_updated', 'comment_deleted'] },
   { title: 'attachment.title', events: ['attachment_created', 'attachment_deleted'] },
   { title: 'webhook.sprints', events: ['sprint_created', 'sprint_updated', 'sprint_started', 'sprint_closed', 'sprint_deleted'] },

@@ -111,34 +111,39 @@ func (s *Service) changeWatcher(w http.ResponseWriter, r *http.Request, u auth.U
 	if !utf8.ValidString(id) || strings.TrimSpace(id) == "" || utf8.RuneCountInString(id) > 128 || strings.ContainsRune(id, 0) {
 		return httpapi.Invalid(map[string]string{"accountId": "Send one account ID."})
 	}
-	need := access.BrowseProjects
-	if id != u.AccountID {
-		need = access.ManageWatchers
-	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		if _, err := access.RequireOnIssue(r.Context(), tx, u.AccountID, i.projectID, i.id, need); err != nil {
-			return err
-		}
-		result, err := tx.Exec(r.Context(), `INSERT INTO issue_watchers (issue_id, account_id, watching)
-			SELECT i.id, u.account_id, $4::boolean FROM issues i CROSS JOIN users u
-			WHERE i.id = $1 AND `+access.VisibleIssue("i", "$2")+`
-			  AND u.account_id = $3 AND u.active AND `+access.VisibleIssue("i", "u.account_id")+`
-			ON CONFLICT (issue_id, account_id) DO UPDATE SET watching = excluded.watching`, i.id, u.AccountID, id, add)
-		if err != nil {
-			return err
-		}
-		if result.RowsAffected() == 0 {
-			if _, err := find(r, tx, u); err != nil {
-				return err
-			}
-			return httpapi.Invalid(map[string]string{"accountId": "Choose someone who can see this issue."})
-		}
-		return nil
+		return watchOne(r, tx, u, i, id, add)
 	})
 	if err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func watchOne(r *http.Request, tx pgx.Tx, u auth.User, i issue, id string, add bool) error {
+	need := access.BrowseProjects
+	if id != u.AccountID {
+		need = access.ManageWatchers
+	}
+
+	if _, err := access.RequireOnIssue(r.Context(), tx, u.AccountID, i.projectID, i.id, need); err != nil {
+		return err
+	}
+	result, err := tx.Exec(r.Context(), `INSERT INTO issue_watchers (issue_id, account_id, watching)
+			SELECT i.id, u.account_id, $4::boolean FROM issues i CROSS JOIN users u
+			WHERE i.id = $1 AND `+access.VisibleIssue("i", "$2")+`
+			  AND u.account_id = $3 AND u.active AND `+access.VisibleIssue("i", "u.account_id")+`
+			ON CONFLICT (issue_id, account_id) DO UPDATE SET watching = excluded.watching`, i.id, u.AccountID, id, add)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		if _, err := find(r, tx, u); err != nil {
+			return err
+		}
+		return httpapi.Invalid(map[string]string{"accountId": "Choose someone who can see this issue."})
+	}
 	return nil
 }
 

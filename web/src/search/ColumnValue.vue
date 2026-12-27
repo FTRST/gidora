@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Schemas } from '../api/client'
 import { useDates } from '../app/dates'
+import { duration } from '../issues/duration'
 import { isPartField } from '../issues/customFields'
 import CustomValue from '../issues/CustomValue.vue'
 import { otherEnd } from '../issues/links'
@@ -35,6 +36,9 @@ const text = computed(() => {
     case 'security': return f?.security?.name
     case 'attachment': return n(f?.attachment?.length ?? 0)
     case 'watches': return n(f?.watches?.watchCount ?? 0)
+    case 'timeoriginalestimate': return duration(f?.timeoriginalestimate)
+    case 'timeestimate': return duration(f?.timeestimate)
+    case 'timespent': return duration(f?.timespent)
     case 'votes': return n(f?.votes?.votes ?? 0)
   }
 })

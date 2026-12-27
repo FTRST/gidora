@@ -10,6 +10,12 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
+- [Bulk changes](designs/a14-bulk-changes.md) edit one field at a time and leave out
+  time estimates. The first
+  selected issue supplies the choices. A different screen or project can refuse
+  the value. Status changes need a common transition and cannot fill in a form.
+  There is no undo or move between projects. The mock finishes jobs immediately.
+
 - [Single sign-on](single-sign-on.md) takes groups from one provider only. Without
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
@@ -54,6 +60,9 @@ nothing limits repeated sign-in attempts.
   There are no group fields. Security levels cannot use field values.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
+- [Time tracking](designs/a9-time-tracking.md) uses five eight-hour days per week. The remaining
+  estimate is shared even when the work entry is private. Sprint reports and Jira import leave
+  worklogs out. There are no worklog properties, alternative providers or bulk moves and deletes.
 - [Votes](designs/a12-issue-likes.md) are always enabled and frozen while an issue is resolved. Jira import reports votes it leaves behind.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
@@ -154,7 +163,7 @@ in English.
 
 - [Issue types](designs/a5-issue-types.md) keep the level they were added with, and their icons
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
-  are in the way, but nothing changes the type of many issues at once.
+  are in the way. You can change their type from search.
 
 - Each project uses one global workflow for all issue types. Changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
@@ -178,7 +187,8 @@ in English.
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps).
-- [Automation rules](automation.md) can't run on a schedule, send messages or look at what a field was
+- [Automation rules](automation.md) can run once a day on chosen weekdays for up to 100 issues.
+  They can't send separate messages or look at what a field was
   before. Changes to many issues at once start none, and nobody is told when the server turns a rule
   off. What went wrong with a query, an action or a run is only said in English.
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data

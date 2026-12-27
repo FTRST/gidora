@@ -8,6 +8,7 @@
     "Q2": ["searchAndReconsileIssuesUsingJql", "searchAndReconsileIssuesUsingJqlPost", "countIssues"],
     "Q4": ["createFilter", "getFilter", "updateFilter", "deleteFilter", "getMyFilters", "getFavouriteFilters", "getFiltersPaginated", "setFavouriteForFilter", "deleteFavouriteForFilter"],
     "R4": ["getAllDashboards", "createDashboard", "bulkEditDashboards", "getAllAvailableDashboardGadgets", "getDashboardsPaginated", "getAllGadgets", "addGadget", "removeGadget", "updateGadget", "getDashboardItemPropertyKeys", "deleteDashboardItemProperty", "getDashboardItemProperty", "setDashboardItemProperty", "deleteDashboard", "getDashboard", "updateDashboard", "copyDashboard"],
+    "A14": ["submitBulkDelete", "getBulkEditableFields", "submitBulkEdit", "getAvailableTransitions", "submitBulkTransition", "submitBulkUnwatch", "submitBulkWatch", "getBulkOperationProgress", "createIssues", "bulkFetchIssues", "getIsWatchingIssueBulk", "getTask", "cancelTask"],
     "A13": ["getDefaultShareScope", "setDefaultShareScope", "changeFilterOwner", "getSharePermissions", "addSharePermission", "deleteSharePermission", "getSharePermission", "getIssueNavigatorDefaultColumns", "setIssueNavigatorDefaultColumns"],
     "A1": ["getFields", "getIssueAllTypes", "searchPriorities", "searchResolutions", "getStatuses", "getStatusCategories", "getAllStatuses", "getAllLabels"],
     "A2": ["getUser", "findUsers", "findAssignableUsers", "getAllUsers", "findGroups", "bulkGetGroups", "getUsersFromGroup", "getMyPermissions"],
@@ -34,6 +35,7 @@
     "A4": ["linkIssues", "deleteIssueLink", "getIssueLink", "getIssueLinkTypes", "createIssueLinkType", "deleteIssueLinkType", "getIssueLinkType", "updateIssueLinkType"],
     "A11": ["deleteRemoteIssueLinkByGlobalId", "getRemoteIssueLinks", "createOrUpdateRemoteIssueLink", "deleteRemoteIssueLinkById", "getRemoteIssueLinkById", "updateRemoteIssueLink"],
     "A6": ["getHierarchy"],
+    "A9": ["getSharedTimeTrackingConfiguration", "setSharedTimeTrackingConfiguration", "getIssueWorklog", "addWorklog", "deleteWorklog", "getWorklog", "updateWorklog", "getIdsOfWorklogsDeletedSince", "getWorklogsForIds", "getIdsOfWorklogsModifiedSince", "getWorklogsByIssueIdAndWorklogId"],
     "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"],
     "A8": ["createVersion", "getVersion", "updateVersion", "moveVersion", "mergeVersions", "deleteAndReplaceVersion", "getVersionRelatedIssues", "getVersionUnresolvedIssues", "getProjectVersionsPaginated", "getProjectVersions"]
   },

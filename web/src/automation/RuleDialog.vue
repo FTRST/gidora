@@ -2,9 +2,11 @@
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
+import { useDates } from '../app/dates'
 import { focusError } from '../app/focus'
 import { isolate } from '../permissions/schemes'
 import JqlInput from '../search/JqlInput.vue'
+import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
@@ -15,7 +17,8 @@ import TextInput from '../ui/TextInput.vue'
 import ActionEditor from '../workflows/ActionEditor.vue'
 import type { ActionNames } from '../workflows/actions'
 import ActionList from './ActionList.vue'
-import { all, differing, draftOf, events, maxRules, message, one, rebase, useRuleNames, useRuleState, type Change, type Draft, type Field, type Rule } from './rules'
+import { all, differing, draftOf, events, maxRules, message, one, rebase, useRuleNames, useRuleState, week, type Schedule, type Change, type Draft, type Field, type Rule } from './rules'
+import RuleSchedule from './RuleSchedule.vue'
 import ServerText from './ServerText.vue'
 
 // Adds a rule, which starts turned off, or changes one.
@@ -23,6 +26,14 @@ const props = defineProps<{ project: string; rule?: Rule }>()
 const emit = defineEmits<{ saved: [rule: Rule, names?: ActionNames] }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
+const session = useSessionStore()
+const { formatClock, formatWeekday } = useDates()
+const times = computed(() => Array.from({ length: 96 }, (_, i) => {
+  const value = String(Math.floor(i / 4)).padStart(2, '0') + ':' + ['00', '15', '30', '45'][i % 4]
+  return { value, label: formatClock(value) }
+}))
+const zones = computed(() => [...new Set(['UTC', draft.value.schedule?.timeZone ?? 'UTC', ...Intl.supportedValuesOf('timeZone')])]
+  .sort().map((value) => ({ value, label: value })))
 const readNames = useRuleNames()
 const { mine } = useRuleState()
 
@@ -37,7 +48,7 @@ const acting = ref(false)
 const editor = useTemplateRef('editor')
 const problem = useTemplateRef<HTMLElement>('problem')
 const opened = ref(0)
-const errors = ref<Partial<Record<Field, string>>>({})
+const errors = ref<Partial<Record<Field | 'timeZone' | 'days' | 'time', string>>>({})
 /** What the server says about the actions, in English. */
 const refused = ref('')
 const error = ref('')
@@ -75,13 +86,27 @@ watch(open, (now) => {
   void loadNames()
 })
 
+function chooseEvent(event: string) {
+  draft.value.event = event as Draft['event']
+  draft.value.schedule = event === 'scheduled' ? { days: [...week], time: '09:00', timeZone: session.user?.timeZone || 'UTC' } : undefined
+  errors.value = {}
+}
+
+function setDay(day: Schedule['days'][number], on: boolean) {
+  const schedule = draft.value.schedule!
+  schedule.days = week.filter((d) => d === day ? on : schedule.days.includes(d))
+  if (schedule.days.length) errors.value.days = undefined
+}
+
 function check() {
   const { name, event, jql, actions } = draft.value
   const text = name.trim()
   return {
     ...((!text || [...text].length > 100) && { name: t('tokens.nameError') }),
     ...(!event && { event: t('automation.chooseEvent') }),
-    ...(hidden.value && !jql.trim() && !everyIssue.value && { jql: t('automation.conditionMissing') }),
+    ...(draft.value.schedule && !draft.value.schedule.days.length && { days: t('schedule.noDays') }),
+    ...(event === 'scheduled' && !jql.trim() && { jql: t('automation.requireQuery') }),
+    ...(event !== 'scheduled' && hidden.value && !jql.trim() && !everyIssue.value && { jql: t('automation.conditionMissing') }),
     ...(!actions.length && { actions: t('automation.actionMissing') }),
   }
 }
@@ -91,7 +116,7 @@ async function showProblem() {
   problem.value?.focus()
 }
 async function focusWrong() {
-  if (errors.value.name || errors.value.event || errors.value.jql) return focusError('#rule-form')
+  if (errors.value.name || errors.value.event || errors.value.days || errors.value.timeZone || errors.value.time || errors.value.jql) return focusError('#rule-form')
   await showProblem()
 }
 
@@ -129,6 +154,7 @@ async function submit() {
   const attempt = opened.value
   try {
     const change: Change = Object.fromEntries(changed.value.map((f) => [f, whole[f]]))
+    if (change.event === 'scheduled') change.schedule = whole.schedule
     // Left out, the hidden condition would stay, and the server refuses that.
     if (hidden.value) change.jql = whole.jql
     const { data, response, error: reason } = rule
@@ -143,7 +169,10 @@ async function submit() {
     if (rule && response.status === 409) return await catchUp(rule)
     const wrong = (reason as Schemas['ErrorCollection'] | undefined)?.errors ?? {}
     if (wrong.name) errors.value.name = t('tokens.nameError')
-    if (wrong.event) errors.value.event = t('automation.chooseEvent')
+    if (wrong.days) errors.value.days = t('schedule.noDays')
+    if (wrong.timeZone) errors.value.timeZone = t('schedule.zoneUnknown')
+    if (wrong.time) errors.value.time = t('automation.chooseTime')
+    if (wrong.event || wrong.schedule) errors.value.event = t('automation.chooseEvent')
     // Only the server knows what is wrong with a query, as on the search page.
     if (wrong.jql) errors.value.jql = wrong.jql
     refused.value = wrong.actions ?? ''
@@ -177,7 +206,7 @@ async function submit() {
           <p class="mt-2">{{ t('automation.theirs') }}</p>
           <dl class="mb-4">
             <div v-if="theirs.includes('name')"><dt class="font-bold">{{ t('project.name') }}</dt><dd><bdi>{{ seen.name }}</bdi></dd></div>
-            <div v-if="theirs.includes('event')"><dt class="font-bold">{{ t('automation.when') }}</dt><dd>{{ eventName(seen.event) }}</dd></div>
+            <div v-if="theirs.includes('event')"><dt class="font-bold">{{ t('automation.when') }}</dt><dd>{{ eventName(seen.event) }} <RuleSchedule :rule="seen" /></dd></div>
             <div v-if="theirs.includes('jql')">
               <dt class="font-bold">{{ t('automation.condition') }}</dt>
               <dd><template v-if="hidden">{{ t('automation.hidden') }}</template><bdi v-else-if="seen.jql" dir="ltr">{{ seen.jql }}</bdi><template v-else>{{ t('automation.everyIssue') }}</template></dd>
@@ -188,11 +217,24 @@ async function submit() {
       </div>
       <FormField :label="t('project.name') + ' *'" :error="errors.name"><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></FormField>
       <FormField :label="t('automation.when') + ' *'" :error="errors.event">
-        <SelectInput :model-value="draft.event" :options="[{ value: '', label: t('automation.chooseEvent') }, ...events.map((e) => ({ value: e, label: eventName(e) }))]" @update:model-value="draft.event = $event as Draft['event']" />
+        <SelectInput :model-value="draft.event" :options="[{ value: '', label: t('automation.chooseEvent') }, ...events.map((e) => ({ value: e, label: eventName(e) }))]" @update:model-value="chooseEvent" />
       </FormField>
+      <template v-if="draft.schedule">
+        <fieldset class="mb-4 min-w-0" tabindex="-1" :aria-invalid="!!errors.days" :aria-describedby="errors.days ? 'rule-days-error' : undefined">
+          <legend class="font-bold">{{ t('automation.days') }} *</legend>
+          <div class="flex flex-wrap gap-x-6">
+            <CheckBox v-for="(day, i) in week" :key="day" :model-value="draft.schedule.days.includes(day)" :label="formatWeekday(i)" @update:model-value="setDay(day, $event)" />
+          </div>
+          <p id="rule-days-error" role="alert" class="text-sm font-bold text-accent">{{ errors.days }}</p>
+        </fieldset>
+        <FormField :label="t('automation.clock') + ' *'" :error="errors.time"><SelectInput v-model="draft.schedule.time" :options="times" /></FormField>
+        <FormField :label="t('schedule.zone') + ' *'" :error="errors.timeZone" :hint="t('automation.zoneHint')">
+          <SelectInput v-model="draft.schedule.timeZone" :options="zones" />
+        </FormField>
+      </template>
       <p v-if="hidden" class="mb-2">{{ t('automation.hiddenEdit') }}</p>
-      <FormField :label="t('search.jql')" :hint="t('automation.jqlHint')" :error="errors.jql"><JqlInput v-model="draft.jql" /></FormField>
-      <CheckBox v-if="hidden" v-model="everyIssue" :label="t('automation.allowEvery')" />
+      <FormField :label="t('search.jql') + (draft.schedule ? ' *' : '')" :hint="t(draft.schedule ? 'automation.scheduleHint' : 'automation.jqlHint')" :error="errors.jql"><JqlInput v-model="draft.jql" /></FormField>
+      <CheckBox v-if="hidden && !draft.schedule" v-model="everyIssue" :label="t('automation.allowEvery')" />
       <ActionEditor v-if="names" ref="editor" :key="opened" v-model="draft.actions" v-model:busy="acting" :names="names" />
       <div v-else-if="namesFailed" role="alert">
         <p>{{ t('automation.choicesFailed') }}</p>

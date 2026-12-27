@@ -9,6 +9,7 @@ import (
 
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/fields"
+	"github.com/occupysaas/gidora/internal/worktime"
 )
 
 const (
@@ -406,12 +407,16 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 		return v, t.pos.errorf("expected EMPTY or NULL after %s", op)
 	case !t.literal() || strings.ContainsRune(t.text, 0):
 		return v, t.pos.errorf("expected a value for %s", field)
+	case field == "originalEstimate" || field == "remainingEstimate" || field == "timeSpent":
+		if _, ok := worktime.Parse(t.text); !ok {
+			return v, t.pos.errorf("expected a duration")
+		}
 	case kind == "float" || field == "votes":
 		if !decimal.MatchString(t.text) {
 			return v, t.pos.errorf("expected a decimal number")
 		}
 		v.Kind = Number
-	case kind == "datepicker" || kind == "datetime" || field == "created" || field == "updated" || field == "duedate":
+	case kind == "datepicker" || kind == "datetime" || field == "created" || field == "updated" || field == "worklogDate" || field == "duedate":
 		if relative.MatchString(t.text) {
 			v.Kind = RelativeDate
 			break

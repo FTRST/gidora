@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../ui/AppButton.vue'
 import IssueComments from './IssueComments.vue'
+import Worklogs from './Worklogs.vue'
 import IssueHistory from './IssueHistory.vue'
 import type { Fields } from './useIssue'
 
@@ -32,6 +33,7 @@ const chosen = 'aria-pressed:border-selected-rule aria-pressed:bg-selected aria-
     </div>
     <!-- Only hidden, so that a comment that is being written stays. -->
     <IssueComments ref="comments" v-show="!history" :issue="issue" :can="can" @changed="emit('changed')" />
+    <Worklogs v-if="!history" :key="issue" :issue="issue" :can="can" @changed="emit('changed')" />
     <IssueHistory v-if="history" :issue="issue" :fields="fields" />
   </section>
 </template>

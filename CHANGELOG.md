@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- [Bulk changes](docs/designs/a14-bulk-changes.md) let you edit, change the status of, watch, stop watching or delete up to 1,000 search results. Follow progress, stop a job or see which issues failed.
+
+- [Time tracking](docs/designs/a9-time-tracking.md) adds estimates and work entries to issues.
+  You can limit an entry to a role or group and search or sort by time.
+
+- [Scheduled rules](docs/automation.md#schedules) can remind people or update up to 100 matching issues on the days you choose.
+
 - [Versions](docs/designs/a8-versions.md): plan what a project releases, with dates and an order, and see how
   far each version is. Issues say which versions they affect and which fix them. Releasing a version can
   move its unfinished issues to another one, and two versions can become one. JQL has `fixVersion`,

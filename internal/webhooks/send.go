@@ -102,16 +102,16 @@ func (s *Service) SendDue(ctx context.Context) error {
 
 // job is one event for one webhook that this sender has claimed.
 type job struct {
-	webhook, turn, id           int64 // id is 0 if nothing is left to send
-	owner, url, secret, jql     string
-	identifier, kind, actor     string
-	about                       string
-	issue, sprint, project      int64
-	change, comment, attachment int64
-	body                        json.RawMessage
-	happened                    time.Time
-	attempts                    int
-	earlier                     int // tries before someone sent it again
+	webhook, turn, id                    int64 // id is 0 if nothing is left to send
+	owner, url, secret, jql              string
+	identifier, kind, actor              string
+	about                                string
+	issue, sprint, project               int64
+	change, comment, attachment, worklog int64
+	body                                 json.RawMessage
+	happened                             time.Time
+	attempts                             int
+	earlier                              int // tries before someone sent it again
 }
 
 func (s *Service) now(ctx context.Context, db interface {
@@ -161,8 +161,8 @@ func (s *Service) claim(ctx context.Context) (j job, err error) {
 		err = tx.QueryRow(ctx, `UPDATE webhook_events SET attempts = attempts + 1
 			WHERE id = (SELECT e.id FROM webhook_events e JOIN webhooks w ON w.id = $2 WHERE `+ready+` ORDER BY e.id LIMIT 1)
 			RETURNING id, identifier::text, kind, actor, about, coalesce(issue_id, 0), coalesce(sprint_id, 0), coalesce(project_id, 0),
-				coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0), body, coalesce(happened_at, created_at), attempts, earlier`, now, j.webhook).
-			Scan(&j.id, &j.identifier, &j.kind, &j.actor, &j.about, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment, &j.body, &j.happened, &j.attempts, &j.earlier)
+				coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0), coalesce(worklog_id, 0), body, coalesce(happened_at, created_at), attempts, earlier`, now, j.webhook).
+			Scan(&j.id, &j.identifier, &j.kind, &j.actor, &j.about, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment, &j.worklog, &j.body, &j.happened, &j.attempts, &j.earlier)
 		if errors.Is(err, pgx.ErrNoRows) { // it was too old
 			_, err = tx.Exec(ctx, "UPDATE webhooks SET due_at = $2 WHERE id = $1", j.webhook, now)
 		}

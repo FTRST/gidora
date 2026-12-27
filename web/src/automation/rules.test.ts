@@ -27,3 +27,12 @@ it('starts empty', () => {
 it('has a text for each event', () => {
   for (const event of events) expect(en).toHaveProperty([message('event', event)])
 })
+
+it('keeps the schedule with its event when two people edit a rule', () => {
+  const scheduled: Draft = { ...before, event: 'scheduled', schedule: { days: ['monday'], time: '09:00', timeZone: 'UTC' } }
+  const later: Draft = { ...scheduled, schedule: { ...scheduled.schedule!, time: '09:15' } }
+  expect(differing(scheduled, later)).toEqual(['event'])
+  expect(rebase(scheduled, later, before)).toEqual(later)
+  expect(rebase(scheduled, before, later)).toEqual(before)
+  expect(rebase(scheduled, { ...scheduled, name: 'Reminder' }, later)).toEqual({ ...later, name: 'Reminder' })
+})

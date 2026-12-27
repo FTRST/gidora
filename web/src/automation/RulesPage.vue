@@ -9,6 +9,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import RuleDialog from './RuleDialog.vue'
 import { all, maxRules, message, type Rule } from './rules'
+import RuleSchedule from './RuleSchedule.vue'
 import RuleState from './RuleState.vue'
 
 const { t } = useI18n()
@@ -57,7 +58,7 @@ watch(project, () => {
     <ul v-else>
       <li v-for="r in rules" :key="r.id" class="border-t border-hair py-4">
         <RouterLink :to="`/projects/${project}/rules/${r.id}`" class="inline-flex min-h-11 items-center font-bold text-accent underline"><bdi>{{ r.name }}</bdi></RouterLink>
-        <p class="mb-2">{{ t(message('event', r.event)) }} · {{ t('automation.actsFor') }} <bdi>{{ r.person.displayName }}</bdi></p>
+        <p class="mb-2">{{ t(message('event', r.event)) }} · {{ t('automation.actsFor') }} <bdi>{{ r.person.displayName }}</bdi><RuleSchedule :rule="r" /></p>
         <RuleState :rule="r" />
       </li>
     </ul>
