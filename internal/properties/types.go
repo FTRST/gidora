@@ -19,7 +19,7 @@ var (
 
 // findType returns the issue type that r names, if u may know it.
 func findType(r *http.Request, db querier, u auth.User) (int, error) {
-	id, err := strconv.Atoi(r.PathValue("issueTypeId"))
+	id, err := strconv.ParseInt(r.PathValue("issueTypeId"), 10, 32)
 	if err != nil {
 		return 0, missingType
 	}

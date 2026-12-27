@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import { catchFocus, focusError } from '../app/focus'
-import { useUnsaved } from '../app/unsaved'
 import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormActions from '../ui/FormActions.vue'
@@ -15,6 +15,7 @@ import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import TabPanel from '../ui/TabPanel.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import Provisioning from './Provisioning.vue'
@@ -23,6 +24,8 @@ const { t } = useI18n()
 const { formatTime } = useDates()
 const path = '/rest/gidora/1/sign-in-settings'
 const saved = ref<Schemas['SignInSettings']>()
+const open = ref(false)
+const tab = ref('')
 /** Domains by the ID of the provider that they trust. */
 const domains = ref<Record<string, string>>({})
 const decides = ref('')
@@ -37,6 +40,7 @@ const passwords = ref(true)
 const failed = ref(false)
 const busy = ref(false)
 const message = ref('')
+const error = ref('')
 const wrong = ref('')
 const tried = ref(false)
 // Settings can still name a provider that isn't set up any more.
@@ -54,12 +58,13 @@ const decider = ({ groupsProvider, groups, administratorGroups, providers }: Sch
 const deciders = computed(() => saved.value ? withGone(saved.value, [decider(saved.value)]).map((p) => ({ value: p.id, label: p.name })) : [])
 const deciderGone = computed(() => !saved.value?.providers.some((p) => p.id === decides.value))
 // Only a provider with an access token can send its groups at any time.
-const sends = computed(() => !!access.value?.find((p) => p.id === decides.value)?.tokenCreated)
+const sendsFor = (id: string) => !!access.value?.find((p) => p.id === id)?.tokenCreated
+const sends = computed(() => sendsFor(decides.value))
 const problems = { missing: 'signIn.problemMissing', unusable: 'signIn.problemUnusable', userinfo: 'signIn.problemUserinfo', person: 'signIn.problemPerson' }
 const trouble = computed(() => saved.value?.groupsSource === 'signIn' && (saved.value.groups.length || saved.value.administratorGroups.length) ? saved.value.providers.find((p) => p.id === saved.value?.groupsProvider && p.groupsProblem) : undefined)
 const sources = computed(() => [{ value: 'signIn', label: t('signIn.sourceSignIn') }, { value: 'scim', label: t('signIn.sourceScim') }])
 const rows = (settings: Schemas['SignInSettings']) => settings.groups.map((m) => [m.providerGroup, m.groupId])
-useUnsaved(() => !!saved.value && (JSON.stringify(domains.value) !== JSON.stringify(text(saved.value)) || decides.value !== decider(saved.value) || source.value !== saved.value.groupsSource || passwords.value !== saved.value.passwords
+const dirty = computed(() => !!saved.value && (JSON.stringify(domains.value) !== JSON.stringify(text(saved.value)) || decides.value !== decider(saved.value) || source.value !== saved.value.groupsSource || passwords.value !== saved.value.passwords
   || admins.value !== saved.value.administratorGroups.join('\n')
   || JSON.stringify(mappings.value.map((m) => [m.name, m.group])) !== JSON.stringify(rows(saved.value))))
 const choices = computed(() => groups.value.filter((g) => !g.builtIn).map((g) => ({ value: g.groupId, label: g.name })))
@@ -79,18 +84,44 @@ async function load() {
     if (data && all.data) {
       groups.value = all.data
       saved.value = data
-      domains.value = text(data)
-      decides.value = decider(data)
-      source.value = data.groupsSource
-      passwords.value = data.passwords
-      mappings.value = rows(data).map(([name = '', group = '']) => ({ key: ++lastKey, name, group }))
-      admins.value = data.administratorGroups.join('\n')
     } else failed.value = true
   } catch {
     failed.value = true
   }
 }
 onMounted(load)
+
+function start() {
+  if (busy.value || !saved.value) return
+  const now = saved.value
+  domains.value = text(now)
+  decides.value = decider(now)
+  source.value = now.groupsSource
+  passwords.value = now.passwords
+  mappings.value = rows(now).map(([name = '', group = '']) => ({ key: ++lastKey, name, group }))
+  admins.value = now.administratorGroups.join('\n')
+  tried.value = false
+  wrong.value = message.value = error.value = ''
+  open.value = true
+}
+const tabs = computed(() => [
+  { key: 'accounts', label: t('signIn.accounts'), error: wrong.value === 'domains' },
+  { key: 'groups', label: t('signIn.groups'), error: ['admins', 'source'].includes(wrong.value) || tried.value && mappings.value.some((m) => nameWrong(m) || groupWrong(m)) },
+])
+/** What the page shows. */
+const view = computed(() => {
+  if (!saved.value) return
+  const now = saved.value
+  const by = decider(now)
+  return {
+    domains: Object.entries(text(now)).map(([id, list]) => ({ id, name: trusted.value.find((p) => p.id === id)?.name ?? id, list: list.split('\n').filter(Boolean) })),
+    decides: withGone(now, [by]).length > 1 ? withGone(now, [by]).find((p) => p.id === by)?.name : undefined,
+    gone: !now.providers.some((p) => p.id === by),
+    source: now.groupsSource === 'scim' ? 'signIn.sourceScim' : sendsFor(by) ? 'signIn.sourceSignIn' : '',
+    sourceGone: !!access.value && now.groupsSource === 'scim' && !sendsFor(by),
+    groups: now.groups.map((m) => ({ from: m.providerGroup, to: groups.value.find((g) => g.groupId === m.groupId)?.name ?? m.groupId })),
+  }
+})
 
 async function add() {
   mappings.value.push({ key: ++lastKey, name: '', group: '' })
@@ -104,13 +135,13 @@ function remove(key: number) {
 
 async function save() {
   if (busy.value) return
-  wrong.value = message.value = ''
+  wrong.value = error.value = ''
   mappings.value = mappings.value.filter((m) => !blank(m))
   tried.value = true
   if (mappings.value.some((m) => nameWrong(m) || groupWrong(m))) return focusError('#sign-in-settings')
   busy.value = true
   try {
-    const { response, error } = await api.PUT(path, { body: {
+    const { response, error: refusal } = await api.PUT(path, { body: {
       passwords: passwords.value,
       accountDomains: Object.entries(domains.value).flatMap(([provider, list]) => list.split(/[\s,;]+/).filter(Boolean).map((domain) => ({ domain, provider }))),
       groupsProvider: decides.value,
@@ -119,22 +150,22 @@ async function save() {
       administratorGroups: admins.value.split('\n').map((name) => name.trim()).filter(Boolean),
     } })
     if (response.ok) {
-      tried.value = false
       await load()
+      open.value = false
       message.value = 'signIn.saved'
-      // Without a provider, the form goes away with the last entry.
+      // Without a provider, the button goes away with the last entry.
       void catchFocus(() => document.querySelector('main h1'))
     } else if (response.status === 400) {
-      const { errors = {} } = (error ?? {}) as { errors?: Record<string, string> }
+      const { errors = {} } = (refusal ?? {}) as { errors?: Record<string, string> }
       // A group may have been deleted since the page was opened.
-      if ('groups' in errors) message.value = 'signIn.groupsWrong'
+      if ('groups' in errors) error.value = 'signIn.groupsWrong'
       else {
         wrong.value = 'administratorGroups' in errors ? 'admins' : 'groupsSource' in errors ? 'source' : 'domains'
         void focusError('#sign-in-settings')
       }
-    } else message.value = response.status === 409 ? 'signIn.allowFirst' : 'issue.saveFailed'
+    } else error.value = response.status === 409 ? 'signIn.allowFirst' : 'issue.saveFailed'
   } catch {
-    message.value = 'issue.saveFailed'
+    error.value = 'issue.saveFailed'
   } finally {
     busy.value = false
   }
@@ -146,50 +177,87 @@ async function save() {
   <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
   <LoadingSpinner v-else-if="!saved" />
   <EmptyState v-else-if="!usable" :title="t('signIn.noProvider')" :text="t('signIn.noProviderText')" />
-  <form v-else id="sign-in-settings" class="max-w-xl wrap-anywhere" novalidate @submit.prevent="save">
-    <FormField v-for="p in trusted.length === 1 ? trusted : []" :key="p.id" :label="t('signIn.domains')" :hint="t('signIn.domainsHint')" :error="wrong === 'domains' ? t('signIn.domainsWrong') : ''">
-      <TextArea v-model="domains[p.id]" />
-    </FormField>
-    <template v-if="trusted.length > 1">
-      <h2 class="mb-3 text-lg">{{ t('signIn.domains') }}</h2>
-      <p class="mb-2">{{ t('signIn.domainsHint') }}</p>
-      <p class="mb-4">{{ t('signIn.domainsTrust') }}</p>
-      <FormField v-for="p in trusted" :key="p.id" :label="t('signIn.domainsOf', { name: p.name })" :error="wrong === 'domains' ? t('signIn.domainsWrong') : ''">
-        <TextArea v-model="domains[p.id]" />
-      </FormField>
-    </template>
-    <CheckBox v-model="passwords" :disabled="locked" :label="t('signIn.allow')" :hint="t(locked ? 'signIn.allowFirst' : 'signIn.allowHint')" />
-    <section id="mappings" class="my-6">
-      <h2 class="mb-3 text-lg">{{ t('signIn.groups') }}</h2>
-      <p class="mb-4">{{ t(source === 'scim' ? 'signIn.groupsScim' : 'signIn.groupsAbout') }}</p>
-      <div v-if="trouble?.groupsProblem && trouble.groupsProblemAt" class="mb-4">
-        <p class="font-bold">{{ t('scim.problem', { time: formatTime(trouble.groupsProblemAt) }) }}</p>
-        <p>{{ t(problems[trouble.groupsProblem]) }}</p>
+  <div v-else-if="view" class="max-w-xl wrap-anywhere">
+    <div class="mb-4 flex flex-wrap items-center gap-4">
+      <AppButton @click="start">{{ t('fields.editSettings') }}</AppButton>
+      <p role="status">{{ message && t(message) }}</p>
+    </div>
+    <h2 class="mb-3 text-lg">{{ t('signIn.accounts') }}</h2>
+    <dl class="mb-6 grid gap-3">
+      <div v-for="p in view.domains" :key="p.id">
+        <dt class="font-bold">{{ view.domains.length > 1 ? t('signIn.domainsOf', { name: p.name }) : t('signIn.domains') }}</dt>
+        <dd v-for="domain in p.list" :key="domain"><bdi>{{ domain }}</bdi></dd>
+        <dd v-if="!p.list.length">{{ t('issue.none') }}</dd>
       </div>
-      <FormField v-if="deciders.length > 1" :label="t('signIn.decides')" :hint="t(deciderGone ? 'signIn.decidesGone' : 'signIn.decidesHint')">
-        <SelectInput v-model="decides" :options="deciders" />
-      </FormField>
-      <FormField v-if="sends || source === 'scim' || saved.groupsSource === 'scim'" :label="t('signIn.source')" :hint="access && !sends && source === 'scim' ? t('signIn.sourceGone') : ''" :error="wrong === 'source' ? t('signIn.sourceWrong') : ''">
-        <SelectInput v-model="source" :options="sources" />
-      </FormField>
-      <p v-if="!choices.length" class="mb-4"><RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/groups">{{ t('groups.add') }}</RouterLink></p>
-      <FormRow v-for="(m, i) in mappings" :key="m.key" :data-mapping="m.key" class="border-t border-hair pt-3">
-        <FormField :label="t('signIn.providerGroup')" :error="tried && nameWrong(m) ? t('groups.nameWrong') : ''">
-          <TextInput v-model="m.name" dir="auto" autocomplete="off" />
-        </FormField>
-        <FormField :label="t('signIn.ownGroup')" :error="tried && groupWrong(m) ? t('groups.chooseGroup') : ''">
-          <SearchInput v-model="m.group" :options="choices" />
-        </FormField>
-        <FormActions><AppButton :aria-label="`${t('signIn.unmap')}, ${m.name || i + 1}`" @click="remove(m.key)">{{ t('signIn.unmap') }}</AppButton></FormActions>
-      </FormRow>
-      <AppButton @click="add">{{ t('signIn.map') }}</AppButton>
-    </section>
-    <FormField :label="t('signIn.admins')" :hint="t(source === 'scim' ? 'signIn.adminsHintScim' : 'signIn.adminsHint')" :error="wrong === 'admins' ? t('signIn.adminsWrong') : ''">
-      <TextArea v-model="admins" />
-    </FormField>
-    <AppButton type="submit" variant="primary" class="mt-3">{{ t('action.save') }}</AppButton>
-    <p role="status" class="mt-2">{{ message && t(message) }}</p>
-  </form>
+      <div><dt class="font-bold">{{ t('signIn.allow') }}</dt><dd>{{ t(saved.passwords ? 'webhook.state.on' : 'webhook.state.off') }}</dd></div>
+    </dl>
+    <h2 class="mb-3 text-lg">{{ t('signIn.groups') }}</h2>
+    <div v-if="trouble?.groupsProblem && trouble.groupsProblemAt" class="mb-4">
+      <p class="font-bold">{{ t('scim.problem', { time: formatTime(trouble.groupsProblemAt) }) }}</p>
+      <p>{{ t(problems[trouble.groupsProblem]) }}</p>
+    </div>
+    <dl class="grid gap-3">
+      <div v-if="view.decides"><dt class="font-bold">{{ t('signIn.decides') }}</dt><dd>{{ view.decides }}<p v-if="view.gone" class="text-muted">{{ t('signIn.decidesGone') }}</p></dd></div>
+      <div v-if="view.source"><dt class="font-bold">{{ t('signIn.source') }}</dt><dd>{{ t(view.source) }}<p v-if="view.sourceGone" class="font-bold">{{ t('signIn.sourceGone') }}</p></dd></div>
+      <div v-for="(m, i) in view.groups" :key="i" class="border-t border-hair pt-3">
+        <dt class="font-bold">{{ t('signIn.providerGroup') }}</dt><dd><bdi>{{ m.from }}</bdi></dd>
+        <dt class="mt-1 font-bold">{{ t('signIn.ownGroup') }}</dt><dd><bdi>{{ m.to }}</bdi></dd>
+      </div>
+      <div class="border-t border-hair pt-3">
+        <dt class="font-bold">{{ t('signIn.admins') }}</dt>
+        <dd v-for="name in saved.administratorGroups" :key="name"><bdi>{{ name }}</bdi></dd>
+        <dd v-if="!saved.administratorGroups.length">{{ t('issue.none') }}</dd>
+      </div>
+    </dl>
+    <AppDialog v-model:open="open" v-model:tab="tab" large :title="t('signIn.settings')" :tabs="tabs" :dirty="dirty">
+      <form v-if="open" id="sign-in-settings" class="wrap-anywhere" novalidate @submit.prevent="save">
+        <TabPanel tab="accounts">
+          <FormField v-for="p in trusted.length === 1 ? trusted : []" :key="p.id" :label="t('signIn.domains')" :hint="t('signIn.domainsHint')" :error="wrong === 'domains' ? t('signIn.domainsWrong') : ''">
+            <TextArea v-model="domains[p.id]" />
+          </FormField>
+          <template v-if="trusted.length > 1">
+            <h3 class="mb-3 text-lg">{{ t('signIn.domains') }}</h3>
+            <p class="mb-2">{{ t('signIn.domainsHint') }}</p>
+            <p class="mb-4">{{ t('signIn.domainsTrust') }}</p>
+            <FormField v-for="p in trusted" :key="p.id" :label="t('signIn.domainsOf', { name: p.name })" :error="wrong === 'domains' ? t('signIn.domainsWrong') : ''">
+              <TextArea v-model="domains[p.id]" />
+            </FormField>
+          </template>
+          <CheckBox v-model="passwords" :disabled="locked" :label="t('signIn.allow')" :hint="t(locked ? 'signIn.allowFirst' : 'signIn.allowHint')" />
+        </TabPanel>
+        <TabPanel tab="groups">
+          <section id="mappings" class="mb-6">
+            <p class="mb-4">{{ t(source === 'scim' ? 'signIn.groupsScim' : 'signIn.groupsAbout') }}</p>
+            <FormField v-if="deciders.length > 1" :label="t('signIn.decides')" :hint="t(deciderGone ? 'signIn.decidesGone' : 'signIn.decidesHint')">
+              <SelectInput v-model="decides" :options="deciders" />
+            </FormField>
+            <FormField v-if="sends || source === 'scim' || saved.groupsSource === 'scim'" :label="t('signIn.source')" :hint="access && !sends && source === 'scim' ? t('signIn.sourceGone') : ''" :error="wrong === 'source' ? t('signIn.sourceWrong') : ''">
+              <SelectInput v-model="source" :options="sources" />
+            </FormField>
+            <p v-if="!choices.length" class="mb-4"><RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/groups">{{ t('groups.add') }}</RouterLink></p>
+            <FormRow v-for="(m, i) in mappings" :key="m.key" :data-mapping="m.key" class="border-t border-hair pt-3">
+              <FormField :label="t('signIn.providerGroup')" :error="tried && nameWrong(m) ? t('groups.nameWrong') : ''">
+                <TextInput v-model="m.name" dir="auto" autocomplete="off" />
+              </FormField>
+              <FormField :label="t('signIn.ownGroup')" :error="tried && groupWrong(m) ? t('groups.chooseGroup') : ''">
+                <SearchInput v-model="m.group" :options="choices" />
+              </FormField>
+              <FormActions><AppButton :aria-label="`${t('signIn.unmap')}, ${m.name || i + 1}`" @click="remove(m.key)">{{ t('signIn.unmap') }}</AppButton></FormActions>
+            </FormRow>
+            <AppButton @click="add">{{ t('signIn.map') }}</AppButton>
+          </section>
+          <FormField :label="t('signIn.admins')" :hint="t(source === 'scim' ? 'signIn.adminsHintScim' : 'signIn.adminsHint')" :error="wrong === 'admins' ? t('signIn.adminsWrong') : ''">
+            <TextArea v-model="admins" />
+          </FormField>
+        </TabPanel>
+        <p role="alert" class="mt-3 font-bold text-accent">{{ error && t(error) }}</p>
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="sign-in-settings" variant="primary" :aria-busy="busy">{{ t('action.save') }}</AppButton>
+      </template>
+    </AppDialog>
+  </div>
   <section v-if="saved?.providers.length && !failed" class="mt-10 max-w-xl wrap-anywhere">
     <h2 class="mb-3 text-lg">{{ t('signIn.onServer') }}</h2>
     <p class="mb-4">{{ t('signIn.onServerText') }}</p>

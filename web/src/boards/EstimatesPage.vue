@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api } from '../api/client'
 import { catchFocus } from '../app/focus'
-import { useUnsaved } from '../app/unsaved'
 import { usePermissions } from '../projects/permissions'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
+import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
@@ -24,15 +24,19 @@ const { can, failed: permissionsFailed, missing, pending, loadPermissions } = us
 const fields = ref<EstimateField[]>([])
 const saved = ref('')
 const chosen = ref('')
+const open = ref(false)
 const status = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading')
 const busy = ref(false)
 const message = ref('')
+/** What the dialog says about a new field. */
+const created = ref('')
 const error = ref('')
 const options = computed(() => [{ value: '', label: t('estimate.off') }, ...fields.value.map((f) => ({ value: f.id, label: f.name }))])
-useUnsaved(() => status.value === 'ready' && chosen.value !== saved.value)
+const current = computed(() => fields.value.find((f) => f.id === saved.value)?.name)
 
 async function load() {
   status.value = 'loading'
+  open.value = false
   message.value = error.value = ''
   const wanted = project.value
   try {
@@ -40,7 +44,7 @@ async function load() {
     if (wanted !== project.value) return
     if (data) {
       fields.value = data.fields
-      saved.value = chosen.value = data.fieldId ?? ''
+      saved.value = data.fieldId ?? ''
     }
     status.value = data ? 'ready' : response.status === 404 ? 'missing' : 'failed'
   } catch {
@@ -49,12 +53,22 @@ async function load() {
 }
 watch(project, load, { immediate: true })
 
-async function send(work: () => Promise<string>) {
+function start() {
+  if (busy.value) return
+  chosen.value = saved.value
+  message.value = error.value = created.value = ''
+  open.value = true
+}
+
+// The button that made a field is gone afterwards.
+watch(open, (now) => { if (!now) void catchFocus(() => document.querySelector<HTMLElement>('[data-edit-estimates]')) })
+
+async function send(work: () => Promise<void>) {
   if (busy.value) return
   busy.value = true
-  message.value = error.value = ''
+  message.value = error.value = created.value = ''
   try {
-    message.value = await work()
+    await work()
   } catch {
     error.value = t('issue.saveFailed')
   } finally {
@@ -67,11 +81,12 @@ const save = () => send(async () => {
   const { response } = await api.PUT(path, { params: { path: { projectIdOrKey: project.value } }, body: { fieldId: fieldId || null } })
   if (response.status === 400) {
     error.value = t('estimate.stale')
-    return ''
+    return
   }
   if (!response.ok) throw new Error()
   saved.value = fieldId
-  return t('estimate.saved')
+  open.value = false
+  message.value = t('estimate.saved')
 })
 
 const create = () => send(async () => {
@@ -80,8 +95,8 @@ const create = () => send(async () => {
   if (!data?.id) throw new Error()
   fields.value = [{ id: data.id, name }]
   chosen.value = data.id
-  void catchFocus(() => document.querySelector<HTMLElement>('#estimates [role=combobox]'))
-  return t('estimate.created', { name })
+  open.value = true
+  created.value = t('estimate.created', { name })
 })
 </script>
 
@@ -96,19 +111,30 @@ const create = () => send(async () => {
   </EmptyState>
   <LoadingSpinner v-else-if="pending || status === 'loading'" />
   <p v-else-if="!can('ADMINISTER_PROJECTS')" class="max-w-prose">{{ t('estimate.denied') }}</p>
-  <form v-else id="estimates" class="max-w-xl wrap-anywhere" novalidate @submit.prevent="save">
+  <div v-else class="max-w-xl wrap-anywhere">
     <p class="mb-4 max-w-prose">{{ t('estimate.about') }}</p>
     <template v-if="!fields.length">
       <p class="mb-4 max-w-prose">{{ t(session.administrator ? 'estimate.noField' : 'estimate.askAdmin') }}</p>
       <AppButton v-if="session.administrator" @click="create">{{ t('estimate.create') }}</AppButton>
     </template>
     <template v-else>
-      <FormField :label="t('estimate.field')" :hint="t('estimate.screens')">
-        <SearchInput v-model="chosen" :options="options" @update:model-value="message = error = ''" />
-      </FormField>
-      <AppButton type="submit" variant="primary">{{ t('action.save') }}</AppButton>
+      <dl class="mb-4"><dt class="font-bold">{{ t('estimate.field') }}</dt><dd><bdi>{{ current ?? t('estimate.off') }}</bdi></dd></dl>
+      <AppButton data-edit-estimates @click="start">{{ t('fields.editSettings') }}</AppButton>
     </template>
     <p role="status" class="mt-2 font-bold">{{ message }}</p>
-    <p role="alert" class="font-bold text-accent">{{ error }}</p>
-  </form>
+    <p role="alert" class="font-bold text-accent">{{ open ? '' : error }}</p>
+    <AppDialog v-model:open="open" :title="t('estimate.title')" :dirty="chosen !== saved">
+      <form v-if="open" id="estimates" novalidate @submit.prevent="save">
+        <p role="status" class="mb-3 font-bold">{{ created }}</p>
+        <FormField :label="t('estimate.field')" :hint="t('estimate.screens')">
+          <SearchInput v-model="chosen" :options="options" @update:model-value="error = ''" />
+        </FormField>
+        <p role="alert" class="font-bold text-accent">{{ error }}</p>
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="estimates" variant="primary" :aria-busy="busy">{{ t('action.save') }}</AppButton>
+      </template>
+    </AppDialog>
+  </div>
 </template>

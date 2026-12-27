@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"strings"
 	"syscall"
@@ -15,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/attachments"
+	"github.com/occupysaas/gidora/internal/outbound"
 )
 
 type attachment struct {
@@ -26,8 +28,10 @@ type attachment struct {
 var fileID = regexp.MustCompile(`^[0-9]+$`)
 var unsafeRedirect = errors.New("unsafe Jira file redirect")
 
-func fileAddress(ip net.IP, loopback bool) bool {
-	return loopback && ip.IsLoopback() || ip.IsGlobalUnicast() && !ip.IsPrivate()
+// publicAddress keeps an import out of the network that the server is in. A site's
+// name and its redirects can lead anywhere.
+func publicAddress(ip netip.Addr, loopback bool) bool {
+	return loopback && ip.Unmap().IsLoopback() || outbound.Networks(nil).Allows(ip)
 }
 
 // Reset the deadline at each socket read, even within one piece.
@@ -42,8 +46,8 @@ func (c fileConn) Read(b []byte) (int, error) {
 
 func fileTransport(loopback bool) *http.Transport {
 	d := net.Dialer{Timeout: time.Minute, Control: func(_, addr string, _ syscall.RawConn) error {
-		host, _, err := net.SplitHostPort(addr)
-		if err != nil || !fileAddress(net.ParseIP(host), loopback) {
+		to, err := netip.ParseAddrPort(addr)
+		if err != nil || !publicAddress(to.Addr(), loopback) {
 			return unsafeRedirect
 		}
 		return nil

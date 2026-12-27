@@ -11,9 +11,7 @@ import TrashNotice from '../projects/TrashNotice.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
-import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
-import FormRow from '../ui/FormRow.vue'
 import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
@@ -41,8 +39,13 @@ const allProjects = computed(() => {
   return [...seen.values()].sort((a, b) => collator.value.compare(a.key, b.key))
 })
 const othersProjects = (s: Scheme) => allProjects.value.filter((p) => !s.projects.some((x) => x.id === p.id)).map((p) => ({ value: p.id, label: `${p.key} ${p.name}` }))
-const adding = ref<Record<string, string>>({})
-const addingProject = ref<Record<string, string>>({})
+/** The scheme that gets another priority or project, and which one. */
+const target = ref<Scheme>()
+const adding = ref(false)
+const addingWhat = ref<'priority' | 'project'>('priority')
+const addLabel = computed(() => t(addingWhat.value === 'priority' ? 'types.give' : 'priorities.addProject'))
+const added = ref('')
+const addError = ref('')
 
 const open = ref(false)
 const removing = ref(false)
@@ -101,18 +104,32 @@ async function take(s: Scheme, id: string) {
   await change(() => api.PUT(one, { params: at(s), body: { priorities: { remove: { ids: [Number(id)] } } } }), s.id, jql)
   void toEntry(s, id)
 }
-async function add(s: Scheme) {
-  const id = adding.value[s.id]
-  if (!id) return
-  if (await change(() => api.PUT(one, { params: at(s), body: { priorities: { add: { ids: [Number(id)] } } } }), s.id)) adding.value[s.id] = ''
-  void toEntry(s, id)
+function startAdding(s: Scheme, what: 'priority' | 'project') {
+  if (busy) return
+  clear()
+  target.value = s
+  addingWhat.value = what
+  added.value = addError.value = ''
+  adding.value = true
 }
-async function addProject(s: Scheme) {
-  const id = addingProject.value[s.id]
-  if (!id) return
-  const project = allProjects.value.find((p) => p.id === id)
+async function add() {
+  const s = target.value!
+  const id = added.value
+  const isPriority = addingWhat.value === 'priority'
+  addError.value = id ? '' : t(isPriority ? 'actions.choosePriority' : 'projectNotify.choose')
+  if (!id) return focusError('#scheme-add-form')
+  const project = isPriority ? undefined : allProjects.value.find((p) => p.id === id)
   const jql = project ? `project = ${project.key} AND priority not in (${s.priorityIds.join(', ')})` : ''
-  if (await change(() => api.PUT(one, { params: at(s), body: { projects: { add: { ids: [Number(id)] } } } }), s.id, jql)) addingProject.value[s.id] = ''
+  const ids = { add: { ids: [Number(id)] } }
+  const refused = await change(() => api.PUT(one, { params: at(s), body: isPriority ? { priorities: ids } : { projects: ids } }), '', jql)
+  if (!refused) return
+  if (Object.keys(refused).length) {
+    problem.value.error = 'issue.saveFailed'
+    return
+  }
+  adding.value = false
+  // The button goes away with the last entry.
+  void catchFocus(() => document.getElementById(`scheme-${s.id}-${isPriority ? '' : 'project-'}${id}`))
 }
 async function removeProject(s: Scheme, project: Scheme['projects'][number]) {
   const usualScheme = props.schemes.find((x) => x.isDefault)
@@ -202,19 +219,25 @@ async function submit() {
         <PrioritiesInTheWay :count="problem.count" :jql="problem.jql" />
         <TrashNotice :projects="problem.trash" />
       </template>
-      <form v-if="others(s).length" :aria-label="t('priorities.add') + ' — ' + s.name" @submit.prevent="add(s)">
-        <FormRow>
-          <FormField :label="t('issue.priority')"><SelectInput v-model="adding[s.id]" :options="[{ value: '', label: t('actions.choosePriority') }, ...others(s)]" /></FormField>
-          <FormActions><AppButton type="submit">{{ t('types.give') }}</AppButton></FormActions>
-        </FormRow>
-      </form>
-      <form v-if="othersProjects(s).length" :aria-label="t('priorities.addProject') + ' — ' + s.name" @submit.prevent="addProject(s)">
-        <FormRow>
-          <FormField :label="t('issue.project')"><SearchInput v-model="addingProject[s.id]" :options="othersProjects(s)" /></FormField>
-          <FormActions><AppButton type="submit">{{ t('priorities.addProject') }}</AppButton></FormActions>
-        </FormRow>
-      </form>
+      <div class="flex flex-wrap gap-2">
+        <AppButton v-if="others(s).length" :aria-describedby="'scheme-' + s.id" @click="startAdding(s, 'priority')">{{ t('types.give') }}</AppButton>
+        <AppButton v-if="othersProjects(s).length" :aria-describedby="'scheme-' + s.id" @click="startAdding(s, 'project')">{{ t('priorities.addProject') }}</AppButton>
+      </div>
     </section>
+    <AppDialog v-model:open="adding" :title="addLabel" :dirty="!!added">
+      <form v-if="adding && target" id="scheme-add-form" class="wrap-anywhere" novalidate @submit.prevent="add">
+        <p class="mb-3 font-bold"><bdi>{{ target.name }}</bdi></p>
+        <FormField v-if="addingWhat === 'priority'" :label="t('issue.priority')" :error="addError"><SelectInput v-model="added" :options="[{ value: '', label: t('actions.choosePriority') }, ...others(target)]" /></FormField>
+        <FormField v-else :label="t('issue.project')" :error="addError"><SearchInput v-model="added" :options="othersProjects(target)" /></FormField>
+        <p role="alert" class="text-accent">{{ problem.error && t(problem.error) }}</p>
+        <PrioritiesInTheWay :count="problem.count" :jql="problem.jql" />
+        <TrashNotice :projects="problem.trash" />
+      </form>
+      <template #footer="{ close }">
+        <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+        <AppButton type="submit" form="scheme-add-form" variant="primary">{{ addLabel }}</AppButton>
+      </template>
+    </AppDialog>
     <AppDialog v-model:open="open" :title="t(removing ? 'schemes.delete' : chosen ? 'schemes.edit' : 'schemes.add')" :dirty="dirty">
       <form v-if="open" id="priority-scheme-form" class="wrap-anywhere" novalidate @submit.prevent="submit">
         <p v-if="removing"><bdi class="font-bold">{{ chosen?.name }}</bdi></p>

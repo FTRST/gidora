@@ -338,10 +338,11 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 		if err := workflows.LockChanges(ctx, tx); err != nil {
 			return err
 		}
-		if err := administrator(ctx, tx, u); err != nil {
+		// Projects before the account, as everywhere, or two requests can block each other.
+		if _, err := tx.Exec(ctx, "SELECT FROM projects WHERE id IN (SELECT visible_projects($1)) ORDER BY id FOR UPDATE", u.AccountID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, "SELECT FROM projects WHERE id IN (SELECT visible_projects($1)) ORDER BY id FOR UPDATE", u.AccountID); err != nil {
+		if err := administrator(ctx, tx, u); err != nil {
 			return err
 		}
 		// Screens and field contexts name types too.

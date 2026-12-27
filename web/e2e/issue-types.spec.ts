@@ -136,8 +136,10 @@ test('a scheme decides what a project offers, in which order and with which defa
 
   const mine = scheme(page, name)
   const order = () => mine.getByRole('list').last().getByRole('listitem').allTextContents()
-  await mine.getByLabel('Type').selectOption({ label: type })
   await mine.getByRole('button', { name: 'Add to scheme' }).click()
+  await dialog.getByLabel('Type', { exact: true }).selectOption({ label: type })
+  await dialog.getByRole('button', { name: 'Add to scheme' }).click()
+  await expect(dialog).toBeHidden()
   await expect.poll(async () => (await order()).length).toBe(2)
   const added = mine.getByRole('listitem').filter({ hasText: type })
   await added.getByRole('button', { name: 'Make default' }).click()

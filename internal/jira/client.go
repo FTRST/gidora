@@ -10,11 +10,14 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/occupysaas/gidora/internal/outbound"
 )
 
 type Client struct {
@@ -58,6 +61,18 @@ func newClient(site, email, token string, loopback bool) (*Client, error) {
 		return nil, errors.New("provide your Jira email address and API token")
 	}
 	h := &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	// With a proxy, whoever runs the server has decided how it reaches the internet.
+	request := &http.Request{URL: u}
+	if proxy, err := http.ProxyFromEnvironment(request); proxy == nil && err == nil {
+		transport := outbound.Transport(func(to netip.AddrPort) error {
+			if !publicAddress(to.Addr(), loopback) {
+				return notPublic
+			}
+			return nil
+		})
+		transport.MaxResponseHeaderBytes = 1 << 20
+		h.Transport = transport
+	}
 	return &Client{
 		FileLimit: 25 << 20, FileTransport: fileTransport(loopback), loopback: loopback,
 		site: site, email: email, token: token, http: h, busy: make(chan struct{}, 1),
@@ -113,6 +128,9 @@ func (c *Client) read(ctx context.Context, path string, q url.Values, body, out 
 			req.Header.Set("Content-Type", "application/json")
 		}
 		res, err := c.http.Do(req)
+		if errors.Is(err, notPublic) {
+			return errors.New("check the Jira site address")
+		}
 		var after string
 		if err == nil {
 			code := res.StatusCode
@@ -135,6 +153,7 @@ func (c *Client) read(ctx context.Context, path string, q url.Values, body, out 
 	}
 }
 
+var notPublic = errors.New("the address is not on the internet")
 var temporary = errors.New("temporary failure")
 
 func decode(res *http.Response, out any) error {

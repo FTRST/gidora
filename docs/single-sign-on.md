@@ -21,7 +21,7 @@ provider. There can be [several](#use-several-providers).
 
 ## Give accounts to a domain
 
-In **People → Sign-in settings**, an administrator can list email domains such as
+In **People → Sign-in settings**, **Edit settings** lets an administrator list email domains such as
 `example.com`. Someone with a verified address there then gets an account the
 first time they sign in. It is a standard account without a project role, so
 they see nothing until someone adds them to a project. Subdomains must be listed
@@ -37,7 +37,7 @@ or link an account by an address there.
 
 ## Turn passwords off
 
-On the same page. You must have signed in through a provider yourself, which
+In the same dialog. You must have signed in through a provider yourself, which
 shows that it works. Sessions that began with a password end at once, and open
 password links stop working. API tokens keep working.
 
@@ -56,7 +56,7 @@ People's old passwords work again. If no administrator has one, add one with
 
 ## Take groups from the provider
 
-On the same page, an administrator can say which group at the provider fills which
+In the same dialog, under **Groups from the provider**, an administrator can say which group at the provider fills which
 group in Gidora. One can fill several, and several can fill one. Names must match
 exactly, including capital letters. Each time someone signs in through the provider,
 they join and leave these groups. Nobody can change by hand who is in them.
@@ -95,7 +95,7 @@ them by hand. The last active administrator who can sign in keeps them.
 > had. If someone must lose access now, deactivate the account in People. That ends
 > their sessions and API tokens at once.
 
-With several providers, choose on the same page which one decides about groups and
+With several providers, choose there which one decides about groups and
 administrators. At first it is the main one. Signing in through another one leaves both as
 they are. So someone who left the deciding provider keeps their groups as long as they can
 sign in another way: deactivate the account.
