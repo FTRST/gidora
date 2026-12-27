@@ -15,6 +15,7 @@ import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import { commonMoves, edits, type Mode } from './bulk'
 
@@ -172,7 +173,7 @@ async function submit() {
         <template v-else>
           <p>{{ t('bulk.first') }}</p>
           <FormField :label="t('bulk.field')">
-            <SelectInput v-model="key" :options="fields.map(f => ({ value: f.key, label: f.name }))" />
+            <SearchInput v-model="key" :options="fields.map(f => ({ value: f.key, label: f.name }))" />
           </FormField>
           <FormField v-if="multiple" :label="t('bulk.mode')">
             <SelectInput :model-value="mode" @update:model-value="mode = $event as Mode" :options="choices(['ADD', 'REMOVE', 'REPLACE'])" />

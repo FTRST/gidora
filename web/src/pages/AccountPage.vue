@@ -67,7 +67,7 @@ async function signOut() {
     <div v-if="session.user" class="min-w-0 wrap-anywhere">
       <p class="text-lg font-bold"><bdi>{{ session.user.displayName }}</bdi></p>
       <p class="text-muted"><bdi>{{ session.user.emailAddress }}</bdi></p>
-      <p class="text-muted">{{ t('members.id') }} · <bdi>{{ session.user.accountId }}</bdi></p>
+      <p class="text-muted">{{ t('account.id') }} · <bdi>{{ session.user.accountId }}</bdi></p>
     </div>
     <PersonalSwitch path="/rest/gidora/1/auto-watch" :words="{ title: 'watch.auto', text: 'watch.explanation', on: 'watch.enable', off: 'watch.disable' }" />
     <NotificationSettings />

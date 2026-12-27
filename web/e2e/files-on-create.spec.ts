@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const file = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('abc') })
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -128,13 +128,13 @@ test('keep files but block creation in a project without upload permission', asy
   await page.route('**/mypermissions*', route => route.fulfill({ json: { permissions: {
     ASSIGN_ISSUES: { havePermission: true }, CREATE_ATTACHMENTS: { havePermission: false },
   } } }))
-  await project.selectOption({ label: 'Demo shop (' + other.split('-')[0] + ')' })
+  await choose(project, 'Demo shop (' + other.split('-')[0] + ')')
   await expect(dialog(page).getByText(/Remove the files/)).toBeVisible()
   await expect(input(page)).toHaveCount(0)
   await button(page, 'Create').click()
   await expect(button(page, 'Remove kept.txt')).toBeVisible()
   await page.unroute('**/mypermissions*')
-  await project.selectOption(first)
+  await choose(project, first)
   await expect(button(page, 'Add files')).toBeVisible()
   await expect(button(page, 'Remove kept.txt')).toBeVisible()
 })

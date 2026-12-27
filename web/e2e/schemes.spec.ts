@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, clear, newIssue, open } from './helpers'
 
 const schemes = '/rest/api/3/permissionscheme'
 async function newScheme(request: APIRequestContext, permissions: object[] = []) {
@@ -24,7 +24,7 @@ test('create a scheme, give permissions, take one away and delete it', async ({ 
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(dialog.getByLabel('Name')).toBeFocused()
   await dialog.getByLabel('Name').fill(name)
-  await dialog.getByLabel('Copy from').selectOption('')
+  await clear(dialog.getByLabel('Copy from'))
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
   const row = page.getByRole('listitem').filter({ has: page.getByText('Edit issues', { exact: true }) })
@@ -43,8 +43,7 @@ test('create a scheme, give permissions, take one away and delete it', async ({ 
 
   await page.getByRole('button', { name: 'Give permissions' }).click()
   await dialog.getByLabel('Who gets them').selectOption('user')
-  await dialog.getByLabel('Find by name or email').fill(person.displayName)
-  await dialog.getByLabel('Person', { exact: true }).selectOption(person.accountId)
+  await choose(dialog.getByLabel('Person', { exact: true }), person.displayName, { value: person.accountId })
   await dialog.getByRole('checkbox', { name: 'Edit issues' }).check()
   await dialog.getByRole('button', { name: 'Give permissions' }).click()
   await expect(row).toContainText(person.displayName)
@@ -83,9 +82,7 @@ test('a project uses another scheme and says why someone has a permission', asyn
   await open(page, `/projects/${key}`)
   const main = page.locator('main')
   const ask = async () => {
-    const form = main.locator('#access')
-    await form.getByLabel('Find by name or email').fill(person.displayName)
-    await form.getByLabel('Person', { exact: true }).selectOption(person.accountId)
+    await choose(main.locator('#access').getByLabel('Person', { exact: true }), person.displayName, { value: person.accountId })
     await main.getByRole('button', { name: 'Show permissions' }).click()
   }
   await ask()
@@ -93,7 +90,7 @@ test('a project uses another scheme and says why someone has a permission', asyn
 
   await page.getByRole('button', { name: 'Change scheme' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Permission scheme').selectOption({ label: name })
+  await choose(dialog.getByLabel('Permission scheme'), name)
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(main.getByRole('link', { name })).toBeVisible()
   await ask()

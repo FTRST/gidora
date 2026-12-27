@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const path = '/rest/gidora/1/email-schedule'
 const projects = '/rest/gidora/1/notification-settings/project'
@@ -104,7 +104,7 @@ test('choose something else for a project', async ({ page, request }) => {
   await expect(dialog.getByRole('combobox', { name: 'Project', exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByText('Choose a project.')).toBeVisible()
-  await dialog.getByRole('combobox', { name: 'Project', exact: true }).selectOption({ label: `Demo shop (${key})` })
+  await choose(dialog.getByRole('combobox', { name: 'Project', exact: true }), `Demo shop (${key})`)
   const status = dialog.getByRole('combobox', { name: 'An issue changes its status' })
   await expect(status).toHaveValue('general')
   await status.selectOption({ label: 'Not at all' })

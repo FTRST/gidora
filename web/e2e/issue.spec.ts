@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, doc, newIssue, open, paragraph } from './helpers'
+import { checkPage, choose, doc, newIssue, open, paragraph } from './helpers'
 
 const edit = (page: Page, field: string) => page.getByRole('button', { name: `Edit: ${field}` })
 const save = (page: Page) => page.getByRole('button', { name: 'Save' }).click()
@@ -18,7 +18,7 @@ test('shows an issue, and saves each field where it stands', async ({ page }) =>
   await expect(edit(page, 'Summary')).toBeFocused()
 
   await edit(page, 'Assignee').click()
-  await page.getByLabel('Assignee', { exact: true }).selectOption({ label: 'Ada Bello' })
+  await choose(page.getByLabel('Assignee', { exact: true }), 'Ada Bello')
   await save(page)
   await expect(edit(page, 'Assignee')).toContainText('Ada Bello')
   await edit(page, 'Priority').click()
@@ -44,7 +44,7 @@ test('shows an issue, and saves each field where it stands', async ({ page }) =>
     await expect(edit(page, field)).toContainText(value)
   }
   await edit(page, 'Assignee').click()
-  await page.getByLabel('Assignee', { exact: true }).selectOption({ label: 'Nobody' })
+  await choose(page.getByLabel('Assignee', { exact: true }), 'Nobody')
   await save(page)
   await expect(edit(page, 'Assignee')).toContainText('Nobody')
 })

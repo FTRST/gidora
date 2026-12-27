@@ -8,7 +8,7 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import { linesOf, readSchemes, type NotificationScheme } from './schemes'
 import SchemeRecipients from './SchemeRecipients.vue'
 
@@ -91,7 +91,7 @@ async function save() {
     </template>
     <AppDialog v-model:open="open" :title="t('told.change')" :dirty="selected !== String(scheme?.id)">
       <form id="project-notification-scheme" @submit.prevent="save">
-        <FormField :label="t('told.one')"><SelectInput v-model="selected" dir="auto" :disabled="busy" :options="all.map((s) => ({ value: String(s.id), label: s.name }))" /></FormField>
+        <FormField :label="t('told.one')"><SearchInput v-model="selected" :disabled="busy" :options="all.map((s) => ({ value: String(s.id), label: s.name }))" /></FormField>
         <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
       </form>
       <template #footer="{ close }">

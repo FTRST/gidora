@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 test('set a default level and create a private issue', async ({ page }) => {
   const project = (await newIssue(page.request)).split('-')[0]!
@@ -18,7 +18,7 @@ test('set a default level and create a private issue', async ({ page }) => {
   await main.getByRole('button', { name: 'Save' }).click()
   await expect(main.getByRole('link', { name })).toBeVisible()
   await page.goto(`/projects/${project}`)
-  await main.getByLabel('Issue security scheme').selectOption({ label: name })
+  await choose(main.getByLabel('Issue security scheme'), name)
   await main.getByRole('button', { name: 'Save issue security' }).click()
   await expect(main.getByRole('link', { name })).toBeVisible()
   await page.goto(`/browse/${project}-1`)
@@ -26,7 +26,7 @@ test('set a default level and create a private issue', async ({ page }) => {
   await page.getByRole('button', { name: 'Create issue' }).first().click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Summary').fill('Restricted')
-  await dialog.getByLabel('Security level').selectOption({ label: 'Private' })
+  await choose(dialog.getByLabel('Security level'), 'Private')
   await dialog.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(main.getByRole('button', { name: 'Edit: Security level' })).toContainText('Private')
 })
@@ -36,7 +36,7 @@ test('leaves an issue when reassignment ends access', async ({ page }) => {
   await open(page, '/browse/' + key)
   const main = page.getByRole('main')
   await main.getByRole('button', { name: 'Edit: Assignee' }).click()
-  await main.getByLabel('Assignee', { exact: true }).selectOption({ label: 'Ada Bello' })
+  await choose(main.getByLabel('Assignee', { exact: true }), 'Ada Bello')
   let saved = false
   await page.route('**/rest/api/3/issue/' + key, async route => {
     if (route.request().method() === 'PUT') {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkDialog, checkPage, newIssue, open } from './helpers'
+import { checkDialog, checkPage, choose, newIssue, open } from './helpers'
 
 test('opens a project board, switches projects and remembers the choice', async ({ page, isMobile }) => {
   const issue = await newIssue(page.request)
@@ -20,7 +20,7 @@ test('opens a project board, switches projects and remembers the choice', async 
   } else {
     await expect(page.getByRole('heading', { level: 2 })).toHaveCount(3)
   }
-  await page.getByLabel('Project').selectOption(next)
+  await choose(page.getByLabel('Project'), next, { value: next })
   await expect(page).toHaveURL(`/board?project=${next}`)
   await expect(page.getByText(other)).toBeVisible()
   await expect(card).toHaveCount(0)
@@ -39,7 +39,7 @@ test('a former key opens the renamed project, including an empty board', async (
   await open(page, `/board?project=${key}`)
   await expect(page).toHaveURL(`/board?project=${renamed}`)
   await expect(page.getByText(/add the first card/)).toBeVisible()
-  await expect(page.getByLabel('Project')).toHaveValue(renamed)
+  await expect(page.getByLabel('Project')).toHaveValue(`Demo shop (${renamed})`)
 })
 
 test('creating from the header adds a card when coming back', async ({ page }) => {
@@ -49,7 +49,7 @@ test('creating from the header adds a card when coming back', async ({ page }) =
   await expect(page.getByText(issue)).toBeVisible()
   await page.getByRole('button', { name: 'Create issue' }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByLabel('Project').locator('option:checked')).toHaveText(`Demo shop (${key})`)
+  await expect(dialog.getByLabel('Project')).toHaveValue(`Demo shop (${key})`)
   await dialog.getByLabel('Type').selectOption({ label: 'Task' })
   await dialog.getByLabel('Summary').fill('Check delivery')
   await dialog.getByRole('button', { name: 'Create', exact: true }).click()
@@ -64,7 +64,7 @@ test('a missing project and a failed request have different messages', async ({ 
   await expect(page.getByText('Project not found')).toBeVisible()
   const path = '**/rest/software/1.0/board/*/issue*'
   await page.route(path, (route) => route.abort())
-  await page.getByLabel('Project').selectOption(issue.split('-')[0]!)
+  await choose(page.getByLabel('Project'), `Demo shop (${issue.split('-')[0]})`)
   await expect(page.getByText('Something went wrong')).toBeVisible()
   await page.unroute(path)
   await page.getByRole('button', { name: 'Try again' }).click()

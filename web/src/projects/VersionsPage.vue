@@ -13,6 +13,7 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -275,11 +276,11 @@ const search = (id?: string) => ({ path: '/search', query: { jql: `fixVersion = 
       <template v-if="action === 'delete'">
         <p>{{ uses && t('version.uses', { fixes: n(uses.issuesFixedCount ?? 0), affected: n(uses.issuesAffectedCount ?? 0) }) }}</p>
         <p class="mb-4">{{ t('version.deleteText') }}</p>
-        <FormField v-if="others.length" :label="t('version.replacement')" :hint="draft.next ? t('version.replacementHint') : undefined"><SelectInput v-model="draft.next" :options="targets" /></FormField>
+        <FormField v-if="others.length" :label="t('version.replacement')" :hint="draft.next ? t('version.replacementHint') : undefined"><SearchInput v-model="draft.next" :options="targets" /></FormField>
       </template>
       <template v-else-if="action === 'release'">
         <FormField :label="t('version.releaseDate')" :error="errors.release"><TextInput v-model="draft.release" type="date" /></FormField>
-        <FormField v-if="others.length" :label="t('sprint.moveTo')" :hint="t('version.unfinishedText', { count: n(unfinished) })"><SelectInput v-model="draft.next" :options="targets" /></FormField>
+        <FormField v-if="others.length" :label="t('sprint.moveTo')" :hint="t('version.unfinishedText', { count: n(unfinished) })"><SearchInput v-model="draft.next" :options="targets" /></FormField>
       </template>
       <template v-else>
         <FormField :label="t('project.name') + ' *'" :error="errors.name"><TextInput v-model="draft.name" dir="auto" autocomplete="off" /></FormField>

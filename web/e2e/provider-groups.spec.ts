@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, open } from './helpers'
+import { answerWith, checkPage, choose, open, searchOptions } from './helpers'
 
 /** A server of its own with a provider, where Ada, an administrator, is signed in. */
 async function provider(page: Page, name = 'Example') {
@@ -22,12 +22,14 @@ test('an administrator maps a group, which nobody can change by hand then', asyn
   const name = page.getByLabel('Group at the provider')
   const group = page.getByLabel('Group in Gidora')
   await expect(name).toBeFocused()
-  await expect(group.getByRole('option', { name: 'gidora-users' })).toHaveCount(0)
+  await group.click()
+  await expect(searchOptions(group).filter({ hasText: 'Customer support' })).toBeVisible()
+  await expect(searchOptions(group).filter({ hasText: 'gidora-users' })).toHaveCount(0)
   await name.fill('Team A')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(group).toBeFocused()
   await expect(group).toHaveAccessibleDescription('Choose a group')
-  await group.selectOption({ label: 'Customer support' })
+  await choose(group, 'Customer support')
   const admins = page.getByLabel('Provider groups whose members are server administrators')
   await expect(admins).toHaveAccessibleDescription(/even if someone got them by hand/)
   await admins.fill('Root, all\n\n Staff ')
@@ -35,7 +37,7 @@ test('an administrator maps a group, which nobody can change by hand then', asyn
   await expect(page.getByText('Settings saved.')).toBeVisible()
   await page.reload()
   await expect(name).toHaveValue('Team A')
-  await expect(group).toHaveValue('group-support')
+  await expect(group).toHaveValue('Customer support')
   await expect(admins).toHaveValue('Root, all\nStaff')
 
   await page.goto('/people/groups')
@@ -87,7 +89,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
   test(`provider groups fit and are accessible in ${locale}, ${theme}`, async ({ page }) => {
     const long = 'x'.repeat(80)
     await (await provider(page, long))([support, { ...support, providerGroup: long }], [long])
-    for (const [path, content] of [[settings, '#mappings select'], ['/people/groups', 'main li'], ['/people/groups/group-support', 'main li']] as const) {
+    for (const [path, content] of [[settings, '#mappings [role=combobox]'], ['/people/groups', 'main li'], ['/people/groups/group-support', 'main li']] as const) {
       await open(page, path, locale, theme)
       await expect(page.locator(content).first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

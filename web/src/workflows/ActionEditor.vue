@@ -16,7 +16,9 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import IconButton from '../ui/IconButton.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
+import { unchosen } from '../ui/search'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import {
@@ -67,12 +69,9 @@ const kinds = computed(() => [
   ...(rule.value && session.administrator ? [{ value: 'request', label: t('automation.request') }] : []),
   ...(rule.value ? [{ value: 'move', label: t('automation.move') }, { value: 'comment', label: t('automation.comment') }] : []),
 ])
-const fieldOptions = computed(() => [
-  { value: '', label: t('actions.chooseField') },
-  ...Object.keys(core).filter((key) => !rule.value || key === field.value || rule.value.core.includes(key)).map((key) => ({ key, kind: key, trashed: false })).concat(props.names.fields.map(({ key, kind, trashed }) => ({ key, kind, trashed })))
+const fieldOptions = computed(() => Object.keys(core).filter((key) => !rule.value || key === field.value || rule.value.core.includes(key)).map((key) => ({ key, kind: key, trashed: false })).concat(props.names.fields.map(({ key, kind, trashed }) => ({ key, kind, trashed })))
     .filter((f) => f.key === field.value || (!f.trashed && fits(what.value, f.kind)))
-    .map((f) => ({ value: f.key, label: text.field(f.key) })),
-])
+    .map((f) => ({ value: f.key, label: text.field(f.key) })))
 const valueHint = computed(() => kind.value === 'labels' ? t('issue.labelsHint') : kind.value === 'datetime' ? t('custom.timeZone', { zone: timeZone(value.value) })
   : ['description', 'textarea', 'comment'].includes(kind.value) ? t('actions.plainText') : undefined)
 
@@ -127,6 +126,7 @@ function reset() {
 }
 
 function submit() {
+  if (unchosen(root.value)) return
   errors.value = {}
   message.value = ''
   if (!what.value) errors.value.what = t('actions.chooseKind')
@@ -215,13 +215,13 @@ defineExpose({ unfinished })
     <div data-new>
       <FormRow>
         <FormField :label="t(changing === undefined ? 'actions.new' : 'actions.change')" :error="errors.what"><SelectInput :model-value="what" :options="kinds" @update:model-value="chooseWhat" /></FormField>
-        <FormField v-if="needsField(what)" :label="t('actions.field')" :error="errors.field"><SelectInput :model-value="field" dir="auto" :options="fieldOptions" @update:model-value="chooseField" /></FormField>
+        <FormField v-if="needsField(what)" :label="t('actions.field')" :error="errors.field"><SearchInput :model-value="field" :options="fieldOptions" @update:model-value="chooseField" /></FormField>
       </FormRow>
       <MessageEditor v-if="rule && (what === 'notify' || what === 'request')" :key="what + changing" ref="messageEditor"
         :request="what === 'request'" :before="changing === undefined ? undefined : actions[changing]" :targets="rule.targets ?? []" />
       <template v-else-if="asked">
         <template v-if="people">
-          <FormField v-if="rule" :label="t('members.person')" :error="errors.value"><SelectInput v-model="picked" dir="auto" :options="[{ value: '', label: t('groups.choose') }, ...rule.assignable]" /></FormField>
+          <FormField v-if="rule" :label="t('members.person')" :error="errors.value"><SearchInput v-model="picked" people :options="rule.assignable" /></FormField>
           <FormRow v-else><PersonPicker v-model="picked" v-model:name="pickedName" :error="errors.value" /></FormRow>
           <ul v-if="Array.isArray(value) && value.length" class="mb-3">
             <li v-for="p in (value as Option[])" :key="p.value" class="flex items-center gap-2">

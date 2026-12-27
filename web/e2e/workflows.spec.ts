@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 test('copy a workflow, edit a named move and recover from a stale save', async ({ page }) => {
   const name = crypto.randomUUID()
@@ -8,7 +8,7 @@ test('copy a workflow, edit a named move and recover from a stale save', async (
   await page.getByRole('button', { name: 'Add workflow' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Workflow name').fill(name)
-  await dialog.getByLabel('Copy from').selectOption({ label: 'Default' })
+  await choose(dialog.getByLabel('Copy from'), 'Default')
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
   const done = page.locator('main ol > li').filter({ has: page.getByRole('heading', { name: 'Done', exact: true }) })
@@ -44,7 +44,7 @@ test('choose replacements when switching a project', async ({ page }) => {
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await page.goto('/projects/' + issue.split('-')[0])
   await page.getByRole('button', { name: 'Change workflow' }).click()
-  await dialog.getByLabel('Workflow', { exact: true }).selectOption({ label: name })
+  await choose(dialog.getByLabel('Workflow', { exact: true }), name)
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.locator('[aria-invalid=true]')).toHaveCount(2)
   for (const status of ['To Do', 'In Progress']) await dialog.getByLabel(status).selectOption({ label: 'Done' })

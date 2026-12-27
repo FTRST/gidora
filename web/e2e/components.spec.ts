@@ -3,7 +3,7 @@ import { createMockServer } from '../mock/server'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { answerWith, checkPage, newIssue, open } from './helpers'
+import { answerWith, checkPage, choose, newIssue, open } from './helpers'
 
 const main = (page: Page) => page.getByRole('main')
 const dialog = (page: Page) => page.getByRole('dialog')
@@ -39,7 +39,7 @@ test('add, change and delete components', async ({ page }) => {
   await save.click()
   const lead = dialog(page).getByLabel('Component lead')
   await expect(lead).toHaveAccessibleDescription(/Choose who leads the component/)
-  await lead.selectOption({ label: 'Ada Bello' })
+  await choose(lead, 'Ada Bello')
   await save.click()
   await expect(dialog(page)).toBeHidden()
   await expect(item(page, 'Shop')).toContainText('What people see')
@@ -67,7 +67,7 @@ test('add, change and delete components', async ({ page }) => {
   await expect(item(page, 'Shop').getByRole('link', { name: 'Issues: 1' })).toBeVisible()
   await item(page, 'Shop').getByRole('button', { name: 'Delete' }).click()
   await expect(dialog(page)).toContainText('Issues with this component that you can see: 1')
-  await dialog(page).getByLabel('Give the issues another component').selectOption({ label: 'Basket' })
+  await choose(dialog(page).getByLabel('Give the issues another component'), 'Basket')
   await dialog(page).getByRole('button', { name: 'Delete' }).click()
   await expect(dialog(page)).toBeHidden()
   await expect(item(page, 'Shop')).toHaveCount(0)
@@ -85,8 +85,8 @@ test('a component gives a new issue to its lead', async ({ page }) => {
   await page.getByRole('button', { name: 'Create issue' }).click()
   await dialog(page).getByLabel('Summary *').fill('A new window')
   const components = dialog(page).getByLabel('Components', { exact: true })
-  await components.selectOption({ label: 'Cart' })
-  await components.selectOption({ label: 'Shop' })
+  await choose(components, 'Cart')
+  await choose(components, 'Shop')
   await dialog(page).getByRole('button', { name: 'Remove Cart' }).click()
   await dialog(page).getByRole('button', { name: 'Create', exact: true }).click()
   await expect(dialog(page)).toBeHidden()
@@ -105,7 +105,7 @@ test('change the components of an issue, and read it in the history', async ({ p
   await add(page.request, projectOf(issue), 'Shop')
   await page.reload()
   await field(page).click()
-  await page.getByLabel('Components', { exact: true }).selectOption({ label: 'Shop' })
+  await choose(page.getByLabel('Components', { exact: true }), 'Shop')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(field(page).locator('..')).toContainText('Shop')
   await field(page).click()

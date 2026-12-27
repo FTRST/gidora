@@ -23,7 +23,7 @@ test('creates a project, finds it in the list and starts an issue in it', async 
   await expect(page).toHaveTitle(`Shop ${word} · Gidora`)
 
   await page.getByRole('button', { name: 'Create issue' }).click()
-  await expect(page.getByRole('dialog', { name: 'Create issue' }).getByLabel('Project').locator('option:checked')).toHaveText(`Shop ${word} (${word})`)
+  await expect(page.getByRole('dialog', { name: 'Create issue' }).getByLabel('Project')).toHaveValue(`Shop ${word} (${word})`)
   await page.keyboard.press('Escape')
 
   await page.goto('/projects')

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 test('a group gives its members a role in a project', async ({ page }) => {
   const key = (await newIssue(page.request)).split('-')[0]
@@ -17,15 +17,14 @@ test('a group gives its members a role in a project', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(group)
   await page.getByRole('button', { name: 'Add to group' }).click()
   await expect(page.getByLabel('Person')).toBeFocused()
-  await page.getByLabel('Find by name or email').fill(person)
-  await page.getByLabel('Person').selectOption(accountId)
+  await choose(page.getByLabel('Person'), person, { value: accountId })
   await page.getByRole('button', { name: 'Add to group' }).click()
   await expect(page.locator('main').getByRole('status')).toContainText(`Added ${person}`)
   await expect(page.getByRole('listitem').filter({ hasText: person })).toBeVisible()
 
   await page.goto(`/projects/${key}`)
   await page.getByRole('button', { name: 'Give a group a role' }).click()
-  await dialog.getByLabel('Group').selectOption({ label: group })
+  await choose(dialog.getByLabel('Group'), group)
   await dialog.getByLabel('Project role').selectOption({ label: 'Viewer' })
   await dialog.getByRole('button', { name: 'Give a group a role' }).click()
   const member = page.getByRole('listitem').filter({ hasText: person })

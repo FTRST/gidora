@@ -15,14 +15,13 @@ const parent = computed(() => props.fields.parent)
 const current = computed(() => parent.value ? { value: parent.value.key!, label: `${parent.value.key} ${parent.value.fields?.summary}` } : undefined)
 const open = ref(false)
 const chosen = ref('')
-const query = ref('')
 const error = ref('')
 const failed = ref(false)
 let busy = false
 
 function start() {
   chosen.value = parent.value?.key ?? ''
-  query.value = error.value = ''
+  error.value = ''
   failed.value = false
   open.value = true
 }
@@ -57,9 +56,9 @@ async function submit() {
     </RouterLink>
     <AppButton v-if="save" @click="start">{{ t(parent ? 'parent.change' : 'parent.choose') }}</AppButton>
     <p v-else-if="!parent" class="flex min-h-11 items-center text-muted">{{ t('issue.none') }}</p>
-    <AppDialog v-model:open="open" :title="t(parent ? 'parent.change' : 'parent.choose')" :dirty="chosen !== (parent?.key ?? '') || !!query">
+    <AppDialog v-model:open="open" :title="t(parent ? 'parent.change' : 'parent.choose')" :dirty="chosen !== (parent?.key ?? '')">
       <form v-if="open" id="parent-form" class="wrap-anywhere" novalidate @submit.prevent="submit">
-        <ParentPicker v-model="chosen" v-model:query="query" explain :project="fields.project!.id!" :type="fields.issuetype!.id!" :current="current" :error="error" />
+        <ParentPicker v-model="chosen" explain :project="fields.project!.id!" :type="fields.issuetype!.id!" :current="current" :error="error" />
         <p role="alert" class="font-bold text-accent">{{ failed ? t('issue.saveFailed') : '' }}</p>
       </form>
       <template #footer="{ close }">

@@ -16,6 +16,7 @@ import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -91,8 +92,7 @@ const checked = ref<Record<number, boolean>>({})
 const kinds = computed(() => Object.entries(recipientKinds).map(([value, text]) => ({ value, label: t(text) })))
 const roleOptions = computed(() => [{ value: '', label: t('schemes.chooseRole') }, ...roles.value.map((r) => ({ value: String(r.id), label: roleName(r) }))])
 // A request names a group by its name, as published.
-const groupOptions = computed(() => [{ value: '', label: t('groups.chooseGroup') }, ...(groups.value ?? []).map((g) => ({ value: g.name, label: g.name }))])
-const fieldOptions = computed(() => [{ value: '', label: t(fields.value.length ? 'schemes.chooseField' : 'schemes.noFields') }, ...fields.value])
+const groupOptions = computed(() => (groups.value ?? []).map((g) => ({ value: g.name, label: g.name })))
 /** What says who is meant, and nothing for those that need no more words. */
 const parameter = computed(() => ({ ProjectRole: role.value, Group: group.value, User: person.value, UserCustomField: field.value } as Partial<Record<RecipientKind, string>>)[kind.value])
 const tells = (event: number) => lines.value.some((l) => l.event === event && l.recipient.notificationType === kind.value && (l.recipient.parameter ?? '') === (parameter.value ?? ''))
@@ -198,8 +198,8 @@ async function save() {
         <template v-else>
           <FormField :label="t('told.recipient')"><SelectInput :model-value="kind" :options="kinds" @update:model-value="kind = $event as RecipientKind" /></FormField>
           <FormField v-if="kind === 'ProjectRole'" :label="t('members.role')" :error="fieldError && t(fieldError)"><SelectInput v-model="role" dir="auto" :options="roleOptions" /></FormField>
-          <FormField v-else-if="kind === 'Group'" :label="t('groups.group')" :error="fieldError && t(fieldError)"><SelectInput v-model="group" dir="auto" :options="groupOptions" /></FormField>
-          <FormField v-else-if="kind === 'UserCustomField'" :label="t('schemes.field')" :error="fieldError && t(fieldError)"><SelectInput v-model="field" dir="auto" :options="fieldOptions" /></FormField>
+          <FormField v-else-if="kind === 'Group'" :label="t('groups.group')" :error="fieldError && t(fieldError)"><SearchInput v-model="group" :options="groupOptions" /></FormField>
+          <FormField v-else-if="kind === 'UserCustomField'" :label="t('schemes.field')" :hint="fields.length ? undefined : t('schemes.noFields')" :error="fieldError && t(fieldError)"><SearchInput v-model="field" :options="fields" /></FormField>
           <PersonPicker v-else-if="kind === 'User'" v-model="person" :error="fieldError && t(fieldError)" />
           <fieldset class="mt-4 min-w-0 border-t border-rule">
             <legend class="pe-3 text-lg font-bold">{{ t('webhook.events') }}</legend>

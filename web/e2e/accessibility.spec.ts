@@ -66,6 +66,7 @@ for (const [locale, theme] of looks) {
       const text = dialog(page).locator('input')
       if (await text.count()) {
         await text.first().fill('x')
+        if (name === 'new member') await page.keyboard.press('Escape') // the list of people
         await page.keyboard.press('Escape')
         await expect(dialog(page).locator('[data-keep]')).toBeFocused()
         await check(page)

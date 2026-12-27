@@ -7,7 +7,7 @@ import { isolate } from '../permissions/schemes'
 import CheckBox from '../ui/CheckBox.vue'
 import FormField from '../ui/FormField.vue'
 import IconButton from '../ui/IconButton.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
 import { validSecret } from '../webhooks/webhooks'
@@ -26,12 +26,12 @@ const root = useTemplateRef<HTMLElement>('root')
 const dynamic = ['assignee', 'reporter', 'watchers']
 const named = computed(() => chosen.value.filter((key) => !dynamic.includes(key)))
 const label = (key: string) => props.targets.find((o) => o.value === key)?.label ?? t('automation.unavailable')
-const choices = computed(() => [{ value: '', label: t('automation.chooseTarget') }, ...props.targets.filter((o) => !dynamic.includes(o.value) && !chosen.value.includes(o.value))])
+const choices = computed(() => props.targets.filter((o) => !dynamic.includes(o.value) && !chosen.value.includes(o.value)))
 function choose(key: string, add: boolean) {
   if (key) chosen.value = add ? [...chosen.value, key] : chosen.value.filter((k) => k !== key)
   picked.value = ''
   delete errors.value.recipients
-  if (!add) void catchFocus(() => root.value?.querySelector('select'))
+  if (!add) void catchFocus(() => root.value?.querySelector<HTMLElement>('[role=combobox]'))
 }
 
 function read(): Action | undefined {
@@ -66,7 +66,7 @@ defineExpose({ read })
     <template v-else>
       <CheckBox v-for="key in dynamic" :key="key" :label="label(key)" :model-value="chosen.includes(key)" @update:model-value="choose(key, $event)" />
       <FormField :label="t('automation.recipients')" :error="errors.recipients">
-        <SelectInput v-model="picked" :options="choices" dir="auto" @update:model-value="choose($event, true)" />
+        <SearchInput v-model="picked" :options="choices" @update:model-value="choose($event, true)" />
       </FormField>
       <ul v-if="named.length" class="mb-3">
         <li v-for="key in named" :key="key" class="flex items-center gap-2">

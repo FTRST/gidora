@@ -23,6 +23,7 @@ import FormField from '../ui/FormField.vue'
 import InlineEdit from '../ui/InlineEdit.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import CustomControl from './CustomControl.vue'
@@ -295,7 +296,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         @start="draft.security = fields.security?.id ?? ''">
         <SecurityTag v-if="fields.security" :name="fields.security.name" />
         <span v-else>{{ t('security.open') }}</span>
-        <template #editor><SelectInput v-model="draft.security" :options="metadata?.security ?? []" /></template>
+        <template #editor><SearchInput v-model="draft.security" :options="metadata?.security ?? []" /></template>
       </InlineEdit>
       <InlineEdit v-if="part === 'rest'" :label="t('issue.type')" :hint="choiceHint('issuetype')" :save="canEdit ? (() => saveListed('issuetype')) : undefined" @start="startListed('issuetype')">
         <TypeName :type="fields.issuetype" />
@@ -316,7 +317,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <InlineEdit v-else-if="f.key === 'assignee'" :label="t('issue.assignee') + (f.required ? ' *' : '')" :hint="choiceHint('assignee')" :save="f.edit && can('ASSIGN_ISSUES') ? saveAssignee : undefined" @start="startAssignee()">
           <bdi v-if="fields.assignee">{{ fields.assignee.displayName }}</bdi>
           <span v-else class="text-muted">{{ t('issue.nobody') }}</span>
-          <template #editor><SelectInput v-model="draft.assignee" :options="choices.assignee ?? []" /></template>
+          <template #editor><SearchInput v-model="draft.assignee" people :options="choices.assignee ?? []" /></template>
         </InlineEdit>
         <InlineEdit v-else-if="f.key === 'priority'" :label="t('issue.priority') + (f.required ? ' *' : '')" :hint="choiceHint('priority')" :save="f.edit && canEdit ? (() => saveListed('priority')) : undefined" @start="startListed('priority')">
           <PriorityName :priority="fields.priority" />
@@ -351,7 +352,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         </InlineEdit>
         <InlineEdit v-else-if="f.key === 'reporter'" :label="t('issue.reporter') + (f.required ? ' *' : '')" :hint="choiceHint('reporter')" :save="f.edit && canEdit ? saveReporter : undefined" @start="startReporter">
           <bdi>{{ fields.reporter?.displayName }}</bdi>
-          <template #editor><SelectInput v-model="draft.reporter" :options="choices.reporter ?? []" /></template>
+          <template #editor><SearchInput v-model="draft.reporter" people :options="choices.reporter ?? []" /></template>
         </InlineEdit>
         <CustomField v-else-if="f.field" :class="part === 'text' && n > 0 && 'mt-6'" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :place="{ issueKey: id }" :save="f.edit && canEdit ? save : undefined" />
       </template>

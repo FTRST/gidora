@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 async function project(page: Page) {
   const issue = await newIssue(page.request)
@@ -33,9 +33,9 @@ test('create in a sprint, move to another and return to the backlog', async ({ p
   await choice(page).selectOption({ label: 'Now' })
   const projectField = dialog(page).getByLabel('Project')
   const original = await projectField.inputValue()
-  await projectField.selectOption({ label: `Demo shop (${other.key})` })
+  await choose(projectField, `Demo shop (${other.key})`)
   await expect(choice(page).getByRole('option')).toHaveText(['Backlog', 'Elsewhere'])
-  await projectField.selectOption(original)
+  await choose(projectField, original)
   await expect(choice(page)).toHaveValue('')
   await choice(page).selectOption({ label: 'Now' })
   await dialog(page).getByLabel('Summary').fill('Scheduled')

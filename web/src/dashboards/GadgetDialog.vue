@@ -10,6 +10,7 @@ import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextArea from '../ui/TextArea.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -44,7 +45,7 @@ const needsFilter = computed(() => uses('gidora:filter-results', 'gidora:created
 const withFilter = computed(() => needsFilter.value || uses('gidora:field-counts'))
 const withColumns = computed(() => uses('gidora:filter-results', 'gidora:my-issues'))
 const filterOptions = computed(() => [
-  { value: '', label: t(needsFilter.value ? 'dashboard.chooseFilter' : 'dashboard.allIssues') },
+  ...(needsFilter.value ? [] : [{ value: '', label: t('dashboard.allIssues') }]),
   ...filters.value,
   // Saving something else must not lose the choice.
   ...(config.value.filterId && !filters.value.some((f) => f.value === config.value.filterId) ? [{ value: config.value.filterId, label: t('dashboard.unknownFilter') }] : []),
@@ -154,11 +155,11 @@ async function save() {
       <FormField v-if="!gadget" :label="t('dashboard.gadget')"><SelectInput v-model="module" :options="modules.map((m) => ({ value: m.key, label: t(m.name) }))" /></FormField>
       <FormField :label="t('web.title')" :hint="t('dashboard.titleHint')" :error="errors.title"><TextInput v-model="title" dir="auto" autocomplete="off" /></FormField>
       <FormField v-if="withFilter" :label="t('dashboard.filter')" :hint="filters.length ? undefined : t('filter.empty')" :error="errors.filter">
-        <SelectInput v-model="config.filterId" dir="auto" :options="filterOptions" />
+        <SearchInput v-model="config.filterId" :options="filterOptions" />
       </FormField>
       <ReportSettings v-if="withBoard || uses('gidora:created-finished')" v-model="config" :module="module" :error="errors.board" />
       <template v-if="uses('gidora:field-counts')">
-        <FormField :label="t('actions.field')"><SelectInput v-model="config.field" dir="auto" :options="fieldOptions" /></FormField>
+        <FormField :label="t('actions.field')"><SearchInput v-model="config.field" :options="fieldOptions" /></FormField>
         <FormField :label="t('dashboard.values')" :hint="t('dashboard.valuesHint')"><SelectInput v-model="values" :options="sizeOptions(config.values)" /></FormField>
       </template>
       <template v-if="withColumns">

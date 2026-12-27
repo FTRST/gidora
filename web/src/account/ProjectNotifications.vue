@@ -7,6 +7,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import { kinds, useChoices, type Choice, type Kind } from './choices'
 
@@ -141,7 +142,7 @@ async function save() {
         <LoadingSpinner v-else-if="!projects" />
         <p v-else-if="!projects.length">{{ t('project.none') }}</p>
         <FormField v-else :label="t('issue.project')" :error="projectError && t(projectError)">
-          <SelectInput :model-value="chosen" :options="[{ value: '', label: t('projectNotify.pick'), disabled: true }, ...projects]" @update:model-value="choose" />
+          <SearchInput :model-value="chosen" :options="projects" @update:model-value="choose" />
         </FormField>
         <template v-if="changing || projects?.length">
           <FormField v-for="k in kinds" :key="k" :label="t(label(k))">

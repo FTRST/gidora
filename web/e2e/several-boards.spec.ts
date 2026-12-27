@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import de from '../src/locales/de.json' with { type: 'json' }
 import en from '../src/locales/en.json' with { type: 'json' }
 import he from '../src/locales/he.json' with { type: 'json' }
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const main = (page: Page) => page.locator('main')
 const card = (page: Page, key: string) => main(page).getByRole('link', { name: new RegExp(key + '\\b') })
@@ -52,7 +52,7 @@ test('add a board with a filter, change it and delete it', async ({ page }) => {
   const address = page.url()
   await page.goto('/board')
   await expect(page).toHaveURL(address)
-  await page.getByLabel('Board', { exact: true }).selectOption({ label: 'Demo shop' })
+  await choose(page.getByLabel('Board', { exact: true }), 'Demo shop')
   await expect(page).toHaveURL(`/board?project=${key}`)
   await expect(card(page, task)).toBeVisible()
 
@@ -100,7 +100,7 @@ test('each board has columns of its own', async ({ page }) => {
   await main(page).getByRole('link', { name: 'Board', exact: true }).click()
   await expect(page).toHaveURL(`/board?project=${key}&board=${id}`)
   await expect(page.locator('section[data-column="1"] h2').first()).toContainText('Above maximum')
-  await page.getByLabel('Board', { exact: true }).selectOption({ label: 'Demo shop' })
+  await choose(page.getByLabel('Board', { exact: true }), 'Demo shop')
   await expect(page).toHaveURL(`/board?project=${key}`)
   await expect(page.locator('section[data-column="1"] h2').first()).toBeVisible()
   await expect(page.getByText('Above maximum')).toHaveCount(0)

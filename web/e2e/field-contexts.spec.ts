@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open, searchOptions } from './helpers'
 
 /** A field with the choices Red and Blue, and an issue in each of two projects. */
 async function start(request: APIRequestContext, name: string, choices = ['Red', 'Blue']) {
@@ -54,7 +54,7 @@ test('gives one project other choices and a default value, and keeps an old valu
     await page.getByRole('link', { name: 'Projects and default value' }).click()
     await mine.getByRole('button', { name: 'Edit settings' }).click()
     await expect(project).toBeChecked()
-    await dialog.getByLabel('Default value').selectOption({ label: '\u2068Yellow\u2069' })
+    await choose(dialog.getByLabel('Default value'), 'Yellow', { name: /Yellow/ })
     await save.click()
     await expect(mine).toContainText('Yellow')
 
@@ -64,26 +64,26 @@ test('gives one project other choices and a default value, and keeps an old valu
     await expect(value).toContainText('Red')
     await value.click()
     const editor = page.getByLabel(name, { exact: true })
-    await expect(editor.locator('option')).toHaveText(['None', 'Red', 'Green', 'Yellow'])
-    await expect(editor.locator('option', { hasText: 'Red' })).toBeDisabled()
-    await page.keyboard.press('Escape')
+    await editor.click()
+    await expect(searchOptions(editor)).toHaveText(['None', 'Red', 'Green', 'Yellow'])
+    await expect(searchOptions(editor).filter({ hasText: 'Red' })).toHaveAttribute('aria-disabled', 'true')
+    for (let n = 0; n < 2; n++) await page.keyboard.press('Escape') // the list, then the field
 
     // Each project has its own form.
     await page.getByRole('button', { name: 'Create issue' }).click()
     await dialog.getByRole('button', { name: 'More fields' }).click()
-    const choice = dialog.getByLabel(name, { exact: true })
-    await expect(choice.locator('option')).toHaveText(['None', 'Green', 'Yellow'])
-    await expect(choice.locator('option:checked')).toHaveText('Yellow')
-    await choice.selectOption({ label: 'Green' })
-    const choose = async (key: string) => {
-      const list = dialog.getByLabel('Project', { exact: false }).first()
-      await list.selectOption((await list.locator('option', { hasText: `(${key})` }).getAttribute('value'))!)
-    }
-    await choose(projects[1])
-    await expect(choice.locator('option')).toHaveText(['None', 'Red', 'Blue'])
-    await expect(choice.locator('option:checked')).toHaveText('None')
-    await choose(projects[0])
-    await expect(choice.locator('option:checked')).toHaveText('Yellow')
+    const choice = dialog.getByRole('combobox', { name, exact: true })
+    await expect(choice).toHaveValue('Yellow')
+    await choice.click()
+    await expect(searchOptions(choice)).toHaveText(['None', 'Green', 'Yellow'])
+    await choose(choice, 'Green')
+    const place = dialog.getByRole('combobox', { name: 'Project *' })
+    await choose(place, `(${projects[1]})`, { name: new RegExp(projects[1]) })
+    await expect(choice).toHaveValue('None')
+    await choice.click()
+    await expect(searchOptions(choice)).toHaveText(['None', 'Red', 'Blue'])
+    await choose(place, `(${projects[0]})`, { name: new RegExp(projects[0]) })
+    await expect(choice).toHaveValue('Yellow')
     await dialog.getByLabel('Summary').fill('With the default')
     await dialog.getByRole('button', { name: 'Create', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'With the default' })).toBeVisible()

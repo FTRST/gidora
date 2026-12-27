@@ -14,6 +14,7 @@ import FormActions from '../ui/FormActions.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import { failure, fields, valid } from './fields'
@@ -213,7 +214,7 @@ async function save() {
         </p>
         <p v-if="action === 'delete'" class="wrap-anywhere"><bdi>{{ name }}</bdi></p>
         <template v-else-if="action === 'assign'">
-          <FormField :label="t('issue.project')"><SelectInput :disabled="dirty" :model-value="project" :options="projectList" @update:model-value="project = $event; assigned()" /></FormField>
+          <FormField :label="t('issue.project')"><SearchInput :disabled="dirty" :model-value="project" :options="projectList" @update:model-value="project = $event; assigned()" /></FormField>
           <table class="mb-4 w-full table-fixed wrap-anywhere text-start">
             <thead><tr><th v-for="key in ['issue.type', 'screens.onCreate', 'screens.onEdit', 'screens.page']" :key="key" class="text-start">{{ t(key) }}</th></tr></thead>
             <tbody><tr v-for="type in types" :key="type.value" class="border-t">
@@ -223,9 +224,9 @@ async function save() {
           </table>
           <CheckBox v-if="shared.length > 1" v-model="together" :label="t('screens.together')" :hint="t('screens.private')" />
           <FormField :label="t('issue.type')"><SelectInput :disabled="dirty" :model-value="scope" :options="[{ value: '', label: t('screens.all') }, ...types]" @update:model-value="scope = $event; assigned()" /></FormField>
-          <FormField :label="t('screens.screen')" :hint="t('screens.fallback')"><SelectInput v-model="id" :options="choices" /></FormField>
+          <FormField :label="t('screens.screen')" :hint="t('screens.fallback')"><SearchInput v-model="id" :options="choices" /></FormField>
           <template v-if="id">
-            <FormField v-for="(key, op) in operations" :key="op" :label="t(key)"><SelectInput v-model="overrides[op]" :options="choices" /></FormField>
+            <FormField v-for="(key, op) in operations" :key="op" :label="t(key)"><SearchInput v-model="overrides[op]" :options="choices" /></FormField>
           </template>
         </template>
         <template v-else>

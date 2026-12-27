@@ -12,6 +12,7 @@ import FormField from '../ui/FormField.vue'
 import FormRow from '../ui/FormRow.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import { all, fields } from './fields'
 
@@ -108,7 +109,7 @@ watch(() => route.query, load, { immediate: true })
     <div class="max-w-3xl wrap-anywhere">
       <FormRow v-if="projects.length">
         <FormField :label="t('issue.project')">
-          <SelectInput :model-value="project" :options="projects" @update:model-value="router.replace({ query: { project: $event } })" />
+          <SearchInput :model-value="project" :options="projects" @update:model-value="router.replace({ query: { project: $event } })" />
         </FormField>
         <FormField v-if="types.length" :label="t('issue.type')">
           <SelectInput :model-value="type" :options="types" @update:model-value="router.replace({ query: { project, type: $event } })" />

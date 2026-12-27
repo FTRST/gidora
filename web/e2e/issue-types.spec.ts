@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { checkPage, newIssue, open } from './helpers'
+import { checkPage, choose, newIssue, open } from './helpers'
 
 const types = '/rest/api/3/issuetype'
 const schemes = '/rest/api/3/issuetypescheme'
@@ -148,7 +148,7 @@ test('a scheme decides what a project offers, in which order and with which defa
   // The project still has a bug, which this scheme doesn't offer.
   await page.goto('/projects/' + key)
   await main(page).getByRole('button', { name: 'Change issue types' }).click()
-  await dialog.getByLabel('Issue type scheme').selectOption({ label: name })
+  await choose(dialog.getByLabel('Issue type scheme'), name)
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog.getByText('no longer offer: 1')).toBeVisible()
   await expect(dialog.getByRole('link', { name: 'Show issues' })).toBeVisible()

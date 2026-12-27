@@ -8,7 +8,7 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
-import SelectInput from '../ui/SelectInput.vue'
+import SearchInput from '../ui/SearchInput.vue'
 import AccessReasons from './AccessReasons.vue'
 import SchemeGrants from './SchemeGrants.vue'
 import { useHolders, type Scheme } from './schemes'
@@ -100,7 +100,7 @@ async function save() {
     </template>
     <AppDialog v-model:open="open" :title="t('schemes.change')" :dirty="selected !== String(scheme?.id)">
       <form id="project-scheme" @submit.prevent="save">
-        <FormField :label="t('schemes.one')"><SelectInput v-model="selected" dir="auto" :disabled="busy" :options="all.map((s) => ({ value: String(s.id), label: s.name }))" /></FormField>
+        <FormField :label="t('schemes.one')"><SearchInput v-model="selected" :disabled="busy" :options="all.map((s) => ({ value: String(s.id), label: s.name }))" /></FormField>
         <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
       </form>
       <template #footer="{ close }">
