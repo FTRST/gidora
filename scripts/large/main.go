@@ -2,12 +2,13 @@
 // part of the program that people install.
 //
 //	go run ./scripts/large fill [-issues 100000]
-//	go run ./scripts/large measure [-times 7]
+//	go run ./scripts/large measure [-times 7] [-limits]
 //
 // fill puts made-up content into the empty database at GIDORA_DATABASE_URL.
 // measure then asks the server at GIDORA_URL, which must use that database, and
-// changes some of the content. It fails if an answer takes more than twice as
-// long as it should, so that a busy computer doesn't cause false alarms.
+// changes some of the content. It fails only if an answer is wrong, because times
+// depend on the computer: compare them with others from the same one. With
+// -limits it also fails if an answer takes more than twice as long as it should.
 package main
 
 import (
@@ -45,6 +46,7 @@ func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	total := flags.Int("issues", 100_000, "issues in the large project, for fill")
 	times := flags.Int("times", 7, "requests of each kind, for measure")
+	limits := flags.Bool("limits", false, "fail if answers take much too long, for measure")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -58,7 +60,7 @@ func run(ctx context.Context, args []string) error {
 		if *times < 1 {
 			return errors.New("use at least 1 request of each kind")
 		}
-		return measure(ctx, strings.TrimSuffix(os.Getenv("GIDORA_URL"), "/"), *times)
+		return measure(ctx, strings.TrimSuffix(os.Getenv("GIDORA_URL"), "/"), *times, *limits)
 	}
 	return errors.New("use fill or measure")
 }
