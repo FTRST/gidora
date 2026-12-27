@@ -39,7 +39,6 @@ const kindsFailed = ref(false)
 /** The ID of a kind and the side of this issue. */
 const relation = ref('')
 const other = ref('')
-const query = ref('')
 const errors = ref<{ relation?: string; issue?: string }>({})
 const error = ref('')
 const relations = computed(() => {
@@ -58,7 +57,7 @@ let busy = false
 
 async function start() {
   if (busy) return
-  relation.value = other.value = query.value = error.value = ''
+  relation.value = other.value = error.value = ''
   errors.value = {}
   open.value = true
   kindsFailed.value = false
@@ -149,10 +148,10 @@ async function remove() {
     <AppButton v-if="canLink" @click="start">{{ t('links.add') }}</AppButton>
     <WebLinks :issue="issue" :can-link="canLink" :refresh="refresh" />
 
-    <AppDialog v-model:open="open" :title="t('links.add')" :dirty="!!(relation || other || query)">
+    <AppDialog v-model:open="open" :title="t('links.add')" :dirty="!!(relation || other)">
       <form v-if="open" id="link-form" class="wrap-anywhere" novalidate @submit.prevent="add">
         <FormField :label="t('links.relation') + ' *'" :error="errors.relation"><SelectInput v-model="relation" :options="relations" /></FormField>
-        <IssuePicker v-model="other" v-model:query="query" :error="errors.issue" :except="issue" />
+        <IssuePicker v-model="other" :error="errors.issue" :except="issue" />
         <p role="alert" class="font-bold text-accent">{{ error && t(error) }}</p>
       </form>
       <template #footer="{ close }">

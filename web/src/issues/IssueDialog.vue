@@ -83,7 +83,6 @@ const sprint = ref('')
 const scheduleProject = ref('')
 const { options: sprintOptions, loading: loadingSprints, failed: sprintFailed, load: loadSprints } = useSprints(() => scheduleProject.value)
 const files = ref<File[]>([])
-const parentQuery = ref('')
 /** The key of the message for each file that wasn't added. */
 const reasons = ref(new Map<File, string>())
 const created = ref<{ id: string; key: string }>()
@@ -117,7 +116,6 @@ watch(open, (isOpen) => {
   files.value = []
   reasons.value.clear()
   readers.value = undefined
-  parentQuery.value = ''
   scheduleProject.value = sprint.value = ''
   canAttach.value = false
   if (!isOpen) return
@@ -237,7 +235,7 @@ watch(() => draft.value.project, (project) => {
   scheduleProject.value = sprint.value = ''
   delete errors.value.sprint
   suggest('security', '')
-  draft.value.parent = parentQuery.value = ''
+  draft.value.parent = ''
   for (const field of partFields) draft.value[field] = []
   if (project) void loadChoices(project)
   else loadingFields.value = false
@@ -438,7 +436,7 @@ async function create(extra: Fields, mine: number) {
       </FormRow>
       <FormField v-if="!moving" :label="t('issue.summary') + ' *'" :error="errors.summary"><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></FormField>
       <!-- Also for a type without a parent, so that it notices when the level changes. -->
-      <ParentPicker v-if="!moving && draft.project && draft.issuetype" v-model="draft.parent" v-model:query="parentQuery" :project="draft.project" :type="draft.issuetype" :current="parentNow" :error="errors.parent" />
+      <ParentPicker v-if="!moving && draft.project && draft.issuetype" v-model="draft.parent" :project="draft.project" :type="draft.issuetype" :current="parentNow" :error="errors.parent" />
       <LoadingSpinner v-if="loadingFields" />
       <p v-else-if="moving && !loadFailed && !order.length">{{ t('issue.noMoveFields') }}</p>
       <CustomFields ref="custom" :tabs="tabs" :order="loadingFields || loadFailed ? [] : order" :required="required" :fields="definitions"

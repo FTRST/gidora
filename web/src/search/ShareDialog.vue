@@ -9,8 +9,12 @@ import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import SelectInput from '../ui/SelectInput.vue'
-import { allPages } from './pages'
+import SearchInput from '../ui/SearchInput.vue'
+import { groups, projects } from '../ui/sources'
+
 import { useShareName, type Share } from './share'
+
+const searchGroups = groups()
 
 // Shares a filter or a dashboard. Each change is saved at once, like the groups of a project.
 const props = defineProps<{ item?: { id?: string; name?: string }; dashboard?: boolean }>()
@@ -24,8 +28,6 @@ const shares = ref<Share[]>([])
 const kind = ref('project')
 const place = ref('')
 const role = ref('')
-const projects = ref<Option[]>([])
-const groups = ref<Option[]>([])
 const roles = ref<Option[]>([])
 const loading = ref(false)
 const failed = ref(false)
@@ -53,17 +55,13 @@ async function load() {
   loading.value = true
   failed.value = false
   try {
-    const [list, everyProject, everyGroup, everyRole] = await Promise.all([
+    const [list, everyRole] = await Promise.all([
       readShares(Number(props.item?.id)),
-      allPages((startAt) => api.GET('/rest/api/3/project/search', { params: { query: { startAt, maxResults: 50, orderBy: 'name' } } })),
-      allPages((startAt) => api.GET('/rest/api/3/group/bulk', { params: { query: { startAt, maxResults: 50 } } })),
       api.GET('/rest/api/3/role'),
     ])
     if (mine !== latest) return
     if (!list.data || !everyRole.data) throw new Error()
     shares.value = list.data
-    projects.value = [{ value: '', label: t('issue.chooseProject') }, ...everyProject.map((p) => ({ value: p.id ?? '', label: `${p.name} (${p.key})` }))]
-    groups.value = [{ value: '', label: t('groups.chooseGroup') }, ...everyGroup.map((g) => ({ value: g.groupId ?? '', label: g.name ?? '' }))]
     roles.value = [{ value: '', label: t('filter.chooseRole') }, ...everyRole.data.map((r) => ({ value: String(r.id), label: roleName(r) }))]
   } catch {
     if (mine === latest) failed.value = true
@@ -160,8 +158,8 @@ const stop = (entry: Share) => change(async (id) => {
         <p v-if="everyone">{{ t('filter.onlyEveryone') }}</p>
         <form v-else id="share-filter" novalidate @submit.prevent="add">
           <FormField :label="t('filter.shareWith')" :hint="kind === 'authenticated' && shares.length ? t('filter.replaces') : undefined"><SelectInput v-model="kind" :options="kinds" /></FormField>
-          <FormField v-if="kind === 'group'" :label="t('groups.group')" :error="placeError"><SelectInput v-model="place" dir="auto" :options="groups" /></FormField>
-          <FormField v-else-if="kind !== 'authenticated'" :label="t('issue.project')" :error="placeError"><SelectInput v-model="place" dir="auto" :options="projects" /></FormField>
+          <FormField v-if="kind === 'group'" :label="t('groups.group')" :error="placeError"><SearchInput v-model="place" :search="searchGroups" /></FormField>
+          <FormField v-else-if="kind !== 'authenticated'" :label="t('issue.project')" :error="placeError"><SearchInput v-model="place" :search="projects" /></FormField>
           <FormField v-if="kind === 'projectRole'" :label="t('members.role')" :error="roleError"><SelectInput v-model="role" dir="auto" :options="roles" /></FormField>
         </form>
       </template>

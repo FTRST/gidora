@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { nextTick, onMounted, provide, reactive, computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUnsaved } from '../app/unsaved'
 import AppButton from './AppButton.vue'
 import IconButton from './IconButton.vue'
+import { dialogSearch } from './search'
 import TabList from './TabList.vue'
 import { useTabs, type Tab } from './tabs'
 
@@ -19,6 +20,9 @@ const props = defineProps<{ title: string; dirty?: boolean; side?: boolean; wide
 const open = defineModel<boolean>('open', { required: true })
 /** The key of the open tab. It goes back to the first one when the dialog closes. */
 const tab = defineModel<string>('tab', { default: '' })
+const pending = reactive(new Set<string>())
+provide(dialogSearch, { open, pending })
+const dirty = computed(() => !!props.dirty || pending.size > 0)
 const { t } = useI18n()
 const id = useId()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
@@ -33,7 +37,7 @@ watch(active, async () => {
   await nextTick()
   body.value?.scrollTo(0, 0)
 })
-useUnsaved(() => open.value && !!props.dirty)
+useUnsaved(() => open.value && dirty.value)
 
 // The browser traps focus, makes the page behind inert and gives focus back.
 async function sync() {
@@ -52,7 +56,7 @@ onMounted(sync)
 
 let before: Element | null = null
 async function requestClose() {
-  if (!props.dirty) open.value = false
+  if (!dirty.value) open.value = false
   else if (!asking.value) {
     before = document.activeElement
     asking.value = true
@@ -68,7 +72,7 @@ async function keepEditing() {
   if (back instanceof HTMLElement) back.focus()
 }
 // An upload can finish while the discard question is open.
-watch(() => props.dirty, dirty => {
+watch(dirty, dirty => {
   if (!dirty && asking.value && open.value) void keepEditing()
 })
 // Browsers let a page refuse to close a dialog only once. A second Escape would
@@ -76,7 +80,7 @@ watch(() => props.dirty, dirty => {
 // dialog inside this one, which takes care of them itself.
 function onEscape(event: KeyboardEvent) {
   if ((event.target as Element).closest('dialog') !== dialog.value) return
-  if (!props.dirty || event.isComposing || event.defaultPrevented) return
+  if (!dirty.value || event.isComposing || event.defaultPrevented) return
   event.preventDefault()
   void requestClose()
 }
