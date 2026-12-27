@@ -996,8 +996,10 @@ export const handlers: Handlers = {
     const files = c.files
     if (!files?.length) throw new ApiError(400, 'Send at least one file in a form field named file.')
     if (files.length > 20 || files.some(f => f.data.length > 25 << 20)) throw new ApiError(413, 'Send up to 20 files of at most 25 MiB each.')
+    // Like the server, `room` says whether any is left. The web app reads it.
     const left = room(c.state, issue.projectId)
-    if (left !== undefined && (left === 0 || files.reduce((sum, f) => sum + f.data.length, 0) > left)) throw new ApiError(413, 'This project has no room for these files.')
+    if (left === 0) throw new ApiError(413, 'This project has no room for more files. Delete some, or ask a server administrator for more room.', { room: 'none' })
+    if (left !== undefined && files.reduce((sum, f) => sum + f.data.length, 0) > left) throw new ApiError(413, 'These files don’t fit in the room that this project has left. Send fewer or smaller files, or ask a server administrator for more room.', { room: 'some' })
     const added = files.map((f) => ({ id: newId(c.state), author: c.state.me, created: now(), ...f }))
     issue.files.push(...added)
     issue.changes.push({ id: newId(c.state), author: c.state.me, created: now(), items: added.map((f) => ({ field: 'attachment', from: '', to: f.name, toId: f.id })) })

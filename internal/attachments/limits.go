@@ -22,9 +22,16 @@ var (
 	wrongLimit     = httpapi.Invalid(map[string]string{"limit": "Send the limit as a whole number of bytes that isn't negative, or null for none."})
 	// These name no sizes: only people who manage the project may know what its
 	// files use.
-	errFull  = httpapi.Fail(http.StatusRequestEntityTooLarge, "This project has no room for more files. Delete some, or ask a server administrator for more room.")
-	errNoFit = httpapi.Fail(http.StatusRequestEntityTooLarge, "These files don't fit in the room that this project has left. Send fewer or smaller files, or ask a server administrator for more room.")
+	errFull  = noRoom("none", "This project has no room for more files. Delete some, or ask a server administrator for more room.")
+	errNoFit = noRoom("some", "These files don't fit in the room that this project has left. Send fewer or smaller files, or ask a server administrator for more room.")
 )
+
+// noRoom refuses files that a project can't take. left goes into errors as
+// room: none, or some that is less than the files need. The web app reads it
+// to tell the two apart, and both from a file that is too large.
+func noRoom(left, message string) *httpapi.Error {
+	return &httpapi.Error{Status: http.StatusRequestEntityTooLarge, Message: message, Fields: map[string]string{"room": left}}
+}
 
 // reader is a pool, a connection or a transaction.
 type reader interface {

@@ -46,8 +46,12 @@ func TestFileLimit(t *testing.T) {
 
 	// A request that doesn't fit leaves none of its files, also not the ones
 	// that would have fitted alone.
-	equal(t, "one file", mei.want(413, "POST", filesPath, oneFile("1234567")).at("errorMessages", 0), noFit)
+	refused := mei.want(413, "POST", filesPath, oneFile("1234567"))
+	equal(t, "one file", refused.at("errorMessages", 0), noFit)
+	equal(t, "room for one file", refused.at("errors", "room"), "some")
 	equal(t, "two files", mei.want(413, "POST", filesPath, twoFiles("123", "4567")).at("errorMessages", 0), noFit)
+	// A file that is too large for any project says nothing about room.
+	equal(t, "too large", mei.want(413, "POST", filesPath, oneFile(strings.Repeat("a", fileLimit+1))).at("errors", "room"), nil)
 	equal(t, "files", s.count("SELECT count(*) FROM attachments"), 1)
 	equal(t, "pieces", s.count("SELECT count(*) FROM attachment_pieces"), 1)
 
@@ -57,7 +61,9 @@ func TestFileLimit(t *testing.T) {
 
 	// At the limit nothing more comes in, not even an empty file.
 	for _, content := range []string{"", "1"} {
-		equal(t, "full", mei.want(413, "POST", filesPath, oneFile(content)).at("errorMessages", 0), noRoom)
+		refused = mei.want(413, "POST", filesPath, oneFile(content))
+		equal(t, "full", refused.at("errorMessages", 0), noRoom)
+		equal(t, "room when full", refused.at("errors", "room"), "none")
 	}
 	equal(t, "files at the limit", s.count("SELECT count(*) FROM attachments"), 3)
 
