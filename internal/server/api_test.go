@@ -229,12 +229,15 @@ func TestSessionCookie(t *testing.T) {
 		return rec
 	}
 	rec := send("https://gidora.example.com")
-	if len(rec.Result().Cookies()) != 1 {
-		t.Fatalf("got %d %s, want one cookie", rec.Code, rec.Body)
+	// The session, and that someone signed in here before.
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 2 {
+		t.Fatalf("got %d %s with %v, want two cookies", rec.Code, rec.Body, cookies)
 	}
-	cookie := rec.Result().Cookies()[0]
-	if !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteLaxMode {
-		t.Errorf("cookie = %v, want HttpOnly, Secure and SameSite=Lax", cookie)
+	for _, cookie := range cookies {
+		if !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteLaxMode {
+			t.Errorf("cookie = %v, want HttpOnly, Secure and SameSite=Lax", cookie)
+		}
 	}
 	equal(t, "status from another site", send("https://evil.example").Code, 403)
 }
