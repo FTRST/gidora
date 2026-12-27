@@ -182,9 +182,9 @@ func commentToAdd(operations []map[string]json.RawMessage) (NewComment, string) 
 // returns its ID. The caller checks the permission, and adds watchers and
 // notifications.
 func AddComment(ctx context.Context, tx pgx.Tx, u auth.User, issueID int64, body json.RawMessage, l Limits) (id int64, err error) {
-	err = tx.QueryRow(ctx, `INSERT INTO comments (issue_id, author_account_id, body, created_at, visibility, role_id, group_id)
-		SELECT id, $2, $3, clock_timestamp(), $4, $5, $6::text::uuid FROM issues
-		WHERE id = $1 AND `+access.VisibleIssue("issues", "$2")+` RETURNING id`, issueID, u.AccountID, body, l.kind, l.role, l.group).Scan(&id)
+	err = tx.QueryRow(ctx, `INSERT INTO comments (issue_id, author_account_id, body, created_at, visibility, role_id, group_id, rule_id)
+		SELECT id, $2, $3, clock_timestamp(), $4, $5, $6::text::uuid, nullif($7::bigint, 0) FROM issues
+		WHERE id = $1 AND `+access.VisibleIssue("issues", "$2")+` RETURNING id`, issueID, u.AccountID, body, l.kind, l.role, l.group, events.Rule(ctx)).Scan(&id)
 	if err != nil {
 		return 0, err
 	}

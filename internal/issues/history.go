@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -34,7 +35,7 @@ type Change struct {
 
 // Record adds an entry to the issue's history, or nothing if there are no
 // changes. Call it in the transaction that makes the changes, with the issue
-// locked, so that entries are in the order of their times. Webhooks hear about it.
+// locked, so that entries are in the order of their times. Webhooks and rules hear about it.
 func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, changes ...Change) (int64, error) {
 	ids, err := RecordAll(ctx, tx, []int64{issueID}, author, changes...)
 	if err != nil || len(ids) == 0 {
@@ -44,7 +45,7 @@ func Record(ctx context.Context, tx pgx.Tx, issueID int64, author auth.User, cha
 }
 
 // RecordAll adds the same entry to several issues. It is for one action on many
-// issues, about which webhooks don't hear.
+// issues, about which webhooks and rules don't hear.
 func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.User, changes ...Change) ([]int64, error) {
 	if len(changes) == 0 {
 		return nil, nil
@@ -53,9 +54,9 @@ func RecordAll(ctx context.Context, tx pgx.Tx, issueIDs []int64, author auth.Use
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items)
-		SELECT id, $2, clock_timestamp(), $3 FROM issues WHERE id = ANY($1) AND project_id IN (SELECT visible_projects($2)) RETURNING id`,
-		issueIDs, author.AccountID, items)
+	rows, err := tx.Query(ctx, `INSERT INTO issue_changes (issue_id, author_account_id, created_at, items, rule_id)
+		SELECT id, $2, clock_timestamp(), $3, nullif($4::bigint, 0) FROM issues WHERE id = ANY($1) AND project_id IN (SELECT visible_projects($2)) RETURNING id`,
+		issueIDs, author.AccountID, items, events.Rule(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -206,6 +207,36 @@ func ReadChange(ctx context.Context, db metadata.Querier, viewer auth.User, issu
 	return map[string]any{"id": strconv.FormatInt(changeID, 10), "items": changeItems(found[0])}, nil
 }
 
+// RuleMarks returns the marks of what these automation rules did, by rule. Everyone
+// learns that it was a rule. Only who administers its project learns which one,
+// because its name is written for them.
+func RuleMarks(ctx context.Context, db metadata.Querier, viewer auth.User, rules []int64) (map[int64]api.HistoryMetadata, error) {
+	kind := "gidora:rule"
+	marks := map[int64]api.HistoryMetadata{}
+	for _, id := range rules {
+		if id != 0 {
+			marks[id] = api.HistoryMetadata{Type: &kind}
+		}
+	}
+	if len(marks) == 0 {
+		return marks, nil
+	}
+	rows, err := db.Query(ctx, `SELECT r.id, r.name FROM automation_rules r
+		WHERE r.id = ANY($1) AND r.project_id IN (SELECT visible_projects($2)) AND ($3 OR EXISTS (
+			SELECT 1 FROM project_permissions g WHERE g.project_id = r.project_id AND g.account_id = $2 AND g.permission = $4))`,
+		rules, viewer.AccountID, access.AdministerProjects.Allows(viewer.Administrator, nil), access.AdministerProjects)
+	if err != nil {
+		return nil, err
+	}
+	var id int64
+	var name string
+	_, err = pgx.ForEachRow(rows, []any{&id, &name}, func() error {
+		marks[id] = api.HistoryMetadata{Type: &kind, Generator: &api.HistoryMetadataParticipant{Id: new(strconv.FormatInt(id, 10)), Type: &kind, DisplayName: new(name)}}
+		return nil
+	})
+	return marks, err
+}
+
 // history answers with the changes to an issue, oldest first.
 func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	startAt, maxResults, err := httpapi.Page(r.URL.Query(), 100, 100)
@@ -220,7 +251,7 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+shownChanges, u.AccountID, i.id).Scan(&total); err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, shown.items"+shownChanges+" ORDER BY c.id LIMIT $3 OFFSET $4",
+	rows, err := s.DB.Query(r.Context(), "SELECT c.id, c.author_account_id, c.created_at, shown.items, coalesce(c.rule_id, 0)"+shownChanges+" ORDER BY c.id LIMIT $3 OFFSET $4",
 		u.AccountID, i.id, maxResults, startAt)
 	if err != nil {
 		return err
@@ -230,16 +261,21 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 		Author  string
 		Created time.Time
 		Items   []Change
+		Rule    int64
 	}
 	entries, err := pgx.CollectRows(rows, pgx.RowToStructByPos[entry])
 	if err != nil {
 		return err
 	}
-	ids := make([]string, len(entries))
+	ids, ruleIDs := make([]string, len(entries)), make([]int64, len(entries))
 	for n, e := range entries {
-		ids[n] = e.Author
+		ids[n], ruleIDs[n] = e.Author, e.Rule
 	}
 	people, err := s.Auth.Users(r.Context(), ids)
+	if err != nil {
+		return err
+	}
+	marks, err := RuleMarks(r.Context(), s.DB, u, ruleIDs)
 	if err != nil {
 		return err
 	}
@@ -249,6 +285,9 @@ func (s *Service) history(w http.ResponseWriter, r *http.Request, u auth.User) e
 		values[n] = map[string]any{
 			"id": strconv.FormatInt(e.ID, 10), "author": people[e.Author].API(origin, u),
 			"created": e.Created.UTC().Format(TimeFormat), "items": changeItems(e.Items),
+		}
+		if e.Rule != 0 {
+			values[n]["historyMetadata"] = marks[e.Rule]
 		}
 	}
 	self, next, last := httpapi.PageLinks(r, origin, startAt, maxResults, len(values), total)

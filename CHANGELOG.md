@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Automation rules](docs/designs/m1-automation-rules.md): when an issue is new, changed, moved or
+  commented on, a rule can set fields, assign it, move it and add a comment, if a JQL query matches.
+  Administrators of a project set rules up with the API, as the [guide](docs/automation.md) shows. The page
+  follows. A rule has only the rights of the person who saved it, and the history says that a rule did it.
 - [Epics and sub-tasks](docs/designs/a6-epics-subtasks.md): put issues in an epic, and divide an
   issue into sub-tasks. Pages of issues show what is above and below, cards show their epic, and
   JQL finds children with `parent = DEMO-1`. Sub-tasks stay in the sprint of their parent.

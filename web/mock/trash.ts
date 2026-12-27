@@ -25,8 +25,9 @@ export function trash(state: State, project: MockProject): Trashed {
   return found
 }
 
-/** Fields that were only in a project that is gone for good don't come to the others. */
+/** Its rules go too. Fields that were only in a project that is gone for good don't come to the others. */
 export function forgetProject(state: State, project: string) {
+  state.rules = state.rules.filter((r) => r.projectId !== project)
   for (const c of state.fields.flatMap((f) => f.contexts)) c.projects &&= c.projects.filter((id) => id !== project)
 }
 

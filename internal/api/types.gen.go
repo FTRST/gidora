@@ -106,6 +106,84 @@ func (e ApprovalConfigurationExclude) Valid() bool {
 	}
 }
 
+// Defines values for AutomationActionRuleKey.
+const (
+	GidoraComment        AutomationActionRuleKey = "gidora:comment"
+	GidoraMove           AutomationActionRuleKey = "gidora:move"
+	SystemChangeAssignee AutomationActionRuleKey = "system:change-assignee"
+	SystemUpdateField    AutomationActionRuleKey = "system:update-field"
+)
+
+// Valid indicates whether the value is a known member of the AutomationActionRuleKey enum.
+func (e AutomationActionRuleKey) Valid() bool {
+	switch e {
+	case GidoraComment:
+		return true
+	case GidoraMove:
+		return true
+	case SystemChangeAssignee:
+		return true
+	case SystemUpdateField:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationEvent.
+const (
+	AutomationEventChanged   AutomationEvent = "changed"
+	AutomationEventCommented AutomationEvent = "commented"
+	AutomationEventCreated   AutomationEvent = "created"
+	AutomationEventMoved     AutomationEvent = "moved"
+)
+
+// Valid indicates whether the value is a known member of the AutomationEvent enum.
+func (e AutomationEvent) Valid() bool {
+	switch e {
+	case AutomationEventChanged:
+		return true
+	case AutomationEventCommented:
+		return true
+	case AutomationEventCreated:
+		return true
+	case AutomationEventMoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationRuleStopped.
+const (
+	AutomationRuleStoppedAccess        AutomationRuleStopped = "access"
+	AutomationRuleStoppedAccount       AutomationRuleStopped = "account"
+	AutomationRuleStoppedFailing       AutomationRuleStopped = "failing"
+	AutomationRuleStoppedInvalidAction AutomationRuleStopped = "invalidAction"
+	AutomationRuleStoppedInvalidQuery  AutomationRuleStopped = "invalidQuery"
+	AutomationRuleStoppedPermission    AutomationRuleStopped = "permission"
+)
+
+// Valid indicates whether the value is a known member of the AutomationRuleStopped enum.
+func (e AutomationRuleStopped) Valid() bool {
+	switch e {
+	case AutomationRuleStoppedAccess:
+		return true
+	case AutomationRuleStoppedAccount:
+		return true
+	case AutomationRuleStoppedFailing:
+		return true
+	case AutomationRuleStoppedInvalidAction:
+		return true
+	case AutomationRuleStoppedInvalidQuery:
+		return true
+	case AutomationRuleStoppedPermission:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BoardColumnsFilter.
 const (
 	BoardColumnsFilterSlow    BoardColumnsFilter = "slow"
@@ -474,13 +552,13 @@ func (e EmailSettingsSignIn) Valid() bool {
 
 // Defines values for FieldChangedClauseOperator.
 const (
-	Changed FieldChangedClauseOperator = "changed"
+	FieldChangedClauseOperatorChanged FieldChangedClauseOperator = "changed"
 )
 
 // Valid indicates whether the value is a known member of the FieldChangedClauseOperator enum.
 func (e FieldChangedClauseOperator) Valid() bool {
 	switch e {
-	case Changed:
+	case FieldChangedClauseOperatorChanged:
 		return true
 	default:
 		return false
@@ -2922,19 +3000,19 @@ func (e DeleteIssueParamsDeleteSubtasks) Valid() bool {
 
 // Defines values for GetCommentsParamsOrderBy.
 const (
-	Created      GetCommentsParamsOrderBy = "created"
-	MinusCreated GetCommentsParamsOrderBy = "-created"
-	PlusCreated  GetCommentsParamsOrderBy = "+created"
+	GetCommentsParamsOrderByCreated      GetCommentsParamsOrderBy = "created"
+	GetCommentsParamsOrderByMinusCreated GetCommentsParamsOrderBy = "-created"
+	GetCommentsParamsOrderByPlusCreated  GetCommentsParamsOrderBy = "+created"
 )
 
 // Valid indicates whether the value is a known member of the GetCommentsParamsOrderBy enum.
 func (e GetCommentsParamsOrderBy) Valid() bool {
 	switch e {
-	case Created:
+	case GetCommentsParamsOrderByCreated:
 		return true
-	case MinusCreated:
+	case GetCommentsParamsOrderByMinusCreated:
 		return true
-	case PlusCreated:
+	case GetCommentsParamsOrderByPlusCreated:
 		return true
 	default:
 		return false
@@ -3268,6 +3346,103 @@ type AutoCompleteSuggestion struct {
 // AutoCompleteSuggestions defines model for AutoCompleteSuggestions.
 type AutoCompleteSuggestions struct {
 	Results *[]AutoCompleteSuggestion `json:"results,omitempty"`
+}
+
+// AutomationAction All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text.
+type AutomationAction struct {
+	Parameters map[string]string       `json:"parameters"`
+	RuleKey    AutomationActionRuleKey `json:"ruleKey"`
+}
+
+// AutomationActionRuleKey defines model for AutomationAction.RuleKey.
+type AutomationActionRuleKey string
+
+// AutomationEvent changed: each new entry in the history of an issue, moves too.
+type AutomationEvent string
+
+// AutomationRule defines model for AutomationRule.
+type AutomationRule struct {
+	Actions []AutomationAction `json:"actions"`
+	Active  bool               `json:"active"`
+	Changed time.Time          `json:"changed"`
+	Created time.Time          `json:"created"`
+
+	// Event changed: each new entry in the history of an issue, moves too.
+	Event AutomationEvent `json:"event"`
+	Id    string          `json:"id"`
+
+	// Jql Limits the issues. Empty for all.
+	Jql *string `json:"jql,omitempty"`
+
+	// JqlHidden The JQL names something that the caller can't see, so jql is left out.
+	JqlHidden *bool  `json:"jqlHidden,omitempty"`
+	Name      string `json:"name"`
+	Person    User   `json:"person"`
+
+	// Problem The key of the permission, or what is wrong with the action or the JQL.
+	Problem *string `json:"problem,omitempty"`
+
+	// Stopped Why the server turned it off. account, access, permission: what the person lost.
+	Stopped *AutomationRuleStopped `json:"stopped,omitempty"`
+
+	// TakenOver Only in the answer to a change: the rule acted for someone else before.
+	TakenOver *bool `json:"takenOver,omitempty"`
+	Version   int32 `json:"version"`
+}
+
+// AutomationRuleStopped Why the server turned it off. account, access, permission: what the person lost.
+type AutomationRuleStopped string
+
+// AutomationRuleChange What is left out stays. The rule acts for the caller from now on, unless this only turns it off.
+type AutomationRuleChange struct {
+	Actions *[]AutomationAction `json:"actions,omitempty"`
+	Active  *bool               `json:"active,omitempty"`
+
+	// Event changed: each new entry in the history of an issue, moves too.
+	Event *AutomationEvent `json:"event,omitempty"`
+	Jql   *string          `json:"jql,omitempty"`
+	Name  *string          `json:"name,omitempty"`
+
+	// Version The version that this changes. 409 if it isn't the present one.
+	Version int32 `json:"version"`
+}
+
+// AutomationRun defines model for AutomationRun.
+type AutomationRun struct {
+	// Action Which action went wrong, from 1. Then none of them counts.
+	Action *int32 `json:"action,omitempty"`
+	Id     string `json:"id"`
+	Issue  struct {
+		Id  string `json:"id"`
+		Key string `json:"key"`
+	} `json:"issue"`
+
+	// Problem What went wrong. Left out if it worked.
+	Problem *string   `json:"problem,omitempty"`
+	Time    time.Time `json:"time"`
+}
+
+// AutomationRuns Newest first. Runs for issues that the caller can't see are left out, also from total.
+type AutomationRuns struct {
+	IsLast     bool            `json:"isLast"`
+	MaxResults int32           `json:"maxResults"`
+	StartAt    int64           `json:"startAt"`
+	Total      int64           `json:"total"`
+	Values     []AutomationRun `json:"values"`
+}
+
+// AutomationTrial What the rule would do now for the caller. Nothing of it stays.
+type AutomationTrial struct {
+	// Action Which action went wrong, from 1.
+	Action  *int32          `json:"action,omitempty"`
+	Changes []ChangeDetails `json:"changes"`
+
+	// Comments How many comments it would add.
+	Comments int32 `json:"comments"`
+
+	// Matches Whether the condition fits the issue.
+	Matches bool    `json:"matches"`
+	Problem *string `json:"problem,omitempty"`
 }
 
 // AvatarUrlsBean defines model for AvatarUrlsBean.
@@ -5047,6 +5222,22 @@ type NestedResponse struct {
 
 // NewApiToken defines model for NewApiToken.
 type NewApiToken struct {
+	Name string `json:"name"`
+}
+
+// NewAutomationRule It acts for the caller.
+type NewAutomationRule struct {
+	// Actions 1 to 10, carried out in this order.
+	Actions []AutomationAction `json:"actions"`
+
+	// Active True if left out.
+	Active *bool `json:"active,omitempty"`
+
+	// Event changed: each new entry in the history of an issue, moves too.
+	Event AutomationEvent `json:"event"`
+	Jql   *string         `json:"jql,omitempty"`
+
+	// Name At most 100 characters.
 	Name string `json:"name"`
 }
 
@@ -8204,6 +8395,18 @@ type AddProjectMemberParams struct {
 	Role *string `form:"role,omitempty" json:"role,omitempty"`
 }
 
+// GetAutomationRunsParams defines parameters for GetAutomationRuns.
+type GetAutomationRunsParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// TryAutomationRuleJSONBody defines body for TryAutomationRule for application/json ContentType.
+type TryAutomationRuleJSONBody struct {
+	// Issue The ID or key of an issue of the project.
+	Issue string `json:"issue"`
+}
+
 // SetProjectWorkflowJSONBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONBody struct {
 	SeenWorkflowId *openapi_types.UUID `json:"seenWorkflowId,omitempty"`
@@ -8599,6 +8802,15 @@ type SetEstimationJSONRequestBody = EstimationChange
 
 // RestoreProjectJSONRequestBody defines body for RestoreProject for application/json ContentType.
 type RestoreProjectJSONRequestBody = ProjectRestoration
+
+// CreateAutomationRuleJSONRequestBody defines body for CreateAutomationRule for application/json ContentType.
+type CreateAutomationRuleJSONRequestBody = NewAutomationRule
+
+// ChangeAutomationRuleJSONRequestBody defines body for ChangeAutomationRule for application/json ContentType.
+type ChangeAutomationRuleJSONRequestBody = AutomationRuleChange
+
+// TryAutomationRuleJSONRequestBody defines body for TryAutomationRule for application/json ContentType.
+type TryAutomationRuleJSONRequestBody TryAutomationRuleJSONBody
 
 // SetProjectWorkflowJSONRequestBody defines body for SetProjectWorkflow for application/json ContentType.
 type SetProjectWorkflowJSONRequestBody SetProjectWorkflowJSONBody

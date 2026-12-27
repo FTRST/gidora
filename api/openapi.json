@@ -14847,6 +14847,378 @@
         "x-gidora-item": "P8"
       }
     },
+    "/rest/gidora/1/project/{projectIdOrKey}/rule": {
+      "get": {
+        "operationId": "getAutomationRules",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AutomationRule"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M1"
+      },
+      "post": {
+        "operationId": "createAutomationRule",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAutomationRule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRule"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M1"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/rule/{id}": {
+      "get": {
+        "operationId": "getAutomationRule",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M1"
+      },
+      "put": {
+        "operationId": "changeAutomationRule",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationRuleChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M1"
+      },
+      "delete": {
+        "operationId": "deleteAutomationRule",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M1"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/rule/{id}/runs": {
+      "get": {
+        "operationId": "getAutomationRuns",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRuns"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M1"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/rule/{id}/try": {
+      "post": {
+        "operationId": "tryAutomationRule",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "issue"
+                ],
+                "properties": {
+                  "issue": {
+                    "type": "string",
+                    "description": "The ID or key of an issue of the project."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationTrial"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "M1"
+      }
+    },
     "/rest/gidora/1/project/{projectIdOrKey}/workflow": {
       "get": {
         "operationId": "getProjectWorkflow",
@@ -16991,6 +17363,259 @@
           }
         },
         "type": "object"
+      },
+      "AutomationAction": {
+        "type": "object",
+        "required": [
+          "ruleKey",
+          "parameters"
+        ],
+        "description": "All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text.",
+        "properties": {
+          "ruleKey": {
+            "type": "string",
+            "enum": [
+              "system:update-field",
+              "system:change-assignee",
+              "gidora:move",
+              "gidora:comment"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AutomationEvent": {
+        "type": "string",
+        "enum": [
+          "created",
+          "changed",
+          "moved",
+          "commented"
+        ],
+        "description": "changed: each new entry in the history of an issue, moves too."
+      },
+      "AutomationRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "event",
+          "actions",
+          "active",
+          "person",
+          "version",
+          "created",
+          "changed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "event": {
+            "$ref": "#/components/schemas/AutomationEvent"
+          },
+          "jql": {
+            "type": "string",
+            "description": "Limits the issues. Empty for all."
+          },
+          "jqlHidden": {
+            "type": "boolean",
+            "description": "The JQL names something that the caller can't see, so jql is left out."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationAction"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "stopped": {
+            "type": "string",
+            "enum": [
+              "account",
+              "access",
+              "permission",
+              "invalidAction",
+              "invalidQuery",
+              "failing"
+            ],
+            "description": "Why the server turned it off. account, access, permission: what the person lost."
+          },
+          "problem": {
+            "type": "string",
+            "description": "The key of the permission, or what is wrong with the action or the JQL."
+          },
+          "person": {
+            "$ref": "#/components/schemas/User"
+          },
+          "takenOver": {
+            "type": "boolean",
+            "description": "Only in the answer to a change: the rule acted for someone else before."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changed": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AutomationRuleChange": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "description": "What is left out stays. The rule acts for the caller from now on, unless this only turns it off.",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The version that this changes. 409 if it isn't the present one."
+          },
+          "name": {
+            "type": "string"
+          },
+          "event": {
+            "$ref": "#/components/schemas/AutomationEvent"
+          },
+          "jql": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationAction"
+            }
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AutomationRun": {
+        "type": "object",
+        "required": [
+          "id",
+          "time",
+          "issue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "issue": {
+            "type": "object",
+            "required": [
+              "id",
+              "key"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              }
+            }
+          },
+          "action": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Which action went wrong, from 1. Then none of them counts."
+          },
+          "problem": {
+            "type": "string",
+            "description": "What went wrong. Left out if it worked."
+          }
+        }
+      },
+      "AutomationRuns": {
+        "type": "object",
+        "required": [
+          "values",
+          "startAt",
+          "maxResults",
+          "total",
+          "isLast"
+        ],
+        "description": "Newest first. Runs for issues that the caller can't see are left out, also from total.",
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationRun"
+            }
+          },
+          "startAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxResults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "isLast": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AutomationTrial": {
+        "type": "object",
+        "required": [
+          "matches",
+          "changes",
+          "comments"
+        ],
+        "description": "What the rule would do now for the caller. Nothing of it stays.",
+        "properties": {
+          "matches": {
+            "type": "boolean",
+            "description": "Whether the condition fits the issue."
+          },
+          "action": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Which action went wrong, from 1."
+          },
+          "problem": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeDetails"
+            }
+          },
+          "comments": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many comments it would add."
+          }
+        }
       },
       "AvatarUrlsBean": {
         "additionalProperties": false,
@@ -22258,6 +22883,38 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "NewAutomationRule": {
+        "type": "object",
+        "required": [
+          "name",
+          "event",
+          "actions"
+        ],
+        "description": "It acts for the caller.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "At most 100 characters."
+          },
+          "event": {
+            "$ref": "#/components/schemas/AutomationEvent"
+          },
+          "jql": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationAction"
+            },
+            "description": "1 to 10, carried out in this order."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "True if left out."
           }
         }
       },

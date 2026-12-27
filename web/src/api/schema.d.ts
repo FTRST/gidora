@@ -3158,6 +3158,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/project/{projectIdOrKey}/rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAutomationRules"];
+        put?: never;
+        post: operations["createAutomationRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/rule/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAutomationRule"];
+        put: operations["changeAutomationRule"];
+        post?: never;
+        delete: operations["deleteAutomationRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/rule/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAutomationRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/rule/{id}/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tryAutomationRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/project/{projectIdOrKey}/workflow": {
         parameters: {
             query?: never;
@@ -3707,6 +3771,103 @@ export interface components {
         };
         AutoCompleteSuggestions: {
             results?: components["schemas"]["AutoCompleteSuggestion"][];
+        };
+        /** @description All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text. */
+        AutomationAction: {
+            /** @enum {string} */
+            ruleKey: "system:update-field" | "system:change-assignee" | "gidora:move" | "gidora:comment";
+            parameters: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description changed: each new entry in the history of an issue, moves too.
+         * @enum {string}
+         */
+        AutomationEvent: "created" | "changed" | "moved" | "commented";
+        AutomationRule: {
+            id: string;
+            name: string;
+            event: components["schemas"]["AutomationEvent"];
+            /** @description Limits the issues. Empty for all. */
+            jql?: string;
+            /** @description The JQL names something that the caller can't see, so jql is left out. */
+            jqlHidden?: boolean;
+            actions: components["schemas"]["AutomationAction"][];
+            active: boolean;
+            /**
+             * @description Why the server turned it off. account, access, permission: what the person lost.
+             * @enum {string}
+             */
+            stopped?: "account" | "access" | "permission" | "invalidAction" | "invalidQuery" | "failing";
+            /** @description The key of the permission, or what is wrong with the action or the JQL. */
+            problem?: string;
+            person: components["schemas"]["User"];
+            /** @description Only in the answer to a change: the rule acted for someone else before. */
+            takenOver?: boolean;
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            created: string;
+            /** Format: date-time */
+            changed: string;
+        };
+        /** @description What is left out stays. The rule acts for the caller from now on, unless this only turns it off. */
+        AutomationRuleChange: {
+            /**
+             * Format: int32
+             * @description The version that this changes. 409 if it isn't the present one.
+             */
+            version: number;
+            name?: string;
+            event?: components["schemas"]["AutomationEvent"];
+            jql?: string;
+            actions?: components["schemas"]["AutomationAction"][];
+            active?: boolean;
+        };
+        AutomationRun: {
+            id: string;
+            /** Format: date-time */
+            time: string;
+            issue: {
+                id: string;
+                key: string;
+            };
+            /**
+             * Format: int32
+             * @description Which action went wrong, from 1. Then none of them counts.
+             */
+            action?: number;
+            /** @description What went wrong. Left out if it worked. */
+            problem?: string;
+        };
+        /** @description Newest first. Runs for issues that the caller can't see are left out, also from total. */
+        AutomationRuns: {
+            values: components["schemas"]["AutomationRun"][];
+            /** Format: int64 */
+            startAt: number;
+            /** Format: int32 */
+            maxResults: number;
+            /** Format: int64 */
+            total: number;
+            isLast: boolean;
+        };
+        /** @description What the rule would do now for the caller. Nothing of it stays. */
+        AutomationTrial: {
+            /** @description Whether the condition fits the issue. */
+            matches: boolean;
+            /**
+             * Format: int32
+             * @description Which action went wrong, from 1.
+             */
+            action?: number;
+            problem?: string;
+            changes: components["schemas"]["ChangeDetails"][];
+            /**
+             * Format: int32
+             * @description How many comments it would add.
+             */
+            comments: number;
         };
         AvatarUrlsBean: {
             /** Format: uri */
@@ -5171,6 +5332,17 @@ export interface components {
         };
         NewApiToken: {
             name: string;
+        };
+        /** @description It acts for the caller. */
+        NewAutomationRule: {
+            /** @description At most 100 characters. */
+            name: string;
+            event: components["schemas"]["AutomationEvent"];
+            jql?: string;
+            /** @description 1 to 10, carried out in this order. */
+            actions: components["schemas"]["AutomationAction"][];
+            /** @description True if left out. */
+            active?: boolean;
         };
         NewDevice: {
             endpoint: string;
@@ -20228,6 +20400,377 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestoredProject"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAutomationRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRule"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createAutomationRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAutomationRule"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRule"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAutomationRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeAutomationRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationRuleChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRule"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteAutomationRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAutomationRuns: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRuns"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tryAutomationRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The ID or key of an issue of the project. */
+                    issue: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationTrial"];
                 };
             };
             /** @description Bad Request */

@@ -14,6 +14,7 @@ import (
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/attachments"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/automation"
 	"github.com/occupysaas/gidora/internal/boards"
 	"github.com/occupysaas/gidora/internal/comments"
 	"github.com/occupysaas/gidora/internal/fields"
@@ -57,6 +58,8 @@ type Config struct {
 	Live *notifications.Live
 	// Webhooks is nil if nothing sends their events from here.
 	Webhooks *webhooks.Service
+	// Automation is nil if no rules run from here.
+	Automation *automation.Service
 }
 
 // New returns the handler for the whole site.
@@ -111,6 +114,10 @@ func New(c Config) (http.Handler, error) {
 		c.Webhooks = &webhooks.Service{DB: c.DB}
 	}
 	c.Webhooks.Routes(mux, accounts, issueList)
+	if c.Automation == nil {
+		c.Automation = &automation.Service{DB: c.DB}
+	}
+	c.Automation.Routes(mux, accounts, projectList, issueList)
 	perms := permissions{issueList}
 	mux.HandleFunc("GET /rest/api/3/permissions", accounts.Require(allPermissions))
 	mux.HandleFunc("GET /rest/api/3/mypermissions", accounts.Require(perms.mine))

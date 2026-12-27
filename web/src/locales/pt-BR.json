@@ -80,6 +80,8 @@
   "attachment.tooMany": "O arquivo “{name}” não foi selecionado. Escolha até {count} arquivos.",
   "attachment.unavailable": "Você não pode adicionar arquivos a este projeto. Remova os arquivos ou escolha outro projeto.",
   "attachment.uploading": "Adicionando “{name}”…",
+  "automation.byNamedRule": "Automático, pela regra {name}",
+  "automation.byRule": "Automático, por uma regra",
   "backlog.empty": "O backlog está vazio",
   "backlog.finishedHidden": "O backlog não mostra mais itens concluídos.",
   "backlog.finishedShown": "O backlog voltou a mostrar itens concluídos.",

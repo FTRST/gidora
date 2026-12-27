@@ -80,6 +80,8 @@
   "attachment.tooMany": "הקובץ ”{name}” לא נבחר. בחרו עד {count} קבצים.",
   "attachment.unavailable": "אין אפשרות להוסיף קבצים לפרויקט הזה. הסירו את הקבצים או בחרו פרויקט אחר.",
   "attachment.uploading": "מתבצעת הוספה של ”{name}”…",
+  "automation.byNamedRule": "אוטומטי, לפי הכלל {name}",
+  "automation.byRule": "אוטומטי, לפי כלל",
   "backlog.empty": "צבר המשימות ריק",
   "backlog.finishedHidden": "משימות שהושלמו כבר לא מוצגות בצבר המשימות.",
   "backlog.finishedShown": "משימות שהושלמו מוצגות שוב בצבר המשימות.",

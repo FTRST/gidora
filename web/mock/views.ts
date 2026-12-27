@@ -1,4 +1,5 @@
 // Turns the mock's plain records into the shapes the API contract describes.
+import { markOf } from './automation.ts'
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import type { MockBoard, MockChange, MockComment, MockFile, MockIssue, MockLinkType, MockProject, MockSprint, MockUser, State } from './data.ts'
@@ -142,11 +143,13 @@ export function views(state: State, origin: string) {
     updated: c.updated,
     jsdPublic: true,
     ...(c.limit && { visibility: readers(state, c.limit) }),
+    ...(c.rule && { automation: markOf(state, c.rule) }),
   })
   const change = (c: MockChange): S['Changelog'] => ({
     id: c.id,
     author: author(c.author),
     created: c.created,
+    ...(c.rule && { historyMetadata: markOf(state, c.rule) }),
     items: c.items.map((x) => ({
       field: x.name ?? x.field, fieldId: x.field, fieldtype: x.field.startsWith('customfield_') ? 'custom' : 'jira',
       ...(x.fromId && { from: x.fromId }), ...(x.toId && { to: x.toId }),

@@ -16,6 +16,12 @@ const (
 	UpdateField    = "system:update-field"
 )
 
+// Automation rules have these too. Moves don't.
+const (
+	MoveTo  = "gidora:move"    // statusId
+	Comment = "gidora:comment" // text
+)
+
 // The types of ChangeAssignee.
 const (
 	ToPerson  = "to-selected-user"
@@ -42,6 +48,43 @@ type Action struct {
 // BadAction is what someone who saves a workflow hears about the actions of a move.
 func BadAction(move, format string, args ...any) error {
 	return httpapi.Fail(http.StatusBadRequest, fmt.Sprintf("Actions of the move %q: ", move)+fmt.Sprintf(format, args...))
+}
+
+// Check says what is wrong with an action that a move can have, if anything. It
+// removes empty parameters that don't belong to it.
+func (a Action) Check() string {
+	allowed := map[string]bool{}
+	switch p := a.Parameters; a.Key {
+	case ChangeAssignee:
+		allowed["type"] = true
+		switch p["type"] {
+		case ToPerson:
+			allowed["accountId"] = true
+			if p["accountId"] == "" {
+				return "name a person in accountId."
+			}
+		case ToNobody, ToMover, ToDefault:
+		default:
+			return fmt.Sprintf("the type %q isn't supported.", p["type"])
+		}
+	case UpdateField:
+		allowed = map[string]bool{"field": true, "value": true, "mode": true}
+		if p["mode"] != Replace && p["mode"] != Append {
+			return fmt.Sprintf("choose the mode %s or %s.", Replace, Append)
+		}
+	default:
+		return fmt.Sprintf("only the rules %s and %s are supported.", ChangeAssignee, UpdateField)
+	}
+	for name, text := range a.Parameters {
+		if allowed[name] {
+			continue
+		}
+		if text != "" {
+			return fmt.Sprintf("unsupported parameter %q.", name)
+		}
+		delete(a.Parameters, name)
+	}
+	return ""
 }
 
 // ParseActions reads the actions of a move. The caller checks the field, the value
@@ -102,36 +145,8 @@ func ParseActions(move string, data json.RawMessage) ([]Action, error) {
 				return bad("unsupported field %q.", key)
 			}
 		}
-		allowed := map[string]bool{}
-		switch p := a.Parameters; a.Key {
-		case ChangeAssignee:
-			allowed["type"] = true
-			switch p["type"] {
-			case ToPerson:
-				allowed["accountId"] = true
-				if p["accountId"] == "" {
-					return bad("name a person in accountId.")
-				}
-			case ToNobody, ToMover, ToDefault:
-			default:
-				return bad("the type %q isn't supported.", p["type"])
-			}
-		case UpdateField:
-			allowed = map[string]bool{"field": true, "value": true, "mode": true}
-			if p["mode"] != Replace && p["mode"] != Append {
-				return bad("choose the mode %s or %s.", Replace, Append)
-			}
-		default:
-			return bad("only the rules %s and %s are supported.", ChangeAssignee, UpdateField)
-		}
-		for name, text := range a.Parameters {
-			if !allowed[name] {
-				if text == "" {
-					delete(a.Parameters, name)
-					continue
-				}
-				return bad("unsupported parameter %q.", name)
-			}
+		if message := a.Check(); message != "" {
+			return bad("%s", message)
 		}
 		out = append(out, a)
 	}

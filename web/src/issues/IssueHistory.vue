@@ -11,12 +11,14 @@ import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import { useNames, type Kind } from './names'
 import { usePaged } from './paged'
+import { useRuleMark } from './ruleMark'
 import type { Fields } from './useIssue'
 
 const props = defineProps<{ issue: string; fields: Fields }>()
 const { t } = useI18n()
 const { formatDate, formatTime, formatMoment } = useDates()
 const name = useNames()
+const ruleMark = useRuleMark()
 
 const { items, total, failed, load } = usePaged<Schemas['Changelog']>(async (startAt) => {
   const { data } = await api.GET('/rest/api/3/issue/{issueIdOrKey}/changelog', { params: { path: { issueIdOrKey: props.issue }, query: { startAt, maxResults: 50 } } })
@@ -80,6 +82,7 @@ const sides = (item: Item) => [
     </li>
     <li v-for="entry in items" :key="entry.id" class="border-b border-hair py-3">
       <p class="wrap-anywhere"><bdi class="font-bold">{{ entry.author?.displayName }}</bdi><span class="ms-2 text-sm text-muted">{{ formatTime(entry.created!) }}</span></p>
+      <p v-if="entry.historyMetadata" data-by-rule class="text-sm wrap-anywhere">{{ ruleMark(entry.historyMetadata) }}</p>
       <dl class="grid gap-1">
         <div v-for="(item, n) in entry.items" :key="n" class="flex flex-wrap gap-x-3">
           <dt class="min-w-0 wrap-anywhere text-muted"><bdi>{{ label(item) }}</bdi></dt>
