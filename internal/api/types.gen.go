@@ -2284,6 +2284,27 @@ func (e VisibilityType) Valid() bool {
 	}
 }
 
+// Defines values for WebhookDeliveryAboutType.
+const (
+	WebhookDeliveryAboutTypeIssue   WebhookDeliveryAboutType = "issue"
+	WebhookDeliveryAboutTypeProject WebhookDeliveryAboutType = "project"
+	WebhookDeliveryAboutTypeSprint  WebhookDeliveryAboutType = "sprint"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryAboutType enum.
+func (e WebhookDeliveryAboutType) Valid() bool {
+	switch e {
+	case WebhookDeliveryAboutTypeIssue:
+		return true
+	case WebhookDeliveryAboutTypeProject:
+		return true
+	case WebhookDeliveryAboutTypeSprint:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WebhookEvent.
 const (
 	AttachmentCreated      WebhookEvent = "attachment_created"
@@ -6647,6 +6668,54 @@ type WebhookChange struct {
 	Url      *string `json:"url,omitempty"`
 }
 
+// WebhookDeliveries defines model for WebhookDeliveries.
+type WebhookDeliveries struct {
+	IsLast     bool              `json:"isLast"`
+	MaxResults int32             `json:"maxResults"`
+	StartAt    int64             `json:"startAt"`
+	Total      int64             `json:"total"`
+	Values     []WebhookDelivery `json:"values"`
+}
+
+// WebhookDelivery One try to send an event. Neither what was sent nor what the receiver wrote is kept.
+type WebhookDelivery struct {
+	About struct {
+		Id string `json:"id"`
+
+		// Name The key of the issue or the name, if the caller can see it now.
+		Name *string                  `json:"name,omitempty"`
+		Type WebhookDeliveryAboutType `json:"type"`
+	} `json:"about"`
+
+	// Again Whether the event can be sent again while the webhook is on. Only the last try of an event says so.
+	Again bool `json:"again"`
+
+	// Attempt The number of the try, from 1.
+	Attempt  int32        `json:"attempt"`
+	Event    WebhookEvent `json:"event"`
+	Happened time.Time    `json:"happened"`
+	Id       string       `json:"id"`
+
+	// Identifier As in X-Atlassian-Webhook-Identifier, the same in every try.
+	Identifier string `json:"identifier"`
+
+	// Milliseconds How long the try took.
+	Milliseconds int32 `json:"milliseconds"`
+
+	// Problem address also stands for a name that doesn't exist.
+	Problem *WebhookProblem `json:"problem,omitempty"`
+	Status  *int32          `json:"status,omitempty"`
+
+	// Time When it was tried.
+	Time time.Time `json:"time"`
+
+	// Waiting This was the last try so far, and there will be another.
+	Waiting bool `json:"waiting"`
+}
+
+// WebhookDeliveryAboutType defines model for WebhookDelivery.About.Type.
+type WebhookDeliveryAboutType string
+
 // WebhookEvent defines model for WebhookEvent.
 type WebhookEvent string
 
@@ -7781,6 +7850,12 @@ type SetRoleDetailsJSONBody struct {
 
 // SetRoleDetailsJSONBodyDefault defines model for SetRoleDetailsJSONBody.Default.
 type SetRoleDetailsJSONBodyDefault bool
+
+// GetWebhookDeliveriesParams defines parameters for GetWebhookDeliveries.
+type GetWebhookDeliveriesParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
 
 // DiscardWorkflowDraftParams defines parameters for DiscardWorkflowDraft.
 type DiscardWorkflowDraftParams struct {

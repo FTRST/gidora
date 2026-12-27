@@ -509,3 +509,6 @@ from them on purpose. Newest last.
 | Order of events | In order for each issue, sprint or project, also while one is tried again. | A receiver would otherwise end with an old state. |
 | Managing webhooks | Our own operations. | The public ones for apps need an app, and are for a later item. |
 | Addresses of webhooks | Public ones with HTTPS, and networks that whoever runs the server lists. | Administrators of Gidora may not be allowed into its network. |
+| Past deliveries of webhooks | The last 100 tries of seven days for each webhook, without what was sent and what the receiver wrote. Names only for those who can see them now. | Issue data shouldn't outlive the issue, and answers could show what is in the internal network. |
+| Sending an event again | The same identifier and `timestamp`, written again with the owner's rights now, after newer events. `X-Atlassian-Webhook-Retry` goes on counting. Not for something deleted. | An old copy could bring back what was deleted or hidden. |
+| Secret of a webhook | A page makes it in the browser and shows it once. The API never answers with it. | Nobody can read it later. |
