@@ -23,7 +23,7 @@ const projectLookup = `
  SELECT DISTINCT ON (v) v, p.id::text FROM unnest($2::text[]) v
  JOIN projects p ON p.id::text = v OR p.id = project_with_key(upper(v)) OR lower(p.name) = lower(v)
  WHERE p.id IN (SELECT visible_projects($1))
- ORDER BY v, (p.id::text = v) DESC, (p.id = project_with_key(upper(v))) DESC NULLS LAST, p.id`
+ ORDER BY v, (p.id::text = v) DESC, (p.id = project_with_key(upper(v))) DESC NULLS LAST, p.archived_at IS NOT NULL, p.id`
 
 var issueLookup = `
  SELECT v, i.id::text FROM unnest($2::text[]) v

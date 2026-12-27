@@ -98,8 +98,17 @@ func (s *Service) SignedIn(r *http.Request) (bool, error) {
 // back to the session, so a client with a bad token finds out.
 func (s *Service) user(r *http.Request) (User, bool, error) {
 	if r.Header.Get("Authorization") != "" {
+		scheme, value, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+		if strings.EqualFold(scheme, "Bearer") {
+			if strings.HasPrefix(value, "oat_") {
+				return s.delegated(r, value)
+			}
+			if strings.HasPrefix(value, tokenPrefix) {
+				return s.userByToken(r.Context(), "", value)
+			}
+		}
 		email, token, ok := r.BasicAuth()
-		if !ok {
+		if !ok || email == "" {
 			return User{}, false, nil
 		}
 		return s.userByToken(r.Context(), email, token)
@@ -115,7 +124,7 @@ func (s *Service) user(r *http.Request) (User, bool, error) {
 func (s *Service) userByToken(ctx context.Context, email, token string) (User, bool, error) {
 	hash := hashSecret(token)
 	user, ok, err := s.one(ctx, `SELECT `+Columns+` FROM users u JOIN api_tokens t USING (account_id)
-		WHERE t.token_hash = $1 AND lower(u.email) = lower($2) AND u.active`, hash, email)
+		WHERE t.token_hash = $1 AND ($2 = '' OR lower(u.email) = lower($2)) AND u.active`, hash, email)
 	if err != nil || !ok {
 		return user, ok, err
 	}

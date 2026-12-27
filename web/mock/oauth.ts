@@ -1,0 +1,95 @@
+import type { Schemas } from '../src/api/client'
+import { permissions, registeredReturn, validReturn } from '../src/account/programs.ts'
+import type { State } from './data.ts'
+import { ApiError, notFound } from './errors.ts'
+import type { Handlers } from './handlers.ts'
+
+export function initialPrograms() {
+  const programs: Schemas['Program'][] = [{ id: 'reports', name: 'Reports', description: '', active: true, confidential: false, redirects: ['https://reports.example.org/back'], scopes: ['read:jira-work'] }]
+  const grants: (Schemas['ProgramGrant'] & { owner: string })[] = [{ id: 'reports', name: 'Reports', scopes: ['read:jira-work'], owner: 'user-ada' }]
+  return { programs, grants, revision: 1 }
+}
+function admin(state: State) {
+  if (!state.admins.has(state.me)) throw new ApiError(403)
+  return state.oauth.programs
+}
+function find(state: State, id?: string) {
+  const program = state.oauth.programs.find((p) => p.id === id)
+  if (!program) throw notFound('Program')
+  return program
+}
+function validate(body: Schemas['ProgramDetails']) {
+  if (body.name?.includes('\0') || body.description?.includes('\0') || !body.name?.trim() || body.name.length > 100 || body.description.length > 1000 || !body.scopes?.length || new Set(body.scopes).size !== body.scopes.length || body.scopes.some((s) => !Object.keys(permissions).includes(s))) throw new ApiError(400)
+  if (!body.redirects?.length || body.redirects.length > 10 || new Set(body.redirects).size !== body.redirects.length || body.redirects.some((a) => !validReturn(a))) throw new ApiError(400, '', { redirects: 'Invalid address' })
+}
+function end(state: State, id: string) {
+  state.oauth.grants = state.oauth.grants.filter((g) => g.id !== id)
+  state.oauth.revision++
+}
+export const programHandlers = {
+  listPrograms: ({ state }) => admin(state),
+  registerProgram({ state, body }) {
+    const list = admin(state)
+    validate(body)
+    if (list.length >= 100) throw new ApiError(400)
+    const program = { ...body, id: String(state.nextId++) }
+    list.push(program)
+    return program.confidential ? { ...program, secret: crypto.randomUUID() } : program
+  },
+  editProgram({ state, params, body }) {
+    admin(state)
+    const p = find(state, params.clientId)
+    validate(body)
+    if (body.confidential !== p.confidential) throw notFound('Program')
+    end(state, p.id)
+    return Object.assign(p, body)
+  },
+  renewProgramSecret({ state, params }) {
+    admin(state)
+    const p = find(state, params.clientId)
+    if (!p.confidential) throw notFound('Program')
+    return { ...p, secret: crypto.randomUUID() }
+  },
+  deleteProgram({ state, params }) {
+    const list = admin(state)
+    const p = find(state, params.clientId)
+    end(state, p.id)
+    list.splice(list.indexOf(p), 1)
+    return undefined
+  },
+  listGrants: ({ state }) => state.oauth.grants.filter((g) => g.owner === state.me).map(({ id, name, scopes }) => ({ id, name, scopes })),
+  withdrawGrant({ state, params }) {
+    const list = state.oauth.grants
+    const i = list.findIndex((g) => g.owner === state.me && g.id === params.clientId)
+    if (i < 0) throw notFound('Grant')
+    list.splice(i, 1)
+    return undefined
+  },
+  programConsent({ state, body }) {
+    const q = new URLSearchParams(body.query)
+    const p = find(state, q.get('client_id') ?? '')
+    const redirect = q.get('redirect_uri') ?? ''
+    const scopes = (q.get('scope') ?? '').split(' ')
+    if (!p.active) throw notFound('Program')
+    if (!registeredReturn(redirect, p.redirects) || [...q.keys()].some((k) => q.getAll(k).length > 1)) throw new ApiError(400)
+    const back = new URL(redirect)
+    back.searchParams.set('iss', globalThis.location?.origin ?? 'http://localhost')
+    if (q.has('state')) back.searchParams.set('state', q.get('state')!)
+    const revision = JSON.stringify([state.oauth.revision, state.me, body.query])
+    const old = state.oauth.grants.find((g) => g.owner === state.me && g.id === p.id)
+    const covered = scopes.every((s) => old?.scopes.includes(s))
+    if (q.get('response_type') !== 'code') back.searchParams.set('error', 'unsupported_response_type')
+    else if (q.get('code_challenge_method') !== 'S256' || !/^[\w-]{43}$/.test(q.get('code_challenge') ?? '')) back.searchParams.set('error', 'invalid_request')
+    else if (!scopes.every((s) => p.scopes.includes(s))) back.searchParams.set('error', 'invalid_scope')
+    else if (!body.decision && !(p.confidential && covered)) return { name: p.name, description: p.description, scopes, redirect, revision }
+    else if (body.decision && (!['allow', 'deny'].includes(body.decision) || body.revision !== revision)) throw new ApiError(400)
+    else if (body.decision === 'deny') back.searchParams.set('error', 'access_denied')
+    else {
+      if (!old && state.oauth.grants.filter((g) => g.owner === state.me).length >= 50) throw new ApiError(400)
+      if (!old) state.oauth.grants.push({ owner: state.me, id: p.id, name: p.name, scopes })
+      else if (!covered) old.scopes = scopes
+      back.searchParams.set('code', crypto.randomUUID())
+    }
+    return { location: back.href }
+  },
+} satisfies Partial<Handlers>

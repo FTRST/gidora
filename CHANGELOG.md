@@ -4,6 +4,14 @@
 
 - [Screens](docs/designs/a19-screen-operations.md) now have tabs on issue forms, pages and workflow moves. Administrators can share screen choices across projects or make a project copy.
 
+- [OAuth programs](docs/oauth.md) can ask to act on your behalf. Review and revoke their access in Account.
+
+- [Archive](docs/designs/a17-archive.md) issues or whole projects that you no longer need. They leave searches, boards and
+  lists, and nobody can change them, but links to them keep working. Those who manage the project can
+  bring them back at any time.
+- [Notification schemes](docs/notifications.md#who-hears-of-what) let administrators choose for each project who hears of which
+  changes, including new and edited issues, edited comments and logged work. Every project starts with a scheme that
+  works as before. [Tell people](docs/notifications.md#tell-people-about-an-issue) sends a message about an issue without a comment.
 - [Automation rules](docs/automation.md#tell-people) can notify people in the app and by email. Server administrators can also send signed web requests.
 - [Bulk changes](docs/designs/a14-bulk-changes.md) let you edit, change the status of, watch, stop watching or delete up to 1,000 search results. Follow progress, stop a job or see which issues failed.
 

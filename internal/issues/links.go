@@ -274,12 +274,17 @@ func lockProjects(ctx context.Context, tx pgx.Tx, u auth.User, ids ...int64) err
 	return err
 }
 
-// lockLinked locks an issue at the other end of a link and reads it again.
+// lockLinked locks an issue at the other end of a link and reads it again. That
+// issue changes too, so it must not be archived.
 func lockLinked(ctx context.Context, tx pgx.Tx, u auth.User, id int64) (issue, error) {
 	if _, err := tx.Exec(ctx, "SELECT FROM issues i WHERE i.id = $1 AND "+access.VisibleIssue("i", "$2")+" FOR UPDATE", id, u.AccountID); err != nil {
 		return issue{}, err
 	}
-	return findNamed(ctx, tx, u, strconv.FormatInt(id, 10))
+	i, err := findNamed(ctx, tx, u, strconv.FormatInt(id, 10))
+	if err == nil && i.archived.at != nil {
+		return issue{}, httpapi.Archived
+	}
+	return i, err
 }
 
 // lockToLink locks both issues for someone who may link one of them, and reads

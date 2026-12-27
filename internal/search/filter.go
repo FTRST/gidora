@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -24,6 +25,15 @@ type Filter struct {
 	refs   references
 	where  *jql.Expr
 	now    time.Time
+	// The page of one project shows an archived project too.
+	inProject bool
+}
+
+func (f *Filter) listed(alias string) string {
+	if f.inProject {
+		return access.InProject(alias)
+	}
+	return access.Listed(alias)
 }
 
 // After returns a condition that continues the WHERE clause for the issues i, and
@@ -35,27 +45,31 @@ func (f *Filter) After(others int) (string, []any, error) {
 	}
 	b := &builder{viewer: f.viewer, refs: f.refs, now: f.now, args: make([]any, others)}
 	where, err := b.expression(f.where, false)
-	return " AND (" + where + ")", b.args[others:], err
+	return " AND " + f.listed("i") + " AND (" + where + ")", b.args[others:], err
 }
 
-// Filtered runs fn with a saved filter, for this viewer. It returns BadFilter or
+// Filtered runs fn with a saved filter, for this viewer and the board of a project. It returns BadFilter or
 // TimedOut if that isn't possible. The querier gives each query a plan of its
 // own, and reads everything as of one moment. Don't use another connection in fn.
 func Filtered(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, fn func(metadata.Querier, *Filter) error) error {
 	// Whoever saved it couldn't use what only server administrators can.
 	u.Administrator = false
-	return FilteredAs(ctx, db, u, query, fn)
+	return filtered(ctx, db, u, query, true, fn)
 }
 
-// FilteredAs is Filtered for a query that isn't meant for everyone. It can use all that u
-// can use in a search.
+// FilteredAs is Filtered for a query that isn't meant for everyone, and not for one
+// project. It can use all that u can use in a search.
 func FilteredAs(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, fn func(metadata.Querier, *Filter) error) error {
+	return filtered(ctx, db, u, query, false, fn)
+}
+
+func filtered(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, inProject bool, fn func(metadata.Querier, *Filter) error) error {
 	return read(ctx, db, func(tx pgx.Tx, all []fields.Field) error {
 		q, err := jql.NewCatalog(all, u.Administrator).Parse(query)
 		if err != nil {
 			return BadFilter
 		}
-		f := &Filter{viewer: u.AccountID, where: q.Where, now: time.Now().UTC()}
+		f := &Filter{viewer: u.AccountID, where: q.Where, now: time.Now().UTC(), inProject: inProject}
 		if f.refs, err = resolve(ctx, tx, u.AccountID, q); err == nil {
 			_, _, err = f.After(0)
 		}

@@ -182,6 +182,7 @@ type change struct {
 	Sprint   int64
 	Follows  bool // a sub-task with a parent
 	Estimate *string
+	Archived *time.Time
 
 	At       *time.Time
 	Field    *string
@@ -197,7 +198,7 @@ func (p past) issues(ctx context.Context, tx metadata.Querier, viewer auth.User,
 			SELECT i.id, i.created_at, i.status_id, i.sprint_id, v.amount, `+issues.Follows("i")+` AS follows,
 				CASE WHEN EXISTS (SELECT 1 FROM jira_originals o WHERE o.issue_id = i.id) THEN (SELECT coalesce(j.finished_at, p.created_at)
 					FROM projects p LEFT JOIN jira_imports j ON j.project_id = p.id WHERE p.id = i.project_id) END AS imported,
-				`+fields.Exists("$2::bigint", "i")+` AS estimated
+				`+fields.Exists("$2::bigint", "i")+` AS estimated, i.archived_at
 			FROM issues i LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $2
 			WHERE `+access.VisibleIssue("i", "$1")+where+`
 		), changes AS (
@@ -206,7 +207,7 @@ func (p past) issues(ctx context.Context, tx metadata.Querier, viewer auth.User,
 			UNION ALL
 			SELECT m.issue_id, s.completed_at, 0, 0, jsonb_build_object('field', 'sprint', 'from', s.id::text)
 			FROM seen JOIN sprint_issues m ON m.issue_id = seen.id JOIN sprints s ON s.id = m.sprint_id WHERE s.completed_at IS NOT NULL)
-		SELECT i.id, i.created_at, i.imported, i.status_id, coalesce(i.sprint_id, 0), i.follows, CASE WHEN i.estimated THEN i.amount::text END,
+		SELECT i.id, i.created_at, i.imported, i.status_id, coalesce(i.sprint_id, 0), i.follows, CASE WHEN i.estimated THEN i.amount::text END, i.archived_at,
 			c.at, CASE WHEN c.item ? 'fieldId' THEN CASE WHEN i.estimated THEN 'estimate' ELSE '' END ELSE c.item->>'field' END,
 			c.item->>'from', c.item->>'fromString'
 		FROM seen i LEFT JOIN changes c ON c.issue_id = i.id ORDER BY i.id, c.at DESC, c.id DESC, c.n DESC`,
@@ -229,7 +230,7 @@ func (p past) issues(ctx context.Context, tx metadata.Querier, viewer auth.User,
 	}
 	for rows.Next() {
 		var c change
-		if err := rows.Scan(&c.Issue, &c.Created, &c.Imported, &c.Status, &c.Sprint, &c.Follows, &c.Estimate, &c.At, &c.Field, &c.ID, &c.Text); err != nil {
+		if err := rows.Scan(&c.Issue, &c.Created, &c.Imported, &c.Status, &c.Sprint, &c.Follows, &c.Estimate, &c.Archived, &c.At, &c.Field, &c.ID, &c.Text); err != nil {
 			return err
 		}
 		if len(history) > 0 && history[0].Issue != c.Issue {
@@ -263,7 +264,7 @@ func (p past) follow(history []change, moments []time.Time, states []State) {
 	next := 0
 	for n := len(moments) - 1; n >= 0; n-- {
 		moment := moments[n]
-		if !now.Created.Before(moment) {
+		if !now.Created.Before(moment) || now.Archived != nil && now.Archived.Before(moment) {
 			states[n] = State{}
 			continue
 		}

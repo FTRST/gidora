@@ -104,6 +104,9 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 					return err
 				}
 			}
+			if anchor != nil && at.archived.at != nil {
+				return httpapi.Archived
+			}
 			ids := []int64{}
 			results = nil
 			for _, key := range *in.Issues {
@@ -117,6 +120,9 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 				}
 				if i.projectID != project || i.id == at.id || slices.Contains(ids, i.id) {
 					return httpapi.Fail(http.StatusBadRequest, "Choose distinct issues in the same project.")
+				}
+				if i.archived.at != nil {
+					return httpapi.Archived
 				}
 				if i.follows() {
 					return httpapi.Invalid(map[string]string{"issues": "A sub-task stays with its parent. Move the parent instead."})

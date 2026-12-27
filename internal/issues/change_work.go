@@ -12,6 +12,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
+	"github.com/occupysaas/gidora/internal/notifications"
 	"github.com/occupysaas/gidora/internal/worktime"
 )
 
@@ -255,6 +256,14 @@ func (s *Service) changeWork(w http.ResponseWriter, r *http.Request, u auth.User
 			if _, err = RecordAll(ctx, tx, []int64{i.id}, u, changes...); err != nil {
 				return err
 			}
+		}
+		if adding {
+			err = notifications.Send(ctx, tx, u.AccountID, i.id, notifications.Event{WorklogID: id})
+		} else {
+			err = notifications.ForgetWork(ctx, tx, u.AccountID, id)
+		}
+		if err != nil {
+			return err
 		}
 		if !deleting {
 			result, err = ReadWorklog(ctx, tx, origin, u, i.id, id)

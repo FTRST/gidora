@@ -102,9 +102,9 @@ func (s *Service) next(ctx context.Context) (worked bool, err error) {
 				SELECT DISTINCT r.project_id FROM automation_rules r WHERE r.next_run <= now()
 					AND NOT EXISTS (SELECT FROM automation_events WHERE rule_id = r.id)
 			)
-			SELECT p.id, p.deleted_at IS NOT NULL, d.project_id IS NOT NULL
+			SELECT p.id, p.deleted_at IS NOT NULL OR p.archived_at IS NOT NULL, d.project_id IS NOT NULL
 			FROM projects p LEFT JOIN due d ON d.project_id = p.id
-			WHERE (p.deleted_at IS NULL AND d.project_id IS NOT NULL)
+			WHERE (p.deleted_at IS NULL AND p.archived_at IS NULL AND d.project_id IS NOT NULL)
 				OR (p.id IN (SELECT project_id FROM automation_events)
 					AND (SELECT e.due_at FROM automation_events e WHERE e.project_id = p.id ORDER BY e.id LIMIT 1) <= now())
 			ORDER BY random() LIMIT 1 FOR UPDATE OF p SKIP LOCKED`).Scan(&e.project, &deleted, &scheduled)
@@ -185,6 +185,12 @@ func (s *Service) handle(ctx context.Context, tx pgx.Tx, e event) error {
 	}
 	if !r.active {
 		return nil
+	}
+	// Someone archived the issue before its turn. That is no fault of the rule.
+	var archived bool
+	if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM issues i WHERE i.id = $1 AND i.archived_at IS NOT NULL AND "+access.VisibleIssue("i", "$2")+")",
+		e.issue, r.person.AccountID).Scan(&archived); err != nil || archived {
+		return err
 	}
 	if known, err := noticed(ctx, tx, r.person, e); err != nil || !known {
 		return err

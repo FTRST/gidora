@@ -434,6 +434,9 @@ func (s service) checkRemoval(ctx context.Context, tx pgx.Tx, u auth.User, old, 
 
 // replace puts next in the place of old, except in the lists of schemes.
 func replace(ctx context.Context, tx pgx.Tx, u auth.User, old, next metadata.Type) error {
+	if err := access.Upkeep(ctx, tx); err != nil {
+		return err
+	}
 	rows, err := tx.Query(ctx, "UPDATE issues i SET type_id = $3 WHERE i.type_id = $2 AND "+access.VisibleIssue("i", "$1")+" RETURNING i.id", u.AccountID, old.ID, next.ID)
 	if err != nil {
 		return err

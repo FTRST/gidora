@@ -202,7 +202,7 @@ async function open(event: MouseEvent, entry: Entry) {
             </RouterLink>
             <p v-for="row in entry.events" :key="row.id">
               <bdi v-if="row.bulkIds">{{ row.actor.displayName }}</bdi>
-              <i18n-t v-else :keypath="`notification.${row.kind}`">
+              <i18n-t v-else :keypath="row.kind === 'update' ? `notification.update.${row.event ?? 'updated'}` : `notification.${row.kind}`">
                 <template #rule><bdi>{{ row.ruleName }}</bdi></template>
                 <template #project><bdi>{{ row.projectKey }}</bdi></template>
                 <template #actor><bdi>{{ row.actor.displayName }}</bdi></template>

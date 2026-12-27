@@ -36,6 +36,7 @@ func Routes(mux *http.ServeMux, list *issues.Service) {
 	mux.HandleFunc("GET /rest/api/3/search/jql", s.Auth.Require(s.search))
 	mux.HandleFunc("POST /rest/api/3/search/jql", s.Auth.Require(s.search))
 	mux.HandleFunc("POST /rest/api/3/search/approximate-count", s.Auth.Require(s.count))
+	mux.HandleFunc("POST /rest/api/3/issue/archive", s.Auth.Require(s.archive))
 	mux.HandleFunc("POST /rest/api/3/jql/parse", s.Auth.Require(s.parse))
 	mux.HandleFunc("GET /rest/api/3/jql/autocompletedata", s.Auth.Require(s.reference))
 	mux.HandleFunc("GET /rest/api/3/jql/autocompletedata/suggestions", s.Auth.Require(s.suggestions))
@@ -107,7 +108,13 @@ func (p planned) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, 
 	return p.Tx.Query(ctx, sql, append([]any{ownPlan}, args...)...)
 }
 
+// compile returns the condition of a query, and that the issues belong in lists.
 func compile(ctx context.Context, tx pgx.Tx, viewer string, now time.Time, q *jql.Query) (*builder, string, error) {
+	b, filter, err := condition(ctx, tx, viewer, now, q)
+	return b, " AND " + access.Listed("i") + filter, err
+}
+
+func condition(ctx context.Context, tx pgx.Tx, viewer string, now time.Time, q *jql.Query) (*builder, string, error) {
 	refs, err := resolve(ctx, tx, viewer, q)
 	if err != nil {
 		return nil, "", err
@@ -169,6 +176,9 @@ func (s *service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 		}
 		if in == nil {
 			return httpapi.Fail(400, "Send a JSON object.")
+		}
+		if in.IncludeArchivedProjects != nil && *in.IncludeArchivedProjects {
+			return httpapi.Fail(400, "Searches leave out archived projects. Bring a project back to search in it.")
 		}
 		query, token, requested = value(in.Jql), value(in.NextPageToken), nil
 		if in.Fields != nil {

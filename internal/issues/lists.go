@@ -73,7 +73,7 @@ func (s *Service) labels(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return err
 	}
 	var from = ` FROM (SELECT DISTINCT unnest(i.labels) AS label FROM issues i
-		WHERE ` + access.VisibleIssue("i", "$1") + `) l WHERE strpos(lower(label), lower($2)) > 0`
+		WHERE ` + access.VisibleIssue("i", "$1") + ` AND ` + access.Listed("i") + `) l WHERE strpos(lower(label), lower($2)) > 0`
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from, u.AccountID, q.Get("query")).Scan(&total); err != nil {
 		return err

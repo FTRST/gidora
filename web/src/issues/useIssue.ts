@@ -1,5 +1,6 @@
 import { ref, watch } from 'vue'
 import { api, type Schemas } from '../api/client'
+import type { Archived } from '../archive/archive'
 
 const PATH = '/rest/api/3/issue/{issueIdOrKey}'
 export async function transition(issueIdOrKey: string, id: string) {
@@ -36,6 +37,7 @@ export function useIssue(key: () => string) {
   const inBacklog = ref(false)
   /** Whether the board or the backlog page can show it. */
   const hasPlace = ref(true)
+  const archive = ref<Archived>()
   const fields = ref<Fields>({})
   let latest = 0
 
@@ -52,6 +54,7 @@ export function useIssue(key: () => string) {
         fields.value = data.fields
         screen.value = (data.properties?.screen as PageField[] | undefined) ?? []
         inBacklog.value = data.properties?.inBacklog === true
+        archive.value = data.properties?.archive as Archived | undefined
         hasPlace.value = data.properties?.listed !== false
         result = 'ready'
       } else if (response.status === 404) result = 'missing'
@@ -97,5 +100,5 @@ export function useIssue(key: () => string) {
     return true
   }
 
-  return { status, id, fields, screen, inBacklog, hasPlace, load, refresh, save, saveStatus }
+  return { status, id, fields, screen, inBacklog, hasPlace, archive, load, refresh, save, saveStatus }
 }

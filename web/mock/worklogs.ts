@@ -3,6 +3,7 @@ import { seconds, duration } from '../src/issues/duration.ts'
 import { seesComment, seesIssue, type Doc, type MockIssue, type MockWork, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Context, Handlers } from './handlers.ts'
+import { forgetWork, notify } from './notifications.ts'
 import { can } from './permissions.ts'
 import { checkPictures } from './pictures.ts'
 import { readers } from './views.ts'
@@ -117,6 +118,8 @@ export function workHandlers(issueOf: (c: Call) => MockIssue,
     const w = { id: old?.id ?? String(state.nextId++), author: old?.author ?? state.me, editor: state.me, created: old?.created ?? now,
       updated: now, started, seconds: n, body, deleted: deleting, limit: limit === undefined ? old?.limit : limit ?? undefined }
     i.work = [...(i.work ?? []).filter(x => x !== old), w]
+    if (old) forgetWork(state, i, w.id)
+    else notify(state, i, { workId: w.id })
     if (!old?.limit && !w.limit) {
       i.updated = now
       const items = [

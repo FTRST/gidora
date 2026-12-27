@@ -2,7 +2,7 @@ import type { components } from '../src/api/schema'
 import { canWatch, seesIssue, type Doc, type MockIssue, type MockLink, type MockLinkType, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
-import { can } from './permissions.ts'
+import { can, refuseArchived } from './permissions.ts'
 import type { Views } from './views.ts'
 
 type Operations = 'linkIssues' | 'getIssueLink' | 'deleteIssueLink' | 'getIssueLinkTypes' | 'getIssueLinkType'
@@ -51,7 +51,7 @@ export function linkHandlers(findIssue: (state: State, idOrKey: string) => MockI
     return found
   }
   function mayLink(state: State, ...issues: MockIssue[]) {
-    if (!issues.some((i) => can(state, 'LINK_ISSUES', i.projectId, state.me, i))) throw new ApiError(404, 'You don’t have permission to link these issues.')
+    if (!issues.some((i) => can(state, 'LINK_ISSUES', i.projectId, state.me, i, true))) throw new ApiError(404, 'You don’t have permission to link these issues.')
   }
   function record(state: State, type: MockLinkType, source: MockIssue, destination: MockIssue, added: boolean) {
     const created = new Date().toISOString()
@@ -69,6 +69,7 @@ export function linkHandlers(findIssue: (state: State, idOrKey: string) => MockI
       if (source === destination) throw new ApiError(400, 'An issue can\'t be linked to itself.')
       if (body.comment) mayLink(state, source)
       else mayLink(state, source, destination)
+      for (const i of [source, destination]) refuseArchived(state, i.projectId, i)
       const type = kindOf(state, body.type?.id, body.type?.name)
       const is = (l: MockLink, a: MockIssue, b: MockIssue) => l.typeId === type.id && l.source === a.id && l.destination === b.id
       if (!state.issueLinks.some((l) => is(l, source, destination) || (same(type.inward, type.outward) && is(l, destination, source)))) {
@@ -86,6 +87,7 @@ export function linkHandlers(findIssue: (state: State, idOrKey: string) => MockI
     deleteIssueLink: ({ state, params }) => {
       const { id, type, source, destination } = linkOf(state, params.linkId)
       mayLink(state, source, destination)
+      for (const i of [source, destination]) refuseArchived(state, i.projectId, i)
       state.issueLinks = state.issueLinks.filter((l) => l.id !== id)
       record(state, type, source, destination, false)
       return undefined

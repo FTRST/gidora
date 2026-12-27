@@ -47,3 +47,5 @@ DROP TABLE screen_assignments;
 
 SELECT audit_table('fields','screen_schemes','id','name','screens','description');
 SELECT audit_table('fields','type_screen_schemes','id','name','mappings','description');
+SELECT audit_table('fields','screens','id','name','fields tabs','description');
+SELECT audit_table('projects','projects','id','name','key lead_account_id workflow_id permission_scheme_id security_scheme_id issue_type_scheme_id notification_scheme_id type_screen_scheme_id archived_at','description url');

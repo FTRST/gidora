@@ -39,13 +39,13 @@ function edit(f: S['JiraIssueFields']): S['IssueUpdateDetails'] {
   return { fields, update }
 }
 
-function submit(c: Request, action: string, ids: string[], apply: (one: Request, index: number) => void, notify = true) {
+export function submit(c: Request, action: string, ids: string[], apply: (one: Request, index: number) => void, notify = true) {
   const { state } = c
   const job: S['BulkJob'] = { id: String(state.nextId++), action, status: 'COMPLETE', done: 0, left: 0, failed: 0, failures: [] }
   const told = new Map<string, MockNotification>()
   const processed: string[] = []
   const seen = new Set<string>()
-  names(ids).map(id => findIssue(state, id)).forEach((issue, n) => {
+  names(ids, 10000).map(id => findIssue(state, id)).forEach((issue, n) => {
     if (!issue) {
       job.failures.push({ key: '', reason: 'missing' })
       return
@@ -69,7 +69,7 @@ function submit(c: Request, action: string, ids: string[], apply: (one: Request,
       job.done++
     } catch (e) {
       if (!(e instanceof ApiError)) throw e
-      job.failures.push({ key: issue.key, reason: e.status === 403 ? 'permission' : action === 'transition' ? 'transition' : 'invalid' })
+      job.failures.push({ key: issue.key, reason: e.status === 409 ? e.message === 'withParent' ? 'withParent' : 'archived' : e.status === 403 ? 'permission' : action === 'transition' ? 'transition' : 'invalid' })
     }
   })
   job.failed = job.failures.length
