@@ -82,7 +82,7 @@ in steps of 15 minutes. Check the time zone before saving. Other project adminis
 can see it. It stays with the rule when someone else takes over.
 
 For example, use these properties with the name and actions above to remind people
-on Mondays and Fridays. To send a reminder, use just the comment action.
+on Mondays and Fridays. Choose **Tell people** to send a reminder.
 
 ```json
 {
@@ -112,15 +112,68 @@ issues remain. Saving or turning off the rule cancels the rest.
 | `system:change-assignee` | `type`: `to-selected-user` with `accountId`, or `to-unassigned` |
 | `gidora:move` | `statusId`: makes the first move to this status that the person can make |
 | `gidora:comment` | `text`: a comment for everyone who can see the issue |
+| `gidora:notify` | `recipients` and `text` |
+| `gidora:request` | `url` and a write-only `secret` |
 
 They run in this order, and all or none: if one fails, those before it are undone. Each needs the
 permission that the person would need by hand, for the whole project and not only as reporter or
 assignee. Required fields and the conditions of moves apply too.
 
+## Tell people
+
+A rule can send a message without changing the issue. Recipients see the rule name
+and the project. Their notification settings apply, including their choices about
+email. People who cannot see the issue get nothing. Access is checked again when
+reading and before sending email.
+
+```json
+{
+  "ruleKey": "gidora:notify",
+  "parameters": {
+    "recipients": "assignee,reporter,watchers",
+    "text": "Please review {issue.key} while it is in {issue.status}. {issue.url}"
+  }
+}
+```
+
+Use a comma between recipients. You can include project members with
+`user:accountId` and project groups with `group:groupId`, using their IDs.
+Each person counts once per action, including the rule owner. A trial says
+`notify` without revealing who watches the issue or how anyone set up notifications.
+
+Use up to 1,000 characters of plain text. Braces are reserved for
+`{issue.key}`, `{issue.summary}`, `{issue.status}` and `{issue.url}`.
+Values are inserted once, as they stand at that step. Choose up to 100 people
+per action. The project can address up to 1,000 people across actions in any hour.
+Both limits apply before private settings and access checks. Going over either
+limit fails the whole run.
+
+## Send a web request
+
+Only server administrators can save, try or enable a rule with this action.
+Project administrators can see the host and turn the rule off or delete it.
+Give the receiver a signing secret of 16 to 255 characters. The API never
+returns it. Omit it on edit to keep it for the same address. Changing the
+address requires a secret. Keep secrets out of the address where possible.
+All server administrators can read it.
+
+The receiver gets a signed JSON POST with `rule` (ID and name), `webhookEvent`
+(the rule event), `timestamp` (milliseconds since the Unix epoch), `user` (the
+rule owner) and `issue`. Like [webhooks](webhooks.md), each attempt reads the
+issue with the owner's current rights. The same network restrictions, signature
+and retry intervals apply. Use the identifier header to recognize repeats.
+A trial lists only the destination `hosts`.
+
+Saving, disabling or deleting the rule cancels waiting requests. Deleting the
+issue or moving the project to the trash also cancels them. A request already
+being sent may still arrive. Neither new action starts other rules.
+
 ## What a rule did
 
-The page of a rule shows it, and `GET …/rule/1/runs` lists it: the last 100 runs for issues that you can see. With a `problem`, nothing
-was changed, and `action` says which one went wrong, counted from 1.
+The page of a rule shows it, and `GET …/rule/1/runs` lists it: the last 100 runs for issues that you can see. A `problem` describes a failure and `action` gives its position from 1.
+With `queued`, the changes have been saved and requests were queued for delivery.
+A later entry with both `queued` and `problem` means delivery failed permanently.
+This counts towards ten consecutive failures and leaves the saved changes in place.
 
 The server turns a rule off when it can't work any more, and `stopped` says why:
 

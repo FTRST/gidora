@@ -175,6 +175,9 @@ func auditRecords(w http.ResponseWriter, r *http.Request, accounts *auth.Service
 			var item api.AssociatedItemBean
 			entry := api.AuditRecordBean{ObjectItem: &item}
 			err := row.Scan(&entry.Id, &entry.Created, &entry.AuthorKey, &entry.Description, &entry.EventSource, &entry.Category, &entry.Summary, &item.TypeName, &item.Id, &item.Name, &item.ParentId, &entry.ChangedValues)
+			if entry.Created != nil {
+				entry.Created = new(entry.Created.UTC())
+			}
 			return entry, err
 		})
 		return err

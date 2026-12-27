@@ -99,7 +99,9 @@ function item(state: State, issue: MockIssue, n: MockNotification) {
   return {
     securityLevel: securityOf(state, issue.projectId)?.levels.find(l => l.id === issue.level)?.name,
     id: n.id, issueKey: issue.key, summary: issue.summary, kind: n.kind, created: n.created, read: n.read,
+    bulkIds: n.bulkIds?.filter(id => state.issues.some(i => i.id === id && seesIssue(state, i))),
     actor: { accountId, displayName }, commentId: n.commentId,
+    ...(n.kind === 'rule' && { ruleName: n.ruleName, projectKey: n.projectKey, message: n.message }),
     ...(status && { fromStatus: status.from, toStatus: status.to }),
   }
 }
@@ -108,7 +110,7 @@ const invalid = () => new ApiError(400, 'Invalid notification request.')
 const positive = (s: unknown): s is string => typeof s === 'string' && /^[1-9]\d{0,18}$/.test(s) && BigInt(s) <= 9223372036854775807n
 const micros = (n: MockNotification) => Date.parse(n.created) * 1000
 
-const events = ['assignment', 'mention', 'status', 'comment']
+const events = ['assignment', 'mention', 'status', 'comment', 'rule']
 type Choice = 'all' | 'app' | 'none'
 type Schedule = components['schemas']['EmailSchedule']
 const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
@@ -187,7 +189,7 @@ export const notificationHandlers = {
     state.push = body.enabled
     return undefined
   },
-  getNotificationSettings: ({ state }: { state: State }) => ({ assignment: 'all' as const, mention: 'all' as const, status: 'all' as const, comment: 'all' as const, ...state.notify.get(state.me) }),
+  getNotificationSettings: ({ state }: { state: State }) => ({ assignment: 'all' as const, mention: 'all' as const, status: 'all' as const, comment: 'all' as const, rule: 'all' as const, ...state.notify.get(state.me) }),
   setNotificationSettings({ state, body }: { state: State; body: Record<string, 'all' | 'app' | 'none'> }) {
     if (Object.entries(body).some(([kind, choice]) => !events.includes(kind) || !['all', 'app', 'none'].includes(choice))) throw new ApiError(400, 'Send all, app or none for each event.')
     state.notify.set(state.me, { ...state.notify.get(state.me), ...body })
@@ -201,7 +203,7 @@ export const notificationHandlers = {
       return []
     }
     if (!choices || !Object.keys(choices).length) return []
-    return [{ id: p.id, key: p.key, name: p.name, choices: { assignment: 'general' as const, mention: 'general' as const, status: 'general' as const, comment: 'general' as const, ...choices } }]
+    return [{ id: p.id, key: p.key, name: p.name, choices: { assignment: 'general' as const, mention: 'general' as const, status: 'general' as const, comment: 'general' as const, rule: 'general' as const, ...choices } }]
   }).sort((a, b) => a.name.localeCompare(b.name)),
   setProjectNotificationSettings({ state, params, body }: { state: State; params: Record<string, string>; body: Record<string, Choice | 'general'> }) {
     const key = `${state.me} ${findProject(state, params.projectIdOrKey).id}`

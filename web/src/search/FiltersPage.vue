@@ -140,6 +140,6 @@ async function given() {
     <EmptyState v-else-if="!found.length" :title="t('filter.none')" :text="query ? undefined : t('filter.empty')" />
     <AppButton v-else-if="found.length < total" class="mt-4" @click="showMore(() => list, () => load(true))">{{ t('search.more') }}</AppButton>
   </div>
-  <ShareDialog v-model:open="sharing" :filter="chosen" @changed="shared" />
-  <GiveDialog v-model:open="giving" :filter="chosen" @given="given" />
+  <ShareDialog v-model:open="sharing" :item="chosen" @changed="shared" />
+  <GiveDialog v-model:open="giving" :item="chosen" @given="given" />
 </template>

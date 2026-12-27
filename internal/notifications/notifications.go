@@ -13,6 +13,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -35,7 +36,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 	if e.Assignee == "" && !e.Status && (e.CommentID == 0 || e.Edited) && len(e.Mentioned)+len(e.InComment) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
+	candidates := `
 		-- Each person hears about the first of these events that they didn't turn off.
 		SELECT DISTINCT ON (u.account_id) u.account_id, i.id, candidates.kind, $1,
 			CASE WHEN candidates.kind <> 'comment' THEN NULLIF($5::bigint, 0) END, CASE WHEN candidates.about_comment THEN NULLIF($6::bigint, 0) END
@@ -45,11 +46,11 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 			UNION ALL
 			SELECT 2, 'mention', unnest($9::text[]), true
 			UNION ALL
-			`+throughGroups(2, "$9", "$6")+`
+			` + throughGroups(2, "$9", "$6") + `
 			UNION ALL
 			SELECT 3, 'mention', unnest($7::text[]), false
 			UNION ALL
-			`+throughGroups(3, "$7", "")+`
+			` + throughGroups(3, "$7", "") + `
 			UNION ALL
 			SELECT 4, 'status', w.account_id, false FROM issue_watchers w WHERE w.issue_id = i.id AND w.watching AND $4
 			UNION ALL
@@ -57,20 +58,35 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 		) candidates
 		JOIN users u USING (account_id)
 		WHERE i.id = $2 AND i.project_id IN (SELECT visible_projects($1))
-			AND u.active AND u.account_id <> $1 AND `+access.VisibleIssue("i", "u.account_id")+`
-			AND (NOT candidates.about_comment OR EXISTS (SELECT 1 FROM comments c WHERE c.id = $6 AND `+access.VisibleComment("c", "i", "u.account_id")+`))
-			AND `+choice("u.account_id", "i.project_id", "candidates.kind")+` <> 'none'
-		ORDER BY u.account_id, candidates.rank
+			AND u.active AND u.account_id <> $1 AND ` + access.VisibleIssue("i", "u.account_id") + `
+			AND (NOT candidates.about_comment OR EXISTS (SELECT 1 FROM comments c WHERE c.id = $6 AND ` + access.VisibleComment("c", "i", "u.account_id") + `))
+			AND ` + choice("u.account_id", "i.project_id", "candidates.kind") + ` <> 'none'
+		ORDER BY u.account_id, candidates.rank`
+	args := []any{actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited, e.InComment}
+	if job, bulk := events.BulkJob(ctx); bulk {
+		if job == 0 {
+			return nil
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO bulk_recipients(job,recipient,issue_id,kind,change_id)
+			SELECT $10,recipient,issue_id,kind,change_id FROM (`+candidates+`) AS picked(recipient,issue_id,kind,actor,change_id,comment_id)`, append(args, job)...)
+		return err
+	}
+	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, change_id, comment_id)
+		`+candidates+`
 		-- Someone who heard about the comment is told once if an edit mentions them.
 		ON CONFLICT (comment_id, recipient) WHERE comment_id IS NOT NULL DO UPDATE
 			SET kind = 'mention', created_at = excluded.created_at, read_at = NULL,
 				email_at = excluded.email_at, email_attempts = 0, email_held_until = NULL
 			WHERE notifications.kind <> 'mention'
 		RETURNING id, recipient`,
-		actor, issueID, e.Assignee, e.Status, e.ChangeID, e.CommentID, e.Mentioned, e.Edited, e.InComment)
+		args...)
 	if err != nil {
 		return err
 	}
+	return finish(ctx, tx, actor, rows)
+}
+
+func finish(ctx context.Context, tx pgx.Tx, actor string, rows pgx.Rows) error {
 	var ids []int64
 	var recipients []string
 	var id int64
@@ -84,7 +100,7 @@ func Send(ctx context.Context, tx pgx.Tx, actor string, issueID int64, e Event) 
 	if err := queueAlerts(ctx, tx, ids, recipients); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `DELETE FROM notifications WHERE id IN (
+	_, err := tx.Exec(ctx, `DELETE FROM notifications WHERE id IN (
 		SELECT n.id FROM notifications n JOIN issues i ON i.id = n.issue_id
 		WHERE n.created_at < `+cutoff+` AND `+access.VisibleIssue("i", "$1")+`
 		ORDER BY n.created_at LIMIT 100 FOR UPDATE OF n SKIP LOCKED)`, actor)
@@ -126,6 +142,10 @@ var visible = `n.recipient = $1 AND n.created_at >= ` + cutoff + `
 	AND (n.comment_id IS NULL OR EXISTS (SELECT 1 FROM comments c WHERE c.id = n.comment_id AND ` + access.VisibleComment("c", "i", "$1") + `))`
 
 type item struct {
+	RuleName      *string         `json:"ruleName,omitempty"`
+	ProjectKey    *string         `json:"projectKey,omitempty"`
+	Message       *string         `json:"message,omitempty"`
+	BulkIDs       []string        `json:"bulkIds,omitempty"`
 	SecurityLevel *string         `json:"securityLevel,omitempty"`
 	ID            string          `json:"id"`
 	IssueKey      string          `json:"issueKey"`
@@ -180,7 +200,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 	}
 	rows, err := s.DB.Query(r.Context(), `SELECT n.id::text, p.key || '-' || i.number, i.summary, l.name, n.kind,
 			n.actor, a.display_name, n.created_at, n.read_at IS NOT NULL, n.comment_id::text,
-			status.item->>'fromString', status.item->>'toString'
+			status.item->>'fromString', status.item->>'toString', ARRAY(SELECT x.id::text FROM issues x WHERE x.id=ANY(n.bulk_ids) AND `+access.VisibleIssue("x", "$1")+`), n.rule_name, n.project_key, n.message
 		FROM notifications n JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
 		LEFT JOIN security_levels l ON l.id = i.level_id
 		JOIN users a ON a.account_id = n.actor
@@ -204,7 +224,7 @@ func (s service) list(w http.ResponseWriter, r *http.Request, u auth.User) error
 		}
 		var v item
 		if err := rows.Scan(&v.ID, &v.IssueKey, &v.Summary, &v.SecurityLevel, &v.Kind, &v.Actor.AccountId, &v.Actor.DisplayName,
-			&v.Created, &v.Read, &v.CommentID, &v.FromStatus, &v.ToStatus); err != nil {
+			&v.Created, &v.Read, &v.CommentID, &v.FromStatus, &v.ToStatus, &v.BulkIDs, &v.RuleName, &v.ProjectKey, &v.Message); err != nil {
 			return err
 		}
 		v.Created = v.Created.UTC()
@@ -284,4 +304,38 @@ func (s service) readThrough(w http.ResponseWriter, r *http.Request, u auth.User
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// Tell includes the owner if chosen. A rule acts without their participation.
+func Tell(ctx context.Context, tx pgx.Tx, actor string, issue int64, targets []string, rule, project, message string) error {
+	rows, err := tx.Query(ctx, `INSERT INTO notifications (recipient, issue_id, kind, actor, rule_name, project_key, message)
+		SELECT u.account_id, i.id, 'rule', $1, $4, $5, $6 FROM issues i
+		JOIN users u ON u.account_id = ANY($3::text[]) AND u.active
+		WHERE i.id = $2 AND `+access.VisibleIssue("i", "$1")+`
+			AND `+access.VisibleIssue("i", "u.account_id")+`
+			AND `+choice("u.account_id", "i.project_id", "'rule'")+` <> 'none'
+		RETURNING id, recipient`, actor, issue, targets, rule, project, message)
+	if err != nil {
+		return err
+	}
+	return finish(ctx, tx, actor, rows)
+}
+
+// FinishBulk keeps a single inbox row. Put a mailable issue first so that
+// the usual check of the recipient's settings can also run at send time.
+func FinishBulk(ctx context.Context, tx pgx.Tx, job int64) error {
+	_, err := tx.Exec(ctx, `WITH eligible AS (
+		SELECT b.*,j.owner,`+choice("b.recipient", "i.project_id", "b.kind")+` AS delivery
+		FROM bulk_recipients b JOIN bulk_jobs j ON j.id=b.job JOIN issues i ON i.id=b.issue_id
+		WHERE b.job=$1 AND `+access.VisibleIssue("i", "b.recipient")+`)
+		INSERT INTO notifications(recipient,actor,issue_id,kind,change_id,bulk_ids,bulk_kinds)
+		SELECT recipient,owner,(array_agg(issue_id ORDER BY delivery,issue_id))[1],
+		(array_agg(kind ORDER BY delivery,issue_id))[1],(array_agg(change_id ORDER BY delivery,issue_id))[1],
+		array_agg(issue_id ORDER BY issue_id),array_agg(kind ORDER BY issue_id)
+		FROM eligible WHERE delivery<>'none' GROUP BY recipient,owner`, job)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, "DELETE FROM bulk_recipients WHERE job=$1", job)
+	return err
 }

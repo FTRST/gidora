@@ -45,14 +45,14 @@ func (r rule) lacks(grants access.Grants) access.Permission {
 // checkActions says what is wrong with the actions for u in this project, if
 // anything. It runs when a rule is saved and before each run, because fields,
 // statuses, choices and people can go away.
-func checkActions(ctx context.Context, tx pgx.Tx, u auth.User, project int64, actions []rules.Action) (string, error) {
+func (s *Service) checkActions(ctx context.Context, tx pgx.Tx, u auth.User, project int64, actions []rules.Action) (string, error) {
 	keys := []string{}
 	for _, a := range actions {
 		if a.Key == rules.UpdateField {
 			keys = append(keys, a.Parameters["field"])
 		}
 		for name, text := range a.Parameters {
-			if strings.ContainsRune(text, 0) || utf8.RuneCountInString(text) > mostText {
+			if strings.ContainsRune(name, 0) || strings.ContainsRune(text, 0) || utf8.RuneCountInString(text) > mostText {
 				return fmt.Sprintf("Use at most 10,000 characters in %s, and no null characters.", strconv.Quote(name)), nil
 			}
 		}
@@ -76,7 +76,21 @@ func checkActions(ctx context.Context, tx pgx.Tx, u auth.User, project int64, ac
 	people := make([][]string, len(actions))
 	for n, a := range actions {
 		var message string
-		if people[n], message = checkAction(a, custom, options, statuses); message != "" {
+		switch a.Key {
+		case rules.Notify:
+			message, err = checkMessage(ctx, tx, u.AccountID, project, a.Parameters)
+			if err != nil {
+				return "", err
+			}
+		case rules.Request:
+			message = s.Hooks.CheckURL(a.Parameters["url"])
+			if n := utf8.RuneCountInString(a.Parameters["secret"]); len(a.Parameters) != 2 || n < 16 || n > 255 {
+				message = "Supply an address and a signing secret of 16 to 255 characters."
+			}
+		default:
+			people[n], message = checkAction(a, custom, options, statuses)
+		}
+		if message != "" {
 			return fmt.Sprintf("Action %d: %s", n+1, message), nil
 		}
 	}

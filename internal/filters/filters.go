@@ -55,6 +55,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []ap
 	mux.HandleFunc("GET "+base+"/{id}/permission/{permissionId}", s.Require(s.shares))
 	mux.HandleFunc("DELETE "+base+"/{id}/permission/{permissionId}", s.Require(s.removeShare))
 	mux.HandleFunc("GET /rest/gidora/1/filter/{id}/progress", s.Require(s.progress))
+	mux.HandleFunc("POST /rest/gidora/1/issue-counts", s.Require(s.counts))
 	mux.HandleFunc("GET /rest/api/3/settings/columns", s.Require(s.defaultColumns))
 	mux.HandleFunc("PUT /rest/api/3/settings/columns", s.Require(s.setDefaultColumns))
 }

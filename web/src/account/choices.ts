@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '../stores/session'
 
-export const kinds = ['assignment', 'mention', 'status', 'comment'] as const
+export const kinds = ['assignment', 'mention', 'status', 'comment', 'rule'] as const
 export type Kind = (typeof kinds)[number]
 export type Choice = 'all' | 'app' | 'none'
 

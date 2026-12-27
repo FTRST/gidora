@@ -171,7 +171,7 @@ async function save(action: typeof mode.value | 'star' | 'update') {
       <li v-if="!list.length">{{ t('filter.empty') }}</li>
     </ul>
   </div>
-  <ShareDialog v-model:open="sharing" :filter="current" @changed="shared" />
+  <ShareDialog v-model:open="sharing" :item="current" @changed="shared" />
   <AppDialog v-model:open="open" :title="title" :dirty="name !== initial || star">
     <p v-if="mode === 'delete'"><bdi class="[overflow-wrap:anywhere]">{{ current?.name }}</bdi></p>
     <p v-if="mode === 'delete' && current?.sharePermissions?.length" class="mt-3">{{ t('filter.deleteShared') }}</p>

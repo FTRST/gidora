@@ -219,7 +219,7 @@ func (s *Service) apply(h *hook, in api.WebhookChange) map[string]string {
 	}
 	if in.Url != nil {
 		h.url = strings.TrimSpace(*in.Url)
-		if message := s.checkURL(h.url); message != "" {
+		if message := s.CheckURL(h.url); message != "" {
 			errs["url"] = message
 		}
 	}
@@ -251,8 +251,8 @@ func (s *Service) apply(h *hook, in api.WebhookChange) map[string]string {
 	return errs
 }
 
-// checkURL looks at the text only. Where a name leads is checked while connecting.
-func (s *Service) checkURL(text string) string {
+// CheckURL looks at the text only. Where a name leads is checked while connecting.
+func (s *Service) CheckURL(text string) string {
 	u, err := url.Parse(text)
 	if err != nil || len(text) > 2048 || u.Scheme != "https" && u.Scheme != "http" || u.Hostname() == "" ||
 		strings.HasSuffix(u.Host, ":") || strings.ContainsFunc(text, unicode.IsControl) {

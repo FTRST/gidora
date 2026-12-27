@@ -372,6 +372,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/bulk/issues/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitBulkDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/bulk/issues/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBulkEditableFields"];
+        put?: never;
+        post: operations["submitBulkEdit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/bulk/issues/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAvailableTransitions"];
+        put?: never;
+        post: operations["submitBulkTransition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/bulk/issues/unwatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitBulkUnwatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/bulk/issues/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitBulkWatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/bulk/queue/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBulkOperationProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/component": {
         parameters: {
             query?: never;
@@ -1220,6 +1316,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/issue/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createIssues"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/bulkfetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bulkFetchIssues"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes": {
         parameters: {
             query?: never;
@@ -1246,6 +1374,22 @@ export interface paths {
         get: operations["getCreateIssueMetaIssueTypeId"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issue/watching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["getIsWatchingIssueBulk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2484,6 +2628,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/task/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/task/{taskId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/user": {
         parameters: {
             query?: never;
@@ -2884,6 +3060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBulkJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/dashboard/{id}/favourite": {
         parameters: {
             query?: never;
@@ -2895,6 +3087,22 @@ export interface paths {
         put: operations["setDashboardFavourite"];
         post?: never;
         delete: operations["deleteDashboardFavourite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/dashboard/{id}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setHomeDashboard"];
+        post?: never;
+        delete: operations["deleteHomeDashboard"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3150,6 +3358,38 @@ export interface paths {
         get?: never;
         put: operations["renameGroup"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHomePage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/issue-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["countIssuesByField"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4559,10 +4799,10 @@ export interface components {
         AutoCompleteSuggestions: {
             results?: components["schemas"]["AutoCompleteSuggestion"][];
         };
-        /** @description All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text. */
+        /** @description All parameters are text. system:update-field has field, mode and value, and system:change-assignee has type and accountId, as in workflows. gidora:move has statusId, and gidora:comment has text. gidora:notify has text and comma-separated recipients (assignee, reporter, watchers, user:accountId or group:groupId). gidora:request has url and a write-only secret. Only server administrators receive url. Others receive host. */
         AutomationAction: {
             /** @enum {string} */
-            ruleKey: "system:update-field" | "system:change-assignee" | "gidora:move" | "gidora:comment";
+            ruleKey: "system:update-field" | "system:change-assignee" | "gidora:move" | "gidora:comment" | "gidora:notify" | "gidora:request";
             parameters: {
                 [key: string]: string;
             };
@@ -4636,13 +4876,15 @@ export interface components {
             };
             /**
              * Format: int32
-             * @description Which action went wrong, from 1. Then none of them counts.
+             * @description Which action went wrong, from 1. A delivery failure after queuing leaves the other actions in place.
              */
             action?: number;
             /** @description What went wrong. Left out if it worked. */
             problem?: string;
             /** @description The schedule selected the first 100 of more matches. */
             limited?: boolean;
+            /** @description Requests were queued. With problem, a queued request failed permanently. */
+            queued?: boolean;
         };
         /** @description Newest first. Runs for issues that the caller can't see are left out, also from total. */
         AutomationRuns: {
@@ -4684,6 +4926,8 @@ export interface components {
             total?: number;
             /** @description First five matching keys for a schedule. */
             keys?: string[];
+            notify?: boolean;
+            hosts?: string[];
         };
         AvailableDashboardGadget: {
             readonly moduleKey?: string;
@@ -4757,6 +5001,11 @@ export interface components {
                 [key: string]: string;
             };
         };
+        BulkEditGetFields: {
+            readonly endingBefore?: string;
+            readonly fields?: components["schemas"]["IssueBulkEditField"][];
+            readonly startingAfter?: string;
+        };
         BulkEditShareableEntityRequest: {
             /** @enum {string} */
             action: "changeOwner" | "changePermission" | "addPermission" | "removePermission";
@@ -4771,6 +5020,67 @@ export interface components {
             entityErrors?: {
                 [key: string]: components["schemas"]["BulkEditActionError"];
             };
+        };
+        BulkFailure: {
+            key: string;
+            reason: string;
+        };
+        BulkFetchIssueRequestBean: {
+            expand?: string[];
+            fields?: string[];
+            fieldsByKeys?: boolean;
+            issueIdsOrKeys: string[];
+            properties?: string[];
+        };
+        BulkIssueIsWatching: {
+            readonly issuesIsWatching?: {
+                [key: string]: boolean;
+            };
+        };
+        BulkIssueResults: {
+            readonly issueErrors?: components["schemas"]["IssueError"][];
+            readonly issues?: components["schemas"]["IssueBean"][];
+        };
+        BulkJob: {
+            id: string;
+            action: string;
+            status: string;
+            done: number;
+            failed: number;
+            left: number;
+            failures: components["schemas"]["BulkFailure"][];
+        };
+        BulkOperationErrorResponse: {
+            errors?: components["schemas"]["ErrorMessage"][];
+        };
+        BulkOperationErrorResult: {
+            elementErrors?: components["schemas"]["ErrorCollection"];
+            /** Format: int32 */
+            failedElementNumber?: number;
+            /** Format: int32 */
+            status?: number;
+        };
+        BulkOperationProgress: {
+            /** Format: date-time */
+            created?: string;
+            failedAccessibleIssues?: {
+                [key: string]: string[];
+            };
+            /** Format: int32 */
+            invalidOrInaccessibleIssueCount?: number;
+            processedAccessibleIssues?: number[];
+            /** Format: int64 */
+            progressPercent?: number;
+            /** Format: date-time */
+            started?: string;
+            /** @enum {string} */
+            status?: "ENQUEUED" | "RUNNING" | "COMPLETE" | "FAILED" | "CANCEL_REQUESTED" | "CANCELLED" | "DEAD";
+            submittedBy?: components["schemas"]["User"];
+            readonly taskId?: string;
+            /** Format: int32 */
+            totalIssueCount?: number;
+            /** Format: date-time */
+            updated?: string;
         };
         BulkPermissionGrants: {
             globalPermissions: string[];
@@ -4790,6 +5100,15 @@ export interface components {
             issues?: number[];
             permissions: string[];
             projects?: number[];
+        };
+        BulkTransitionGetAvailableTransitions: {
+            readonly availableTransitions?: components["schemas"]["IssueBulkTransitionForWorkflow"][];
+            readonly endingBefore?: string;
+            readonly startingAfter?: string;
+        };
+        BulkTransitionSubmitInput: {
+            selectedIssueIdsOrKeys: string[];
+            transitionId: string;
         };
         BulkWorklogKeyRequestBean: {
             requests?: components["schemas"]["WorklogCompositeKey"][];
@@ -5040,6 +5359,10 @@ export interface components {
             readonly transition?: components["schemas"]["NestedResponse"];
             readonly watchers?: components["schemas"]["NestedResponse"];
         };
+        CreatedIssues: {
+            readonly errors?: components["schemas"]["BulkOperationErrorResult"][];
+            readonly issues?: components["schemas"]["CreatedIssue"][];
+        };
         CreatedProvisioningToken: {
             token: string;
         };
@@ -5225,6 +5548,9 @@ export interface components {
             };
             /** Format: int32 */
             status?: number;
+        };
+        ErrorMessage: {
+            message?: string;
         };
         EstimateField: {
             id: string;
@@ -5496,7 +5822,7 @@ export interface components {
             securityLevel?: string;
             summary: string;
             /** @enum {string} */
-            kind: "assignment" | "status" | "comment" | "mention";
+            kind: "assignment" | "status" | "comment" | "mention" | "rule";
             actor: {
                 accountId: string;
                 displayName: string;
@@ -5507,6 +5833,10 @@ export interface components {
             fromStatus?: string;
             toStatus?: string;
             commentId?: string;
+            bulkIds?: string[];
+            message?: string;
+            ruleName?: string;
+            projectKey?: string;
         };
         Group: {
             readonly expand?: string;
@@ -5572,6 +5902,9 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        HomePage: {
+            dashboardId?: string;
+        };
         Icon: {
             link?: string;
             title?: string;
@@ -5622,6 +5955,69 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+        };
+        IssueBulkDeletePayload: {
+            selectedIssueIdsOrKeys: string[];
+            /** @default true */
+            sendBulkNotification: boolean | null;
+        };
+        IssueBulkEditField: {
+            description?: string;
+            fieldOptions?: components["schemas"]["IssueBulkOperationsFieldOption"][];
+            id?: string;
+            isRequired?: boolean;
+            multiSelectFieldOptions?: ("ADD" | "REMOVE" | "REPLACE" | "REMOVE_ALL")[];
+            name?: string;
+            searchUrl?: string;
+            type?: string;
+            unavailableMessage?: string;
+        };
+        IssueBulkEditPayload: {
+            editedFieldsInput: components["schemas"]["JiraIssueFields"];
+            selectedActions: string[];
+            selectedIssueIdsOrKeys: string[];
+            /** @default true */
+            sendBulkNotification: boolean | null;
+        };
+        IssueBulkOperationsFieldOption: Record<string, never>;
+        IssueBulkTransitionForWorkflow: {
+            readonly isTransitionsFiltered?: boolean;
+            readonly issues?: string[];
+            readonly transitions?: components["schemas"]["SimplifiedIssueTransition"][];
+        };
+        IssueBulkTransitionPayload: {
+            bulkTransitionInputs: components["schemas"]["BulkTransitionSubmitInput"][];
+            /** @default true */
+            sendBulkNotification: boolean | null;
+        };
+        IssueBulkWatchOrUnwatchPayload: {
+            selectedIssueIdsOrKeys: string[];
+        };
+        IssueCount: {
+            name: string;
+            /** Format: int64 */
+            count: number;
+            jql: string;
+            project?: string;
+        };
+        IssueCounts: {
+            /** Format: int64 */
+            total: number;
+            jql: string;
+            values: components["schemas"]["IssueCount"][];
+            empty?: components["schemas"]["IssuesWithoutValue"];
+            others?: components["schemas"]["IssuesWithOtherValues"];
+        };
+        IssueCountsRequest: {
+            filterId?: string;
+            jql?: string;
+            field: string;
+            /** Format: int32 */
+            maxValues?: number;
+        };
+        IssueError: {
+            readonly errorMessage?: string;
+            readonly id?: string;
         };
         IssueFields: {
             summary?: string;
@@ -5693,6 +6089,9 @@ export interface components {
         IssueLinkTypes: {
             readonly issueLinkTypes?: components["schemas"]["IssueLinkType"][];
         };
+        IssueList: {
+            issueIds: string[];
+        };
         IssueScreen: {
             id: string;
             name: string;
@@ -5738,6 +6137,11 @@ export interface components {
             readonly to?: components["schemas"]["StatusDetails"];
         } & {
             [key: string]: unknown;
+        };
+        IssueTransitionStatus: {
+            /** Format: int32 */
+            readonly statusId?: number;
+            readonly statusName?: string;
         };
         IssueTypeCatalogue: {
             types: components["schemas"]["IssueTypeInUse"][];
@@ -6145,6 +6549,22 @@ export interface components {
                 [key: string]: components["schemas"]["FieldMetadata"];
             };
         };
+        IssuesUpdateBean: {
+            issueUpdates?: components["schemas"]["IssueUpdateDetails"][];
+        } & {
+            [key: string]: unknown;
+        };
+        IssuesWithOtherValues: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            values: number;
+        };
+        IssuesWithoutValue: {
+            /** Format: int64 */
+            count: number;
+            jql: string;
+        };
         JQLCountRequestBean: {
             jql?: string;
         };
@@ -6169,17 +6589,128 @@ export interface components {
                 [key: string]: string;
             };
         };
+        JiraCascadingSelectField: {
+            childOptionValue?: components["schemas"]["JiraSelectedOptionField"];
+            fieldId: string;
+            parentOptionValue: components["schemas"]["JiraSelectedOptionField"];
+        };
+        JiraColorField: {
+            color: components["schemas"]["JiraColorInput"];
+            fieldId: string;
+        };
+        JiraColorInput: {
+            name: string;
+        };
+        JiraComponentField: {
+            /** Format: int64 */
+            componentId: number;
+        };
+        JiraDateField: {
+            date?: components["schemas"]["JiraDateInput"];
+            fieldId: string;
+        };
+        JiraDateInput: {
+            formattedDate: string;
+        };
+        JiraDateTimeField: {
+            dateTime: components["schemas"]["JiraDateTimeInput"];
+            fieldId: string;
+        };
+        JiraDateTimeInput: {
+            formattedDateTime: string;
+        };
+        JiraDurationField: {
+            originalEstimateField: string;
+        };
         JiraFinding: {
             group: string;
             code: string;
             count: number;
             args: string[];
         };
+        JiraGroupInput: {
+            groupName: string;
+        };
+        JiraIssueFields: {
+            cascadingSelectFields?: components["schemas"]["JiraCascadingSelectField"][];
+            clearableNumberFields?: components["schemas"]["JiraNumberField"][];
+            colorFields?: components["schemas"]["JiraColorField"][];
+            datePickerFields?: components["schemas"]["JiraDateField"][];
+            dateTimePickerFields?: components["schemas"]["JiraDateTimeField"][];
+            issueType?: components["schemas"]["JiraIssueTypeField"];
+            labelsFields?: components["schemas"]["JiraLabelsField"][];
+            multipleGroupPickerFields?: components["schemas"]["JiraMultipleGroupPickerField"][];
+            multipleSelectClearableUserPickerFields?: components["schemas"]["JiraMultipleSelectUserPickerField"][];
+            multipleSelectFields?: components["schemas"]["JiraMultipleSelectField"][];
+            multipleVersionPickerFields?: components["schemas"]["JiraMultipleVersionPickerField"][];
+            multiselectComponents?: components["schemas"]["JiraMultiSelectComponentField"];
+            originalEstimateField?: components["schemas"]["JiraDurationField"];
+            priority?: components["schemas"]["JiraPriorityField"];
+            richTextFields?: components["schemas"]["JiraRichTextField"][];
+            singleGroupPickerFields?: components["schemas"]["JiraSingleGroupPickerField"][];
+            singleLineTextFields?: components["schemas"]["JiraSingleLineTextField"][];
+            singleSelectClearableUserPickerFields?: components["schemas"]["JiraSingleSelectUserPickerField"][];
+            singleSelectFields?: components["schemas"]["JiraSingleSelectField"][];
+            singleVersionPickerFields?: components["schemas"]["JiraSingleVersionPickerField"][];
+            status?: components["schemas"]["JiraStatusInput"];
+            timeTrackingField?: components["schemas"]["JiraTimeTrackingField"];
+            urlFields?: components["schemas"]["JiraUrlField"][];
+        };
+        JiraIssueTypeField: {
+            issueTypeId: string;
+        };
+        JiraLabelPropertiesInputJackson1: {
+            /** @enum {string} */
+            color?: "GREY_LIGHTEST" | "GREY_LIGHTER" | "GREY" | "GREY_DARKER" | "GREY_DARKEST" | "PURPLE_LIGHTEST" | "PURPLE_LIGHTER" | "PURPLE" | "PURPLE_DARKER" | "PURPLE_DARKEST" | "BLUE_LIGHTEST" | "BLUE_LIGHTER" | "BLUE" | "BLUE_DARKER" | "BLUE_DARKEST" | "TEAL_LIGHTEST" | "TEAL_LIGHTER" | "TEAL" | "TEAL_DARKER" | "TEAL_DARKEST" | "GREEN_LIGHTEST" | "GREEN_LIGHTER" | "GREEN" | "GREEN_DARKER" | "GREEN_DARKEST" | "LIME_LIGHTEST" | "LIME_LIGHTER" | "LIME" | "LIME_DARKER" | "LIME_DARKEST" | "YELLOW_LIGHTEST" | "YELLOW_LIGHTER" | "YELLOW" | "YELLOW_DARKER" | "YELLOW_DARKEST" | "ORANGE_LIGHTEST" | "ORANGE_LIGHTER" | "ORANGE" | "ORANGE_DARKER" | "ORANGE_DARKEST" | "RED_LIGHTEST" | "RED_LIGHTER" | "RED" | "RED_DARKER" | "RED_DARKEST" | "MAGENTA_LIGHTEST" | "MAGENTA_LIGHTER" | "MAGENTA" | "MAGENTA_DARKER" | "MAGENTA_DARKEST";
+            name?: string;
+        };
+        JiraLabelsField: {
+            /** @enum {string} */
+            bulkEditMultiSelectFieldOption: "ADD" | "REMOVE" | "REPLACE" | "REMOVE_ALL";
+            fieldId: string;
+            labelProperties?: components["schemas"]["JiraLabelPropertiesInputJackson1"][];
+            labels: components["schemas"]["JiraLabelsInput"][];
+        };
+        JiraLabelsInput: {
+            name: string;
+        };
+        JiraMultiSelectComponentField: {
+            /** @enum {string} */
+            bulkEditMultiSelectFieldOption: "ADD" | "REMOVE" | "REPLACE" | "REMOVE_ALL";
+            components: components["schemas"]["JiraComponentField"][];
+            fieldId: string;
+        };
+        JiraMultipleGroupPickerField: {
+            fieldId: string;
+            groups: components["schemas"]["JiraGroupInput"][];
+        };
+        JiraMultipleSelectField: {
+            fieldId: string;
+            options: components["schemas"]["JiraSelectedOptionField"][];
+        };
+        JiraMultipleSelectUserPickerField: {
+            fieldId: string;
+            users?: components["schemas"]["JiraUserField"][];
+        };
+        JiraMultipleVersionPickerField: {
+            /** @enum {string} */
+            bulkEditMultiSelectFieldOption: "ADD" | "REMOVE" | "REPLACE" | "REMOVE_ALL";
+            fieldId: string;
+            versions: components["schemas"]["JiraVersionField"][];
+        };
+        JiraNumberField: {
+            fieldId: string;
+            /** Format: double */
+            value?: number;
+        };
         JiraPerson: {
             id: string;
             name: string;
             email: string;
             match: string;
+        };
+        JiraPriorityField: {
+            priorityId: string;
         };
         JiraProject: {
             key: string;
@@ -6192,6 +6723,15 @@ export interface components {
             done: boolean;
             findings: components["schemas"]["JiraFinding"][];
         };
+        JiraRichTextField: {
+            fieldId: string;
+            richText: components["schemas"]["JiraRichTextInput"];
+        };
+        JiraRichTextInput: {
+            adfValue?: {
+                [key: string]: unknown;
+            };
+        };
         JiraRun: {
             id: string;
             step: string;
@@ -6201,6 +6741,30 @@ export interface components {
             projects: components["schemas"]["JiraProject"][];
             people: components["schemas"]["JiraPerson"][];
         };
+        JiraSelectedOptionField: {
+            /** Format: int64 */
+            optionId?: number;
+        };
+        JiraSingleGroupPickerField: {
+            fieldId: string;
+            group: components["schemas"]["JiraGroupInput"];
+        };
+        JiraSingleLineTextField: {
+            fieldId: string;
+            text: string;
+        };
+        JiraSingleSelectField: {
+            fieldId: string;
+            option: components["schemas"]["JiraSelectedOptionField"];
+        };
+        JiraSingleSelectUserPickerField: {
+            fieldId: string;
+            user?: components["schemas"]["JiraUserField"];
+        };
+        JiraSingleVersionPickerField: {
+            fieldId: string;
+            version: components["schemas"]["JiraVersionField"];
+        };
         JiraStatus: {
             description?: string;
             id?: string;
@@ -6208,6 +6772,22 @@ export interface components {
             scope?: components["schemas"]["StatusScope"];
             /** @enum {string} */
             statusCategory?: "TODO" | "IN_PROGRESS" | "DONE";
+        };
+        JiraStatusInput: {
+            statusId: string;
+        };
+        JiraTimeTrackingField: {
+            timeRemaining: string;
+        };
+        JiraUrlField: {
+            fieldId: string;
+            url: string;
+        };
+        JiraUserField: {
+            accountId: string;
+        };
+        JiraVersionField: {
+            versionId?: string;
         };
         JiraWorkflow: {
             created?: string | null;
@@ -6422,6 +7002,8 @@ export interface components {
             status?: "all" | "app" | "none";
             /** @enum {string} */
             comment?: "all" | "app" | "none";
+            /** @enum {string} */
+            rule?: "all" | "app" | "none";
         };
         Operations: {
             readonly linkGroups?: components["schemas"]["SoftwareLinkGroup"][];
@@ -7152,6 +7734,8 @@ export interface components {
             status?: "general" | "all" | "app" | "none";
             /** @enum {string} */
             comment?: "general" | "all" | "app" | "none";
+            /** @enum {string} */
+            rule?: "general" | "all" | "app" | "none";
         };
         ProjectNotificationSettings: {
             id: string;
@@ -7609,6 +8193,12 @@ export interface components {
             name?: string;
             /** Format: int64 */
             projectConfigurationId?: number;
+        };
+        SimplifiedIssueTransition: {
+            readonly to?: components["schemas"]["IssueTransitionStatus"];
+            /** Format: int32 */
+            readonly transitionId?: number;
+            readonly transitionName?: string;
         };
         SiteWebhook: {
             id: string;
@@ -8110,6 +8700,9 @@ export interface components {
             statuses: components["schemas"]["StatusUpdate"][];
         };
         StringList: Record<string, never>;
+        SubmittedBulkOperation: {
+            taskId?: string;
+        };
         TaskProgressBeanObject: {
             description?: string;
             /** Format: int64 */
@@ -10554,6 +11147,404 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    submitBulkDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBulkDeletePayload"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmittedBulkOperation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+        };
+    };
+    getBulkEditableFields: {
+        parameters: {
+            query: {
+                issueIdsOrKeys: string;
+                searchText?: string;
+                endingBefore?: string;
+                startingAfter?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkEditGetFields"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+        };
+    };
+    submitBulkEdit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBulkEditPayload"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmittedBulkOperation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+        };
+    };
+    getAvailableTransitions: {
+        parameters: {
+            query: {
+                issueIdsOrKeys: string;
+                endingBefore?: string;
+                startingAfter?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkTransitionGetAvailableTransitions"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+        };
+    };
+    submitBulkTransition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBulkTransitionPayload"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmittedBulkOperation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+        };
+    };
+    submitBulkUnwatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBulkWatchOrUnwatchPayload"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmittedBulkOperation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+        };
+    };
+    submitBulkWatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueBulkWatchOrUnwatchPayload"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmittedBulkOperation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+        };
+    };
+    getBulkOperationProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationProgress"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationErrorResponse"];
                 };
             };
         };
@@ -14383,6 +15374,84 @@ export interface operations {
             };
         };
     };
+    createIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssuesUpdateBean"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedIssues"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedIssues"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bulkFetchIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkFetchIssueRequestBean"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkIssueResults"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getCreateIssueMetaIssueTypes: {
         parameters: {
             query?: {
@@ -14455,6 +15524,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIsWatchingIssueBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueList"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkIssueIsWatching"];
                 };
             };
             /** @description Unauthorized */
@@ -20228,6 +21328,107 @@ export interface operations {
             };
         };
     };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskProgressBeanObject"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
     getUser: {
         parameters: {
             query?: {
@@ -21441,6 +22642,26 @@ export interface operations {
             };
         };
     };
+    getBulkJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkJob"][];
+                };
+            };
+        };
+    };
     setDashboardFavourite: {
         parameters: {
             query?: never;
@@ -21476,6 +22697,74 @@ export interface operations {
         };
     };
     deleteDashboardFavourite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setHomeDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteHomeDashboard: {
         parameters: {
             query?: never;
             header?: never;
@@ -22426,6 +23715,85 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getHomePage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    countIssuesByField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCountsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCounts"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -24,13 +24,15 @@ import (
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/rules"
 	"github.com/occupysaas/gidora/internal/search"
+	"github.com/occupysaas/gidora/internal/webhooks"
 )
 
 const mostRules = 20 // of a project
 
 // Service manages the rules of projects and carries them out.
 type Service struct {
-	DB *pgxpool.Pool
+	DB    *pgxpool.Pool
+	Hooks *webhooks.Service
 
 	auth     *auth.Service
 	projects *projects.Service
@@ -126,6 +128,13 @@ func (s *Service) show(r *http.Request, tx pgx.Tx, u auth.User, found ...rule) (
 			Person: f.person.API(s.auth.Origin(r), u), Version: f.version, Created: f.created.UTC(), Changed: f.changed.UTC(),
 		}
 		for _, a := range f.actions {
+			if a.Key == rules.Request {
+				address := a.Parameters["url"]
+				a.Parameters = map[string]string{"host": host(address)}
+				if u.Administrator {
+					a.Parameters = map[string]string{"url": address}
+				}
+			}
 			out[n].Actions = append(out[n].Actions, api.AutomationAction{RuleKey: api.AutomationActionRuleKey(a.Key), Parameters: a.Parameters})
 		}
 		if f.shown(u, readable[n]) {
@@ -262,12 +271,15 @@ func (r *rule) apply(in api.AutomationRuleChange) map[string]string {
 }
 
 // check refuses a rule that couldn't work for its person now.
-func (r rule) check(ctx context.Context, tx pgx.Tx, grants access.Grants) error {
+func (s *Service) check(ctx context.Context, tx pgx.Tx, r rule, grants access.Grants) error {
+	if r.requests() && !grants.Can(access.Administer) {
+		return requestsOnly
+	}
 	if lacking := r.lacks(grants); lacking != "" {
 		return httpapi.Invalid(map[string]string{"actions": "You don’t have the permission “" + lacking.Name() + "” in the whole project, and a rule does nothing that you can’t do."})
 	}
 	errs := map[string]string{}
-	message, err := checkActions(ctx, tx, r.person, r.project, r.actions)
+	message, err := s.checkActions(ctx, tx, r.person, r.project, r.actions)
 	if err != nil {
 		return err
 	}
@@ -307,7 +319,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if count >= mostRules {
 			return httpapi.Fail(http.StatusConflict, "A project can have at most 20 rules. Delete one first.")
 		}
-		if err := n.check(ctx, tx, grants); err != nil {
+		if err := s.check(ctx, tx, n, grants); err != nil {
 			return err
 		}
 		if err := tx.QueryRow(ctx, `INSERT INTO automation_rules (project_id, name, event, jql, actions, actor, active, schedule, next_run)
@@ -354,6 +366,12 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request, u auth.User) er
 			_, err = tx.Exec(ctx, `UPDATE automation_rules SET active = false, next_run = NULL, version = version + 1, changed_at = now()
 				WHERE id = $1 AND project_id IN (SELECT visible_projects($2))`, after.id, u.AccountID)
 		} else {
+			if before.requests() && !grants.Can(access.Administer) {
+				return requestsOnly
+			}
+			if in.Actions != nil && before.requests() {
+				after.keepSecrets(before)
+			}
 			after.person = u
 			if in.Jql == nil {
 				readable, err := search.Readable(ctx, tx, u, []string{before.jql})
@@ -364,7 +382,7 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request, u auth.User) er
 					return httpapi.Invalid(map[string]string{"jql": "The rule would act for you, and its condition names something that you can’t see. Enter another condition."})
 				}
 			}
-			if err := after.check(ctx, tx, grants); err != nil {
+			if err := s.check(ctx, tx, after, grants); err != nil {
 				return err
 			}
 			_, err = tx.Exec(ctx, `UPDATE automation_rules SET name = $2, event = $3, jql = $4, actions = $5, actor = $6, active = $7, schedule = $8, next_run = $9,
@@ -373,6 +391,9 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request, u auth.User) er
 				after.id, after.name, after.event, after.jql, after.actions, u.AccountID, after.active, after.schedule, after.nextRun)
 		}
 		if err != nil {
+			return err
+		}
+		if _, err = tx.Exec(ctx, `DELETE FROM automation_requests WHERE rule_id = $1 AND $2::bigint IN (SELECT visible_projects($3))`, after.id, project, u.AccountID); err != nil {
 			return err
 		}
 		if !after.active || after.event != before.event || before.schedule != nil {
@@ -437,7 +458,7 @@ func (s *Service) runs(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		if err := tx.QueryRow(ctx, "SELECT count(*)"+from, found.id, u.AccountID).Scan(&out.Total); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT n.id::text, n.ran_at, i.id::text, p.key || '-' || i.number, n.action, n.problem,
+		rows, err := tx.Query(ctx, `SELECT n.id::text, n.ran_at, i.id::text, p.key || '-' || i.number, n.action, n.problem, n.queued,
 			CASE WHEN n.limited_by IS NOT NULL AND cardinality(n.limited_by) = (
 				SELECT count(*) FROM issues m WHERE m.id = ANY(n.limited_by) AND `+access.VisibleIssue("m", "$2")+`) THEN true END`+from+" ORDER BY n.id DESC LIMIT $3 OFFSET $4",
 			found.id, u.AccountID, size, start)
@@ -445,7 +466,7 @@ func (s *Service) runs(w http.ResponseWriter, r *http.Request, u auth.User) erro
 			return err
 		}
 		out.Values, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (v api.AutomationRun, err error) {
-			err = row.Scan(&v.Id, &v.Time, &v.Issue.Id, &v.Issue.Key, &v.Action, &v.Problem, &v.Limited)
+			err = row.Scan(&v.Id, &v.Time, &v.Issue.Id, &v.Issue.Key, &v.Action, &v.Problem, &v.Queued, &v.Limited)
 			v.Time = v.Time.UTC()
 			return v, err
 		})
@@ -498,7 +519,7 @@ func (s *Service) try(w http.ResponseWriter, r *http.Request, u auth.User) error
 			issueID = issue.ID
 		}
 		found.person = u
-		if err := found.check(ctx, tx, grants); err != nil {
+		if err := s.check(ctx, tx, found, grants); err != nil {
 			problem, known := explain(err)
 			if !known {
 				return err
@@ -507,7 +528,11 @@ func (s *Service) try(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return errTried
 		}
 		if found.schedule != nil {
-			return scheduledTrial(ctx, tx, found, &out)
+			err := scheduledTrial(ctx, tx, found, &out)
+			if out.Matches {
+				found.previewMessages(&out)
+			}
+			return err
 		}
 		out.Matches = true
 		if found.jql != "" {

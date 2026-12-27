@@ -43,6 +43,9 @@ var pauses = []time.Duration{10 * time.Second, time.Minute, 5 * time.Minute, 15 
 // behind, and its event stays.
 func (s *Service) Run(ctx context.Context) {
 	var all sync.WaitGroup
+	for range senders {
+		all.Go(func() { s.sendRequests(ctx) })
+	}
 	for n := range workers {
 		all.Go(func() {
 			// They take turns to look, so an event waits about half a second.
@@ -80,6 +83,7 @@ type event struct {
 	id, project, rule, issue int64
 	change, comment          *int64
 	chain                    []int64
+	queued                   bool
 }
 
 // next deals with the oldest event of a project, in one transaction. It returns
@@ -116,7 +120,7 @@ func (s *Service) next(ctx context.Context) (worked bool, err error) {
 			return err
 		}
 		if scheduled {
-			return enqueueSchedule(running, tx, e.project)
+			return s.enqueueSchedule(running, tx, e.project)
 		}
 		err = tx.QueryRow(running, `SELECT id, rule_id, issue_id, change_id, comment_id, chain FROM (
 			SELECT * FROM automation_events WHERE project_id = $1 ORDER BY id LIMIT 1) e WHERE due_at <= now()`, e.project).
@@ -172,7 +176,7 @@ func (s *Service) postpone(ctx context.Context, e event) error {
 // handle carries out the rule for the event, if it still can and should. The
 // project is locked.
 func (s *Service) handle(ctx context.Context, tx pgx.Tx, e event) error {
-	r, reason, problem, err := load(ctx, tx, e)
+	r, reason, problem, err := s.load(ctx, tx, e)
 	if err != nil {
 		return err
 	}
@@ -197,12 +201,16 @@ func (s *Service) handle(ctx context.Context, tx pgx.Tx, e event) error {
 			return nil
 		}
 	}
-	action, problem, err := s.carryOut(events.ByRule(ctx, e.id, append(e.chain, r.id)), tx, r, e.issue)
+	action, problem, err := s.carryOut(events.ByRule(ctx, e.id, append(e.chain, r.id)), tx, r, e.issue, e.id)
 	if err != nil {
 		return err
 	}
 	if problem != "" {
 		return failed(ctx, tx, e, &action, problem)
+	}
+	if r.requests() {
+		e.queued = true
+		return record(ctx, tx, e, nil, "")
 	}
 	if _, err := tx.Exec(ctx, "UPDATE automation_rules SET failures = 0 WHERE id = $1 AND failures <> 0", r.id); err != nil {
 		return err
@@ -212,13 +220,16 @@ func (s *Service) handle(ctx context.Context, tx pgx.Tx, e event) error {
 
 // load reads the rule of an event, with the reason to turn it off if its person
 // lost something or an action no longer works.
-func load(ctx context.Context, tx pgx.Tx, e event) (r rule, reason, problem string, err error) {
+func (s *Service) load(ctx context.Context, tx pgx.Tx, e event) (r rule, reason, problem string, err error) {
 	rows, err := tx.Query(ctx, columns+" WHERE r.id = $1 FOR SHARE OF u", e.rule)
 	if err != nil {
 		return r, "", "", err
 	}
 	if r, err = pgx.CollectExactlyOneRow(rows, scan); err != nil || !r.active {
 		return r, "", "", err
+	}
+	if r.person.Active && r.requests() && !r.person.Administrator {
+		return r, "permission", string(access.Administer), nil
 	}
 	if !r.person.Active {
 		return r, "account", "", nil
@@ -236,7 +247,7 @@ func load(ctx context.Context, tx pgx.Tx, e event) (r rule, reason, problem stri
 	if lacking := r.lacks(grants); lacking != "" {
 		return r, "permission", string(lacking), nil
 	}
-	if problem, err = checkActions(ctx, tx, r.person, r.project, r.actions); problem != "" {
+	if problem, err = s.checkActions(ctx, tx, r.person, r.project, r.actions); problem != "" {
 		reason = "invalidAction"
 	}
 	return r, reason, problem, err
@@ -264,12 +275,23 @@ func request(ctx context.Context, issue string) *http.Request {
 
 // carryOut does all actions, or none and says which one went wrong. ctx says
 // which rules led to this.
-func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, r rule, issue int64) (action int, problem string, err error) {
+func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, r rule, issue, eventID int64) (action int, problem string, err error) {
 	err = pgx.BeginFunc(ctx, tx, func(tx pgx.Tx) error {
 		for n, a := range r.actions {
 			action = n + 1
 			on := request(ctx, strconv.FormatInt(issue, 10))
-			if a.Key == rules.Comment {
+			switch a.Key {
+			case rules.Notify:
+				if err := s.tell(ctx, tx, r, issue, a.Parameters); err != nil {
+					return err
+				}
+			case rules.Request:
+				if _, err := tx.Exec(ctx, `INSERT INTO automation_requests (rule_id, issue_id, event_id, action)
+					SELECT $1, i.id, $3, $4 FROM issues i WHERE i.id = $2 AND `+access.VisibleIssue("i", "$5"),
+					r.id, issue, eventID, action, r.person.AccountID); err != nil {
+					return err
+				}
+			case rules.Comment:
 				in, wrong := issues.ReadComment(comment(a))
 				if len(wrong) > 0 {
 					return httpapi.Invalid(wrong)
@@ -277,8 +299,10 @@ func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, r rule, issue int64) 
 				if err := comments.AddIn(on, tx, r.person, in); err != nil {
 					return err
 				}
-			} else if err := s.issues.Perform(on, tx, r.person, a); err != nil {
-				return err
+			default:
+				if err := s.issues.Perform(on, tx, r.person, a); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -308,8 +332,8 @@ func explain(err error) (text string, known bool) {
 
 // record writes to the log of the rule. Without a problem the run worked.
 func record(ctx context.Context, tx pgx.Tx, e event, action *int, problem string) error {
-	if _, err := tx.Exec(ctx, `INSERT INTO automation_runs (rule_id, issue_id, action, problem, limited_by)
-		VALUES ($1, $2, $3, nullif($4, ''), (SELECT limited_by FROM automation_events WHERE id = $5))`, e.rule, e.issue, action, problem, e.id); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO automation_runs (rule_id, issue_id, action, problem, limited_by, queued)
+		VALUES ($1, $2, $3, nullif($4, ''), (SELECT limited_by FROM automation_events WHERE id = $5), nullif($6::boolean, false))`, e.rule, e.issue, action, problem, e.id, e.queued); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `DELETE FROM automation_runs WHERE rule_id = $1
@@ -340,6 +364,9 @@ func stop(ctx context.Context, tx pgx.Tx, rule int64, reason, problem string) er
 	if _, err := tx.Exec(ctx, "UPDATE automation_rules SET active = false, next_run = NULL, stopped = $2, problem = nullif($3, '') WHERE id = $1", rule, reason, problem); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, "DELETE FROM automation_requests WHERE rule_id = $1", rule); err != nil {
+		return err
+	}
 	return drop(ctx, tx, rule)
 }
 
@@ -350,7 +377,7 @@ func (s *Service) preview(ctx context.Context, tx pgx.Tx, r rule, issue int64, o
 		issue, r.person.AccountID).Scan(&last); err != nil {
 		return err
 	}
-	action, problem, err := s.carryOut(events.ByRule(ctx, 0, []int64{r.id}), tx, r, issue)
+	action, problem, err := s.carryOut(events.ByRule(ctx, 0, []int64{r.id}), tx, r, issue, 0)
 	if err != nil {
 		return err
 	}
@@ -382,6 +409,7 @@ func (s *Service) preview(ctx context.Context, tx pgx.Tx, r rule, issue int64, o
 		}
 		out.Changes = append(out.Changes, items...)
 	}
+	r.previewMessages(out)
 	for _, a := range r.actions {
 		if a.Key == rules.Comment {
 			out.Comments++

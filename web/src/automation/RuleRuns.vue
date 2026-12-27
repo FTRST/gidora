@@ -61,7 +61,8 @@ void load()
           <span class="text-muted"> · {{ formatMoment(r.time) }}</span>
         </p>
         <p v-if="r.limited" class="font-bold">{{ t('automation.limited') }}</p>
-        <p v-if="!r.problem">{{ t('automation.worked') }}</p>
+        <p v-if="!r.problem">{{ t(r.queued ? 'automation.queued' : 'automation.worked') }}</p>
+        <p v-else-if="r.queued" class="font-bold">{{ t('automation.deliveryFailed', { number: r.action }) }}</p>
         <template v-else>
           <p class="font-bold">{{ r.action ? t('automation.failed', { number: r.action }) : t('automation.runFailed') }}</p>
           <ServerText :text="r.problem" />

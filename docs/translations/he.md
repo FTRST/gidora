@@ -15,6 +15,8 @@
 | Epic | אפיק | An issue that others are in. |
 | Sub-task | תת-משימה | Its parent is the משימת אב. |
 | Board | לוח | Use צבר משימות for the backlog. |
+| Dashboard | לוח מחוונים | Keep distinct from לוח, the board. |
+| Gadget | גאדג׳ט | One part of a dashboard. |
 | API token | אסימון API | Join a Hebrew prefix with a maqaf as in ה־API. |
 
 Use action nouns on controls and plural imperatives in instructions.

@@ -25,6 +25,7 @@ import (
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/automation"
 	"github.com/occupysaas/gidora/internal/demo"
+	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/jira"
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/notifications"
@@ -227,6 +228,7 @@ func run(ctx context.Context, ready func(address string)) error {
 	work.Go(func() { live.Run(working) })
 	work.Go(func() { hooks.Run(working) })
 	work.Go(func() { automatic.Run(working) })
+	work.Go(func() { issues.RunBulk(working, db) })
 	work.Go(func() { notifications.Alerts{DB: db, Site: site}.Run(working) })
 	if sender != nil {
 		work.Go(func() { notifications.Emails{DB: db, Mail: sender, Site: site}.Run(working) })

@@ -13,7 +13,7 @@ onMounted(() => requestAnimationFrame(() => (shown.value = true)))
 // "Try again" goes away when it's used. The heading above takes its focus.
 onBeforeUnmount(async () => {
   if (!root.value?.contains(document.activeElement)) return
-  const section = root.value.closest('section')
+  const section = root.value.closest('section, article')
   await nextTick()
   if (document.activeElement !== document.body) return
   const heading = section?.querySelector<HTMLElement>('h2') ?? document.querySelector<HTMLElement>('main h1')

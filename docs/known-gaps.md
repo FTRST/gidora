@@ -10,6 +10,12 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
+- [Bulk changes](designs/a14-bulk-changes.md) edit one field at a time and leave out
+  time estimates. The first
+  selected issue supplies the choices. A different screen or project can refuse
+  the value. Status changes need a common transition and cannot fill in a form.
+  There is no undo or move between projects. The mock finishes jobs immediately.
+
 - [Single sign-on](single-sign-on.md) takes groups from one provider only. Without
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
@@ -33,7 +39,7 @@ nothing limits repeated sign-in attempts.
   pictures up to about 50 megapixels, and nothing limits the total size of files. [Search](designs/w7-search-files.md) checks whether an issue
   has files. It cannot match file names, types or contents.
 - [Notifications](designs/n3-notification-list.md) cover assignments, status
-  changes, new comments and mentions. People [choose](designs/n6-notification-settings.md) which
+  changes, new comments, mentions and messages from rules. People [choose](designs/n6-notification-settings.md) which
   of these reach them in the app and by [email](email.md), in general and for single projects.
   [Emails](designs/n7-quiet-notifications.md) can come once a day and pause in quiet hours,
   which are the same on each chosen day. If Gidora doesn't run for a day, it drops the
@@ -93,8 +99,9 @@ nothing limits repeated sign-in attempts.
 - [Reports over time](designs/r3-progress-reports.md) go back 400 days at most, and velocity shows the last ten closed
   sprints. Velocity is that of a project, whatever the filter of a board. The report of a filter counts the issues that it finds today, not those
   that it would have found then. Nothing lists the issues behind a number.
-- [Dashboards](designs/r4-dashboards.md) have an API for layouts and settings. The page and what gadgets show
-  are still missing. The home page is almost empty.
+- [Dashboards](designs/r5-dashboard-pages.md) show the results of a filter, numbers of issues, and plain text. Reports
+  can't be shown on them yet. Gadgets move through their menu, not by dragging, and nothing refreshes by itself.
+  The color that the API can give a gadget isn't shown.
 - People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they
@@ -156,7 +163,7 @@ in English.
 
 - [Issue types](designs/a5-issue-types.md) keep the level they were added with, and their icons
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
-  are in the way, but nothing changes the type of many issues at once.
+  are in the way. You can change their type from search.
 
 - Each project uses one global workflow for all issue types. Changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
@@ -181,9 +188,10 @@ in English.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps).
 - [Automation rules](automation.md) can run once a day on chosen weekdays for up to 100 issues.
-  They can't send separate messages or look at what a field was
-  before. Changes to many issues at once start none, and nobody is told when the server turns a rule
-  off. What went wrong with a query, an action or a run is only said in English.
+  They can tell people and send signed web requests. They can't set request headers,
+  write custom request bodies or look at what a field was before. Changes to many issues
+  at once start none, and nobody is told when the server turns a rule off. Detailed server
+  errors for queries and actions are in English.
 - [Jira import](designs/j2-import-issues.md) reads visible Jira Cloud data
   once. It skips group memberships, and restricted comments unless a role or
   group has the same name.

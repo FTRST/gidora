@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { open } from './helpers'
 
 const path = '/rest/gidora/1/notification-settings'
-const everything = { assignment: 'all', mention: 'all', status: 'all', comment: 'all' }
+const everything = { assignment: 'all', mention: 'all', status: 'all', comment: 'all', rule: 'all' }
 
 // Everyone here signs in as the same person, so the choices are not really saved.
 test('choose events, also without email', async ({ page }) => {

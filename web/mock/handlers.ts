@@ -1,6 +1,7 @@
 // One handler for each operation in the API contract. The types come from the
 // contract, so a missing handler or a wrong shape fails type checking.
 import { administrationHandlers } from './administration.ts'
+import { bulkHandlers } from './bulk.ts'
 import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
@@ -16,6 +17,7 @@ import { levelInfo, securityHandlers } from './security.ts'
 import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
+import { countHandlers } from './counts.ts'
 import { dashboardHandlers } from './dashboards.ts'
 import { filterHandlers } from './filters.ts'
 import { findGroup, groupHandlers } from './groups.ts'
@@ -132,7 +134,7 @@ function addUser(state: State, displayName: string, emailAddress: string) {
 }
 
 const projectOf = ({ state, params }: Any) => findProject(state, params.projectIdOrKey)
-function findIssue(state: State, value: string) {
+export function findIssue(state: State, value: string) {
   const key = value.toUpperCase()
   const match = /^([A-Z][A-Z0-9]*)-(\d{1,9})$/.exec(key)
   const project = match && state.projects.find((p) => p.key === match[1] || p.formerKeys?.includes(match[1]!))
@@ -1091,7 +1093,9 @@ export const handlers: Handlers = {
   },
   countIssues: ({ state, body }) => ({ count: search(state, body.jql).length }),
 
+  ...countHandlers,
   ...dashboardHandlers,
+  ...bulkHandlers,
   ...filterHandlers(columnNames),
 
   ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
