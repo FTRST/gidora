@@ -6,6 +6,7 @@ import { catchFocus } from '../app/focus'
 import TransitionDialog from '../issues/TransitionDialog.vue'
 import { useNames } from '../issues/names'
 import TypeName from '../issues/TypeName.vue'
+import PriorityName from '../issues/PriorityName.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -256,7 +257,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
               <span class="flex flex-wrap gap-2 text-sm">
                 <span v-if="column.statuses.length > 1 || sections" class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.status') }} </span><bdi>{{ name('status', card.fields?.status?.name) }}</bdi></span>
                 <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.type') }} </span><TypeName :type="card.fields?.issuetype" /></span>
-                <span class="rounded bg-tag px-2"><span class="sr-only">{{ t('issue.priority') }} </span>{{ name('priority', card.fields?.priority?.name) }}</span>
+                <span class="inline-flex items-center gap-1"><span class="sr-only">{{ t('issue.priority') }} </span><PriorityName :priority="card.fields?.priority" /></span>
                 <span v-if="card.fields?.parent" class="min-w-0 rounded border border-rule px-2"><span class="sr-only">{{ t('parent.title') }} </span><bdi>{{ isSubtask(card) ? card.fields.parent.key : card.fields.parent.fields?.summary }}</bdi></span>
                 <span v-if="points(card) != null" class="min-w-0 rounded bg-tag px-2">{{ show(points(card)!) }}</span>
               </span>

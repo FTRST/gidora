@@ -493,6 +493,78 @@ func (e ContextDefaultValueUpdateMode) Valid() bool {
 	}
 }
 
+// Defines values for CreatePriorityDetailsIconUrl.
+const (
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesblockerNewPng  CreatePriorityDetailsIconUrl = "/images/icons/priorities/blocker_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesblockerPng     CreatePriorityDetailsIconUrl = "/images/icons/priorities/blocker.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiescriticalNewPng CreatePriorityDetailsIconUrl = "/images/icons/priorities/critical_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiescriticalPng    CreatePriorityDetailsIconUrl = "/images/icons/priorities/critical.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieshighNewPng     CreatePriorityDetailsIconUrl = "/images/icons/priorities/high_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieshighPng        CreatePriorityDetailsIconUrl = "/images/icons/priorities/high.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieshighestNewPng  CreatePriorityDetailsIconUrl = "/images/icons/priorities/highest_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieshighestPng     CreatePriorityDetailsIconUrl = "/images/icons/priorities/highest.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieslowNewPng      CreatePriorityDetailsIconUrl = "/images/icons/priorities/low_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieslowPng         CreatePriorityDetailsIconUrl = "/images/icons/priorities/low.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieslowestNewPng   CreatePriorityDetailsIconUrl = "/images/icons/priorities/lowest_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritieslowestPng      CreatePriorityDetailsIconUrl = "/images/icons/priorities/lowest.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesmajorNewPng    CreatePriorityDetailsIconUrl = "/images/icons/priorities/major_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesmajorPng       CreatePriorityDetailsIconUrl = "/images/icons/priorities/major.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesmediumNewPng   CreatePriorityDetailsIconUrl = "/images/icons/priorities/medium_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesmediumPng      CreatePriorityDetailsIconUrl = "/images/icons/priorities/medium.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesminorNewPng    CreatePriorityDetailsIconUrl = "/images/icons/priorities/minor_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiesminorPng       CreatePriorityDetailsIconUrl = "/images/icons/priorities/minor.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiestrivialNewPng  CreatePriorityDetailsIconUrl = "/images/icons/priorities/trivial_new.png"
+	CreatePriorityDetailsIconUrlImagesiconsprioritiestrivialPng     CreatePriorityDetailsIconUrl = "/images/icons/priorities/trivial.png"
+)
+
+// Valid indicates whether the value is a known member of the CreatePriorityDetailsIconUrl enum.
+func (e CreatePriorityDetailsIconUrl) Valid() bool {
+	switch e {
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesblockerNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesblockerPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiescriticalNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiescriticalPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieshighNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieshighPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieshighestNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieshighestPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieslowNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieslowPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieslowestNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritieslowestPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesmajorNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesmajorPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesmediumNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesmediumPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesminorNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiesminorPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiestrivialNewPng:
+		return true
+	case CreatePriorityDetailsIconUrlImagesiconsprioritiestrivialPng:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateProjectDetailsAssigneeType.
 const (
 	CreateProjectDetailsAssigneeTypePROJECTLEAD CreateProjectDetailsAssigneeType = "PROJECT_LEAD"
@@ -3211,6 +3283,39 @@ func (e StatusUpdateStatusCategory) Valid() bool {
 	}
 }
 
+// Defines values for TaskProgressBeanJsonNodeStatus.
+const (
+	TaskProgressBeanJsonNodeStatusCANCELLED       TaskProgressBeanJsonNodeStatus = "CANCELLED"
+	TaskProgressBeanJsonNodeStatusCANCELREQUESTED TaskProgressBeanJsonNodeStatus = "CANCEL_REQUESTED"
+	TaskProgressBeanJsonNodeStatusCOMPLETE        TaskProgressBeanJsonNodeStatus = "COMPLETE"
+	TaskProgressBeanJsonNodeStatusDEAD            TaskProgressBeanJsonNodeStatus = "DEAD"
+	TaskProgressBeanJsonNodeStatusENQUEUED        TaskProgressBeanJsonNodeStatus = "ENQUEUED"
+	TaskProgressBeanJsonNodeStatusFAILED          TaskProgressBeanJsonNodeStatus = "FAILED"
+	TaskProgressBeanJsonNodeStatusRUNNING         TaskProgressBeanJsonNodeStatus = "RUNNING"
+)
+
+// Valid indicates whether the value is a known member of the TaskProgressBeanJsonNodeStatus enum.
+func (e TaskProgressBeanJsonNodeStatus) Valid() bool {
+	switch e {
+	case TaskProgressBeanJsonNodeStatusCANCELLED:
+		return true
+	case TaskProgressBeanJsonNodeStatusCANCELREQUESTED:
+		return true
+	case TaskProgressBeanJsonNodeStatusCOMPLETE:
+		return true
+	case TaskProgressBeanJsonNodeStatusDEAD:
+		return true
+	case TaskProgressBeanJsonNodeStatusENQUEUED:
+		return true
+	case TaskProgressBeanJsonNodeStatusFAILED:
+		return true
+	case TaskProgressBeanJsonNodeStatusRUNNING:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskProgressBeanObjectStatus.
 const (
 	TaskProgressBeanObjectStatusCANCELLED       TaskProgressBeanObjectStatus = "CANCELLED"
@@ -3355,6 +3460,78 @@ func (e UpdateCustomFieldDetailsSearcherKey) Valid() bool {
 	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesUserpickergroupsearcher:
 		return true
 	case UpdateCustomFieldDetailsSearcherKeyComAtlassianJiraPluginSystemCustomfieldtypesVersionsearcher:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdatePriorityDetailsIconUrl.
+const (
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesblockerNewPng  UpdatePriorityDetailsIconUrl = "/images/icons/priorities/blocker_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesblockerPng     UpdatePriorityDetailsIconUrl = "/images/icons/priorities/blocker.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiescriticalNewPng UpdatePriorityDetailsIconUrl = "/images/icons/priorities/critical_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiescriticalPng    UpdatePriorityDetailsIconUrl = "/images/icons/priorities/critical.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieshighNewPng     UpdatePriorityDetailsIconUrl = "/images/icons/priorities/high_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieshighPng        UpdatePriorityDetailsIconUrl = "/images/icons/priorities/high.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieshighestNewPng  UpdatePriorityDetailsIconUrl = "/images/icons/priorities/highest_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieshighestPng     UpdatePriorityDetailsIconUrl = "/images/icons/priorities/highest.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieslowNewPng      UpdatePriorityDetailsIconUrl = "/images/icons/priorities/low_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieslowPng         UpdatePriorityDetailsIconUrl = "/images/icons/priorities/low.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieslowestNewPng   UpdatePriorityDetailsIconUrl = "/images/icons/priorities/lowest_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritieslowestPng      UpdatePriorityDetailsIconUrl = "/images/icons/priorities/lowest.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesmajorNewPng    UpdatePriorityDetailsIconUrl = "/images/icons/priorities/major_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesmajorPng       UpdatePriorityDetailsIconUrl = "/images/icons/priorities/major.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesmediumNewPng   UpdatePriorityDetailsIconUrl = "/images/icons/priorities/medium_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesmediumPng      UpdatePriorityDetailsIconUrl = "/images/icons/priorities/medium.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesminorNewPng    UpdatePriorityDetailsIconUrl = "/images/icons/priorities/minor_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiesminorPng       UpdatePriorityDetailsIconUrl = "/images/icons/priorities/minor.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiestrivialNewPng  UpdatePriorityDetailsIconUrl = "/images/icons/priorities/trivial_new.png"
+	UpdatePriorityDetailsIconUrlImagesiconsprioritiestrivialPng     UpdatePriorityDetailsIconUrl = "/images/icons/priorities/trivial.png"
+)
+
+// Valid indicates whether the value is a known member of the UpdatePriorityDetailsIconUrl enum.
+func (e UpdatePriorityDetailsIconUrl) Valid() bool {
+	switch e {
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesblockerNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesblockerPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiescriticalNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiescriticalPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieshighNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieshighPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieshighestNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieshighestPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieslowNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieslowPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieslowestNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritieslowestPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesmajorNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesmajorPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesmediumNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesmediumPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesminorNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiesminorPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiestrivialNewPng:
+		return true
+	case UpdatePriorityDetailsIconUrlImagesiconsprioritiestrivialPng:
 		return true
 	default:
 		return false
@@ -4651,6 +4828,27 @@ func (e ParseJqlQueriesParamsValidation) Valid() bool {
 	case ParseJqlQueriesParamsValidationStrict:
 		return true
 	case ParseJqlQueriesParamsValidationWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetPrioritySchemesParamsOrderBy.
+const (
+	GetPrioritySchemesParamsOrderByMinusName GetPrioritySchemesParamsOrderBy = "-name"
+	GetPrioritySchemesParamsOrderByName      GetPrioritySchemesParamsOrderBy = "name"
+	GetPrioritySchemesParamsOrderByPlusName  GetPrioritySchemesParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the GetPrioritySchemesParamsOrderBy enum.
+func (e GetPrioritySchemesParamsOrderBy) Valid() bool {
+	switch e {
+	case GetPrioritySchemesParamsOrderByMinusName:
+		return true
+	case GetPrioritySchemesParamsOrderByName:
+		return true
+	case GetPrioritySchemesParamsOrderByPlusName:
 		return true
 	default:
 		return false
@@ -6508,6 +6706,29 @@ type CreateNotificationSchemeDetails struct {
 	Name                     *string                           `json:"name,omitempty"`
 	NotificationSchemeEvents *[]NotificationSchemeEventDetails `json:"notificationSchemeEvents,omitempty"`
 	AdditionalProperties     map[string]any                    `json:"-"`
+}
+
+// CreatePriorityDetails defines model for CreatePriorityDetails.
+type CreatePriorityDetails struct {
+	AvatarId             *int64                        `json:"avatarId,omitempty"`
+	Description          *string                       `json:"description"`
+	IconUrl              *CreatePriorityDetailsIconUrl `json:"iconUrl"`
+	Name                 *string                       `json:"name,omitempty"`
+	StatusColor          *string                       `json:"statusColor,omitempty"`
+	AdditionalProperties map[string]any                `json:"-"`
+}
+
+// CreatePriorityDetailsIconUrl defines model for CreatePriorityDetails.IconUrl.
+type CreatePriorityDetailsIconUrl string
+
+// CreatePrioritySchemeDetails defines model for CreatePrioritySchemeDetails.
+type CreatePrioritySchemeDetails struct {
+	DefaultPriorityId *int64           `json:"defaultPriorityId,omitempty"`
+	Description       *string          `json:"description,omitempty"`
+	Mappings          *PriorityMapping `json:"mappings,omitempty"`
+	Name              *string          `json:"name,omitempty"`
+	PriorityIds       *[]int64         `json:"priorityIds,omitempty"`
+	ProjectIds        *[]int64         `json:"projectIds,omitempty"`
 }
 
 // CreateProjectDetails defines model for CreateProjectDetails.
@@ -9362,6 +9583,28 @@ type PageBeanPriority struct {
 	Values     *[]Priority `json:"values,omitempty"`
 }
 
+// PageBeanPrioritySchemeWithPaginatedPrioritiesAndProjects defines model for PageBeanPrioritySchemeWithPaginatedPrioritiesAndProjects.
+type PageBeanPrioritySchemeWithPaginatedPrioritiesAndProjects struct {
+	IsLast     *bool                                               `json:"isLast,omitempty"`
+	MaxResults *int32                                              `json:"maxResults,omitempty"`
+	NextPage   *string                                             `json:"nextPage,omitempty"`
+	Self       *string                                             `json:"self,omitempty"`
+	StartAt    *int64                                              `json:"startAt,omitempty"`
+	Total      *int64                                              `json:"total,omitempty"`
+	Values     *[]PrioritySchemeWithPaginatedPrioritiesAndProjects `json:"values,omitempty"`
+}
+
+// PageBeanPriorityWithSequence defines model for PageBeanPriorityWithSequence.
+type PageBeanPriorityWithSequence struct {
+	IsLast     *bool                   `json:"isLast,omitempty"`
+	MaxResults *int32                  `json:"maxResults,omitempty"`
+	NextPage   *string                 `json:"nextPage,omitempty"`
+	Self       *string                 `json:"self,omitempty"`
+	StartAt    *int64                  `json:"startAt,omitempty"`
+	Total      *int64                  `json:"total,omitempty"`
+	Values     *[]PriorityWithSequence `json:"values,omitempty"`
+}
+
 // PageBeanProject defines model for PageBeanProject.
 type PageBeanProject struct {
 	IsLast     *bool      `json:"isLast,omitempty"`
@@ -9704,6 +9947,89 @@ type Priority struct {
 	Self                 *string                   `json:"self,omitempty"`
 	StatusColor          *string                   `json:"statusColor,omitempty"`
 	AdditionalProperties map[string]any            `json:"-"`
+}
+
+// PriorityCatalogue defines model for PriorityCatalogue.
+type PriorityCatalogue struct {
+	Priorities []PriorityInUse       `json:"priorities"`
+	Schemes    []PrioritySchemeInUse `json:"schemes"`
+}
+
+// PriorityId defines model for PriorityId.
+type PriorityId struct {
+	Id                   *string        `json:"id,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
+}
+
+// PriorityInUse defines model for PriorityInUse.
+type PriorityInUse struct {
+	AvatarId    int    `json:"avatarId"`
+	Description string `json:"description"`
+	Id          string `json:"id"`
+	InUse       bool   `json:"inUse"`
+	IsDefault   *bool  `json:"isDefault,omitempty"`
+	Issues      int    `json:"issues"`
+	Name        string `json:"name"`
+	Position    int    `json:"position"`
+	StatusColor string `json:"statusColor"`
+}
+
+// PriorityMapping defines model for PriorityMapping.
+type PriorityMapping struct {
+	In  *map[string]int64 `json:"in,omitempty"`
+	Out *map[string]int64 `json:"out,omitempty"`
+}
+
+// PrioritySchemeChangesWithoutMappings defines model for PrioritySchemeChangesWithoutMappings.
+type PrioritySchemeChangesWithoutMappings struct {
+	Ids *[]int64 `json:"ids,omitempty"`
+}
+
+// PrioritySchemeId defines model for PrioritySchemeId.
+type PrioritySchemeId struct {
+	Id   *string                   `json:"id,omitempty"`
+	Task *TaskProgressBeanJsonNode `json:"task,omitempty"`
+}
+
+// PrioritySchemeInUse defines model for PrioritySchemeInUse.
+type PrioritySchemeInUse struct {
+	DefaultPriorityId *string  `json:"defaultPriorityId,omitempty"`
+	Description       string   `json:"description"`
+	Id                string   `json:"id"`
+	IsDefault         bool     `json:"isDefault"`
+	Name              string   `json:"name"`
+	PriorityIds       []string `json:"priorityIds"`
+	Projects          []struct {
+		Id   string `json:"id"`
+		Key  string `json:"key"`
+		Name string `json:"name"`
+	} `json:"projects"`
+}
+
+// PrioritySchemeWithPaginatedPrioritiesAndProjects defines model for PrioritySchemeWithPaginatedPrioritiesAndProjects.
+type PrioritySchemeWithPaginatedPrioritiesAndProjects struct {
+	Default              *bool                         `json:"default,omitempty"`
+	DefaultPriorityId    *string                       `json:"defaultPriorityId,omitempty"`
+	Description          *string                       `json:"description,omitempty"`
+	Id                   string                        `json:"id"`
+	IsDefault            *bool                         `json:"isDefault,omitempty"`
+	Name                 string                        `json:"name"`
+	Priorities           *PageBeanPriorityWithSequence `json:"priorities,omitempty"`
+	Projects             *PageBeanProjectDetails       `json:"projects,omitempty"`
+	Self                 *string                       `json:"self,omitempty"`
+	AdditionalProperties map[string]any                `json:"-"`
+}
+
+// PriorityWithSequence defines model for PriorityWithSequence.
+type PriorityWithSequence struct {
+	Description *string `json:"description,omitempty"`
+	IconUrl     *string `json:"iconUrl,omitempty"`
+	Id          *string `json:"id,omitempty"`
+	IsDefault   *bool   `json:"isDefault,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Self        *string `json:"self,omitempty"`
+	Sequence    *string `json:"sequence,omitempty"`
+	StatusColor *string `json:"statusColor,omitempty"`
 }
 
 // Program defines model for Program.
@@ -10190,6 +10516,13 @@ type RemoteObject struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// ReorderIssuePriorities defines model for ReorderIssuePriorities.
+type ReorderIssuePriorities struct {
+	After    *string   `json:"after,omitempty"`
+	Ids      *[]string `json:"ids,omitempty"`
+	Position *string   `json:"position,omitempty"`
+}
+
 // ReorderIssueResolutionsRequest defines model for ReorderIssueResolutionsRequest.
 type ReorderIssueResolutionsRequest struct {
 	After    *string   `json:"after,omitempty"`
@@ -10576,6 +10909,11 @@ type Session struct {
 type SetDefaultLevelsRequest struct {
 	DefaultValues        *[]DefaultLevelValue `json:"defaultValues,omitempty"`
 	AdditionalProperties map[string]any       `json:"-"`
+}
+
+// SetDefaultPriorityRequest defines model for SetDefaultPriorityRequest.
+type SetDefaultPriorityRequest struct {
+	Id *string `json:"id,omitempty"`
 }
 
 // SetDefaultResolutionRequest defines model for SetDefaultResolutionRequest.
@@ -11276,6 +11614,26 @@ type SubmittedBulkOperation struct {
 	TaskId *string `json:"taskId,omitempty"`
 }
 
+// TaskProgressBeanJsonNode defines model for TaskProgressBeanJsonNode.
+type TaskProgressBeanJsonNode struct {
+	Description    *string                        `json:"description,omitempty"`
+	ElapsedRuntime int64                          `json:"elapsedRuntime"`
+	Finished       *int64                         `json:"finished,omitempty"`
+	Id             string                         `json:"id"`
+	LastUpdate     int64                          `json:"lastUpdate"`
+	Message        *string                        `json:"message,omitempty"`
+	Progress       int64                          `json:"progress"`
+	Result         *JsonNode                      `json:"result,omitempty"`
+	Self           string                         `json:"self"`
+	Started        *int64                         `json:"started,omitempty"`
+	Status         TaskProgressBeanJsonNodeStatus `json:"status"`
+	Submitted      int64                          `json:"submitted"`
+	SubmittedBy    int64                          `json:"submittedBy"`
+}
+
+// TaskProgressBeanJsonNodeStatus defines model for TaskProgressBeanJsonNode.Status.
+type TaskProgressBeanJsonNodeStatus string
+
 // TaskProgressBeanObject defines model for TaskProgressBeanObject.
 type TaskProgressBeanObject struct {
 	Description    *string                      `json:"description,omitempty"`
@@ -11395,6 +11753,43 @@ type UpdateNotificationSchemeDetails struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// UpdatePrioritiesInSchemeRequestBean defines model for UpdatePrioritiesInSchemeRequestBean.
+type UpdatePrioritiesInSchemeRequestBean struct {
+	Add                  *PrioritySchemeChangesWithoutMappings `json:"add,omitempty"`
+	Remove               *PrioritySchemeChangesWithoutMappings `json:"remove,omitempty"`
+	AdditionalProperties map[string]any                        `json:"-"`
+}
+
+// UpdatePriorityDetails defines model for UpdatePriorityDetails.
+type UpdatePriorityDetails struct {
+	AvatarId             *int64                        `json:"avatarId,omitempty"`
+	Description          *string                       `json:"description"`
+	IconUrl              *UpdatePriorityDetailsIconUrl `json:"iconUrl"`
+	Name                 *string                       `json:"name"`
+	StatusColor          *string                       `json:"statusColor"`
+	AdditionalProperties map[string]any                `json:"-"`
+}
+
+// UpdatePriorityDetailsIconUrl defines model for UpdatePriorityDetails.IconUrl.
+type UpdatePriorityDetailsIconUrl string
+
+// UpdatePrioritySchemeRequestBean defines model for UpdatePrioritySchemeRequestBean.
+type UpdatePrioritySchemeRequestBean struct {
+	DefaultPriorityId *int64                               `json:"defaultPriorityId,omitempty"`
+	Description       *string                              `json:"description,omitempty"`
+	Mappings          *PriorityMapping                     `json:"mappings,omitempty"`
+	Name              *string                              `json:"name,omitempty"`
+	Priorities        *UpdatePrioritiesInSchemeRequestBean `json:"priorities,omitempty"`
+	Projects          *UpdateProjectsInSchemeRequestBean   `json:"projects,omitempty"`
+}
+
+// UpdatePrioritySchemeResponseBean defines model for UpdatePrioritySchemeResponseBean.
+type UpdatePrioritySchemeResponseBean struct {
+	PriorityScheme       *PrioritySchemeWithPaginatedPrioritiesAndProjects `json:"priorityScheme,omitempty"`
+	Task                 *TaskProgressBeanJsonNode                         `json:"task,omitempty"`
+	AdditionalProperties map[string]any                                    `json:"-"`
+}
+
 // UpdateProjectDetails defines model for UpdateProjectDetails.
 type UpdateProjectDetails struct {
 	AssigneeType        *UpdateProjectDetailsAssigneeType `json:"assigneeType,omitempty"`
@@ -11414,6 +11809,13 @@ type UpdateProjectDetails struct {
 
 // UpdateProjectDetailsAssigneeType defines model for UpdateProjectDetails.AssigneeType.
 type UpdateProjectDetailsAssigneeType string
+
+// UpdateProjectsInSchemeRequestBean defines model for UpdateProjectsInSchemeRequestBean.
+type UpdateProjectsInSchemeRequestBean struct {
+	Add                  *PrioritySchemeChangesWithoutMappings `json:"add,omitempty"`
+	Remove               *PrioritySchemeChangesWithoutMappings `json:"remove,omitempty"`
+	AdditionalProperties map[string]any                        `json:"-"`
+}
 
 // UpdateResolutionDetails defines model for UpdateResolutionDetails.
 type UpdateResolutionDetails struct {
@@ -13115,6 +13517,44 @@ type SearchPrioritiesParams struct {
 	Expand       *string   `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetPrioritySchemesParams defines parameters for GetPrioritySchemes.
+type GetPrioritySchemesParams struct {
+	StartAt     *string                          `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *string                          `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	PriorityId  *[]int64                         `form:"priorityId,omitempty" json:"priorityId,omitempty"`
+	SchemeId    *[]int64                         `form:"schemeId,omitempty" json:"schemeId,omitempty"`
+	SchemeName  *string                          `form:"schemeName,omitempty" json:"schemeName,omitempty"`
+	OnlyDefault *bool                            `form:"onlyDefault,omitempty" json:"onlyDefault,omitempty"`
+	OrderBy     *GetPrioritySchemesParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Expand      *string                          `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetPrioritySchemesParamsOrderBy defines parameters for GetPrioritySchemes.
+type GetPrioritySchemesParamsOrderBy string
+
+// GetAvailablePrioritiesByPrioritySchemeParams defines parameters for GetAvailablePrioritiesByPriorityScheme.
+type GetAvailablePrioritiesByPrioritySchemeParams struct {
+	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *string   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Query      *string   `form:"query,omitempty" json:"query,omitempty"`
+	SchemeId   string    `form:"schemeId" json:"schemeId"`
+	Exclude    *[]string `form:"exclude,omitempty" json:"exclude,omitempty"`
+}
+
+// GetPrioritiesByPrioritySchemeParams defines parameters for GetPrioritiesByPriorityScheme.
+type GetPrioritiesByPrioritySchemeParams struct {
+	StartAt    *string `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *string `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
+// GetProjectsByPrioritySchemeParams defines parameters for GetProjectsByPriorityScheme.
+type GetProjectsByPrioritySchemeParams struct {
+	StartAt    *string  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *string  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ProjectId  *[]int64 `form:"projectId,omitempty" json:"projectId,omitempty"`
+	Query      *string  `form:"query,omitempty" json:"query,omitempty"`
+}
+
 // SearchProjectsParams defines parameters for SearchProjects.
 type SearchProjectsParams struct {
 	StartAt       *int64                        `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -14563,6 +15003,24 @@ type UpdatePermissionSchemeJSONRequestBody = PermissionScheme
 // CreatePermissionGrantJSONRequestBody defines body for CreatePermissionGrant for application/json ContentType.
 type CreatePermissionGrantJSONRequestBody = PermissionGrant
 
+// CreatePriorityJSONRequestBody defines body for CreatePriority for application/json ContentType.
+type CreatePriorityJSONRequestBody = CreatePriorityDetails
+
+// SetDefaultPriorityJSONRequestBody defines body for SetDefaultPriority for application/json ContentType.
+type SetDefaultPriorityJSONRequestBody = SetDefaultPriorityRequest
+
+// MovePrioritiesJSONRequestBody defines body for MovePriorities for application/json ContentType.
+type MovePrioritiesJSONRequestBody = ReorderIssuePriorities
+
+// UpdatePriorityJSONRequestBody defines body for UpdatePriority for application/json ContentType.
+type UpdatePriorityJSONRequestBody = UpdatePriorityDetails
+
+// CreatePrioritySchemeJSONRequestBody defines body for CreatePriorityScheme for application/json ContentType.
+type CreatePrioritySchemeJSONRequestBody = CreatePrioritySchemeDetails
+
+// UpdatePrioritySchemeJSONRequestBody defines body for UpdatePriorityScheme for application/json ContentType.
+type UpdatePrioritySchemeJSONRequestBody = UpdatePrioritySchemeRequestBean
+
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProjectDetails
 
@@ -15841,6 +16299,130 @@ func (a CreateNotificationSchemeDetails) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'notificationSchemeEvents': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for CreatePriorityDetails. Returns the specified
+// element and whether it was found
+func (a CreatePriorityDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for CreatePriorityDetails
+func (a *CreatePriorityDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for CreatePriorityDetails to handle AdditionalProperties
+func (a *CreatePriorityDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["avatarId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.AvatarId)
+		if err != nil {
+			return fmt.Errorf("error reading 'avatarId': %w", err)
+		}
+		delete(object, "avatarId")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["iconUrl"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IconUrl)
+		if err != nil {
+			return fmt.Errorf("error reading 'iconUrl': %w", err)
+		}
+		delete(object, "iconUrl")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["statusColor"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusColor)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusColor': %w", err)
+		}
+		delete(object, "statusColor")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for CreatePriorityDetails to handle AdditionalProperties
+func (a CreatePriorityDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.AvatarId != nil {
+		object["avatarId"], err = runtime.JSONMarshal(a.AvatarId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'avatarId': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.IconUrl != nil {
+		object["iconUrl"], err = runtime.JSONMarshal(a.IconUrl)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'iconUrl': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	object["statusColor"], err = runtime.JSONMarshal(a.StatusColor)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'statusColor': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -19312,6 +19894,256 @@ func (a Priority) MarshalJSON() ([]byte, error) {
 	return runtime.JSONMarshal(object)
 }
 
+// Getter for additional properties for PriorityId. Returns the specified
+// element and whether it was found
+func (a PriorityId) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for PriorityId
+func (a *PriorityId) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for PriorityId to handle AdditionalProperties
+func (a *PriorityId) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for PriorityId to handle AdditionalProperties
+func (a PriorityId) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for PrioritySchemeWithPaginatedPrioritiesAndProjects. Returns the specified
+// element and whether it was found
+func (a PrioritySchemeWithPaginatedPrioritiesAndProjects) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for PrioritySchemeWithPaginatedPrioritiesAndProjects
+func (a *PrioritySchemeWithPaginatedPrioritiesAndProjects) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for PrioritySchemeWithPaginatedPrioritiesAndProjects to handle AdditionalProperties
+func (a *PrioritySchemeWithPaginatedPrioritiesAndProjects) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["default"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Default)
+		if err != nil {
+			return fmt.Errorf("error reading 'default': %w", err)
+		}
+		delete(object, "default")
+	}
+
+	if raw, found := object["defaultPriorityId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.DefaultPriorityId)
+		if err != nil {
+			return fmt.Errorf("error reading 'defaultPriorityId': %w", err)
+		}
+		delete(object, "defaultPriorityId")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["isDefault"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IsDefault)
+		if err != nil {
+			return fmt.Errorf("error reading 'isDefault': %w", err)
+		}
+		delete(object, "isDefault")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["priorities"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Priorities)
+		if err != nil {
+			return fmt.Errorf("error reading 'priorities': %w", err)
+		}
+		delete(object, "priorities")
+	}
+
+	if raw, found := object["projects"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Projects)
+		if err != nil {
+			return fmt.Errorf("error reading 'projects': %w", err)
+		}
+		delete(object, "projects")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for PrioritySchemeWithPaginatedPrioritiesAndProjects to handle AdditionalProperties
+func (a PrioritySchemeWithPaginatedPrioritiesAndProjects) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Default != nil {
+		object["default"], err = runtime.JSONMarshal(a.Default)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'default': %w", err)
+		}
+	}
+
+	if a.DefaultPriorityId != nil {
+		object["defaultPriorityId"], err = runtime.JSONMarshal(a.DefaultPriorityId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'defaultPriorityId': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	object["id"], err = runtime.JSONMarshal(a.Id)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'id': %w", err)
+	}
+
+	if a.IsDefault != nil {
+		object["isDefault"], err = runtime.JSONMarshal(a.IsDefault)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'isDefault': %w", err)
+		}
+	}
+
+	object["name"], err = runtime.JSONMarshal(a.Name)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'name': %w", err)
+	}
+
+	if a.Priorities != nil {
+		object["priorities"], err = runtime.JSONMarshal(a.Priorities)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'priorities': %w", err)
+		}
+	}
+
+	if a.Projects != nil {
+		object["projects"], err = runtime.JSONMarshal(a.Projects)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'projects': %w", err)
+		}
+	}
+
+	if a.Self != nil {
+		object["self"], err = runtime.JSONMarshal(a.Self)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'self': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
 // Getter for additional properties for RemoteIssueLinkRequest. Returns the specified
 // element and whether it was found
 func (a RemoteIssueLinkRequest) Get(fieldName string) (value any, found bool) {
@@ -22660,6 +23492,383 @@ func (a UpdateNotificationSchemeDetails) MarshalJSON() ([]byte, error) {
 		object["name"], err = runtime.JSONMarshal(a.Name)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'name': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdatePrioritiesInSchemeRequestBean. Returns the specified
+// element and whether it was found
+func (a UpdatePrioritiesInSchemeRequestBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdatePrioritiesInSchemeRequestBean
+func (a *UpdatePrioritiesInSchemeRequestBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdatePrioritiesInSchemeRequestBean to handle AdditionalProperties
+func (a *UpdatePrioritiesInSchemeRequestBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["add"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Add)
+		if err != nil {
+			return fmt.Errorf("error reading 'add': %w", err)
+		}
+		delete(object, "add")
+	}
+
+	if raw, found := object["remove"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Remove)
+		if err != nil {
+			return fmt.Errorf("error reading 'remove': %w", err)
+		}
+		delete(object, "remove")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdatePrioritiesInSchemeRequestBean to handle AdditionalProperties
+func (a UpdatePrioritiesInSchemeRequestBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Add != nil {
+		object["add"], err = runtime.JSONMarshal(a.Add)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'add': %w", err)
+		}
+	}
+
+	if a.Remove != nil {
+		object["remove"], err = runtime.JSONMarshal(a.Remove)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'remove': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdatePriorityDetails. Returns the specified
+// element and whether it was found
+func (a UpdatePriorityDetails) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdatePriorityDetails
+func (a *UpdatePriorityDetails) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdatePriorityDetails to handle AdditionalProperties
+func (a *UpdatePriorityDetails) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["avatarId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.AvatarId)
+		if err != nil {
+			return fmt.Errorf("error reading 'avatarId': %w", err)
+		}
+		delete(object, "avatarId")
+	}
+
+	if raw, found := object["description"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Description)
+		if err != nil {
+			return fmt.Errorf("error reading 'description': %w", err)
+		}
+		delete(object, "description")
+	}
+
+	if raw, found := object["iconUrl"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IconUrl)
+		if err != nil {
+			return fmt.Errorf("error reading 'iconUrl': %w", err)
+		}
+		delete(object, "iconUrl")
+	}
+
+	if raw, found := object["name"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Name)
+		if err != nil {
+			return fmt.Errorf("error reading 'name': %w", err)
+		}
+		delete(object, "name")
+	}
+
+	if raw, found := object["statusColor"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StatusColor)
+		if err != nil {
+			return fmt.Errorf("error reading 'statusColor': %w", err)
+		}
+		delete(object, "statusColor")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdatePriorityDetails to handle AdditionalProperties
+func (a UpdatePriorityDetails) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.AvatarId != nil {
+		object["avatarId"], err = runtime.JSONMarshal(a.AvatarId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'avatarId': %w", err)
+		}
+	}
+
+	if a.Description != nil {
+		object["description"], err = runtime.JSONMarshal(a.Description)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'description': %w", err)
+		}
+	}
+
+	if a.IconUrl != nil {
+		object["iconUrl"], err = runtime.JSONMarshal(a.IconUrl)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'iconUrl': %w", err)
+		}
+	}
+
+	if a.Name != nil {
+		object["name"], err = runtime.JSONMarshal(a.Name)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'name': %w", err)
+		}
+	}
+
+	if a.StatusColor != nil {
+		object["statusColor"], err = runtime.JSONMarshal(a.StatusColor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'statusColor': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdatePrioritySchemeResponseBean. Returns the specified
+// element and whether it was found
+func (a UpdatePrioritySchemeResponseBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdatePrioritySchemeResponseBean
+func (a *UpdatePrioritySchemeResponseBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdatePrioritySchemeResponseBean to handle AdditionalProperties
+func (a *UpdatePrioritySchemeResponseBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["priorityScheme"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.PriorityScheme)
+		if err != nil {
+			return fmt.Errorf("error reading 'priorityScheme': %w", err)
+		}
+		delete(object, "priorityScheme")
+	}
+
+	if raw, found := object["task"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Task)
+		if err != nil {
+			return fmt.Errorf("error reading 'task': %w", err)
+		}
+		delete(object, "task")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdatePrioritySchemeResponseBean to handle AdditionalProperties
+func (a UpdatePrioritySchemeResponseBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.PriorityScheme != nil {
+		object["priorityScheme"], err = runtime.JSONMarshal(a.PriorityScheme)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'priorityScheme': %w", err)
+		}
+	}
+
+	if a.Task != nil {
+		object["task"], err = runtime.JSONMarshal(a.Task)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'task': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for UpdateProjectsInSchemeRequestBean. Returns the specified
+// element and whether it was found
+func (a UpdateProjectsInSchemeRequestBean) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for UpdateProjectsInSchemeRequestBean
+func (a *UpdateProjectsInSchemeRequestBean) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for UpdateProjectsInSchemeRequestBean to handle AdditionalProperties
+func (a *UpdateProjectsInSchemeRequestBean) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["add"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Add)
+		if err != nil {
+			return fmt.Errorf("error reading 'add': %w", err)
+		}
+		delete(object, "add")
+	}
+
+	if raw, found := object["remove"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Remove)
+		if err != nil {
+			return fmt.Errorf("error reading 'remove': %w", err)
+		}
+		delete(object, "remove")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for UpdateProjectsInSchemeRequestBean to handle AdditionalProperties
+func (a UpdateProjectsInSchemeRequestBean) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Add != nil {
+		object["add"], err = runtime.JSONMarshal(a.Add)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'add': %w", err)
+		}
+	}
+
+	if a.Remove != nil {
+		object["remove"], err = runtime.JSONMarshal(a.Remove)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'remove': %w", err)
 		}
 	}
 

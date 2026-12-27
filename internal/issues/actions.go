@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/fields"
+	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/rules"
 )
 
@@ -73,8 +74,9 @@ func splitIDs(text string) []string {
 
 // CheckAction says what is wrong with an action that updates a field, if anything.
 // It writes lists of IDs without spaces, and returns the people that the action
-// names, for the caller to check. custom and options come from fields.Named.
-func CheckAction(a rules.Action, custom []fields.Field, options map[int64][]fields.Option) (people []string, message string) {
+// names, for the caller to check. custom and options come from fields.Named, and
+// priorities are those that the project offers, for an action that sets a priority.
+func CheckAction(a rules.Action, custom []fields.Field, options map[int64][]fields.Option, priorities []metadata.Priority) (people []string, message string) {
 	kind, text := a.Parameters["field"], a.Parameters["value"]
 	n := slices.IndexFunc(custom, func(f fields.Field) bool { return f.Key() == kind })
 	if n < 0 && !slices.Contains(actionFields, kind) {
@@ -94,7 +96,7 @@ func CheckAction(a rules.Action, custom []fields.Field, options map[int64][]fiel
 	}
 	raw := actionValue(kind, text)
 	if n < 0 {
-		return nil, setters[kind](&issue{}, raw)
+		return nil, setters[kind](&issue{priorities: priorities}, raw)
 	}
 	switch kind {
 	case "select", "userpicker", "multiselect", "multiuserpicker":

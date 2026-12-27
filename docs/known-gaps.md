@@ -179,6 +179,7 @@ in English.
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
   are in the way. You can change their type from search.
 
+- [Priorities](designs/a10-priorities.md) have six fixed drawings, no uploaded icons and English names only; names per language are left for later. Every scheme follows the one global priority order, so a project can't order its priorities differently, and priorities have no properties yet. Computed priorities are not available.
 - [Workflow schemes](designs/a18-workflow-schemes.md) have no drafts or background publication.
   Restore deleted projects before editing their shared scheme. Workflow changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).

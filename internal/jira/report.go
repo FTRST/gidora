@@ -21,20 +21,21 @@ const (
 )
 
 type report struct {
-	project   Project
-	order     []Status
-	members   map[string]bool
-	importing bool
-	fileLimit int64
-	estimate  int
-	people    people
-	defs      definitions
-	sprints   map[int64]*remoteSprint
-	statuses  map[string]Status
-	findings  map[string]*finding
-	notes     []any // Fixed English strings or a note with arguments.
-	limits    limits
-	types     []metadata.Type // that the project in Gidora offers
+	project    Project
+	order      []Status
+	members    map[string]bool
+	importing  bool
+	fileLimit  int64
+	estimate   int
+	people     people
+	defs       definitions
+	sprints    map[int64]*remoteSprint
+	statuses   map[string]Status
+	findings   map[string]*finding
+	notes      []any // Fixed English strings or a note with arguments.
+	limits     limits
+	types      []metadata.Type     // that the project in Gidora offers
+	priorities []metadata.Priority // that the project in Gidora offers
 }
 
 // kind returns the type for a type in Jira, and whether it has the same name.
@@ -49,6 +50,16 @@ func (r *report) kind(name string) (metadata.Type, bool) {
 		}
 	}
 	return t, same
+}
+
+// priority returns the priority for a priority in Jira, and whether it has the
+// same name. Without one by that name it is the project's default, or its first.
+func (r *report) priority(name string) (metadata.Priority, bool) {
+	p, same := metadata.FindPriority(r.priorities, "", name)
+	if !same && len(r.priorities) > 0 {
+		p = metadata.FirstPriority(r.priorities)
+	}
+	return p, same
 }
 
 type finding struct {
@@ -120,8 +131,12 @@ func (r *report) issue(i *Issue) error {
 	default:
 		r.add(changes, "Issues changed to another type with a type label", 1, key)
 	}
-	if _, ok := metadata.Find(metadata.Priorities, "", f.Priority.Name); !ok {
-		r.add(changes, "Issues with priority changed to Medium", 1, key)
+	if priority, same := r.priority(f.Priority.Name); !same {
+		if priority.Name == "Medium" {
+			r.add(changes, "Issues with priority changed to Medium", 1, key)
+		} else {
+			r.add(changes, "Issues with priority changed to another priority", 1, key)
+		}
 	} else {
 		r.add(comes, "Issues keeping their priority", 1, key)
 	}

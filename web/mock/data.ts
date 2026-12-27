@@ -222,13 +222,35 @@ export const typesOf = (state: State, project: string) => typeScheme(state, proj
 export function visibleTypes(state: State) {
   return state.types.filter((t) => state.admins.has(state.me) || state.projects.some((p) => canWatch(state, p.id, state.me) && typesOf(state, p.id).includes(t)))
 }
-export const priorities = [
-  { id: '1', name: 'Highest', statusColor: '#b42318' },
-  { id: '2', name: 'High', statusColor: '#c4320a' },
-  { id: '3', name: 'Medium', statusColor: '#b54708' },
-  { id: '4', name: 'Low', statusColor: '#175cd3' },
-  { id: '5', name: 'Lowest', statusColor: '#475467' },
+/** The icon is the number of a drawing. */
+export type MockPriority = { id: string; name: string; description: string; colour: string; icon: number; position: number }
+/** The first priority is the default, unless the scheme names another one. */
+export type MockPriorityScheme = { id: string; name: string; description: string; priorities: string[]; default?: string }
+const initialPriorities = (): MockPriority[] => [
+  { id: '1', name: 'Highest', description: '', colour: '#b42318', icon: 1, position: 1 },
+  { id: '2', name: 'High', description: '', colour: '#c4320a', icon: 2, position: 2 },
+  { id: '3', name: 'Medium', description: '', colour: '#b54708', icon: 3, position: 3 },
+  { id: '4', name: 'Low', description: '', colour: '#175cd3', icon: 4, position: 4 },
+  { id: '5', name: 'Lowest', description: '', colour: '#475467', icon: 5, position: 5 },
 ]
+export const priorityScheme = (state: State, project: string) => state.prioritySchemes.find((s) => s.id === (state.projectPrioritySchemes.get(project) ?? '1')) ?? state.prioritySchemes[0]!
+export const orderPriorities = (all: MockPriority[]) => [...all].sort((a, b) => a.position - b.position || Number(a.id) - Number(b.id))
+/** The priorities that a project offers, in their order. */
+export const prioritiesOf = (state: State, project: string) => orderPriorities(priorityScheme(state, project).priorities.map((id) => state.priorities.find((p) => p.id === id)!))
+/** The priority a new issue starts with. */
+export const defaultPriorityOf = (state: State, project: string) => {
+  const scheme = priorityScheme(state, project)
+  const all = prioritiesOf(state, project)
+  return all.find((p) => p.id === scheme.default) ?? all[0]!
+}
+export const serverDefault = (state: State) => priorityScheme(state, '1').default
+/** The priorities that someone may know: all for administrators, those of projects they see, and the default scheme's five. */
+export function visiblePriorities(state: State) {
+  const usual = state.prioritySchemes.find((s) => s.id === '1')
+  return orderPriorities(state.priorities.filter((p) => state.admins.has(state.me) ||
+    (usual?.priorities.includes(p.id) && Number(p.id) <= 5) ||
+    state.projects.some((project) => canWatch(state, project.id, state.me) && prioritiesOf(state, project.id).includes(p))))
+}
 export type MockResolution = { id: string; name: string; description: string; default: boolean }
 const resolutions = (): MockResolution[] => [
   { id: '1', name: 'Done', description: 'The work is finished.', default: true },
@@ -396,6 +418,8 @@ export function seed() {
     auditDays: 180,
     banner: { message: '', isEnabled: false, isDismissible: true, visibility: 'private', hashId: '1' } as components['schemas']['AnnouncementBannerConfiguration'],
     oauth: initialPrograms(),
+    priorities: initialPriorities(), prioritySchemes: [{ id: '1', name: 'Default priority scheme', description: '', priorities: ['1', '2', '3', '4', '5'], default: '3' }] as MockPriorityScheme[],
+    projectPrioritySchemes: new Map(projects.map((p) => [p.id, '1'])), nextPriority: 10000, nextPriorityScheme: 10000,
     webhooks: initialWebhooks(),
     rules: initialRules(),
     news: new Set<() => void>(),

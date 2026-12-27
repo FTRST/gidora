@@ -60,7 +60,8 @@ type Project struct {
 	// Only archived projects have a time. They can be in the trash too.
 	Archived   *time.Time
 	ArchivedBy string
-	Types      []metadata.Type // that it offers, in order
+	Types      []metadata.Type     // that it offers, in order
+	Priorities []metadata.Priority // that it offers, in order
 }
 
 func (p Project) API(origin string, viewer auth.User) api.Project {
@@ -100,6 +101,10 @@ const (
 			'Default', t.id IS NOT DISTINCT FROM s.default_type_id) ORDER BY i.position, t.id)
 		FROM issue_type_schemes s JOIN issue_type_scheme_items i ON i.scheme_id = s.id JOIN issue_types t ON t.id = i.type_id
 		WHERE s.id = p.issue_type_scheme_id)`
+	priorities = `(SELECT json_agg(json_build_object('ID', pr.id, 'Name', pr.name, 'Description', pr.description, 'Colour', pr.colour, 'Icon', pr.icon,
+			'Position', pr.position, 'Default', pr.id IS NOT DISTINCT FROM s.default_priority_id) ORDER BY pr.position, pr.id)
+		FROM priority_schemes s JOIN priority_scheme_items i ON i.scheme_id = s.id JOIN priorities pr ON pr.id = i.priority_id
+		WHERE s.id = p.priority_scheme_id)`
 	// Every condition for projects starts with one of these. $1 is the viewer.
 	visible = "p.id IN (SELECT visible_projects($1))"
 	trashed = `(p.deleted_at IS NOT NULL
@@ -129,14 +134,14 @@ func (p Project) Event(origin string, viewer auth.User) map[string]any {
 }
 
 func list(ctx context.Context, db metadata.Querier, where string, args ...any) ([]Project, error) {
-	rows, err := db.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), p.archived_at, coalesce(p.archived_by, ''), "+types+", "+
+	rows, err := db.Query(ctx, "SELECT p.id, p.key, p.name, p.description, p.url, p.deleted_at, coalesce(p.deleted_by, ''), p.archived_at, coalesce(p.archived_by, ''), "+types+", "+priorities+", "+
 		auth.Columns+tables+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p Project, err error) {
 		l := &p.Lead
-		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &p.Archived, &p.ArchivedBy, &p.Types, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
+		err = row.Scan(&p.ID, &p.Key, &p.Name, &p.Description, &p.URL, &p.Deleted, &p.DeletedBy, &p.Archived, &p.ArchivedBy, &p.Types, &p.Priorities, &l.AccountID, &l.Email, &l.DisplayName, &l.Administrator, &l.Active, &l.TimeZone)
 		return p, err
 	})
 }

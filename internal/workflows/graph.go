@@ -14,6 +14,7 @@ import (
 	"github.com/occupysaas/gidora/internal/fields"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/rules"
 )
 
@@ -106,6 +107,13 @@ func (c *catalog) loadNames() error {
 		return err
 	}
 	c.screens, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	if err := metadata.LockPriorities(c.ctx, c.tx, false); err != nil {
+		return err
+	}
+	c.priorities, err = metadata.ReadPriorities(c.ctx, c.tx, c.user.AccountID)
 	return err
 }
 
@@ -405,7 +413,7 @@ func (c *catalog) checkActions(id, move string, actions []rules.Action) error {
 			}
 			continue
 		}
-		named, message := issues.CheckAction(a, custom, options)
+		named, message := issues.CheckAction(a, custom, options, c.priorities)
 		if message != "" {
 			if err := refuse(a, rules.BadAction(move, "%s: %s", a.Parameters["field"], message)); err != nil {
 				return err

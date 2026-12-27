@@ -1,4 +1,4 @@
-import { doc, priorities, seesIssue, type Action, type Doc, type MockIssue, type State } from './data.ts'
+import { doc, seesIssue, visiblePriorities, prioritiesOf, type Action, type Doc, type MockIssue, type State } from './data.ts'
 import { ApiError } from './errors.ts'
 import { setCustom, type MockField } from './fields.ts'
 import { can } from './permissions.ts'
@@ -38,7 +38,7 @@ export function custom(kind: string, text: string): unknown {
 }
 
 /** Changes the issue, or says what is wrong and leaves it as it is. */
-function update(issue: MockIssue, field: string, mode: string, text: string): string {
+function update(s: State, issue: MockIssue, field: string, mode: string, text: string, priorities = visiblePriorities(s)): string {
   const more = mode === 'append'
   switch (field) {
     case 'summary': {
@@ -70,7 +70,7 @@ function update(issue: MockIssue, field: string, mode: string, text: string): st
 }
 
 /** Reads and checks the actions of a move for a workflow that is being saved. */
-export function parseActions(s: State, move: string, sent: unknown): Action[] | undefined {
+export function parseActions(s: State, move: string, sent: unknown, priorities = visiblePriorities(s)): Action[] | undefined {
   if (sent == null || sent === '' || (typeof sent === 'object' && !Object.keys(sent).length)) return
   const bad = (text: string) => new ApiError(400, `Actions of the move "${move}": ${text}`)
   if (!Array.isArray(sent)) throw bad('send a list.')
@@ -107,7 +107,7 @@ export function parseActions(s: State, move: string, sent: unknown): Action[] | 
         }
         if (/^(multi)?(select|userpicker)$/.test(kind)) parameters.value = list(value).join(',')
       } else {
-        const wrong = update(blank, field, mode, value)
+        const wrong = update(s, blank, field, mode, value, priorities)
         if (wrong) throw bad(`${field}: ${wrong}`)
       }
     } else throw bad('this rule isn’t supported.')
@@ -125,7 +125,7 @@ export function act(s: State, issue: MockIssue, actions: Action[] = [], creating
       if (id && (!eligible(id) || !seesIssue(s, next, id))) continue
       if (creating && !seesIssue(s, next)) continue
       issue.assignee = id
-    } else if (core.includes(p.field!)) update(issue, p.field!, p.mode!, p.value ?? '')
+    } else if (core.includes(p.field!)) update(s, issue, p.field!, p.mode!, p.value ?? '', prioritiesOf(s, issue.projectId))
     else {
       const f = s.fields.find((x) => x.id === p.field && !x.trashed)
       if (f) updateCustom(s, issue, f, p.mode === 'append', p.value ?? '', eligible)

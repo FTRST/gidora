@@ -114,6 +114,7 @@ type references struct {
 	statuses                         []metadata.Status
 	resolutions                      []metadata.Resolution
 	types                            []metadata.Type
+	priorities                       []metadata.Priority
 	linkTypes                        []metadata.LinkType // only read for linkedIssues()
 }
 
@@ -216,6 +217,9 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 		return refs, err
 	}
 	if refs.types, err = metadata.ReadTypes(ctx, tx, viewer); err != nil {
+		return refs, err
+	}
+	if refs.priorities, err = metadata.ReadPriorities(ctx, tx, viewer); err != nil {
 		return refs, err
 	}
 	if linked {
@@ -444,11 +448,13 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 			return t.ID, nil
 		}
 	case "priority":
-		for _, e := range metadata.Priorities {
-			if strconv.Itoa(e.ID) == v.Text || strings.EqualFold(e.Name, v.Text) {
-				// Smaller priority IDs mean higher priority.
-				return -e.ID, nil
-			}
+		p, ok := metadata.FindPriority(b.refs.priorities, v.Text, "")
+		if !ok {
+			p, ok = metadata.FindPriority(b.refs.priorities, "", v.Text)
+		}
+		if ok {
+			// A smaller position is a higher priority.
+			return -p.Position, nil
 		}
 	case "statusCategory":
 		if c, ok := metadata.FindCategory(v.Text); ok {

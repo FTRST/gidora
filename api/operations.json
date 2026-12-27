@@ -188,7 +188,6 @@
     "A1": [
       "getFields",
       "getIssueAllTypes",
-      "searchPriorities",
       "searchResolutions",
       "getStatuses",
       "getStatusCategories",
@@ -434,6 +433,22 @@
       "unarchiveIssues",
       "archiveIssuesAsync",
       "archiveProject"
+    ],
+    "A10": [
+      "createPriority",
+      "updatePriority",
+      "getPriority",
+      "deletePriority",
+      "movePriorities",
+      "setDefaultPriority",
+      "getPrioritySchemes",
+      "createPriorityScheme",
+      "updatePriorityScheme",
+      "deletePriorityScheme",
+      "getPrioritiesByPriorityScheme",
+      "getProjectsByPriorityScheme",
+      "getAvailablePrioritiesByPriorityScheme",
+      "searchPriorities"
     ],
     "A15": [
       "getIssuePropertyKeys",

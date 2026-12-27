@@ -16,6 +16,7 @@ import ProjectGroups from './ProjectGroups.vue'
 import ProjectMembers from './ProjectMembers.vue'
 import ProjectTypes from './ProjectTypes.vue'
 import ProjectNotificationScheme from '../notifications/ProjectNotificationScheme.vue'
+import ProjectPriorities from './ProjectPriorities.vue'
 import ProjectPermissions from '../permissions/ProjectPermissions.vue'
 import ProjectSecurity from '../permissions/ProjectSecurity.vue'
 import ProjectWorkflow from '../workflows/ProjectWorkflow.vue'
@@ -165,6 +166,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
       <template #editor><TextArea v-model="draft.description" /></template>
     </InlineEdit>
     <ProjectTypes v-if="project.id" :key="'types-' + project.id" :types="project.issueTypes ?? []" :project="project.id" :fixed="project.archived" @changed="project = { ...project, issueTypes: $event }" />
+    <ProjectPriorities v-if="project.id" :key="'priorities-' + project.id" :project="project.id" />
     <ProjectWorkflow v-if="project.id" :key="project.id" :project="project.id" :fixed="project.archived" @missing="status = 'missing'" />
     <ProjectPermissions v-if="project.id && manage" :key="project.id" :project="project.id" @changed="reload" />
     <ProjectSecurity v-if="project.id && manage" :key="'security-' + project.id" :project="project.id" />

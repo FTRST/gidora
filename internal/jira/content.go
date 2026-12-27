@@ -210,7 +210,10 @@ func (p *importProject) historyID(field, id, text string) string {
 		}
 		return ""
 	case "priority":
-		list = metadata.Priorities
+		if p, ok := metadata.FindPriority(p.priorities, "", text); ok {
+			return strconv.Itoa(p.ID)
+		}
+		return ""
 	case "resolution":
 		if r, ok := metadata.FindResolution(p.resolutions, "", text); ok {
 			return strconv.Itoa(r.ID)
