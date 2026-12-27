@@ -1,7 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
-import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
+import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, visibleVoters, voterIds, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
 import { componentIds } from './components.ts'
 import { functionVersions, versionFunctions, versionIds } from './versions.ts'
 import { existsFor, knowsOption } from './contexts.ts'
@@ -15,7 +15,7 @@ type Operand = Schemas['JqlQueryUnitaryOperand']
 
 const versions = ['fixVersion', 'affectedVersion']
 const isVersion = (field: string) => versions.includes(field)
-const people = ['assignee', 'reporter', 'watcher']
+const people = ['assignee', 'reporter', 'voter', 'watcher']
 function personId(state: State, value: string) {
   const visible = new Set(visibleUsers(state).map((u) => u.accountId))
   for (const i of state.issues) {
@@ -154,7 +154,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     if (isVersion(field) && versionCall()) return versionOperand()
     if (peek() === 'empty' || peek() === 'null') invalid()
     const value = argument()
-    if (f?.kind === 'float' && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
+    if ((f?.kind === 'float' || field === 'votes') && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
     if ((dated(f) || ['created', 'updated', 'duedate'].includes(field)) && !/^[+-]?\d+[wdhm]$/.test(value)) {
       if (value.includes('/') && value.includes('-')) invalid()
       const date = value.replaceAll('/', '-')
@@ -188,7 +188,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent', 'component', ...versions].includes(f.name)
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'voter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent', 'component', ...versions].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -236,7 +236,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     const op = peek()
     if (negative || !op || !['=', '!=', '~', '!~', '>', '<', '>=', '<='].includes(op)) invalid()
     if (words !== op.includes('~')) invalid()
-    if (/[<>]/.test(op) && kind !== 'float' && !dated(custom.get(f.name)) && !['key', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
+    if (/[<>]/.test(op) && kind !== 'float' && !dated(custom.get(f.name)) && !['key', 'votes', 'priority', 'created', 'updated', 'duedate'].includes(f.name)) invalid()
     at++
     const value = nullable && (op === '=' || op === '!=') && (accept('empty') || accept('null'))
       ? { keyword: 'empty' as const } : operand(f.name)
@@ -305,7 +305,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const issue = state.issues.find((x) => seesIssue(state, x) && issueKeys(state, x).some((k) => k.toLowerCase() === key!.toLowerCase()))!
       return linkedTo(state, issue, description)!.has(i) === ((op === 'in') !== negated)
     }
-    if ((f || ['level', 'parent', 'component', ...versions].includes(node.field.name)) && empty) return false
+    if ((f || ['voter', 'level', 'parent', 'component', ...versions].includes(node.field.name)) && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.flatMap((v) => {
       if ('function' in v && isVersion(node.field.name)) return functionVersions(state, v.function, v.arguments[0]) ?? []
@@ -328,7 +328,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const search = split(wanted[0]!)
       return !!search.length && search.every(word => words.includes(word)) === ((op === '~') !== negated)
     }
-    const numeric = f?.kind === 'float'
+    const numeric = f?.kind === 'float' || node.field.name === 'votes'
     if (op === '>' || op === '>=' || op === '<' || op === '<=') {
       const cmp = numeric ? compareNumbers(actual[0]!, wanted[0]!) :
         (actual[0] ?? '').localeCompare(wanted[0]!, undefined, { numeric: true })
@@ -341,7 +341,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
   const found = state.issues.filter((i) => seesIssue(state, i) && (!tree.where || matches(i, tree.where)))
   return found.sort((a, b) => {
     for (const { field, direction } of tree.orderBy?.fields ?? [{ field: { name: 'created' }, direction: 'desc' }]) {
-      const sortValue = (i: MockIssue) => field.name === 'watcher' ? watcherIds(state, i).join(',') : field.name === 'sprint' ? firstSprint(state, i)
+      const sortValue = (i: MockIssue) => ['watcher', 'voter'].includes(field.name) ? read(field.name, i).join(',') : field.name === 'sprint' ? firstSprint(state, i)
         : field.name === 'resolution' ? place(state, i) : read(field.name, i)[0]
       const x = sortValue(a), y = sortValue(b)
       if (x === y) continue
@@ -391,6 +391,8 @@ const fields = {
   description: ((_, i) => i.description ? [i.description.content.map(plain).join('')] : []) as Values,
   assignee: ((_, i) => [i.assignee ?? 'empty']) as Values,
   reporter: ((_, i) => [i.reporter]) as Values,
+  voter: ((state, i) => visibleVoters(state, i).map((u) => u.accountId).sort()) as Values,
+  votes: ((state, i) => [String(voterIds(state, i).length)]) as Values,
   watcher: watcherIds,
   attachments: ((_, i) => i.files.map(file => file.id)) as Values,
   level: ((_, i) => i.level ? [i.level] : []) as Values,

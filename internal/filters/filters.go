@@ -54,6 +54,7 @@ func Routes(mux *http.ServeMux, accounts *auth.Service, system func(string) []ap
 	mux.HandleFunc("POST "+base+"/{id}/permission", s.Require(s.addShare))
 	mux.HandleFunc("GET "+base+"/{id}/permission/{permissionId}", s.Require(s.shares))
 	mux.HandleFunc("DELETE "+base+"/{id}/permission/{permissionId}", s.Require(s.removeShare))
+	mux.HandleFunc("GET /rest/gidora/1/filter/{id}/progress", s.Require(s.progress))
 	mux.HandleFunc("GET /rest/api/3/settings/columns", s.Require(s.defaultColumns))
 	mux.HandleFunc("PUT /rest/api/3/settings/columns", s.Require(s.setDefaultColumns))
 }
@@ -290,7 +291,7 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 	if len(bad) > 0 {
 		return httpapi.Invalid(bad)
 	}
-	var shares []share
+	var shares []Share
 	if in.SharePermissions != nil {
 		if shares, err = resolveShares(ctx, tx, u, fromList(*in.SharePermissions)); err != nil {
 			return err
@@ -303,7 +304,7 @@ func (s service) save(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return err
 		}
 		if everyone && in.SharePermissions == nil {
-			shares = []share{{}}
+			shares = []Share{{}}
 		}
 		if err = checkCount(ctx, tx, u.AccountID); err != nil {
 			return err

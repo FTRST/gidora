@@ -12,9 +12,20 @@ import type { Named } from './rules'
 export type Action = { id?: string | null; ruleKey: string; parameters: Record<string, string> }
 export type NamedField = { key: string; name: string; kind: string; trashed: boolean; options?: Choice[] }
 /** The names of what actions can stand for. Choices are there once someone needs them. */
-export type ActionNames = { fields: NamedField[]; priorities: { id: string; name: string }[]; people: Named['people'] }
+export type ActionNames = {
+  fields: NamedField[]
+  priorities: { id: string; name: string }[]
+  people: Named['people']
+  /** Only for automation rules, which belong to one project: its statuses, who can be
+   * assigned issues there, and which of the built-in fields can be set. */
+  rule?: { statuses: { id: string; name: string }[]; assignable: Option[]; core: string[] }
+}
 
 export const maxActions = 20 // as the server
+export const maxRuleActions = 10
+const maxRuleText = 10_000
+const moving = 'gidora:move'
+const commenting = 'gidora:comment'
 const assigning = 'system:change-assignee'
 const updating = 'system:update-field'
 export const core: Record<string, string> = {
@@ -23,7 +34,7 @@ export const core: Record<string, string> = {
 const takesMore = ['summary', 'description', 'labels', 'textfield', 'textarea', 'multiselect', 'multiuserpicker']
 const always = ['summary', 'priority'] // never empty
 
-export type What = 'person' | 'mover' | 'nobody' | 'replace' | 'append' | 'clear'
+export type What = 'person' | 'mover' | 'nobody' | 'replace' | 'append' | 'clear' | 'move' | 'comment'
 export const needsField = (what: What | '') => what === 'replace' || what === 'append' || what === 'clear'
 export const fits = (what: What | '', kind: string) =>
   what === 'append' ? takesMore.includes(kind) : what !== 'clear' || !always.includes(kind)
@@ -51,6 +62,8 @@ export const asCustom = (f: NamedField, disabled = ''): Custom => ({
 export const emptyValue = (kind: string): Value => holdsPeople(kind) || kind.endsWith('select') ? [] : ''
 
 export function whatOf({ ruleKey, parameters: p }: Action): What {
+  if (ruleKey === moving) return 'move'
+  if (ruleKey === commenting) return 'comment'
   if (ruleKey === updating) return p.mode === 'append' ? 'append' : p.value?.trim() ? 'replace' : 'clear'
   return p.type === 'to-selected-user' ? 'person' : p.type === 'to-current-user' ? 'mover' : 'nobody'
 }
@@ -61,6 +74,8 @@ export function toDraft(action: Action, names: ActionNames, label: (field: strin
   const { field = '', value = '', accountId } = action.parameters
   const options = (list: string[]): Option[] => list.map((id) => ({ value: id, label: label(field, id) }))
   if (what === 'person') return { what, field: '', value: options([accountId!]) }
+  if (what === 'move') return { what, field: '', value: action.parameters.statusId ?? '' }
+  if (what === 'comment') return { what, field: '', value: action.parameters.text ?? '' }
   const custom = names.fields.find((f) => f.key === field)
   if (what === 'clear' || !custom) return { what, field, value: what === 'clear' ? emptyValue(kindIn(names, field)) : value }
   if (Array.isArray(emptyValue(custom.kind))) return { what, field, value: options(ids(value)) }
@@ -68,12 +83,19 @@ export function toDraft(action: Action, names: ActionNames, label: (field: strin
 }
 
 /** The action, or the message for the control that is wrong. */
-export function toAction({ what, field, value }: Draft, names: ActionNames, locale: string, before?: string): { action?: Action; error?: string } {
+export function toAction(draft: Draft, names: ActionNames, locale: string, before?: string): { action?: Action; error?: string } {
+  const made = read(draft, names, locale, before)
+  const long = names.rule && made.action && Object.values(made.action.parameters).some((text) => [...text].length > maxRuleText)
+  return long ? { error: 'automation.textTooLong' } : made
+}
+function read({ what, field, value }: Draft, names: ActionNames, locale: string, before?: string): { action?: Action; error?: string } {
   const assign = (type: string, accountId?: string) => ({ action: { ruleKey: assigning, parameters: { type, ...(accountId && { accountId }) } } })
   if (what === 'mover') return assign('to-current-user')
   if (what === 'nobody') return assign('to-unassigned')
   const empty = Array.isArray(value) ? !value.length : typeof value !== 'string' || !value.trim()
   if (what === 'person') return empty ? { error: 'groups.choose' } : assign('to-selected-user', (value as Option[])[0]!.value)
+  if (what === 'move') return empty ? { error: 'automation.chooseStatus' } : { action: { ruleKey: moving, parameters: { statusId: value as string } } }
+  if (what === 'comment') return empty ? { error: 'comment.missing' } : { action: { ruleKey: commenting, parameters: { text: value as string } } }
   const update = (text: string) => ({ action: { ruleKey: updating, parameters: { field, mode: what === 'append' ? 'append' : 'replace', value: text } } })
   if (what === 'clear') return update('')
   const kind = kindIn(names, field)
@@ -96,6 +118,9 @@ export function useActionText(names: () => ActionNames) {
   const translate = useNames()
   const { formatDate, formatTime } = useDates()
 
+  /** Something without a name. People who manage a workflow can look up an ID, others can't. */
+  const unknown = (id: string) => names().rule ? t('automation.unavailable') : isolate(id)
+
   function field(key = '') {
     if (Object.hasOwn(core, key)) return t(core[key]!)
     const found = names().fields.find((f) => f.key === key)
@@ -103,14 +128,25 @@ export function useActionText(names: () => ActionNames) {
   }
   function person(id: string) {
     const found = names().people[id]
-    return isolate(found?.name || id) + (found?.active === false ? ` (${t('people.inactive')})` : '')
+    if (!found?.name) return unknown(id)
+    return isolate(found.name) + (found.active === false ? ` (${t('people.inactive')})` : '')
   }
   function option(key: string, id: string) {
     const found = names().fields.find((f) => f.key === key)?.options?.find((o) => o.id === id)
-    return isolate(found?.value ?? id) + (found?.disabled ? ` (${t('fields.disabled')})` : '')
+    if (!found) return unknown(id)
+    return isolate(found.value) + (found.disabled ? ` (${t('fields.disabled')})` : '')
   }
   const named = (key: string, id: string) => !key || holdsPeople(kindIn(names(), key)) ? person(id) : option(key, id)
   const priority = (id: string) => translate('priority', names().priorities.find((p) => p.id === id)?.name ?? id)
+
+  function status(id: string) {
+    const found = names().rule?.statuses.find((s) => s.id === id)
+    return found ? isolate(translate('status', found.name)) : unknown(id)
+  }
+  function short(text: string) {
+    const all = [...text.trim()]
+    return isolate(all.length > 100 ? all.slice(0, 100).join('') + '…' : all.join(''))
+  }
 
   function value(key: string, text: string) {
     const kind = kindIn(names(), key)
@@ -119,13 +155,15 @@ export function useActionText(names: () => ActionNames) {
     if (kind === 'duedate' || kind === 'datepicker') return formatDate(text)
     if (kind === 'datetime') return formatTime(text)
     if (kind === 'float') return new Intl.NumberFormat(locale.value, { maximumSignificantDigits: 15 }).format(text as unknown as number)
-    const all = [...text.trim()]
-    return isolate(all.length > 100 ? all.slice(0, 100).join('') + '…' : all.join(''))
+    return short(text)
   }
   function action(a: Action) {
     const { field: key = '', value: text = '', accountId = '' } = a.parameters
     const what = whatOf(a)
+    if (names().rule && needsField(what) && !Object.hasOwn(core, key) && !names().fields.some((f) => f.key === key)) return t('automation.fieldGone')
     switch (what) {
+      case 'move': return t('automation.toStatus', { status: status(a.parameters.statusId ?? '') })
+      case 'comment': return t('automation.withComment', { text: short(a.parameters.text ?? '') })
       case 'person': return t('actions.toPerson', { person: person(accountId) })
       case 'mover': return t('actions.mover')
       case 'nobody': return t('actions.nobody')

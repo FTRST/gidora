@@ -53,6 +53,19 @@ func (p *progress) api(estimated bool) *api.SprintProgress {
 	return &api.SprintProgress{Open: p.open.api(estimated), Finished: p.finished.api(estimated)}
 }
 
+// began returns when a sprint began, or nil if nobody knows. recorded says whether that is
+// the moment when someone started it, and not only its start date.
+func began(sprint issues.Sprint, started *time.Time, until time.Time) (start *time.Time, recorded bool) {
+	start, recorded = started, started != nil
+	if start == nil {
+		start = sprint.Start
+	}
+	if start == nil || !start.Before(until) {
+		return nil, false
+	}
+	return start, recorded
+}
+
 // sprintReport says how the work in a sprint went, day by day, and for a closed one what
 // became of its issues. See docs/designs/r2-sprint-reports.md.
 func (s *Service) sprintReport(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -85,8 +98,8 @@ func (s *Service) sprintReport(w http.ResponseWriter, r *http.Request, u auth.Us
 		out.Field = &api.EstimateField{Id: field.Key(), Name: field.Name}
 	}
 	without := func(why api.SprintReportNoBurndown) { out.NoBurndown = &why }
-	closed := sprint.State == api.Closed
-	if sprint.State == api.Future || closed && sprint.Completed == nil {
+	closed := sprint.State == api.SprintStateClosed
+	if sprint.State == api.SprintStateFuture || closed && sprint.Completed == nil {
 		without(api.SprintReportNoBurndownUnknown)
 		if !closed {
 			without(api.SprintReportNoBurndownNotStarted)
@@ -97,15 +110,11 @@ func (s *Service) sprintReport(w http.ResponseWriter, r *http.Request, u auth.Us
 	if closed {
 		until = *sprint.Completed
 	}
-	out.Recorded = start != nil
-	if start == nil {
-		start = sprint.Start
-	}
+	start, out.Recorded = began(sprint, start, until)
 
 	// The states to ask for: at the start if that is known, at the end of each day, and at the end.
 	moments := []time.Time{until}
-	if start == nil || !start.Before(until) {
-		start, out.Recorded = nil, false
+	if start == nil {
 		without(api.SprintReportNoBurndownUnknown)
 	} else {
 		out.Start = new(start.UTC().Format("2006-01-02T15:04:05.000Z07:00"))
@@ -135,7 +144,7 @@ func (s *Service) sprintReport(w http.ResponseWriter, r *http.Request, u auth.Us
 
 	totals := make([]progress, len(moments))
 	var found []entry
-	err = reports.Read(ctx, s.DB, u, sprint.ProjectID, sprint.ID, moments, func(id int64, states []reports.State) error {
+	err = reports.Read(ctx, s.DB, u, sprint.ProjectID, []int64{sprint.ID}, moments, func(id int64, states []reports.State) error {
 		e := entry{id: id, added: start != nil, outcome: api.Removed}
 		seen := false
 		for n, state := range states {

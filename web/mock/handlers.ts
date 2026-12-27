@@ -12,12 +12,14 @@ import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
 import type { Doc, Flow, MockBoard, MockComment, MockFile, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
-import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
+import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, visibleVoters, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
+import { dashboardHandlers } from './dashboards.ts'
 import { filterHandlers } from './filters.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { managerOf, provisioningHandlers } from './provisioning.ts'
+import { reportHandlers } from './reports.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { boardHandlers, boardIn, boardName, boardOf, fitsBoard } from './boards.ts'
@@ -27,6 +29,7 @@ import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireA
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { linkHandlers } from './links.ts'
+import { webLinkHandlers } from './webLinks.ts'
 import { deleteFamily, epicHandlers, familyOf, follows, levelOf, parentChanges, setParent, takeParent } from './parents.ts'
 import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
@@ -48,7 +51,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'createOrUpdateRemoteIssueLink' | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -261,6 +264,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
     input[key] = ops[0].set
   }
+  if ('votes' in input) throw new ApiError(400, '', { votes: 'This field cannot be set.' })
   if ('watches' in input) throw new ApiError(400, '', { watches: 'This field cannot be set.' })
   if ('reporter' in input) {
     const id = isObject(input.reporter) && (input.reporter.accountId ?? input.reporter.id)
@@ -452,6 +456,7 @@ const readOnlyFields = [
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
   { key: 'issuelinks', name: 'Linked issues', schema: schema('array', 'issuelinks', 'issuelinks') },
   { key: 'subtasks', name: 'Sub-tasks', schema: schema('array', 'subtasks', 'issuelinks') },
+  { key: 'votes', name: 'Votes', schema: schema('votes', 'votes') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
   { key: 'closedSprints', name: 'Closed sprints', schema: schema('sprints', 'closedSprints') },
@@ -820,7 +825,7 @@ export const handlers: Handlers = {
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
       summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], versions: [], fixVersions: [], created: time, updated: time, duedate: null,
-      inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(),
+      inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(), voters: new Set(),
     }
     if (sprint !== undefined) {
       if (typeof sprint !== 'number' || !Number.isInteger(sprint) || sprint <= 0) throw new ApiError(400, '', { sprint: 'Choose a sprint by ID.' })
@@ -845,6 +850,24 @@ export const handlers: Handlers = {
   setAutoWatch: ({ state, body }) => {
     if (typeof body !== 'boolean') throw new ApiError(400, 'Send true or false.')
     state.autoWatch.set(state.me, body)
+    return undefined
+  },
+  getVotes: (c) => {
+    const issue = issueOf(c)
+    const voters = visibleVoters(c.state, issue)
+      .sort((a, b) => a.displayName.localeCompare(b.displayName) || a.accountId.localeCompare(b.accountId)).map(c.view.user)
+    return { ...c.view.votes(issue), voters }
+  },
+  addVote: (c) => {
+    const issue = issueOf(c)
+    if (issue.resolutionId || issue.voters.has(c.state.me)) throw new ApiError(400, 'You cannot vote on this issue.')
+    if (issue.voters.size >= 50000) throw new ApiError(413, 'This issue has reached the vote limit.')
+    issue.voters.add(c.state.me)
+    return undefined
+  },
+  removeVote: (c) => {
+    const issue = issueOf(c)
+    if (issue.resolutionId || !issue.voters.delete(c.state.me)) throw notFound('The vote')
     return undefined
   },
   getIssueWatchers: (c) => {
@@ -1057,6 +1080,7 @@ export const handlers: Handlers = {
   },
   countIssues: ({ state, body }) => ({ count: search(state, body.jql).length }),
 
+  ...dashboardHandlers,
   ...filterHandlers(columnNames),
 
   ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
@@ -1074,6 +1098,7 @@ export const handlers: Handlers = {
   ...resolutionHandlers(admin, page, record),
   ...componentHandlers(record),
   ...versionHandlers(record),
+  ...webLinkHandlers(issueOf),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
     const comment = addComment(state, issue, newComment(state, issue, input))
@@ -1289,6 +1314,7 @@ export const handlers: Handlers = {
   moveIssuesToBoard: (c) => rankIssues(c, 'board'),
   moveIssuesToSprintAndRank: (c) => rankIssues(c, sprintOf(c)),
   ...sprintHandlers(record),
+  ...reportHandlers,
   ...epicHandlers(findIssue, record, boardOf, (state, project) => state.issues.filter((i) => i.projectId === project).sort((a, b) => rankOf(a) - rankOf(b))),
   ...estimateHandlers(issueOf, applyFields),
 }

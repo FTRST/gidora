@@ -12,15 +12,15 @@ type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query' | 'view'>
 const usual = ['issuetype', 'issuekey', 'summary', 'status', 'priority', 'assignee', 'updated']
 
 /** The entries whose project, role and group still exist. */
-const sharesOf = (state: State, f: MockFilter) => f.shares.filter((s) =>
+export const sharesOf = (state: State, f: Pick<MockFilter, 'shares'>) => f.shares.filter((s) =>
   (!s.project || state.projects.some((p) => p.id === s.project) || state.trash.some((x) => x.project.id === s.project)) &&
   (!s.role || state.roles.some((r) => r.id === s.role)) && (!s.group || state.groups.some((g) => g.groupId === s.group)))
 
-export function seesFilter(state: State, f: MockFilter) {
+export function seesFilter(state: State, f: Pick<MockFilter, 'owner' | 'shares'>) {
   if (f.owner === state.me) return true
   if (!state.users.some((u) => u.accountId === f.owner && u.active)) return false
   return sharesOf(state, f).some((s) => s.group ? groupsOf(state, state.me).some((g) => g.groupId === s.group)
-    : !s.project || canWatch(state, s.project, state.me) && (!s.role || rolesOf(state, s.project, state.me).some((r) => r.id === s.role)))
+    : !s.project || state.projects.some((p) => p.id === s.project) && canWatch(state, s.project, state.me) && (!s.role || rolesOf(state, s.project, state.me).some((r) => r.id === s.role)))
 }
 
 /** Whether they can see everything that the query names. Only then others get it. */
@@ -35,7 +35,7 @@ export function readsQuery(state: State, f: MockFilter, id = state.me) {
   }
 }
 
-function share({ api, project, group }: Views, state: State, s: MockShare): S['SharePermission'] {
+export function share({ api, project, group }: Views, state: State, s: MockShare): S['SharePermission'] {
   const p = state.projects.find((x) => x.id === s.project && canWatch(state, x.id, state.me))
   if (s.group) return { id: s.id, type: 'group', group: group(state.groups.find((g) => g.groupId === s.group)!) }
   if (!s.project) return { id: s.id, type: 'loggedin' }
@@ -68,7 +68,7 @@ function owned(c: Any, missing = 404, others = 403) {
 
 const refuse = (message: string): never => { throw new ApiError(400, '', { sharePermissions: message }) }
 type Entry = Omit<MockShare, 'id'>
-function resolve(state: State, p: S['SharePermissionInputBean']): Entry {
+export function resolve(state: State, p: S['SharePermissionInputBean']): Entry {
   if (p?.rights != null && p.rights !== 1) refuse('Others can only view a filter.')
   switch (p?.type as string) {
     case 'authenticated': case 'loggedin': return {}
@@ -85,9 +85,9 @@ function resolve(state: State, p: S['SharePermissionInputBean']): Entry {
   }
   return refuse('Use project, projectRole, group or authenticated.')
 }
-const same = (a: Entry, b: Entry) => a.project === b.project && a.role === b.role && a.group === b.group
-const everyone = (s: Entry) => same(s, {})
-function replace(state: State, f: MockFilter, wanted: Entry[]) {
+export const same = (a: Entry, b: Entry) => a.project === b.project && a.role === b.role && a.group === b.group
+export const everyone = (s: Entry) => same(s, {})
+export function replace(state: State, f: Pick<MockFilter, 'shares'>, wanted: Entry[]) {
   f.shares = wanted.filter((s, i) => wanted.findIndex((x) => same(x, s)) === i)
     .map((s) => f.shares.find((x) => same(x, s)) ?? { ...s, id: state.nextId++ })
 }

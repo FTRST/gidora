@@ -33,6 +33,7 @@ import { openBlockers } from './links'
 import TransitionDialog from './TransitionDialog.vue'
 import UnavailableMoves from './UnavailableMoves.vue'
 import IssueDialog from './IssueDialog.vue'
+import Votes from './Votes.vue'
 import Watchers from './Watchers.vue'
 import SecurityTag from './SecurityTag.vue'
 import TypeName from './TypeName.vue'
@@ -298,6 +299,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       </template>
       <IssueParent v-if="part === 'first' && level < levels.epic" :fields="fields" :save="canEdit && metadata?.order.includes('parent') ? save : undefined" />
       <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
+      <Votes v-if="part === 'first' && fields.votes" :key="'votes-' + id" :issue="id" :summary="fields.votes" :resolved="!!fields.resolution" :refresh="refresh" @missing="status = 'missing'" />
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
       <IssueChildren v-if="part === 'text' && level > levels.subtask" :key="level" class="mt-8" :issue="id" :fields="fields" :can-create="can('CREATE_ISSUES')" :refresh="refreshAfterMove" />
       <IssueLinks v-if="part === 'text'" class="mt-8" :issue="id" :links="fields.issuelinks ?? []" :can-link="can('LINK_ISSUES')" :refresh="refreshAfterMove" />

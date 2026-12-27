@@ -126,7 +126,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 		return refs.projects
 	case "key", "parent":
 		return refs.issues
-	case "assignee", "reporter", "watcher":
+	case "assignee", "reporter", "watcher", "voter":
 		return refs.people
 	}
 	return nil
@@ -416,7 +416,7 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 		field = "created"
 	}
 	switch field {
-	case "labels":
+	case "labels", "votes":
 		return v.Text, nil
 	case "created", "updated", "duedate":
 		date, ok := dateValue(b.now, v)

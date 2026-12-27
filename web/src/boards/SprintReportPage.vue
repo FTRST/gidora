@@ -17,6 +17,7 @@ import ReportIssues from './ReportIssues.vue'
 import SprintHeader from './SprintHeader.vue'
 import { burndown, type Count, type SprintReport, type Work } from './burndown'
 import { useEstimates } from './estimates'
+import { timeZone } from './progress'
 import { toDay } from './sprints'
 
 const { t, n } = useI18n()
@@ -34,12 +35,9 @@ watch([id, retry], async ([sprintId], _, cleanup) => {
   cleanup(() => controller.abort())
   report.value = undefined
   status.value = 'loading'
-  // Some browsers don't know the zone, or name one that no list has.
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const timeZone = !zone || zone === 'Etc/Unknown' ? 'UTC' : zone
   try {
     const { data, response } = await api.GET('/rest/gidora/1/sprint/{sprintId}/report', {
-      signal: controller.signal, params: { path: { sprintId: Number(sprintId) }, query: { timeZone } },
+      signal: controller.signal, params: { path: { sprintId: Number(sprintId) }, query: { timeZone: timeZone() } },
     })
     if (controller.signal.aborted) return
     if (!data && response.status !== 404) throw new Error()

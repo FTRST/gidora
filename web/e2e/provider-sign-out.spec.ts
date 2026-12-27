@@ -33,7 +33,7 @@ test('a session with a password ends here', async ({ page }) => {
   let asked = false
   page.on('request', (r) => { asked ||= r.url().includes('/signed-out') })
   await signOut(page)
-  await expect(page.getByLabel('Password')).toBeVisible()
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
   await expect(page).toHaveURL('/sign-in?to=/account')
   await expect(page.getByText(/You are signed out/)).toHaveCount(0)
   expect(asked).toBe(false)

@@ -43,6 +43,8 @@ const names: [string, string, string, string[]][] = [
   ['type', 'type', 'issuetype', equality],
   ['updated', 'updated', 'datetime', [...equality, ...compare]],
   ['updatedDate', 'updated', 'datetime', [...equality, ...compare]],
+  ['voter', 'voter', 'user', [...equality, ...empty]],
+  ['votes', 'votes', 'number', [...equality, ...compare]],
   ['watcher', 'watcher', 'user', [...equality, ...empty]],
 ]
 const custom: Record<string, { type: string; operators: string[] }> = {
@@ -101,7 +103,7 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
   if (f?.kind.endsWith('select')) {
     return named(f.options.filter((o) => knowsOption(state, f, o, true)).map((o) => ({ id: o.id, name: o.value })))
   }
-  if (f?.kind.endsWith('userpicker') || ['assignee', 'reporter', 'watcher'].includes(field)) {
+  if (f?.kind.endsWith('userpicker') || ['assignee', 'reporter', 'voter', 'watcher'].includes(field)) {
     const ids = new Set([...visibleUsers(state).map((u) => u.accountId), ...issues.flatMap((i) => [i.reporter, i.assignee])])
     const people = state.users.filter((u) => ids.has(u.accountId)).sort((a, b) => a.displayName.localeCompare(b.displayName))
     return people.map((u) => {

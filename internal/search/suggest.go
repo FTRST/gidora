@@ -23,7 +23,7 @@ import (
 // parent has its own: linkedIssues() is only for issues themselves.
 var fieldTypes = map[jql.Field]string{
 	"project": "project", "key": "issue", "parent": "parent", "type": "issuetype", "status": "status", "statusCategory": "statusCategory",
-	"priority": "priority", "resolution": "resolution", "assignee": "user", "reporter": "user", "watcher": "user",
+	"priority": "priority", "resolution": "resolution", "assignee": "user", "reporter": "user", "watcher": "user", "voter": "user", "votes": "number",
 	"level": "securitylevel", "component": "component", "fixVersion": "version", "affectedVersion": "version", "labels": "string", "sprint": "sprint", "attachments": "attachment",
 	"created": "datetime", "updated": "datetime", "duedate": "date", "summary": "string", "description": "string", "text": "string",
 }
@@ -141,7 +141,7 @@ var optionSuggestions = listSuggestions(`SELECT o.id, o.value AS name, o.positio
 var suggestionLookups = map[jql.Field]string{
 	"project": projectSuggestions, "key": issueSuggestions, "parent": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions, "component": componentSuggestions,
 	"fixVersion": versionSuggestions, "affectedVersion": versionSuggestions,
-	"assignee": personSuggestions, "reporter": personSuggestions, "watcher": personSuggestions,
+	"assignee": personSuggestions, "reporter": personSuggestions, "watcher": personSuggestions, "voter": personSuggestions,
 }
 
 func suggestionLookup(field jql.Field, custom fields.Field) string {

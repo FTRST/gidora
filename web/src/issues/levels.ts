@@ -25,8 +25,11 @@ async function find(jql: string) {
 }
 
 /** Issues of these types whose key or summary has the text, the last changed ones first. */
-export async function findParents(project: string, types: string[], text: string) {
-  const among = `project = ${project} AND type in (${types.join(', ')})`
+export const findParents = (project: string, types: string[], text: string) => findAmong(`project = ${project} AND type in (${types.join(', ')})`, text)
+/** The same for every issue of a project, by its key. */
+export const findInProject = (key: string, text: string) => findAmong(`project = ${quote(key)}`, text)
+
+async function findAmong(among: string, text: string) {
   const recent = await find(`${among} ORDER BY updated DESC`)
   const part = text.trim().toLowerCase()
   const has = ({ key, fields }: Found) => `${key} ${fields?.summary}`.toLowerCase().includes(part)
