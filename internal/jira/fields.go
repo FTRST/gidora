@@ -19,6 +19,8 @@ import (
 type definitions struct {
 	fields map[string]fields.Field
 	sprint string
+	// computed fields say nothing that a person entered
+	computed map[string]bool
 }
 
 func (c *Client) definitions(ctx context.Context) (definitions, error) {
@@ -26,7 +28,7 @@ func (c *Client) definitions(ctx context.Context) (definitions, error) {
 		ID, Name string
 		Schema   struct{ Custom string }
 	}
-	d := definitions{fields: map[string]fields.Field{}}
+	d := definitions{fields: map[string]fields.Field{}, computed: map[string]bool{}}
 	if err := c.read(ctx, platform+"field", nil, nil, &list); err != nil {
 		return d, err
 	}
@@ -43,6 +45,10 @@ func (c *Client) definitions(ctx context.Context) (definitions, error) {
 			kind = "multiselect"
 		case "com.pyxis.greenhopper.jira:gh-sprint":
 			d.sprint = f.ID
+		case "com.pyxis.greenhopper.jira:gh-lexo-rank",
+			"com.atlassian.jira.ext.charting:timeinstatus", "com.atlassian.jira.ext.charting:firstresponsedate",
+			"com.atlassian.jira.plugins.jira-development-integration-plugin:devsummarycf":
+			d.computed[f.ID] = true
 		}
 		if kind != "" {
 			d.fields[f.ID] = fields.Field{Name: f.Name, Kind: kind}

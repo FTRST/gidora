@@ -100,7 +100,13 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "project/SHOP/roledetails", "project/DEMO/roledetails":
 		send([]object{{"id": 1, "name": "Members"}})
 	case "project/SHOP/role/1", "project/DEMO/role/1":
-		send(object{"actors": []object{{"displayName": "Noam Levy", "actorUser": object{"accountId": "noam"}}, {"actorGroup": object{"name": "team"}}}})
+		send(object{"actors": []object{{"displayName": "Noam Levy", "actorUser": object{"accountId": "noam"}}, {"displayName": "Chat", "actorUser": object{"accountId": "chat"}}, {"actorGroup": object{"name": "team"}}}})
+	case "user/bulk":
+		var found []object
+		for _, id := range q["accountId"] {
+			found = append(found, object{"accountId": id, "accountType": map[bool]string{true: "app", false: "atlassian"}[id == "chat"]})
+		}
+		page(found...)
 	case "field":
 		const prefix = "com.atlassian.jira.plugin.system.customfieldtypes:"
 		var defs []object
@@ -112,7 +118,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} {
 			defs = append(defs, object{"id": "customfield_" + strconv.Itoa(n+1), "name": f[0], "schema": object{"custom": prefix + f[1]}})
 		}
-		send(append(defs, object{"id": "customfield_42", "name": "Iteration", "schema": object{"custom": "com.pyxis.greenhopper.jira:gh-sprint"}}))
+		send(append(defs, object{"id": "customfield_42", "name": "Iteration", "schema": object{"custom": "com.pyxis.greenhopper.jira:gh-sprint"}}, object{"id": "customfield_43", "name": "Rank", "schema": object{"custom": "com.pyxis.greenhopper.jira:gh-lexo-rank"}}))
 	case "search/approximate-count":
 		send(object{"count": 2})
 	case "search/jql":
@@ -198,7 +204,7 @@ func (s *Site) issue(key string, n int) object {
 		id = "20"
 	}
 	number := strconv.Itoa(n)
-	f := object{"summary": "Fix the cart", "created": date, "updated": date, "reporter": ada, "priority": object{"name": "High"}, "status": todo, "comment": object{"total": 0, "comments": []object{}}}
+	f := object{"summary": "Fix the cart", "created": date, "updated": date, "reporter": ada, "priority": object{"name": "High"}, "status": todo, "comment": object{"total": 0, "comments": []object{}}, "customfield_43": "0|i" + number + ":"}
 	if n == 1 {
 		link := object{"type": "link", "attrs": object{"href": "javascript:void(0)"}}
 		f["description"] = object{"type": "doc", "version": 1, "content": []object{{"type": "paragraph", "content": []object{{"type": "text", "text": "Review", "marks": []object{link, link}}}}}}

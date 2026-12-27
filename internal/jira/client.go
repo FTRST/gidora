@@ -67,7 +67,7 @@ func newClient(site, email, token string, loopback bool) (*Client, error) {
 const platform = "/rest/api/3/"
 const boards = "/rest/agile/1.0/board"
 
-var reads = regexp.MustCompile(`^/rest/(api/3/(serverInfo|myself|project/search|project/[A-Z][A-Z0-9_]*(/statuses|/roledetails|/role/[0-9]+)?|field|search/jql|issue/[A-Z][A-Z0-9_]*-[0-9]+/(comment|watchers))|agile/1\.0/board(/[0-9]+/sprint)?)$`)
+var reads = regexp.MustCompile(`^/rest/(api/3/(serverInfo|myself|user/bulk|project/search|project/[A-Z][A-Z0-9_]*(/statuses|/roledetails|/role/[0-9]+)?|field|search/jql|issue/[A-Z][A-Z0-9_]*-[0-9]+/(comment|watchers))|agile/1\.0/board(/[0-9]+/sprint)?)$`)
 
 var (
 	credentials = errors.New("check your Jira email address and API token")

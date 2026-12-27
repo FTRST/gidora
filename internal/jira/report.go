@@ -146,8 +146,8 @@ func (r *report) issue(i *Issue) error {
 	if f.Security != nil {
 		r.add(changes, "Secured issues limited to project administrators", 1, key)
 	}
-	if f.IssueType.Subtask {
-		r.add(behind, "Sub-task relationships", 1, key)
+	if f.Parent != nil {
+		r.add(behind, "Links to parent issues", 1, key)
 	}
 	if f.Description != nil && string(f.Description) != "null" {
 		r.add(comes, "Descriptions", 1, key)
@@ -190,6 +190,9 @@ func (r *report) issue(i *Issue) error {
 			if !r.importing {
 				r.noteSprints(v, key)
 			}
+			continue
+		}
+		if r.defs.computed[id] {
 			continue
 		}
 		def, ok := r.defs.fields[id]

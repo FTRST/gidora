@@ -45,7 +45,7 @@ func TestCheck(t *testing.T) {
 		"SHOP-1, SHOP-3", "DEMO-1, DEMO-3", "Comes over", "Changes", "Stays behind",
 		"Version references 4", "Sprints on Scrum boards 3", "Restricted comments 1", "Secured issues limited to project administrators 1",
 		"Unsafe links removed 2", "Unsupported custom field values 1", "History items with author and date 101",
-		"Missing issue numbers left unused 1", "Issues with priority changed to Medium 1", "Sub-task relationships 1",
+		"Missing issue numbers left unused 1", "Issues with priority changed to Medium 1", "Links to parent issues 1", "Apps with a role in the project 1", "Direct role members subject to account matching 1",
 		"Issues changed to Task with a type label 1", "Issues keeping their type 1", "Files (contents unchecked) 1", "Watches (identities unchecked) 1",
 		"People without an email address 1", "Comments 1", "Custom field values 5", "Statuses by name and category 2",
 	} {
@@ -53,7 +53,7 @@ func TestCheck(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out.String())
 		}
 	}
-	if strings.Contains(out.String(), "@") || site.CommentRequests.Load() != 4 {
+	if strings.Contains(out.String(), "Chat") || strings.Contains(out.String(), "@") || site.CommentRequests.Load() != 4 {
 		t.Fatal("address in report or wrong number of comment pages")
 	}
 	read := func() string {
@@ -68,7 +68,7 @@ func TestCheck(t *testing.T) {
 		t.Fatal("people file isn't private")
 	}
 	data := read()
-	if !strings.Contains(data, "mei,'=Mei Tanaka,,false") || strings.Count(data, "ada@example.com") != 1 {
+	if strings.Contains(data, "chat") || !strings.Contains(data, "mei,'=Mei Tanaka,,false") || strings.Count(data, "ada@example.com") != 1 {
 		t.Fatal("wrong CSV")
 	}
 	edited := strings.Replace(data, ",,false", ",mei@example.com,false", 1) + "extra,Extra,,true\n"

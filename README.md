@@ -125,6 +125,10 @@ once, and how to allow alerts on devices.
 
 [Automation rules](docs/automation.md) set fields, assign, move and comment by themselves.
 
+## Bring projects from Jira
+
+[Import from Jira](docs/import-from-jira.md) copies projects from a Jira Cloud site.
+
 ## Tell other systems
 
 [Webhooks](docs/webhooks.md) send changes to a chat, a build server or a script.
