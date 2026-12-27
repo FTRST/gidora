@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
@@ -42,6 +43,11 @@ func draftRoutes(mux *http.ServeMux, a *auth.Service) {
 			}
 			var out any
 			err := pgx.BeginFunc(r.Context(), a.DB, func(tx pgx.Tx) error {
+				if r.Method != "GET" {
+					if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+						return err
+					}
+				}
 				c := newCatalog(r.Context(), tx, u)
 				c.body = sent
 				if r.Method != "GET" && !publishing {

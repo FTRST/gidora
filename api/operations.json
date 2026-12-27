@@ -1,5 +1,6 @@
 {
   "platform": {
+    "A22": ["getAuditRecords", "getBanner", "setBanner", "getConfiguration"],
     "C3": ["getServerInfo", "getCurrentUser", "searchProjects", "createProject", "getProject", "updateProject", "deleteProject"],
     "C4": ["createIssue", "getIssue", "editIssue", "deleteIssue", "assignIssue", "getEditIssueMeta", "getCreateIssueMetaIssueTypes", "getCreateIssueMetaIssueTypeId"],
     "W3": ["getComments", "addComment", "getComment", "updateComment", "deleteComment", "getChangeLogs"],

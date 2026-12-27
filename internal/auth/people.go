@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/httpapi"
 )
 
@@ -72,6 +73,9 @@ func (s *Service) administer(ctx context.Context, u User, change func(pgx.Tx) er
 		return adminOnly
 	}
 	return s.begin(ctx, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if err := lockAdministration(ctx, tx); err != nil {
 			return err
 		}

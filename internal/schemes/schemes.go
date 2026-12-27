@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
@@ -244,6 +245,9 @@ func (s service) write(ctx context.Context, u auth.User, do func(pgx.Tx) error) 
 		return adminsOnly
 	}
 	err := pgx.BeginFunc(ctx, s.auth.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		var admin bool
 		if err := tx.QueryRow(ctx, "SELECT active AND administrator FROM users WHERE account_id = $1 FOR SHARE", u.AccountID).Scan(&admin); err != nil {
 			return err
@@ -517,6 +521,9 @@ func (s service) assign(w http.ResponseWriter, r *http.Request, u auth.User) err
 	}
 	var out api.PermissionScheme
 	err = pgx.BeginFunc(r.Context(), s.auth.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if _, err := access.Require(r.Context(), tx, u.AccountID, p.ID, access.Administer); err != nil {
 			return err
 		}

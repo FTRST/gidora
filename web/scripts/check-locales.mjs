@@ -15,7 +15,7 @@ const sentence = (text) => /[.!?…][“”’»]*$/u.test(text)
 
 const sharedWords = {
   de: ['Administrator', 'Backlog', 'Board', 'Boards', 'Code', 'Dashboard', 'Dashboards', 'Details', 'Epic', 'Filter', 'Gadget', 'Link', 'Name', 'Person', 'Sprint', 'Sprints', 'Status', 'Story', 'Text', 'Position', 'Webhook', 'Webhooks'],
-  fr: ['Backlog', 'Bug', 'Code', 'Condition', 'Description', 'Document', 'Epic', 'Gadget', 'Sprint', 'Sprints', 'Type', 'Position', 'Versions', 'Webhook', 'Webhooks'],
+  fr: ['Activation', 'Backlog', 'Bug', 'Code', 'Condition', 'Description', 'Document', 'Epic', 'Gadget', 'Modification', 'Sprint', 'Sprints', 'Type', 'Position', 'Versions', 'Webhook', 'Webhooks'],
   'pt-BR': ['Backlog', 'Gadget', 'Link', 'Sprint', 'Sprints', 'Status', 'Webhook', 'Webhooks'],
   he: [],
 }

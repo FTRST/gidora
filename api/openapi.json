@@ -1977,6 +1977,102 @@
         "x-gidora-item": "B5"
       }
     },
+    "/rest/api/3/announcementBanner": {
+      "get": {
+        "operationId": "getBanner",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getBanner)",
+        "x-gidora-item": "A22"
+      },
+      "put": {
+        "operationId": "setBanner",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementBannerConfigurationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (setBanner)",
+        "x-gidora-item": "A22"
+      }
+    },
     "/rest/api/3/attachment/content/{id}": {
       "get": {
         "operationId": "getAttachmentContent",
@@ -2182,6 +2278,103 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (removeAttachment)",
         "x-gidora-item": "W4"
+      }
+    },
+    "/rest/api/3/auditing/record": {
+      "get": {
+        "operationId": "getAuditRecords",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 1000,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filter",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditRecords"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAuditRecords)",
+        "x-gidora-item": "A22"
       }
     },
     "/rest/api/3/bulk/issues/delete": {
@@ -2962,6 +3155,29 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getComponentRelatedIssues)",
         "x-gidora-item": "A7"
+      }
+    },
+    "/rest/api/3/configuration": {
+      "get": {
+        "operationId": "getServerConfiguration",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Configuration"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getConfiguration)",
+        "x-gidora-item": "A22"
       }
     },
     "/rest/api/3/configuration/timetracking/options": {
@@ -15832,6 +16048,28 @@
         "x-gidora-item": "A9"
       }
     },
+    "/rest/gidora/1/announcement": {
+      "get": {
+        "operationId": "getAnnouncement",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22"
+      }
+    },
     "/rest/gidora/1/auto-watch": {
       "get": {
         "operationId": "getAutoWatch",
@@ -19930,6 +20168,60 @@
         }
       }
     },
+    "/rest/gidora/1/server-settings": {
+      "get": {
+        "operationId": "getServerSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22"
+      },
+      "put": {
+        "operationId": "setServerSettings",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A22",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerSettings"
+              }
+            }
+          }
+        }
+      }
+    },
     "/rest/gidora/1/session": {
       "get": {
         "operationId": "getSession",
@@ -21432,6 +21724,55 @@
         },
         "type": "object"
       },
+      "AnnouncementBannerConfiguration": {
+        "additionalProperties": false,
+        "properties": {
+          "hashId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "isDismissible": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "message": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "public",
+              "private"
+            ],
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AnnouncementBannerConfigurationUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "isDismissible": {
+            "type": "boolean"
+          },
+          "isEnabled": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "writeOnly": true
+      },
       "ApiToken": {
         "type": "object",
         "required": [
@@ -21593,6 +21934,32 @@
         ],
         "type": "object"
       },
+      "AssociatedItemBean": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "name": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "parentId": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "parentName": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "typeName": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Attachment": {
         "additionalProperties": true,
         "properties": {
@@ -21706,6 +22073,91 @@
             "type": "boolean"
           },
           "uploadLimit": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AuditRecordBean": {
+        "additionalProperties": false,
+        "properties": {
+          "associatedItems": {
+            "items": {
+              "$ref": "#/components/schemas/AssociatedItemBean"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "authorKey": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "category": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "changedValues": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedValueBean"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "created": {
+            "format": "date-time",
+            "readOnly": true,
+            "type": "string"
+          },
+          "description": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "eventSource": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "objectItem": {
+            "$ref": "#/components/schemas/AssociatedItemBean"
+          },
+          "remoteAddress": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "summary": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AuditRecords": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/AuditRecordBean"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "total": {
             "format": "int64",
             "readOnly": true,
             "type": "integer"
@@ -22909,6 +23361,24 @@
         "type": "object",
         "writeOnly": true
       },
+      "ChangedValueBean": {
+        "additionalProperties": false,
+        "properties": {
+          "changedFrom": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "changedTo": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "fieldName": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ChangedWorklog": {
         "additionalProperties": false,
         "properties": {
@@ -23345,6 +23815,48 @@
         "required": [
           "operation"
         ],
+        "type": "object"
+      },
+      "Configuration": {
+        "additionalProperties": false,
+        "properties": {
+          "attachmentsEnabled": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "issueLinkingEnabled": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "subTasksEnabled": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "timeTrackingConfiguration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TimeTrackingConfiguration"
+              }
+            ],
+            "readOnly": true
+          },
+          "timeTrackingEnabled": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "unassignedIssuesAllowed": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "votingEnabled": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "watchingEnabled": {
+            "readOnly": true,
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "ContextDefaultValueUpdate": {
@@ -33330,6 +33842,23 @@
           }
         },
         "type": "object"
+      },
+      "ServerSettings": {
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "properties": {
+          "days": {
+            "type": "integer"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "banner": {
+            "$ref": "#/components/schemas/AnnouncementBannerConfiguration"
+          }
+        }
       },
       "Session": {
         "type": "object",

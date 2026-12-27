@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
@@ -424,6 +425,9 @@ func TakeKey(ctx context.Context, tx pgx.Tx, viewer string, projectID int64, key
 // save runs write, which returns the project's ID, and makes the lead an administrator.
 func (s *Service) save(ctx context.Context, u auth.User, project int64, lead *string, write func(pgx.Tx) (int64, error)) error {
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if project != 0 {
 			if _, err := access.Require(ctx, tx, u.AccountID, project, access.AdministerProjects); err != nil {
 				return err
@@ -489,6 +493,9 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return httpapi.Fail(http.StatusBadRequest, "enableUndo must be true or false.")
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		if _, err := access.Require(r.Context(), tx, u.AccountID, p.ID, access.AdministerProjects); err != nil {
 			return err
 		}
@@ -517,6 +524,9 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 // several projects in the trash can have had the same key.
 func (s *Service) purge(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
+		if err := audit.Record(r.Context(), tx, u.AccountID, "api"); err != nil {
+			return err
+		}
 		found, err := list(r.Context(), tx, "p.id::text = $2 AND "+trashed+" FOR UPDATE OF p", u.AccountID, r.PathValue("projectIdOrKey"))
 		if err != nil {
 			return err

@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/occupysaas/gidora/internal/access"
+	"github.com/occupysaas/gidora/internal/audit"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/projects"
 	"github.com/occupysaas/gidora/internal/workflows"
@@ -96,6 +97,9 @@ func (p *importProject) name(n int) string {
 
 func (p *importProject) write(ctx context.Context, fn func(context.Context, pgx.Tx) error) error {
 	err := pgx.BeginFunc(ctx, p.db, func(tx pgx.Tx) error {
+		if err := audit.Record(ctx, tx, p.admin, "import"); err != nil {
+			return err
+		}
 		if err := workflows.LockChanges(ctx, tx); err != nil {
 			return err
 		}
