@@ -1,11 +1,9 @@
 name: large
-# Measures how fast Gidora answers with 100,000 issues in one project. Runs
-# weekly and when started by hand, because it's too slow for each pull request.
-# It fails if an answer takes more than twice as long as it should.
+# Measures how fast Gidora answers with 100,000 issues in one project. Runs only
+# when started by hand. It reports times and fails only if an answer is wrong,
+# because times on shared machines vary.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '20 3 * * 1'
 
 permissions: {}
 

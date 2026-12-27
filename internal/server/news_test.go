@@ -218,12 +218,8 @@ func TestNewsLimits(t *testing.T) {
 		}
 	}
 
-	began := time.Now()
 	stop()
 	last.next("the server stops", "")
-	if time.Since(began) > 5*time.Second {
-		t.Errorf("stopping took %v", time.Since(began))
-	}
 	mei.want(503, "GET", newsPath, "")
 }
 

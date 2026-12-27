@@ -25,9 +25,10 @@ comments, 27 custom fields, and members through groups and roles. `measure` asks
 server through its API as an administrator, a usual member and someone who sees one issue in
 twenty. A Go command and not a test, so that everyone can use it with their own computer.
 
-**A workflow of its own runs it** weekly and by hand, because it is too slow for each pull
-request. It fails if a time is more than twice its limit. Shared runners are not
-steady, and a check that fails for no reason gets ignored.
+**A workflow of its own runs it**, only by hand. It reports the times and fails only if an
+answer is wrong. Times on shared runners are not steady, and a check that fails for no
+reason gets ignored. On a computer of your own, `measure -limits` also fails if a time is
+more than twice its limit.
 
 **Only change what was too slow.** Each change below has its numbers. What was fast enough
 stayed as it is, such as the backlog, the page of an issue and saving.
