@@ -296,7 +296,7 @@ func (e Emails) groups(events []event, language string) []mail.Group {
 			out[p].Issues = append(out[p].Issues, mail.Issue{Title: v.key + " " + v.summary, Link: e.link(v)})
 		}
 		issue := &out[p].Issues[i]
-		issue.Lines = append(issue.Lines, v.text(language))
+		issue.Lines = append(issue.Lines, mail.Line{Text: v.text(language)})
 	}
 	slices.Reverse(out)
 	for _, g := range out {
