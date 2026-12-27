@@ -31,7 +31,8 @@
     "A5": ["createIssueType", "getIssueTypesForProject", "getIssueType", "updateIssueType", "deleteIssueType", "getAlternativeIssueTypes", "getAllIssueTypeSchemes", "createIssueTypeScheme", "updateIssueTypeScheme", "deleteIssueTypeScheme", "getIssueTypeSchemesMapping", "getIssueTypeSchemeForProjects", "assignIssueTypeSchemeToProject", "addIssueTypesToIssueTypeScheme", "reorderIssueTypesInIssueTypeScheme", "removeIssueTypeFromIssueTypeScheme"],
     "A4": ["linkIssues", "deleteIssueLink", "getIssueLink", "getIssueLinkTypes", "createIssueLinkType", "deleteIssueLinkType", "getIssueLinkType", "updateIssueLinkType"],
     "A6": ["getHierarchy"],
-    "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"]
+    "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"],
+    "A8": ["createVersion", "getVersion", "updateVersion", "moveVersion", "mergeVersions", "deleteAndReplaceVersion", "getVersionRelatedIssues", "getVersionUnresolvedIssues", "getProjectVersionsPaginated", "getProjectVersions"]
   },
   "software": {
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
@@ -40,6 +41,7 @@
     "B4": ["getAllSprints", "createSprint", "getSprint", "partiallyUpdateSprint", "updateSprint", "deleteSprint", "getIssuesForSprintJSIS", "moveIssuesToSprintAndRank"],
     "B5": ["swapSprint"],
     "B7": ["getIssueEstimationForBoard", "estimateIssueForBoard"],
-    "A6": ["getEpics", "getEpic", "moveIssuesToEpic", "removeIssuesFromEpic", "getIssuesForEpicJSIS"]
+    "A6": ["getEpics", "getEpic", "moveIssuesToEpic", "removeIssuesFromEpic", "getIssuesForEpicJSIS"],
+    "A8": ["getAllVersions"]
   }
 }

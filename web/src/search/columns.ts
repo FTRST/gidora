@@ -30,6 +30,8 @@ const builtins: [id: string, message: string, sort?: string][] = [
   ['duedate', 'issue.dueDate'],
   ['labels', 'issue.labels'],
   ['components', 'issue.components'],
+  ['versions', 'issue.versions'],
+  ['fixVersions', 'issue.fixVersions'],
   ['resolution', 'results.resolution'],
   ['sprint', 'sprint.title'],
   ['closedSprints', 'sprint.closedTitle'],

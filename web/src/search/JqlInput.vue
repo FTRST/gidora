@@ -71,7 +71,7 @@ async function find({ kind, field, typed }: Place, signal: AbortSignal): Promise
     const { data } = await api.GET('/rest/api/3/groups/picker', { signal, params: { query: { query: typed, maxResults: 15 } } })
     return (data?.groups ?? []).map((g) => ({ value: g.name }))
   }
-  const { data } = await api.GET('/rest/api/3/jql/autocompletedata/suggestions', { signal, params: { query: { fieldName: field, fieldValue: typed } } })
+  const { data } = await api.GET('/rest/api/3/jql/autocompletedata/suggestions', { signal, params: { query: { fieldName: kind === 'project' ? 'project' : field, fieldValue: typed } } })
   return data?.results ?? []
 }
 

@@ -31,6 +31,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+path, s.Auth.Require(s.all))
 	mux.HandleFunc("GET "+path+"/{boardId}", s.Auth.Require(s.get))
 	mux.HandleFunc("GET "+path+"/{boardId}/configuration", s.Auth.Require(s.configuration))
+	mux.HandleFunc("GET "+path+"/{boardId}/version", s.Auth.Require(s.versions))
 	const chosen = "/rest/gidora/1/project/{projectIdOrKey}/board-columns"
 	mux.HandleFunc("GET "+chosen, s.Auth.Require(s.getColumns))
 	mux.HandleFunc("PUT "+chosen, s.Auth.Require(s.setColumns))

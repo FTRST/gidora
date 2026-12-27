@@ -11,9 +11,14 @@ export interface Custom {
   /** The default value for a new issue. */
   start?: unknown
 }
-/** The components of a project, for the control of a field with several choices. */
-export const componentField = (options: Option[]): Custom => ({ key: 'components', name: '', kind: 'multiselect', options })
-export const componentOptions = (list?: readonly Schemas['ProjectComponent'][]): Option[] => list?.map((c) => ({ value: c.id!, label: c.name! })) ?? []
+/** The fields with components or versions of the project. */
+export const partLabels = { components: 'issue.components', versions: 'issue.versions', fixVersions: 'issue.fixVersions' }
+export type PartField = keyof typeof partLabels
+export const partFields = Object.keys(partLabels) as PartField[]
+export const isPartField = (key: string): key is PartField => Object.hasOwn(partLabels, key)
+/** The components or versions of a project, for the control of a field with several choices. */
+export const partField = (key: PartField, options: Option[]): Custom => ({ key, name: '', kind: 'multiselect', options })
+export const partOptions = (list?: readonly { id?: string; name?: string }[]): Option[] => list?.map((c) => ({ value: c.id!, label: c.name! })) ?? []
 export type Draft = string | Doc | null | Option[]
 
 export function customFields(fields: Schemas['FieldMetadata'][]): Custom[] {

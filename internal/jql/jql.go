@@ -73,6 +73,8 @@ type Value struct {
 	Pos  Position
 	Kind ValueKind
 	Text string
+	// Project is the argument of a function with versions, or empty for all projects.
+	Project string
 }
 
 type ValueKind int
@@ -89,4 +91,5 @@ const (
 	// Text is the key of an issue. The description of a kind of link can follow as
 	// a second value.
 	LinkedIssues
+	Versions // Text is the name of the function.
 )

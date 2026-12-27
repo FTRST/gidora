@@ -48,7 +48,7 @@ const groupLookup = `
  JOIN groups g ON g.name = v
  WHERE EXISTS (SELECT 1 FROM users WHERE account_id = $1 AND active AND administrator)`
 
-// Sprints and components of several projects can have the same name. Then all of them match,
+// Sprints, components and versions of several projects can have the same name. Then all of them match,
 // but an ID wins over names.
 const sprintLookup = `
  SELECT v, s.id, s.id::text = v FROM unnest($2::text[]) v
@@ -59,6 +59,27 @@ const componentLookup = `
  SELECT v, c.id, c.id::text = v FROM unnest($2::text[]) v
  JOIN components c ON c.id::text = v OR lower(c.name) = lower(v)
  WHERE c.project_id IN (SELECT visible_projects($1))`
+
+const versionLookup = `
+ SELECT v, x.id, x.id::text = v FROM unnest($2::text[]) v
+ JOIN versions x ON x.id::text = v OR lower(x.name) = lower(v)
+ WHERE x.project_id IN (SELECT visible_projects($1))`
+
+// versionFunctions take projects, where 0 means all that the viewer sees, and return
+// each with its versions. These have an order in a project, and archived ones don't count.
+var versionFunctions = map[string]string{
+	"releasedVersions":          "SELECT c.project, v.id" + functionVersions + "v.released",
+	"unreleasedVersions":        "SELECT c.project, v.id" + functionVersions + "NOT v.released",
+	"latestReleasedVersion":     "SELECT DISTINCT ON (c.project) c.project, v.id" + functionVersions + "v.released ORDER BY c.project, v.position DESC, v.id DESC",
+	"earliestUnreleasedVersion": "SELECT DISTINCT ON (c.project) c.project, v.id" + functionVersions + "NOT v.released ORDER BY c.project, v.position, v.id",
+}
+
+const functionVersions = ` FROM (SELECT DISTINCT unnest($2::bigint[])) AS c(project)
+ JOIN versions v ON c.project = 0 OR v.project_id = c.project
+ WHERE v.project_id IN (SELECT visible_projects($1)) AND NOT v.archived AND `
+
+// versionCall is a function with its argument, as the query has it.
+type versionCall struct{ function, project string }
 
 var levelLookup = `
  SELECT DISTINCT v,l.id,l.id::text=v FROM unnest($2::text[]) v
@@ -84,7 +105,8 @@ var sprintStates = map[string]string{"openSprints()": "active", "closedSprints()
 
 type references struct {
 	levels, sprints, sprintFunctions map[string][]int64
-	components                       map[string][]int64
+	components, versions             map[string][]int64
+	versionCalls                     map[versionCall][]int64
 	custom                           map[jql.Field]fields.Field
 	options                          map[choice][]int64
 	projects, issues, people, groups map[string]string
@@ -111,7 +133,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 }
 
 func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (references, error) {
-	refs := references{options: map[choice][]int64{}, levels: map[string][]int64{}, components: map[string][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
+	refs := references{options: map[choice][]int64{}, levels: map[string][]int64{}, components: map[string][]int64{}, versions: map[string][]int64{}, versionCalls: map[versionCall][]int64{}, sprints: map[string][]int64{}, sprintFunctions: map[string][]int64{}, custom: q.Custom, projects: map[string]string{}, issues: map[string]string{}, people: map[string]string{}, groups: map[string]string{}}
 	linked := false
 	var collect func(*jql.Expr)
 	collect = func(e *jql.Expr) {
@@ -131,6 +153,14 @@ func resolve(ctx context.Context, tx pgx.Tx, viewer string, q *jql.Query) (refer
 			}
 			if e.Field == "component" && v.Kind != jql.Empty {
 				refs.components[v.Text] = nil
+			}
+			if v.Kind == jql.Versions {
+				refs.versionCalls[versionCall{v.Text, v.Project}] = nil
+				if v.Project != "" {
+					refs.projects[v.Project] = ""
+				}
+			} else if (e.Field == "fixVersion" || e.Field == "affectedVersion") && v.Kind != jql.Empty {
+				refs.versions[v.Text] = nil
 			}
 			if e.Field != "sprint" || v.Kind == jql.Empty {
 				continue
@@ -206,6 +236,12 @@ func (refs references) findLists(ctx context.Context, tx pgx.Tx, viewer string) 
 			return err
 		}
 	}
+	if err := refs.findVersions(ctx, tx, viewer); err != nil {
+		return err
+	}
+	if err := lookupIDs(ctx, tx, viewer, versionLookup, refs.versions); err != nil {
+		return err
+	}
 	if err := lookupIDs(ctx, tx, viewer, levelLookup, refs.levels); err != nil {
 		return err
 	}
@@ -213,6 +249,41 @@ func (refs references) findLists(ctx context.Context, tx pgx.Tx, viewer string) 
 		return err
 	}
 	return lookupIDs(ctx, tx, viewer, sprintLookup, refs.sprints)
+}
+
+// findVersions asks once for each function, with the projects that the query names.
+func (refs references) findVersions(ctx context.Context, tx pgx.Tx, viewer string) error {
+	projects, calls := map[string][]int64{}, map[string]map[int64][]versionCall{}
+	for call := range refs.versionCalls {
+		var project int64
+		if call.project != "" {
+			var err error
+			if project, err = strconv.ParseInt(refs.projects[call.project], 10, 64); err != nil {
+				continue // inVersions says that it's unknown
+			}
+		}
+		if calls[call.function] == nil {
+			calls[call.function] = map[int64][]versionCall{}
+		}
+		projects[call.function] = append(projects[call.function], project)
+		calls[call.function][project] = append(calls[call.function][project], call)
+	}
+	for function, ids := range projects {
+		rows, err := tx.Query(ctx, versionFunctions[function], viewer, ids)
+		if err != nil {
+			return err
+		}
+		var project, id int64
+		if _, err := pgx.ForEachRow(rows, []any{&project, &id}, func() error {
+			for _, call := range calls[function][project] {
+				refs.versionCalls[call] = append(refs.versionCalls[call], id)
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (refs references) findOptions(ctx context.Context, tx pgx.Tx, viewer string) error {

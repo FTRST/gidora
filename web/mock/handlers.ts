@@ -3,6 +3,7 @@
 import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
+import { chooseVersions, shortVersion, versionChanges, versionHandlers, versionsOf } from './versions.ts'
 import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
@@ -207,7 +208,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
-  items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue), ...componentChanges(state, before, issue))
+  items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue), ...componentChanges(state, before, issue), ...versionChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
 /** The people that the description and the long text fields mention and didn't before, each once. */
@@ -240,6 +241,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   update = { ...update }
   const parent = move ? undefined : takeParent(input, update)
   chooseComponents(state, issue, input, update)
+  chooseVersions(state, issue, input, update)
   for (const [key, ops] of Object.entries(update ?? {})) {
     if (move && (!Array.isArray(ops) || !ops.length || ops.some(op => !isObject(op) || Object.keys(op).length !== 1))) throw new ApiError(400, '', { [key]: 'Invalid update.' })
     if (key !== 'security' && !key.startsWith('customfield_')) {
@@ -430,7 +432,7 @@ function boardIssues(c: Any, place: Place, statuses?: string[]) {
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
-function editableFields(view: Views, types: { id: string }[], level?: number, parts: components['schemas']['ProjectComponent'][] = []) {
+function editableFields(view: Views, types: { id: string }[], level?: number, parts: components['schemas']['ProjectComponent'][] = [], shipped: components['schemas']['Version'][] = []) {
   return [
     { key: 'summary', name: 'Summary', required: true, operations: ['set'], schema: schema('string', 'summary') },
     { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: types.map((t) => view.issueType(t.id)) },
@@ -440,6 +442,8 @@ function editableFields(view: Views, types: { id: string }[], level?: number, pa
     { key: 'assignee', name: 'Assignee', required: false, operations: ['set'], schema: schema('user', 'assignee') },
     { key: 'labels', name: 'Labels', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'labels', 'string') },
     { key: 'components', name: 'Components', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'components', 'component'), allowedValues: parts },
+    { key: 'versions', name: 'Affected versions', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'versions', 'version'), allowedValues: shipped },
+    { key: 'fixVersions', name: 'Fix versions', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'fixVersions', 'version'), allowedValues: shipped },
     { key: 'duedate', name: 'Due date', required: false, operations: ['set'], schema: schema('date', 'duedate') },
   ]
 }
@@ -461,7 +465,8 @@ const readOnlyFields = [
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
   const level = levelOf(state, type)
-  const all = [...editableFields(view, typesOf(state, project), level, componentsOf(state, project).map((c) => shortComponent(view.api, c))), ...customMeta(state, view.api, project, type),
+  const all = [...editableFields(view, typesOf(state, project), level, componentsOf(state, project).map((c) => shortComponent(view.api, c)),
+    versionsOf(state, project).filter((v) => !v.archived).map((v) => shortVersion(view.api, v))), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
@@ -814,7 +819,7 @@ export const handlers: Handlers = {
     const time = now()
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
-      summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], created: time, updated: time, duedate: null,
+      summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], versions: [], fixVersions: [], created: time, updated: time, duedate: null,
       inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(),
     }
     if (sprint !== undefined) {
@@ -1068,6 +1073,7 @@ export const handlers: Handlers = {
   ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
   ...componentHandlers(record),
+  ...versionHandlers(record),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
     const comment = addComment(state, issue, newComment(state, issue, input))

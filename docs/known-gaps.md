@@ -75,6 +75,11 @@ nothing limits repeated sign-in attempts.
 - [Components](designs/a7-components.md) belong to one project. The simple search doesn't offer them,
   results can't be sorted by them, and an action of a move can't set them. The import from Jira brings
   neither their leads nor components without issues.
+- [Versions](designs/a8-versions.md) belong to one project. There are no reports about them, no release notes,
+  no links to related work, and nobody is responsible for one. The simple search doesn't offer them, results
+  can't be sorted by them, JQL can't compare them with `<` or `>`, and an action of a move can't set them.
+  Webhooks and notifications don't tell when a version is released, merged or deleted, or which
+  issues that changed. The import from Jira brings neither their start dates nor versions without issues.
 - [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
   web app, the Jira import leaves them out, and webhooks have no events of their own for them.
   A link to another project, or to an issue with a security level, doesn't change when an issue was

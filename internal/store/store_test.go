@@ -288,15 +288,16 @@ func TestEpicsMigration(t *testing.T) {
 	}
 }
 
-// The default screen gets the components after the labels, wherever they are now.
+// The default screen gets the components after the labels, wherever they are now, and
+// then the versions after the components.
 // Other screens and the version that open pages know stay as they are.
 func TestComponentsMigration(t *testing.T) {
 	t.Parallel()
 	for fields, want := range map[string]string{
-		`[{"key":"labels","create":false},{"key":"duedate"}]`: "labels,components,duedate",
-		`[{"key":"duedate"},{"key":"labels"}]`:                "duedate,labels,components",
-		`[{"key":"priority"},{"key":"duedate"}]`:              "priority,duedate,components",
-		`[]`:                                                  "components",
+		`[{"key":"labels","create":false},{"key":"duedate"}]`: "labels,components,versions,fixVersions,duedate",
+		`[{"key":"duedate"},{"key":"labels"}]`:                "duedate,labels,components,versions,fixVersions",
+		`[{"key":"priority"},{"key":"duedate"}]`:              "priority,duedate,components,versions,fixVersions",
+		`[]`:                                                  "components,versions,fixVersions",
 	} {
 		ctx, url := t.Context(), storetest.URL(t)
 		old, err := pgx.Connect(ctx, url)
@@ -340,7 +341,7 @@ func TestComponentsMigration(t *testing.T) {
 		const keys = "SELECT coalesce(string_agg(item->>'key', ',' ORDER BY place), '') FROM screens s, jsonb_array_elements(s.fields) WITH ORDINALITY AS f(item, place) WHERE s.name = "
 		for _, tc := range []struct{ sql, want string }{
 			{keys + "'Default'", want},
-			{keys + "'Short'", strings.Trim(strings.ReplaceAll(","+want+",", ",components,", ","), ",")},
+			{keys + "'Short'", strings.Trim(strings.ReplaceAll(","+want+",", ",components,versions,fixVersions,", ","), ",")},
 			{"SELECT version::text FROM screen_revision", "1"},
 			{"SELECT count(*)::text FROM components", "0"},
 		} {

@@ -2551,6 +2551,30 @@ func (e UserPermissionType) Valid() bool {
 	}
 }
 
+// Defines values for VersionMoveBeanPosition.
+const (
+	VersionMoveBeanPositionEarlier VersionMoveBeanPosition = "Earlier"
+	VersionMoveBeanPositionFirst   VersionMoveBeanPosition = "First"
+	VersionMoveBeanPositionLast    VersionMoveBeanPosition = "Last"
+	VersionMoveBeanPositionLater   VersionMoveBeanPosition = "Later"
+)
+
+// Valid indicates whether the value is a known member of the VersionMoveBeanPosition enum.
+func (e VersionMoveBeanPosition) Valid() bool {
+	switch e {
+	case VersionMoveBeanPositionEarlier:
+		return true
+	case VersionMoveBeanPositionFirst:
+		return true
+	case VersionMoveBeanPositionLast:
+		return true
+	case VersionMoveBeanPositionLater:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VisibilityType.
 const (
 	VisibilityTypeGroup VisibilityType = "group"
@@ -3409,6 +3433,63 @@ func (e GetProjectComponentsParamsComponentSource) Valid() bool {
 	}
 }
 
+// Defines values for GetProjectVersionsPaginatedParamsOrderBy.
+const (
+	GetProjectVersionsPaginatedParamsOrderByDescription      GetProjectVersionsPaginatedParamsOrderBy = "description"
+	GetProjectVersionsPaginatedParamsOrderByMinusDescription GetProjectVersionsPaginatedParamsOrderBy = "-description"
+	GetProjectVersionsPaginatedParamsOrderByMinusName        GetProjectVersionsPaginatedParamsOrderBy = "-name"
+	GetProjectVersionsPaginatedParamsOrderByMinusReleaseDate GetProjectVersionsPaginatedParamsOrderBy = "-releaseDate"
+	GetProjectVersionsPaginatedParamsOrderByMinusSequence    GetProjectVersionsPaginatedParamsOrderBy = "-sequence"
+	GetProjectVersionsPaginatedParamsOrderByMinusStartDate   GetProjectVersionsPaginatedParamsOrderBy = "-startDate"
+	GetProjectVersionsPaginatedParamsOrderByName             GetProjectVersionsPaginatedParamsOrderBy = "name"
+	GetProjectVersionsPaginatedParamsOrderByPlusDescription  GetProjectVersionsPaginatedParamsOrderBy = "+description"
+	GetProjectVersionsPaginatedParamsOrderByPlusName         GetProjectVersionsPaginatedParamsOrderBy = "+name"
+	GetProjectVersionsPaginatedParamsOrderByPlusReleaseDate  GetProjectVersionsPaginatedParamsOrderBy = "+releaseDate"
+	GetProjectVersionsPaginatedParamsOrderByPlusSequence     GetProjectVersionsPaginatedParamsOrderBy = "+sequence"
+	GetProjectVersionsPaginatedParamsOrderByPlusStartDate    GetProjectVersionsPaginatedParamsOrderBy = "+startDate"
+	GetProjectVersionsPaginatedParamsOrderByReleaseDate      GetProjectVersionsPaginatedParamsOrderBy = "releaseDate"
+	GetProjectVersionsPaginatedParamsOrderBySequence         GetProjectVersionsPaginatedParamsOrderBy = "sequence"
+	GetProjectVersionsPaginatedParamsOrderByStartDate        GetProjectVersionsPaginatedParamsOrderBy = "startDate"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectVersionsPaginatedParamsOrderBy enum.
+func (e GetProjectVersionsPaginatedParamsOrderBy) Valid() bool {
+	switch e {
+	case GetProjectVersionsPaginatedParamsOrderByDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusSequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusStartDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusSequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusStartDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderBySequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByStartDate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetRoleDetailsJSONBodyDefault.
 const (
 	SetRoleDetailsJSONBodyDefaultTrue SetRoleDetailsJSONBodyDefault = true
@@ -4069,6 +4150,12 @@ type CustomFieldOptionUpdate struct {
 	Value    *string `json:"value,omitempty"`
 }
 
+// CustomFieldReplacement defines model for CustomFieldReplacement.
+type CustomFieldReplacement struct {
+	CustomFieldId *int64 `json:"customFieldId,omitempty"`
+	MoveTo        *int64 `json:"moveTo,omitempty"`
+}
+
 // CustomFieldUpdatedContextOptionsList defines model for CustomFieldUpdatedContextOptionsList.
 type CustomFieldUpdatedContextOptionsList struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
@@ -4081,6 +4168,13 @@ type DefaultShareScope struct {
 
 // DefaultShareScopeScope defines model for DefaultShareScope.Scope.
 type DefaultShareScopeScope string
+
+// DeleteAndReplaceVersionBean defines model for DeleteAndReplaceVersionBean.
+type DeleteAndReplaceVersionBean struct {
+	CustomFieldReplacementList *[]CustomFieldReplacement `json:"customFieldReplacementList,omitempty"`
+	MoveAffectedIssuesTo       *int64                    `json:"moveAffectedIssuesTo,omitempty"`
+	MoveFixIssuesTo            *int64                    `json:"moveFixIssuesTo,omitempty"`
+}
 
 // Device defines model for Device.
 type Device struct {
@@ -4600,6 +4694,7 @@ type IssueFields struct {
 	Created              *string             `json:"created,omitempty"`
 	Description          *RichTextDocument   `json:"description"`
 	Duedate              *string             `json:"duedate"`
+	FixVersions          *[]Version          `json:"fixVersions,omitempty"`
 	Issuelinks           *[]IssueLinkEnd     `json:"issuelinks,omitempty"`
 	Issuetype            *IssueTypeDetails   `json:"issuetype,omitempty"`
 	Labels               *[]string           `json:"labels,omitempty"`
@@ -4614,6 +4709,7 @@ type IssueFields struct {
 	Subtasks             *[]LinkedIssue      `json:"subtasks,omitempty"`
 	Summary              *string             `json:"summary,omitempty"`
 	Updated              *string             `json:"updated,omitempty"`
+	Versions             *[]Version          `json:"versions,omitempty"`
 	Watches              *Watchers           `json:"watches,omitempty"`
 	AdditionalProperties map[string]any      `json:"-"`
 }
@@ -5825,6 +5921,17 @@ type PageBeanUserDetails struct {
 	StartAt    *int64         `json:"startAt,omitempty"`
 	Total      *int64         `json:"total,omitempty"`
 	Values     *[]UserDetails `json:"values,omitempty"`
+}
+
+// PageBeanVersion defines model for PageBeanVersion.
+type PageBeanVersion struct {
+	IsLast     *bool      `json:"isLast,omitempty"`
+	MaxResults *int32     `json:"maxResults,omitempty"`
+	NextPage   *string    `json:"nextPage,omitempty"`
+	Self       *string    `json:"self,omitempty"`
+	StartAt    *int64     `json:"startAt,omitempty"`
+	Total      *int64     `json:"total,omitempty"`
+	Values     *[]Version `json:"values,omitempty"`
 }
 
 // PageOfChangelogs defines model for PageOfChangelogs.
@@ -7461,6 +7568,15 @@ type VersionApprover struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// VersionIssueCounts defines model for VersionIssueCounts.
+type VersionIssueCounts struct {
+	CustomFieldUsage                         *[]VersionUsageInCustomField `json:"customFieldUsage,omitempty"`
+	IssueCountWithCustomFieldsShowingVersion *int64                       `json:"issueCountWithCustomFieldsShowingVersion,omitempty"`
+	IssuesAffectedCount                      *int64                       `json:"issuesAffectedCount,omitempty"`
+	IssuesFixedCount                         *int64                       `json:"issuesFixedCount,omitempty"`
+	Self                                     *string                      `json:"self,omitempty"`
+}
+
 // VersionIssuesStatus defines model for VersionIssuesStatus.
 type VersionIssuesStatus struct {
 	Done                 *int64         `json:"done,omitempty"`
@@ -7468,6 +7584,29 @@ type VersionIssuesStatus struct {
 	ToDo                 *int64         `json:"toDo,omitempty"`
 	Unmapped             *int64         `json:"unmapped,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// VersionMoveBean defines model for VersionMoveBean.
+type VersionMoveBean struct {
+	After    *string                  `json:"after,omitempty"`
+	Position *VersionMoveBeanPosition `json:"position,omitempty"`
+}
+
+// VersionMoveBeanPosition defines model for VersionMoveBean.Position.
+type VersionMoveBeanPosition string
+
+// VersionUnresolvedIssuesCount defines model for VersionUnresolvedIssuesCount.
+type VersionUnresolvedIssuesCount struct {
+	IssuesCount           *int64  `json:"issuesCount,omitempty"`
+	IssuesUnresolvedCount *int64  `json:"issuesUnresolvedCount,omitempty"`
+	Self                  *string `json:"self,omitempty"`
+}
+
+// VersionUsageInCustomField defines model for VersionUsageInCustomField.
+type VersionUsageInCustomField struct {
+	CustomFieldId                      *int64  `json:"customFieldId,omitempty"`
+	FieldName                          *string `json:"fieldName,omitempty"`
+	IssueCountWithVersionInCustomField *int64  `json:"issueCountWithVersionInCustomField,omitempty"`
 }
 
 // Visibility defines model for Visibility.
@@ -7864,6 +8003,13 @@ type GetAllSprintsParams struct {
 	StartAt    *int64          `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32          `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	State      *map[string]any `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// GetAllVersionsParams defines parameters for GetAllVersions.
+type GetAllVersionsParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Released   *string `form:"released,omitempty" json:"released,omitempty"`
 }
 
 // RemoveIssuesFromEpicJSONBody defines body for RemoveIssuesFromEpic for application/json ContentType.
@@ -8492,6 +8638,24 @@ type GetProjectRoleParams struct {
 	ExcludeInactiveUsers *bool `form:"excludeInactiveUsers,omitempty" json:"excludeInactiveUsers,omitempty"`
 }
 
+// GetProjectVersionsPaginatedParams defines parameters for GetProjectVersionsPaginated.
+type GetProjectVersionsPaginatedParams struct {
+	StartAt    *int64                                    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32                                    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	OrderBy    *GetProjectVersionsPaginatedParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Query      *string                                   `form:"query,omitempty" json:"query,omitempty"`
+	Status     *string                                   `form:"status,omitempty" json:"status,omitempty"`
+	Expand     *string                                   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetProjectVersionsPaginatedParamsOrderBy defines parameters for GetProjectVersionsPaginated.
+type GetProjectVersionsPaginatedParamsOrderBy string
+
+// GetProjectVersionsParams defines parameters for GetProjectVersions.
+type GetProjectVersionsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // GetAssignedPermissionSchemeParams defines parameters for GetAssignedPermissionScheme.
 type GetAssignedPermissionSchemeParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
@@ -8621,6 +8785,11 @@ type GetAllUsersParams struct {
 	StartAt    *int32  `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetVersionParams defines parameters for GetVersion.
+type GetVersionParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
 // SearchWorkflowsParams defines parameters for SearchWorkflows.
@@ -9092,6 +9261,18 @@ type UpdateStatusesJSONRequestBody = StatusUpdateRequest
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
+
+// CreateVersionJSONRequestBody defines body for CreateVersion for application/json ContentType.
+type CreateVersionJSONRequestBody = Version
+
+// UpdateVersionJSONRequestBody defines body for UpdateVersion for application/json ContentType.
+type UpdateVersionJSONRequestBody = Version
+
+// MoveVersionJSONRequestBody defines body for MoveVersion for application/json ContentType.
+type MoveVersionJSONRequestBody = VersionMoveBean
+
+// DeleteAndReplaceVersionJSONRequestBody defines body for DeleteAndReplaceVersion for application/json ContentType.
+type DeleteAndReplaceVersionJSONRequestBody = DeleteAndReplaceVersionBean
 
 // ReadWorkflowsJSONRequestBody defines body for ReadWorkflows for application/json ContentType.
 type ReadWorkflowsJSONRequestBody = WorkflowReadRequest
@@ -10585,6 +10766,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "duedate")
 	}
 
+	if raw, found := object["fixVersions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.FixVersions)
+		if err != nil {
+			return fmt.Errorf("error reading 'fixVersions': %w", err)
+		}
+		delete(object, "fixVersions")
+	}
+
 	if raw, found := object["issuelinks"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Issuelinks)
 		if err != nil {
@@ -10697,6 +10886,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "updated")
 	}
 
+	if raw, found := object["versions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Versions)
+		if err != nil {
+			return fmt.Errorf("error reading 'versions': %w", err)
+		}
+		delete(object, "versions")
+	}
+
 	if raw, found := object["watches"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Watches)
 		if err != nil {
@@ -10770,6 +10967,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["duedate"], err = runtime.JSONMarshal(a.Duedate)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'duedate': %w", err)
+		}
+	}
+
+	if a.FixVersions != nil {
+		object["fixVersions"], err = runtime.JSONMarshal(a.FixVersions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'fixVersions': %w", err)
 		}
 	}
 
@@ -10868,6 +11072,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Versions != nil {
+		object["versions"], err = runtime.JSONMarshal(a.Versions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'versions': %w", err)
 		}
 	}
 
