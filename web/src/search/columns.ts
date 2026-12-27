@@ -11,7 +11,6 @@ export interface Column {
 }
 
 const always = ['issuekey', 'summary']
-const usual = ['issuetype', ...always, 'status', 'priority', 'assignee', 'updated']
 /** How many columns fit besides the key and the summary. The server has the same limit. */
 export const most = 10
 export const isFixed = (id: string) => always.includes(id)
@@ -57,8 +56,8 @@ export function catalogue(fields: Schemas['FieldDetails'][], t: (key: string) =>
   return all
 }
 
-/** The columns until someone chooses: the usual ones and the custom fields in the query. */
-export const standard = (tree: Schemas['JqlQuery']) => [...usual, ...customKeys(tree)]
+/** The columns until someone chooses: the usual ones on this server and the custom fields in the query. */
+export const standard = (tree: Schemas['JqlQuery'], usual: string[]) => [...new Set([...usual, ...customKeys(tree)])]
 
 /** Leaves out unknown and repeated fields and those over the limit, and adds
  * the key and the summary where they are missing. */

@@ -131,8 +131,8 @@ func (s *Service) createOwn(w http.ResponseWriter, r *http.Request, u auth.User)
 	return nil
 }
 
-// create is the published operation. It copies the query of one of the caller's
-// own filters, because nobody else can see those.
+// create is the published operation. It copies the query of a filter that the
+// caller can read, so a later change to the filter doesn't change the board.
 func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	in, err := httpapi.Read[api.CreateBoardJSONRequestBody](w, r)
 	if err != nil {
@@ -152,7 +152,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		errs["type"] = "Use kanban or scrum."
 	}
 	if in.FilterId == nil {
-		errs["filterId"] = "Choose one of your filters."
+		errs["filterId"] = "Choose a filter whose query you can see."
 	}
 	key := ""
 	if l := in.Location; l == nil || l.Type == nil || *l.Type != api.CreateBoardJSONBodyLocationTypeProject || l.ProjectKeyOrId == nil {
@@ -179,12 +179,24 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 			return err
 		}
 		var query string
-		err := tx.QueryRow(ctx, "SELECT jql FROM filters WHERE owner = $1 AND id = $2", u.AccountID, *in.FilterId).Scan(&query)
+		var own bool
+		unknown := httpapi.Invalid(map[string]string{"filterId": "Choose a filter whose query you can see."})
+		err := tx.QueryRow(ctx, "SELECT jql, owner = $1 FROM filters WHERE id = $2 AND id IN (SELECT visible_filters($1))", u.AccountID, *in.FilterId).Scan(&query, &own)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return httpapi.Invalid(map[string]string{"filterId": "Choose one of your filters."})
+			return unknown
 		}
 		if err != nil {
 			return err
+		}
+		if !own {
+			// Messages about the query could tell what is in it.
+			readable, err := search.Readable(ctx, tx, u, []string{query})
+			if err != nil {
+				return err
+			}
+			if !readable[0] {
+				return unknown
+			}
 		}
 		query, problem, err := checkQuery(ctx, tx, u, query)
 		if err != nil {

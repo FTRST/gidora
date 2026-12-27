@@ -573,3 +573,59 @@ func TestCompilingQueriesIsOff(t *testing.T) {
 		}
 	}
 }
+
+// Stars move to a table of their own, and nothing is shared at first.
+func TestSharedFiltersMigration(t *testing.T) {
+	t.Parallel()
+	ctx, url := t.Context(), storetest.URL(t)
+	old, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close(ctx)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := old.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := filepath.Glob("migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	run("CREATE TABLE schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())")
+	for _, name := range files {
+		if strings.HasSuffix(name, "_shared_filters.sql") {
+			break
+		}
+		sql, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		run(string(sql))
+		run("INSERT INTO schema_migrations (name) VALUES ($1)", filepath.ToSlash(name))
+	}
+	run(`INSERT INTO users (account_id, email, display_name, password_hash, administrator) VALUES
+		('ada', 'ada@example.com', 'Ada Bello', '', true), ('mei', 'mei@example.com', 'Mei Tanaka', '', false)`)
+	run("INSERT INTO filters (owner, name, favourite) VALUES ('ada', 'One', true), ('ada', 'Two', false), ('mei', 'Three', true)")
+
+	db, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, tc := range []struct{ sql, want string }{
+		{"SELECT string_agg(f.name || ' ' || v.account_id, ',' ORDER BY f.id) FROM filter_favourites v JOIN filters f ON f.id = v.filter_id", "One ada,Three mei"},
+		{"SELECT count(*)::text FROM visible_filters('ada')", "2"},
+		{"SELECT count(*)::text FROM visible_filters('mei')", "1"},
+		{"SELECT count(*)::text FROM users WHERE share_filters", "0"},
+	} {
+		var got string
+		if err := db.QueryRow(ctx, tc.sql).Scan(&got); err != nil {
+			t.Fatalf("%s: %v", tc.sql, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s = %q, want %q", tc.sql, got, tc.want)
+		}
+	}
+}

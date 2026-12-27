@@ -97,13 +97,16 @@ export interface MockIssue {
   files: MockFile[]
   changes: MockChange[]
 }
+/** With none of the three it is everyone signed in. */
+export interface MockShare { id: number; project?: string; role?: number; group?: string }
 export interface MockFilter {
   id: string
   name: string
   description: string
   jql: string
   owner: string
-  favourite: boolean
+  stars: Set<string>
+  shares: MockShare[]
   columns?: string[]
 }
 export interface MockSprint {
@@ -310,8 +313,8 @@ export function seed() {
   issues[3]!.changes[0]!.author = 'user-noam'
   issues[3]!.notifications.push({ id: '59003', recipient, actor: 'user-noam', kind: 'status', changeId: '40003', created: recent(120), read: true })
   const filters: MockFilter[] = [
-    { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', favourite: true },
-    { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', favourite: false, columns: ['issuekey', 'summary', 'duedate', 'priority'] },
+    { id: '50000', name: 'Open bugs', description: '', jql: 'type = Bug AND status != Done', owner: 'user-ada', stars: new Set(['user-ada']), shares: [] },
+    { id: '50001', name: 'Mine', description: 'Assigned to me.', jql: 'assignee = currentUser()', owner: 'user-ada', stars: new Set(), shares: [], columns: ['issuekey', 'summary', 'duedate', 'priority'] },
   ]
   const boards: MockBoard[] = projects.map((p, i) => ({ id: i + 1, projectId: p.id, jql: '' }))
   /** Project ID, role ID and account ID, joined with a slash. */
@@ -382,6 +385,9 @@ export function seed() {
     projects,
     issues,
     filters,
+    /** Whose new filters are shared with everyone, unless they say otherwise. */
+    sharing: new Set<string>(),
+    usualColumns: undefined as string[] | undefined,
     boards,
     roleMembers,
   }

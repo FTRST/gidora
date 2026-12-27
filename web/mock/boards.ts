@@ -1,3 +1,4 @@
+import { readsQuery, seesFilter } from './filters.ts'
 import type { Context, Handlers } from './handlers.ts'
 import type { MockBoard, MockIssue, State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
@@ -74,8 +75,8 @@ export const boardHandlers = {
     const { name, errors } = check(state, { name: body.name ?? '' })
     const { type, projectKeyOrId } = body.location ?? {}
     if (body.type !== 'kanban' && body.type !== 'scrum') errors.type = 'Use kanban or scrum.'
-    const filter = state.filters.find((f) => f.owner === state.me && f.id === String(body.filterId))
-    if (!filter) errors.filterId = 'Choose one of your filters.'
+    const filter = state.filters.find((f) => f.id === String(body.filterId) && seesFilter(state, f) && readsQuery(state, f))
+    if (!filter) errors.filterId = 'Choose a filter whose query you can see.'
     const project = state.projects.find((p) => [p.id, p.key, ...p.formerKeys ?? []].includes(projectKeyOrId?.toUpperCase() ?? ''))
     if (type !== 'project' || !project || !can(state, 'BROWSE_PROJECTS', project.id)) errors.location = 'Choose a project.'
     if (Object.keys(errors).length) throw new ApiError(400, '', errors)

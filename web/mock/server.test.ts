@@ -332,6 +332,15 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getProjectBoards: ['/rest/gidora/1/project/DEMO/boards'],
   createProjectBoard: ['/rest/gidora/1/project/DEMO/boards', { name: 'Bugs', jql: 'type = Bug' }],
   updateBoard: ['/rest/gidora/1/board/1', { name: 'Everything', jql: '' }],
+  getDefaultShareScope: ['/rest/api/3/filter/defaultShareScope'],
+  setDefaultShareScope: ['/rest/api/3/filter/defaultShareScope', { scope: 'PRIVATE' }],
+  changeFilterOwner: ['/rest/api/3/filter/50000/owner', { accountId: 'user-mei' }],
+  getSharePermissions: ['/rest/api/3/filter/50000/permission'],
+  addSharePermission: ['/rest/api/3/filter/50000/permission', { type: 'authenticated' }],
+  getSharePermission: ['/rest/api/3/filter/50000/permission/60000'],
+  deleteSharePermission: ['/rest/api/3/filter/50000/permission/60000'],
+  getIssueNavigatorDefaultColumns: ['/rest/api/3/settings/columns'],
+  setIssueNavigatorDefaultColumns: ['/rest/api/3/settings/columns', { columns: ['summary', 'duedate'] }],
   createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 50000, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
   getBoard: [board],
   deleteBoard: [board],
@@ -438,6 +447,7 @@ describe('the contract', () => {
     if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
+    if (id === 'getSharePermission' || id === 'deleteSharePermission') await call('POST', ...examples.addSharePermission)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (id === 'getIssueEstimationForBoard' || id === 'estimateIssueForBoard') {
       await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
@@ -869,12 +879,64 @@ describe('the mock server', () => {
   it('keeps private filters separate across sign-ins', async () => {
     const path = '/rest/api/3/filter'
     expect((await call('POST', path, { name: 'MINE' })).status).toBe(400)
-    expect((await call('POST', path, { name: 'Team', sharePermissions: [] })).status).toBe(400)
+    expect((await call('POST', path, { name: 'Team', editPermissions: [] })).status).toBe(400)
     await call('POST', ...examples.signIn)
     expect((await call('GET', path + '/favourite')).body).toEqual([])
     expect((await call('GET', path + '/search')).body.total).toBe(0)
     expect((await call('DELETE', path + '/50000')).status).toBe(404)
     expect((await call('POST', path, { name: 'Mine' })).status).toBe(200)
+  })
+
+  it('shares a filter with everyone, a project, a role or a group', async () => {
+    const path = '/rest/api/3/filter/50000'
+    const [ada, mei] = ['ada', 'mei'].map((name) => () => call('POST', '/rest/gidora/1/session', { email: `${name}@example.com`, password: 'any' }))
+    const { id } = (await call('GET', '/rest/api/3/project/DEMO')).body
+    const share = (body: object) => call('POST', path + '/permission', body)
+    const seen = async () => {
+      await mei!()
+      const { status } = await call('GET', path)
+      await ada!()
+      return status
+    }
+    expect(await seen()).toBe(404)
+    for (const [entry, status] of [
+      [{ type: 'project', projectId: id }, 200], [{ type: 'projectRole', projectId: id, projectRoleId: '1' }, 404],
+      [{ type: 'projectRole', projectId: id, projectRoleId: '2' }, 200], [{ type: 'group', groupname: 'gidora-administrators' }, 404], [{ type: 'authenticated' }, 200],
+    ] as const) {
+      const { body } = await share(entry)
+      expect(body).toHaveLength(1)
+      expect(await seen()).toBe(status)
+      expect((await call('DELETE', `${path}/permission/${body[0].id}`)).status).toBe(204)
+    }
+    for (const bad of [{ type: 'global' }, { type: 'user' }, { type: 'project', projectId: '0' }, { type: 'group', groupname: 'None' }]) expect((await share(bad)).status).toBe(400)
+
+    // A query that names what its reader can't see is left out, and so are entries for hidden projects.
+    await call('POST', '/rest/api/3/project', { key: 'HUSH', name: 'Hush' })
+    const hush = (await call('GET', '/rest/api/3/project/HUSH')).body.id
+    await call('PUT', path, { name: 'Open bugs', jql: 'project = HUSH' })
+    await share({ type: 'project', projectId: hush })
+    await share({ type: 'project', projectId: id })
+    await mei!()
+    const { body } = await call('GET', path)
+    expect(body).not.toHaveProperty('jql')
+    expect(body.sharePermissions).toHaveLength(1)
+    expect((await call('PUT', path, { name: 'Mine' })).status).toBe(403)
+    expect((await call('PUT', path + '/favourite')).body.favourite).toBe(true)
+    expect((await call('GET', '/rest/api/3/filter/my?includeFavourites=true')).body).toHaveLength(1)
+    expect((await call('PUT', path + '/owner', { accountId: 'user-mei' })).status).toBe(403)
+    await ada!()
+    expect((await call('PUT', path + '/owner', { accountId: 'user-mei' })).status).toBe(204)
+    expect((await call('GET', '/rest/api/3/filter/search?overrideSharePermissions=true&id=50000')).body.values[0].owner.accountId).toBe('user-mei')
+  })
+
+  it('keeps the usual columns for everyone', async () => {
+    const path = '/rest/api/3/settings/columns'
+    expect((await call('GET', path)).body).toHaveLength(7)
+    expect((await call('PUT', path, { columns: ['nothing'] })).status).toBe(404)
+    expect((await call('PUT', path, { columns: ['duedate'] })).status).toBe(200)
+    await call('POST', ...examples.signIn)
+    expect((await call('GET', path)).body).toEqual([{ label: 'Due date', value: 'duedate' }])
+    expect((await call('PUT', path, { columns: [] })).status).toBe(403)
   })
 
   it('keeps the columns of a filter and hides those in the trash', async () => {

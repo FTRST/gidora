@@ -9,6 +9,10 @@ import AppDialog from '../ui/AppDialog.vue'
 import FormField from '../ui/FormField.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import TextInput from '../ui/TextInput.vue'
+import { isolate } from '../permissions/schemes'
+import { useSessionStore } from '../stores/session'
+import ShareDialog from './ShareDialog.vue'
+import type { Share } from './share'
 
 const props = defineProps<{ current?: Schemas['Filter']; jql: string; valid: boolean; columns?: string[]; rearranged: boolean }>()
 const savedColumns = defineModel<string[]>('saved')
@@ -16,10 +20,15 @@ const filters = defineModel<Schemas['Filter'][]>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const list = computed(() => [...(filters.value ?? [])].sort((a, b) =>
+const session = useSessionStore()
+const isOwn = (f?: Schemas['Filter']) => f?.owner?.accountId === session.user?.accountId
+const own = computed(() => isOwn(props.current))
+// The filter in the address can be someone else's without a star. It isn't one of the saved ones.
+const list = computed(() => (filters.value ?? []).filter((f) => isOwn(f) || f.favourite).sort((a, b) =>
   Number(!!b.favourite) - Number(!!a.favourite) || a.name.localeCompare(b.name)))
 const expanded = ref(false)
 const open = ref(false)
+const sharing = ref(false)
 const mode = ref<'create' | 'rename' | 'delete'>('create')
 const name = ref('')
 const initial = ref('')
@@ -34,7 +43,7 @@ const title = computed(() => t(mode.value === 'delete' ? 'filter.confirm' : mode
 async function load() {
   failed.value = false
   try {
-    const { data } = await api.GET('/rest/api/3/filter/my')
+    const { data } = await api.GET('/rest/api/3/filter/my', { params: { query: { includeFavourites: true } } })
     if (!data) throw new Error()
     filters.value = data
   } catch {
@@ -51,8 +60,8 @@ async function retry() {
   await load()
   void stay()
 }
-// Back must not retarget an open rename or delete dialog to another filter.
-onBeforeRouteUpdate(() => !open.value)
+// Back must not retarget an open rename, delete or share dialog to another filter.
+onBeforeRouteUpdate(() => !open.value && !sharing.value)
 
 function edit(action: typeof mode.value) {
   if (busy.value) return
@@ -61,6 +70,10 @@ function edit(action: typeof mode.value) {
   star.value = false
   nameError.value = message.value = ''
   open.value = true
+}
+
+function shared(id: string, sharePermissions: Share[]) {
+  filters.value = filters.value?.map((f) => (f.id === id ? { ...f, sharePermissions } : f))
 }
 
 async function saveColumns(id: string, columns: string[]) {
@@ -93,12 +106,12 @@ async function save(action: typeof mode.value | 'star' | 'update') {
       const result = await api.DELETE('/rest/api/3/filter/{id}', { params })
       if (!result.response.ok) throw new Error()
       open.value = false
-      filters.value = list.value.filter((f) => f.id !== current?.id)
+      filters.value = filters.value?.filter((f) => f.id !== current?.id)
       if (address === route.fullPath) await router.replace({ path: '/search', query: { jql, columns: columns?.join() } })
       return
     }
     const result = action === 'create'
-      ? await api.POST('/rest/api/3/filter', { body: { name: name.value, favourite: star.value, jql } })
+      ? await api.POST('/rest/api/3/filter', { body: { name: name.value, favourite: star.value, jql, sharePermissions: [] } })
       : action === 'star'
         ? current?.favourite
           ? await api.DELETE('/rest/api/3/filter/{id}/favourite', { params })
@@ -111,7 +124,7 @@ async function save(action: typeof mode.value | 'star' | 'update') {
       return
     }
     const saved = result.data
-    filters.value = [...list.value.filter((f) => f.id !== saved.id), saved]
+    filters.value = [...filters.value!.filter((f) => f.id !== saved.id), saved]
     const lost = !!change && !await saveColumns(saved.id!, change)
     if (lost) message.value = t('filter.columnsFailed')
     open.value = false
@@ -137,12 +150,16 @@ async function save(action: typeof mode.value | 'star' | 'update') {
       <template v-if="current">
         <strong class="min-w-0"><bdi>{{ current.name }}</bdi></strong>
         <AppButton @click="save('star')">{{ t(current.favourite ? 'filter.unstar' : 'filter.star') }}</AppButton>
-        <AppButton @click="edit('rename')">{{ t('filter.rename') }}</AppButton>
-        <AppButton @click="edit('delete')">{{ t('action.delete') }}</AppButton>
-        <AppButton v-if="changed" :disabled="!valid" variant="primary" @click="save('update')">{{ t('filter.update') }}</AppButton>
+        <template v-if="own">
+          <AppButton aria-haspopup="dialog" @click="sharing = true">{{ t('filter.share') }}</AppButton>
+          <AppButton @click="edit('rename')">{{ t('filter.rename') }}</AppButton>
+          <AppButton @click="edit('delete')">{{ t('action.delete') }}</AppButton>
+        </template>
+        <AppButton v-if="own && changed" :disabled="!valid" variant="primary" @click="save('update')">{{ t('filter.update') }}</AppButton>
       </template>
-      <AppButton v-if="changed || !route.query.filter" :disabled="!valid" @click="edit('create')">{{ t(changed ? 'filter.copy' : 'action.save') }}</AppButton>
+      <AppButton v-if="changed || !route.query.filter || current && !own" :disabled="!valid" @click="edit('create')">{{ t(current ? 'filter.copy' : 'action.save') }}</AppButton>
     </div>
+    <p v-if="filters && current && !own" class="mt-2 text-sm text-muted">{{ t('filter.owner', { name: isolate(current.owner?.displayName) }) }}</p>
     <p v-if="!open && message" role="alert">{{ message }}</p>
     <ul v-if="expanded" class="mt-2 max-h-64 overflow-y-auto">
       <li v-for="f in list" :key="f.id">
@@ -153,9 +170,11 @@ async function save(action: typeof mode.value | 'star' | 'update') {
       <li v-if="!list.length">{{ t('filter.empty') }}</li>
     </ul>
   </div>
+  <ShareDialog v-model:open="sharing" :filter="current" @changed="shared" />
   <AppDialog v-model:open="open" :title="title" :dirty="name !== initial || star">
     <p v-if="mode === 'delete'"><bdi class="[overflow-wrap:anywhere]">{{ current?.name }}</bdi></p>
-    <form v-else id="save-filter" @submit.prevent="save(mode)">
+    <p v-if="mode === 'delete' && current?.sharePermissions?.length" class="mt-3">{{ t('filter.deleteShared') }}</p>
+    <form v-if="mode !== 'delete'" id="save-filter" @submit.prevent="save(mode)">
       <FormField :label="t('filter.name')" :error="nameError"><TextInput v-model="name" dir="auto" /></FormField>
       <AppButton v-if="mode === 'create'" :aria-pressed="star" @click="star = !star">
         <span aria-hidden="true">{{ star ? '★' : '☆' }}</span>{{ t('filter.star') }}

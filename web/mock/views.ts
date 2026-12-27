@@ -1,7 +1,7 @@
 // Turns the mock's plain records into the shapes the API contract describes.
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
-import type { MockBoard, MockChange, MockComment, MockFile, MockFilter, MockIssue, MockLinkType, MockProject, MockSprint, MockUser, State } from './data.ts'
+import type { MockBoard, MockChange, MockComment, MockFile, MockIssue, MockLinkType, MockProject, MockSprint, MockUser, State } from './data.ts'
 import { presentLinks } from './links.ts'
 import { parentOf, subtasksOf } from './parents.ts'
 import { levelInfo } from './security.ts'
@@ -153,17 +153,6 @@ export function views(state: State, origin: string) {
       ...(x.from && { fromString: x.from }), ...(x.to && { toString: x.to }),
     })),
   })
-  const filter = (f: MockFilter): S['Filter'] => ({
-    self: `${api}/filter/${f.id}`,
-    id: f.id,
-    name: f.name,
-    description: f.description,
-    jql: f.jql,
-    owner: person(f.owner) ?? undefined,
-    favourite: f.favourite,
-    favouritedCount: f.favourite ? 1 : 0,
-    viewUrl: `${origin}/search?filter=${f.id}`,
-  })
   const board = (b: MockBoard) => {
     const p = state.projects.find((x) => x.id === b.projectId)!
     return {
@@ -191,6 +180,6 @@ export function views(state: State, origin: string) {
   }
   const group = (g: State['groups'][number]) => ({ groupId: g.groupId, name: g.name })
 
-  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, linkType, linked, sprint, comment, change, filter, board, role, group }
+  return { api, file, watches, user, userDetails, project, category, status, issueType, priority, issue, linkType, linked, sprint, comment, change, board, role, group }
 }
 export type Views = ReturnType<typeof views>
