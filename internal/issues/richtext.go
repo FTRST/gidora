@@ -127,13 +127,15 @@ func appendDocument(doc, more json.RawMessage) json.RawMessage {
 	return out
 }
 
-// Mentioned returns the accounts that a document mentions and before doesn't.
+// Mentioned returns the IDs that a document mentions and before doesn't. Each
+// is of a person or of a group: notifications.Send looks up which.
 func Mentioned(doc, before json.RawMessage) []string {
 	old := mentions(before)
 	return slices.DeleteFunc(mentions(doc), func(id string) bool { return slices.Contains(old, id) })
 }
 
-// mentions returns the account IDs in a document that CheckDocument accepted.
+// mentions returns the IDs of the people and groups in a document that
+// CheckDocument accepted.
 func mentions(raw json.RawMessage) []string {
 	type part struct {
 		Type    string          `json:"type"`

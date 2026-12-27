@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
+import { useUnsaved } from '../app/unsaved'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
+import CheckBox from '../ui/CheckBox.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
@@ -11,32 +13,68 @@ import SendEmail from './SendEmail.vue'
 
 const { t } = useI18n()
 const session = useSessionStore()
+const path = '/rest/gidora/1/email'
 const settings = ref<Schemas['EmailSettings']>()
 const failed = ref(false)
+/** Whether emails about comments get the comment's text, as chosen here. */
+const commentText = ref(false)
+const busy = ref(false)
+const message = ref('')
+/** How Gidora signs in to the mail server, as a message key. */
+const signInLabel = computed(() => ({
+  none: 'email.signInNone', password: 'email.signInPassword', oauth: 'email.signInOauth',
+})[settings.value?.signIn ?? 'none'])
+useUnsaved(() => !!settings.value && commentText.value !== settings.value.commentText)
 
 async function load() {
   failed.value = false
   try {
-    settings.value = (await api.GET('/rest/gidora/1/email')).data
+    settings.value = (await api.GET(path)).data
     failed.value = !settings.value
+    commentText.value = !!settings.value?.commentText
   } catch {
     failed.value = true
   }
 }
 onMounted(load)
+
+async function save() {
+  if (busy.value || !settings.value) return
+  busy.value = true
+  message.value = ''
+  const sent = commentText.value
+  try {
+    const { response } = await api.PUT(path, { body: { commentText: sent } })
+    if (response.ok) settings.value = { ...settings.value, commentText: sent }
+    message.value = response.ok ? 'signIn.saved' : 'issue.saveFailed'
+  } catch {
+    message.value = 'issue.saveFailed'
+  } finally {
+    busy.value = false
+  }
+}
 </script>
 
 <template>
   <PageHeader :title="t('email.title')" />
   <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="load">{{ t('error.retry') }}</AppButton></EmptyState>
   <LoadingSpinner v-else-if="!settings" />
-  <EmptyState v-else-if="!settings.server" :title="t('email.off')" :text="t('email.offText')" />
-  <div v-else class="grid max-w-xl gap-4 wrap-anywhere">
-    <dl class="grid gap-3">
-      <div><dt class="font-bold">{{ t('email.server') }}</dt><dd><bdi>{{ settings.server }}</bdi></dd></div>
-      <div><dt class="font-bold">{{ t('email.from') }}</dt><dd><bdi>{{ settings.from }}</bdi></dd></div>
-    </dl>
-    <p class="text-muted">{{ t('email.fixed') }}</p>
-    <SendEmail :address="session.user?.emailAddress ?? ''" />
-  </div>
+  <template v-else>
+    <EmptyState v-if="!settings.server" :title="t('email.off')" :text="t('email.offText')" />
+    <div v-else class="grid max-w-xl gap-4 wrap-anywhere">
+      <dl class="grid gap-3">
+        <div><dt class="font-bold">{{ t('email.server') }}</dt><dd><bdi>{{ settings.server }}</bdi></dd></div>
+        <div><dt class="font-bold">{{ t('email.from') }}</dt><dd><bdi>{{ settings.from }}</bdi></dd></div>
+        <div><dt class="font-bold">{{ t('email.signIn') }}</dt><dd>{{ t(signInLabel) }}</dd></div>
+      </dl>
+      <p class="text-muted">{{ t('email.fixed') }}</p>
+      <SendEmail :address="session.user?.emailAddress ?? ''" />
+    </div>
+    <!-- The choice can be made before a mail server is there. -->
+    <form class="mt-6 max-w-xl wrap-anywhere" @submit.prevent="save">
+      <CheckBox v-model="commentText" :label="t('email.commentText')" :hint="t('email.commentTextHint')" />
+      <AppButton type="submit" variant="primary" class="mt-3" :aria-busy="busy">{{ t('action.save') }}</AppButton>
+      <p role="status" class="mt-2">{{ message && t(message) }}</p>
+    </form>
+  </template>
 </template>

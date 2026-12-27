@@ -15,6 +15,7 @@ import ManagedBy from './ManagedBy.vue'
 import SendEmail from './SendEmail.vue'
 import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
+import { personByEmail } from './invitation'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -33,6 +34,18 @@ const list = useTemplateRef<HTMLElement>('list')
 const failed = ref(false)
 let latest = 0
 
+/** Whether people sign in with a password here. Without an answer the page
+ * offers password links, which the server refuses while passwords are off. */
+const passwords = ref(true)
+async function readPasswords() {
+  try {
+    passwords.value = (await api.GET('/rest/gidora/1/oidc')).data?.passwords ?? true
+  } catch {
+    // It stays as it is.
+  }
+}
+const passwordsRead = readPasswords()
+
 async function load(more = false) {
   const mine = ++latest
   failed.value = false
@@ -40,6 +53,8 @@ async function load(more = false) {
   const previous = found.value ?? []
   try {
     const { data } = await api.GET(path, { params: { query: { query: query.value, startAt: previous.length, maxResults: 21 } } })
+    // A row offers a password link or an invitation, so it waits to know which.
+    await passwordsRead
     if (mine !== latest) return
     if (data) {
       hasMore.value = data.length > 20
@@ -64,7 +79,13 @@ const busy = ref(false)
 const error = ref('')
 const chosen = ref<Person>()
 const action = ref('')
-const dirty = computed(() => !link.value && !!(name.value || email.value || level.value !== 'user'))
+const dirty = computed(() => action.value === 'people.add' && !link.value && !!(name.value || email.value || level.value !== 'user'))
+
+// Without passwords the account is all that someone needs. An invitation takes the link's place.
+const offer = computed(() => !passwords.value && session.email ? 'people.invite' : 'people.reset')
+/** The account that the dialog offers to invite. */
+const invited = computed(() => action.value === 'people.invite' ? chosen.value?.user.accountId : undefined)
+
 function start(key: string, person?: Person) {
   if (busy.value) return
   action.value = key
@@ -74,8 +95,24 @@ function start(key: string, person?: Person) {
   open.value = true
 }
 watch(open, (value) => {
-  if (!value) link.value = ''
+  // What was shown and sent is over when the dialog closes.
+  if (!value) link.value = action.value = ''
 })
+
+/** After adding someone who got no password link: offers the invitation, or closes if none can be sent. */
+async function offerInvitation() {
+  passwords.value = false // the server has just shown it
+  const added = session.email ? await personByEmail(email.value) : undefined
+  if (!open.value) return
+  if (!added) {
+    open.value = false
+    return
+  }
+  chosen.value = added
+  action.value = 'people.invite'
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-invitation]')?.focus()
+}
 
 async function submit() {
   if (busy.value) return
@@ -97,10 +134,7 @@ async function submit() {
         if (!person) void load()
         if (!open.value) return
         // There is no link while passwords are turned off.
-        if (!data.token) {
-          open.value = false
-          return
-        }
+        if (!data.token) return await offerInvitation()
         link.value = location.origin + '/password#' + data.token
         await nextTick()
         document.querySelector<HTMLInputElement>('[data-password-link]')?.focus()
@@ -172,7 +206,7 @@ async function submit() {
         </template>
         <div class="mt-2 flex flex-wrap gap-2">
           <AppButton v-for="(key, n) in [p.user.active ? 'people.deactivate' : p.deactivatedByProvider ? 'people.release' : 'people.activate', p.administrator ? 'people.demote' : 'people.promote']" :key="n" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start(key, p)">{{ t(key) }}</AppButton>
-          <AppButton v-if="p.user.active" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('people.reset', p)">{{ t('people.reset') }}</AppButton>
+          <AppButton v-if="p.user.active" :data-invite="offer === 'people.invite' || undefined" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start(offer, p)">{{ t(offer) }}</AppButton>
           <AppButton v-if="p.managedBy && (p.user.active || !p.deactivatedByProvider)" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('people.release', p)">{{ t('people.release') }}</AppButton>
           <AppButton v-if="p.oidcLinked && p.user.accountId !== session.user?.accountId" :aria-describedby="`person-${p.user.accountId} email-${p.user.accountId}`" @click="start('oidc.remove', p)">{{ t('oidc.remove') }}</AppButton>
         </div>
@@ -188,6 +222,11 @@ async function submit() {
       <FormField :label="t('people.link')" :hint="t('people.linkHint')"><TextInput data-password-link :model-value="link" readonly dir="ltr" @focus="($event.target as HTMLInputElement).select()" /></FormField>
       <SendEmail v-if="session.email" class="mt-3" :address :token="link.split('#')[1]!" />
     </template>
+    <template v-else-if="invited && chosen">
+      <p class="wrap-anywhere"><bdi>{{ chosen.user.displayName }}</bdi> · <bdi>{{ chosen.user.emailAddress }}</bdi></p>
+      <p data-invitation tabindex="-1" class="mt-3">{{ t('people.inviteText') }}</p>
+      <SendEmail class="mt-3" :address :account="invited" />
+    </template>
     <form v-else id="person" novalidate @submit.prevent="submit">
       <p v-if="chosen" class="wrap-anywhere"><bdi>{{ chosen.user.displayName }}</bdi> · <bdi>{{ chosen.user.emailAddress }}</bdi></p>
       <template v-else>
@@ -200,7 +239,7 @@ async function submit() {
       <p role="alert" class="text-accent">{{ ['people.last', 'people.ended', 'issue.saveFailed', 'signIn.passwordsOff'].includes(error) ? t(error) : '' }}</p>
     </form>
     <template #footer="{ close }">
-      <AppButton v-if="link" @click="open = false">{{ t('action.close') }}</AppButton>
+      <AppButton v-if="link || invited" @click="open = false">{{ t('action.close') }}</AppButton>
       <template v-else>
         <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
         <AppButton type="submit" form="person" variant="primary">{{ action && t(action) }}</AppButton>

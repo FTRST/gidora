@@ -60,6 +60,8 @@ func TestSeesIssueLikeVisibleIssue(t *testing.T) {
 	check("at first")
 	ada.want(200, "PUT", restPath+"/project/DEMO", `{"leadAccountId":"`+s.mei+`"}`)
 	check("another lead")
+	// The lead can't have another role.
+	ada.want(200, "PUT", restPath+"/project/DEMO", `{"leadAccountId":"`+s.ada+`"}`)
 	ada.want(204, "PUT", demoMembers+"/"+s.mei+"?role=Viewer", "")
 	check("another role")
 	s.deactivate(left)

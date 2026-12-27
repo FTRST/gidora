@@ -409,6 +409,27 @@ func (e CustomFieldDefinitionJsonBeanSearcherKey) Valid() bool {
 	}
 }
 
+// Defines values for EmailSettingsSignIn.
+const (
+	EmailSettingsSignInNone     EmailSettingsSignIn = "none"
+	EmailSettingsSignInOauth    EmailSettingsSignIn = "oauth"
+	EmailSettingsSignInPassword EmailSettingsSignIn = "password"
+)
+
+// Valid indicates whether the value is a known member of the EmailSettingsSignIn enum.
+func (e EmailSettingsSignIn) Valid() bool {
+	switch e {
+	case EmailSettingsSignInNone:
+		return true
+	case EmailSettingsSignInOauth:
+		return true
+	case EmailSettingsSignInPassword:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FieldChangedClauseOperator.
 const (
 	Changed FieldChangedClauseOperator = "changed"
@@ -3550,6 +3571,11 @@ type DocumentVersion struct {
 	VersionNumber *int64  `json:"versionNumber,omitempty"`
 }
 
+// EmailChange defines model for EmailChange.
+type EmailChange struct {
+	CommentText bool `json:"commentText"`
+}
+
 // EmailSchedule defines model for EmailSchedule.
 type EmailSchedule struct {
 	// Daily When the daily summary goes out. Left out for emails at once.
@@ -3560,11 +3586,19 @@ type EmailSchedule struct {
 	TimeZone string `json:"timeZone"`
 }
 
-// EmailSettings Both are empty if email isn't set up.
+// EmailSettings The server and the sender are empty if email isn't set up.
 type EmailSettings struct {
-	From   string `json:"from"`
-	Server string `json:"server"`
+	// CommentText Whether an email about a comment has the comment's text.
+	CommentText bool   `json:"commentText"`
+	From        string `json:"from"`
+	Server      string `json:"server"`
+
+	// SignIn How Gidora signs in to the mail server: not at all, with a password, or with OAuth.
+	SignIn EmailSettingsSignIn `json:"signIn"`
 }
+
+// EmailSettingsSignIn How Gidora signs in to the mail server: not at all, with a password, or with OAuth.
+type EmailSettingsSignIn string
 
 // EntityProperty defines model for EntityProperty.
 type EntityProperty struct {
@@ -4841,6 +4875,15 @@ type ManagedGroup struct {
 	Name     string `json:"name"`
 	Projects int    `json:"projects"`
 	Schemes  int    `json:"schemes"`
+}
+
+// MentionableGroup defines model for MentionableGroup.
+type MentionableGroup struct {
+	GroupId string `json:"groupId"`
+	Name    string `json:"name"`
+
+	// TooLarge A mention of this group there would tell more people than one mention may, so it tells nobody.
+	TooLarge bool `json:"tooLarge"`
 }
 
 // MoveChoice defines model for MoveChoice.
@@ -7820,6 +7863,14 @@ type SetAutoWatchJSONBody = bool
 // SetEmailNotificationsJSONBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONBody = bool
 
+// FindGroupsToMentionParams defines parameters for FindGroupsToMention.
+type FindGroupsToMentionParams struct {
+	Query      *string `form:"query,omitempty" json:"query,omitempty"`
+	IssueKey   *string `form:"issueKey,omitempty" json:"issueKey,omitempty"`
+	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+	MaxResults *int    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
+
 // SetLanguageJSONBody defines body for SetLanguage for application/json ContentType.
 type SetLanguageJSONBody = string
 
@@ -8206,6 +8257,9 @@ type SetDeviceSettingsJSONRequestBody = DeviceSettings
 
 // SetDeviceJSONRequestBody defines body for SetDevice for application/json ContentType.
 type SetDeviceJSONRequestBody = NewDevice
+
+// ChangeEmailSettingsJSONRequestBody defines body for ChangeEmailSettings for application/json ContentType.
+type ChangeEmailSettingsJSONRequestBody = EmailChange
 
 // SetEmailNotificationsJSONRequestBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONRequestBody = SetEmailNotificationsJSONBody

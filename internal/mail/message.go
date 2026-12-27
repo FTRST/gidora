@@ -21,6 +21,9 @@ type Message struct {
 	// Subject is shown as it is. Without one the subject is Text.
 	Subject string
 	Text    Phrase
+	// Quote is what someone wrote, such as a comment, with its line breaks. It
+	// comes under Text.
+	Quote string
 	// Title is a line that people wrote, such as an issue's summary.
 	Title string
 	// Groups are what a summary is about. More says what it leaves out.
@@ -46,7 +49,13 @@ type Group struct {
 // Issue is an issue in a summary, with what happened to it.
 type Issue struct {
 	Title, Link string
-	Lines       []Phrase
+	Lines       []Line
+}
+
+// Line is something that happened, with what someone wrote then, if anything.
+type Line struct {
+	Text  Phrase
+	Quote string
 }
 
 var page = template.Must(template.New("").Parse(`<!DOCTYPE html>
@@ -54,6 +63,9 @@ var page = template.Must(template.New("").Parse(`<!DOCTYPE html>
 <head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>{{.Subject}}</title></head>
 <body style="margin:24px;max-width:560px;font-family:sans-serif;font-size:16px;line-height:1.5">
 <p>{{.Text}}</p>
+{{- with .Quote}}
+{{.}}
+{{- end}}
 {{- with .Title}}
 <p style="font-size:18px;font-weight:bold"><bdi>{{.}}</bdi></p>
 {{- end}}
@@ -63,7 +75,7 @@ var page = template.Must(template.New("").Parse(`<!DOCTYPE html>
 <p style="margin:16px 0 0;font-weight:bold"><a href="{{.Link}}"><bdi>{{.Title}}</bdi></a></p>
 <ul style="margin:4px 0 0">
 {{- range .Lines}}
-<li>{{.}}</li>
+<li>{{.Text}}{{.Quote}}</li>
 {{- end}}
 </ul>
 {{- end}}
@@ -115,6 +127,9 @@ func (s *Sender) build(m Message, now time.Time) ([]byte, error) {
 	}
 	err := part("text/plain", func(w *quotedprintable.Writer) error {
 		blocks := []string{m.Text.text(m.Language)}
+		if m.Quote != "" {
+			blocks = append(blocks, quote(m.Quote, "> "))
+		}
 		if m.Title != "" {
 			blocks = append(blocks, clean(m.Title))
 		}
@@ -123,7 +138,10 @@ func (s *Sender) build(m Message, now time.Time) ([]byte, error) {
 			for _, i := range g.Issues {
 				lines := []string{clean(i.Title)}
 				for _, line := range i.Lines {
-					lines = append(lines, "- "+line.text(m.Language))
+					lines = append(lines, "- "+line.Text.text(m.Language))
+					if line.Quote != "" {
+						lines = append(lines, quote(line.Quote, "  > "))
+					}
 				}
 				blocks = append(blocks, strings.Join(append(lines, i.Link), "\n"))
 			}
@@ -147,16 +165,16 @@ func (s *Sender) build(m Message, now time.Time) ([]byte, error) {
 		err = part("text/html", func(w *quotedprintable.Writer) error {
 			view := map[string]any{
 				"Language": m.Language, "Direction": direction(m.Language), "Subject": subject,
-				"Text": template.HTML(m.Text.html(m.Language)), "Title": clean(m.Title),
+				"Text": template.HTML(m.Text.html(m.Language)), "Quote": quoteHTML(m.Quote), "Title": clean(m.Title),
 				"Link": m.Link, "Button": m.Button.text(m.Language), "Stop": m.Stop, "StopLabel": stop.text(m.Language),
 			}
 			var groups []map[string]any
 			for _, g := range m.Groups {
 				var issues []map[string]any
 				for _, i := range g.Issues {
-					var lines []template.HTML
+					var lines []map[string]template.HTML
 					for _, line := range i.Lines {
-						lines = append(lines, template.HTML(line.html(m.Language)))
+						lines = append(lines, map[string]template.HTML{"Text": template.HTML(line.Text.html(m.Language)), "Quote": quoteHTML(line.Quote)})
 					}
 					issues = append(issues, map[string]any{"Title": clean(i.Title), "Link": i.Link, "Lines": lines})
 				}
