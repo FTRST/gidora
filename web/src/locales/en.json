@@ -995,6 +995,7 @@
   "jira.forbidden": "Skipped file with access denied",
   "jira.found": "People found",
   "jira.free": "Project key available",
+  "jira.full": "Skipped file for lack of room in the project",
   "jira.gaps": "Issue numbers left unused",
   "jira.gone": "Skipped missing file",
   "jira.groups": "Group memberships",

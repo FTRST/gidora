@@ -13,7 +13,7 @@ type note struct {
 	Args []string
 }
 
-var skipCode = map[string]string{"too large": "large", "wrong size": "size", "HTTP 403": "forbidden", "HTTP 404": "gone"}
+var skipCode = map[string]string{"too large": "large", full: "full", "wrong size": "size", "HTTP 403": "forbidden", "HTTP 404": "gone"}
 
 func english(value any) string {
 	n, ok := value.(note)

@@ -995,6 +995,7 @@
   "jira.forbidden": "Arquivo ignorado por falta de permissão de acesso",
   "jira.found": "Pessoas encontradas",
   "jira.free": "Chave de projeto disponível",
+  "jira.full": "Arquivo ignorado por falta de espaço no projeto",
   "jira.gaps": "Números de itens deixados livres",
   "jira.gone": "Arquivo ignorado por não ter sido encontrado",
   "jira.groups": "Participações em grupos",
