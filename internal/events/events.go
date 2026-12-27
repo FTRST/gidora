@@ -63,6 +63,9 @@ const Owned = `webhooks w JOIN users o ON o.account_id = w.owner AND o.active AN
 // Queue runs in the transaction of the change, with the issue or project locked,
 // so that events about it are in order. Run it before deleting a comment.
 func Queue(ctx context.Context, tx pgx.Tx, e Event) error {
+	if _, ok := BulkJob(ctx); ok {
+		return nil
+	}
 	if err := startRules(ctx, tx, e); err != nil {
 		return err
 	}
@@ -83,4 +86,16 @@ func Queue(ctx context.Context, tx pgx.Tx, e Event) error {
 		FOR KEY SHARE OF w SKIP LOCKED`,
 		e.Kind, e.Actor, about, e.Project, e.Issue, e.Change, e.Comment, e.Attachment, e.Sprint, e.Body, e.Webhook, e.Worklog)
 	return err
+}
+
+type bulkKey struct{}
+
+// InBulk suppresses rules and webhooks. Zero also silences notifications.
+func InBulk(ctx context.Context, job int64) context.Context {
+	return context.WithValue(ctx, bulkKey{}, job)
+}
+
+func BulkJob(ctx context.Context) (int64, bool) {
+	id, ok := ctx.Value(bulkKey{}).(int64)
+	return id, ok
 }

@@ -196,6 +196,7 @@ async function clear() {
 
 <template>
   <PageHeader :title="t('nav.search')">
+    <RouterLink to="/bulk" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('bulk.title') }}</RouterLink>
     <RouterLink to="/filters" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('filter.browse') }}</RouterLink>
   </PageHeader>
   <AppDialog v-model:open="asking" :title="t('dialog.discardQuestion')">

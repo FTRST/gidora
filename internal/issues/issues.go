@@ -494,6 +494,15 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	if err != nil {
 		return err
 	}
+	created, err := s.createOne(r, u, in)
+	if err != nil {
+		return err
+	}
+	httpapi.JSON(w, http.StatusCreated, created)
+	return nil
+}
+
+func (s *Service) createOne(r *http.Request, u auth.User, in input) (api.CreatedIssue, error) {
 	var ref struct {
 		ID  json.RawMessage `json:"id"`
 		Key string          `json:"key"`
@@ -508,11 +517,11 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	var known *httpapi.Error
 	if errors.As(err, &known) {
 		if idOrKey != "" {
-			return err
+			return api.CreatedIssue{}, err
 		}
 		errs["project"] = "Choose a project."
 	} else if err != nil {
-		return err
+		return api.CreatedIssue{}, err
 	}
 	delete(in.Fields, "project")
 	var sprintID int64
@@ -525,11 +534,11 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 
 	linked, err := in.takeLinks()
 	if err != nil {
-		return err
+		return api.CreatedIssue{}, err
 	}
 	parent, err := in.takeParent()
 	if err != nil {
-		return err
+		return api.CreatedIssue{}, err
 	}
 	i := issue{
 		projectID: project.ID, projectKey: project.Key,
@@ -538,7 +547,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	// Without a project, a type that u knows is not the mistake.
 	if i.offered = project.Types; i.offered == nil {
 		if i.offered, err = metadata.ReadTypes(r.Context(), s.DB, u.AccountID); err != nil {
-			return err
+			return api.CreatedIssue{}, err
 		}
 	}
 	custom := map[string]json.RawMessage{}
@@ -550,7 +559,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		errs["issuetype"] = badType
 	}
 	if err := invalid(errs); err != nil {
-		return err
+		return api.CreatedIssue{}, err
 	}
 	err = pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
 		if err := lockLinkProjects(r.Context(), tx, u, i.projectID, linked); err != nil {
@@ -699,11 +708,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		return notifications.Send(r.Context(), tx, u.AccountID, i.id, notifications.Event{Assignee: deref(i.assignee), Mentioned: mentioned})
 	})
 	if err != nil {
-		return err
+		return api.CreatedIssue{}, err
 	}
-	id, key, self := strconv.FormatInt(i.id, 10), i.key(), selfLink(s.Auth.Origin(r), i.id)
-	httpapi.JSON(w, http.StatusCreated, api.CreatedIssue{Id: &id, Key: &key, Self: &self})
-	return nil
+	return api.CreatedIssue{Id: new(strconv.FormatInt(i.id, 10)), Key: new(i.key()), Self: new(selfLink(s.Auth.Origin(r), i.id))}, nil
 }
 
 func (s *Service) edit(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -998,20 +1005,24 @@ func writable(r *http.Request, tx pgx.Tx, u auth.User, need access.Permission, g
 
 func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	err := pgx.BeginFunc(r.Context(), s.DB, func(tx pgx.Tx) error {
-		i, _, err := writable(r, tx, u, access.DeleteIssues)
-		if err != nil {
-			return err
-		}
-		if err := s.deleteSubtasks(r, tx, u, i); err != nil {
-			return err
-		}
-		return s.delete(r, tx, u, i.id)
+		return s.removeOne(r, tx, u)
 	})
 	if err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+func (s *Service) removeOne(r *http.Request, tx pgx.Tx, u auth.User) error {
+	i, _, err := writable(r, tx, u, access.DeleteIssues)
+	if err != nil {
+		return err
+	}
+	if err := s.deleteSubtasks(r, tx, u, i); err != nil {
+		return err
+	}
+	return s.delete(r, tx, u, i.id)
 }
 
 func (s *Service) editMeta(w http.ResponseWriter, r *http.Request, u auth.User) error {

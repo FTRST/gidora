@@ -58,6 +58,8 @@ const sprint = '/rest/agile/1.0/sprint/60000'
 const ownSprint = '/rest/gidora/1/sprint/60000'
 const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:00:00.000Z' }
 /** One working request for each operation. A new operation needs one here. */
+const selected = { selectedIssueIdsOrKeys: ['DEMO-1'] }
+const bulk = '/rest/api/3/bulk/issues/'
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getSharedTimeTrackingConfiguration: [tracking],
   setSharedTimeTrackingConfiguration: [tracking, { workingHoursPerDay: 8, workingDaysPerWeek: 5, defaultUnit: 'minute', timeFormat: 'pretty' }],
@@ -100,6 +102,20 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   testWebhook: ['/rest/gidora/1/webhook/60000/test'],
   getWebhookDeliveries: ['/rest/gidora/1/webhook/1/deliveries'],
   getAutomationRules: ['/rest/gidora/1/project/DEMO/rule'],
+  getBulkJobs: ['/rest/gidora/1/bulk'],
+  submitBulkWatch: [bulk + 'watch', selected],
+  submitBulkUnwatch: [bulk + 'unwatch', selected],
+  submitBulkDelete: [bulk + 'delete', selected],
+  submitBulkEdit: [bulk + 'fields', { ...selected, selectedActions: ['priority'], editedFieldsInput: { priority: { priorityId: '1' } } }],
+  submitBulkTransition: [bulk + 'transition', { bulkTransitionInputs: [{ ...selected, transitionId: '2' }] }],
+  getBulkEditableFields: [bulk + 'fields?issueIdsOrKeys=DEMO-1'],
+  getAvailableTransitions: [bulk + 'transition?issueIdsOrKeys=DEMO-1'],
+  getBulkOperationProgress: ['/rest/api/3/bulk/queue/60000'],
+  getTask: ['/rest/api/3/task/60000'],
+  cancelTask: ['/rest/api/3/task/60000/cancel'],
+  bulkFetchIssues: ['/rest/api/3/issue/bulkfetch', { issueIdsOrKeys: ['DEMO-1'] }],
+  getIsWatchingIssueBulk: ['/rest/api/3/issue/watching', { issueIds: ['20000'] }],
+  createIssues: ['/rest/api/3/issue/bulk', { issueUpdates: [{ fields: { project: { key: 'DEMO' }, issuetype: { name: 'Bug' }, summary: 'One' } }] }],
   getAutomationFields: ['/rest/gidora/1/project/DEMO/rule-fields'],
   createAutomationRule: ['/rest/gidora/1/project/DEMO/rule', { name: 'Label', event: 'moved', jql: 'project = DEMO', actions: [{ ruleKey: 'system:update-field', parameters: { field: 'labels', mode: 'append', value: 'moved' } }] }],
   getAutomationRule: ['/rest/gidora/1/project/DEMO/rule/1'],
@@ -469,6 +485,7 @@ describe('the contract', () => {
   // The stream of getNews has no end to wait for. It has a test of its own.
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
     if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
+    if (path.includes('{taskId}')) await call('POST', ...examples.submitBulkWatch)
     if (id === 'removeVote') await call('POST', ...examples.addVote)
     if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Bulk changes](docs/designs/a14-bulk-changes.md) let you edit, change the status of, watch, stop watching or delete up to 1,000 search results. Follow progress, stop a job or see which issues failed.
+
 - [Time tracking](docs/designs/a9-time-tracking.md) adds estimates and work entries to issues.
   You can limit an entry to a role or group and search or sort by time.
 

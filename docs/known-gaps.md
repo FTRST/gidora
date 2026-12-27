@@ -10,6 +10,12 @@ nothing limits repeated sign-in attempts.
 
 ## In the web app
 
+- [Bulk changes](designs/a14-bulk-changes.md) edit one field at a time and leave out
+  time estimates. The first
+  selected issue supplies the choices. A different screen or project can refuse
+  the value. Status changes need a common transition and cannot fill in a form.
+  There is no undo or move between projects. The mock finishes jobs immediately.
+
 - [Single sign-on](single-sign-on.md) takes groups from one provider only. Without
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
@@ -156,7 +162,7 @@ in English.
 
 - [Issue types](designs/a5-issue-types.md) keep the level they were added with, and their icons
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
-  are in the way, but nothing changes the type of many issues at once.
+  are in the way. You can change their type from search.
 
 - Each project uses one global workflow for all issue types. Changes apply
   immediately, unless they are [prepared as a draft](designs/s10-workflow-diagram.md).
