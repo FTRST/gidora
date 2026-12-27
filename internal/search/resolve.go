@@ -96,7 +96,7 @@ func (refs references) forField(field jql.Field) map[string]string {
 	switch field {
 	case "project":
 		return refs.projects
-	case "key":
+	case "key", "parent":
 		return refs.issues
 	case "assignee", "reporter", "watcher":
 		return refs.people
@@ -318,7 +318,7 @@ func (b *builder) value(field jql.Field, v jql.Value) (any, error) {
 		if id == "" {
 			return nil, invalid
 		}
-		if field == "project" || field == "key" {
+		if field == "project" || field == "key" || field == "parent" {
 			return strconv.ParseInt(id, 10, 64)
 		}
 		return id, nil

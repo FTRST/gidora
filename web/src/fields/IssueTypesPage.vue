@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
 import { useNames } from '../issues/names'
+import { levels } from '../issues/levels'
 import { typeIcons } from '../issues/typeIcons'
 import TypeName from '../issues/TypeName.vue'
 import { trashed } from '../projects/trash'
@@ -32,6 +33,9 @@ const removing = ref(false)
 const name = ref('')
 const description = ref('')
 const icon = ref(1)
+const level = ref('0')
+const levelTexts: Record<string, string> = { [levels.epic]: 'types.levelEpic', [levels.standard]: 'types.levelStandard', [levels.subtask]: 'types.levelSubtask' }
+const levelChoices = computed(() => [levels.standard, levels.epic, levels.subtask].map((x) => ({ value: String(x), label: t(levelTexts[x]!) })))
 const replacement = ref('')
 /** What can replace the type to delete. Every project with its issues offers these. */
 const alternatives = ref<{ value: string; label: string }[]>([])
@@ -44,7 +48,7 @@ const alone = ref('')
 const failedType = ref('')
 const title = computed(() => 'types.' + (removing.value ? 'delete' : chosen.value ? 'edit' : 'add'))
 const dirty = computed(() => removing.value ? !!replacement.value
-  : name.value !== (chosen.value?.name ?? '') || description.value !== (chosen.value?.description ?? '') || icon.value !== (chosen.value?.avatarId ?? 1))
+  : name.value !== (chosen.value?.name ?? '') || description.value !== (chosen.value?.description ?? '') || icon.value !== (chosen.value?.avatarId ?? 1) || level.value !== String(chosen.value?.hierarchyLevel ?? 0))
 const icons = computed(() => typeIcons.map((x, i) => ({ value: i + 1, label: t(x.label), icon: x.icon })))
 const stuck = computed(() => removing.value && !!chosen.value?.inUse && !alternatives.value.length)
 let busy = false
@@ -87,6 +91,7 @@ async function start(type?: Type, remove = false) {
   name.value = type?.name ?? ''
   description.value = type?.description ?? ''
   icon.value = type?.avatarId ?? 1
+  level.value = String(type?.hierarchyLevel ?? 0)
   open.value = true
 }
 
@@ -94,10 +99,10 @@ async function start(type?: Type, remove = false) {
 async function save() {
   const body = { name: name.value.trim(), description: description.value.trim() }
   if (!chosen.value) {
-    const created = await api.POST('/rest/api/3/issuetype', { body })
+    const created = await api.POST('/rest/api/3/issuetype', { body: { ...body, hierarchyLevel: Number(level.value) } })
     if (!created.data) return created
     // If the icon fails, trying again must not create another one.
-    chosen.value = { id: created.data.id!, ...body, avatarId: 1, issues: 0, inUse: false }
+    chosen.value = { id: created.data.id!, ...body, avatarId: 1, hierarchyLevel: Number(level.value), issues: 0, inUse: false }
     if (icon.value === 1) return created
   }
   return api.PUT('/rest/api/3/issuetype/{id}', { params: { path: { id: chosen.value.id } }, body: { ...body, avatarId: icon.value } })
@@ -159,6 +164,7 @@ async function submit() {
       <li v-for="type in data.types" :key="type.id" class="border-t border-hair py-4">
         <TypeName :id="'type-' + type.id" class="font-bold" tabindex="-1" :type="type" />
         <p v-if="type.description" class="whitespace-pre-wrap"><bdi>{{ type.description }}</bdi></p>
+        <p v-if="type.hierarchyLevel">{{ t(levelTexts[type.hierarchyLevel]!) }}</p>
         <p class="text-muted">{{ t('types.issues', { count: type.issues }) }}</p>
         <div class="mt-2 flex flex-wrap gap-2">
           <AppButton :aria-describedby="'type-' + type.id" @click="start(type)">{{ t('types.edit') }}</AppButton>
@@ -185,6 +191,7 @@ async function submit() {
       <template v-else>
         <FormField :label="t('project.name') + ' *'" :error="errors.name"><TextInput v-model="name" dir="auto" autocomplete="off" /></FormField>
         <FormField :label="t('issue.description')" :error="errors.description"><TextArea v-model="description" /></FormField>
+        <FormField v-if="!chosen" :label="t('types.level') + ' *'" :hint="t('types.levelStays')"><SelectInput v-model="level" :options="levelChoices" /></FormField>
         <IconChoice v-model="icon" :label="t('types.icon')" :options="icons" />
         <p v-if="!chosen">{{ t('types.next') }}</p>
       </template>

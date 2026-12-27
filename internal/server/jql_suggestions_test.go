@@ -88,7 +88,7 @@ func TestJQLSuggestions(t *testing.T) {
 	s, ada, mei, _, _ := newIssueSite(t)
 	mei.want(201, "POST", issuePath, `{"fields":{"project":{"key":"DEMO"},"issuetype":{"name":"Task"},"summary":"Fix <b> & \"more\"","labels":["Shop","shop","100%"]}}`)
 	mei.want(201, "POST", issuePath, newIssueBody("Second"))
-	same(t, "types", mei.suggested("issuetype", ""), "Task", "Bug", "Story")
+	same(t, "types", mei.suggested("issuetype", ""), "Task", "Bug", "Story", "Epic", "Sub-task")
 	same(t, "statuses", mei.suggested("status", "O"), "To Do", "In Progress", "Done")
 	same(t, "categories", mei.suggested("statusCategory", "in"), "In Progress")
 	same(t, "priorities", mei.suggested("priority", "LOW"), "Low", "Lowest")

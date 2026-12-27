@@ -96,6 +96,15 @@
             "$ref": "#/components/schemas/IssueLinkEnd"
           }
         },
+        "parent": {
+          "$ref": "#/components/schemas/LinkedIssue"
+        },
+        "subtasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          }
+        },
         "security": {
           "nullable": true,
           "allOf": [
@@ -2458,6 +2467,7 @@
         "name",
         "description",
         "avatarId",
+        "hierarchyLevel",
         "issues",
         "inUse"
       ],
@@ -2472,6 +2482,9 @@
           "type": "string"
         },
         "avatarId": {
+          "type": "integer"
+        },
+        "hierarchyLevel": {
           "type": "integer"
         },
         "issues": {

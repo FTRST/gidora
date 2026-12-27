@@ -2,6 +2,7 @@ import type { components } from '../src/api/schema'
 import { canWatch, typesOf, seesIssue, visibleTypes, type MockIssue, type MockTypeScheme, type State } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import type { Handlers } from './handlers.ts'
+import { levelOf } from './parents.ts'
 
 type S = components['schemas']
 type RecordChange = (state: State, issue: MockIssue, before: MockIssue) => void
@@ -10,7 +11,7 @@ type Operations = 'createIssueType' | 'getIssueTypesForProject' | 'getIssueType'
   | 'getAllIssueTypeSchemes' | 'createIssueTypeScheme' | 'updateIssueTypeScheme' | 'deleteIssueTypeScheme' | 'getIssueTypeSchemesMapping' | 'getIssueTypeSchemeForProjects'
   | 'assignIssueTypeSchemeToProject' | 'addIssueTypesToIssueTypeScheme' | 'reorderIssueTypesInIssueTypeScheme' | 'removeIssueTypeFromIssueTypeScheme' | 'getIssueTypeCatalogue'
 
-const icons = 12
+const icons = 13
 const usual = '1'
 const bad = (key: string, message: string, status = 400) => new ApiError(status, '', { [key]: message })
 
@@ -56,19 +57,22 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
     if (ids.some((id) => !state.types.some((t) => t.id === id))) throw unknown()
     return ids as string[]
   }
+  /** The types that need no parent. A scheme has to have one. */
+  const standalone = (state: State, ids: string[]) => ids.filter((id) => levelOf(state, id) > -1)
   const alternatives = (state: State, id: string) => {
     const projects = state.projects.filter((p) => state.issues.some((i) => i.projectId === p.id && i.typeId === id && seesIssue(state, i)))
-    return visibleTypes(state).filter((t) => t.id !== id && projects.every((p) => typesOf(state, p.id).includes(t)))
+    return visibleTypes(state).filter((t) => t.id !== id && t.level === levelOf(state, id) && projects.every((p) => typesOf(state, p.id).includes(t)))
   }
 
   return {
     createIssueType: ({ state, view, body }) => {
       admin(state)
       const input = texts({ ...body, name: body.name ?? '' }, [60, 255])
-      if (body.type !== undefined && body.type !== 'standard') throw bad('type', 'Sub-tasks are not supported.')
-      if (body.hierarchyLevel) throw bad('hierarchyLevel', 'Only level 0 is supported.')
+      const level = body.hierarchyLevel ?? (body.type === 'subtask' ? -1 : 0)
+      if (![-1, 0, 1].includes(level)) throw bad('hierarchyLevel', 'Use -1 for a sub-task, 0, or 1 for an epic.')
+      if (body.type !== undefined && (!['standard', 'subtask'].includes(body.type) || (body.type === 'subtask') !== (level === -1))) throw bad('type', 'The type and the hierarchyLevel don’t fit together.')
       unique(state.types, input.name, 409)
-      const created = { id: String(state.nextId++), name: '', description: '', icon: 1, ...input }
+      const created = { id: String(state.nextId++), name: '', description: '', icon: 1, level, ...input }
       state.types.push(created)
       return view.issueType(created.id)
     },
@@ -76,7 +80,7 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
     getIssueTypesForProject: ({ state, view, query }) => {
       const id = query.get('projectId') ?? ''
       if (!state.projects.some((p) => p.id === id && canWatch(state, id, state.me))) throw notFound('The project')
-      return ['-1', '1'].includes(query.get('level') ?? '0') ? [] : typesOf(state, id).map((t) => view.issueType(t.id))
+      return typesOf(state, id).filter((t) => !query.has('level') || query.get('level') === String(t.level)).map((t) => view.issueType(t.id))
     },
     updateIssueType: ({ state, view, params, body }) => {
       admin(state)
@@ -97,8 +101,9 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
       const next = wanted ? state.types.find((t) => t.id === wanted) : undefined
       if (wanted && !next) throw bad(key, 'The other issue type was not found.', 404)
       if (next === old) throw bad(key, 'Choose another issue type.', 409)
-      const alone = state.typeSchemes.filter((s) => s.types.length === 1 && s.types[0] === old.id).map((s) => s.name).sort().join(', ')
+      const alone = state.typeSchemes.filter((s) => s.types.includes(old.id) && old.level > -1 && !standalone(state, s.types).some((id) => id !== old.id)).map((s) => s.name).sort().join(', ')
       if (alone) throw bad('schemes', alone)
+      if (next && next.level !== old.level) throw bad(key, 'Choose an issue type of the same level.')
       blocked(state, (x) => x.issues.some((i) => i.typeId === old.id))
       const issues = state.issues.filter((i) => i.typeId === old.id)
       if (!next && (issues.length || usedAlone(state, old.id))) throw bad(key, 'Choose another issue type for them.', 404)
@@ -126,7 +131,7 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
       return {
         types: state.types.map((t) => {
           const issues = state.issues.filter((i) => i.typeId === t.id).length
-          return { id: t.id, name: t.name, description: t.description, avatarId: t.icon, issues, inUse: issues > 0 || usedAlone(state, t.id) }
+          return { id: t.id, name: t.name, description: t.description, avatarId: t.icon, hierarchyLevel: t.level, issues, inUse: issues > 0 || usedAlone(state, t.id) }
         }),
         schemes: state.typeSchemes.map((s) => ({
           id: s.id, name: s.name, description: s.description, isDefault: s.id === usual, ...(s.default && { defaultIssueTypeId: s.default }), issueTypeIds: [...s.types],
@@ -160,7 +165,8 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
       admin(state)
       const input = texts({ ...body, name: body.name ?? '' }, [255, 4000])
       const types = list(state, body.issueTypeIds, () => bad('issueTypeIds', 'An issue type was not found.'))
-      if (body.defaultIssueTypeId !== undefined && !types.includes(body.defaultIssueTypeId)) throw bad('defaultIssueTypeId', 'Choose one of the scheme.')
+      if (!standalone(state, types).length) throw bad('issueTypeIds', 'Add at least one issue type that isn’t for sub-tasks.')
+      if (body.defaultIssueTypeId !== undefined && !standalone(state, types).includes(body.defaultIssueTypeId)) throw bad('defaultIssueTypeId', 'Choose one of the scheme.')
       unique(state.typeSchemes, input.name, 409)
       const created: MockTypeScheme = { id: String(state.nextId++), name: '', description: '', ...input, types: [...types], default: body.defaultIssueTypeId }
       state.typeSchemes.push(created)
@@ -170,7 +176,7 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
       const s = scheme(state, params.issueTypeSchemeId)
       const input = texts(body, [255, 4000])
       const { defaultIssueTypeId } = body
-      if (defaultIssueTypeId && !s.types.includes(defaultIssueTypeId)) throw bad('defaultIssueTypeId', 'Choose one of the scheme.')
+      if (defaultIssueTypeId && !standalone(state, s.types).includes(defaultIssueTypeId)) throw bad('defaultIssueTypeId', 'Choose one of the scheme.')
       unique(state.typeSchemes, input.name, 400, s.id)
       Object.assign(s, input, defaultIssueTypeId !== undefined && { default: defaultIssueTypeId || undefined })
       return undefined
@@ -206,7 +212,7 @@ export function issueTypeHandlers(admin: (state: State) => void, page: Page, rec
       const s = scheme(state, params.issueTypeSchemeId)
       const id = params.issueTypeId!
       if (!s.types.includes(id)) throw notFound('The issue type')
-      if (s.types.length === 1) throw new ApiError(400, 'This is the only issue type of the scheme.')
+      if (!standalone(state, s.types).some((x) => x !== id)) throw new ApiError(400, 'This is the only issue type of the scheme.')
       inTheWay(state.issues.filter((i) => i.typeId === id && schemeOf(state, i.projectId) === s.id).length)
       blocked(state, (x) => schemeOf(state, x.project.id) === s.id && x.issues.some((i) => i.typeId === id))
       s.types = s.types.filter((x) => x !== id)

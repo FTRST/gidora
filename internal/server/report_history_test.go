@@ -166,6 +166,20 @@ func TestPastSprints(t *testing.T) {
 	equal(t, "deleted sprint", s.past(s.mei, "", during), strings.Join([]string{open, open, open, open}, "\n"))
 }
 
+// A sub-task moves with its parent, and reports on sprints count the parent.
+func TestPastOfSubtasks(t *testing.T) {
+	t.Parallel()
+	s, _, mei, _ := newFamily(t)
+	p := mei.planner()
+	sprint := p.create("Week 1")
+	p.add(sprint, "DEMO-2", "DEMO-5")
+	now := s.now()
+	const plain = "To Do new"
+	in := plain + " in " + sprint
+	equal(t, "everything", s.past(s.mei, "", now), strings.Join([]string{plain, in, plain, plain, in}, "\n"))
+	equal(t, "sprint", s.past(s.mei, sprint, now), in+"\n"+in)
+}
+
 func TestPastStatuses(t *testing.T) {
 	t.Parallel()
 	s, ada, mei, _, _ := newIssueSite(t)

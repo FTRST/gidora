@@ -55,7 +55,7 @@ func (s *Service) closedSprints(w http.ResponseWriter, r *http.Request, u auth.U
 func (s *Service) closedCounts(ctx context.Context, u auth.User, sprints ...int64) (map[int64]api.SprintCounts, error) {
 	rows, err := s.DB.Query(ctx, `SELECT m.sprint_id, count(*) FILTER (WHERE m.finished), count(*) FILTER (WHERE NOT m.finished)
 		FROM sprint_issues m JOIN issues i ON i.id = m.issue_id
-		WHERE m.sprint_id = ANY($1) AND `+access.VisibleIssue("i", "$2")+` GROUP BY m.sprint_id`, sprints, u.AccountID)
+		WHERE m.sprint_id = ANY($1) AND NOT `+issues.Follows("i")+` AND `+access.VisibleIssue("i", "$2")+` GROUP BY m.sprint_id`, sprints, u.AccountID)
 	if err != nil {
 		return nil, err
 	}

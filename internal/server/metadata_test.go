@@ -25,7 +25,7 @@ func TestMetadataLists(t *testing.T) {
 	s, _, mei, noam, _ := newIssueSite(t)
 	equal(t, "types without a project", len(noam.want(200, "GET", restPath+"/issuetype", "").body.([]any)), 0)
 	for path, want := range map[string]string{
-		"/issuetype":      "Task, Bug, Story",
+		"/issuetype":      "Task, Bug, Story, Epic, Sub-task",
 		"/status":         "To Do, In Progress, Done",
 		"/statuscategory": "To Do, In Progress, Done",
 	} {
@@ -73,8 +73,9 @@ func TestMetadataLists(t *testing.T) {
 func TestFields(t *testing.T) {
 	t.Parallel()
 	s, _, mei, _, _ := newIssueSite(t)
-	mei.want(201, "POST", issuePath, newIssueBody("One"))
-	issue := mei.want(200, "GET", issuePath+"/DEMO-1", "").at("fields").(map[string]any)
+	newTask(mei, "DEMO", "Epic", "")
+	newTask(mei, "DEMO", "Task", `,"parent":{"key":"DEMO-1"}`) // Without one the field is left out.
+	issue := mei.want(200, "GET", issuePath+"/DEMO-2", "").at("fields").(map[string]any)
 	list := mei.want(200, "GET", restPath+"/field", "")
 	listed := strings.Split(list.texts(list.body, "id"), ", ")
 	summary := slices.Index(listed, "summary")
@@ -92,7 +93,7 @@ func TestProjectStatuses(t *testing.T) {
 	ada.want(200, "PUT", restPath+"/project/DEMO", `{"key":"SHOP"}`)
 	for _, key := range []string{"SHOP", "DEMO"} { // also by its former key
 		got := mei.want(200, "GET", restPath+"/project/"+key+"/statuses", "")
-		equal(t, "types", got.texts(got.body, "name"), "Task, Bug, Story")
+		equal(t, "types", got.texts(got.body, "name"), "Task, Bug, Story, Epic, Sub-task")
 		equal(t, "statuses of Bug", got.texts(got.at(1, "statuses"), "name"), "To Do, In Progress, Done")
 	}
 	missing := noam.want(404, "GET", restPath+"/project/NOTHERE/statuses", "").at("errorMessages", 0)

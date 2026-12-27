@@ -25,6 +25,7 @@ import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireA
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { linkHandlers } from './links.ts'
+import { deleteFamily, epicHandlers, familyOf, follows, levelOf, parentChanges, setParent, takeParent } from './parents.ts'
 import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { issueTypeHandlers } from './issueTypes.ts'
@@ -204,7 +205,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
-  items.push(...customChanges(state, before, issue))
+  items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
 /** The people that the description and the long text fields mention and didn't before, each once. */
@@ -234,6 +235,8 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   }
   if (!move && ('resolution' in input || (update && 'resolution' in update))) throw new ApiError(400, '', { resolution: 'This field cannot be set.' })
   input = { ...input }
+  update = { ...update }
+  const parent = move ? undefined : takeParent(input, update)
   for (const [key, ops] of Object.entries(update ?? {})) {
     if (move && (!Array.isArray(ops) || !ops.length || ops.some(op => !isObject(op) || Object.keys(op).length !== 1))) throw new ApiError(400, '', { [key]: 'Invalid update.' })
     if (key !== 'security' && !key.startsWith('customfield_')) {
@@ -273,6 +276,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   }
   if ('issuetype' in input && input.issuetype == null) throw new ApiError(400, '', { issuetype: 'Choose an issue type.' })
   if ('issuetype' in input) issue.typeId = choose(input.issuetype, typesOf(state, issue.projectId), 'issuetype', issue.typeId)
+  if (!move) setParent(state, issue, before, parent, creating, findIssue, record)
   if (creating) issue.custom = defaults(state, issue)
   setCustom(state, issue, input, (id) => state.users.some((u) => u.accountId === id && u.active) && can(state, 'ASSIGNABLE_USER', issue.projectId, id))
   if ('priority' in input) issue.priorityId = choose(input.priority, priorities, 'priority', '3')
@@ -282,7 +286,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     const value = input.security
     issue.level = value === null ? undefined : String(isObject(value) && value.id)
     if (value !== null && !levels.some(l => l.id === issue.level)) throw new ApiError(400, '', { security: 'Choose a level.' })
-  } else if (creating) issue.level = levels.find(l => l.isDefault)?.id
+  } else if (creating) issue.level = (follows(state, issue) && state.issues.find(i => i.id === issue.parent)?.level) || levels.find(l => l.isDefault)?.id
   if ('assignee' in input) {
     requireAccess(state, issue.projectId, 'ASSIGN_ISSUES', creating ? undefined : before)
     const person = input.assignee
@@ -313,7 +317,9 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   const added = comment && addComment(state, issue, comment)
   record(state, issue, before)
   if (!creating) announce(state, issue, before, added)
+  const joins = !creating && before.parent !== issue.parent
   Object.assign(before, issue)
+  if (joins) joinFamily(state, before)
 }
 /** The caller tells people about it. */
 function addComment(state: State, issue: MockIssue, { body, limit }: NewComment) {
@@ -348,6 +354,12 @@ function place(state: State, moving: MockIssue[], anchor: MockIssue, before: boo
   state.issues = rest
 }
 
+/** Puts a sub-task after its parent and the others. */
+function joinFamily(state: State, issue: MockIssue) {
+  const parent = follows(state, issue) && state.issues.find((i) => i.id === issue.parent)
+  if (parent) place(state, [issue], familyOf(state, parent).filter((i) => i !== issue).at(-1)!, false)
+}
+
 function rankIssues(c: Context<MoveOperation>, to?: Place) {
   const { state, body, query } = c
   const board = to === undefined ? undefined : typeof to === 'object' ? to : boardOf(c)
@@ -360,12 +372,15 @@ function rankIssues(c: Context<MoveOperation>, to?: Place) {
   }
   const anchor = target ? findIssue(state, target) : undefined
   if (ranked && !anchor) throw notFound('The issue')
+  // Other issues go before or after a whole family.
+  const root = anchor && follows(state, anchor) ? state.issues.find((i) => i.id === anchor.parent) : anchor
   const moved = issues.map((key) => findIssue(state, key)).filter((i): i is MockIssue => !!i)
   const project = board?.projectId ?? anchor?.projectId
-  if ((anchor && (anchor.projectId !== project || moved.includes(anchor))) || new Set(moved).size !== moved.length || moved.some((i) => i.projectId !== project)) {
+  if ((anchor && (anchor.projectId !== project || moved.includes(root!))) || new Set(moved).size !== moved.length || moved.some((i) => i.projectId !== project)) {
     throw new ApiError(400, 'Choose distinct issues in the same project.')
   }
   if (!moved.length) throw notFound('The issue')
+  if (moved.some((i) => follows(state, i))) throw new ApiError(400, '', { issues: 'A sub-task stays with its parent.' })
   const sprints = hasSprints(state, project!)
   const sprint = typeof to === 'object' ? to : to === 'board' ? activeSprint(state, project!) : undefined
   if (sprints && to === 'board' && !sprint) throw new ApiError(400, 'The board shows the active sprint, and there is none. Start a sprint first.')
@@ -373,7 +388,10 @@ function rankIssues(c: Context<MoveOperation>, to?: Place) {
   const backlog = to === 'backlog'
   if (!sprints && backlog && moved.some((i) => categoryOf(state, i.statusId).key !== 'new')) throw new ApiError(400, '', { issues: 'Only To Do issues can move to the backlog.' })
   requireAccess(state, project!, 'SCHEDULE_ISSUES')
-  if (anchor) place(state, moved, anchor, !!before)
+  if (anchor) {
+    const near = familyOf(state, root!)
+    place(state, moved.flatMap((i) => familyOf(state, i)), before ? near[0]! : near.at(-1)!, !!before)
+  }
   for (const issue of moved) {
     if (sprints && to) setSprint(state, issue, sprint, record)
     if (sprints || !to || issue.inBacklog === backlog) continue
@@ -401,17 +419,18 @@ function boardIssues(c: Any, place: Place, statuses?: string[]) {
     || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
   const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const found = c.state.issues.filter((i) => i.projectId === board.projectId && seesIssue(c.state, i) && isIn(c.state, i, place) && fits(i) && (!only || i.id === only) && (!statuses || statuses.includes(i.statusId)) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && seesIssue(c.state, i) && isIn(c.state, i, place) && (place === 'board' || !follows(c.state, i)) && fits(i) && (!only || i.id === only) && (!statuses || statuses.includes(i.statusId)) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
   const last = issues.at(-1)
   return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
-function editableFields(view: Views, types: { id: string }[]) {
+function editableFields(view: Views, types: { id: string }[], level?: number) {
   return [
     { key: 'summary', name: 'Summary', required: true, operations: ['set'], schema: schema('string', 'summary') },
     { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: types.map((t) => view.issueType(t.id)) },
+    ...(level === 1 ? [] : [{ key: 'parent', name: 'Parent', required: level === -1, operations: ['set'], schema: schema('issuelink', 'parent') }]),
     { key: 'description', name: 'Description', required: false, operations: ['set'], schema: schema('string', 'description') },
     { key: 'priority', name: 'Priority', required: false, operations: ['set'], schema: schema('priority', 'priority'), allowedValues: priorities.map((p) => view.priority(p.id)), hasDefaultValue: true, defaultValue: view.priority('3') },
     { key: 'assignee', name: 'Assignee', required: false, operations: ['set'], schema: schema('user', 'assignee') },
@@ -423,6 +442,7 @@ const readOnlyFields = [
   { key: 'security', name: 'Security level', schema: schema('securitylevel', 'security') },
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
   { key: 'issuelinks', name: 'Linked issues', schema: schema('array', 'issuelinks', 'issuelinks') },
+  { key: 'subtasks', name: 'Sub-tasks', schema: schema('array', 'subtasks', 'issuelinks') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
   { key: 'closedSprints', name: 'Closed sprints', schema: schema('sprints', 'closedSprints') },
@@ -435,13 +455,15 @@ const readOnlyFields = [
 ]
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
-  const all = [...editableFields(view, typesOf(state, project)), ...customMeta(state, view.api, project, type),
+  const level = levelOf(state, type)
+  const all = [...editableFields(view, typesOf(state, project), level), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
     { key: 'resolution', name: 'Resolution', operations: ['set'], hasDefaultValue: true, schema: schema('resolution', 'resolution'),
       defaultValue: presentResolution(view.api, state.resolutions.find((r) => r.default)), allowedValues: state.resolutions.map((r) => presentResolution(view.api, r)) }]
   const fixed = ['project', 'issuetype', 'summary'].map(key => ({ key, required: true }))
+  if (level < 1) fixed.push({ key: 'parent', required: level === -1 })
   const rest = screen(state, project, type, screenId).filter(f => f[mode] && (!screenId || f.key !== 'assignee' || can(state, 'ASSIGN_ISSUES', project, state.me, issue)) && (f.key !== 'reporter' || state.admins.has(state.me)))
   const comments = can(state, 'ADD_COMMENTS', project, state.me, issue)
   if (screenId && !rest.some((f) => f.key === 'comment')) rest.push({ key: 'comment', create: false, edit: true, page: false, required: false })
@@ -805,6 +827,7 @@ export const handlers: Handlers = {
     notify(state, issue, { assignee: issue.assignee, mentioned: people })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
     state.issues.push(issue)
+    joinFamily(state, issue)
     return { id: issue.id, key: issue.key, self: `${view.api}/issue/${issue.id}` }
   },
   getAutoWatch: ({ state }) => state.autoWatch.get(state.me) ?? true,
@@ -837,9 +860,7 @@ export const handlers: Handlers = {
   },
   deleteIssue: (c) => {
     requireAccess(c.state, issueOf(c).projectId, 'DELETE_ISSUES', issueOf(c))
-    const issue = issueOf(c)
-    c.state.issues = c.state.issues.filter((i) => i !== issue)
-    c.state.issueLinks = c.state.issueLinks.filter((l) => l.source !== issue.id && l.destination !== issue.id)
+    deleteFamily(c.state, issueOf(c), c.query.get('deleteSubtasks') === 'true')
     return undefined
   },
   assignIssue: (c) => {
@@ -858,7 +879,7 @@ export const handlers: Handlers = {
   getCreateIssueMetaIssueTypes: (c) => {
     const { id } = projectOf(c)
     const { values, startAt, maxResults, total } = page(c.query, typesOf(c.state, id).map((t) => c.view.issueType(t.id)))
-    return { issueTypes: values, startAt, maxResults, total, defaultIssueTypeId: typeScheme(c.state, id).default ?? typeScheme(c.state, id).types[0] }
+    return { issueTypes: values, startAt, maxResults, total, defaultIssueTypeId: typeScheme(c.state, id).default ?? typesOf(c.state, id).find((t) => t.level > -1)!.id }
   },
   getCreateIssueMetaIssueTypeId: (c) => {
     const project = projectOf(c)
@@ -1050,7 +1071,7 @@ export const handlers: Handlers = {
   getAllStatuses: (c) => {
     const { id } = projectOf(c)
     const statuses = columns(c.state, id)
-    return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: false, statuses: statuses.map((s) => c.view.status(s.id)) }))
+    return typesOf(c.state, id).map((t) => ({ id: t.id, name: t.name, self: `${c.view.api}/issuetype/${t.id}`, subtask: t.level === -1, statuses: statuses.map((s) => c.view.status(s.id)) }))
   },
   getAllLabels: ({ state, query }) => page(query, [...new Set(state.issues.filter(i => seesIssue(state, i)).flatMap((i) => i.labels))].sort()),
 
@@ -1255,6 +1276,7 @@ export const handlers: Handlers = {
   moveIssuesToBoard: (c) => rankIssues(c, 'board'),
   moveIssuesToSprintAndRank: (c) => rankIssues(c, sprintOf(c)),
   ...sprintHandlers(record),
+  ...epicHandlers(findIssue, record, boardOf, (state, project) => state.issues.filter((i) => i.projectId === project).sort((a, b) => rankOf(a) - rankOf(b))),
   ...estimateHandlers(issueOf, applyFields),
 }
 

@@ -85,6 +85,17 @@ func (i *issue) checkSecurity(ctx context.Context, tx pgx.Tx, viewer string, g a
 	return nil
 }
 
+// inheritLevel gives a new sub-task the level of its parent, unless the request
+// chooses one, so that it doesn't tell more people about the work.
+func (i *issue) inheritLevel(ctx context.Context, tx pgx.Tx, viewer auth.User, in input) error {
+	if !i.follows() || in.Fields["security"] != nil || len(in.Update["security"]) > 0 {
+		return nil
+	}
+	parent, err := findNamed(ctx, tx, viewer, strconv.FormatInt(*i.parent, 10))
+	i.level = parent.level
+	return err
+}
+
 // canSee says whether the account could see the issue with the level and the people
 // that it has here, saved or not.
 func (i issue) canSee(ctx context.Context, tx pgx.Tx, account string) (ok bool, err error) {

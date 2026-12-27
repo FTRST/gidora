@@ -65,7 +65,9 @@ nothing limits repeated sign-in attempts.
   projects, and none for people. Nothing replaces a choice on all issues at once.
   Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
-- No [sub-tasks](paths/a6-epics-subtasks.md).
+- [Epics and sub-tasks](designs/a6-epics-subtasks.md) have three fixed levels, and a parent is in
+  the same project. The Jira import leaves parents out. Epics have no colors, no page with their
+  progress and no order of their own. Sub-tasks can't be ranked by themselves.
 - [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
   web app, the Jira import leaves them out, and webhooks have no events of their own for them.
   A link to another project, or to an issue with a security level, doesn't change when an issue was
@@ -132,8 +134,8 @@ in English.
   screens, tabs, screen schemes, issue type screen schemes or field configuration
   operations.
 
-- [Issue types](designs/a5-issue-types.md) are all on one level, and their icons are a fixed
-  set of drawings. They have no properties yet. Refused changes to schemes say how many issues
+- [Issue types](designs/a5-issue-types.md) keep the level they were added with, and their icons
+  are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
   are in the way, but nothing changes the type of many issues at once.
 
 - Each project uses one global workflow for all issue types. Changes apply

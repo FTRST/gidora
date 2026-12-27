@@ -313,6 +313,7 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 	add("project", "Project", "project", "", true, []string{}, nil)
 	add("summary", "Summary", "string", "", true, set, nil)
 	add("issuetype", "Issue type", "issuetype", "", true, set, nil) // see formFields
+	add("parent", "Parent", "issuelink", "", false, set, nil)       // see formFields
 	add("description", "Description", "string", "", false, set, nil)
 	add("priority", "Priority", "priority", "", false, set, priorities)
 	*out[len(out)-1].HasDefaultValue = true

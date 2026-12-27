@@ -4177,6 +4177,7 @@ type IssueFields struct {
 	Issuelinks           *[]IssueLinkEnd   `json:"issuelinks,omitempty"`
 	Issuetype            *IssueTypeDetails `json:"issuetype,omitempty"`
 	Labels               *[]string         `json:"labels,omitempty"`
+	Parent               *LinkedIssue      `json:"parent,omitempty"`
 	Priority             *Priority         `json:"priority,omitempty"`
 	Project              *Project          `json:"project,omitempty"`
 	Reporter             *User             `json:"reporter"`
@@ -4184,6 +4185,7 @@ type IssueFields struct {
 	Security             *SecurityLevel    `json:"security"`
 	Sprint               *Sprint           `json:"sprint"`
 	Status               *StatusDetails    `json:"status,omitempty"`
+	Subtasks             *[]LinkedIssue    `json:"subtasks,omitempty"`
 	Summary              *string           `json:"summary,omitempty"`
 	Updated              *string           `json:"updated,omitempty"`
 	Watches              *Watchers         `json:"watches,omitempty"`
@@ -4613,12 +4615,20 @@ type IssueTypeIds struct {
 
 // IssueTypeInUse defines model for IssueTypeInUse.
 type IssueTypeInUse struct {
-	AvatarId    int    `json:"avatarId"`
-	Description string `json:"description"`
-	Id          string `json:"id"`
-	InUse       bool   `json:"inUse"`
-	Issues      int    `json:"issues"`
-	Name        string `json:"name"`
+	AvatarId       int    `json:"avatarId"`
+	Description    string `json:"description"`
+	HierarchyLevel int    `json:"hierarchyLevel"`
+	Id             string `json:"id"`
+	InUse          bool   `json:"inUse"`
+	Issues         int    `json:"issues"`
+	Name           string `json:"name"`
+}
+
+// IssueTypeInfo defines model for IssueTypeInfo.
+type IssueTypeInfo struct {
+	AvatarId *int64  `json:"avatarId,omitempty"`
+	Id       *int64  `json:"id,omitempty"`
+	Name     *string `json:"name,omitempty"`
 }
 
 // IssueTypeIssueCreateMetadata defines model for IssueTypeIssueCreateMetadata.
@@ -5675,6 +5685,12 @@ type ProjectIssueSecurityLevels struct {
 	Levels *[]SecurityLevel `json:"levels,omitempty"`
 }
 
+// ProjectIssueTypeHierarchy defines model for ProjectIssueTypeHierarchy.
+type ProjectIssueTypeHierarchy struct {
+	Hierarchy *[]ProjectIssueTypesHierarchyLevel `json:"hierarchy,omitempty"`
+	ProjectId *int64                             `json:"projectId,omitempty"`
+}
+
 // ProjectIssueTypeMapping defines model for ProjectIssueTypeMapping.
 type ProjectIssueTypeMapping struct {
 	IssueTypeId *string `json:"issueTypeId,omitempty"`
@@ -5684,6 +5700,14 @@ type ProjectIssueTypeMapping struct {
 // ProjectIssueTypeMappings defines model for ProjectIssueTypeMappings.
 type ProjectIssueTypeMappings struct {
 	Mappings *[]ProjectIssueTypeMapping `json:"mappings,omitempty"`
+}
+
+// ProjectIssueTypesHierarchyLevel defines model for ProjectIssueTypesHierarchyLevel.
+type ProjectIssueTypesHierarchyLevel struct {
+	EntityId   *openapi_types.UUID `json:"entityId,omitempty"`
+	IssueTypes *[]IssueTypeInfo    `json:"issueTypes,omitempty"`
+	Level      *int32              `json:"level,omitempty"`
+	Name       *string             `json:"name,omitempty"`
 }
 
 // ProjectLandingPageInfo defines model for ProjectLandingPageInfo.
@@ -7297,6 +7321,13 @@ type CreateBoardJSONBodyType string
 // GetConfiguration200JSONResponseBodyLocationType defines model for GetConfiguration200JSONResponseBody.Location.Type.
 type GetConfiguration200JSONResponseBodyLocationType string
 
+// GetEpicsParams defines parameters for GetEpics.
+type GetEpicsParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Done       *string `form:"done,omitempty" json:"done,omitempty"`
+}
+
 // MoveIssuesToBoardJSONBody defines body for MoveIssuesToBoard for application/json ContentType.
 type MoveIssuesToBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
@@ -7310,6 +7341,16 @@ type GetAllSprintsParams struct {
 	StartAt    *int64          `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32          `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	State      *map[string]any `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// RemoveIssuesFromEpicJSONBody defines body for RemoveIssuesFromEpic for application/json ContentType.
+type RemoveIssuesFromEpicJSONBody struct {
+	Issues *[]string `json:"issues,omitempty"`
+}
+
+// MoveIssuesToEpicJSONBody defines body for MoveIssuesToEpic for application/json ContentType.
+type MoveIssuesToEpicJSONBody struct {
+	Issues *[]string `json:"issues,omitempty"`
 }
 
 // RankIssuesJSONBody defines body for RankIssues for application/json ContentType.
@@ -8219,6 +8260,17 @@ type GetIssuesForBoardJSISParams struct {
 	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetIssuesForEpicJSISParams defines parameters for GetIssuesForEpicJSIS.
+type GetIssuesForEpicJSISParams struct {
+	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
+	MaxResults      *int32            `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ReconcileIssues *[]int64          `form:"reconcileIssues,omitempty" json:"reconcileIssues,omitempty"`
+	Jql             *string           `form:"jql,omitempty" json:"jql,omitempty"`
+	ValidateQuery   *bool             `form:"validateQuery,omitempty" json:"validateQuery,omitempty"`
+	Fields          *[]map[string]any `form:"fields,omitempty" json:"fields,omitempty"`
+	Expand          *string           `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // GetIssuesForSprintJSISParams defines parameters for GetIssuesForSprintJSIS.
 type GetIssuesForSprintJSISParams struct {
 	NextPageToken   *string           `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
@@ -8238,6 +8290,12 @@ type CreateBoardJSONRequestBody CreateBoardJSONBody
 
 // MoveIssuesToBoardJSONRequestBody defines body for MoveIssuesToBoard for application/json ContentType.
 type MoveIssuesToBoardJSONRequestBody MoveIssuesToBoardJSONBody
+
+// RemoveIssuesFromEpicJSONRequestBody defines body for RemoveIssuesFromEpic for application/json ContentType.
+type RemoveIssuesFromEpicJSONRequestBody RemoveIssuesFromEpicJSONBody
+
+// MoveIssuesToEpicJSONRequestBody defines body for MoveIssuesToEpic for application/json ContentType.
+type MoveIssuesToEpicJSONRequestBody MoveIssuesToEpicJSONBody
 
 // RankIssuesJSONRequestBody defines body for RankIssues for application/json ContentType.
 type RankIssuesJSONRequestBody RankIssuesJSONBody
@@ -9805,6 +9863,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "labels")
 	}
 
+	if raw, found := object["parent"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Parent)
+		if err != nil {
+			return fmt.Errorf("error reading 'parent': %w", err)
+		}
+		delete(object, "parent")
+	}
+
 	if raw, found := object["priority"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Priority)
 		if err != nil {
@@ -9859,6 +9925,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'status': %w", err)
 		}
 		delete(object, "status")
+	}
+
+	if raw, found := object["subtasks"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Subtasks)
+		if err != nil {
+			return fmt.Errorf("error reading 'subtasks': %w", err)
+		}
+		delete(object, "subtasks")
 	}
 
 	if raw, found := object["summary"]; found {
@@ -9967,6 +10041,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.Parent != nil {
+		object["parent"], err = runtime.JSONMarshal(a.Parent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'parent': %w", err)
+		}
+	}
+
 	if a.Priority != nil {
 		object["priority"], err = runtime.JSONMarshal(a.Priority)
 		if err != nil {
@@ -10013,6 +10094,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["status"], err = runtime.JSONMarshal(a.Status)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'status': %w", err)
+		}
+	}
+
+	if a.Subtasks != nil {
+		object["subtasks"], err = runtime.JSONMarshal(a.Subtasks)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'subtasks': %w", err)
 		}
 	}
 

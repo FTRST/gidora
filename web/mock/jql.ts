@@ -6,6 +6,7 @@ import { existsFor, knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
 import { linkedTo } from './links.ts'
+import { parentOf } from './parents.ts'
 
 type Clause = Schemas['JqlQueryClause']
 type Operand = Schemas['JqlQueryUnitaryOperand']
@@ -152,7 +153,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (f?.kind.endsWith('select') && !choiceIds(state, f, value).length) invalid()
       const equal = (v: string) => v.toLowerCase() === value.toLowerCase()
       if (field === 'project' && !state.projects.some((p) => canWatch(state, p.id, state.me) && [p.id, p.name, p.key, ...(p.formerKeys ?? [])].some(equal))) invalid()
-      if (field === 'key' && !state.issues.some((i) => seesIssue(state, i) && issueKeys(state, i).some(equal))) invalid()
+      if (['key', 'parent'].includes(field) && !state.issues.some((i) => seesIssue(state, i) && issueKeys(state, i).some(equal))) invalid()
       if (person(field, f) && !personId(state, value)) invalid()
       if (field === 'level' && !levelIds(state, value).length) invalid()
       if (field === 'sprint' && !sprintIds(state, value).length) invalid()
@@ -171,7 +172,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments'].includes(f.name)
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent'].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -242,7 +243,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     do {
       const f = field()
       const kind = custom.get(f.name)?.kind
-      if (f.name === 'text' || f.name === 'attachments' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
+      if (f.name === 'text' || f.name === 'attachments' || f.name === 'parent' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
       const desc = accept('desc')
       if (!desc) accept('asc')
       tree.orderBy.fields.push({ field: f, direction: desc ? 'desc' : 'asc' })
@@ -287,7 +288,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const issue = state.issues.find((x) => seesIssue(state, x) && issueKeys(state, x).some((k) => k.toLowerCase() === key!.toLowerCase()))!
       return linkedTo(state, issue, description)!.has(i) === ((op === 'in') !== negated)
     }
-    if ((f || node.field.name === 'level') && empty) return false
+    if ((f || ['level', 'parent'].includes(node.field.name)) && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.flatMap((v) => {
       if ('function' in v) return sprintStates[v.function.toLowerCase()] ? sprintIds(state, v.function, true) : state.me
@@ -376,6 +377,10 @@ const fields = {
   labels: ((_, i) => i.labels) as Values,
   sprint: ((s, i) => s.sprints.filter((x) => x.id === i.sprintId || x.issues.has(i.id)).map((x) => String(x.id))) as Values,
   key: ((state, i) => issueKeys(state, i)) as Values,
+  parent: ((state, i) => {
+    const parent = parentOf(state, i)
+    return parent ? issueKeys(state, parent) : []
+  }) as Values,
   created: ((_, i) => [i.created]) as Values,
   updated: ((_, i) => [i.updated]) as Values,
   duedate: ((_, i) => (i.duedate ? [i.duedate] : [])) as Values,

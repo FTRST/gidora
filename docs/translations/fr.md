@@ -8,6 +8,8 @@
 | Assignee | Responsable | On a ticket. Use Personne if unassigned. |
 | Reporter | Signalé par | Introduces a name without specifying gender. |
 | Label | Étiquette | Libellé would suggest a field caption. |
+| Epic | Epic | Masculine: un epic. |
+| Sub-task | Sous-tâche | Its parent is the ticket parent. |
 | Board | Tableau | The Kanban view. Keep Backlog for the queue. |
 | API token | Jeton d’API | Use the same term when warning about deletion. |
 

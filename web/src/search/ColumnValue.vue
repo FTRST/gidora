@@ -30,12 +30,14 @@ const text = computed(() => {
     case 'updated': return f?.updated && formatTime(f.updated)
     case 'duedate': return f?.duedate && formatDate(f.duedate)
     case 'sprint': return f?.sprint?.name
+    case 'parent': return f?.parent?.key
     case 'security': return f?.security?.name
     case 'attachment': return n(f?.attachment?.length ?? 0)
     case 'watches': return n(f?.watches?.watchCount ?? 0)
   }
 })
 const list = computed(() => props.column.id === 'labels' ? fields.value?.labels
+  : props.column.id === 'subtasks' ? fields.value?.subtasks?.map((i) => i.key)
   : props.column.id === 'closedSprints' ? fields.value?.closedSprints?.map((s) => s.name)
     : props.column.id === 'issuelinks' ? [...new Set(fields.value?.issuelinks?.map((l) => otherEnd(l).key))] : undefined)
 </script>

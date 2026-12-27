@@ -4,6 +4,7 @@ import { contextFor, existsFor } from './contexts.ts'
 import { ApiError, notFound } from './errors.ts'
 import { activeFields } from './fields.ts'
 import type { Handlers } from './handlers.ts'
+import { follows } from './parents.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
 import { isIn } from './sprints.ts'
 
@@ -26,7 +27,7 @@ export function estimates(state: State, project: string, keyOf: (issue: MockIssu
   if (!field) return
   const lists: Record<string, (number | undefined)[]> = {}
   for (const issue of state.issues) {
-    const key = issue.projectId === project && seesIssue(state, issue) ? keyOf(issue) : undefined
+    const key = issue.projectId === project && seesIssue(state, issue) && !follows(state, issue) ? keyOf(issue) : undefined
     if (key !== undefined) (lists[key] ??= []).push(estimateOf(state, issue, field.id))
   }
   const sums = Object.fromEntries(Object.entries(lists).map(([key, all]) => {

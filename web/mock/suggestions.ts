@@ -25,6 +25,7 @@ const names: [string, string, string, string[]][] = [
   ['key', 'key', 'issue', [...equality, ...compare]],
   ['labels', 'labels', 'string', [...equality, ...empty]],
   ['level', 'level', 'securitylevel', [...equality, ...empty]],
+  ['parent', 'parent', 'parent', [...equality, ...empty]],
   ['priority', 'priority', 'priority', [...equality, ...compare, ...empty]],
   ['project', 'project', 'project', equality],
   ['reporter', 'reporter', 'user', [...equality, ...empty]],
@@ -67,7 +68,7 @@ export function reference(state: State): Schemas['JQLReferenceData'] {
     visibleFieldNames: [
       ...names.map(([name, field, type, operators]) => ({
         value: name, displayName: name, operators, types: [type], searchable: 'true' as const,
-        auto: flag(!!values(state, field)), orderable: flag(field !== 'text' && field !== 'attachments'),
+        auto: flag(!!values(state, field)), orderable: flag(!['text', 'attachments', 'parent'].includes(field)),
       })),
       ...activeFields(state).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).map((f) => ({
         value: customName(state, f), displayName: `${f.name} - cf[${f.context}]`, cfid: `cf[${f.context}]`, searchable: 'true' as const,
@@ -107,7 +108,8 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
   switch (field) {
     case 'project': return state.projects.filter((p) => seen(p.id)).sort((a, b) => a.name.localeCompare(b.name))
       .map((p) => ({ name: `${p.name} (${p.key})`, value: p.key, search: p.formerKeys?.join(' ') }))
-    case 'key': return [...issues].sort((a, b) => b.updated.localeCompare(a.updated)).map((i) => ({ name: `${i.key} ${i.summary}`, value: i.key }))
+    case 'key':
+    case 'parent': return [...issues].sort((a, b) => b.updated.localeCompare(a.updated)).map((i) => ({ name: `${i.key} ${i.summary}`, value: i.key }))
     case 'labels': return [...new Set(issues.flatMap((i) => i.labels))].sort().map((name) => ({ name, value: name }))
     case 'sprint': {
       const order = ['active', 'future', 'closed']

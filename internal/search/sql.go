@@ -79,6 +79,8 @@ func (b *builder) expression(e *jql.Expr, negated bool) (string, error) {
 		return b.watchers(e, negated)
 	case "sprint":
 		return b.inSprints(e, negated)
+	case "parent":
+		return b.parents(e, negated)
 	}
 	test, err := b.builtin(e, negated)
 	if negated {
@@ -176,6 +178,27 @@ func (b *builder) inSprints(e *jql.Expr, negated bool) (string, error) {
 		match = "(" + some + " AND NOT " + match + ")"
 	}
 	return match, nil
+}
+
+// parents compares the parent. One that the viewer can't see is as good as none, so
+// no comparison tells of it, not even a negative.
+func (b *builder) parents(e *jql.Expr, negated bool) (string, error) {
+	seen := "i.parent_id IN (SELECT parent.id FROM issues parent WHERE " + access.VisibleIssue("parent", "$1") + ")"
+	if e.Values[0].Kind == jql.Empty {
+		if negative(e, negated) {
+			return seen, nil
+		}
+		return "(i.parent_id IS NULL OR NOT " + seen + ")", nil
+	}
+	// Whoever names one can see it.
+	ids, err := b.params(e)
+	if err != nil {
+		return "", err
+	}
+	if negative(e, negated) {
+		return "(" + seen + " AND i.parent_id NOT IN (" + ids + "))", nil
+	}
+	return "i.parent_id IN (" + ids + ")", nil
 }
 
 // watchers compares the active people who watch an issue and can see it. Like

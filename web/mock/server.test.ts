@@ -52,6 +52,12 @@ const dates = { startDate: '2027-01-04T09:00:00.000Z', endDate: '2027-01-18T09:0
 /** One working request for each operation. A new operation needs one here. */
 const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getScreens: ['/rest/gidora/1/screens'],
+  getHierarchy: ['/rest/api/3/project/10000/hierarchy'],
+  getEpics: [`${board}/epic`],
+  getEpic: ['/rest/agile/1.0/epic/DEMO-1'],
+  getIssuesForEpicJSIS: ['/rest/software/1.0/epic/DEMO-1/issue'],
+  moveIssuesToEpic: ['/rest/agile/1.0/epic/DEMO-1/issue', { issues: ['DEMO-2'] }],
+  removeIssuesFromEpic: ['/rest/agile/1.0/epic/none/issue', { issues: ['DEMO-2'] }],
   changeScreens: ['/rest/gidora/1/screens', { version: 1, action: 'create', name: 'Short', fields: [] }],
   getNotifications: ['/rest/gidora/1/notifications'],
   getNotificationSettings: ['/rest/gidora/1/notification-settings'],
@@ -384,6 +390,7 @@ describe('the contract', () => {
 
   // The stream of getNews has no end to wait for. It has a test of its own.
   it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
+    if (path.includes('/epic')) await call('PUT', issue, { fields: { issuetype: { id: '4' } } })
     if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
       handle = createMockServer('Example')
@@ -470,6 +477,7 @@ describe('the contract', () => {
     const type = 'application/json'
     if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
+      if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
       // The specification doesn't say what sprints look like. The overlay does.
       expect(path).toContain('sprint')
       for (const item of reply.body.values ?? [reply.body]) {
@@ -1346,7 +1354,7 @@ it('uses the screen for both metadata and writes', async () => {
   expect((await call('POST', path, update)).status).toBe(204)
   expect((await call('POST', path, update)).status).toBe(409)
   const meta = await call('GET', issue + '/editmeta')
-  expect(Object.keys(meta.body.fields)).toEqual(['project', 'issuetype', 'summary', 'labels'])
+  expect(Object.keys(meta.body.fields)).toEqual(['project', 'issuetype', 'summary', 'parent', 'labels'])
   expect(meta.body.fields.labels.required).toBe(true)
   expect((await call('PUT', issue, { fields: { labels: [] } })).status).toBe(400)
   expect((await call('PUT', issue, { fields: { duedate: null } })).status).toBe(400)
@@ -1446,7 +1454,7 @@ it('offers the types of the project, and deletes one with a replacement', async 
   const { id } = (await call('POST', types, { name: 'Incident' })).body
   expect((await call('POST', types, { name: 'incident' })).status).toBe(409)
   const project = (await call('GET', '/rest/api/3/project/DEMO')).body
-  expect(project.issueTypes.map((x: { id: string }) => x.id)).toEqual(['1', '2', '3'])
+  expect(project.issueTypes.map((x: { id: string }) => x.id)).toEqual(['1', '2', '3', '4', '5'])
   const incident = { fields: { project: { key: 'DEMO' }, issuetype: { id }, summary: 'Down' } }
   expect((await call('POST', '/rest/api/3/issue', incident)).status).toBe(400)
 
@@ -1501,4 +1509,43 @@ it('hides values where a field doesn’t exist, and keeps them', async () => {
   expect((await call('GET', `/rest/api/3/issue/${made.body.key}`)).body.fields.customfield_10001).toMatchObject({ value: 'Green' })
   expect((await call('DELETE', `${extra}/context/${id}`)).status).toBe(204)
   expect(await value()).toMatchObject({ value: 'Red' })
+})
+
+describe('parents', () => {
+  const create = async (type: string, parent?: string) => {
+    const made = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: type }, summary: type, ...(parent && { parent: { key: parent } }) } })
+    return (made.body.key ?? made.body.errors) as string
+  }
+  const fields = async (key: string) => (await call('GET', '/rest/api/3/issue/' + key)).body.fields
+  const found = async (jql: string) => (await call('POST', '/rest/api/3/search/jql', { jql: jql + ' ORDER BY key', fields: ['summary'] })).body.issues?.map((i: { key: string }) => i.key)
+
+  it('keeps the levels, and records both ends', async () => {
+    const epic = await create('Epic'), story = await create('Story', epic), sub = await create('Sub-task', story)
+    expect((await fields(story)).parent.key).toBe(epic)
+    expect((await fields(story)).subtasks.map((i: { key: string }) => i.key)).toEqual([sub])
+    expect(await create('Sub-task')).toHaveProperty('parent')
+    expect(await create('Sub-task', epic)).toHaveProperty('parent')
+    expect(await create('Epic', epic)).toHaveProperty('parent')
+    expect((await call('PUT', '/rest/api/3/issue/' + story, { fields: { issuetype: { name: 'Epic' } } })).body.errors).toHaveProperty('issuetype')
+    expect((await call('PUT', '/rest/api/3/issue/' + story, { fields: { parent: null } })).status).toBe(204)
+    const log = await call('GET', `/rest/api/3/issue/${story}/changelog`)
+    expect(log.body.values.at(-1).items).toEqual([expect.objectContaining({ fieldId: 'parent', fromString: epic })])
+    expect((await call('DELETE', '/rest/api/3/issue/' + story)).body.errors).toEqual({ subtasks: '1' })
+    expect((await call('DELETE', `/rest/api/3/issue/${story}?deleteSubtasks=true`)).status).toBe(204)
+    expect((await call('GET', '/rest/api/3/issue/' + sub)).status).toBe(404)
+  })
+
+  it('finds children, and leaves sub-tasks out of the backlog', async () => {
+    const epic = await create('Epic'), story = await create('Story', epic), sub = await create('Sub-task', story)
+    expect(await found(`parent = ${epic}`)).toEqual([story])
+    expect(await found('parent is not EMPTY')).toEqual([story, sub])
+    expect(await found(`parent != ${epic}`)).toEqual([sub])
+    expect(await found('parent = DEMO-999')).toBeUndefined()
+    expect((await call('POST', '/rest/agile/1.0/backlog/1/issue', { issues: [sub] })).status).toBe(400)
+    expect((await call('POST', '/rest/agile/1.0/backlog/1/issue', { issues: [story] })).status).toBe(204)
+    const keys = async (list: string) => (await call('GET', `${boardIssues}/${list}?maxResults=100`)).body.issues.map((i: { key: string }) => i.key)
+    expect(await keys('backlog')).toContain(story)
+    expect(await keys('backlog')).not.toContain(sub)
+    expect(await keys('issue')).not.toContain(sub)
+  })
 })

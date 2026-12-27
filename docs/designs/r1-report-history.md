@@ -62,6 +62,7 @@ That must not change the report of a sprint that ended before.
 | A finished issue when its sprint is completed | It leaves the sprint without an entry. `sprint_issues` says who was in it and `completed_at` when it ended. An entry would be a change on the page that nobody made. |
 | Other issues of a completed or deleted sprint | Had entries with IDs already, hidden issues too. |
 | A deleted sprint | Counts as no sprint, on every day. For its unfinished issues the history has its ID, for its finished ones nothing is left, and a report must not know half of them. |
+| A sub-task moves with its parent ([A6](a6-epics-subtasks.md)) | No entry. Lists and sums of sprints leave sub-tasks out, because people plan with the parent. So a report on a sprint leaves them out too, and their state never has a sprint. |
 | The category of a status changes | **Nothing recorded this. Now the table `status_categories` does.** |
 | A deleted status | The history has its ID and name. **Its category was lost. Now it stays in the same table.** |
 | Statuses replaced by an edited workflow or on restoring a project | Had entries with IDs already. |

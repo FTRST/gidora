@@ -27,7 +27,8 @@ type State struct {
 	// Exists is false before the issue was created. Then the rest is empty.
 	Exists bool
 	Status Status
-	// Sprint is 0 for none, and for a sprint that was deleted since.
+	// Sprint is 0 for none, and for a sprint that was deleted since. A sub-task has none,
+	// because it is planned with its parent and its history doesn't name sprints.
 	Sprint int64
 	// Estimate is nil for none. It is shared, so don't change it.
 	Estimate *big.Rat
@@ -48,7 +49,7 @@ var TimedOut = httpapi.Fail(503, "The report timed out.")
 
 // Read calls each for the issues of a project that viewer can see now, with one state for
 // each moment, in the order of the issues' IDs. sprint limits it to issues that were ever
-// in that sprint. Zero means all. moments must be in order. Neither keep states nor use
+// in that sprint, without sub-tasks. Zero means all. moments must be in order. Neither keep states nor use
 // the database in each. The caller checks that viewer can see the project.
 func Read(ctx context.Context, db *pgxpool.Pool, viewer auth.User, project, sprint int64, moments []time.Time, each func(issue int64, states []State) error) error {
 	if !slices.IsSortedFunc(moments, time.Time.Compare) {
@@ -135,6 +136,7 @@ type change struct {
 	Imported bool
 	Status   int
 	Sprint   int64
+	Follows  bool // a sub-task with a parent
 	Estimate *string
 
 	At       *time.Time
@@ -147,21 +149,21 @@ func (p past) issues(ctx context.Context, tx pgx.Tx, viewer auth.User, project, 
 	// imported ones have none at all. sprint_issues knows both. It also repeats
 	// what the history says about the others, which does no harm.
 	rows, err := tx.Query(ctx, `WITH seen AS MATERIALIZED (
-			SELECT i.id, i.created_at, i.status_id, i.sprint_id, v.amount,
+			SELECT i.id, i.created_at, i.status_id, i.sprint_id, v.amount, `+issues.Follows("i")+` AS follows,
 				EXISTS (SELECT 1 FROM jira_originals o WHERE o.issue_id = i.id) AS imported,
 				`+fields.Exists("$4::bigint", "i")+` AS estimated
 			FROM issues i LEFT JOIN custom_values v ON v.issue_id = i.id AND v.field_id = $4
 			WHERE i.project_id = $2 AND `+access.VisibleIssue("i", "$1")+`
-				AND ($3::bigint = 0 OR i.sprint_id = $3 OR EXISTS (SELECT 1 FROM sprint_issues m WHERE m.issue_id = i.id AND m.sprint_id = $3)
+				AND ($3::bigint = 0 OR NOT `+issues.Follows("i")+` AND (i.sprint_id = $3 OR EXISTS (SELECT 1 FROM sprint_issues m WHERE m.issue_id = i.id AND m.sprint_id = $3)
 					OR EXISTS (SELECT 1 FROM issue_changes c WHERE c.issue_id = i.id
-						AND c.items @> '[{"field": "sprint"}]' AND jsonb_path_exists(c.items, `+ofSprint+`, jsonb_build_object('sprint', $3::text))))
+						AND c.items @> '[{"field": "sprint"}]' AND jsonb_path_exists(c.items, `+ofSprint+`, jsonb_build_object('sprint', $3::text)))))
 		), changes AS (
 			SELECT c.issue_id, c.created_at AS at, c.id, a.n, a.item FROM seen JOIN issue_changes c ON c.issue_id = seen.id
 			CROSS JOIN LATERAL jsonb_path_query(c.items, `+wanted+`, jsonb_build_object('estimate', 'customfield_' || $4)) WITH ORDINALITY AS a(item, n)
 			UNION ALL
 			SELECT m.issue_id, s.completed_at, 0, 0, jsonb_build_object('field', 'sprint', 'from', s.id::text)
 			FROM seen JOIN sprint_issues m ON m.issue_id = seen.id JOIN sprints s ON s.id = m.sprint_id WHERE s.completed_at IS NOT NULL)
-		SELECT i.id, i.created_at, i.imported, i.status_id, coalesce(i.sprint_id, 0), CASE WHEN i.estimated THEN i.amount::text END,
+		SELECT i.id, i.created_at, i.imported, i.status_id, coalesce(i.sprint_id, 0), i.follows, CASE WHEN i.estimated THEN i.amount::text END,
 			c.at, CASE WHEN c.item ? 'fieldId' THEN CASE WHEN i.estimated THEN 'estimate' ELSE '' END ELSE c.item->>'field' END,
 			c.item->>'from', c.item->>'fromString'
 		FROM seen i LEFT JOIN changes c ON c.issue_id = i.id ORDER BY i.id, c.at DESC, c.id DESC, c.n DESC`,
@@ -184,7 +186,7 @@ func (p past) issues(ctx context.Context, tx pgx.Tx, viewer auth.User, project, 
 	}
 	for rows.Next() {
 		var c change
-		if err := rows.Scan(&c.Issue, &c.Created, &c.Imported, &c.Status, &c.Sprint, &c.Estimate, &c.At, &c.Field, &c.ID, &c.Text); err != nil {
+		if err := rows.Scan(&c.Issue, &c.Created, &c.Imported, &c.Status, &c.Sprint, &c.Follows, &c.Estimate, &c.At, &c.Field, &c.ID, &c.Text); err != nil {
 			return err
 		}
 		if len(history) > 0 && history[0].Issue != c.Issue {
@@ -235,8 +237,11 @@ func (p past) follow(history []change, moments []time.Time, states []State) {
 		}
 		s.Status.Category = p.category(s.Status.ID, moment)
 		before := now.Imported && !moment.After(p.imported)
+		if now.Follows {
+			s.Sprint = 0
+		}
 		s.Unsure.Status = before && !known["status"]
-		s.Unsure.Sprint = before // an import has no history of sprints
+		s.Unsure.Sprint = before && !now.Follows // an import has no history of sprints
 		s.Unsure.Estimate = !readable || before && !known["estimate"]
 		states[n] = s
 	}

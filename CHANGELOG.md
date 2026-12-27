@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Epics and sub-tasks](docs/designs/a6-epics-subtasks.md): put issues in an epic, and divide an
+  issue into sub-tasks. Pages of issues show what is above and below, cards show their epic, and
+  JQL finds children with `parent = DEMO-1`. Sub-tasks stay in the sprint of their parent.
+  Existing projects keep their types: to get the new ones, choose the default issue type
+  scheme on the project's page. Deleting an issue that has sub-tasks now needs `deleteSubtasks=true`.
 - [Shared filters](docs/designs/a13-shared-filters.md): share a saved filter with a project, a role in
   it, a group or everyone signed in, star the filters of others, and give a filter to someone
   else. Everyone finds only issues that they can see, and a query that names something hidden

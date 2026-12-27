@@ -28,6 +28,22 @@ it('another status in the same column changes the status and leaves the order', 
   expect(rank).toBeUndefined()
 })
 
+it('sub-tasks move with their parent, and nothing gets between them', () => {
+  const sub = (id: string, parent: string) => ({ id, fields: { status: todo, issuetype: { hierarchyLevel: -1 }, parent: { id: parent } } }) as Card
+  const plain = (id: string) => ({ id, fields: { status: todo, issuetype: { hierarchyLevel: 0 }, parent: { id: 'epic' } } }) as Card
+  const all = [plain('a'), sub('1', 'a'), sub('2', 'a'), plain('b'), sub('3', 'b'), plain('c')]
+  const order = (n: number, index: number) => {
+    const { ordered, rank } = place(all, { card: all[n]!, column: first, index })
+    return [ids(ordered), rank && Object.values(rank)[0]]
+  }
+  expect(order(0, 3)).toEqual(['a12b3c', '3'])
+  expect(order(0, 4)).toEqual(['b3a12c', 'c'])
+  expect(order(0, 5)).toEqual(['b3ca12', 'c'])
+  expect(order(0, 1)).toEqual(['a12b3c', 'b'])
+  expect(order(5, 1)).toEqual(['ca12b3', '1'])
+  expect(order(3, 2)).toEqual(['b3a12c', '2'])
+})
+
 it('takes the chosen status, or the first one of the column', () => {
   expect(place(cards, { card: a!, column: work, index: 2, status: review })).toMatchObject({ to: review, rank: { rankAfterIssue: 'd' } })
   expect(place(cards, { card: a!, column: work, index: 0 }).to).toBe(doing)

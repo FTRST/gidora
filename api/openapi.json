@@ -1003,6 +1003,67 @@
         "x-gidora-item": "B1"
       }
     },
+    "/rest/agile/1.0/board/{boardId}/epic": {
+      "get": {
+        "operationId": "getEpics",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "done",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getEpics)",
+        "x-gidora-item": "A6"
+      }
+    },
     "/rest/agile/1.0/board/{boardId}/issue": {
       "post": {
         "operationId": "moveIssuesToBoard",
@@ -1163,6 +1224,138 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getAllSprints)",
         "x-gidora-item": "B4"
+      }
+    },
+    "/rest/agile/1.0/epic/none/issue": {
+      "post": {
+        "operationId": "removeIssuesFromEpic",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "issues": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array",
+                    "uniqueItems": true
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (removeIssuesFromEpic)",
+        "x-gidora-item": "A6"
+      }
+    },
+    "/rest/agile/1.0/epic/{epicIdOrKey}": {
+      "get": {
+        "operationId": "getEpic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "epicIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getEpic)",
+        "x-gidora-item": "A6"
+      }
+    },
+    "/rest/agile/1.0/epic/{epicIdOrKey}/issue": {
+      "post": {
+        "operationId": "moveIssuesToEpic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "epicIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "issues": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array",
+                    "uniqueItems": true
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (moveIssuesToEpic)",
+        "x-gidora-item": "A6"
       }
     },
     "/rest/agile/1.0/issue/rank": {
@@ -9388,6 +9581,45 @@
         "x-gidora-item": "A1"
       }
     },
+    "/rest/api/3/project/{projectId}/hierarchy": {
+      "get": {
+        "operationId": "getHierarchy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectIssueTypeHierarchy"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getHierarchy)",
+        "x-gidora-item": "A6"
+      }
+    },
     "/rest/api/3/project/{projectKeyOrId}/issuesecuritylevelscheme": {
       "get": {
         "operationId": "getProjectIssueSecurityScheme",
@@ -16148,6 +16380,106 @@
         "x-gidora-item": "B1"
       }
     },
+    "/rest/software/1.0/epic/{epicIdOrKey}/issue": {
+      "get": {
+        "operationId": "getIssuesForEpicJSIS",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "epicIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "nextPageToken",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reconcileIssues",
+            "schema": {
+              "items": {
+                "format": "int64",
+                "type": "integer"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "jql",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "validateQuery",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fields",
+            "schema": {
+              "items": {
+                "additionalProperties": false,
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareIssueResults"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getIssuesForEpicJSIS)",
+        "x-gidora-item": "A6"
+      }
+    },
     "/rest/software/1.0/sprint/{sprintId}/issue": {
       "get": {
         "operationId": "getIssuesForSprintJSIS",
@@ -19473,6 +19805,15 @@
               "$ref": "#/components/schemas/IssueLinkEnd"
             }
           },
+          "parent": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          },
+          "subtasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedIssue"
+            }
+          },
           "security": {
             "nullable": true,
             "allOf": [
@@ -20632,6 +20973,7 @@
           "name",
           "description",
           "avatarId",
+          "hierarchyLevel",
           "issues",
           "inUse"
         ],
@@ -20648,6 +20990,9 @@
           "avatarId": {
             "type": "integer"
           },
+          "hierarchyLevel": {
+            "type": "integer"
+          },
           "issues": {
             "type": "integer"
           },
@@ -20655,6 +21000,26 @@
             "type": "boolean"
           }
         }
+      },
+      "IssueTypeInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarId": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "name": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "IssueTypeIssueCreateMetadata": {
         "additionalProperties": false,
@@ -24032,6 +24397,24 @@
         ],
         "type": "object"
       },
+      "ProjectIssueTypeHierarchy": {
+        "additionalProperties": false,
+        "properties": {
+          "hierarchy": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectIssueTypesHierarchyLevel"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "projectId": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ProjectIssueTypeMapping": {
         "additionalProperties": false,
         "properties": {
@@ -24065,6 +24448,33 @@
         "required": [
           "mappings"
         ],
+        "type": "object"
+      },
+      "ProjectIssueTypesHierarchyLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "entityId": {
+            "format": "uuid",
+            "readOnly": true,
+            "type": "string"
+          },
+          "issueTypes": {
+            "items": {
+              "$ref": "#/components/schemas/IssueTypeInfo"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "level": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "name": {
+            "readOnly": true,
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ProjectLandingPageInfo": {

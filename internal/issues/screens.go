@@ -163,6 +163,9 @@ func formMetadata(all []api.FieldCreateMetadata, screen []fields.ScreenField, cr
 	var out []api.FieldCreateMetadata
 	if transition == nil {
 		out = []api.FieldCreateMetadata{byKey["project"], byKey["issuetype"], byKey["summary"]}
+		if parent, ok := byKey["parent"]; ok {
+			out = append(out, parent)
+		}
 	}
 	placed := false
 	if create {

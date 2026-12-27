@@ -14,4 +14,5 @@ export const typeIcons: { icon: IconName; label: string }[] = [
   { icon: 'search', label: 'types.iconSearch' },
   { icon: 'bulb', label: 'types.iconBulb' },
   { icon: 'shield', label: 'types.iconShield' },
+  { icon: 'subtask', label: 'types.iconSubtask' },
 ]

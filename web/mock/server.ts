@@ -2,6 +2,7 @@ import { operationList, type OperationId } from './contract.ts'
 import { seed } from './data.ts'
 import { ApiError } from './errors.ts'
 import { handlers, type Context } from './handlers.ts'
+import { followParents } from './parents.ts'
 import { views } from './views.ts'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -55,6 +56,7 @@ export function createMockServer(providers: string | { id: string; name: string;
     try {
       const handler = handlers[operation.id] as (c: Context<OperationId>) => unknown
       const reply = handler(context as Context<OperationId>)
+      followParents(state)
       if (reply instanceof Response) return reply
       return operation.status === 204 ? new Response(null, { status: 204 }) : json(operation.status, reply)
     } catch (error) {

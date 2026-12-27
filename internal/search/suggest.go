@@ -19,9 +19,10 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 )
 
-// What each field holds. Functions and fields with the same type fit together.
+// What each field holds. Functions and fields with the same type fit together, so a
+// parent has its own: linkedIssues() is only for issues themselves.
 var fieldTypes = map[jql.Field]string{
-	"project": "project", "key": "issue", "type": "issuetype", "status": "status", "statusCategory": "statusCategory",
+	"project": "project", "key": "issue", "parent": "parent", "type": "issuetype", "status": "status", "statusCategory": "statusCategory",
 	"priority": "priority", "resolution": "resolution", "assignee": "user", "reporter": "user", "watcher": "user",
 	"level": "securitylevel", "labels": "string", "sprint": "sprint", "attachments": "attachment",
 	"created": "datetime", "updated": "datetime", "duedate": "date", "summary": "string", "description": "string", "text": "string",
@@ -131,7 +132,7 @@ var optionSuggestions = listSuggestions(`SELECT o.id, o.value AS name, o.positio
    WHERE o.field_id = $4 AND (NOT o.disabled AND o.context_id IN (SELECT visible_contexts($1)) OR ` + fields.OnVisibleIssue("$1") + `)`)
 
 var suggestionLookups = map[jql.Field]string{
-	"project": projectSuggestions, "key": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions,
+	"project": projectSuggestions, "key": issueSuggestions, "parent": issueSuggestions, "labels": labelSuggestions, "sprint": sprintSuggestions, "level": levelSuggestions,
 	"assignee": personSuggestions, "reporter": personSuggestions, "watcher": personSuggestions,
 }
 

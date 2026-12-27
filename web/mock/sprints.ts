@@ -4,6 +4,7 @@ import type { MockBoard, MockIssue, MockSprint, State } from './data.ts'
 import { seesIssue, categoryOf } from './data.ts'
 import { boardsOf } from './boards.ts'
 import { ApiError, notFound } from './errors.ts'
+import { follows } from './parents.ts'
 import { can, findProject, requireAccess } from './permissions.ts'
 import type { OperationId } from './contract.ts'
 
@@ -94,7 +95,7 @@ function apply(state: State, sprint: MockSprint, body: Body, full: boolean): Moc
   return out
 }
 
-const issuesOf = (state: State, sprint: MockSprint) => state.issues.filter((i) => i.sprintId === sprint.id)
+const issuesOf = (state: State, sprint: MockSprint) => state.issues.filter((i) => i.sprintId === sprint.id && !follows(state, i))
 function counts(state: State, sprint: MockSprint) {
   if (sprint.state === 'closed') {
     const had = state.issues.filter((i) => sprint.issues.has(i.id) && seesIssue(state, i))

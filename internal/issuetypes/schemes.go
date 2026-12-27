@@ -192,7 +192,7 @@ func (s service) catalogue(w http.ResponseWriter, r *http.Request, u auth.User) 
 	ctx := r.Context()
 	out := api.IssueTypeCatalogue{Types: []api.IssueTypeInUse{}, Schemes: []api.IssueTypeSchemeInUse{}}
 	err := pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT t.id::text, t.name, t.description, t.icon, coalesce(n.issues, 0),
+		rows, err := tx.Query(ctx, `SELECT t.id::text, t.name, t.description, t.icon, t.level, coalesce(n.issues, 0),
 				coalesce(n.issues, 0) > 0 OR EXISTS (SELECT 1 FROM field_contexts WHERE type_ids = ARRAY[t.id])
 			FROM issue_types t LEFT JOIN (SELECT i.type_id, count(*) AS issues FROM issues i WHERE `+access.VisibleIssue("i", "$1")+` GROUP BY i.type_id) n
 				ON n.type_id = t.id
@@ -201,7 +201,7 @@ func (s service) catalogue(w http.ResponseWriter, r *http.Request, u auth.User) 
 			return err
 		}
 		var t api.IssueTypeInUse
-		if _, err := pgx.ForEachRow(rows, []any{&t.Id, &t.Name, &t.Description, &t.AvatarId, &t.Issues, &t.InUse}, func() error {
+		if _, err := pgx.ForEachRow(rows, []any{&t.Id, &t.Name, &t.Description, &t.AvatarId, &t.HierarchyLevel, &t.Issues, &t.InUse}, func() error {
 			out.Types = append(out.Types, t)
 			return nil
 		}); err != nil {
@@ -230,24 +230,32 @@ func (s service) catalogue(w http.ResponseWriter, r *http.Request, u auth.User) 
 	return nil
 }
 
-// known checks a list of types: at least one, each once, and all of them exist.
-func known(ctx context.Context, tx pgx.Tx, viewer string, ids []string, unknown error) error {
+// known checks a list of types: at least one, each once, and all of them exist. It
+// returns all types.
+func known(ctx context.Context, tx pgx.Tx, viewer string, ids []string, unknown error) ([]metadata.Type, error) {
 	all, err := metadata.ReadTypes(ctx, tx, viewer)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(ids) == 0 {
-		return field(http.StatusBadRequest, "issueTypeIds", "Name at least one issue type.")
+		return nil, field(http.StatusBadRequest, "issueTypeIds", "Name at least one issue type.")
 	}
 	for n, id := range ids {
 		if slices.Contains(ids[:n], id) {
-			return field(http.StatusBadRequest, "issueTypeIds", "Name each issue type once.")
+			return nil, field(http.StatusBadRequest, "issueTypeIds", "Name each issue type once.")
 		}
 		if _, ok := metadata.FindType(all, id, ""); !ok || id == "" {
-			return unknown
+			return nil, unknown
 		}
 	}
-	return nil
+	return all, nil
+}
+
+// subtask says whether id is a type for sub-tasks. They need a parent, so they can't
+// be the default or all that a scheme has.
+func subtask(all []metadata.Type, id string) bool {
+	t, ok := metadata.FindType(all, id, "")
+	return ok && t.Level == metadata.SubtaskLevel
 }
 
 // appendTypes adds types after the ones that a scheme has.
@@ -258,7 +266,7 @@ func appendTypes(ctx context.Context, tx pgx.Tx, id int64, types []string) error
 	return err
 }
 
-var badDefault = field(http.StatusBadRequest, "defaultIssueTypeId", "Choose one of the issue types in the scheme.")
+var badDefault = field(http.StatusBadRequest, "defaultIssueTypeId", "Choose one of the issue types in the scheme that isn't for sub-tasks.")
 
 func (s service) createScheme(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	in, err := decode[struct {
@@ -281,8 +289,15 @@ func (s service) createScheme(w http.ResponseWriter, r *http.Request, u auth.Use
 	var id int64
 	ctx := r.Context()
 	err = s.change(ctx, u, func(tx pgx.Tx) error {
-		if err := known(ctx, tx, u.AccountID, in.Types, field(http.StatusBadRequest, "issueTypeIds", "An issue type was not found.")); err != nil {
+		all, err := known(ctx, tx, u.AccountID, in.Types, field(http.StatusBadRequest, "issueTypeIds", "An issue type was not found."))
+		if err != nil {
 			return err
+		}
+		if !slices.ContainsFunc(in.Types, func(id string) bool { return !subtask(all, id) }) {
+			return field(http.StatusBadRequest, "issueTypeIds", "Add at least one issue type that isn't for sub-tasks.")
+		}
+		if in.Default != nil && subtask(all, *in.Default) {
+			return badDefault
 		}
 		if err := tx.QueryRow(ctx, "INSERT INTO issue_type_schemes (name, description) VALUES ($1, coalesce($2, '')) RETURNING id", in.Name, in.Description).Scan(&id); err != nil {
 			return saved(err, http.StatusConflict)
@@ -290,7 +305,7 @@ func (s service) createScheme(w http.ResponseWriter, r *http.Request, u auth.Use
 		if err := appendTypes(ctx, tx, id, in.Types); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, "UPDATE issue_type_schemes SET default_type_id = $2::text::integer WHERE id = $1", id, in.Default)
+		_, err = tx.Exec(ctx, "UPDATE issue_type_schemes SET default_type_id = $2::text::integer WHERE id = $1", id, in.Default)
 		return err
 	})
 	if err != nil {
@@ -317,7 +332,9 @@ func (s service) updateScheme(w http.ResponseWriter, r *http.Request, u auth.Use
 			in.Default = on.Default
 		} else if *in.Default == "" {
 			in.Default = nil
-		} else if !slices.Contains(on.Types, *in.Default) {
+		} else if all, err := metadata.ReadTypes(r.Context(), tx, u.AccountID); err != nil {
+			return err
+		} else if !slices.Contains(on.Types, *in.Default) || subtask(all, *in.Default) {
 			return badDefault
 		}
 		_, err := tx.Exec(r.Context(), `UPDATE issue_type_schemes SET name = coalesce($2, name), description = coalesce($3, description),
@@ -350,7 +367,7 @@ func (s service) addTypes(w http.ResponseWriter, r *http.Request, u auth.User) e
 		return err
 	}
 	return s.changeScheme(w, r, u, func(tx pgx.Tx, on scheme) error {
-		if err := known(r.Context(), tx, u.AccountID, in.Types, missing); err != nil {
+		if _, err := known(r.Context(), tx, u.AccountID, in.Types, missing); err != nil {
 			return err
 		}
 		for _, id := range in.Types {
@@ -413,8 +430,12 @@ func (s service) removeType(w http.ResponseWriter, r *http.Request, u auth.User)
 		if !slices.Contains(on.Types, id) {
 			return missing
 		}
-		if len(on.Types) == 1 {
-			return httpapi.Fail(http.StatusBadRequest, "This is the only issue type of the scheme. First add another one.")
+		all, err := metadata.ReadTypes(r.Context(), tx, u.AccountID)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(on.Types, func(other string) bool { return other != id && !subtask(all, other) }) {
+			return httpapi.Fail(http.StatusBadRequest, "The scheme needs another issue type that isn't for sub-tasks. First add one.")
 		}
 		var n int
 		if err := tx.QueryRow(r.Context(), `SELECT count(*) FROM issues i JOIN projects p ON p.id = i.project_id
@@ -428,7 +449,7 @@ func (s service) removeType(w http.ResponseWriter, r *http.Request, u auth.User)
 			AND EXISTS (SELECT 1 FROM issues i WHERE i.project_id = p.id AND i.type_id::text = $2)`, on.ID, id); err != nil {
 			return err
 		}
-		_, err := tx.Exec(r.Context(), "DELETE FROM issue_type_scheme_items WHERE scheme_id = $1 AND type_id::text = $2", on.ID, id)
+		_, err = tx.Exec(r.Context(), "DELETE FROM issue_type_scheme_items WHERE scheme_id = $1 AND type_id::text = $2", on.ID, id)
 		return err
 	})
 }

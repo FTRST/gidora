@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/agile/1.0/board/{boardId}/epic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEpics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/agile/1.0/board/{boardId}/issue": {
         parameters: {
             query?: never;
@@ -94,6 +110,54 @@ export interface paths {
         get: operations["getAllSprints"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/epic/none/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeIssuesFromEpic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/epic/{epicIdOrKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEpic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/epic/{epicIdOrKey}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["moveIssuesToEpic"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1660,6 +1724,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getAllStatuses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/project/{projectId}/hierarchy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHierarchy"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3479,6 +3559,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/software/1.0/epic/{epicIdOrKey}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssuesForEpicJSIS"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/software/1.0/sprint/{sprintId}/issue": {
         parameters: {
             query?: never;
@@ -4365,6 +4461,8 @@ export interface components {
             closedSprints?: components["schemas"]["Sprint"][];
             attachment?: components["schemas"]["Attachment"][];
             issuelinks?: components["schemas"]["IssueLinkEnd"][];
+            parent?: components["schemas"]["LinkedIssue"];
+            subtasks?: components["schemas"]["LinkedIssue"][];
             security?: components["schemas"]["SecurityLevel"] | null;
         } & {
             [key: string]: unknown;
@@ -4743,8 +4841,16 @@ export interface components {
             name: string;
             description: string;
             avatarId: number;
+            hierarchyLevel: number;
             issues: number;
             inUse: boolean;
+        };
+        IssueTypeInfo: {
+            /** Format: int64 */
+            readonly avatarId?: number;
+            /** Format: int64 */
+            readonly id?: number;
+            readonly name?: string;
         };
         IssueTypeIssueCreateMetadata: {
             /** Format: int64 */
@@ -5703,12 +5809,25 @@ export interface components {
         ProjectIssueSecurityLevels: {
             readonly levels: components["schemas"]["SecurityLevel"][];
         };
+        ProjectIssueTypeHierarchy: {
+            readonly hierarchy?: components["schemas"]["ProjectIssueTypesHierarchyLevel"][];
+            /** Format: int64 */
+            readonly projectId?: number;
+        };
         ProjectIssueTypeMapping: {
             issueTypeId: string;
             projectId: string;
         };
         ProjectIssueTypeMappings: {
             mappings: components["schemas"]["ProjectIssueTypeMapping"][];
+        };
+        ProjectIssueTypesHierarchyLevel: {
+            /** Format: uuid */
+            readonly entityId?: string;
+            readonly issueTypes?: components["schemas"]["IssueTypeInfo"][];
+            /** Format: int32 */
+            readonly level?: number;
+            readonly name?: string;
         };
         ProjectLandingPageInfo: {
             attributes?: {
@@ -7642,6 +7761,60 @@ export interface operations {
             };
         };
     };
+    getEpics: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+                done?: string;
+            };
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     moveIssuesToBoard: {
         parameters: {
             query?: never;
@@ -7734,6 +7907,155 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeIssuesFromEpic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    issues?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getEpic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                epicIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    moveIssuesToEpic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                epicIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    issues?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -14775,6 +15097,49 @@ export interface operations {
             };
         };
     };
+    getHierarchy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectIssueTypeHierarchy"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getProjectIssueSecurityScheme: {
         parameters: {
             query?: never;
@@ -21546,6 +21911,64 @@ export interface operations {
             header?: never;
             path: {
                 boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoftwareIssueResults"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssuesForEpicJSIS: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+                reconcileIssues?: number[];
+                jql?: string;
+                validateQuery?: boolean;
+                fields?: Record<string, never>[];
+                expand?: string;
+            };
+            header?: never;
+            path: {
+                epicIdOrKey: string;
             };
             cookie?: never;
         };

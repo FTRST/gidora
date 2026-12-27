@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { catchFocus, focusError } from '../app/focus'
+import { levels } from '../issues/levels'
 import { useNames } from '../issues/names'
 import TypeName from '../issues/TypeName.vue'
 import { trashed } from '../projects/trash'
@@ -29,7 +30,9 @@ const one = `${path}/{issueTypeSchemeId}` as const
 const list = `${one}/issuetype` as const
 
 const typesOf = (s: Scheme) => s.issueTypeIds.map((id) => props.types.find((x) => x.id === id)!)
-const usual = (s: Scheme) => s.defaultIssueTypeId ?? s.issueTypeIds[0]
+/** Types whose issues need no parent. A scheme has to have one, and its default is one. */
+const alone = (all: Scheme['issueTypeIds']) => all.filter((id) => props.types.find((x) => x.id === id)?.hierarchyLevel !== levels.subtask)
+const usual = (s: Scheme) => s.defaultIssueTypeId ?? alone(s.issueTypeIds)[0]
 const others = (s: Scheme) => props.types.filter((x) => !s.issueTypeIds.includes(x.id)).map((x) => ({ value: x.id, label: names('type', x.name) }))
 /** What to add next, by scheme. */
 const adding = ref<Record<string, string>>({})
@@ -118,7 +121,7 @@ function wrong() {
   const text = name.value.trim()
   if (!text || [...text].length > 255 || props.schemes.some((s) => s.id !== chosen.value?.id && s.name.toLowerCase() === text.toLowerCase())) found.name = t('types.schemeInvalid')
   if ([...description.value.trim()].length > 4000) found.description = t('types.schemeTooLong')
-  if (!chosen.value && !picked.value.length) found.types = t('issue.typeMissing')
+  if (!chosen.value && !alone(picked.value).length) found.types = t('types.needsStandard')
   return found
 }
 async function submit() {
@@ -165,10 +168,10 @@ async function submit() {
           <TypeName :id="`scheme-${s.id}-${type.id}`" tabindex="-1" class="font-bold" :type="type" />
           <span v-if="usual(s) === type.id"> · {{ t('resolution.default') }}</span>
           <div class="mt-1 flex flex-wrap gap-2">
-            <AppButton v-if="usual(s) !== type.id" :aria-describedby="`scheme-${s.id}-${type.id}`" @click="makeDefault(s, type.id)">{{ t('resolution.makeDefault') }}</AppButton>
+            <AppButton v-if="usual(s) !== type.id && alone([type.id]).length" :aria-describedby="`scheme-${s.id}-${type.id}`" @click="makeDefault(s, type.id)">{{ t('resolution.makeDefault') }}</AppButton>
             <AppButton v-if="i" :aria-describedby="`scheme-${s.id}-${type.id}`" @click="move(s, i, -1)">{{ t('fields.up') }}</AppButton>
             <AppButton v-if="i + 1 < s.issueTypeIds.length" :aria-describedby="`scheme-${s.id}-${type.id}`" @click="move(s, i, 1)">{{ t('fields.down') }}</AppButton>
-            <AppButton v-if="s.issueTypeIds.length > 1" :aria-describedby="`scheme-${s.id}-${type.id}`" @click="take(s, type.id)">{{ t('types.take') }}</AppButton>
+            <AppButton v-if="alone(s.issueTypeIds).some((id) => id !== type.id)" :aria-describedby="`scheme-${s.id}-${type.id}`" @click="take(s, type.id)">{{ t('types.take') }}</AppButton>
           </div>
         </li>
       </ol>

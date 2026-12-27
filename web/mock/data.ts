@@ -69,6 +69,8 @@ export interface MockNotification {
   commentId?: string
 }
 export interface MockIssue {
+  /** The ID of the issue above it. */
+  parent?: string
   level?: string
   notifications: MockNotification[]
   custom?: Record<string, unknown[]>
@@ -157,13 +159,15 @@ export const statuses = [
 ]
 export const categoryOf = (state: State, statusId: string) => statusCategories.find((c) => c.id === state.statuses.find((s) => s.id === statusId)?.category)!
 /** The icon is the number of a drawing. */
-export type MockType = { id: string; name: string; description: string; icon: number }
+export type MockType = { id: string; name: string; description: string; icon: number; level: number }
 /** The first type is the default, unless the scheme names another one. */
 export type MockTypeScheme = { id: string; name: string; description: string; types: string[]; default?: string }
 const issueTypes = (): MockType[] => [
-  { id: '1', name: 'Task', description: 'A piece of work.', icon: 1 },
-  { id: '2', name: 'Bug', description: 'Something that is broken.', icon: 2 },
-  { id: '3', name: 'Story', description: 'Something a user wants to do.', icon: 3 },
+  { id: '1', name: 'Task', description: 'A piece of work.', icon: 1, level: 0 },
+  { id: '2', name: 'Bug', description: 'Something that is broken.', icon: 2, level: 0 },
+  { id: '3', name: 'Story', description: 'Something a user wants to do.', icon: 3, level: 0 },
+  { id: '4', name: 'Epic', description: 'Something larger that other issues belong to.', icon: 6, level: 1 },
+  { id: '5', name: 'Sub-task', description: 'A part of the work on an issue.', icon: 13, level: -1 },
 ]
 export const typeScheme = (state: State, project: string) => state.typeSchemes.find((s) => s.id === (state.projectTypeSchemes.get(project) ?? '1'))!
 /** The types that a project offers, in their order. */
@@ -327,7 +331,7 @@ export function seed() {
       ...statuses.map(({ id, name }) => ({ id, name, type: 'GLOBAL' as const, toStatusReference: id })),
     ],
   }]
-  return { types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
+  return { types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3', '4', '5'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
     webhooks: initialWebhooks(),
     news: new Set<() => void>(),
     push: false,

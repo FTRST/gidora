@@ -235,7 +235,7 @@ async function read({ id, place, statuses }: Column, signal: AbortSignal, token?
     const query = { nextPageToken, maxResults: 100 }
     // The contract types fields as empty objects. Send the names as a comma-separated list.
     const querySerializer = () => {
-      const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee,security' + (field ? `,${field.id}` : '') })
+      const params = new URLSearchParams({ maxResults: String(query.maxResults), fields: 'summary,status,issuetype,priority,assignee,security,parent' + (field ? `,${field.id}` : '') })
       if (query.nextPageToken) params.set('nextPageToken', query.nextPageToken)
       if (!backlog.value) for (const status of statuses) params.append('status', status.id!)
       if (!backlog.value && id && asked.value) params.set('boardId', asked.value)

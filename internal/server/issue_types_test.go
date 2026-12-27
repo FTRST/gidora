@@ -70,15 +70,15 @@ func TestIssueTypes(t *testing.T) {
 	equal(t, "name", got.at("name"), "Task")
 	equal(t, "icon", got.at("avatarId"), 1.0)
 	equal(t, "level", got.at("hierarchyLevel"), 0.0)
-	mei.want(404, "GET", typePath+"/4", "")
+	mei.want(404, "GET", typePath+"/9", "")
 	mei.want(404, "GET", typePath+"/x", "")
 	noam.want(404, "GET", one, "")
 	noam.want(404, "GET", one+"/alternatives", "")
 
 	for body, field := range map[string]string{
 		`{}`: "name", `{"name":" "}`: "name", `{"name":"a\nb"}`: "name", `{"name":"10001"}`: "name", `{"name":"` + strings.Repeat("ä", 61) + `"}`: "name",
-		`{"name":"x","description":"` + strings.Repeat("a", 256) + `"}`: "description", `{"name":"x","hierarchyLevel":-1}`: "hierarchyLevel",
-		`{"name":"x","type":"subtask"}`: "type",
+		`{"name":"x","description":"` + strings.Repeat("a", 256) + `"}`: "description", `{"name":"x","hierarchyLevel":2}`: "hierarchyLevel",
+		`{"name":"x","type":"epic"}`: "type", `{"name":"x","type":"subtask","hierarchyLevel":0}`: "type", `{"name":"x","type":"standard","hierarchyLevel":-1}`: "type",
 	} {
 		if ada.want(400, "POST", typePath, body).at("errors", field) == nil {
 			t.Errorf("%s: no error for %s", body, field)
@@ -90,8 +90,8 @@ func TestIssueTypes(t *testing.T) {
 	id := made.at("id").(string)
 	equal(t, "trimmed", made.at("name"), "Customer request")
 	ada.want(409, "PUT", typePath+"/"+id, `{"name":"bug"}`)
-	ada.want(400, "PUT", typePath+"/"+id, `{"avatarId":13}`)
-	ada.want(404, "PUT", typePath+"/4", `{"name":"Other"}`)
+	ada.want(400, "PUT", typePath+"/"+id, `{"avatarId":14}`)
+	ada.want(404, "PUT", typePath+"/9", `{"name":"Other"}`)
 	changed := ada.want(200, "PUT", typePath+"/"+id, `{"avatarId":5}`)
 	equal(t, "kept", changed.at("description"), "From outside.")
 	equal(t, "new icon", changed.at("avatarId"), 5.0)
@@ -99,7 +99,7 @@ func TestIssueTypes(t *testing.T) {
 	// Nobody offers it, so only administrators know it.
 	mei.want(404, "GET", typePath+"/"+id, "")
 	list := mei.want(200, "GET", typePath, "")
-	equal(t, "for others", list.texts(list.body, "name"), "Task, Bug, Story")
+	equal(t, "for others", list.texts(list.body, "name"), "Task, Bug, Story, Epic, Sub-task")
 	same(t, "suggested", mei.suggested("type", "cust"))
 	same(t, "suggested to administrators", ada.suggested("type", "cust"), "Customer request")
 	unknown := mei.want(400, "POST", searchPath, searchBody(`type = "Made up thing!!"`)).at("errorMessages", 0)
@@ -107,7 +107,7 @@ func TestIssueTypes(t *testing.T) {
 	mei.want(400, "POST", issuePath, strings.Replace(newIssueBody("No"), "Task", "Customer request", 1))
 
 	ada.want(204, "PUT", usual+"/issuetype", `{"issueTypeIds":["`+id+`"]}`)
-	equal(t, "offered", typesOf(mei, "DEMO"), "Task, Bug, Story, Customer request")
+	equal(t, "offered", typesOf(mei, "DEMO"), "Task, Bug, Story, Epic, Sub-task, Customer request")
 	mei.want(200, "GET", typePath+"/"+id, "")
 	noam.want(404, "GET", typePath+"/"+id, "")
 	same(t, "suggested", mei.suggested("type", "cust"), "Customer request")
@@ -129,12 +129,12 @@ func TestIssuesWithNewType(t *testing.T) {
 	equal(t, "to", log.at("values", 0, "items", 0, "toString"), "Customer request")
 	equal(t, "to ID", log.at("values", 0, "items", 0, "to"), id)
 	meta := mei.want(200, "GET", issuePath+"/"+key+"/editmeta", "")
-	equal(t, "choices", meta.texts(meta.at("fields", "issuetype", "allowedValues"), "id"), "1, 2, 3, "+id)
-	equal(t, "types of the project", len(mei.want(200, "GET", projectPath+"/DEMO", "").at("issueTypes").([]any)), 4)
-	equal(t, "statuses", len(mei.want(200, "GET", projectPath+"/DEMO/statuses", "").body.([]any)), 4)
+	equal(t, "choices", meta.texts(meta.at("fields", "issuetype", "allowedValues"), "id"), "1, 2, 3, 4, 5, "+id)
+	equal(t, "types of the project", len(mei.want(200, "GET", projectPath+"/DEMO", "").at("issueTypes").([]any)), 6)
+	equal(t, "statuses", len(mei.want(200, "GET", projectPath+"/DEMO/statuses", "").body.([]any)), 6)
 	of := typePath + "/project?projectId=" + demo
 	equal(t, "by project", len(mei.want(200, "GET", of+"&level=0", "").body.([]any)), 4)
-	equal(t, "epics", len(mei.want(200, "GET", of+"&level=1", "").body.([]any)), 0)
+	equal(t, "epics", len(mei.want(200, "GET", of+"&level=1", "").body.([]any)), 1)
 	mei.want(400, "GET", of+"&level=5", "")
 	mei.want(400, "GET", typePath+"/project", "")
 
@@ -154,7 +154,7 @@ func TestIssuesWithNewType(t *testing.T) {
 	mei.want(204, "PUT", issuePath+"/"+key, retype(id))
 	mei.want(204, "PUT", issuePath+"/"+key, both)
 	equal(t, "value", mei.value(key, field), "Back")
-	ada.want(404, "POST", contextsOf(field), `{"name":"None","projectIds":[],"issueTypeIds":["4"]}`)
+	ada.want(404, "POST", contextsOf(field), `{"name":"None","projectIds":[],"issueTypeIds":["9"]}`)
 	ada.want(204, "POST", "/rest/gidora/1/screens", fmt.Sprintf(`{"version":%v,"action":"assign","id":"1","projectId":%q,"issueTypeId":%q}`,
 		ada.want(200, "GET", "/rest/gidora/1/screens", "").at("version"), demo, id))
 }
@@ -166,7 +166,7 @@ func TestIssueTypeSchemes(t *testing.T) {
 	risk := addType(ada, "Risk")
 	for _, bad := range []string{
 		`{"name":"Few"}`, `{"name":"Few","issueTypeIds":[]}`, `{"issueTypeIds":["1"]}`, `{"name":"Few","issueTypeIds":["1","1"]}`,
-		`{"name":"Few","issueTypeIds":["4"]}`, `{"name":"Few","issueTypeIds":["1"],"defaultIssueTypeId":"2"}`, `{"name":"Few","issueTypeIds":["Task"]}`,
+		`{"name":"Few","issueTypeIds":["9"]}`, `{"name":"Few","issueTypeIds":["1"],"defaultIssueTypeId":"2"}`, `{"name":"Few","issueTypeIds":["Task"]}`,
 		`{"name":"` + strings.Repeat("x", 256) + `","issueTypeIds":["1"]}`,
 	} {
 		ada.want(400, "POST", schemePath, bad)
@@ -190,9 +190,9 @@ func TestIssueTypeSchemes(t *testing.T) {
 
 	// Order
 	ada.want(400, "PUT", one+"/issuetype", `{"issueTypeIds":["2","1"]}`)
-	ada.want(404, "PUT", one+"/issuetype", `{"issueTypeIds":["4"]}`)
+	ada.want(404, "PUT", one+"/issuetype", `{"issueTypeIds":["9"]}`)
 	ada.want(204, "PUT", one+"/issuetype", `{"issueTypeIds":["3","2"]}`)
-	for _, bad := range []string{`{"issueTypeIds":["1"]}`, `{"issueTypeIds":["1"],"after":"1"}`, `{"issueTypeIds":["1"],"position":"Second"}`, `{"issueTypeIds":["4"],"position":"First"}`} {
+	for _, bad := range []string{`{"issueTypeIds":["1"]}`, `{"issueTypeIds":["1"],"after":"1"}`, `{"issueTypeIds":["1"],"position":"Second"}`, `{"issueTypeIds":["9"],"position":"First"}`} {
 		ada.want(400, "PUT", one+"/issuetype/move", bad)
 	}
 	ada.want(204, "PUT", one+"/issuetype/move", `{"issueTypeIds":["2","3"],"position":"First"}`)
@@ -233,8 +233,8 @@ func TestIssueTypeSchemes(t *testing.T) {
 	ada.want(404, "DELETE", one, "")
 
 	all := ada.want(200, "GET", "/rest/gidora/1/issue-types", "")
-	equal(t, "types", all.texts(all.at("types"), "name"), "Task, Bug, Story, Risk")
-	equal(t, "issues", all.texts(all.at("types"), "issues"), "1, 1, 0, 0")
+	equal(t, "types", all.texts(all.at("types"), "name"), "Task, Bug, Story, Epic, Sub-task, Risk")
+	equal(t, "issues", all.texts(all.at("types"), "issues"), "1, 1, 0, 0, 0, 0")
 	equal(t, "schemes", all.texts(all.at("schemes"), "name"), "Default issue type scheme, Narrow")
 	equal(t, "projects", all.at("schemes", 0, "projects", 0, "key"), "DEMO")
 	equal(t, "no projects", fmt.Sprintf("%#v", all.at("schemes", 1, "projects")), "[]interface {}{}")
@@ -252,9 +252,9 @@ func TestDeleteIssueType(t *testing.T) {
 	key := newTask(mei, "DEMO", "Risk", "")
 	hidden := newTask(ada, "SHOP", "Risk", "")
 	ada.want(404, "DELETE", path, "") // in use
-	ada.want(404, "DELETE", with+"4", "")
+	ada.want(404, "DELETE", with+"9", "")
 	ada.want(409, "DELETE", with+risk, "")
-	ada.want(404, "DELETE", typePath+"/4", "")
+	ada.want(404, "DELETE", typePath+"/9", "")
 
 	// SHOP doesn't offer the other type.
 	assignTypes(ada, 204, addTypeScheme(ada, "Shop", risk, "1"), shop)
