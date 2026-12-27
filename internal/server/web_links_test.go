@@ -73,6 +73,7 @@ func TestWebLinkInput(t *testing.T) {
 		strings.Replace(webBody, "Guide", " ", 1),
 		strings.Replace(webBody, "Guide", strings.Repeat("x", 256), 1),
 		strings.Replace(webBody, "a=b&c", strings.Repeat("x", 256), 1),
+		strings.Replace(webBody, `"icon":`, `"summary":"a\u0000b","icon":`, 1),
 		strings.Replace(webBody, "http:", "file:", 1),
 		strings.Replace(webBody, "/a", "/"+strings.Repeat("x", 2048), 1),
 		strings.Replace(webBody, `"icon":`, `"summary":"`+strings.Repeat("x", 16384)+`","icon":`, 1),

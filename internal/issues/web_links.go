@@ -22,13 +22,12 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 )
 
-// WebLinkRoutes adds links from one issue to pages outside Gidora.
+// WebLinkRoutes adds links from one issue to pages outside Gidora, apart from
+// reading one: the server routes that to GetWebLinks, see issueParts.
 func (s *Service) WebLinkRoutes(mux *http.ServeMux) {
 	const path = "/rest/api/3/issue/{issueIdOrKey}/remotelink"
 	const one = path + "/{linkId}"
-	for _, route := range []string{"GET " + path, "GET " + one} {
-		mux.HandleFunc(route, s.Auth.Require(s.getWebLinks))
-	}
+	mux.HandleFunc("GET "+path, s.Auth.Require(s.GetWebLinks))
 	for _, route := range []string{"POST " + path, "PUT " + one, "DELETE " + path, "DELETE " + one} {
 		mux.HandleFunc(route, s.Auth.Require(s.changeWebLink))
 	}
@@ -143,7 +142,9 @@ func webLinks(ctx context.Context, db metadata.Querier, u auth.User, issueID int
 	})
 }
 
-func (s *Service) getWebLinks(w http.ResponseWriter, r *http.Request, u auth.User) error {
+// GetWebLinks answers with every link of an issue, or with the one that the
+// request names by linkId or globalId.
+func (s *Service) GetWebLinks(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	i, err := find(r, s.DB, u)
 	if err != nil {
 		return err
@@ -263,6 +264,9 @@ func (s *Service) changeWebLink(w http.ResponseWriter, r *http.Request, u auth.U
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.ConstraintName == "web_links_global" {
 		return httpapi.Invalid(map[string]string{"globalId": "Another link has this global ID."})
+	}
+	if errors.As(err, &pg) && pg.Code == "22P05" {
+		return httpapi.Invalid(map[string]string{"object": "Remove the zero characters."})
 	}
 	if err != nil {
 		return err
