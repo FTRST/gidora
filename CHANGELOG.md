@@ -6,6 +6,16 @@
   add, rename and delete boards, each with columns and limits of its own and, if they like,
   a JQL filter. Sprints, the backlog and the order of the issues stay shared. The present
   board keeps its address, ID and columns.
+- [Groups and signing out with more providers](docs/designs/l8-provider-groups-signout.md): Gidora
+  finds groups inside another claim (`realm_access.roles`), and asks the provider's userinfo
+  endpoint if the ID token has none. The sign-in settings show what went wrong with groups.
+  With `GIDORA_OIDC_SIGN_OUT=true`, signing out leads on to the provider: see the
+  [guide](docs/single-sign-on.md#sign-out-at-the-provider-too).
+- [Links between issues](docs/designs/a4-issue-links.md): say that an issue blocks, duplicates,
+  causes or relates to another one. Both show it, and an issue names the open issues that
+  block it. JQL finds them with `issue in linkedIssues(DEMO-1)`. Server administrators can add,
+  rename and delete link types. Nobody sees a link to an issue that they can't see. The new
+  permission to link issues goes to everyone who can edit them.
 - [Page to manage webhooks](docs/designs/h2-webhook-pages.md): server administrators add, test,
   change, turn off and delete webhooks in the web app. It explains what is wrong, lists the
   deliveries of the last seven days, and sends one again. What was sent isn't kept.

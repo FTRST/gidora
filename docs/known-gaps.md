@@ -14,7 +14,8 @@ nothing limits repeated sign-in attempts.
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
   provider, has no groups inside groups, and can't give the address of a deleted person to
-  a new one. Nobody is told by email about a new link to their account. An older invitation
+  a new one. Gidora doesn't notice when someone [signs out](designs/l8-provider-groups-signout.md)
+  at the provider only. Nobody is told by email about a new link to their account. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - [Sprints](designs/b4-sprints.md) have no reports. A board shows
@@ -63,7 +64,12 @@ nothing limits repeated sign-in attempts.
   projects, and none for people. Nothing replaces a choice on all issues at once.
   Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
-- No [sub-tasks](paths/a6-epics-subtasks.md) or [links between issues](paths/a4-issue-links.md).
+- No [sub-tasks](paths/a6-epics-subtasks.md).
+- [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
+  web app, the Jira import leaves them out, and webhooks have no events of their own for them.
+  A link to another project, or to an issue with a security level, doesn't change when an issue was
+  updated. Moves don't check whether an issue is blocked. JQL has `linkedIssues()` but no
+  `issueLinkType`.
 - No [reports or dashboards](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
 - People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it

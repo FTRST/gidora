@@ -21,6 +21,7 @@ const (
 	CreateIssues         Permission = "CREATE_ISSUES"
 	SetIssueSecurity     Permission = "SET_ISSUE_SECURITY"
 	EditIssues           Permission = "EDIT_ISSUES"
+	LinkIssues           Permission = "LINK_ISSUES"
 	TransitionIssues     Permission = "TRANSITION_ISSUES"
 	ScheduleIssues       Permission = "SCHEDULE_ISSUES"
 	ManageSprints        Permission = "MANAGE_SPRINTS_PERMISSION"
@@ -55,6 +56,7 @@ var rules = map[Permission]rule{
 	CreateIssues:         {name: "Create issues", serverAdmin: true},
 	SetIssueSecurity:     {name: "Set issue security", serverAdmin: true, onIssue: true},
 	EditIssues:           {name: "Edit issues", serverAdmin: true, onIssue: true},
+	LinkIssues:           {name: "Link issues", serverAdmin: true, onIssue: true},
 	TransitionIssues:     {name: "Change issue status", serverAdmin: true, onIssue: true},
 	ScheduleIssues:       {name: "Order issues and move them to or from the backlog", serverAdmin: true},
 	ManageSprints:        {name: "Manage sprints", serverAdmin: true},

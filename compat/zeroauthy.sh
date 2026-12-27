@@ -58,6 +58,8 @@ SSL_CERT_FILE=$work/ca.pem \
 	GIDORA_OIDC_CLIENT_ID=gidora \
 	GIDORA_OIDC_CLIENT_SECRET=only-for-the-gidora-check \
 	GIDORA_OIDC_NAME=zeroauthy \
+	GIDORA_OIDC_GROUPS_CLAIM=https://gidora.example/access.teams \
+	GIDORA_OIDC_SIGN_OUT=true \
 	./gidora >"$work/gidora.log" 2>&1 &
 server=$!
 curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/healthz

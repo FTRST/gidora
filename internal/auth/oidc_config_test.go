@@ -48,11 +48,11 @@ func TestReadOIDC(t *testing.T) {
 		})
 	}
 
-	all, err := ReadOIDC(with(issuer, client, "GIDORA_OIDC_PARTNERS_CLIENT_SECRET=a=b", "GIDORA_OIDC_PARTNERS_SCOPES=groups", "GIDORA_OIDC_PARTNERS_GROUPS_CLAIM=teams"))
+	all, err := ReadOIDC(with(issuer, client, "GIDORA_OIDC_PARTNERS_CLIENT_SECRET=a=b", "GIDORA_OIDC_PARTNERS_SCOPES=groups", "GIDORA_OIDC_PARTNERS_GROUPS_CLAIM=teams", "GIDORA_OIDC_PARTNERS_SIGN_OUT=true"))
 	if err != nil || len(all) != 2 {
 		t.Fatalf("providers = %v, %v", len(all), err)
 	}
-	if want := (OIDCConfig{"partners", "https://login.example.org", "app", "a=b", "Partners", "teams", "groups"}); all[1] != want {
+	if want := (OIDCConfig{"partners", "https://login.example.org", "app", "a=b", "Partners", "teams", "groups", "true"}); all[1] != want {
 		t.Error("the settings of partners are wrong")
 	}
 
@@ -75,6 +75,7 @@ func TestReadOIDC(t *testing.T) {
 		{"same issuer", with("GIDORA_OIDC_ISSUER=https://login.example.org", client, secret), "GIDORA_OIDC_ISSUER and GIDORA_OIDC_PARTNERS_ISSUER"},
 		{"same name", with(issuer, client, "GIDORA_OIDC_NAME= partners"), "GIDORA_OIDC_NAME and GIDORA_OIDC_PARTNERS_NAME"},
 		{"main half filled", with(issuer), "GIDORA_OIDC_CLIENT_ID"},
+		{"signing out", with("GIDORA_OIDC_PARTNERS_SIGN_OUT=" + testSecret), "GIDORA_OIDC_PARTNERS_SIGN_OUT"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			all, err := ReadOIDC(tt.env)

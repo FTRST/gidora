@@ -168,6 +168,12 @@ move_comment() {
 	issue "$key-1" '.fields.status.name == "To Do"'
 	api GET "/rest/api/3/issue/$key-1/comment" | jq -e '.comments[-1].body.content[0].content[0].text == "Not yet"'
 }
+link() {
+	jira issue link "$key-1" "$key-2" Blocks
+	issue "$key-1" '.fields.issuelinks | length == 1 and .[0].type.name == "Blocks" and .[0].outwardIssue.key == $other' --arg other "$key-2"
+	issue "$key-2" '.fields.issuelinks[0].inwardIssue.key == $other' --arg other "$key-1"
+}
+unlink_issues() { jira issue unlink "$key-1" "$key-2"; }
 delete() {
 	jira issue delete "$key-2"
 	same "$(api GET "/rest/api/3/search/jql?jql=project=$key&fields=summary" | jq -r '.issues[].key')" "$key-1"
@@ -199,6 +205,8 @@ check 'assign an issue' assign
 check 'comment on an issue' comment
 check 'move an issue' move
 check 'comment while moving an issue' move_comment
+check 'link issues' link
+missing 'remove a link' 'nothing at this address' unlink_issues
 check 'delete an issue' delete
 missing 'internal comments are refused' properties: internal_comment
 missing 'comments when viewing an issue' '0 comments' view_comment

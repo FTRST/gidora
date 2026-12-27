@@ -16,7 +16,7 @@ while IFS= read -r file; do
 	web/embed.go) go=true browser=true ;;
 	web/src/locales/*) go=true web=true browser=true provider=true ;;
 	compat/zeroauthy* | web/provider/*) web=true provider=true ;;
-	web/src/pages/SignInPage.vue | web/src/people/SignInSettings.vue | web/src/account/* | web/src/stores/session.ts) web=true browser=true provider=true ;;
+	web/src/pages/SignInPage.vue | web/src/pages/AccountPage.vue | web/src/people/SignInSettings.vue | web/src/account/* | web/src/stores/session.ts) web=true browser=true provider=true ;;
 	web/e2e/* | web/playwright.config.ts) web=true browser=true ;;
 	web/*.test.ts | web/scripts/* | web/types-canary/*) web=true ;;
 	web/package.json | web/package-lock.json | web/licenses.ts | web/vite.config.ts) web=true browser=true image=true ;;

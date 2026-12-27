@@ -31,7 +31,17 @@ type project struct {
 	key, name, description, lead string
 	members                      []string
 	issues                       []issue
+	links                        []relation
 }
+
+// relation links two issues of a project by number. The first one blocks the other.
+type relation struct {
+	from int
+	kind string // ID
+	to   int
+}
+
+const blocks, relates = "1", "3"
 
 // issue is a To Do of medium priority unless it says otherwise.
 type issue struct {

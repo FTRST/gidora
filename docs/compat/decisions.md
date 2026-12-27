@@ -510,6 +510,20 @@ from them on purpose. Newest last.
 | Order of events | In order for each issue, sprint or project, also while one is tried again. | A receiver would otherwise end with an old state. |
 | Managing webhooks | Our own operations. | The public ones for apps need an app, and are for a later item. |
 | Addresses of webhooks | Public ones with HTTPS, and networks that whoever runs the server lists. | Administrators of Gidora may not be allowed into its network. |
+| `linkIssues` | In “A blocks B”, `inwardIssue` is A and `outwardIssue` is B. | Answers use the names this way: A has `outwardIssue: B`. The published text can be read both ways. |
+| `linkIssues`, `deleteIssueLink` | Need both issues to be visible, and the permission to link on one of them. With a comment, that has to be `inwardIssue`, which gets it. | Nobody should need rights in another team's project to note that they wait for it. |
+| `linkIssues` | A link that exists answers 201 and changes nothing. If both descriptions of the type are the same, this includes the reverse. | As documented, and one direction would mean the same as the other. |
+| `linkIssues` | 413 with 200 links that the person sees on one of the issues. | Hidden links don't count, because the refusal would tell of them. |
+| `issuelinks`, changelogs, `linkedIssues()` | Leave out issues that the reader can't see. History entries disappear when the other issue is deleted. | A link would tell that a hidden issue exists. |
+| `updated` after linking | Changes only if both issues are in one project and have no security level. | A new time without a visible reason would tell of a hidden issue. |
+| `editIssue`, `createIssue` | `update.issuelinks` takes `add`. It isn't in the metadata, and moves refuse it. | The web app has its own dialog. |
+| Link types | Names and descriptions have 1 to 60 characters. People who see no project get an empty list. | Private by default. |
+| `createIssueLinkType`, `updateIssueLinkType`, `deleteIssueLinkType` | 404 for people who aren't administrators and for a name in use, with the reason in `errors.name`. | The documented statuses. |
+| `deleteIssueLinkType` | Deletes the links of this type without entries in the history. | One click could write thousands. |
+| Links | Nobody is notified. Webhooks get `jira:issue_updated` with a `Link` item for both issues, but no `issuelink_created` or `issuelink_deleted`. | Events belong to one issue and are read again when they are sent. |
+| JQL | `linkedIssues()` takes the place of a list, with a key and optionally a description. `issueLinkType` is refused. | It would have to hide links in every comparison. |
+| Links in version 2 | `getIssueLinkTypes`, `linkIssues` and `deleteIssueLink` also answer below `/rest/api/2`. | jira-cli uses them. |
+| Own operation | `GET /rest/gidora/1/issue-link-types` counts the links of each type, for administrators. | The page says how many links go with a type. |
 | Past deliveries of webhooks | The last 100 tries of seven days for each webhook, without what was sent and what the receiver wrote. Names only for those who can see them now. | Issue data shouldn't outlive the issue, and answers could show what is in the internal network. |
 | Sending an event again | The same identifier and `timestamp`, written again with the owner's rights now, after newer events. `X-Atlassian-Webhook-Retry` goes on counting. Not for something deleted. | An old copy could bring back what was deleted or hidden. |
 | Secret of a webhook | A page makes it in the browser and shows it once. The API never answers with it. | Nobody can read it later. |
@@ -519,3 +533,7 @@ from them on purpose. Newest last.
 | Filter that no longer works | The board's issues give 400 with `errors.filter` and always the same text, or 503 after five seconds. Our board columns answer 200 with `filter` as `unknown` or `slow` and no counts. | The page can still explain itself, and the answer doesn't tell what was deleted or is hidden. |
 | `originBoardId` | The board on which the sprint was created. After that board is deleted, the first one. | It stays the same for clients, and always names a board that exists. |
 | Change a board | `PUT /rest/gidora/1/board/{boardId}` changes the name or the filter and leaves out what stays. Names have 1 to 254 characters and needn't be unique. | No documented operation does this. |
+| Groups inside another claim | `realm_access.roles` goes into a claim. The longest name that exists wins at each level, so names with dots work. A claim that is `null` is missing. | Old settings mean what they meant, and nothing has to be escaped. |
+| Groups from the userinfo endpoint | Asked only if the ID token doesn't have the claim and the groups matter. Another `sub`, an error, a redirect, over 5 seconds or 1 MiB changes no groups. | The ID token is signed, and a failure must not change rights. |
+| Signing out at the provider | Off, and chosen by whoever runs the server for each provider. With `client_id` and `state`, without an ID token hint. | It can end other work. The hint would mean storing a token with someone's name and address. |
+| `DELETE /rest/gidora/1/session` | Ends the session, then answers 200 with `url` if the browser should go on to the provider, otherwise 204. | Signing out here never depends on the provider. |

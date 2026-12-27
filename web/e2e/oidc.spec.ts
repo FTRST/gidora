@@ -124,7 +124,7 @@ test('a linked account without a password gets instructions instead of removal',
 
 test('administrators choose who gets an account and turn passwords off', async ({ page }) => {
   await provider(page)
-  const settings = { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] }
+  const settings = { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example', groupsClaim: 'groups', signOut: false }], viaProvider: false, groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] }
   const sent: unknown[] = []
   await asAdministrator(page)
   await page.route('**/rest/gidora/1/sign-in-settings', async (route) => {
@@ -175,7 +175,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
   test(`sign-in settings fit and pass accessibility checks in ${locale}, ${theme}`, async ({ page }) => {
     await provider(page)
     await asAdministrator(page)
-    await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example' }], viaProvider: false, groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] } }))
+    await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example', groupsClaim: 'groups', signOut: false }], viaProvider: false, groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] } }))
     await open(page, '/people/sign-in', locale, theme)
     await expect(page.getByRole('checkbox')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

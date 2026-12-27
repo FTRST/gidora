@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import CustomValue from '../issues/CustomValue.vue'
+import { otherEnd } from '../issues/links'
 import { useNames } from '../issues/names'
 import TypeName from '../issues/TypeName.vue'
 import RichText from '../richtext/RichText'
@@ -35,7 +36,8 @@ const text = computed(() => {
   }
 })
 const list = computed(() => props.column.id === 'labels' ? fields.value?.labels
-  : props.column.id === 'closedSprints' ? fields.value?.closedSprints?.map((s) => s.name) : undefined)
+  : props.column.id === 'closedSprints' ? fields.value?.closedSprints?.map((s) => s.name)
+    : props.column.id === 'issuelinks' ? [...new Set(fields.value?.issuelinks?.map((l) => otherEnd(l).key))] : undefined)
 </script>
 
 <template>

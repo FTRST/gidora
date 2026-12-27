@@ -23,6 +23,7 @@ import { reference, suggestions } from './suggestions.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
+import { linkHandlers } from './links.ts'
 import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { issueTypeHandlers } from './issueTypes.ts'
@@ -42,7 +43,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -425,6 +426,7 @@ function editableFields(view: Views, types: { id: string }[]) {
 const readOnlyFields = [
   { key: 'security', name: 'Security level', schema: schema('securitylevel', 'security') },
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
+  { key: 'issuelinks', name: 'Linked issues', schema: schema('array', 'issuelinks', 'issuelinks') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
   { key: 'closedSprints', name: 'Closed sprints', schema: schema('sprints', 'closedSprints') },
@@ -565,7 +567,8 @@ export const handlers: Handlers = {
   getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),
   getSignInSettings: ({ state }) => {
     admin(state)
-    return { ...state.signInSettings, providers: state.providers, viaProvider: state.viaProvider }
+    const providers = state.providers.map((p) => ({ ...p, groupsClaim: 'groups', signOut: state.signsOutThere.has(p.id) }))
+    return { ...state.signInSettings, providers, viaProvider: !!state.viaProvider }
   },
   changeSignInSettings: ({ state, body }) => {
     admin(state)
@@ -606,11 +609,14 @@ export const handlers: Handlers = {
     if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
     links.add(provider.id)
     state.me = mei.accountId
-    state.signedIn = state.viaProvider = true
+    state.signedIn = true
+    state.viaProvider = provider.id
     return redirect(dest)
   },
   finishOidc: ({ state }) => finishLink(state, 'main'),
   finishOidcAt: ({ state, params }) => finishLink(state, params.providerId!),
+  // The way back from the provider, which isn't part of the mock.
+  finishSignOut: ({ query }) => redirect(query.get('state') === 'mock' ? '/sign-in?signed-out' : '/sign-in'),
   getOidcLink: ({ state }) => ({
     hasPassword: state.passwords.get(state.me) !== '',
     links: [
@@ -650,7 +656,7 @@ export const handlers: Handlers = {
     passwordsAllowed(c.state)
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
     if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
-    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: false })
+    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: '' })
     c.state.devices = c.state.devices.filter((d) => !d.current)
     return session(c)
   },
@@ -658,7 +664,9 @@ export const handlers: Handlers = {
     state.signedIn = false
     state.devices = state.devices.filter((d) => !d.current)
     state.news.forEach((send) => send())
-    return undefined
+    const there = state.signsOutThere.has(state.viaProvider)
+    state.viaProvider = ''
+    return there ? Response.json({ url: '/rest/gidora/1/oidc/signed-out?state=mock' }) : undefined
   },
   getApiTokens: ({ state }) => state.tokens,
   createApiToken: ({ state, body }) => {
@@ -875,6 +883,7 @@ export const handlers: Handlers = {
     requireAccess(c.state, issueOf(c).projectId, 'DELETE_ISSUES', issueOf(c))
     const issue = issueOf(c)
     c.state.issues = c.state.issues.filter((i) => i !== issue)
+    c.state.issueLinks = c.state.issueLinks.filter((l) => l.source !== issue.id && l.destination !== issue.id)
     return undefined
   },
   assignIssue: (c) => {
@@ -992,7 +1001,8 @@ export const handlers: Handlers = {
   getChangeLogs: (c) => {
     const ids = new Set(activeFields(c.state).map((f) => f.id))
     const changes = issueOf(c).changes.map((entry) => ({
-      ...entry, items: entry.items.filter((x) => !x.field.startsWith('customfield_') || ids.has(x.field)),
+      ...entry, items: entry.items.filter((x) => (!x.field.startsWith('customfield_') || ids.has(x.field))
+        && (!x.linked || c.state.issues.some((i) => i.id === x.linked && seesIssue(c.state, i)))),
     }))
     return page(c.query, changes.filter((x) => x.items.length).map(c.view.change))
   },
@@ -1131,6 +1141,11 @@ export const handlers: Handlers = {
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
   ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
+  ...linkHandlers(findIssue, (state, issue, input) => {
+    requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
+    const comment = addComment(state, issue, newComment(state, issue, input))
+    notify(state, issue, { commentId: comment.id, inComment: mentioned(comment.body) })
+  }),
   getStatuses: ({ state, view }) => state.statuses.map((s) => view.status(s.id)),
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
@@ -1282,7 +1297,8 @@ export const handlers: Handlers = {
   getColumnIssues: (c) => {
     const statuses = c.query.getAll('status')
     if (!statuses.length || statuses.some((id) => !/^[1-9]\d*$/.test(id))) throw new ApiError(400, 'Name at least one status by its ID.')
-    return boardIssues(c, 'board', statuses)
+    const { issues, ...rest } = boardIssues(c, 'board', statuses)
+    return { ...rest, issues: issues.map((i) => c.view.issue(i, list(c.query, 'fields'))) }
   },
   setBoardColumns: (c) => {
     const { state, body } = c
