@@ -101,13 +101,15 @@ func quote(text, mark string) string {
 	return strings.Join(lines, "\n")
 }
 
-// quoteHTML keeps the line breaks. The language is the writer's and not the
-// reader's, so the direction comes from the text itself.
+// quoteHTML keeps the line breaks, and breaks a long word or address rather
+// than leave the frame. The language is the writer's and not the reader's, so
+// the direction comes from the text itself.
 func quoteHTML(text string) template.HTML {
 	if text == "" {
 		return ""
 	}
-	return template.HTML(`<blockquote dir="auto" style="margin:8px 0;padding:8px 16px;border:1px solid #767676;white-space:pre-wrap">` +
+	const style = "margin:8px 0;padding:8px 16px;border:1px solid #767676;white-space:pre-wrap;overflow-wrap:anywhere"
+	return template.HTML(`<blockquote dir="auto" style="` + style + `">` +
 		strings.ReplaceAll(html.EscapeString(text), "\n", "<br>") + `</blockquote>`)
 }
 
