@@ -220,10 +220,16 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   items.push(...customChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
+/** The people that the description and the long text fields mention and didn't before, each once. */
+function newlyMentioned(state: State, issue: MockIssue, before?: MockIssue) {
+  const long = activeFields(state).filter((f) => f.kind === 'textarea')
+  const text = (of: MockIssue | undefined, field: string) => of?.custom?.[field]?.[0] as Doc | undefined
+  return [...new Set([...mentioned(issue.description, before?.description), ...long.flatMap((f) => mentioned(text(issue, f.id), text(before, f.id)))])]
+}
 /** Tells people about an edit. Changing a workflow stays quiet. */
 function announce(state: State, issue: MockIssue, before: MockIssue, comment?: MockComment) {
   const assignee = before.assignee !== issue.assignee ? issue.assignee : null
-  const people = mentioned(issue.description, before.description)
+  const people = newlyMentioned(state, issue, before)
   for (const id of people) autoWatch(state, issue, id)
   notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
     commentId: comment?.id, inComment: mentioned(comment?.body) })
@@ -841,7 +847,7 @@ export const handlers: Handlers = {
     applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
     issue.changes = []
-    const people = mentioned(issue.description)
+    const people = newlyMentioned(state, issue)
     for (const id of people) autoWatch(state, issue, id)
     notify(state, issue, { assignee: issue.assignee, mentioned: people })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
