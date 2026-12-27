@@ -296,10 +296,12 @@ func (s *Service) sweepOne(ctx context.Context) (bool, error) {
 		if err != nil {
 			return err
 		}
-		if err := s.Store.Delete(ctx, key); err != nil {
+		// The row goes first: if a file took the object in the meantime, the
+		// database refuses, and the object stays.
+		if _, err := tx.Exec(ctx, "DELETE FROM attachment_objects WHERE key = $1", key); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, "DELETE FROM attachment_objects WHERE key = $1", key); err != nil {
+		if err := s.Store.Delete(ctx, key); err != nil {
 			return err
 		}
 		done = true
