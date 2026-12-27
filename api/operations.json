@@ -45,6 +45,7 @@
     "A17": ["archiveIssues", "unarchiveIssues", "archiveIssuesAsync", "archiveProject"]
   },
   "software": {
+    "A25": ["moveIssuesToBacklog", "getBoardByFilterId", "getApproximateIssueCountForBacklog", "getFeaturesForBoard", "toggleFeatures", "getApproximateIssueCountForBoard", "getProjects", "getProjectsFull", "getAllQuickFilters", "getQuickFilter", "getReportsForBoard", "getBoardIssuesForSprintJSIS"],
     "B1": ["getAllBoards", "createBoard", "getBoard", "deleteBoard", "getConfiguration", "getIssuesForBoardJSIS"],
     "B2": ["rankIssues"],
     "B3": ["getIssuesForBacklogJSIS", "moveIssuesToBacklogForBoard", "moveIssuesToBoard"],

@@ -48,27 +48,38 @@ func (f *Filter) After(others int) (string, []any, error) {
 	return " AND " + f.listed("i") + " AND (" + where + ")", b.args[others:], err
 }
 
-// Filtered runs fn with a saved filter, for this viewer and the board of a project. It returns BadFilter or
+// Filtered runs fn with the intersection of saved filters, for this viewer and the board of a project. It returns BadFilter or
 // TimedOut if that isn't possible. The querier gives each query a plan of its
 // own, and reads everything as of one moment. Don't use another connection in fn.
-func Filtered(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, fn func(metadata.Querier, *Filter) error) error {
+func Filtered(ctx context.Context, db *pgxpool.Pool, u auth.User, queries []string, fn func(metadata.Querier, *Filter) error) error {
 	// Whoever saved it couldn't use what only server administrators can.
 	u.Administrator = false
-	return filtered(ctx, db, u, query, true, fn)
+	return filtered(ctx, db, u, queries, true, fn)
 }
 
 // FilteredAs is Filtered for a query that isn't meant for everyone, and not for one
 // project. It can use all that u can use in a search.
 func FilteredAs(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, fn func(metadata.Querier, *Filter) error) error {
-	return filtered(ctx, db, u, query, false, fn)
+	return filtered(ctx, db, u, []string{query}, false, fn)
 }
 
-func filtered(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, inProject bool, fn func(metadata.Querier, *Filter) error) error {
+func filtered(ctx context.Context, db *pgxpool.Pool, u auth.User, queries []string, inProject bool, fn func(metadata.Querier, *Filter) error) error {
 	return read(ctx, db, func(tx pgx.Tx, all []fields.Field) error {
-		q, err := jql.NewCatalog(all, u.Administrator).Parse(query)
-		if err != nil {
-			return BadFilter
+		catalog := jql.NewCatalog(all, u.Administrator)
+		q := &jql.Query{}
+		for _, query := range queries {
+			part, err := catalog.Parse(query)
+			if err != nil {
+				return BadFilter
+			}
+			q.Custom = part.Custom
+			if q.Where == nil {
+				q.Where = part.Where
+			} else if part.Where != nil {
+				q.Where = &jql.Expr{Op: jql.And, Left: q.Where, Right: part.Where}
+			}
 		}
+		var err error
 		f := &Filter{viewer: u.AccountID, where: q.Where, now: time.Now().UTC(), inProject: inProject}
 		if f.refs, err = resolve(ctx, tx, u.AccountID, q); err == nil {
 			_, _, err = f.After(0)

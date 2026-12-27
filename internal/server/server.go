@@ -144,6 +144,7 @@ func New(c Config) (http.Handler, error) {
 	(&attachments.Service{DB: c.DB, Auth: accounts, Limit: c.FileLimit}).Routes(mux)
 	boardList := &boards.Service{DB: c.DB, Auth: accounts, Issues: issueList}
 	boardList.Routes(mux)
+	boardList.OperationRoutes(mux)
 	boardList.BacklogRoutes(mux)
 	boardList.SprintRoutes(mux)
 	boardList.EstimateRoutes(mux)

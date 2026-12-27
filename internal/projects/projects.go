@@ -63,7 +63,7 @@ type Project struct {
 	Types      []metadata.Type // that it offers, in order
 }
 
-func (p Project) api(origin string, viewer auth.User) api.Project {
+func (p Project) API(origin string, viewer auth.User) api.Project {
 	id, self := strconv.FormatInt(p.ID, 10), selfLink(origin, p.ID)
 	kind, style := api.ProjectProjectTypeKeySoftware, api.ProjectStyle("classic")
 	lead, no, yes := p.Lead.API(origin, viewer), false, true
@@ -171,7 +171,7 @@ func (s *Service) Get(w http.ResponseWriter, r *http.Request, u auth.User) error
 	if err != nil {
 		return err
 	}
-	out, origin := p.api(s.Auth.Origin(r), u), s.Auth.Origin(r)
+	out, origin := p.API(s.Auth.Origin(r), u), s.Auth.Origin(r)
 	if p.Archived != nil {
 		people, err := s.Auth.Users(r.Context(), []string{p.ArchivedBy})
 		if err != nil {
@@ -206,7 +206,7 @@ func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error
 	}
 	out := make([]api.Project, len(found))
 	for i, p := range found {
-		out[i] = p.api(s.Auth.Origin(r), u)
+		out[i] = p.API(s.Auth.Origin(r), u)
 	}
 	httpapi.JSON(w, http.StatusOK, out)
 	return nil
@@ -321,7 +321,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request, u auth.User) er
 	origin := s.Auth.Origin(r)
 	values := make([]api.Project, len(found))
 	for i, p := range found {
-		values[i] = p.api(origin, u)
+		values[i] = p.API(origin, u)
 		if person, ok := people[p.DeletedBy]; ok {
 			values[i].DeletedBy = new(person.API(origin, u))
 		}

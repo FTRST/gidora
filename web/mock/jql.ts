@@ -276,9 +276,10 @@ export function parse(jql: string, state: State, validate = true, custom = catal
   return tree
 }
 
-export function mockSearch(state: State, jql: string): MockIssue[] {
+export function mockSearch(state: State, jql: string, boardQueries?: string[]): MockIssue[] {
   const custom = catalog(state)
   const tree = parse(jql, state, true, custom)
+  const extra = boardQueries?.map((query) => parse(query, state, true, custom))
   const now = Date.now()
   const ids = new Map<string, string>()
   function read(field: string, i: MockIssue) {
@@ -346,6 +347,7 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
     if (op === '!=' || op === 'not in') return (!hit && !empty) !== negated
     return hit !== negated
   }
+  if (extra) return state.issues.filter((i) => !i.archived && seesIssue(state, i) && (!tree.where || matches(i, tree.where)) && extra.every((q) => !q.where || matches(i, q.where)))
   const found = state.issues.filter((i) => isFound(state, i) && (!tree.where || matches(i, tree.where)))
   return found.sort((a, b) => {
     for (const { field, direction } of tree.orderBy?.fields ?? [{ field: { name: 'created' }, direction: 'desc' }]) {

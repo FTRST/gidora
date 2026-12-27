@@ -10,6 +10,7 @@ import AppDialog from '../ui/AppDialog.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import PageHeader from '../ui/PageHeader.vue'
+import QuickFilters from './QuickFilters.vue'
 import BoardDialog from './BoardDialog.vue'
 
 type Board = Schemas['ProjectBoard']
@@ -40,6 +41,7 @@ watch(project, () => {
 // Only another board than the first one has its ID in the address.
 const address = (board: Board) => ({ path: '/board', query: { project: project.value, ...(board !== boards.value[0] && { board: board.id }) } })
 
+const expanded = ref<number>()
 const editing = ref(false)
 const chosen = shallowRef<Board>()
 function edit(board?: Board) {
@@ -102,7 +104,9 @@ const link = 'inline-flex min-h-11 items-center font-bold text-accent underline'
           <AppButton :aria-label="`${t('boards.edit')} · ${isolate(board.name)}`" @click="edit(board)">{{ t('boards.edit') }}</AppButton>
           <AppButton v-if="boards.length > 1" :aria-label="`${t('boards.delete')} · ${isolate(board.name)}`" @click="ask(board)">{{ t('boards.delete') }}</AppButton>
           <RouterLink :class="link" class="px-2" :aria-label="`${t('columns.title')} · ${isolate(board.name)}`" :to="{ path: `/projects/${project}/columns`, query: { board: board.id } }">{{ t('columns.title') }}</RouterLink>
+          <AppButton :aria-expanded="expanded === board.id" :aria-label="`${t('quick.title')} · ${isolate(board.name)}`" @click="expanded = expanded === board.id ? undefined : board.id">{{ t('quick.title') }}</AppButton>
         </div>
+        <QuickFilters v-if="expanded === board.id" :board-id="board.id" />
       </li>
     </ul>
     <p v-if="boards.length === 1" class="mt-3 text-muted">{{ t('boards.last') }}</p>

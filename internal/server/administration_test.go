@@ -14,6 +14,7 @@ import (
 // even if it lives in a package that has never done administration before.
 func TestAdministrativeWrites(t *testing.T) {
 	writers := map[string]string{
+		"boards/manage":           "createBoard updateBoard deleteBoard createQuickFilter updateQuickFilter deleteQuickFilter",
 		"auth/people":             "registerProgram editProgram deleteProgram renewProgramSecret createUser invitePerson changeAccount passwordLink unlinkPersonOidc releaseAccount emailPasswordLink changeSignInSettings removeProvisioning createProvisioningToken",
 		"auth/email":              "changeEmailSettings",
 		"notifications/devices":   "setDeviceSettings",
@@ -46,7 +47,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"fixed options, no writes":            "setSharedTimeTrackingConfiguration",
 		"delivery only":                       "testEmail emailInvitation sendWebhookAgain testWebhook",
 		"personal settings or session":        "programConsent withdrawGrant setAutoWatch setDevice removeDevice setEmailNotifications setEmailSchedule stopEmails setLanguage setNotificationSettings setProjectNotificationSettings readNotifications setNotificationRead linkOidc unlinkOidc changePassword resetPassword signIn signOut createApiToken deleteApiToken",
-		"board or sprint":                     "moveIssuesToBacklogForBoard createBoard deleteBoard moveIssuesToBoard removeIssuesFromEpic moveIssuesToEpic rankIssues estimateIssueForBoard createSprint partiallyUpdateSprint updateSprint deleteSprint moveIssuesToSprintAndRank swapSprint updateBoard setBacklogSettings setBoardColumns createProjectBoard setEstimation completeSprint",
+		"board or sprint":                     "moveIssuesToBacklogForBoard moveIssuesToBacklog toggleFeatures moveIssuesToBoard removeIssuesFromEpic moveIssuesToEpic rankIssues estimateIssueForBoard createSprint partiallyUpdateSprint updateSprint deleteSprint moveIssuesToSprintAndRank swapSprint setBacklogSettings setBoardColumns createProjectBoard setEstimation completeSprint",
 		"dashboard or filter":                 "createDashboard bulkEditDashboards addGadget removeGadget updateGadget deleteDashboardItemProperty setDashboardItemProperty deleteDashboard updateDashboard copyDashboard createFilter setDefaultShareScope updateFilter deleteFilter setColumns resetColumns setFavouriteForFilter deleteFavouriteForFilter changeFilterOwner addSharePermission deleteSharePermission setIssueNavigatorDefaultColumns setHomeDashboard deleteHomeDashboard setDashboardFavourite deleteDashboardFavourite",
 		"issue data, components and releases": "removeAttachment createComponent deleteComponent updateComponent createIssue editIssue deleteIssue assignIssue addAttachment addComment updateComment deleteComment deleteRemoteIssueLinkByGlobalId createOrUpdateRemoteIssueLink deleteRemoteIssueLinkById updateRemoteIssueLink doTransition addVote removeVote addWatcher removeWatcher addWorklog deleteWorklog updateWorklog linkIssues deleteIssueLink createVersion updateVersion mergeVersions moveVersion deleteAndReplaceVersion createIssues submitBulkDelete submitBulkEdit submitBulkTransition submitBulkUnwatch submitBulkWatch cancelTask notify archiveIssues unarchiveIssues archiveIssuesAsync submitBulkArchive",
 	}

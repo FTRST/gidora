@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/rest/agile/1.0/backlog/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["moveIssuesToBacklog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/agile/1.0/backlog/{boardId}/issue": {
         parameters: {
             query?: never;
@@ -30,6 +46,22 @@ export interface paths {
         get: operations["getAllBoards"];
         put?: never;
         post: operations["createBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/board/filter/{filterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBoardByFilterId"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -84,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/agile/1.0/board/{boardId}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFeaturesForBoard"];
+        put: operations["toggleFeatures"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/agile/1.0/board/{boardId}/issue": {
         parameters: {
             query?: never;
@@ -94,6 +142,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["moveIssuesToBoard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/board/{boardId}/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/board/{boardId}/project/full": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectsFull"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/board/{boardId}/quickfilter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllQuickFilters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/board/{boardId}/quickfilter/{quickFilterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getQuickFilter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/agile/1.0/board/{boardId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getReportsForBoard"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3780,6 +3908,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/board/{boardId}/quickfilter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createQuickFilter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/board/{boardId}/quickfilter/{quickFilterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateQuickFilter"];
+        post?: never;
+        delete: operations["deleteQuickFilter"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/bulk": {
         parameters: {
             query?: never;
@@ -5447,6 +5607,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/software/1.0/board/{boardId}/backlog/approximate-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApproximateIssueCountForBacklog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/software/1.0/board/{boardId}/issue": {
         parameters: {
             query?: never;
@@ -5455,6 +5631,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getIssuesForBoardJSIS"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/software/1.0/board/{boardId}/issue/approximate-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getApproximateIssueCountForBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBoardIssuesForSprintJSIS"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5880,6 +6088,16 @@ export interface components {
         BoardColumnsSeen: {
             automatic: boolean;
             columns: components["schemas"]["BoardColumn"][];
+        };
+        BoardQuickFilter: {
+            name: string;
+            jql?: string;
+            description: string;
+            position: number;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            boardId: number;
         };
         BulkChangeOwnerDetails: {
             autofixName: boolean;
@@ -6962,6 +7180,10 @@ export interface components {
             count: number;
             jql: string;
             project?: string;
+        };
+        IssueCountBean: {
+            /** Format: int64 */
+            count?: number;
         };
         IssueCounts: {
             /** Format: int64 */
@@ -9098,6 +9320,12 @@ export interface components {
             /** Format: date-time */
             problemAt?: string;
         };
+        QuickFilterChange: {
+            name?: string;
+            jql?: string;
+            description?: string;
+            position?: number;
+        };
         QuietHours: {
             from: string;
             /** @description On the next day if it is before from. */
@@ -10829,6 +11057,58 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    moveIssuesToBacklog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    issues?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     moveIssuesToBacklogForBoard: {
         parameters: {
             query?: never;
@@ -11116,6 +11396,60 @@ export interface operations {
             };
         };
     };
+    getBoardByFilterId: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                filterId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        isLast?: boolean;
+                        /** Format: int32 */
+                        maxResults?: number;
+                        /** Format: int64 */
+                        startAt?: number;
+                        /** Format: int64 */
+                        total?: number;
+                        values?: {
+                            /** Format: int64 */
+                            id?: number;
+                            name?: string;
+                            /** Format: uri */
+                            self?: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getBoard: {
         parameters: {
             query?: never;
@@ -11393,6 +11727,116 @@ export interface operations {
             };
         };
     };
+    getFeaturesForBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        features?: {
+                            /** @enum {string} */
+                            boardFeature?: "SIMPLE_ROADMAP" | "BACKLOG" | "SPRINTS" | "CALENDAR" | "DEVTOOLS" | "REPORTS" | "ESTIMATION" | "PAGES" | "CODE" | "SECURITY" | "REQUESTS" | "INCIDENTS" | "RELEASES" | "DEPLOYMENTS" | "ISSUE_NAVIGATOR" | "ON_CALL_SCHEDULE" | "BOARD" | "GOALS" | "LIST_VIEW";
+                            /** Format: int64 */
+                            boardId?: number;
+                            featureId?: string;
+                            /** @enum {string} */
+                            featureType?: "BASIC" | "ESTIMATION";
+                            imageUri?: string;
+                            learnMoreArticleId?: string;
+                            learnMoreLink?: string;
+                            localisedDescription?: string;
+                            localisedGroup?: string;
+                            localisedName?: string;
+                            permissibleEstimationTypes?: {
+                                localisedDescription?: string;
+                                localisedName?: string;
+                                /** @enum {string} */
+                                value?: "STORY_POINTS" | "ORIGINAL_ESTIMATE";
+                            }[];
+                            /** @enum {string} */
+                            state?: "ENABLED" | "DISABLED" | "COMING_SOON";
+                            toggleLocked?: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    toggleFeatures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    boardId?: number;
+                    enabling?: boolean;
+                    feature?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        features?: {
+                            /** @enum {string} */
+                            boardFeature?: "SIMPLE_ROADMAP" | "BACKLOG" | "SPRINTS" | "CALENDAR" | "DEVTOOLS" | "REPORTS" | "ESTIMATION" | "PAGES" | "CODE" | "SECURITY" | "REQUESTS" | "INCIDENTS" | "RELEASES" | "DEPLOYMENTS" | "ISSUE_NAVIGATOR" | "ON_CALL_SCHEDULE" | "BOARD" | "GOALS" | "LIST_VIEW";
+                            /** Format: int64 */
+                            boardId?: number;
+                            featureId?: string;
+                            /** @enum {string} */
+                            featureType?: "BASIC" | "ESTIMATION";
+                            imageUri?: string;
+                            learnMoreArticleId?: string;
+                            learnMoreLink?: string;
+                            localisedDescription?: string;
+                            localisedGroup?: string;
+                            localisedName?: string;
+                            permissibleEstimationTypes?: {
+                                localisedDescription?: string;
+                                localisedName?: string;
+                                /** @enum {string} */
+                                value?: "STORY_POINTS" | "ORIGINAL_ESTIMATE";
+                            }[];
+                            /** @enum {string} */
+                            state?: "ENABLED" | "DISABLED" | "COMING_SOON";
+                            toggleLocked?: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     moveIssuesToBoard: {
         parameters: {
             query?: never;
@@ -11459,6 +11903,262 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getProjects: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanProject"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectsFull: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanProject"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAllQuickFilters: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        isLast?: boolean;
+                        /** Format: int32 */
+                        maxResults?: number;
+                        /** Format: int64 */
+                        startAt?: number;
+                        /** Format: int64 */
+                        total?: number;
+                        values?: {
+                            /** Format: int64 */
+                            boardId?: number;
+                            description?: string;
+                            /** Format: int64 */
+                            id?: number;
+                            jql?: string;
+                            name?: string;
+                            /** Format: int32 */
+                            position?: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getQuickFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+                quickFilterId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        boardId?: number;
+                        description?: string;
+                        /** Format: int64 */
+                        id?: number;
+                        jql?: string;
+                        name?: string;
+                        /** Format: int32 */
+                        position?: number;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getReportsForBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        reports?: {
+                            key?: string;
+                            url?: string;
+                        }[];
+                    };
+                };
             };
         };
     };
@@ -27607,6 +28307,164 @@ export interface operations {
             };
         };
     };
+    createQuickFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickFilterChange"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardQuickFilter"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateQuickFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+                quickFilterId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuickFilterChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardQuickFilter"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteQuickFilter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+                quickFilterId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getBulkJobs: {
         parameters: {
             query?: never;
@@ -30895,6 +31753,7 @@ export interface operations {
                 boardId?: number;
                 /** @description Only this issue, if it is among them. */
                 issueId?: number;
+                quickFilterId?: number[];
             };
             header?: never;
             path: {
@@ -33718,6 +34577,7 @@ export interface operations {
                 validateQuery?: boolean;
                 fields?: Record<string, never>[];
                 expand?: string;
+                quickFilterId?: number[];
             };
             header?: never;
             path: {
@@ -33766,6 +34626,59 @@ export interface operations {
             };
         };
     };
+    getApproximateIssueCountForBacklog: {
+        parameters: {
+            query?: {
+                jql?: string;
+                quickFilterId?: number[];
+            };
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCountBean"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getIssuesForBoardJSIS: {
         parameters: {
             query?: {
@@ -33776,10 +34689,124 @@ export interface operations {
                 validateQuery?: boolean;
                 fields?: Record<string, never>[];
                 expand?: string;
+                quickFilterId?: number[];
             };
             header?: never;
             path: {
                 boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SoftwareIssueResults"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getApproximateIssueCountForBoard: {
+        parameters: {
+            query?: {
+                jql?: string;
+                quickFilterId?: number[];
+            };
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueCountBean"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getBoardIssuesForSprintJSIS: {
+        parameters: {
+            query?: {
+                nextPageToken?: string;
+                maxResults?: number;
+                reconcileIssues?: number[];
+                jql?: string;
+                validateQuery?: boolean;
+                fields?: Record<string, never>[];
+                expand?: string;
+                quickFilterId?: number[];
+            };
+            header?: never;
+            path: {
+                boardId: number;
+                sprintId: number;
             };
             cookie?: never;
         };
@@ -33892,6 +34919,8 @@ export interface operations {
                 validateQuery?: boolean;
                 fields?: Record<string, never>[];
                 expand?: string;
+                quickFilterId?: number[];
+                boardId?: number;
             };
             header?: never;
             path: {

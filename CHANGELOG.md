@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Quick filters](docs/designs/a25-board-operations.md) narrow boards and backlogs. Combine filters and share the view by copying its address.
+
 - [Workflow schemes](docs/designs/a18-workflow-schemes.md) let projects share a default workflow and choose different workflows for individual issue types.
 
 - [Screens](docs/designs/a19-screen-operations.md) now have tabs on issue forms, pages and workflow moves. Administrators can share screen choices across projects or make a project copy.

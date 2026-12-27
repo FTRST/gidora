@@ -131,6 +131,7 @@ export function useMoves(
   }
 
   async function send() {
+    let backlogChanged = false
     while (queue.value.length) {
       const move = queue.value[0]!
       const count = saved.value.length
@@ -224,7 +225,8 @@ export function useMoves(
         else if (backlog) message.value = t('backlog.reordered', { key, position })
         else message.value = t('board.moved', { key, status: name('status', to?.name ?? move.column.name), position })
         if (leaves) leave(id, t('board.left', { key, status: name('status', to!.name) }))
-        if (to || relocates || move.transfer) changed()
+        if (backlog && (relocates || move.transfer)) backlogChanged = true
+        else if (to || move.transfer) changed()
       } catch {
         paused.value = false
         failed = true
@@ -239,6 +241,8 @@ export function useMoves(
       queue.value = queue.value.slice(1).filter((m) => !leaves || m.card.id !== id)
       if (leaves || failed && !queue.value.length) focus(move)
     }
+    // Refresh once the queue is empty. A quick filter can replace the lists.
+    if (backlogChanged) changed()
   }
   return { cards, append, submit, choices, message, error }
 }

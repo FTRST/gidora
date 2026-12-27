@@ -1,11 +1,13 @@
 package issues
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -31,7 +33,7 @@ func (s *Service) rank(w http.ResponseWriter, r *http.Request, u auth.User) erro
 }
 
 // Move shares one order and transaction with ranking. A zero project ID
-// means rank only, with the project determined by the required anchor.
+// takes the project from the anchor, or the first issue for a backlog move.
 func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, projectID int64, place Place) error {
 	body, err := httpapi.Read[json.RawMessage](w, r)
 	if err != nil {
@@ -47,7 +49,16 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 	if anchor == nil {
 		anchor = in.RankAfterIssue
 	}
-	onlyMove := projectID != 0 && len(fields) == 1
+	withoutBoard := projectID == 0 && place.Backlog
+	if withoutBoard && len(fields) != 1 {
+		return httpapi.Fail(400, "Send only issues.")
+	}
+	for _, key := range *in.Issues {
+		if strings.ContainsRune(key, 0) {
+			return httpapi.Fail(400, "Invalid issue key.")
+		}
+	}
+	onlyMove := (projectID != 0 || withoutBoard) && len(fields) == 1
 	ranked := len(fields) == 2 && (fields["rankBeforeIssue"] != nil || fields["rankAfterIssue"] != nil)
 	if !onlyMove && (!ranked || anchor == nil || *anchor == "") {
 		return httpapi.Fail(http.StatusBadRequest, "Use either rankBeforeIssue or rankAfterIssue for ranking.")
@@ -59,6 +70,13 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 		err = pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
 			var at issue
 			project := projectID
+			if withoutBoard {
+				first, err := findNamed(ctx, tx, u, (*in.Issues)[0])
+				if err != nil {
+					return err
+				}
+				project = first.projectID
+			}
 			if anchor != nil {
 				var err error
 				at, err = findNamed(ctx, tx, u, *anchor)
@@ -98,7 +116,7 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 			}
 			var sprint *Sprint
 			var hasSprints bool
-			if projectID != 0 {
+			if projectID != 0 || withoutBoard {
 				var err error
 				if sprint, hasSprints, err = place.target(ctx, tx, u, project); err != nil {
 					return err
@@ -108,10 +126,11 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 				return httpapi.Archived
 			}
 			ids := []int64{}
+			var moving []issue
 			results = nil
 			for _, key := range *in.Issues {
 				i, err := findNamed(ctx, tx, u, key)
-				if errors.Is(err, errNotFound) {
+				if !withoutBoard && errors.Is(err, errNotFound) {
 					results = append(results, rankResult{key, http.StatusNotFound})
 					continue
 				}
@@ -127,9 +146,17 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 				if i.follows() {
 					return httpapi.Invalid(map[string]string{"issues": "A sub-task stays with its parent. Move the parent instead."})
 				}
+				moving = append(moving, i)
+				ids = append(ids, i.id)
+				results = append(results, rankResult{key, http.StatusNoContent})
+			}
+			// Take issue locks in ID order. Keep ids in request order for ranking.
+			slices.SortFunc(moving, func(a, b issue) int { return cmp.Compare(a.id, b.id) })
+			for _, i := range moving {
+				var err error
 				if hasSprints {
 					err = setSprint(ctx, tx, u, i, sprint)
-				} else if projectID != 0 && i.inBacklog != place.Backlog {
+				} else if (projectID != 0 || withoutBoard) && i.inBacklog != place.Backlog {
 					if place.Backlog && i.status.Category != metadata.ToDo {
 						return httpapi.Invalid(map[string]string{"issues": "Only To Do issues can move to the backlog."})
 					}
@@ -138,8 +165,6 @@ func (s *Service) Move(w http.ResponseWriter, r *http.Request, u auth.User, proj
 				if err != nil {
 					return err
 				}
-				ids = append(ids, i.id)
-				results = append(results, rankResult{key, http.StatusNoContent})
 			}
 			if len(ids) == 0 {
 				return errNotFound

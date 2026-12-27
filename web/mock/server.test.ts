@@ -523,6 +523,21 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   setIssueNavigatorDefaultColumns: ['/rest/api/3/settings/columns', { columns: ['summary', 'duedate'] }],
   createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 50000, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
   getBoard: [board],
+  getBoardByFilterId: ['/rest/agile/1.0/board/filter/50000'],
+  getProjects: [board + '/project'],
+  getProjectsFull: [board + '/project/full'],
+  getFeaturesForBoard: [board + '/features'],
+  toggleFeatures: [board + '/features', { feature: 'BOARD', enabling: false }],
+  getReportsForBoard: [board + '/reports'],
+  getAllQuickFilters: [board + '/quickfilter'],
+  getQuickFilter: [board + '/quickfilter/60000'],
+  createQuickFilter: ['/rest/gidora/1/board/1/quickfilter', { name: 'Bugs', jql: 'type = Bug' }],
+  updateQuickFilter: ['/rest/gidora/1/board/1/quickfilter/60000', { name: 'Tasks', jql: 'type = Task' }],
+  deleteQuickFilter: ['/rest/gidora/1/board/1/quickfilter/60000'],
+  getApproximateIssueCountForBacklog: [boardIssues + '/backlog/approximate-count'],
+  getApproximateIssueCountForBoard: [boardIssues + '/issue/approximate-count'],
+  getBoardIssuesForSprintJSIS: [boardIssues + '/sprint/60000/issue'],
+  moveIssuesToBacklog: ['/rest/agile/1.0/backlog/issue', { issues: ['DEMO-2'] }],
   deleteBoard: [board],
   getConfiguration: [`${board}/configuration`],
   getIssuesForBoardJSIS: [`${boardIssues}/issue`],
@@ -659,6 +674,8 @@ describe('the contract', () => {
     }
     // The last board of a project stays.
     if (id === 'deleteBoard') await call('POST', ...examples.createProjectBoard)
+    if (id === 'toggleFeatures') return expect((await call(method, ...examples[id])).status).toBe(400)
+    if (path.includes('{quickFilterId}')) await call('POST', ...examples.createQuickFilter)
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'swapSprint') await call('POST', ...examples.createSprint)
     if (id === 'getClosedSprints') {

@@ -108,6 +108,15 @@ func one(found []board, err error) (board, error) {
 
 func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	q := r.URL.Query()
+	short := r.PathValue("part") == "filter"
+	if short {
+		for key := range q {
+			if key != "startAt" && key != "maxResults" {
+				q.Del(key)
+			}
+		}
+		q.Set("filterId", r.PathValue("filterId"))
+	}
 	start, size, err := httpapi.Page(q, 50, 100)
 	if err != nil {
 		return err
@@ -125,24 +134,26 @@ func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error
 			return httpapi.Fail(http.StatusBadRequest, key+" must be true or false.")
 		}
 	}
+	var source *int64
 	if q.Has("filterId") {
-		if _, err := strconv.ParseInt(q.Get("filterId"), 10, 64); err != nil {
-			return httpapi.Fail(http.StatusBadRequest, "filterId must be a whole number.")
+		id, err := strconv.ParseInt(q.Get("filterId"), 10, 64)
+		if err != nil || id <= 0 {
+			return httpapi.Fail(http.StatusBadRequest, "filterId must be a positive whole number.")
 		}
+		source = &id
 	}
 	filter := q.Get("projectKeyOrId")
 	location := q.Get("projectLocation")
 	types := strings.Split(strings.Join(q["projectTypeLocation"], ","), ",")
-	none := q.Has("filterId")
 	otherLocation := q.Has("accountIdLocation") || q.Has("projectTypeLocation") && !slices.Contains(types, "software")
 	negate := q.Get("negateLocationFiltering") == "true" && (location != "" || q.Has("accountIdLocation") || q.Has("projectTypeLocation"))
-	const where = ` AND NOT $2 AND strpos(lower(` + boardName + `), lower($3)) > 0
+	const where = ` AND ($2::bigint IS NULL OR ` + bySource + `) AND strpos(lower(` + boardName + `), lower($3)) > 0
 		AND ($4 = '' OR p.id::text = $4 OR p.id = project_with_key($4))
 		-- The boards of an archived project only for those who ask for them.
 		AND (p.archived_at IS NULL OR $4 <> '')
 		AND ((NOT $5 AND ($6 = '' OR p.id::text = $6 OR p.id = coalesce(project_with_key($6), 0))) <> $7)
 		AND ($8 = '' OR $8 = ` + boardType + `)`
-	args := []any{u.AccountID, none, q.Get("name"), filter, otherLocation, location, negate, q.Get("type")}
+	args := []any{u.AccountID, source, q.Get("name"), filter, otherLocation, location, negate, q.Get("type")}
 	var total int64
 	if err := s.DB.QueryRow(r.Context(), "SELECT count(*)"+from+where, args...).Scan(&total); err != nil {
 		return err
@@ -154,6 +165,10 @@ func (s *Service) all(w http.ResponseWriter, r *http.Request, u auth.User) error
 	values := make([]map[string]any, len(found))
 	for i, b := range found {
 		values[i] = b.api(s.Auth.Origin(r))
+		if short {
+			delete(values[i], "type")
+			delete(values[i], "location")
+		}
 	}
 	httpapi.JSON(w, http.StatusOK, map[string]any{"values": values, "startAt": start, "maxResults": size, "total": total, "isLast": start+int64(len(values)) >= total})
 	return nil
@@ -197,7 +212,7 @@ func (s *Service) filtered(ctx context.Context, u auth.User, b board, fn func(me
 	if b.Query == "" {
 		return fn(s.DB, nil)
 	}
-	return search.Filtered(ctx, s.DB, u, b.Query, fn)
+	return search.Filtered(ctx, s.DB, u, []string{b.Query}, fn)
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
@@ -306,7 +321,7 @@ func (s *Service) page(w http.ResponseWriter, r *http.Request, u auth.User, b bo
 	if q.Has("startAt") {
 		return httpapi.Fail(http.StatusBadRequest, "Use nextPageToken instead of startAt for board issues.")
 	}
-	if q.Has("jql") {
+	if q.Has("jql") && !(place.Sprint != 0 && r.PathValue("boardId") != "") {
 		return httpapi.Fail(http.StatusBadRequest, "Board issues cannot be filtered with jql yet. Remove the jql parameter.")
 	}
 	_, size, err := httpapi.Page(q, 50, 100)
@@ -318,7 +333,7 @@ func (s *Service) page(w http.ResponseWriter, r *http.Request, u auth.User, b bo
 	}
 	var found issues.Page
 	var next string
-	err = s.filtered(r.Context(), u, b, func(db metadata.Querier, filter *search.Filter) error {
+	err = s.filteredPage(r, u, b, func(db metadata.Querier, filter *search.Filter) error {
 		if filter != nil {
 			place.Filter = filter.After
 		}
