@@ -81,9 +81,11 @@ func TestGroupMentions(t *testing.T) {
 	unread(mei, 1)
 	unread(noam, 1)
 
-	// A mention that an edit adds counts again. By name and through the group
-	// is one notification, and only the name starts a watch.
+	// A mention that an edit adds counts again, also when the group has another
+	// name by now: the saved name is only text. By name and through the group is
+	// one notification, and only the name starts a watch.
 	redescribe(ada)
+	ada.want(204, "PUT", ownGroups+"/"+team, `{"name":"Crew"}`)
 	redescribe(ada, team, s.mei)
 	equal(t, "by name and through the group", mei.kinds(), "mention, mention")
 	equal(t, "named", mei.watching(), true)
@@ -282,4 +284,8 @@ func TestGroupsToMention(t *testing.T) {
 	equal(t, "hidden and missing", fmt.Sprint(hidden.body), fmt.Sprint(missing.body))
 	equal(t, "its project", names(mei, "projectKey=DEMO"), "Support, Team")
 	equal(t, "for someone who sees it", names(noam, "issueKey=DEMO-1"), "Support, Team")
+
+	// A renamed group is found by its new name.
+	ada.want(204, "PUT", ownGroups+"/"+team, `{"name":"Crew"}`)
+	equal(t, "renamed", names(noam, "issueKey=DEMO-1&query=cre"), "Crew")
 }
