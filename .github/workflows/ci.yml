@@ -46,6 +46,22 @@ jobs:
             printf 'go=true\nweb=true\nbrowser=true\nclients=true\nprovider=true\nimage=true\nupgrade=true\n'
           fi | tee -a "$GITHUB_OUTPUT"
 
+  # Compares what the pull request adds with GitHub's list of known problems. Old
+  # ones never stop a change: security.yml looks for those.
+  dependencies:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
   go:
     needs: changes
     if: needs.changes.outputs.go == 'true'
@@ -285,7 +301,7 @@ jobs:
         run: ./scripts/smoke-upgrade.sh
 
   gate:
-    needs: [changes, go, server, web, browser, clients, provider, image, upgrade]
+    needs: [changes, dependencies, go, server, web, browser, clients, provider, image, upgrade]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15

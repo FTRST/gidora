@@ -42,6 +42,12 @@ jobs:
     permissions:
       contents: read
 
+  security:
+    needs: check
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+
   # Runs the code of many packages, so it can't write anything.
   archives:
     needs: check
@@ -73,7 +79,7 @@ jobs:
   # GitHub waits here for a required reviewer of the `production` environment
   # (Settings > Environments).
   approve:
-    needs: [ci, archives]
+    needs: [ci, security, archives]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production

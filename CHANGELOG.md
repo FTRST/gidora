@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Running Gidora safely](docs/security.md) is a new guide. With an HTTPS address in `GIDORA_URL`, browsers no longer use the site without it. In the new `compose.yaml` Gidora's container can't change its own files.
 - [Choosing an issue](docs/designs/d3-faster-text-search.md) by typing a part of its key or title is much faster on large sites. If PostgreSQL has the extension `pg_trgm`, Gidora adds it and an index at the next start, which can take some seconds.
 - [Repeated wrong passwords](docs/sign-in-limits.md) are refused for up to 15 minutes, and administrators see them in the log. Behind a proxy, set `GIDORA_PROXIES`.
 - [Large sites are faster](docs/designs/d2-check-indexes.md): notifications open sooner, and deleting issues and projects is much faster.

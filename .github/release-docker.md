@@ -35,4 +35,6 @@ gh attestation verify gidora_@VERSION@_linux_amd64.tar.gz --repo @REPOSITORY@
 gh attestation verify oci://ghcr.io/@REPOSITORY@:@VERSION@ --repo @REPOSITORY@
 ```
 
+[Running Gidora safely](https://github.com/@REPOSITORY@/blob/@TAG@/docs/security.md) says more.
+
 Image: `ghcr.io/@REPOSITORY@:@VERSION@@@DIGEST@`

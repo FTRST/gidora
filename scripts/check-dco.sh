@@ -2,16 +2,20 @@
 # Usage: scripts/check-dco.sh <base> <head>
 # Fails if any non-merge commit in base..head lacks a Signed-off-by line
 # naming the commit author's email (Developer Certificate of Origin 1.1).
+# Dependabot can't sign, so its commits are exempt, but only in a pull request that
+# it opened itself: dco.yml sets PR_AUTHOR. An author's email alone proves nothing.
 set -euo pipefail
 
 base=${1:?usage: check-dco.sh <base> <head>}
 head=${2:?usage: check-dco.sh <base> <head>}
 
+dependabot='49699333+dependabot[bot]@users.noreply.github.com'
 missing=0
 checked=0
 for c in $(git rev-list --no-merges "$base..$head"); do
 	checked=$((checked + 1))
 	email=$(git log -1 --format='%ae' "$c")
+	if [ "${PR_AUTHOR:-}" = 'dependabot[bot]' ] && [ "$email" = "$dependabot" ]; then continue; fi
 	trailers=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$c")
 	if ! grep -qiF "<$email>" <<<"$trailers"; then
 		echo "::error::commit $(git log -1 --format='%h %s' "$c") has no Signed-off-by for its author <$email>"

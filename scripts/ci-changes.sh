@@ -23,6 +23,7 @@ while IFS= read -r file; do
 	web/*) web=true browser=true ;;
 	compat/*) clients=true ;;
 	scripts/large/* | .github/workflows/large.yml) go=true ;;
+	.github/workflows/security.yml | .github/dependabot.yml) ;;
 	*_test.go) go=true ;;
 	go.mod | go.sum) all ;;
 	internal/auth/*.go | cmd/*.go) go=true browser=true clients=true provider=true ;;
