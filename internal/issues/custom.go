@@ -568,9 +568,9 @@ func document(list []value) json.RawMessage {
 	return list[0].Document
 }
 
-// mentioned returns the accounts that the long text fields mention after the save
-// and didn't before. A field that keeps its value has no new mentions, and no
-// screen is asked, because screens only change forms.
+// mentioned returns the people and groups, by ID, that the long text fields
+// mention after the save and didn't before. A field that keeps its value has no
+// new mentions, and no screen is asked, because screens only change forms.
 func (c customChange) mentioned() []string {
 	var accounts []string
 	for _, f := range c.fields {
