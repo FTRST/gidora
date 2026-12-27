@@ -5,8 +5,9 @@ import AppButton from '../ui/AppButton.vue'
 import { sprintActions, type Sprint, type SprintAction } from './sprints'
 
 // `count` is text, because a list that isn't complete shows a plus.
+// `report` is the address of its report.
 // `steps` are the ways in which it can swap places: -1 is up and 1 is down.
-defineProps<{ sprint: Sprint; count?: string; estimate?: string; actions: SprintAction[]; steps?: (-1 | 1)[] }>()
+defineProps<{ sprint: Sprint; count?: string; estimate?: string; actions: SprintAction[]; steps?: (-1 | 1)[]; report?: string }>()
 const emit = defineEmits<{ act: [action: SprintAction]; move: [step: -1 | 1] }>()
 const { t } = useI18n()
 const { formatDay } = useDates()
@@ -26,13 +27,14 @@ const { formatDay } = useDates()
       <span v-if="sprint.endDate">{{ t('sprint.until', { date: formatDay(sprint.endDate) }) }}</span>
       <span v-if="sprint.completeDate">{{ t('sprint.completedOn', { date: formatDay(sprint.completeDate) }) }}</span>
     </p>
-    <div v-if="actions.length" class="flex flex-wrap gap-2">
+    <div v-if="actions.length || report" class="flex flex-wrap gap-x-4 gap-y-2">
       <AppButton v-for="action in actions" :key="action" :aria-label="`${t(sprintActions[action].label)} · ${sprint.name}`" @click="emit('act', action)">
         {{ t(sprintActions[action].label) }}
       </AppButton>
       <AppButton v-for="step in steps" :key="step" :data-step="step" :aria-label="`${t(step < 0 ? 'workflow.up' : 'workflow.down')} · ${sprint.name}`" @click="emit('move', step)">
         {{ t(step < 0 ? 'workflow.up' : 'workflow.down') }}
       </AppButton>
+      <RouterLink v-if="report" class="inline-flex min-h-11 items-center font-bold text-accent underline" :aria-label="`${t('report.title')} · ${sprint.name}`" :to="report">{{ t('report.title') }}</RouterLink>
     </div>
   </div>
 </template>

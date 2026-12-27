@@ -3414,6 +3414,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/sprint/{sprintId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSprintReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/statuses": {
         parameters: {
             query?: never;
@@ -6771,6 +6787,49 @@ export interface components {
         SprintCounts: {
             finished: number;
             unfinished: number;
+        };
+        SprintProgress: {
+            open: components["schemas"]["SprintWork"];
+            finished: components["schemas"]["SprintWork"];
+        };
+        SprintReport: {
+            sprint: components["schemas"]["Sprint"];
+            projectKey: string;
+            start?: string;
+            recorded: boolean;
+            plannedDay?: string;
+            guessed: boolean;
+            /** @enum {string} */
+            noBurndown?: "notStarted" | "unknown" | "tooLong";
+            field?: components["schemas"]["EstimateField"];
+            atStart?: components["schemas"]["SprintProgress"];
+            days: components["schemas"]["SprintReportDay"][];
+            totals?: components["schemas"]["SprintTotals"];
+            issues?: components["schemas"]["SprintReportIssue"][];
+        };
+        SprintReportDay: {
+            day: string;
+            progress?: components["schemas"]["SprintProgress"];
+        };
+        SprintReportIssue: {
+            id: string;
+            key: string;
+            summary: string;
+            estimate?: string;
+            /** @enum {string} */
+            outcome: "finished" | "unfinished" | "removed";
+            added: boolean;
+        };
+        SprintTotals: {
+            finished: components["schemas"]["SprintWork"];
+            unfinished: components["schemas"]["SprintWork"];
+            added?: components["schemas"]["SprintWork"];
+            removed?: components["schemas"]["SprintWork"];
+        };
+        SprintWork: {
+            issues: number;
+            estimate?: string;
+            missing?: number;
         };
         StatusCategory: {
             readonly colorName?: string;
@@ -21511,6 +21570,58 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSprintReport: {
+        parameters: {
+            query: {
+                timeZone: string;
+            };
+            header?: never;
+            path: {
+                sprintId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

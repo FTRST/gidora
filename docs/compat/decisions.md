@@ -582,3 +582,6 @@ from them on purpose. Newest last.
 | `componentSource` | `compass` gives an empty list. | Gidora has no other source of components. |
 | JQL `component` | `=`, `!=`, `IN`, `NOT IN` and `IS EMPTY`. Issues without components don't fit `!=`. No sorting and no functions. | The same rules as for other lists. |
 | Components in the Jira import | By name, with the description, if an imported issue has them. Names that differ only in case become one. Leads and rules stay behind. | Jira's answer about an issue has no more. |
+| `getReportsForBoard` (R2) | Left out. | Its answer is a list of objects without described content. |
+| Sprint reports | `getSprintReport`, our own operation, answers for one sprint and a time zone, whichever board asks. It counts from the moment when someone started the sprint, or from the start date if that isn't known. Every day counts, up to 400 days with the planned end. | The start date can be edited. Weekends would need a calendar for each team. |
+| Added and removed issues | Compared at the start, at the end of each day and at the end of the sprint. An issue that came and went within a day is left out. A status without a known category counts as open. | Slips aren't changes of the plan. |

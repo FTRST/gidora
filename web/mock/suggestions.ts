@@ -27,7 +27,7 @@ const names: [string, string, string, string[]][] = [
   ['key', 'key', 'issue', [...equality, ...compare]],
   ['labels', 'labels', 'string', [...equality, ...empty]],
   ['level', 'level', 'securitylevel', [...equality, ...empty]],
-  ['parent', 'parent', 'issue', [...equality, ...empty]],
+  ['parent', 'parent', 'parent', [...equality, ...empty]],
   ['priority', 'priority', 'priority', [...equality, ...compare, ...empty]],
   ['project', 'project', 'project', equality],
   ['reporter', 'reporter', 'user', [...equality, ...empty]],

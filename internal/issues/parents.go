@@ -287,9 +287,9 @@ func (e Epic) API(origin string) map[string]any {
 // Epics returns the epics of a project that viewer can see, by rank, and how many
 // there are. done limits them to those that are finished or aren't.
 func Epics(ctx context.Context, db metadata.Querier, viewer auth.User, project int64, done *bool, startAt int64, size int32) ([]Epic, int64, error) {
-	const from = ` FROM issues i JOIN statuses st ON st.id = i.status_id JOIN issue_types t ON t.id = i.type_id
-		WHERE i.project_id = $2 AND t.level = 1 AND ($3::boolean IS NULL OR (st.category = 'done') = $3) AND `
-	rows, err := db.Query(ctx, "SELECT count(*)"+from+access.VisibleIssue("i", "$1"), viewer.AccountID, project, done)
+	from := ` FROM issues i JOIN statuses st ON st.id = i.status_id JOIN issue_types t ON t.id = i.type_id
+		WHERE i.project_id = $2 AND t.level = 1 AND ($3::boolean IS NULL OR (st.category = 'done') = $3) AND ` + access.VisibleIssue("i", "$1")
+	rows, err := db.Query(ctx, "SELECT count(*)"+from, viewer.AccountID, project, done)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -297,7 +297,7 @@ func Epics(ctx context.Context, db metadata.Querier, viewer auth.User, project i
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err = db.Query(ctx, "SELECT i.id, i.project_id, i.summary, st.category = 'done'"+from+access.VisibleIssue("i", "$1")+
+	rows, err = db.Query(ctx, "SELECT i.id, i.project_id, i.summary, st.category = 'done'"+from+
 		" ORDER BY i.rank, i.id LIMIT $4 OFFSET $5", viewer.AccountID, project, done, size, startAt)
 	if err != nil {
 		return nil, 0, err

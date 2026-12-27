@@ -28,7 +28,8 @@ What works with real, unmodified API clients. CI runs
 | `issue watch`, `worklog` | Missing |
 | `sprint list` | Works |
 | `sprint add`, `sprint close` | Not tested |
-| `epic` | Not tested |
+| `epic create` | Works |
+| `epic list`, `epic add`, `epic remove` | Not tested |
 | `release` | Missing |
 
 `open` and the screens that ask questions aren't tested.

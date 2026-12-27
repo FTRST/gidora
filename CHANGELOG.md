@@ -7,6 +7,10 @@
   without an assignee. JQL finds them with `component = Shop`, search results have a column for
   them, and the import from Jira brings them along. The default screen gets the field, which shows only in
   projects that have components. Other screens stay as they are until an administrator adds it.
+- [Sprint reports](docs/designs/r2-sprint-reports.md): the active sprint and each closed one have a page with a
+  burndown, by estimates or by number of issues, also as a table. For a closed sprint it lists what was finished,
+  not finished, and added or removed after it began. Open it from the board, the backlog or the closed
+  sprints. Gidora now keeps when a sprint is started. Reports on older sprints use the start date.
 - [Epics and sub-tasks](docs/designs/a6-epics-subtasks.md): put issues in an epic, and divide an
   issue into sub-tasks. Pages of issues show what is above and below, cards show their epic, and
   JQL finds children with `parent = DEMO-1`. Sub-tasks stay in the sprint of their parent.
