@@ -200,21 +200,34 @@ var statusNames = map[string]string{"To Do": "name.toDo", "In Progress": "name.i
 // mostShown is how many events a summary has. It counts the older ones.
 const mostShown = 50
 
+// An email about one comment has this many characters of its text at most, and
+// a summary this many for each comment.
+const (
+	mostText        = 2000
+	mostTextSummary = 200
+)
+
 type event struct {
 	id, project, issue    int64
 	kind, actor, from, to string
 	key, summary, name    string
 	created               time.Time
+	// said is the comment as a document, if emails have the text of comments.
+	said []byte
 }
 
 func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 	var m mail.Message
 	var stop string
 	var total int
+	// The text of a comment is read with the checks, in one statement. So it is
+	// what the comment says now, and only for someone who can see it now.
 	rows, err := e.DB.Query(ctx, `SELECT u.email, coalesce(u.language, ''), u.email_stop, count(*) OVER (),
 			n.id, n.kind, a.display_name, n.created_at,
 			i.id, p.key || '-' || i.number, i.summary, p.id, p.name,
-			coalesce(status.item->>'fromString', ''), coalesce(status.item->>'toString', '')
+			coalesce(status.item->>'fromString', ''), coalesce(status.item->>'toString', ''),
+			(SELECT said.body FROM comments said WHERE said.id = n.comment_id AND (SELECT comment_text FROM email_settings)
+				AND `+access.VisibleComment("said", "i", "$2")+`)
 		FROM notifications n JOIN users u ON u.account_id = n.recipient
 		JOIN issues i ON i.id = n.issue_id JOIN projects p ON p.id = i.project_id
 		JOIN users a ON a.account_id = n.actor
@@ -231,7 +244,7 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 	}
 	events, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (v event, err error) {
 		err = row.Scan(&m.To, &m.Language, &stop, &total, &v.id, &v.kind, &v.actor, &v.created,
-			&v.issue, &v.key, &v.summary, &v.project, &v.name, &v.from, &v.to)
+			&v.issue, &v.key, &v.summary, &v.project, &v.name, &v.from, &v.to, &v.said)
 		return v, err
 	})
 	if err != nil {
@@ -247,6 +260,7 @@ func (e Emails) message(ctx context.Context, b batch) (mail.Message, error) {
 		m.Subject = "[" + first.key + "] " + first.summary
 		m.Title = first.key + " " + first.summary
 		m.Text = first.text(m.Language)
+		m.Quote = first.quote(m.Language, mostText)
 		m.Link = e.link(first)
 		m.Button = mail.Phrase{Key: "email.open"}
 		// A mention that is added later is a new message about the same comment.
@@ -277,6 +291,12 @@ func (v event) text(language string) mail.Phrase {
 	return mail.Phrase{Key: "notification." + v.kind, Values: map[string]string{"actor": v.actor, "from": name(v.from), "to": name(v.to)}}
 }
 
+// quote returns the text of the comment that v is about, and nothing if emails
+// don't have it.
+func (v event) quote(language string, most int) string {
+	return shorten(plainText(v.said, mail.Translate(language, "email.notText")), most)
+}
+
 // groups puts events, which start with the newest, in their issues and
 // projects. In each of these the newest comes last.
 func (e Emails) groups(events []event, language string) []mail.Group {
@@ -296,7 +316,7 @@ func (e Emails) groups(events []event, language string) []mail.Group {
 			out[p].Issues = append(out[p].Issues, mail.Issue{Title: v.key + " " + v.summary, Link: e.link(v)})
 		}
 		issue := &out[p].Issues[i]
-		issue.Lines = append(issue.Lines, v.text(language))
+		issue.Lines = append(issue.Lines, mail.Line{Text: v.text(language), Quote: v.quote(language, mostTextSummary)})
 	}
 	slices.Reverse(out)
 	for _, g := range out {

@@ -538,6 +538,12 @@ export const handlers: Handlers = {
     admin(state)
     return state.emails
   },
+  changeEmailSettings: ({ state, body }) => {
+    admin(state)
+    if (typeof body?.commentText !== 'boolean') throw new ApiError(400, '', { commentText: 'Send true or false.' })
+    state.emails.commentText = body.commentText
+    return undefined
+  },
   testEmail: ({ state }) => {
     emailing(state)
     return undefined
@@ -545,6 +551,12 @@ export const handlers: Handlers = {
   emailPasswordLink: ({ state, body }) => {
     emailing(state)
     if (![...state.links.values()].some((l) => l.hash === hash(body.token) && l.until > Date.now())) throw notFound('The password link')
+    return undefined
+  },
+  emailInvitation: ({ state, params }) => {
+    emailing(state)
+    if (state.signInSettings.passwords) throw new ApiError(409, 'Passwords are turned on. Send a password link instead.')
+    if (!state.users.some((u) => u.accountId === params.accountId && u.active)) throw notFound('The person')
     return undefined
   },
   getEmailNotifications: ({ state }) => !state.noEmails.has(state.me),

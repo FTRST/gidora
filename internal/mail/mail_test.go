@@ -2,11 +2,7 @@ package mail
 
 import (
 	"errors"
-	"io"
 	"mime"
-	"mime/multipart"
-	"mime/quotedprintable"
-	"net/mail"
 	"strings"
 	"testing"
 
@@ -20,38 +16,6 @@ func sender(t *testing.T, addr string) *Sender {
 		t.Fatal(err)
 	}
 	return s
-}
-
-// read returns a message's header and its text and HTML.
-func read(t *testing.T, raw string) (header mail.Header, text, page string) {
-	t.Helper()
-	m, err := mail.ReadMessage(strings.NewReader(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, params, err := mime.ParseMediaType(m.Header.Get("Content-Type"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	parts, bodies := multipart.NewReader(m.Body, params["boundary"]), []string{}
-	for {
-		p, err := parts.NextRawPart()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, err := io.ReadAll(quotedprintable.NewReader(p))
-		if err != nil {
-			t.Fatal(err)
-		}
-		bodies = append(bodies, strings.ReplaceAll(string(body), "\r\n", "\n"))
-	}
-	if len(bodies) != 2 {
-		t.Fatalf("%d parts, want text and HTML", len(bodies))
-	}
-	return m.Header, bodies[0], bodies[1]
 }
 
 func TestSend(t *testing.T) {
@@ -76,7 +40,7 @@ func TestSend(t *testing.T) {
 			t.Errorf("a line has %d characters", len(line))
 		}
 	}
-	header, text, page := read(t, got[0].Data)
+	header, text, page := mailtest.Read(t, got[0].Data)
 	subject, err := new(mime.WordDecoder).DecodeHeader(header.Get("Subject"))
 	if err != nil || !strings.HasPrefix(subject, "[DEMO-1] Größe") || !strings.HasSuffix(subject, "<b>  Bcc: eve@example.com") {
 		t.Errorf("subject = %q, %v", subject, err)
@@ -107,11 +71,11 @@ func TestHebrewAndUnknownLanguages(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, text, page := read(t, server.Messages()[0].Data)
+	_, text, page := mailtest.Read(t, server.Messages()[0].Data)
 	if !strings.Contains(text, "\u2068Ada\u2069") || !strings.Contains(page, `lang="he" dir="rtl"`) {
 		t.Errorf("Hebrew gave %q and %q", text, page)
 	}
-	_, text, page = read(t, server.Messages()[1].Data)
+	_, text, page = mailtest.Read(t, server.Messages()[1].Data)
 	if !strings.HasPrefix(text, "Ada sent you a link") || !strings.Contains(page, `lang="en" dir="ltr"`) {
 		t.Errorf("an unknown language gave %q and %q", text, page)
 	}
@@ -192,7 +156,7 @@ func TestSettings(t *testing.T) {
 func TestTexts(t *testing.T) {
 	t.Parallel()
 	for language := range catalogs() {
-		for _, key := range []string{"email.stop", "email.open", "email.why", "email.link", "email.linkNote", "email.testText", "password.set",
+		for _, key := range []string{"email.stop", "email.open", "email.why", "email.link", "email.linkNote", "email.testText", "email.notText", "email.invitation", "password.set", "signIn.submit",
 			"notification.assignment", "notification.comment", "notification.mention", "notification.status", "name.toDo", "name.inProgress", "name.done"} {
 			if Translate(language, key) == "" {
 				t.Errorf("%s has no %s", language, key)
@@ -208,14 +172,14 @@ func TestSummary(t *testing.T) {
 	if err := sender(t, server.Addr).Send(t.Context(), Message{
 		To: "mei@example.com", Language: "he", Text: Phrase{Key: "email.summary", Values: map[string]string{"count": "9"}},
 		Groups: []Group{
-			{Title: "Shop <b>\r\nBcc: x", Issues: []Issue{{Title: "SHOP-1 <script>", Link: "https://gidora.example.com/browse/SHOP-1", Lines: []Phrase{line, line}}}},
-			{Title: "Demo", Issues: []Issue{{Title: "DEMO-1", Link: "https://gidora.example.com/browse/DEMO-1", Lines: []Phrase{line}}}},
+			{Title: "Shop <b>\r\nBcc: x", Issues: []Issue{{Title: "SHOP-1 <script>", Link: "https://gidora.example.com/browse/SHOP-1", Lines: []Line{{Text: line}, {Text: line}}}}},
+			{Title: "Demo", Issues: []Issue{{Title: "DEMO-1", Link: "https://gidora.example.com/browse/DEMO-1", Lines: []Line{{Text: line}}}}},
 		},
 		More: Phrase{Key: "email.older", Values: map[string]string{"count": "6"}},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	header, text, page := read(t, server.Messages()[0].Data)
+	header, text, page := mailtest.Read(t, server.Messages()[0].Data)
 	if header.Get("Bcc") != "" || strings.Count(text, "\n- ") != 3 || strings.Count(page, "<li>") != 3 || !strings.Contains(text, "\u20686\u2069") {
 		t.Errorf("text = %q, page = %q", text, page)
 	}
@@ -226,5 +190,101 @@ func TestSummary(t *testing.T) {
 	}
 	if strings.Index(text, "SHOP-1") > strings.Index(text, "DEMO-1") {
 		t.Error("the order changed")
+	}
+}
+
+// Without a quote, an email is what it was before emails could have one.
+func TestWithoutQuote(t *testing.T) {
+	t.Parallel()
+	server := mailtest.New(t)
+	if err := sender(t, server.Addr).Send(t.Context(), Message{
+		To: "mei@example.com", Language: "en", Subject: "[DEMO-1] Broken", Title: "DEMO-1 Broken",
+		Text: Phrase{Key: "notification.comment", Values: map[string]string{"actor": "Ada"}},
+		Link: "https://gidora.example.com/browse/DEMO-1", Button: Phrase{Key: "email.open"},
+		Note: Phrase{Key: "email.why", Values: map[string]string{"site": "https://gidora.example.com"}},
+		Stop: "https://gidora.example.com/email/stop/abc",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, text, page := mailtest.Read(t, server.Messages()[0].Data)
+	const wantText = "Ada added a comment\n\nDEMO-1 Broken\n\nOpen the issue\nhttps://gidora.example.com/browse/DEMO-1\n\n" +
+		"You get this email because you have an account at https://gidora.example.com.\n\n" +
+		"Stop these emails\nhttps://gidora.example.com/email/stop/abc\n"
+	const wantPage = `<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>[DEMO-1] Broken</title></head>
+<body style="margin:24px;max-width:560px;font-family:sans-serif;font-size:16px;line-height:1.5">
+<p><bdi>Ada</bdi> added a comment</p>
+<p style="font-size:18px;font-weight:bold"><bdi>DEMO-1 Broken</bdi></p>
+<p><a href="https://gidora.example.com/browse/DEMO-1" style="display:inline-block;padding:12px 20px;background:#a50e13;color:#ffffff;font-weight:bold;text-decoration:none">Open the issue</a></p>
+<p style="font-size:14px">You get this email because you have an account at <bdi>https://gidora.example.com</bdi>.</p>
+<p style="font-size:14px"><a href="https://gidora.example.com/email/stop/abc">Stop these emails</a></p>
+</body>
+</html>
+`
+	if text != wantText {
+		t.Errorf("text = %q, want %q", text, wantText)
+	}
+	if page != wantPage {
+		t.Errorf("page = %q, want %q", page, wantPage)
+	}
+}
+
+func TestQuote(t *testing.T) {
+	t.Parallel()
+	server := mailtest.New(t)
+	// The last line is Hebrew, with markup that must not work and a space at its end.
+	said := "Two < three & so on\n\n  - <b>\u05e9\u05dc\u05d5\u05dd</b> "
+	if err := sender(t, server.Addr).Send(t.Context(), Message{
+		To: "mei@example.com", Language: "en", Subject: "[DEMO-1] Broken", Title: "DEMO-1 Broken",
+		Text: Phrase{Key: "notification.comment", Values: map[string]string{"actor": "Ada"}}, Quote: said,
+		Link: "https://gidora.example.com/browse/DEMO-1", Button: Phrase{Key: "email.open"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, text, page := mailtest.Read(t, server.Messages()[0].Data)
+	// Under the line that says who did what, and marked as someone's words.
+	if want := "Ada added a comment\n\n> Two < three & so on\n>\n>   - <b>\u05e9\u05dc\u05d5\u05dd</b>\n\nDEMO-1 Broken\n\n"; !strings.HasPrefix(text, want) {
+		t.Errorf("text = %q, want it to start with %q", text, want)
+	}
+	for _, want := range []string{
+		"<p><bdi>Ada</bdi> added a comment</p>\n<blockquote dir=\"auto\" style=\"",
+		"\">Two &lt; three &amp; so on<br><br>  - &lt;b&gt;\u05e9\u05dc\u05d5\u05dd&lt;/b&gt; </blockquote>\n<p style=\"font-size:18px;font-weight:bold\"><bdi>DEMO-1 Broken</bdi></p>",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("no %q in %q", want, page)
+		}
+	}
+	if strings.Contains(page, "<b>") || strings.Count(page, "<blockquote") != 1 {
+		t.Errorf("page = %q", page)
+	}
+}
+
+func TestQuotesInSummary(t *testing.T) {
+	t.Parallel()
+	server := mailtest.New(t)
+	line := Phrase{Key: "notification.comment", Values: map[string]string{"actor": "Ada"}}
+	if err := sender(t, server.Addr).Send(t.Context(), Message{
+		To: "mei@example.com", Language: "he", Text: Phrase{Key: "email.summary", Values: map[string]string{"count": "3"}},
+		Groups: []Group{{Title: "Demo", Issues: []Issue{{Title: "DEMO-1 Broken", Link: "https://gidora.example.com/browse/DEMO-1",
+			Lines: []Line{{Text: line, Quote: "One\nTwo <i>"}, {Text: line}, {Text: line, Quote: "Three"}}}}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, text, page := mailtest.Read(t, server.Messages()[0].Data)
+	// Each quote is under its own line, and a line without one is as before.
+	for _, want := range []string{"Ada\u2069\n  > One\n  > Two <i>\n- ", "Ada\u2069\n- ", "Ada\u2069\n  > Three\nhttps://gidora.example.com/browse/DEMO-1\n"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("no %q in %q", want, text)
+		}
+	}
+	for _, want := range []string{`lang="he" dir="rtl"`, "Ada</bdi><blockquote dir=\"auto\" style=\"", "\">One<br>Two &lt;i&gt;</blockquote></li>\n<li>",
+		"Ada</bdi></li>\n<li>", "\">Three</blockquote></li>\n</ul>"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("no %q in %q", want, page)
+		}
+	}
+	if strings.Count(text, "\n- ") != 3 || strings.Count(page, "<li>") != 3 || strings.Count(page, "<blockquote") != 2 {
+		t.Errorf("text = %q, page = %q", text, page)
 	}
 }

@@ -76,8 +76,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getDeviceSettings: ['/rest/gidora/1/device-settings'],
   setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],
+  changeEmailSettings: ['/rest/gidora/1/email', { commentText: true }],
   testEmail: ['/rest/gidora/1/email/test'],
   emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
+  emailInvitation: ['/rest/gidora/1/people/user-ada/invitation'],
   getEmailNotifications: ['/rest/gidora/1/email-notifications'],
   setEmailNotifications: ['/rest/gidora/1/email-notifications', false],
   stopEmails: ['/rest/gidora/1/email-stop/user-mei'],
@@ -338,6 +340,14 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   setBacklogSettings: ['/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: true }],
 }
 
+/** Turns passwords off, which takes an administrator who came through the provider: Mei. */
+async function withoutPasswords() {
+  handle = createMockServer('Example')
+  await call('PUT', '/rest/gidora/1/people/user-mei', { administrator: true })
+  await call('GET', ...examples.startOidc)
+  await call('PUT', '/rest/gidora/1/sign-in-settings', { passwords: false, accountDomains: [] })
+}
+
 describe('the contract', () => {
   it('has exactly the operations listed in operations.json and overlay.json', () => {
     const listed = JSON.parse(readFileSync('../api/operations.json', 'utf8')) as Record<string, Record<string, string[]>>
@@ -418,6 +428,7 @@ describe('the contract', () => {
     }
     if (id === 'completeSprint') await call('POST', sprint, { state: 'active', ...dates })
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
+    if (id === 'emailInvitation') await withoutPasswords()
     const reply = await call(method, ...examples[id])
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
@@ -739,6 +750,28 @@ describe('the mock server', () => {
     expect((await call('DELETE', path + '&accountId=user-mei')).status).toBe(400)
     await call('PUT', '/rest/gidora/1/sign-in-settings', { passwords: true, accountDomains: [], groups: [] })
     expect((await call('POST', path, { accountId: 'user-ada' })).status).toBe(201)
+  })
+
+  it('lets only administrators choose whether emails have the text of comments', async () => {
+    const path = '/rest/gidora/1/email'
+    expect((await call('GET', path)).body.commentText).toBe(false)
+    expect((await call('PUT', path, {})).status).toBe(400)
+    expect((await call('PUT', path, { commentText: 'yes' })).status).toBe(400)
+    expect((await call('PUT', path, { commentText: true })).status).toBe(204)
+    expect((await call('GET', path)).body.commentText).toBe(true)
+    await call('POST', ...examples.signIn)
+    expect((await call('PUT', path, { commentText: false })).status).toBe(403)
+  })
+
+  it('invites by email only while passwords are off', async () => {
+    const invite = (id: string) => call('POST', `/rest/gidora/1/people/${id}/invitation`)
+    expect((await invite('user-mei')).status).toBe(409)
+    await call('POST', ...examples.signIn)
+    expect((await invite('user-ada')).status).toBe(403)
+    await withoutPasswords()
+    expect((await invite('user-ada')).status).toBe(204)
+    // Nobody has the first of these, and the second is deactivated.
+    for (const id of ['nobody', 'user-former']) expect((await invite(id)).status, id).toBe(404)
   })
 
   it('returns the groups that are asked for by ID or name', async () => {
