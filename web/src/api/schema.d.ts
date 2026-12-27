@@ -2020,6 +2020,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFileLimits"];
+        put: operations["setDefaultFileLimit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/group": {
         parameters: {
             query?: never;
@@ -2493,6 +2509,22 @@ export interface paths {
         };
         get: operations["getEstimation"];
         put: operations["setEstimation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProjectFileUse"];
+        put: operations["setProjectFileLimit"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3434,6 +3466,35 @@ export interface components {
             /** @enum {string} */
             operator: "was" | "was in" | "was not in" | "was not";
             predicates: components["schemas"]["JqlQueryClauseTimePredicate"][];
+        };
+        FileLimitChange: {
+            /**
+             * Format: int64
+             * @description In bytes. Null removes the limit.
+             */
+            limit: number | null;
+        };
+        FileLimits: {
+            /**
+             * Format: int64
+             * @description In bytes, for projects without their own limit. Null for no limit.
+             */
+            defaultLimit: number | null;
+            projects: components["schemas"]["ProjectFileUse"][];
+        };
+        FileUse: {
+            /**
+             * Format: int64
+             * @description The bytes of the project's complete files.
+             */
+            used: number;
+            /**
+             * Format: int64
+             * @description The limit that applies, in bytes. Null for no limit.
+             */
+            limit: number | null;
+            /** @description Whether the limit is the project's own and not the default. */
+            own: boolean;
         };
         Filter: {
             /** Format: date-time */
@@ -4766,6 +4827,23 @@ export interface components {
             readonly projectTypeKey?: "software" | "service_desk" | "business" | "product_discovery";
             readonly self?: string;
             readonly simplified?: boolean;
+        };
+        ProjectFileUse: {
+            id: string;
+            key: string;
+            name: string;
+            /** @description Whether the project is in the trash. */
+            deleted: boolean;
+            /**
+             * Format: int64
+             * @description The bytes of its complete files.
+             */
+            used: number;
+            /**
+             * Format: int64
+             * @description Its own limit in bytes. Null if the default applies.
+             */
+            limit: number | null;
         };
         ProjectGroup: {
             groupId: string;
@@ -14714,6 +14792,83 @@ export interface operations {
             };
         };
     };
+    getFileLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileLimits"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setDefaultFileLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileLimitChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getManagedGroups: {
         parameters: {
             query?: never;
@@ -16274,6 +16429,101 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EstimationChange"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectFileUse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileUse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setProjectFileLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileLimitChange"];
             };
         };
         responses: {

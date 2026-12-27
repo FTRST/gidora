@@ -3472,6 +3472,31 @@ type FieldWasClause struct {
 // FieldWasClauseOperator defines model for FieldWasClause.Operator.
 type FieldWasClauseOperator string
 
+// FileLimitChange defines model for FileLimitChange.
+type FileLimitChange struct {
+	// Limit In bytes. Null removes the limit.
+	Limit *int64 `json:"limit"`
+}
+
+// FileLimits defines model for FileLimits.
+type FileLimits struct {
+	// DefaultLimit In bytes, for projects without their own limit. Null for no limit.
+	DefaultLimit *int64           `json:"defaultLimit"`
+	Projects     []ProjectFileUse `json:"projects"`
+}
+
+// FileUse defines model for FileUse.
+type FileUse struct {
+	// Limit The limit that applies, in bytes. Null for no limit.
+	Limit *int64 `json:"limit"`
+
+	// Own Whether the limit is the project's own and not the default.
+	Own bool `json:"own"`
+
+	// Used The bytes of the project's complete files.
+	Used int64 `json:"used"`
+}
+
 // Filter defines model for Filter.
 type Filter struct {
 	ApproximateLastUsed *time.Time               `json:"approximateLastUsed,omitempty"`
@@ -4918,6 +4943,21 @@ type ProjectDetails struct {
 
 // ProjectDetailsProjectTypeKey defines model for ProjectDetails.ProjectTypeKey.
 type ProjectDetailsProjectTypeKey string
+
+// ProjectFileUse defines model for ProjectFileUse.
+type ProjectFileUse struct {
+	// Deleted Whether the project is in the trash.
+	Deleted bool   `json:"deleted"`
+	Id      string `json:"id"`
+	Key     string `json:"key"`
+
+	// Limit Its own limit in bytes. Null if the default applies.
+	Limit *int64 `json:"limit"`
+	Name  string `json:"name"`
+
+	// Used The bytes of its complete files.
+	Used int64 `json:"used"`
+}
 
 // ProjectGroup defines model for ProjectGroup.
 type ProjectGroup struct {
@@ -7437,6 +7477,9 @@ type AddFieldSettingsJSONRequestBody = FieldSettings
 // ChangeFieldSettingsJSONRequestBody defines body for ChangeFieldSettings for application/json ContentType.
 type ChangeFieldSettingsJSONRequestBody = FieldSettings
 
+// SetDefaultFileLimitJSONRequestBody defines body for SetDefaultFileLimit for application/json ContentType.
+type SetDefaultFileLimitJSONRequestBody = FileLimitChange
+
 // RenameGroupJSONRequestBody defines body for RenameGroup for application/json ContentType.
 type RenameGroupJSONRequestBody = GroupChange
 
@@ -7484,6 +7527,9 @@ type SetBoardColumnsJSONRequestBody = BoardColumnsChange
 
 // SetEstimationJSONRequestBody defines body for SetEstimation for application/json ContentType.
 type SetEstimationJSONRequestBody = EstimationChange
+
+// SetProjectFileLimitJSONRequestBody defines body for SetProjectFileLimit for application/json ContentType.
+type SetProjectFileLimitJSONRequestBody = FileLimitChange
 
 // RestoreProjectJSONRequestBody defines body for RestoreProject for application/json ContentType.
 type RestoreProjectJSONRequestBody = ProjectRestoration

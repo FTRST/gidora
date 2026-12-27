@@ -233,6 +233,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAttachmentContent: ['/rest/api/3/attachment/content/58002'],
   getAttachmentThumbnail: ['/rest/api/3/attachment/thumbnail/58001'],
   getAttachmentMeta: ['/rest/api/3/attachment/meta'],
+  getFileLimits: ['/rest/gidora/1/files'],
+  setDefaultFileLimit: ['/rest/gidora/1/files', { limit: 100 << 20 }],
+  getProjectFileUse: ['/rest/gidora/1/project/DEMO/files'],
+  setProjectFileLimit: ['/rest/gidora/1/project/DEMO/files', { limit: null }],
   bulkGetGroups: ['/rest/api/3/group/bulk'],
   getUsersFromGroup: ['/rest/api/3/group/member?groupname=gidora-users'],
   getAllPermissions: ['/rest/api/3/permissions'],
@@ -605,6 +609,24 @@ describe('the mock server', () => {
     for (const q of ['attachments = EMPTY', 'attachments IN (log)', 'ORDER BY attachments']) {
       expect((await find(q)).status).toBe(400)
     }
+  })
+
+  it('limits the files of a project and counts them in the trash too', async () => {
+    const all = '/rest/gidora/1/files'
+    const [one, files] = ['/rest/gidora/1/project/DEMO/files', issue + '/attachments']
+    const { used } = (await call('GET', one)).body
+    expect((await call('GET', one)).body).toEqual({ used, limit: null, own: false })
+    for (const limit of [-1, 1.5, '5', undefined]) expect((await call('PUT', all, { limit })).status).toBe(400)
+    expect((await call('PUT', all, { limit: used })).status).toBe(204)
+    expect((await call('POST', files, form)).status).toBe(413)
+    expect((await call('PUT', one, { limit: used + 5 })).status).toBe(204)
+    expect((await call('POST', files, form)).status).toBe(200)
+    expect((await call('POST', files, form)).status).toBe(413)
+    expect((await call('GET', one)).body).toEqual({ used: used + 5, limit: used + 5, own: true })
+    await call('DELETE', '/rest/api/3/project/DEMO')
+    expect((await call('GET', all)).body.projects).toContainEqual(expect.objectContaining({ key: 'DEMO', deleted: true, used: used + 5, limit: used + 5 }))
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    for (const method of ['GET', 'PUT']) expect((await call(method, all, method === 'PUT' ? { limit: null } : undefined)).status).toBe(403)
   })
 
   it('finds issues by their sprint', async () => {
