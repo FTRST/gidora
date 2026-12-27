@@ -436,6 +436,31 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getAllStatuses: ['/rest/api/3/project/DEMO/statuses'],
   getAllLabels: ['/rest/api/3/label'],
   getUser: ['/rest/api/3/user?accountId=user-mei'],
+  getAllUsersDefault: ['/rest/api/3/users'],
+  findUsersForPicker: ['/rest/api/3/user/picker?query=Ada'],
+  findUsersAndGroups: ['/rest/api/3/groupuserpicker?query=gidora'],
+  findBulkAssignableUsers: ['/rest/api/3/user/assignable/multiProjectSearch?projectKeys=DEMO&query=Mei'],
+  findUsersWithAllPermissions: ['/rest/api/3/user/permission/search?projectKey=DEMO&permissions=CREATE_ISSUES'],
+  findUsersByQuery: ['/rest/api/3/user/search/query?query=is+reporter+of+DEMO'],
+  getPermittedProjects: ['/rest/api/3/permissions/project', { permissions: ['CREATE_ISSUES'] }],
+  getLocale: ['/rest/api/3/mypreferences/locale'],
+  getPreference: ['/rest/api/3/mypreferences?key=autoWatch'],
+  setPreference: ['/rest/api/3/mypreferences?key=autoWatch', 'false'],
+  removePreference: ['/rest/api/3/mypreferences?key=autoWatch'],
+  getProjectRoleDetails: ['/rest/api/3/project/DEMO/roledetails'],
+  setActors: ['/rest/api/3/project/DEMO/role/2', { categorisedActors: { 'atlassian-user-role-actor': ['user-mei'] } }],
+  getSecurityLevels: ['/rest/api/3/issuesecurityschemes/level'],
+  searchSecuritySchemes: ['/rest/api/3/issuesecurityschemes/search'],
+  searchProjectsUsingSecuritySchemes: ['/rest/api/3/issuesecurityschemes/project'],
+  associateSchemesToProjects: ['/rest/api/3/issuesecurityschemes/project', { projectId: '10000', schemeId: '60000' }],
+  setDefaultLevels: ['/rest/api/3/issuesecurityschemes/level/default', { defaultValues: [{ issueSecuritySchemeId: '60000', defaultLevelId: '60001' }] }],
+  getIssueSecurityLevelMembers: ['/rest/api/3/issuesecurityschemes/60000/members'],
+  updateIssueSecurityScheme: ['/rest/api/3/issuesecurityschemes/60000', { name: 'Team' }],
+  addSecurityLevel: ['/rest/api/3/issuesecurityschemes/60000/level', { levels: [{ name: 'Team' }] }],
+  updateSecurityLevel: ['/rest/api/3/issuesecurityschemes/60000/level/60001', { name: 'Team' }],
+  removeLevel: ['/rest/api/3/issuesecurityschemes/60000/level/60001'],
+  addSecurityLevelMembers: ['/rest/api/3/issuesecurityschemes/60000/level/60001/member', { members: [{ type: 'reporter' }] }],
+  removeMemberFromSecurityLevel: ['/rest/api/3/issuesecurityschemes/60000/level/60001/member/60002'],
   findUsers: ['/rest/api/3/user/search?query=ada'],
   findUsersWithBrowsePermission: ['/rest/api/3/user/viewissue/search?projectKey=DEMO'],
   bulkGetUsers: ['/rest/api/3/user/bulk?accountId=ada'],
@@ -637,7 +662,8 @@ describe('the contract', () => {
       // Two contexts can't both be for all projects.
       if (id === 'removeCustomFieldContextFromProjects') await call('DELETE', extra + '/context/10001')
     }
-    if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
+    if (['getSecurityLevels', 'searchSecuritySchemes', 'searchProjectsUsingSecuritySchemes', 'associateSchemesToProjects', 'setDefaultLevels', 'getIssueSecurityLevelMembers', 'updateIssueSecurityScheme', 'addSecurityLevel', 'updateSecurityLevel', 'removeLevel', 'addSecurityLevelMembers', 'removeMemberFromSecurityLevel', 'getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
+    if (id === 'removeMemberFromSecurityLevel') await call('PUT', ...examples.addSecurityLevelMembers)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'unarchiveIssues' || id === 'getArchivedIssues') await call('PUT', ...examples.archiveIssues)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)

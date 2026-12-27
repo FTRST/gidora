@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [People and security APIs](docs/designs/a23-people-operations.md) let clients find eligible people and projects, change personal settings, replace role members and manage issue security levels.
 - [Reports on dashboards](docs/designs/r6-report-gadgets.md) show sprint burndown, velocity, issues by status and issues created and finished. Each reader sees their own numbers and can open the full report.
 
 - [Workflow schemes](docs/designs/a18-workflow-schemes.md) let projects share a default workflow and choose different workflows for individual issue types.

@@ -127,7 +127,7 @@ func Require(ctx context.Context, tx pgx.Tx, viewer string, project int64, need 
 }
 
 // RequireOnIssue also checks grants that depend on the issue before the change.
-// It locks those of groups, by name or ID, that the viewer is in too.
+// It also locks the named groups before the roles.
 func RequireOnIssue(ctx context.Context, tx pgx.Tx, viewer string, project, issue int64, need Permission, groups ...string) (Grants, error) {
 	grants, err := require(ctx, tx, viewer, project, issue, need, groups...)
 	if err != nil {
@@ -211,20 +211,19 @@ func WorkflowsNaming(ctx context.Context, tx pgx.Tx, parameter, id string) ([]st
 }
 
 // LockRoles locks the groups and roles that can give the account a permission in
-// the project or let it make a move, and those of also, by name or ID, that it is
-// in. It runs after Require, which locks the project
-// and its scheme. Read permissions in a fresh snapshot afterwards, in case one
-// changed while we waited.
+// the project or let it make a move, plus any groups named by the caller.
+// Require locks the project and its schemes first. Read permissions in
+// a fresh snapshot afterwards, in case one changed while we waited.
 func LockRoles(ctx context.Context, tx pgx.Tx, viewer string, project int64, account string, also ...string) error {
 	// Someone who leaves a group must not finish a change with its permissions.
 	if _, err := tx.Exec(ctx, `SELECT g.id FROM groups g
-		WHERE g.id IN (SELECT group_id FROM group_people WHERE account_id = $2)
+		WHERE (g.id IN (SELECT group_id FROM group_people WHERE account_id = $2)
 			AND (g.id IN (SELECT group_id FROM project_groups WHERE project_id = $1)
 				OR g.id IN (SELECT s.group_id FROM permission_grants s JOIN projects p ON p.permission_scheme_id = s.scheme_id WHERE p.id = $1)
 					OR g.id IN (SELECT m.group_id FROM security_members m JOIN security_levels l ON l.id=m.level_id
 					JOIN projects p ON p.security_scheme_id=l.scheme_id WHERE p.id=$1)
 				OR EXISTS (SELECT 1 FROM projects p JOIN workflows w ON w.id IN (SELECT workflow_id FROM scheme_workflows WHERE scheme_id=p.workflow_scheme_id)
-					WHERE p.id = $1 AND g.id::text IN `+NamedInMoves("groupIds")+`)
+					WHERE p.id = $1 AND g.id::text IN `+NamedInMoves("groupIds")+`))
 				OR g.id::text = ANY($4) OR lower(g.name) IN (SELECT lower(name) FROM unnest($4::text[]) name))
 			AND $1 IN (SELECT visible_projects($3))
 		ORDER BY g.id FOR SHARE OF g`, project, account, viewer, also); err != nil {

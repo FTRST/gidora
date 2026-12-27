@@ -61,6 +61,8 @@ nothing limits repeated sign-in attempts.
   belong to the issue, even if only a limited comment refers to them.
 - [Permission schemes](designs/p9-scheme-choices.md) support people fields.
   There are no group fields. Security levels cannot use field values.
+- [People searches](designs/a23-people-operations.md) by structured query cover reporters and assignees
+  of a project. There are no default role members for future projects. Personal search columns stay in the browser.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
 - [Time tracking](designs/a9-time-tracking.md) uses five eight-hour days per week. The remaining

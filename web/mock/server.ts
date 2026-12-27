@@ -42,7 +42,8 @@ export function createMockServer(providers: string | { id: string; name: string;
     const text = operation.id === 'addAttachment' ? '' : await request.text()
     let body: unknown
     try {
-      body = text ? JSON.parse(text) : {}
+      body = operation.id === 'setPreference' && request.headers.get('Content-Type')?.startsWith('text/plain') && !text.startsWith('"')
+        ? text : text ? JSON.parse(text) : {}
     } catch {
       return failure(400, 'The request body is not valid JSON.')
     }
