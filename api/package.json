@@ -9,6 +9,9 @@
   },
   "devDependencies": {
     "openapi-typescript": "7.13.0",
-    "typescript": "5.9.3"
+    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2"
+  },
+  "overrides": {
+    "typescript": "$typescript"
   }
 }
