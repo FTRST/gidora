@@ -80,7 +80,7 @@ BEGIN
     IF source = 'users' THEN
         SELECT display_name INTO found FROM users WHERE account_id = v;
     ELSE
-        EXECUTE format('SELECT name FROM %I WHERE id = %L', source, v) INTO found;
+        EXECUTE format('SELECT name FROM %I WHERE id::text = %L', source, v) INTO found;
     END IF;
     RETURN nullif(audit_label(found), '');
 END;

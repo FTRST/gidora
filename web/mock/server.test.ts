@@ -489,7 +489,9 @@ describe('the contract', () => {
     const listed = JSON.parse(readFileSync('../api/operations.json', 'utf8')) as Record<string, Record<string, string[]>>
     const { paths } = JSON.parse(readFileSync('../api/overlay.json', 'utf8')) as { paths: Record<string, Record<string, { operationId: string }>> }
     const own = Object.values(paths).flatMap((methods) => Object.values(methods).map((o) => o.operationId))
-    const ids = [...Object.values(listed).flatMap((items) => Object.values(items).flat()), ...own]
+    // Two published APIs have an operation of this name.
+    const named = (source: string, id: string) => source === 'platform' && id === 'getConfiguration' ? 'getServerConfiguration' : id
+    const ids = [...Object.entries(listed).flatMap(([source, items]) => Object.values(items).flat().map((id) => named(source, id))), ...own]
     expect(operationList.map((o) => o.id).sort()).toEqual(ids.sort())
   })
 
