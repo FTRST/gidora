@@ -148,8 +148,9 @@ have up to 25 MiB. `GIDORA_ATTACHMENT_MB` changes that, and 0 turns uploads off.
 proxy in front of Gidora may have a lower limit of its own.
 
 Server administrators can limit what the files of each project use together: the page
-Limits for files, linked from Projects, sets a default and a limit for single projects.
-A project at its limit takes no new files and keeps the ones it has.
+Limits for files, linked from Projects, shows how much each uses. **Change limit** sets
+the default or the limit of one project. A project at its limit takes no new files and
+keeps the ones it has.
 
 ## Store files in a bucket
 

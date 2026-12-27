@@ -57,7 +57,7 @@ test('the settings say how providers are set up and what is wrong with groups', 
     await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: problem(code) }), { times: 1 })
     await page.reload()
     await expect(page.getByText(/^Last problem: .*2026/)).toBeVisible()
-    await expect(page.locator('#mappings')).toContainText(text)
+    await expect(page.locator('main')).toContainText(text)
     await expect(provider('Example')).toContainText('https://example.org/realm_access.roles')
   }
 })
@@ -72,7 +72,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     const leave = await serve(page)
     await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: problem('missing') }))
     await open(page, settings, locale, theme)
-    await expect(page.locator('#mappings')).toContainText('2026')
+    await expect(page.locator('main')).toContainText('2026')
     await check()
     await leave()
     await open(page, '/rest/gidora/1/oidc/signed-out?state=mock', locale, theme)

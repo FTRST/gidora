@@ -53,6 +53,14 @@ export async function clear(field: Locator) {
   await searchBox(field).locator('xpath=following-sibling::button').click()
 }
 
+/** Opens the dialog with the sign-in settings, at its tab for groups if wanted. */
+export async function signInDialog(page: Page, groups = false) {
+  await page.locator('main button').first().click()
+  const dialog = page.getByRole('dialog').filter({ has: page.locator('#sign-in-settings') })
+  if (groups) await dialog.getByRole('tab').last().click()
+  return dialog
+}
+
 /** Check the page or open dialog after its contents have loaded. */
 export async function checkPage(page: Page) {
   expect(await misaligned(page)).toEqual([])
@@ -66,7 +74,7 @@ const openers = {
   move: '[data-drag]',
   'new filter': 'main button[aria-expanded] + button',
   'new person': 'main button',
-  'new token': 'main section h2 + button:visible',
+  'new token': 'main section > div > h2 + button:visible',
 }
 export async function checkDialog(page: Page, name: keyof typeof openers) {
   await page.locator(openers[name]).first().click()

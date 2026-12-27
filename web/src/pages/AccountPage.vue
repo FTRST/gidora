@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import ChangePassword from '../account/ChangePassword.vue'
 import DeviceList from '../account/DeviceList.vue'
 import EmailSchedule from '../account/EmailSchedule.vue'
 import NotificationSettings from '../account/NotificationSettings.vue'
@@ -12,7 +13,6 @@ import ProjectNotifications from '../account/ProjectNotifications.vue'
 import ApiTokens from '../account/ApiTokens.vue'
 import Programs from '../account/Programs.vue'
 import { forget } from '../notifications/device'
-import PasswordForm from '../people/PasswordForm.vue'
 import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import PageHeader from '../ui/PageHeader.vue'
@@ -76,7 +76,7 @@ async function signOut() {
     <DeviceList v-if="session.push" />
     <EmailSchedule v-if="session.email || session.push" />
     <OidcLinks :passwords />
-    <PasswordForm v-if="passwords" />
+    <ChangePassword v-if="passwords" />
     <ApiTokens />
     <Programs personal />
   </div>

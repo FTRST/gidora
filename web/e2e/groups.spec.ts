@@ -15,10 +15,16 @@ test('a group gives its members a role in a project', async ({ page }) => {
   await dialog.getByLabel('Name').fill(group)
   await dialog.getByRole('button', { name: 'Add group' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(group)
-  await page.getByRole('button', { name: 'Add to group' }).click()
-  await expect(page.getByLabel('Person')).toBeFocused()
-  await choose(page.getByLabel('Person'), person, { value: accountId })
-  await page.getByRole('button', { name: 'Add to group' }).click()
+  await expect(dialog).toBeHidden()
+  const addPerson = page.getByRole('button', { name: 'Add to group' })
+  await addPerson.click()
+  await expect(dialog.getByLabel('Person')).toBeFocused()
+  await dialog.getByRole('button', { name: 'Add to group' }).click()
+  await expect(dialog.getByLabel('Person')).toHaveAccessibleDescription('Choose a person')
+  await choose(dialog.getByLabel('Person'), person, { value: accountId })
+  await dialog.getByRole('button', { name: 'Add to group' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(addPerson).toBeFocused()
   await expect(page.locator('main').getByRole('status')).toContainText(`Added ${person}`)
   await expect(page.getByRole('listitem').filter({ hasText: person })).toBeVisible()
 
@@ -49,11 +55,15 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
   test(`groups fit and are accessible in ${locale}, ${theme}`, async ({ page }) => {
     const made = await page.request.post('/rest/api/3/group', { data: { name: `${'x'.repeat(60)} ${crypto.randomUUID()}` } })
     const { groupId } = await made.json()
-    for (const [path, content] of [['/people/groups', 'main li'], [`/people/groups/${groupId}`, '#group-person']] as const) {
+    for (const [path, content] of [['/people/groups', 'main li'], [`/people/groups/${groupId}`, 'main button']] as const) {
       await open(page, path, locale, theme)
       await expect(page.locator(content).first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       await checkPage(page)
     }
+    await page.locator('main button').first().click()
+    await expect(page.getByRole('dialog').getByRole('combobox')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    await checkPage(page)
   })
 }

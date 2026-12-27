@@ -8,7 +8,7 @@ const steps = { name: 'steps.txt', mimeType: 'text/plain', buffer: Buffer.from('
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAi0lEQVR42u3XIRXAMAxF0eKxgrJZmbEKrZIKmIOhgH/W+04UXJKkbX3WEAACBAgQIEDHAa1xxw4gQIAAAQIECJBDERAgQIAAARKgeqB+WIAAAcoCEiBAgAABcklnLm9AgAClAwkQIECAAAECBCivaz7lAwgQIECAAAECBAjQ/4G8GoAAAQIkQIAKegHuekooqwyJmwAAAABJRU5ErkJggg==', 'base64')
 
 const row = (page: Page, key: string) => page.locator('main').getByRole('listitem').filter({ hasText: key })
-const limit = (page: Page, key: string) => row(page, key).getByRole('button', { name: /^Edit: Limit for/ })
+const limit = (page: Page, key: string) => row(page, key).getByRole('button', { name: 'Change limit' })
 /** The answer to a limit that the page saves: the default, or with `project` the one of a project. */
 const saved = (page: Page, project = false) => page.waitForResponse((r) =>
   r.request().method() === 'PUT' && (project ? /^\/rest\/gidora\/1\/project\/[^/]+\/files$/ : /^\/rest\/gidora\/1\/files$/).test(new URL(r.url()).pathname))
@@ -44,10 +44,13 @@ test('an administrator sets the default limit and removes it again, by keyboard'
   await page.getByRole('link', { name: 'Limits for files' }).click()
   await expect(page).toHaveURL('/file-limits')
   await expect(page).toHaveTitle('Limits for files · Gidora')
-  const change = page.getByRole('button', { name: /^Edit: Default limit/ })
-  await expect(change).toContainText('No limit')
+  const top = page.locator('main section').filter({ has: page.getByRole('heading', { name: 'Default limit' }) })
+  const change = top.getByRole('button', { name: 'Change limit' })
+  const dialog = page.getByRole('dialog', { name: 'Change limit' })
+  await expect(change).toHaveAccessibleDescription('Default limit')
+  await expect(top).toContainText('No limit')
   await change.press('Enter')
-  const field = page.getByLabel('Default limit')
+  const field = dialog.getByLabel('Default limit')
   await expect(field).toBeFocused()
   await expect(field).toHaveAccessibleDescription(/Leave the field empty for no limit/)
   await field.fill('2.5')
@@ -61,16 +64,19 @@ test('an administrator sets the default limit and removes it again, by keyboard'
   await page.keyboard.press('Enter')
   expect((await answer).status()).toBe(204)
   expect((await answer).request().postDataJSON()).toEqual({ limit: 1048576 * MiB })
+  await expect(dialog).toBeHidden()
   await expect(change).toBeFocused()
-  await expect(change).toContainText('1,024 GB')
+  await expect(top).toContainText('1,024 GB')
 
-  // Escape gives a change up.
+  // Escape asks before it gives a change up.
   await page.keyboard.press('Enter')
   await expect(field).toHaveValue('1048576')
   await field.fill('7')
   await page.keyboard.press('Escape')
+  await dialog.getByRole('button', { name: 'Discard' }).press('Enter')
+  await expect(dialog).toBeHidden()
   await expect(change).toBeFocused()
-  await expect(change).toContainText('1,024 GB')
+  await expect(top).toContainText('1,024 GB')
 
   await page.keyboard.press('Enter')
   answer = saved(page)
@@ -78,8 +84,9 @@ test('an administrator sets the default limit and removes it again, by keyboard'
   await page.keyboard.press('Enter')
   expect((await answer).status()).toBe(204)
   expect((await answer).request().postDataJSON()).toEqual({ limit: null })
+  await expect(dialog).toBeHidden()
   await expect(change).toBeFocused()
-  await expect(change).toContainText('No limit')
+  await expect(top).toContainText('No limit')
 })
 
 test('a project gets its own limit, fills up, and gets the default back', async ({ page }) => {
@@ -87,10 +94,11 @@ test('a project gets its own limit, fills up, and gets the default back', async 
   await addFile(page, issue)
   await open(page, '/file-limits')
   const item = row(page, key)
-  const field = item.getByLabel(`Limit for ${key}`)
-  const save = item.getByRole('button', { name: 'Save' })
+  const dialog = page.getByRole('dialog')
+  const field = dialog.getByLabel(`Limit for ${key}`)
+  const save = dialog.getByRole('button', { name: 'Save' })
   await expect(item).toContainText(/Used: .?3\s*(byte|B)/)
-  await expect(limit(page, key)).toContainText('the default')
+  await expect(item).toContainText('the default')
   await expect(item).not.toContainText('No room left')
 
   await limit(page, key).click()
@@ -101,8 +109,9 @@ test('a project gets its own limit, fills up, and gets the default back', async 
   await field.fill('1')
   await save.click()
   expect((await answer).request().postDataJSON()).toEqual({ limit: MiB })
+  await expect(dialog).toBeHidden()
   await expect(limit(page, key)).toBeFocused()
-  await expect(limit(page, key)).toContainText(/1 MB.*its own limit/)
+  await expect(item).toContainText(/1 MB.*its own limit/)
   await expect(item).not.toContainText('No room left')
   expect(await (await page.request.get(own(key))).json()).toEqual({ used: 3, limit: MiB, own: true })
 
@@ -114,14 +123,15 @@ test('a project gets its own limit, fills up, and gets the default back', async 
   await page.keyboard.press('Enter')
   expect((await answer).request().postDataJSON()).toEqual({ limit: 0 })
   await expect(item).toContainText('No room left. Nobody can add files to this project.')
-  await expect(limit(page, key)).toContainText(/0\s*(byte|B).*its own limit/)
+  await expect(item).toContainText(/Limit: .?0\s*(byte|B).*its own limit/)
 
+  await expect(dialog).toBeHidden()
   await limit(page, key).click()
   answer = saved(page, true)
   await field.fill('')
   await save.click()
   expect((await answer).request().postDataJSON()).toEqual({ limit: null })
-  await expect(limit(page, key)).toContainText('the default')
+  await expect(item).toContainText('the default')
   await expect(item).not.toContainText('No room left')
   expect(await (await page.request.get(own(key))).json()).toMatchObject({ used: 3, own: false })
 })
@@ -130,13 +140,13 @@ test('a project in the trash is listed, and nothing changes its limit', async ({
   const { key } = await limited(page, 5 * MiB)
   await open(page, '/file-limits')
   const item = row(page, key)
-  await expect(limit(page, key)).toContainText(/5 MB.*its own limit/)
+  await expect(item).toContainText(/5 MB.*its own limit/)
   await expect(item).not.toContainText('In the trash')
 
   // It goes to the trash while the page is open.
   expect((await page.request.delete(`/rest/api/3/project/${key}`)).status()).toBe(204)
   await limit(page, key).click()
-  const field = item.getByLabel(`Limit for ${key}`)
+  const field = page.getByRole('dialog').getByLabel(`Limit for ${key}`)
   await expect(field).toHaveValue('5')
   await field.fill('6')
   await page.keyboard.press('Enter')
@@ -181,7 +191,7 @@ test('people who manage a project read what its files use, and nobody else does'
   await open(page, `/projects/${key}`)
   await files(page).getByRole('link', { name: 'Limits for files' }).click()
   await expect(page).toHaveURL('/file-limits')
-  await expect(limit(page, key)).toContainText(/5 MB.*its own limit/)
+  await expect(row(page, key)).toContainText(/5 MB.*its own limit/)
 })
 
 test('a project without room refuses a file on the issue and says what to do', async ({ page }) => {
@@ -264,7 +274,7 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await check()
 
     await row(page, key).getByRole('button').press('Enter')
-    const field = row(page, key).getByRole('textbox')
+    const field = page.getByRole('dialog').getByRole('textbox')
     await expect(field).toBeFocused()
     await field.fill('1.5')
     await page.keyboard.press('Enter')

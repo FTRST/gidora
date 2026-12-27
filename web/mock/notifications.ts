@@ -234,7 +234,7 @@ export const notificationHandlers = {
     state.push = body.enabled
     return undefined
   },
-  getNotificationSettings: ({ state }: { state: State }) => ({ assignment: 'all' as const, mention: 'all' as const, status: 'all' as const, comment: 'all' as const, rule: 'all' as const, ...state.notify.get(state.me) }),
+  getNotificationSettings: ({ state }: { state: State }) => ({ assignment: 'all' as const, mention: 'all' as const, status: 'all' as const, comment: 'all' as const, update: 'all' as const, message: 'all' as const, rule: 'all' as const, ...state.notify.get(state.me) }),
   setNotificationSettings({ state, body }: { state: State; body: Record<string, 'all' | 'app' | 'none'> }) {
     if (Object.entries(body).some(([kind, choice]) => !events.includes(kind) || !['all', 'app', 'none'].includes(choice))) throw new ApiError(400, 'Send all, app or none for each event.')
     state.notify.set(state.me, { ...state.notify.get(state.me), ...body })

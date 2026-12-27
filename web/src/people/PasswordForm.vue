@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -11,7 +11,11 @@ import FormField from '../ui/FormField.vue'
 import PageHeader from '../ui/PageHeader.vue'
 import TextInput from '../ui/TextInput.vue'
 
+// Setting a password from a link, on a page of its own, or changing it in the
+// dialog of ChangePassword, which has the buttons.
 const props = defineProps<{ reset?: boolean }>()
+const emit = defineEmits<{ saved: [] }>()
+const dirty = defineModel<boolean>('dirty', { default: false })
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -22,7 +26,8 @@ const busy = ref(false)
 const message = ref('')
 const wrong = ref(false)
 const invalid = ref(false)
-useUnsaved(() => !!(current.value || password.value))
+watchEffect(() => (dirty.value = !!(current.value || password.value)))
+useUnsaved(() => !!props.reset && dirty.value)
 
 async function save() {
   if (busy.value) return
@@ -39,11 +44,11 @@ async function save() {
       : await api.PUT(path, { body: { current: current.value, password: password.value } })
     if (response.ok) {
       current.value = password.value = ''
+      if (!props.reset) return emit('saved')
       message.value = 'password.saved'
-      if (props.reset) {
-        await session.load()
-        await router.replace('/sign-in')
-      }
+      dirty.value = false
+      await session.load()
+      await router.replace('/sign-in')
     } else if (response.status === 429) message.value = 'signIn.limited'
     else if (response.status !== 400) message.value = response.status === 403 ? 'signIn.passwordsOff' : 'issue.saveFailed'
     else if (props.reset) message.value = 'password.expired'
@@ -60,18 +65,17 @@ async function save() {
 </script>
 
 <template>
-  <section class="max-w-md">
+  <div class="max-w-md">
     <PageHeader v-if="reset" :title="t('password.set')" />
-    <h2 v-else class="mb-3 text-lg">{{ t('password.change') }}</h2>
-    <form id="password-form" @submit.prevent="save">
+    <form id="password-form" novalidate @submit.prevent="save">
       <FormField v-if="!reset" :label="t('password.current')" :error="wrong ? t('password.wrong') : ''">
         <TextInput v-model="current" type="password" autocomplete="current-password" />
       </FormField>
       <FormField :label="t('password.new')" :hint="invalid ? '' : t('password.length')" :error="invalid ? t('password.length') : ''">
         <TextInput v-model="password" type="password" autocomplete="new-password" />
       </FormField>
-      <AppButton type="submit" variant="primary">{{ t('action.save') }}</AppButton>
+      <AppButton v-if="reset" type="submit" variant="primary">{{ t('action.save') }}</AppButton>
       <p role="status" class="mt-2">{{ message && t(message) }}</p>
     </form>
-  </section>
+  </div>
 </template>

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createMockServer } from '../mock/server'
-import { answerWith, checkPage, open } from './helpers'
+import { answerWith, checkPage, open, signInDialog } from './helpers'
 
 const root = '/rest/gidora/1/oidc'
 async function provider(page: Page, name = 'Example') {
@@ -135,19 +135,27 @@ test('administrators choose who gets an account and turn passwords off', async (
     return route.fulfill({ status: 204 })
   })
   await open(page, '/people/sign-in')
+  let dialog = await signInDialog(page)
   const passwords = page.getByRole('checkbox', { name: 'Allow signing in with a password' })
   await expect(passwords).toBeDisabled()
   await expect(passwords).toHaveAccessibleDescription(/first sign in through your provider/)
   settings.viaProvider = true
   await page.reload()
+  await expect(page.locator('main dl').first()).toContainText('example.com')
+  dialog = await signInDialog(page)
   const domains = page.getByLabel('Email domains whose people get an account')
   await expect(domains).toHaveValue('example.com')
   await domains.fill('wrong')
-  await page.getByRole('button', { name: 'Save' }).click()
+  // The mistake is on the other tab.
+  await dialog.getByRole('tab', { name: 'Groups' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(domains).toBeFocused()
   await domains.fill('example.com\nexample.org, example.net')
   await passwords.uncheck()
-  await page.getByRole('button', { name: 'Save' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Edit settings' })).toBeFocused()
+  await expect(page.locator('main dl').first()).toContainText(/example\.net.*Turned off/)
   await expect(page.getByText('Settings saved.')).toBeVisible()
   expect(sent).toEqual([{ passwords: false, accountDomains: ['example.com', 'example.org', 'example.net'].map((domain) => ({ domain, provider: 'main' })), groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] }])
 })
@@ -176,8 +184,14 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     await asAdministrator(page)
     await page.route('**/rest/gidora/1/sign-in-settings', (route) => route.fulfill({ json: { passwords: true, accountDomains: [{ domain: 'example.com', provider: 'main' }], providers: [{ id: 'main', name: 'Example', groupsClaim: 'groups', signOut: false }], viaProvider: false, groupsProvider: 'main', groupsSource: 'signIn', groups: [], administratorGroups: [] } }))
     await open(page, '/people/sign-in', locale, theme)
-    await expect(page.getByRole('checkbox')).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    await checkPage(page)
+    await expect(page.locator('main dl').first()).toBeVisible()
+    const fits = async () => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      await checkPage(page)
+    }
+    await fits()
+    const dialog = await signInDialog(page)
+    await expect(dialog.getByRole('checkbox')).toBeVisible()
+    await fits()
   })
 }
