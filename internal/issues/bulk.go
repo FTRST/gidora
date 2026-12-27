@@ -271,7 +271,7 @@ func (s *Service) bulkProgress(w http.ResponseWriter, r *http.Request, u auth.Us
 		httpapi.JSON(w, 200, result)
 	} else {
 		httpapi.JSON(w, 200, api.BulkOperationProgress{
-			TaskId: &p.Id, Created: &p.created, Updated: &p.updated, Status: new(api.BulkOperationProgressStatus(p.Status)),
+			TaskId: &p.Id, Created: new(p.created.UTC()), Updated: new(p.updated.UTC()), Status: new(api.BulkOperationProgressStatus(p.Status)),
 			ProgressPercent: &percent, TotalIssueCount: new(int32(total)), InvalidOrInaccessibleIssueCount: &p.hidden,
 			FailedAccessibleIssues: &p.failures, ProcessedAccessibleIssues: &p.processed,
 		})

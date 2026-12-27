@@ -15,6 +15,7 @@ export function edits(field: Custom, draft: Draft, value: unknown, mode: Mode): 
     case 'labels': return { labelsFields: [{ fieldId, bulkEditMultiSelectFieldOption, labels: String(value ?? '').split(/\s+/).filter(Boolean).map(name => ({ name })) }] }
     case 'components': return { multiselectComponents: { fieldId, bulkEditMultiSelectFieldOption, components: ids.map(id => ({ componentId: Number(id) })) } }
   }
+  if (fieldId === 'versions' || fieldId === 'fixVersions') return { multipleVersionPickerFields: [{ fieldId, bulkEditMultiSelectFieldOption, versions: ids.map(versionId => ({ versionId })) }] }
   switch (field.kind) {
     case 'datepicker': return { datePickerFields: [{ fieldId, date: value ? { formattedDate: String(value) } : undefined }] }
     case 'datetime': return { dateTimePickerFields: [{ fieldId, dateTime: { formattedDateTime: String(value) } }] }

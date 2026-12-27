@@ -22,7 +22,7 @@ func valuesOf[T any](p *[]T) []T {
 
 func bulkField(id string) bool {
 	switch id {
-	case "summary", "description", "issuetype", "priority", "duedate", "assignee", "reporter", "labels", "components":
+	case "summary", "description", "issuetype", "priority", "duedate", "assignee", "reporter", "labels", "components", "versions", "fixVersions":
 		return true
 	}
 	return strings.HasPrefix(id, "customfield_")
@@ -79,7 +79,7 @@ func bulkEdits(body api.IssueBulkEditPayload) (input, error) {
 	}
 	ref := func(id string) map[string]string { return map[string]string{"id": id} }
 	if f.Status != nil || f.TimeTrackingField != nil || f.OriginalEstimateField != nil ||
-		f.MultipleVersionPickerFields != nil || f.SingleVersionPickerFields != nil || f.ColorFields != nil || f.UrlFields != nil ||
+		f.SingleVersionPickerFields != nil || f.ColorFields != nil || f.UrlFields != nil ||
 		f.CascadingSelectFields != nil || f.SingleGroupPickerFields != nil || f.MultipleGroupPickerFields != nil {
 		return input{}, badBulk
 	}
@@ -108,6 +108,16 @@ func bulkEdits(body api.IssueBulkEditPayload) (input, error) {
 			items = append(items, ref(strconv.FormatInt(c.ComponentId, 10)))
 		}
 		list("components", string(v.BulkEditMultiSelectFieldOption), items)
+	}
+	for _, v := range valuesOf(f.MultipleVersionPickerFields) {
+		if v.FieldId != "versions" && v.FieldId != "fixVersions" || v.Versions == nil {
+			return input{}, badBulk
+		}
+		items := []any{}
+		for _, version := range v.Versions {
+			items = append(items, ref(deref(version.VersionId)))
+		}
+		list(v.FieldId, string(v.BulkEditMultiSelectFieldOption), items)
 	}
 	// A clearable field must never clear a different kind of built-in field.
 	valueFor := func(id string, value any, builtins ...string) {
@@ -233,7 +243,7 @@ func (s *Service) bulkOptions(w http.ResponseWriter, r *http.Request, u auth.Use
 				if f.Schema != nil && f.Schema.Custom != nil {
 					field.Type = new(fields.Kind(*f.Schema.Custom))
 				}
-				if id == "labels" || id == "components" {
+				if id == "labels" || id == "components" || id == "versions" || id == "fixVersions" {
 					field.MultiSelectFieldOptions = &[]api.IssueBulkEditFieldMultiSelectFieldOptions{"ADD", "REMOVE", "REPLACE", "REMOVE_ALL"}
 				}
 				out = append(out, field)

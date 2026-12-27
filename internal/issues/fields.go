@@ -33,8 +33,11 @@ type input struct {
 // setters change one field of an issue. The message they return is shown
 // beside the field.
 var setters = map[string]func(i *issue, value json.RawMessage) string{
-	"security":   setSecurity,
-	"components": setComponents,
+	"security":     setSecurity,
+	"components":   setList("components"),
+	"versions":     setList("versions"),
+	"fixVersions":  setList("fixVersions"),
+	"timetracking": setTracking,
 	"summary": func(i *issue, value json.RawMessage) string {
 		var text string
 		if json.Unmarshal(value, &text) != nil {
@@ -236,8 +239,8 @@ func (i *issue) apply(in input, custom map[string]json.RawMessage) map[string]st
 				switch {
 				case verb == "set":
 					set(name, value)
-				case name == "components" && (verb == "add" || verb == "remove"):
-					if message := i.changeComponents(verb, value); message != "" {
+				case listProblems[name] != "" && (verb == "add" || verb == "remove"):
+					if message := i.changeList(name, verb, value); message != "" {
 						errs[name] = message
 					}
 				case name != "labels" || verb != "add" && verb != "remove" || json.Unmarshal(value, &label) != nil:
@@ -326,7 +329,10 @@ func fieldInfo(origin string, viewer auth.User) []api.FieldCreateMetadata {
 	out[len(out)-1].DefaultValue = metadata.PriorityAPI(metadata.ByID(metadata.Priorities, metadata.PriorityMedium), origin)
 	add("assignee", "Assignee", "user", "", false, set, nil)
 	add("labels", "Labels", "array", "string", false, []string{"add", "set", "remove"}, nil)
-	add("components", "Components", "array", "component", false, []string{"add", "set", "remove"}, nil) // see formFields
+	add("components", "Components", "array", "component", false, []string{"add", "set", "remove"}, nil)    // see formFields
+	add("versions", "Affected versions", "array", "version", false, []string{"add", "set", "remove"}, nil) // see formFields
+	add("fixVersions", "Fix versions", "array", "version", false, []string{"add", "set", "remove"}, nil)   // see formFields
+	add("timetracking", "Time tracking", "timetracking", "", false, set, nil)
 	add("duedate", "Due date", "date", "", false, set, nil)
 	if access.ModifyReporter.Allows(viewer.Administrator, nil) {
 		add("reporter", "Reporter", "user", "", false, set, nil)

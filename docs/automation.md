@@ -1,7 +1,7 @@
 # Automation rules
 
 A rule changes issues by itself: "what arrives with the label `urgent` goes to Mei". It has an event,
-a condition in JQL if you like, and up to ten actions.
+a JQL condition (required for schedules), and up to ten actions.
 
 People who can administer a project manage its rules. The page of the project has a link to them.
 
@@ -12,7 +12,7 @@ People who can administer a project manage its rules. The page of the project ha
 
 1. Choose **Add rule**. Give it a name, choose when it acts, and add its actions. They run in the order of the list.
 2. The rule is saved turned off. Try it on an issue: the page says what it would change, or what goes wrong.
-   Nothing is saved or sent.
+   For a schedule, try the query instead. Nothing is saved or sent.
 3. Turn it on.
 
 Editing a rule that is on counts as soon as you save. If someone else saved it in between, what you typed
@@ -69,10 +69,40 @@ says so with `takenOver`. Turning a rule off changes nothing about that.
 | `changed` | Something in the history of an issue changed, its status too |
 | `moved` | The status is another one |
 | `commented` | A new comment |
+| `scheduled` | The chosen time on each selected day |
 
 Only what the rule's person can see counts. Changes to many issues at once, such as closing a
 sprint, and the import from Jira start no rules. The condition is about the issue as it is when the rule runs, usually a
 few seconds later.
+
+## Schedules
+
+Choose **On a schedule** and leave all days selected for a daily rule. Pick a time
+in steps of 15 minutes. Check the time zone before saving. Other project administrators
+can see it. It stays with the rule when someone else takes over.
+
+For example, use these properties with the name and actions above to remind people
+on Mondays and Fridays. To send a reminder, use just the comment action.
+
+```json
+{
+  "event": "scheduled",
+  "schedule": { "days": ["monday", "friday"], "time": "09:15", "timeZone": "Europe/Berlin" },
+  "jql": "labels = urgent ORDER BY updated ASC"
+}
+```
+
+Try it with `{}` at the same trial address. You get the number of matches you can
+see and the first five keys. No actions run. Turn the rule on to see `nextRun`.
+If the clock skips the time, the rule runs as soon as possible. If the time comes
+twice, only the first counts. After a stop, missed times count as one.
+
+Each time, the rule takes up to 100 matches in this project. Without an order in JQL,
+it takes the least recently updated first, then the lowest ID. The log warns about
+the limit on the last selected issue if you can see all the first 101 matches.
+The rule checks each issue again before acting. Each has its own log entry and
+counts separately towards ten failures in a row. After a restart only unfinished
+issues remain. Saving or turning off the rule cancels the rest.
 
 ## Actions
 

@@ -4,9 +4,23 @@
 
 - [Bulk changes](docs/designs/a14-bulk-changes.md) let you edit, change the status of, watch, stop watching or delete up to 1,000 search results. Follow progress, stop a job or see which issues failed.
 
+- [Time tracking](docs/designs/a9-time-tracking.md) adds estimates and work entries to issues.
+  You can limit an entry to a role or group and search or sort by time.
+
+- [Scheduled rules](docs/automation.md#schedules) can remind people or update up to 100 matching issues on the days you choose.
+
+- [Versions](docs/designs/a8-versions.md): plan what a project releases, with dates and an order, and see how
+  far each version is. Issues say which versions they affect and which fix them. Releasing a version can
+  move its unfinished issues to another one, and two versions can become one. JQL has `fixVersion`,
+  `affectedVersion` and functions such as `releasedVersions()`, search results have two more columns,
+  and the import from Jira brings versions along. The default screen gets both fields, which show only in
+  projects that have versions. Other screens stay as they are until an administrator adds them.
+- [Reports over time](docs/designs/r3-progress-reports.md): each project has a page with its velocity, which compares what was
+  planned and finished in the last ten closed sprints, and with its issues by status on each day. Each saved
+  filter has a page with the issues created and finished by week or day. Open them from the board, the backlog, the
+  closed sprints and the search.
 - The [dashboard API](docs/designs/r4-dashboards.md) lets you arrange gadgets, save their settings,
   share a dashboard and make a private copy. The page and reports will follow.
-
 - [Web links](docs/designs/a11-web-links.md) let you add, edit and remove links on an issue. Each title shows the destination host beside it.
 - [Issue votes](docs/designs/a12-issue-likes.md) let readers vote, withdraw a vote and see who voted.
   Search with `voter = currentUser()` or `votes > 0` and sort by the Votes column.

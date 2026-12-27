@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Schemas } from '../api/client'
 import { useDates } from '../app/dates'
+import { duration } from '../issues/duration'
+import { isPartField } from '../issues/customFields'
 import CustomValue from '../issues/CustomValue.vue'
 import { otherEnd } from '../issues/links'
 import { useNames } from '../issues/names'
@@ -34,11 +36,14 @@ const text = computed(() => {
     case 'security': return f?.security?.name
     case 'attachment': return n(f?.attachment?.length ?? 0)
     case 'watches': return n(f?.watches?.watchCount ?? 0)
+    case 'timeoriginalestimate': return duration(f?.timeoriginalestimate)
+    case 'timeestimate': return duration(f?.timeestimate)
+    case 'timespent': return duration(f?.timespent)
     case 'votes': return n(f?.votes?.votes ?? 0)
   }
 })
 const list = computed(() => props.column.id === 'labels' ? fields.value?.labels
-  : props.column.id === 'components' ? fields.value?.components?.map((c) => c.name)
+  : isPartField(props.column.id) ? fields.value?.[props.column.id]?.map((c) => c.name)
   : props.column.id === 'subtasks' ? fields.value?.subtasks?.map((i) => i.key)
   : props.column.id === 'closedSprints' ? fields.value?.closedSprints?.map((s) => s.name)
     : props.column.id === 'issuelinks' ? [...new Set(fields.value?.issuelinks?.map((l) => otherEnd(l).key))] : undefined)

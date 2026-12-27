@@ -136,6 +136,7 @@ const (
 	AutomationEventCommented AutomationEvent = "commented"
 	AutomationEventCreated   AutomationEvent = "created"
 	AutomationEventMoved     AutomationEvent = "moved"
+	AutomationEventScheduled AutomationEvent = "scheduled"
 )
 
 // Valid indicates whether the value is a known member of the AutomationEvent enum.
@@ -148,6 +149,8 @@ func (e AutomationEvent) Valid() bool {
 	case AutomationEventCreated:
 		return true
 	case AutomationEventMoved:
+		return true
+	case AutomationEventScheduled:
 		return true
 	default:
 		return false
@@ -178,6 +181,39 @@ func (e AutomationRuleStopped) Valid() bool {
 	case AutomationRuleStoppedInvalidQuery:
 		return true
 	case AutomationRuleStoppedPermission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationScheduleDays.
+const (
+	AutomationScheduleDaysFriday    AutomationScheduleDays = "friday"
+	AutomationScheduleDaysMonday    AutomationScheduleDays = "monday"
+	AutomationScheduleDaysSaturday  AutomationScheduleDays = "saturday"
+	AutomationScheduleDaysSunday    AutomationScheduleDays = "sunday"
+	AutomationScheduleDaysThursday  AutomationScheduleDays = "thursday"
+	AutomationScheduleDaysTuesday   AutomationScheduleDays = "tuesday"
+	AutomationScheduleDaysWednesday AutomationScheduleDays = "wednesday"
+)
+
+// Valid indicates whether the value is a known member of the AutomationScheduleDays enum.
+func (e AutomationScheduleDays) Valid() bool {
+	switch e {
+	case AutomationScheduleDaysFriday:
+		return true
+	case AutomationScheduleDaysMonday:
+		return true
+	case AutomationScheduleDaysSaturday:
+		return true
+	case AutomationScheduleDaysSunday:
+		return true
+	case AutomationScheduleDaysThursday:
+		return true
+	case AutomationScheduleDaysTuesday:
+		return true
+	case AutomationScheduleDaysWednesday:
 		return true
 	default:
 		return false
@@ -280,6 +316,30 @@ func (e BulkOperationProgressStatus) Valid() bool {
 	case BulkOperationProgressStatusFAILED:
 		return true
 	case BulkOperationProgressStatusRUNNING:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CategoryCountsCategory.
+const (
+	CategoryCountsCategoryDone          CategoryCountsCategory = "done"
+	CategoryCountsCategoryIndeterminate CategoryCountsCategory = "indeterminate"
+	CategoryCountsCategoryNew           CategoryCountsCategory = "new"
+	CategoryCountsCategoryUnknown       CategoryCountsCategory = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CategoryCountsCategory enum.
+func (e CategoryCountsCategory) Valid() bool {
+	switch e {
+	case CategoryCountsCategoryDone:
+		return true
+	case CategoryCountsCategoryIndeterminate:
+		return true
+	case CategoryCountsCategoryNew:
+		return true
+	case CategoryCountsCategoryUnknown:
 		return true
 	default:
 		return false
@@ -2319,31 +2379,31 @@ func (e ProvisioningProblem) Valid() bool {
 
 // Defines values for QuietHoursDays.
 const (
-	Friday    QuietHoursDays = "friday"
-	Monday    QuietHoursDays = "monday"
-	Saturday  QuietHoursDays = "saturday"
-	Sunday    QuietHoursDays = "sunday"
-	Thursday  QuietHoursDays = "thursday"
-	Tuesday   QuietHoursDays = "tuesday"
-	Wednesday QuietHoursDays = "wednesday"
+	QuietHoursDaysFriday    QuietHoursDays = "friday"
+	QuietHoursDaysMonday    QuietHoursDays = "monday"
+	QuietHoursDaysSaturday  QuietHoursDays = "saturday"
+	QuietHoursDaysSunday    QuietHoursDays = "sunday"
+	QuietHoursDaysThursday  QuietHoursDays = "thursday"
+	QuietHoursDaysTuesday   QuietHoursDays = "tuesday"
+	QuietHoursDaysWednesday QuietHoursDays = "wednesday"
 )
 
 // Valid indicates whether the value is a known member of the QuietHoursDays enum.
 func (e QuietHoursDays) Valid() bool {
 	switch e {
-	case Friday:
+	case QuietHoursDaysFriday:
 		return true
-	case Monday:
+	case QuietHoursDaysMonday:
 		return true
-	case Saturday:
+	case QuietHoursDaysSaturday:
 		return true
-	case Sunday:
+	case QuietHoursDaysSunday:
 		return true
-	case Thursday:
+	case QuietHoursDaysThursday:
 		return true
-	case Tuesday:
+	case QuietHoursDaysTuesday:
 		return true
-	case Wednesday:
+	case QuietHoursDaysWednesday:
 		return true
 	default:
 		return false
@@ -2794,6 +2854,51 @@ func (e TaskProgressBeanObjectStatus) Valid() bool {
 	}
 }
 
+// Defines values for TimeTrackingConfigurationDefaultUnit.
+const (
+	Day    TimeTrackingConfigurationDefaultUnit = "day"
+	Hour   TimeTrackingConfigurationDefaultUnit = "hour"
+	Minute TimeTrackingConfigurationDefaultUnit = "minute"
+	Week   TimeTrackingConfigurationDefaultUnit = "week"
+)
+
+// Valid indicates whether the value is a known member of the TimeTrackingConfigurationDefaultUnit enum.
+func (e TimeTrackingConfigurationDefaultUnit) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Minute:
+		return true
+	case Week:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TimeTrackingConfigurationTimeFormat.
+const (
+	Days   TimeTrackingConfigurationTimeFormat = "days"
+	Hours  TimeTrackingConfigurationTimeFormat = "hours"
+	Pretty TimeTrackingConfigurationTimeFormat = "pretty"
+)
+
+// Valid indicates whether the value is a known member of the TimeTrackingConfigurationTimeFormat enum.
+func (e TimeTrackingConfigurationTimeFormat) Valid() bool {
+	switch e {
+	case Days:
+		return true
+	case Hours:
+		return true
+	case Pretty:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TransitionUpdateDTOType.
 const (
 	TransitionUpdateDTOTypeDIRECTED TransitionUpdateDTOType = "DIRECTED"
@@ -2926,6 +3031,30 @@ func (e UserPermissionType) Valid() bool {
 	}
 }
 
+// Defines values for VersionMoveBeanPosition.
+const (
+	VersionMoveBeanPositionEarlier VersionMoveBeanPosition = "Earlier"
+	VersionMoveBeanPositionFirst   VersionMoveBeanPosition = "First"
+	VersionMoveBeanPositionLast    VersionMoveBeanPosition = "Last"
+	VersionMoveBeanPositionLater   VersionMoveBeanPosition = "Later"
+)
+
+// Valid indicates whether the value is a known member of the VersionMoveBeanPosition enum.
+func (e VersionMoveBeanPosition) Valid() bool {
+	switch e {
+	case VersionMoveBeanPositionEarlier:
+		return true
+	case VersionMoveBeanPositionFirst:
+		return true
+	case VersionMoveBeanPositionLast:
+		return true
+	case VersionMoveBeanPositionLater:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VisibilityType.
 const (
 	VisibilityTypeGroup VisibilityType = "group"
@@ -2985,6 +3114,9 @@ const (
 	SprintDeleted          WebhookEvent = "sprint_deleted"
 	SprintStarted          WebhookEvent = "sprint_started"
 	SprintUpdated          WebhookEvent = "sprint_updated"
+	WorklogCreated         WebhookEvent = "worklog_created"
+	WorklogDeleted         WebhookEvent = "worklog_deleted"
+	WorklogUpdated         WebhookEvent = "worklog_updated"
 )
 
 // Valid indicates whether the value is a known member of the WebhookEvent enum.
@@ -3025,6 +3157,12 @@ func (e WebhookEvent) Valid() bool {
 	case SprintStarted:
 		return true
 	case SprintUpdated:
+		return true
+	case WorklogCreated:
+		return true
+	case WorklogDeleted:
+		return true
+	case WorklogUpdated:
 		return true
 	default:
 		return false
@@ -3619,6 +3757,78 @@ func (e GetCommentsParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for AddWorklogParamsAdjustEstimate.
+const (
+	AddWorklogParamsAdjustEstimateAuto   AddWorklogParamsAdjustEstimate = "auto"
+	AddWorklogParamsAdjustEstimateLeave  AddWorklogParamsAdjustEstimate = "leave"
+	AddWorklogParamsAdjustEstimateManual AddWorklogParamsAdjustEstimate = "manual"
+	AddWorklogParamsAdjustEstimateNew    AddWorklogParamsAdjustEstimate = "new"
+)
+
+// Valid indicates whether the value is a known member of the AddWorklogParamsAdjustEstimate enum.
+func (e AddWorklogParamsAdjustEstimate) Valid() bool {
+	switch e {
+	case AddWorklogParamsAdjustEstimateAuto:
+		return true
+	case AddWorklogParamsAdjustEstimateLeave:
+		return true
+	case AddWorklogParamsAdjustEstimateManual:
+		return true
+	case AddWorklogParamsAdjustEstimateNew:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteWorklogParamsAdjustEstimate.
+const (
+	DeleteWorklogParamsAdjustEstimateAuto   DeleteWorklogParamsAdjustEstimate = "auto"
+	DeleteWorklogParamsAdjustEstimateLeave  DeleteWorklogParamsAdjustEstimate = "leave"
+	DeleteWorklogParamsAdjustEstimateManual DeleteWorklogParamsAdjustEstimate = "manual"
+	DeleteWorklogParamsAdjustEstimateNew    DeleteWorklogParamsAdjustEstimate = "new"
+)
+
+// Valid indicates whether the value is a known member of the DeleteWorklogParamsAdjustEstimate enum.
+func (e DeleteWorklogParamsAdjustEstimate) Valid() bool {
+	switch e {
+	case DeleteWorklogParamsAdjustEstimateAuto:
+		return true
+	case DeleteWorklogParamsAdjustEstimateLeave:
+		return true
+	case DeleteWorklogParamsAdjustEstimateManual:
+		return true
+	case DeleteWorklogParamsAdjustEstimateNew:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateWorklogParamsAdjustEstimate.
+const (
+	UpdateWorklogParamsAdjustEstimateAuto   UpdateWorklogParamsAdjustEstimate = "auto"
+	UpdateWorklogParamsAdjustEstimateLeave  UpdateWorklogParamsAdjustEstimate = "leave"
+	UpdateWorklogParamsAdjustEstimateManual UpdateWorklogParamsAdjustEstimate = "manual"
+	UpdateWorklogParamsAdjustEstimateNew    UpdateWorklogParamsAdjustEstimate = "new"
+)
+
+// Valid indicates whether the value is a known member of the UpdateWorklogParamsAdjustEstimate enum.
+func (e UpdateWorklogParamsAdjustEstimate) Valid() bool {
+	switch e {
+	case UpdateWorklogParamsAdjustEstimateAuto:
+		return true
+	case UpdateWorklogParamsAdjustEstimateLeave:
+		return true
+	case UpdateWorklogParamsAdjustEstimateManual:
+		return true
+	case UpdateWorklogParamsAdjustEstimateNew:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetAllIssueTypeSchemesParamsOrderBy.
 const (
 	GetAllIssueTypeSchemesParamsOrderById        GetAllIssueTypeSchemesParamsOrderBy = "id"
@@ -3889,6 +4099,63 @@ func (e GetProjectComponentsParamsComponentSource) Valid() bool {
 	}
 }
 
+// Defines values for GetProjectVersionsPaginatedParamsOrderBy.
+const (
+	GetProjectVersionsPaginatedParamsOrderByDescription      GetProjectVersionsPaginatedParamsOrderBy = "description"
+	GetProjectVersionsPaginatedParamsOrderByMinusDescription GetProjectVersionsPaginatedParamsOrderBy = "-description"
+	GetProjectVersionsPaginatedParamsOrderByMinusName        GetProjectVersionsPaginatedParamsOrderBy = "-name"
+	GetProjectVersionsPaginatedParamsOrderByMinusReleaseDate GetProjectVersionsPaginatedParamsOrderBy = "-releaseDate"
+	GetProjectVersionsPaginatedParamsOrderByMinusSequence    GetProjectVersionsPaginatedParamsOrderBy = "-sequence"
+	GetProjectVersionsPaginatedParamsOrderByMinusStartDate   GetProjectVersionsPaginatedParamsOrderBy = "-startDate"
+	GetProjectVersionsPaginatedParamsOrderByName             GetProjectVersionsPaginatedParamsOrderBy = "name"
+	GetProjectVersionsPaginatedParamsOrderByPlusDescription  GetProjectVersionsPaginatedParamsOrderBy = "+description"
+	GetProjectVersionsPaginatedParamsOrderByPlusName         GetProjectVersionsPaginatedParamsOrderBy = "+name"
+	GetProjectVersionsPaginatedParamsOrderByPlusReleaseDate  GetProjectVersionsPaginatedParamsOrderBy = "+releaseDate"
+	GetProjectVersionsPaginatedParamsOrderByPlusSequence     GetProjectVersionsPaginatedParamsOrderBy = "+sequence"
+	GetProjectVersionsPaginatedParamsOrderByPlusStartDate    GetProjectVersionsPaginatedParamsOrderBy = "+startDate"
+	GetProjectVersionsPaginatedParamsOrderByReleaseDate      GetProjectVersionsPaginatedParamsOrderBy = "releaseDate"
+	GetProjectVersionsPaginatedParamsOrderBySequence         GetProjectVersionsPaginatedParamsOrderBy = "sequence"
+	GetProjectVersionsPaginatedParamsOrderByStartDate        GetProjectVersionsPaginatedParamsOrderBy = "startDate"
+)
+
+// Valid indicates whether the value is a known member of the GetProjectVersionsPaginatedParamsOrderBy enum.
+func (e GetProjectVersionsPaginatedParamsOrderBy) Valid() bool {
+	switch e {
+	case GetProjectVersionsPaginatedParamsOrderByDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusSequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByMinusStartDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusDescription:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusName:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusSequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByPlusStartDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByReleaseDate:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderBySequence:
+		return true
+	case GetProjectVersionsPaginatedParamsOrderByStartDate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetRoleDetailsJSONBodyDefault.
 const (
 	SetRoleDetailsJSONBodyDefaultTrue SetRoleDetailsJSONBodyDefault = true
@@ -4054,7 +4321,7 @@ type AutomationAction struct {
 // AutomationActionRuleKey defines model for AutomationAction.RuleKey.
 type AutomationActionRuleKey string
 
-// AutomationEvent changed: each new entry in the history of an issue, moves too.
+// AutomationEvent changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 type AutomationEvent string
 
 // AutomationField A field that an action can set.
@@ -4078,20 +4345,24 @@ type AutomationRule struct {
 	Changed time.Time          `json:"changed"`
 	Created time.Time          `json:"created"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event AutomationEvent `json:"event"`
 	Id    string          `json:"id"`
 
-	// Jql Limits the issues. Empty for all.
+	// Jql Limits the issues. Only rules without a schedule can leave this empty.
 	Jql *string `json:"jql,omitempty"`
 
 	// JqlHidden The JQL names something that the caller can't see, so jql is left out.
-	JqlHidden *bool  `json:"jqlHidden,omitempty"`
-	Name      string `json:"name"`
-	Person    User   `json:"person"`
+	JqlHidden *bool      `json:"jqlHidden,omitempty"`
+	Name      string     `json:"name"`
+	NextRun   *time.Time `json:"nextRun,omitempty"`
+	Person    User       `json:"person"`
 
 	// Problem The key of the permission, or what is wrong with the action or the JQL.
 	Problem *string `json:"problem,omitempty"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 
 	// Stopped Why the server turned it off. account, access, permission: what the person lost.
 	Stopped *AutomationRuleStopped `json:"stopped,omitempty"`
@@ -4109,10 +4380,13 @@ type AutomationRuleChange struct {
 	Actions *[]AutomationAction `json:"actions,omitempty"`
 	Active  *bool               `json:"active,omitempty"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event *AutomationEvent `json:"event,omitempty"`
 	Jql   *string          `json:"jql,omitempty"`
 	Name  *string          `json:"name,omitempty"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 
 	// Version The version that this changes. 409 if it isn't the present one.
 	Version int32 `json:"version"`
@@ -4128,6 +4402,9 @@ type AutomationRun struct {
 		Key string `json:"key"`
 	} `json:"issue"`
 
+	// Limited The schedule selected the first 100 of more matches.
+	Limited *bool `json:"limited,omitempty"`
+
 	// Problem What went wrong. Left out if it worked.
 	Problem *string   `json:"problem,omitempty"`
 	Time    time.Time `json:"time"`
@@ -4142,6 +4419,21 @@ type AutomationRuns struct {
 	Values     []AutomationRun `json:"values"`
 }
 
+// AutomationSchedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+type AutomationSchedule struct {
+	// Days Select all seven days to run daily.
+	Days []AutomationScheduleDays `json:"days"`
+
+	// Time Local time in HH:mm, in steps of 15 minutes.
+	Time string `json:"time"`
+
+	// TimeZone IANA time zone.
+	TimeZone string `json:"timeZone"`
+}
+
+// AutomationScheduleDays defines model for AutomationSchedule.Days.
+type AutomationScheduleDays string
+
 // AutomationTrial What the rule would do now for the caller. Nothing of it stays.
 type AutomationTrial struct {
 	// Action Which action went wrong, from 1.
@@ -4151,9 +4443,13 @@ type AutomationTrial struct {
 	// Comments How many comments it would add.
 	Comments int32 `json:"comments"`
 
+	// Keys First five matching keys for a schedule.
+	Keys *[]string `json:"keys,omitempty"`
+
 	// Matches Whether the condition fits the issue.
 	Matches bool    `json:"matches"`
 	Problem *string `json:"problem,omitempty"`
+	Total   *int64  `json:"total,omitempty"`
 }
 
 // AvailableDashboardGadget defines model for AvailableDashboardGadget.
@@ -4388,6 +4684,25 @@ type BulkTransitionSubmitInput struct {
 	TransitionId           *string   `json:"transitionId,omitempty"`
 }
 
+// BulkWorklogKeyRequestBean defines model for BulkWorklogKeyRequestBean.
+type BulkWorklogKeyRequestBean struct {
+	Requests *[]WorklogCompositeKey `json:"requests,omitempty"`
+}
+
+// BulkWorklogKeyResponseBean defines model for BulkWorklogKeyResponseBean.
+type BulkWorklogKeyResponseBean struct {
+	Worklogs *[]WorklogKeyResult `json:"worklogs,omitempty"`
+}
+
+// CategoryCounts defines model for CategoryCounts.
+type CategoryCounts struct {
+	Category CategoryCountsCategory `json:"category"`
+	Counts   []int                  `json:"counts"`
+}
+
+// CategoryCountsCategory defines model for CategoryCounts.Category.
+type CategoryCountsCategory string
+
 // ChangeDetails defines model for ChangeDetails.
 type ChangeDetails struct {
 	Field      *string `json:"field,omitempty"`
@@ -4402,6 +4717,23 @@ type ChangeDetails struct {
 // ChangeFilterOwner defines model for ChangeFilterOwner.
 type ChangeFilterOwner struct {
 	AccountId string `json:"accountId"`
+}
+
+// ChangedWorklog defines model for ChangedWorklog.
+type ChangedWorklog struct {
+	Properties  *[]EntityProperty `json:"properties,omitempty"`
+	UpdatedTime *int64            `json:"updatedTime,omitempty"`
+	WorklogId   *int64            `json:"worklogId,omitempty"`
+}
+
+// ChangedWorklogs defines model for ChangedWorklogs.
+type ChangedWorklogs struct {
+	LastPage *bool             `json:"lastPage,omitempty"`
+	NextPage *string           `json:"nextPage,omitempty"`
+	Self     *string           `json:"self,omitempty"`
+	Since    *int64            `json:"since,omitempty"`
+	Until    *int64            `json:"until,omitempty"`
+	Values   *[]ChangedWorklog `json:"values,omitempty"`
 }
 
 // Changelog defines model for Changelog.
@@ -4708,6 +5040,12 @@ type CustomFieldOptionUpdate struct {
 	Value    *string `json:"value,omitempty"`
 }
 
+// CustomFieldReplacement defines model for CustomFieldReplacement.
+type CustomFieldReplacement struct {
+	CustomFieldId *int64 `json:"customFieldId,omitempty"`
+	MoveTo        *int64 `json:"moveTo,omitempty"`
+}
+
 // CustomFieldUpdatedContextOptionsList defines model for CustomFieldUpdatedContextOptionsList.
 type CustomFieldUpdatedContextOptionsList struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
@@ -4787,6 +5125,13 @@ type DefaultShareScope struct {
 
 // DefaultShareScopeScope defines model for DefaultShareScope.Scope.
 type DefaultShareScopeScope string
+
+// DeleteAndReplaceVersionBean defines model for DeleteAndReplaceVersionBean.
+type DeleteAndReplaceVersionBean struct {
+	CustomFieldReplacementList *[]CustomFieldReplacement `json:"customFieldReplacementList,omitempty"`
+	MoveAffectedIssuesTo       *int64                    `json:"moveAffectedIssuesTo,omitempty"`
+	MoveFixIssuesTo            *int64                    `json:"moveFixIssuesTo,omitempty"`
+}
 
 // Device defines model for Device.
 type Device struct {
@@ -5104,6 +5449,20 @@ type FilterDetails struct {
 	ViewUrl             *string               `json:"viewUrl,omitempty"`
 }
 
+// FilterProgress defines model for FilterProgress.
+type FilterProgress struct {
+	Days    []FilterProgressDay `json:"days"`
+	Guessed bool                `json:"guessed"`
+	Name    string              `json:"name"`
+}
+
+// FilterProgressDay defines model for FilterProgressDay.
+type FilterProgressDay struct {
+	Created  int    `json:"created"`
+	Day      string `json:"day"`
+	Finished int    `json:"finished"`
+}
+
 // FilterSubscription defines model for FilterSubscription.
 type FilterSubscription struct {
 	Group *GroupName `json:"group,omitempty"`
@@ -5370,30 +5729,36 @@ type IssueError struct {
 
 // IssueFields defines model for IssueFields.
 type IssueFields struct {
-	Assignee             *User               `json:"assignee"`
-	Attachment           *[]Attachment       `json:"attachment,omitempty"`
-	ClosedSprints        *[]Sprint           `json:"closedSprints,omitempty"`
-	Components           *[]ProjectComponent `json:"components,omitempty"`
-	Created              *string             `json:"created,omitempty"`
-	Description          *RichTextDocument   `json:"description"`
-	Duedate              *string             `json:"duedate"`
-	Issuelinks           *[]IssueLinkEnd     `json:"issuelinks,omitempty"`
-	Issuetype            *IssueTypeDetails   `json:"issuetype,omitempty"`
-	Labels               *[]string           `json:"labels,omitempty"`
-	Parent               *LinkedIssue        `json:"parent,omitempty"`
-	Priority             *Priority           `json:"priority,omitempty"`
-	Project              *Project            `json:"project,omitempty"`
-	Reporter             *User               `json:"reporter"`
-	Resolution           *Resolution         `json:"resolution"`
-	Security             *SecurityLevel      `json:"security"`
-	Sprint               *Sprint             `json:"sprint"`
-	Status               *StatusDetails      `json:"status,omitempty"`
-	Subtasks             *[]LinkedIssue      `json:"subtasks,omitempty"`
-	Summary              *string             `json:"summary,omitempty"`
-	Updated              *string             `json:"updated,omitempty"`
-	Votes                *Votes              `json:"votes,omitempty"`
-	Watches              *Watchers           `json:"watches,omitempty"`
-	AdditionalProperties map[string]any      `json:"-"`
+	Assignee             *User                `json:"assignee"`
+	Attachment           *[]Attachment        `json:"attachment,omitempty"`
+	ClosedSprints        *[]Sprint            `json:"closedSprints,omitempty"`
+	Components           *[]ProjectComponent  `json:"components,omitempty"`
+	Created              *string              `json:"created,omitempty"`
+	Description          *RichTextDocument    `json:"description"`
+	Duedate              *string              `json:"duedate"`
+	FixVersions          *[]Version           `json:"fixVersions,omitempty"`
+	Issuelinks           *[]IssueLinkEnd      `json:"issuelinks,omitempty"`
+	Issuetype            *IssueTypeDetails    `json:"issuetype,omitempty"`
+	Labels               *[]string            `json:"labels,omitempty"`
+	Parent               *LinkedIssue         `json:"parent,omitempty"`
+	Priority             *Priority            `json:"priority,omitempty"`
+	Project              *Project             `json:"project,omitempty"`
+	Reporter             *User                `json:"reporter"`
+	Resolution           *Resolution          `json:"resolution"`
+	Security             *SecurityLevel       `json:"security"`
+	Sprint               *Sprint              `json:"sprint"`
+	Status               *StatusDetails       `json:"status,omitempty"`
+	Subtasks             *[]LinkedIssue       `json:"subtasks,omitempty"`
+	Summary              *string              `json:"summary,omitempty"`
+	Timeestimate         *int64               `json:"timeestimate,omitempty"`
+	Timeoriginalestimate *int64               `json:"timeoriginalestimate,omitempty"`
+	Timespent            *int64               `json:"timespent,omitempty"`
+	Timetracking         *TimeTrackingDetails `json:"timetracking,omitempty"`
+	Updated              *string              `json:"updated,omitempty"`
+	Versions             *[]Version           `json:"versions,omitempty"`
+	Votes                *Votes               `json:"votes,omitempty"`
+	Watches              *Watchers            `json:"watches,omitempty"`
+	AdditionalProperties map[string]any       `json:"-"`
 }
 
 // IssueLink defines model for IssueLink.
@@ -6512,12 +6877,15 @@ type NewAutomationRule struct {
 	// Active True if left out.
 	Active *bool `json:"active,omitempty"`
 
-	// Event changed: each new entry in the history of an issue, moves too.
+	// Event changed includes moves. scheduled requires a schedule and a nonempty JQL query.
 	Event AutomationEvent `json:"event"`
 	Jql   *string         `json:"jql,omitempty"`
 
 	// Name At most 100 characters.
 	Name string `json:"name"`
+
+	// Schedule Run on these weekdays in the chosen time zone. Select the first 100 matches in this project, by oldest update then ID unless the query orders them.
+	Schedule *AutomationSchedule `json:"schedule,omitempty"`
 }
 
 // NewDevice defines model for NewDevice.
@@ -6866,6 +7234,17 @@ type PageBeanUserDetails struct {
 	Values     *[]UserDetails `json:"values,omitempty"`
 }
 
+// PageBeanVersion defines model for PageBeanVersion.
+type PageBeanVersion struct {
+	IsLast     *bool      `json:"isLast,omitempty"`
+	MaxResults *int32     `json:"maxResults,omitempty"`
+	NextPage   *string    `json:"nextPage,omitempty"`
+	Self       *string    `json:"self,omitempty"`
+	StartAt    *int64     `json:"startAt,omitempty"`
+	Total      *int64     `json:"total,omitempty"`
+	Values     *[]Version `json:"values,omitempty"`
+}
+
 // PageOfChangelogs defines model for PageOfChangelogs.
 type PageOfChangelogs struct {
 	Histories  *[]Changelog `json:"histories,omitempty"`
@@ -6922,6 +7301,15 @@ type PageOfStatuses struct {
 	StartAt    *int64        `json:"startAt,omitempty"`
 	Total      *int64        `json:"total,omitempty"`
 	Values     *[]JiraStatus `json:"values,omitempty"`
+}
+
+// PageOfWorklogs defines model for PageOfWorklogs.
+type PageOfWorklogs struct {
+	MaxResults           *int32         `json:"maxResults,omitempty"`
+	StartAt              *int32         `json:"startAt,omitempty"`
+	Total                *int32         `json:"total,omitempty"`
+	Worklogs             *[]Worklog     `json:"worklogs,omitempty"`
+	AdditionalProperties map[string]any `json:"-"`
 }
 
 // PagedListUserDetailsApplicationUser defines model for PagedListUserDetailsApplicationUser.
@@ -8219,6 +8607,13 @@ type StatusCategory struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// StatusCounts defines model for StatusCounts.
+type StatusCounts struct {
+	Counts []int   `json:"counts"`
+	Id     *string `json:"id,omitempty"`
+	Name   string  `json:"name"`
+}
+
 // StatusCreate defines model for StatusCreate.
 type StatusCreate struct {
 	Description    *string                    `json:"description,omitempty"`
@@ -8264,6 +8659,14 @@ type StatusEditStatusCategory string
 // StatusEdits defines model for StatusEdits.
 type StatusEdits struct {
 	Statuses []StatusEdit `json:"statuses"`
+}
+
+// StatusHistory defines model for StatusHistory.
+type StatusHistory struct {
+	Categories []CategoryCounts `json:"categories"`
+	Days       []string         `json:"days"`
+	Guessed    bool             `json:"guessed"`
+	Statuses   []StatusCounts   `json:"statuses"`
 }
 
 // StatusLayoutUpdate defines model for StatusLayoutUpdate.
@@ -8360,6 +8763,20 @@ type TaskProgressBeanObject struct {
 
 // TaskProgressBeanObjectStatus defines model for TaskProgressBeanObject.Status.
 type TaskProgressBeanObjectStatus string
+
+// TimeTrackingConfiguration defines model for TimeTrackingConfiguration.
+type TimeTrackingConfiguration struct {
+	DefaultUnit        TimeTrackingConfigurationDefaultUnit `json:"defaultUnit"`
+	TimeFormat         TimeTrackingConfigurationTimeFormat  `json:"timeFormat"`
+	WorkingDaysPerWeek float64                              `json:"workingDaysPerWeek"`
+	WorkingHoursPerDay float64                              `json:"workingHoursPerDay"`
+}
+
+// TimeTrackingConfigurationDefaultUnit defines model for TimeTrackingConfiguration.DefaultUnit.
+type TimeTrackingConfigurationDefaultUnit string
+
+// TimeTrackingConfigurationTimeFormat defines model for TimeTrackingConfiguration.TimeFormat.
+type TimeTrackingConfigurationTimeFormat string
 
 // TimeTrackingDetails defines model for TimeTrackingDetails.
 type TimeTrackingDetails struct {
@@ -8549,6 +8966,20 @@ type ValueOperand struct {
 	Value        string  `json:"value"`
 }
 
+// Velocity defines model for Velocity.
+type Velocity struct {
+	Field   *EstimateField   `json:"field,omitempty"`
+	Guessed bool             `json:"guessed"`
+	Sprints []VelocitySprint `json:"sprints"`
+}
+
+// VelocitySprint defines model for VelocitySprint.
+type VelocitySprint struct {
+	Finished *SprintWork `json:"finished,omitempty"`
+	Planned  *SprintWork `json:"planned,omitempty"`
+	Sprint   Sprint      `json:"sprint"`
+}
+
 // Version defines model for Version.
 type Version struct {
 	Approvers                 *[]VersionApprover   `json:"approvers,omitempty"`
@@ -8581,6 +9012,15 @@ type VersionApprover struct {
 	AdditionalProperties map[string]any `json:"-"`
 }
 
+// VersionIssueCounts defines model for VersionIssueCounts.
+type VersionIssueCounts struct {
+	CustomFieldUsage                         *[]VersionUsageInCustomField `json:"customFieldUsage,omitempty"`
+	IssueCountWithCustomFieldsShowingVersion *int64                       `json:"issueCountWithCustomFieldsShowingVersion,omitempty"`
+	IssuesAffectedCount                      *int64                       `json:"issuesAffectedCount,omitempty"`
+	IssuesFixedCount                         *int64                       `json:"issuesFixedCount,omitempty"`
+	Self                                     *string                      `json:"self,omitempty"`
+}
+
 // VersionIssuesStatus defines model for VersionIssuesStatus.
 type VersionIssuesStatus struct {
 	Done                 *int64         `json:"done,omitempty"`
@@ -8588,6 +9028,29 @@ type VersionIssuesStatus struct {
 	ToDo                 *int64         `json:"toDo,omitempty"`
 	Unmapped             *int64         `json:"unmapped,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// VersionMoveBean defines model for VersionMoveBean.
+type VersionMoveBean struct {
+	After    *string                  `json:"after,omitempty"`
+	Position *VersionMoveBeanPosition `json:"position,omitempty"`
+}
+
+// VersionMoveBeanPosition defines model for VersionMoveBean.Position.
+type VersionMoveBeanPosition string
+
+// VersionUnresolvedIssuesCount defines model for VersionUnresolvedIssuesCount.
+type VersionUnresolvedIssuesCount struct {
+	IssuesCount           *int64  `json:"issuesCount,omitempty"`
+	IssuesUnresolvedCount *int64  `json:"issuesUnresolvedCount,omitempty"`
+	Self                  *string `json:"self,omitempty"`
+}
+
+// VersionUsageInCustomField defines model for VersionUsageInCustomField.
+type VersionUsageInCustomField struct {
+	CustomFieldId                      *int64  `json:"customFieldId,omitempty"`
+	FieldName                          *string `json:"fieldName,omitempty"`
+	IssueCountWithVersionInCustomField *int64  `json:"issueCountWithVersionInCustomField,omitempty"`
 }
 
 // Visibility defines model for Visibility.
@@ -8924,6 +9387,41 @@ type WorkflowUpdateResponse struct {
 	Workflows *[]JiraWorkflow       `json:"workflows,omitempty"`
 }
 
+// Worklog defines model for Worklog.
+type Worklog struct {
+	Author               *UserDetails      `json:"author,omitempty"`
+	Comment              any               `json:"comment,omitempty"`
+	Created              *time.Time        `json:"created,omitempty"`
+	Id                   *string           `json:"id,omitempty"`
+	IssueId              *string           `json:"issueId,omitempty"`
+	Properties           *[]EntityProperty `json:"properties,omitempty"`
+	Self                 *string           `json:"self,omitempty"`
+	Started              *time.Time        `json:"started,omitempty"`
+	TimeSpent            *string           `json:"timeSpent,omitempty"`
+	TimeSpentSeconds     *int64            `json:"timeSpentSeconds,omitempty"`
+	UpdateAuthor         *UserDetails      `json:"updateAuthor,omitempty"`
+	Updated              *time.Time        `json:"updated,omitempty"`
+	Visibility           *Visibility       `json:"visibility,omitempty"`
+	AdditionalProperties map[string]any    `json:"-"`
+}
+
+// WorklogCompositeKey defines model for WorklogCompositeKey.
+type WorklogCompositeKey struct {
+	IssueId   *int64 `json:"issueId,omitempty"`
+	WorklogId *int64 `json:"worklogId,omitempty"`
+}
+
+// WorklogIdsRequestBean defines model for WorklogIdsRequestBean.
+type WorklogIdsRequestBean struct {
+	Ids []int64 `json:"ids"`
+}
+
+// WorklogKeyResult defines model for WorklogKeyResult.
+type WorklogKeyResult struct {
+	IssueId   *int64 `json:"issueId,omitempty"`
+	WorklogId *int64 `json:"worklogId,omitempty"`
+}
+
 // MoveIssuesToBacklogForBoardJSONBody defines body for MoveIssuesToBacklogForBoard for application/json ContentType.
 type MoveIssuesToBacklogForBoardJSONBody struct {
 	Issues            *[]string `json:"issues,omitempty"`
@@ -8992,6 +9490,13 @@ type GetAllSprintsParams struct {
 	StartAt    *int64          `form:"startAt,omitempty" json:"startAt,omitempty"`
 	MaxResults *int32          `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	State      *map[string]any `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// GetAllVersionsParams defines parameters for GetAllVersions.
+type GetAllVersionsParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Released   *string `form:"released,omitempty" json:"released,omitempty"`
 }
 
 // RemoveIssuesFromEpicJSONBody defines body for RemoveIssuesFromEpic for application/json ContentType.
@@ -9496,6 +10001,57 @@ type RemoveWatcherParams struct {
 // AddWatcherJSONBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONBody = string
 
+// GetIssueWorklogParams defines parameters for GetIssueWorklog.
+type GetIssueWorklogParams struct {
+	StartAt       *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults    *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	StartedAfter  *int64  `form:"startedAfter,omitempty" json:"startedAfter,omitempty"`
+	StartedBefore *int64  `form:"startedBefore,omitempty" json:"startedBefore,omitempty"`
+	Expand        *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// AddWorklogParams defines parameters for AddWorklog.
+type AddWorklogParams struct {
+	NotifyUsers          *bool                           `form:"notifyUsers,omitempty" json:"notifyUsers,omitempty"`
+	AdjustEstimate       *AddWorklogParamsAdjustEstimate `form:"adjustEstimate,omitempty" json:"adjustEstimate,omitempty"`
+	NewEstimate          *string                         `form:"newEstimate,omitempty" json:"newEstimate,omitempty"`
+	ReduceBy             *string                         `form:"reduceBy,omitempty" json:"reduceBy,omitempty"`
+	Expand               *string                         `form:"expand,omitempty" json:"expand,omitempty"`
+	OverrideEditableFlag *bool                           `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
+}
+
+// AddWorklogParamsAdjustEstimate defines parameters for AddWorklog.
+type AddWorklogParamsAdjustEstimate string
+
+// DeleteWorklogParams defines parameters for DeleteWorklog.
+type DeleteWorklogParams struct {
+	NotifyUsers          *bool                              `form:"notifyUsers,omitempty" json:"notifyUsers,omitempty"`
+	AdjustEstimate       *DeleteWorklogParamsAdjustEstimate `form:"adjustEstimate,omitempty" json:"adjustEstimate,omitempty"`
+	NewEstimate          *string                            `form:"newEstimate,omitempty" json:"newEstimate,omitempty"`
+	IncreaseBy           *string                            `form:"increaseBy,omitempty" json:"increaseBy,omitempty"`
+	OverrideEditableFlag *bool                              `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
+}
+
+// DeleteWorklogParamsAdjustEstimate defines parameters for DeleteWorklog.
+type DeleteWorklogParamsAdjustEstimate string
+
+// GetWorklogParams defines parameters for GetWorklog.
+type GetWorklogParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// UpdateWorklogParams defines parameters for UpdateWorklog.
+type UpdateWorklogParams struct {
+	NotifyUsers          *bool                              `form:"notifyUsers,omitempty" json:"notifyUsers,omitempty"`
+	AdjustEstimate       *UpdateWorklogParamsAdjustEstimate `form:"adjustEstimate,omitempty" json:"adjustEstimate,omitempty"`
+	NewEstimate          *string                            `form:"newEstimate,omitempty" json:"newEstimate,omitempty"`
+	Expand               *string                            `form:"expand,omitempty" json:"expand,omitempty"`
+	OverrideEditableFlag *bool                              `form:"overrideEditableFlag,omitempty" json:"overrideEditableFlag,omitempty"`
+}
+
+// UpdateWorklogParamsAdjustEstimate defines parameters for UpdateWorklog.
+type UpdateWorklogParamsAdjustEstimate string
+
 // GetSecurityLevelMembersParams defines parameters for GetSecurityLevelMembers.
 type GetSecurityLevelMembersParams struct {
 	StartAt    *string   `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -9710,6 +10266,24 @@ type GetProjectRoleParams struct {
 	ExcludeInactiveUsers *bool `form:"excludeInactiveUsers,omitempty" json:"excludeInactiveUsers,omitempty"`
 }
 
+// GetProjectVersionsPaginatedParams defines parameters for GetProjectVersionsPaginated.
+type GetProjectVersionsPaginatedParams struct {
+	StartAt    *int64                                    `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32                                    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	OrderBy    *GetProjectVersionsPaginatedParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Query      *string                                   `form:"query,omitempty" json:"query,omitempty"`
+	Status     *string                                   `form:"status,omitempty" json:"status,omitempty"`
+	Expand     *string                                   `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetProjectVersionsPaginatedParamsOrderBy defines parameters for GetProjectVersionsPaginated.
+type GetProjectVersionsPaginatedParamsOrderBy string
+
+// GetProjectVersionsParams defines parameters for GetProjectVersions.
+type GetProjectVersionsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // GetAssignedPermissionSchemeParams defines parameters for GetAssignedPermissionScheme.
 type GetAssignedPermissionSchemeParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
@@ -9841,6 +10415,11 @@ type GetAllUsersParams struct {
 	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// GetVersionParams defines parameters for GetVersion.
+type GetVersionParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // SearchWorkflowsParams defines parameters for SearchWorkflows.
 type SearchWorkflowsParams struct {
 	StartAt     *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
@@ -9853,11 +10432,34 @@ type SearchWorkflowsParams struct {
 	ProjectId   *int64  `form:"projectId,omitempty" json:"projectId,omitempty"`
 }
 
+// GetIdsOfWorklogsDeletedSinceParams defines parameters for GetIdsOfWorklogsDeletedSince.
+type GetIdsOfWorklogsDeletedSinceParams struct {
+	Since *int64 `form:"since,omitempty" json:"since,omitempty"`
+}
+
+// GetWorklogsForIdsParams defines parameters for GetWorklogsForIds.
+type GetWorklogsForIdsParams struct {
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetIdsOfWorklogsModifiedSinceParams defines parameters for GetIdsOfWorklogsModifiedSince.
+type GetIdsOfWorklogsModifiedSinceParams struct {
+	Since  *int64  `form:"since,omitempty" json:"since,omitempty"`
+	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // SetAutoWatchJSONBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONBody = bool
 
 // SetEmailNotificationsJSONBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONBody = bool
+
+// GetFilterProgressParams defines parameters for GetFilterProgress.
+type GetFilterProgressParams struct {
+	From     string `form:"from" json:"from"`
+	To       string `form:"to" json:"to"`
+	TimeZone string `form:"timeZone" json:"timeZone"`
+}
 
 // FindGroupsToMentionParams defines parameters for FindGroupsToMention.
 type FindGroupsToMentionParams struct {
@@ -9993,8 +10595,15 @@ type GetAutomationRunsParams struct {
 
 // TryAutomationRuleJSONBody defines body for TryAutomationRule for application/json ContentType.
 type TryAutomationRuleJSONBody struct {
-	// Issue The ID or key of an issue of the project.
-	Issue string `json:"issue"`
+	// Issue Required except for scheduled rules. Send {} for a scheduled trial.
+	Issue *string `json:"issue,omitempty"`
+}
+
+// GetStatusHistoryParams defines parameters for GetStatusHistory.
+type GetStatusHistoryParams struct {
+	From     string `form:"from" json:"from"`
+	To       string `form:"to" json:"to"`
+	TimeZone string `form:"timeZone" json:"timeZone"`
 }
 
 // SetProjectWorkflowJSONBody defines body for SetProjectWorkflow for application/json ContentType.
@@ -10137,6 +10746,9 @@ type CreateComponentJSONRequestBody = ProjectComponent
 // UpdateComponentJSONRequestBody defines body for UpdateComponent for application/json ContentType.
 type UpdateComponentJSONRequestBody = ProjectComponent
 
+// SetSharedTimeTrackingConfigurationJSONRequestBody defines body for SetSharedTimeTrackingConfiguration for application/json ContentType.
+type SetSharedTimeTrackingConfigurationJSONRequestBody = TimeTrackingConfiguration
+
 // CreateDashboardJSONRequestBody defines body for CreateDashboard for application/json ContentType.
 type CreateDashboardJSONRequestBody = DashboardDetails
 
@@ -10263,6 +10875,12 @@ type DoTransitionJSONRequestBody = IssueUpdateDetails
 // AddWatcherJSONRequestBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONRequestBody = AddWatcherJSONBody
 
+// AddWorklogJSONRequestBody defines body for AddWorklog for application/json ContentType.
+type AddWorklogJSONRequestBody = Worklog
+
+// UpdateWorklogJSONRequestBody defines body for UpdateWorklog for application/json ContentType.
+type UpdateWorklogJSONRequestBody = Worklog
+
 // LinkIssuesJSONRequestBody defines body for LinkIssues for application/json ContentType.
 type LinkIssuesJSONRequestBody = LinkIssueRequestJsonBean
 
@@ -10362,6 +10980,18 @@ type UpdateStatusesJSONRequestBody = StatusUpdateRequest
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = NewUserDetails
 
+// CreateVersionJSONRequestBody defines body for CreateVersion for application/json ContentType.
+type CreateVersionJSONRequestBody = Version
+
+// UpdateVersionJSONRequestBody defines body for UpdateVersion for application/json ContentType.
+type UpdateVersionJSONRequestBody = Version
+
+// MoveVersionJSONRequestBody defines body for MoveVersion for application/json ContentType.
+type MoveVersionJSONRequestBody = VersionMoveBean
+
+// DeleteAndReplaceVersionJSONRequestBody defines body for DeleteAndReplaceVersion for application/json ContentType.
+type DeleteAndReplaceVersionJSONRequestBody = DeleteAndReplaceVersionBean
+
 // ReadWorkflowsJSONRequestBody defines body for ReadWorkflows for application/json ContentType.
 type ReadWorkflowsJSONRequestBody = WorkflowReadRequest
 
@@ -10370,6 +11000,9 @@ type CreateWorkflowsJSONRequestBody = WorkflowCreateRequest
 
 // UpdateWorkflowsJSONRequestBody defines body for UpdateWorkflows for application/json ContentType.
 type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
+
+// GetWorklogsForIdsJSONRequestBody defines body for GetWorklogsForIds for application/json ContentType.
+type GetWorklogsForIdsJSONRequestBody = WorklogIdsRequestBean
 
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
@@ -10508,6 +11141,9 @@ type PublishWorkflowDraftJSONRequestBody = WorkflowDraftRevision
 
 // RenameWorkflowJSONRequestBody defines body for RenameWorkflow for application/json ContentType.
 type RenameWorkflowJSONRequestBody = WorkflowName
+
+// GetWorklogsByIssueIdAndWorklogIdJSONRequestBody defines body for GetWorklogsByIssueIdAndWorklogId for application/json ContentType.
+type GetWorklogsByIssueIdAndWorklogIdJSONRequestBody = BulkWorklogKeyRequestBean
 
 // Getter for additional properties for AddGroupBean. Returns the specified
 // element and whether it was found
@@ -12035,6 +12671,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "duedate")
 	}
 
+	if raw, found := object["fixVersions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.FixVersions)
+		if err != nil {
+			return fmt.Errorf("error reading 'fixVersions': %w", err)
+		}
+		delete(object, "fixVersions")
+	}
+
 	if raw, found := object["issuelinks"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Issuelinks)
 		if err != nil {
@@ -12139,12 +12783,52 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "summary")
 	}
 
+	if raw, found := object["timeestimate"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timeestimate)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeestimate': %w", err)
+		}
+		delete(object, "timeestimate")
+	}
+
+	if raw, found := object["timeoriginalestimate"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timeoriginalestimate)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeoriginalestimate': %w", err)
+		}
+		delete(object, "timeoriginalestimate")
+	}
+
+	if raw, found := object["timespent"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timespent)
+		if err != nil {
+			return fmt.Errorf("error reading 'timespent': %w", err)
+		}
+		delete(object, "timespent")
+	}
+
+	if raw, found := object["timetracking"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Timetracking)
+		if err != nil {
+			return fmt.Errorf("error reading 'timetracking': %w", err)
+		}
+		delete(object, "timetracking")
+	}
+
 	if raw, found := object["updated"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Updated)
 		if err != nil {
 			return fmt.Errorf("error reading 'updated': %w", err)
 		}
 		delete(object, "updated")
+	}
+
+	if raw, found := object["versions"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Versions)
+		if err != nil {
+			return fmt.Errorf("error reading 'versions': %w", err)
+		}
+		delete(object, "versions")
 	}
 
 	if raw, found := object["votes"]; found {
@@ -12228,6 +12912,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["duedate"], err = runtime.JSONMarshal(a.Duedate)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'duedate': %w", err)
+		}
+	}
+
+	if a.FixVersions != nil {
+		object["fixVersions"], err = runtime.JSONMarshal(a.FixVersions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'fixVersions': %w", err)
 		}
 	}
 
@@ -12322,10 +13013,45 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.Timeestimate != nil {
+		object["timeestimate"], err = runtime.JSONMarshal(a.Timeestimate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeestimate': %w", err)
+		}
+	}
+
+	if a.Timeoriginalestimate != nil {
+		object["timeoriginalestimate"], err = runtime.JSONMarshal(a.Timeoriginalestimate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeoriginalestimate': %w", err)
+		}
+	}
+
+	if a.Timespent != nil {
+		object["timespent"], err = runtime.JSONMarshal(a.Timespent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timespent': %w", err)
+		}
+	}
+
+	if a.Timetracking != nil {
+		object["timetracking"], err = runtime.JSONMarshal(a.Timetracking)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timetracking': %w", err)
+		}
+	}
+
 	if a.Updated != nil {
 		object["updated"], err = runtime.JSONMarshal(a.Updated)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Versions != nil {
+		object["versions"], err = runtime.JSONMarshal(a.Versions)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'versions': %w", err)
 		}
 	}
 
@@ -13362,6 +14088,119 @@ func (a PageOfCreateMetaIssueTypes) MarshalJSON() ([]byte, error) {
 		object["total"], err = runtime.JSONMarshal(a.Total)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'total': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for PageOfWorklogs. Returns the specified
+// element and whether it was found
+func (a PageOfWorklogs) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for PageOfWorklogs
+func (a *PageOfWorklogs) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for PageOfWorklogs to handle AdditionalProperties
+func (a *PageOfWorklogs) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["maxResults"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.MaxResults)
+		if err != nil {
+			return fmt.Errorf("error reading 'maxResults': %w", err)
+		}
+		delete(object, "maxResults")
+	}
+
+	if raw, found := object["startAt"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.StartAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'startAt': %w", err)
+		}
+		delete(object, "startAt")
+	}
+
+	if raw, found := object["total"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Total)
+		if err != nil {
+			return fmt.Errorf("error reading 'total': %w", err)
+		}
+		delete(object, "total")
+	}
+
+	if raw, found := object["worklogs"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Worklogs)
+		if err != nil {
+			return fmt.Errorf("error reading 'worklogs': %w", err)
+		}
+		delete(object, "worklogs")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for PageOfWorklogs to handle AdditionalProperties
+func (a PageOfWorklogs) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.MaxResults != nil {
+		object["maxResults"], err = runtime.JSONMarshal(a.MaxResults)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'maxResults': %w", err)
+		}
+	}
+
+	if a.StartAt != nil {
+		object["startAt"], err = runtime.JSONMarshal(a.StartAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'startAt': %w", err)
+		}
+	}
+
+	if a.Total != nil {
+		object["total"], err = runtime.JSONMarshal(a.Total)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'total': %w", err)
+		}
+	}
+
+	if a.Worklogs != nil {
+		object["worklogs"], err = runtime.JSONMarshal(a.Worklogs)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'worklogs': %w", err)
 		}
 	}
 
@@ -17693,6 +18532,252 @@ func (a WorkflowUpdate) MarshalJSON() ([]byte, error) {
 	object["version"], err = runtime.JSONMarshal(a.Version)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'version': %w", err)
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for Worklog. Returns the specified
+// element and whether it was found
+func (a Worklog) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for Worklog
+func (a *Worklog) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for Worklog to handle AdditionalProperties
+func (a *Worklog) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["author"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Author)
+		if err != nil {
+			return fmt.Errorf("error reading 'author': %w", err)
+		}
+		delete(object, "author")
+	}
+
+	if raw, found := object["comment"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Comment)
+		if err != nil {
+			return fmt.Errorf("error reading 'comment': %w", err)
+		}
+		delete(object, "comment")
+	}
+
+	if raw, found := object["created"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Created)
+		if err != nil {
+			return fmt.Errorf("error reading 'created': %w", err)
+		}
+		delete(object, "created")
+	}
+
+	if raw, found := object["id"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if raw, found := object["issueId"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.IssueId)
+		if err != nil {
+			return fmt.Errorf("error reading 'issueId': %w", err)
+		}
+		delete(object, "issueId")
+	}
+
+	if raw, found := object["properties"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Properties)
+		if err != nil {
+			return fmt.Errorf("error reading 'properties': %w", err)
+		}
+		delete(object, "properties")
+	}
+
+	if raw, found := object["self"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Self)
+		if err != nil {
+			return fmt.Errorf("error reading 'self': %w", err)
+		}
+		delete(object, "self")
+	}
+
+	if raw, found := object["started"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Started)
+		if err != nil {
+			return fmt.Errorf("error reading 'started': %w", err)
+		}
+		delete(object, "started")
+	}
+
+	if raw, found := object["timeSpent"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.TimeSpent)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeSpent': %w", err)
+		}
+		delete(object, "timeSpent")
+	}
+
+	if raw, found := object["timeSpentSeconds"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.TimeSpentSeconds)
+		if err != nil {
+			return fmt.Errorf("error reading 'timeSpentSeconds': %w", err)
+		}
+		delete(object, "timeSpentSeconds")
+	}
+
+	if raw, found := object["updateAuthor"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.UpdateAuthor)
+		if err != nil {
+			return fmt.Errorf("error reading 'updateAuthor': %w", err)
+		}
+		delete(object, "updateAuthor")
+	}
+
+	if raw, found := object["updated"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Updated)
+		if err != nil {
+			return fmt.Errorf("error reading 'updated': %w", err)
+		}
+		delete(object, "updated")
+	}
+
+	if raw, found := object["visibility"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Visibility)
+		if err != nil {
+			return fmt.Errorf("error reading 'visibility': %w", err)
+		}
+		delete(object, "visibility")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for Worklog to handle AdditionalProperties
+func (a Worklog) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Author != nil {
+		object["author"], err = runtime.JSONMarshal(a.Author)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'author': %w", err)
+		}
+	}
+
+	object["comment"], err = runtime.JSONMarshal(a.Comment)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'comment': %w", err)
+	}
+
+	if a.Created != nil {
+		object["created"], err = runtime.JSONMarshal(a.Created)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'created': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = runtime.JSONMarshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	if a.IssueId != nil {
+		object["issueId"], err = runtime.JSONMarshal(a.IssueId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'issueId': %w", err)
+		}
+	}
+
+	if a.Properties != nil {
+		object["properties"], err = runtime.JSONMarshal(a.Properties)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'properties': %w", err)
+		}
+	}
+
+	if a.Self != nil {
+		object["self"], err = runtime.JSONMarshal(a.Self)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'self': %w", err)
+		}
+	}
+
+	if a.Started != nil {
+		object["started"], err = runtime.JSONMarshal(a.Started)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'started': %w", err)
+		}
+	}
+
+	if a.TimeSpent != nil {
+		object["timeSpent"], err = runtime.JSONMarshal(a.TimeSpent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeSpent': %w", err)
+		}
+	}
+
+	if a.TimeSpentSeconds != nil {
+		object["timeSpentSeconds"], err = runtime.JSONMarshal(a.TimeSpentSeconds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timeSpentSeconds': %w", err)
+		}
+	}
+
+	if a.UpdateAuthor != nil {
+		object["updateAuthor"], err = runtime.JSONMarshal(a.UpdateAuthor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'updateAuthor': %w", err)
+		}
+	}
+
+	if a.Updated != nil {
+		object["updated"], err = runtime.JSONMarshal(a.Updated)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'updated': %w", err)
+		}
+	}
+
+	if a.Visibility != nil {
+		object["visibility"], err = runtime.JSONMarshal(a.Visibility)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'visibility': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {

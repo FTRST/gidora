@@ -10,6 +10,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/jql"
+	"github.com/occupysaas/gidora/internal/worktime"
 )
 
 var columns = map[jql.Field]string{
@@ -18,10 +19,12 @@ var columns = map[jql.Field]string{
 	"resolution":     "(SELECT r.resolution_id FROM issue_resolutions r WHERE r.issue_id = i.id)",
 	"priority":       "(-i.priority_id)",
 	"assignee":       "i.assignee_account_id", "reporter": "i.reporter_account_id", "labels": "nullif(i.labels, '{}')",
-	"voter":   "nullif(" + access.VoterIDs(true) + ", '{}')",
-	"votes":   "cardinality(" + access.VoterIDs(false) + ")",
-	"watcher": "watcher_ids(i.id, i.project_id)", // only for sorting
-	"created": "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
+	"voter":     "nullif(" + access.VoterIDs(true) + ", '{}')",
+	"timeSpent": worktime.Spent, "originalEstimate": "i.original_estimate", "remainingEstimate": "i.remaining_estimate",
+	"worklogAuthor": "nullif(ARRAY(SELECT w.author_account_id" + worktime.Visible + "), '{}')",
+	"votes":         "cardinality(" + access.VoterIDs(false) + ")",
+	"watcher":       "watcher_ids(i.id, i.project_id)", // only for sorting
+	"created":       "i.created_at", "updated": "i.updated_at", "duedate": "i.due_date",
 	"summary": "i.summary", "description": "i.description_text", "text": "(i.summary || ' ' || coalesce(i.description_text, ''))",
 }
 
@@ -77,12 +80,38 @@ func (b *builder) expression(e *jql.Expr, negated bool) (string, error) {
 		return b.custom(e, f, negated)
 	}
 	switch e.Field {
+	case "worklogDate":
+		some := "EXISTS (SELECT 1" + worktime.Visible + ")"
+		if e.Values[0].Kind == jql.Empty {
+			if negative(e, negated) {
+				return some, nil
+			}
+			return "NOT " + some, nil
+		}
+		params, err := b.params(e)
+		if err != nil {
+			return "", err
+		}
+		op := comparisons[e.Op]
+		if e.Op == jql.NotEqual {
+			op = "="
+		}
+		if e.Op == jql.NotIn {
+			op = "IN"
+		}
+		test := "EXISTS (SELECT 1" + worktime.Visible + " AND (w.started AT TIME ZONE 'UTC')::date " + op + " (" + params + "))"
+		if negative(e, negated) {
+			return "(" + some + " AND NOT " + test + ")", nil
+		}
+		return test, nil
 	case "watcher":
 		return b.watchers(e, negated)
 	case "sprint":
 		return b.inSprints(e, negated)
 	case "component":
 		return b.inComponents(e, negated)
+	case "fixVersion", "affectedVersion":
+		return b.inVersions(e, negated)
 	case "parent":
 		return b.parents(e, negated)
 	}
@@ -141,7 +170,7 @@ func (b *builder) builtin(e *jql.Expr, negated bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if e.Field == "labels" || e.Field == "voter" {
+	if e.Field == "labels" || e.Field == "worklogAuthor" || e.Field == "voter" {
 		array := "ARRAY[" + values + "]::text[]"
 		if e.Values[0].Kind == jql.MembersOf {
 			array = "ARRAY(" + values + ")"
@@ -190,22 +219,47 @@ func (b *builder) inSprints(e *jql.Expr, negated bool) (string, error) {
 
 // inComponents compares the components of an issue, of which it can have several.
 func (b *builder) inComponents(e *jql.Expr, negated bool) (string, error) {
-	const some = "EXISTS (SELECT 1 FROM issue_components ic WHERE ic.issue_id = i.id)"
+	return b.inList(e, negated, "FROM issue_components l WHERE TRUE", "l.component_id", func(v jql.Value) ([]int64, bool) {
+		found := b.refs.components[v.Text]
+		return found, len(found) > 0
+	})
+}
+
+// inVersions compares the versions that fix an issue, or those that affect it.
+func (b *builder) inVersions(e *jql.Expr, negated bool) (string, error) {
+	rows := "FROM issue_versions l WHERE l.fixes"
+	if e.Field == "affectedVersion" {
+		rows = "FROM issue_versions l WHERE NOT l.fixes"
+	}
+	return b.inList(e, negated, rows, "l.version_id", func(v jql.Value) ([]int64, bool) {
+		if v.Kind == jql.Versions {
+			// A project can have no such version.
+			return b.refs.versionCalls[versionCall{v.Text, v.Project}], v.Project == "" || b.refs.projects[v.Project] != ""
+		}
+		found := b.refs.versions[v.Text]
+		return found, len(found) > 0
+	})
+}
+
+// inList compares what an issue has in rows, which are about l and end in a condition.
+// ids returns what a value stands for, or false if it's unknown.
+func (b *builder) inList(e *jql.Expr, negated bool, rows, column string, ids func(jql.Value) ([]int64, bool)) (string, error) {
+	some := "EXISTS (SELECT 1 " + rows + " AND l.issue_id = i.id)"
 	if e.Values[0].Kind == jql.Empty {
 		if negative(e, negated) {
 			return some, nil
 		}
 		return "NOT " + some, nil
 	}
-	ids := []int64{}
+	all := []int64{}
 	for _, v := range e.Values {
-		found := b.refs.components[v.Text]
-		if len(found) == 0 {
+		found, known := ids(v)
+		if !known {
 			return "", unknown(e.Field, v)
 		}
-		ids = append(ids, found...)
+		all = append(all, found...)
 	}
-	match := "i.id IN (SELECT ic.issue_id FROM issue_components ic WHERE ic.component_id = ANY(" + b.bind(ids) + "::bigint[]))"
+	match := "i.id IN (SELECT l.issue_id " + rows + " AND " + column + " = ANY(" + b.bind(all) + "::bigint[]))"
 	if negative(e, negated) {
 		match = "(" + some + " AND NOT " + match + ")"
 	}

@@ -7,7 +7,7 @@ import { useDates } from '../app/dates'
 import { focusError } from '../app/focus'
 import CustomControl from '../issues/CustomControl.vue'
 import { useChoices, type Lists, type Option } from '../issues/choices'
-import { draftFor, encode, type Custom, type Draft } from '../issues/customFields'
+import { draftFor, encode, isPartField, partFields, partLabels, type Custom, type Draft } from '../issues/customFields'
 import { useNames } from '../issues/names'
 import RichText from '../richtext/RichText'
 import AppButton from '../ui/AppButton.vue'
@@ -48,12 +48,12 @@ const form = ref<HTMLElement>()
 const controller = new AbortController()
 onBeforeUnmount(() => controller.abort())
 const withValues = computed(() => ['fields', 'transition'].includes(action.value))
-const multiple = computed(() => ['labels', 'components'].includes(key.value))
+const multiple = computed(() => key.value === 'labels' || isPartField(key.value))
 const fields = computed<Custom[]>(() => {
   const l = lists.value
   if (!l) return []
   const definitions: Record<string, [string, string, Option[]?]> = {
-    labels: ['issue.labels', 'labels'], components: ['issue.components', 'multiselect', l.components],
+    labels: ['issue.labels', 'labels'], ...Object.fromEntries(partFields.map((f): [string, [string, string, Option[]]] => [f, [partLabels[f], 'multiselect', l.parts[f]]])),
     priority: ['issue.priority', 'select', l.priority], issuetype: ['issue.type', 'select', l.issuetype],
     summary: ['issue.summary', 'textfield'], description: ['issue.description', 'textarea'],
     duedate: ['issue.dueDate', 'datepicker'], assignee: ['issue.assignee', 'userpicker'], reporter: ['issue.reporter', 'userpicker'],

@@ -20,16 +20,26 @@ var Reserved = append(slices.Clone(syntax), "EMPTY", "NULL")
 
 var sprintFunctions = []string{"openSprints", "closedSprints", "futureSprints"}
 
+// versionFunctions say whether a function stands for a list, and then can do without
+// a project.
+var versionFunctions = []struct {
+	name string
+	list bool
+}{{"releasedVersions", true}, {"unreleasedVersions", true}, {"latestReleasedVersion", false}, {"earliestUnreleasedVersion", false}}
+
+func isVersion(field Field) bool { return field == "fixVersion" || field == "affectedVersion" }
+
 var names = []struct {
 	text  string
 	field Field
 }{
-	{"assignee", "assignee"}, {"attachments", "attachments"}, {"component", "component"}, {"created", "created"}, {"createdDate", "created"},
-	{"description", "description"}, {"due", "duedate"}, {"duedate", "duedate"}, {"id", "key"}, {"issue", "key"},
+	{"affectedVersion", "affectedVersion"}, {"assignee", "assignee"}, {"attachments", "attachments"}, {"component", "component"}, {"created", "created"}, {"createdDate", "created"},
+	{"description", "description"}, {"due", "duedate"}, {"duedate", "duedate"}, {"fixVersion", "fixVersion"}, {"id", "key"}, {"issue", "key"},
 	{"issuekey", "key"}, {"issuetype", "type"}, {"key", "key"}, {"labels", "labels"}, {"level", "level"},
 	{"parent", "parent"}, {"priority", "priority"}, {"project", "project"}, {"reporter", "reporter"}, {"resolution", "resolution"},
 	{"sprint", "sprint"}, {"status", "status"}, {"statusCategory", "statusCategory"}, {"summary", "summary"},
 	{"text", "text"}, {"type", "type"}, {"updated", "updated"}, {"updatedDate", "updated"},
+	{"originalEstimate", "originalEstimate"}, {"remainingEstimate", "remainingEstimate"}, {"timeSpent", "timeSpent"}, {"worklogAuthor", "worklogAuthor"}, {"worklogDate", "worklogDate"},
 	{"voter", "voter"}, {"votes", "votes"}, {"watcher", "watcher"},
 }
 
@@ -132,13 +142,16 @@ func (c Catalog) Functions() []Function {
 	for _, name := range sprintFunctions {
 		out = append(out, Function{name, true, "sprint"})
 	}
+	for _, f := range versionFunctions {
+		out = append(out, Function{f.name, f.list, "fixVersion"})
+	}
 	return out
 }
 
 // Orderable says whether a query can sort by the field.
 func (c Catalog) Orderable(field Field) bool {
 	f := c.custom[field]
-	return field != "attachments" && field != "text" && field != "parent" && field != "component" && !f.Multiple() && f.Kind != "textarea"
+	return field != "worklogAuthor" && field != "worklogDate" && field != "attachments" && field != "text" && field != "parent" && field != "component" && !isVersion(field) && !f.Multiple() && f.Kind != "textarea"
 }
 
 // Operators returns the operators that the field takes.
@@ -161,11 +174,11 @@ func (c Catalog) Operators(field Field) []Operator {
 	}
 	ops := []Operator{Equal, NotEqual, In, NotIn}
 	switch field {
-	case "key", "priority", "created", "updated", "duedate", "votes":
+	case "key", "priority", "created", "updated", "duedate", "votes", "originalEstimate", "remainingEstimate", "timeSpent", "worklogDate":
 		ops = append(ops, Less, LessEqual, Greater, GreaterEqual)
 	}
 	switch field {
-	case "parent", "priority", "resolution", "assignee", "reporter", "watcher", "voter", "labels", "component", "duedate", "sprint", "level":
+	case "originalEstimate", "remainingEstimate", "worklogAuthor", "worklogDate", "parent", "priority", "resolution", "assignee", "reporter", "watcher", "voter", "labels", "component", "fixVersion", "affectedVersion", "duedate", "sprint", "level":
 		ops = append(ops, Is, IsNot)
 	}
 	return ops
@@ -173,5 +186,5 @@ func (c Catalog) Operators(field Field) []Operator {
 
 func (c Catalog) person(field Field) bool {
 	kind := c.custom[field].Kind
-	return field == "assignee" || field == "reporter" || field == "watcher" || field == "voter" || kind == "userpicker" || kind == "multiuserpicker"
+	return field == "assignee" || field == "reporter" || field == "watcher" || field == "worklogAuthor" || field == "voter" || kind == "userpicker" || kind == "multiuserpicker"
 }

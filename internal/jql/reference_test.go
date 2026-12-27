@@ -79,7 +79,7 @@ func TestReference(t *testing.T) {
 
 func TestReferenceFunctions(t *testing.T) {
 	uses := func(name string) []string {
-		return []string{" = " + name + "()", " IN " + name + "()", " IN " + name + "(x)", " IN (" + name + "())"}
+		return []string{" = " + name + "()", " IN " + name + "()", " IN " + name + "(x)", " IN (" + name + "())", " = " + name + "(x)"}
 	}
 	for _, administrator := range []bool{true, false} {
 		c := testCatalog(administrator)
@@ -97,7 +97,8 @@ func TestReferenceFunctions(t *testing.T) {
 				t.Errorf("%s takes the place of a list: %v", f.Name, inPlace)
 			}
 		}
-		for _, name := range []string{"currentUser", "membersOf", "linkedIssues", "openSprints", "closedSprints", "futureSprints", "now", "startOfDay"} {
+		for _, name := range []string{"currentUser", "membersOf", "linkedIssues", "openSprints", "closedSprints", "futureSprints",
+			"releasedVersions", "unreleasedVersions", "latestReleasedVersion", "earliestUnreleasedVersion", "now", "startOfDay"} {
 			accepted := false
 			for _, n := range c.Names() {
 				for _, use := range uses(name) {

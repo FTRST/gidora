@@ -410,6 +410,7 @@ watch([wanted, status, title, boardId], ([key, state, title, id]) => {
     <RouterLink v-if="!backlog && status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/boards`">{{ t('boards.title') }}</RouterLink>
     <RouterLink v-if="status === 'ready' && can('ADMINISTER_PROJECTS')" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/estimates`">{{ t('estimate.title') }}</RouterLink>
     <RouterLink v-if="backlog && status === 'ready' && hasSprints" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/sprints`">{{ t('sprint.closedTitle') }}</RouterLink>
+    <RouterLink v-if="status === 'ready'" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${wanted}/reports`">{{ t('progress.title') }}</RouterLink>
     <AppButton v-if="backlog && status === 'ready' && mayManage" @click="act('create')">{{ t('sprint.create') }}</AppButton>
   </PageHeader>
   <FormRow v-if="boards.length" class="max-w-4xl">

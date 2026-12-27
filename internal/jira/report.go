@@ -159,7 +159,7 @@ func (r *report) issue(i *Issue) error {
 	}
 	r.add(behind, "Links between issues", len(f.IssueLinks), key)
 	r.add(comes, "Component references", len(f.Components), key)
-	r.add(behind, "Version references", len(f.Versions)+len(f.FixVersions), key)
+	r.add(comes, "Version references", len(f.Versions)+len(f.FixVersions), key)
 	r.add(behind, "Work logs", f.Worklog.Total, key)
 	r.add(behind, "Votes", f.Votes.Votes, key)
 	var raw struct{ Fields map[string]json.RawMessage }
@@ -293,7 +293,7 @@ func (r *report) print(ctx context.Context, key string, d comparison, out io.Wri
 		}
 		if section == behind {
 			fmt.Fprintln(&b, "  Workflow rules, schemes, permissions, filters, dashboards and automation.")
-			fmt.Fprintln(&b, "  Sub-task relationships, links, versions, unrestricted work logs and votes remain only in the original issue JSON.")
+			fmt.Fprintln(&b, "  Sub-task relationships, links, unrestricted work logs and votes remain only in the original issue JSON.")
 		}
 	}
 	_, err := io.WriteString(out, b.String())

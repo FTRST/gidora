@@ -11,6 +11,7 @@
 | In Progress | בתהליך | Easy to tell from לביצוע and בוצע beside it on a board. |
 | Label | תווית | A tag on an issue. |
 | Component | רכיב | A part of a project. Its lead is הובלת הרכיב. |
+| Version | גרסה | Fix versions are the גרסאות יעד, affected versions the גרסאות מושפעות. To release is לשחרר. |
 | Epic | אפיק | An issue that others are in. |
 | Sub-task | תת-משימה | Its parent is the משימת אב. |
 | Board | לוח | Use צבר משימות for the backlog. |

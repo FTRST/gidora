@@ -6,7 +6,7 @@ import type { OperationId } from './contract.ts'
 
 type S = components['schemas']
 type Request = Pick<Context<OperationId>, 'state' | 'params' | 'query' | 'view'>
-const supported = (key: string) => key.startsWith('customfield_') || ['labels', 'components', 'summary', 'description', 'issuetype', 'priority', 'duedate', 'assignee', 'reporter'].includes(key)
+const supported = (key: string) => key.startsWith('customfield_') || ['labels', 'components', 'versions', 'fixVersions', 'summary', 'description', 'issuetype', 'priority', 'duedate', 'assignee', 'reporter'].includes(key)
 const invalid = new ApiError(400, 'Choose issues and an action.')
 function names(list: string[], limit = 1000) {
   if (!Array.isArray(list) || !list.length || list.length > limit || list.some(id => typeof id !== 'string' || !id.trim() || id.includes('\0'))) throw invalid
@@ -35,6 +35,7 @@ function edit(f: S['JiraIssueFields']): S['IssueUpdateDetails'] {
   for (const v of f.labelsFields ?? []) list('labels', v.bulkEditMultiSelectFieldOption, v.labels.map(l => l.name))
   const parts = f.multiselectComponents
   if (parts) list('components', parts.bulkEditMultiSelectFieldOption, parts.components.map(c => ({ id: String(c.componentId) })))
+  for (const v of f.multipleVersionPickerFields ?? []) list(v.fieldId, v.bulkEditMultiSelectFieldOption, v.versions.map(x => ({ id: x.versionId })))
   return { fields, update }
 }
 
@@ -138,7 +139,7 @@ export const bulkHandlers = {
       if (!supported(id)) continue
       if (!(id + ' ' + f.name).toLowerCase().includes((c.query.get('searchText') ?? '').toLowerCase())) continue
       fields.set(id, { id, name: f.name, type: f.schema?.custom?.split(':').pop() ?? id, isRequired: f.required,
-        multiSelectFieldOptions: ['labels', 'components'].includes(id) ? ['ADD', 'REMOVE', 'REPLACE', 'REMOVE_ALL'] : undefined })
+        multiSelectFieldOptions: ['labels', 'components', 'versions', 'fixVersions'].includes(id) ? ['ADD', 'REMOVE', 'REPLACE', 'REMOVE_ALL'] : undefined })
     }
     return { fields: [...fields.values()] }
   },

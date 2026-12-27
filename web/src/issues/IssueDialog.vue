@@ -16,10 +16,12 @@ import SelectInput from '../ui/SelectInput.vue'
 import TextInput from '../ui/TextInput.vue'
 import { isolate, upload } from './attachments'
 import CommentReaders from './CommentReaders.vue'
+import EstimateInputs from './EstimateInputs.vue'
+import { estimates, estimateChange, invalidEstimate } from './duration'
 import DraftFiles from './DraftFiles.vue'
 import CustomControl from './CustomControl.vue'
 import CustomFields from './CustomFields.vue'
-import { componentField, componentOptions, type Custom } from './customFields'
+import { isPartField, partField, partFields, partOptions, type Custom, type PartField } from './customFields'
 import LoadingSpinner from '../ui/LoadingSpinner.vue'
 import { useChoices, type Lists, type Option } from './choices'
 import ParentPicker from './ParentPicker.vue'
@@ -42,7 +44,7 @@ const session = useSessionStore()
 const { option, person, nobody, forProject, people, projects, reporters } = useChoices()
 const LAST = 'gidora.project'
 
-const empty = { security: '', project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', components: [] as Option[], duedate: '', parent: '', comment: null as Doc | null, resolution: '' }
+const empty = { timetracking: estimates(), security: '', project: '', issuetype: '', summary: '', description: null as Doc | null, assignee: '', reporter: '', priority: '', labels: '', components: [] as Option[], versions: [] as Option[], fixVersions: [] as Option[], duedate: '', parent: '', comment: null as Doc | null, resolution: '' }
 type Draft = typeof empty
 type Field = keyof Draft
 const draft = ref<Draft>({ ...empty })
@@ -63,7 +65,7 @@ const securityOptions = ref<Option[]>([])
 const reporterOptions = ref<Option[]>([])
 const labels: Record<string, string> = { duedate: 'issue.dueDate', comment: 'comment.text', resolution: 'results.resolution' }
 const label = (key: string) => t(labels[key] ?? 'issue.' + key) + (required.value.includes(key) ? ' *' : '')
-const components = ref<Option[]>([])
+const parts = ref<Partial<Record<PartField, Option[]>>>({})
 const definitions = ref<Custom[]>([])
 const eligible = ref<Option[]>([])
 const loadingFields = ref(false)
@@ -125,7 +127,7 @@ watch(open, (isOpen) => {
     ? {
         security: f.security?.id ?? '', project: f.project?.id ?? '', issuetype: f.issuetype?.id ?? '', summary: f.summary ?? '', description: f.description ?? null,
         reporter: f.reporter?.accountId ?? '', assignee: f.assignee?.accountId ?? '', priority: f.priority?.id ?? '', labels: (f.labels ?? []).join(' '), duedate: f.duedate ?? '',
-        parent: f.parent?.key ?? '', components: componentOptions(f.components),
+        timetracking: estimates(f.timetracking), parent: f.parent?.key ?? '', components: partOptions(f.components), versions: partOptions(f.versions), fixVersions: partOptions(f.fixVersions),
         comment: null, resolution: f.resolution?.id ?? '',
       }
     : { ...empty, reporter: session.user?.accountId ?? '' }
@@ -204,7 +206,7 @@ async function loadChoices(project: string) {
   subtasks.value = named.subtasks
   errors.value = {}
   definitions.value = named.custom
-  components.value = named.components
+  parts.value = named.parts
   lists.value.issuetype = named.issuetype
   lists.value.priority = named.priority
   // People should think about a required resolution, so it starts empty.
@@ -228,7 +230,7 @@ watch(() => draft.value.project, (project) => {
   delete errors.value.sprint
   suggest('security', '')
   draft.value.parent = parentQuery.value = ''
-  draft.value.components = []
+  for (const field of partFields) draft.value[field] = []
   if (project) void loadChoices(project)
   else loadingFields.value = false
 }, { flush: 'sync' })
@@ -256,6 +258,7 @@ function check(): typeof errors.value {
     ...(shown('description') && textLength(d.description) > 32767 && { description: t('issue.descriptionTooLong') }),
     ...(shown('comment') && textLength(d.comment) > 32767 && { comment: t('comment.tooLong') }),
     ...(!props.moving && isSubtask.value && !d.parent && (!props.issue || differs('issuetype') || differs('parent')) && { parent: t('parent.missing') }),
+    ...(shown('timetracking') && invalidEstimate(d.timetracking) && { timetracking: t('work.invalid') }),
     ...(shown('labels') && words(d.labels).some((label) => [...label].length > 255) && { labels: t('issue.labelTooLong') }),
   }
 }
@@ -264,7 +267,8 @@ function toFields(changed: Field[], extra: Fields): Partial<Fields> {
   const all: Record<Field, unknown> = {
     security: d.security ? { id: d.security } : null, project: { id: d.project }, issuetype: { id: d.issuetype }, priority: { id: d.priority }, summary: d.summary.trim(), description: d.description,
     reporter: { accountId: d.reporter }, assignee: d.assignee ? { accountId: d.assignee } : null, labels: words(d.labels), duedate: d.duedate || null,
-    components: d.components.map((c) => ({ id: c.value })),
+    timetracking: estimateChange(d.timetracking, before.value.timetracking),
+    ...Object.fromEntries(partFields.map((f) => [f, d[f].map((c) => ({ id: c.value }))])) as Record<PartField, unknown>,
     comment: d.comment, resolution: { id: d.resolution }, parent: d.parent ? { key: d.parent } : null,
   }
   return { ...Object.fromEntries(changed.map((f) => [f, all[f]])), ...extra }
@@ -298,7 +302,7 @@ async function submit() {
     // Then the server knows whether a component names someone.
     if (f === 'assignee' && !props.issue && draft.value.components.length) continue
     const v = draft.value[f]
-    if (!v || (Array.isArray(v) && !v.length) || (typeof v === 'string' && !v.trim()) || (f === 'comment' && noComment())) wrong[f] = t(f === 'comment' ? 'comment.missing' : 'screens.missing')
+    if (!v || (f === 'timetracking' && !Object.values(draft.value.timetracking).some(Boolean)) || (Array.isArray(v) && !v.length) || (typeof v === 'string' && !v.trim()) || (f === 'comment' && noComment())) wrong[f] = t(f === 'comment' ? 'comment.missing' : 'screens.missing')
   }
   const extra = custom.value?.collect(wrong) ?? {}
   if (Object.keys(wrong).length > 0) return showErrors(wrong)
@@ -360,7 +364,8 @@ async function create(extra: Fields, mine: number) {
     if (!shown(f)) return false
     if (f === 'security') return draft.value.security !== 'default' && (!!draft.value.security || differs(f))
     if (f === 'reporter' && !differs(f) && !required.value.includes(f)) return false
-    if (f === 'components') return draft.value.components.length > 0
+    if (f === 'timetracking') return differs(f)
+    if (isPartField(f)) return draft.value[f].length > 0
     return draft.value[f] && (f !== 'assignee' || canAssign.value)
   })
   try {
@@ -440,9 +445,10 @@ async function create(extra: Fields, mine: number) {
           <CommentReaders v-model="readers" :issue="issue!.key" />
         </template>
         <FormField v-else-if="field === 'labels'" :label="label(field)" :hint="t('issue.labelsHint')" :error="errors.labels"><TextInput v-model="draft.labels" dir="auto" autocomplete="off" /></FormField>
-        <FormField v-else-if="field === 'components'" :label="label(field)" :error="errors.components">
-          <CustomControl :model-value="draft.components" :field="componentField(components)" :members="[]" @update:model-value="draft.components = $event as Option[]" />
+        <FormField v-else-if="isPartField(field)" :label="label(field)" :error="errors[field]">
+          <CustomControl :model-value="draft[field]" :field="partField(field, parts[field] ?? [])" :members="[]" @update:model-value="draft[field] = $event as Option[]" />
         </FormField>
+        <EstimateInputs v-else-if="field === 'timetracking'" v-model="draft.timetracking" :error="errors.timetracking" @update:model-value="delete errors.timetracking" />
         <FormField v-else-if="field === 'duedate'" :label="label(field)" :error="errors.duedate"><TextInput v-model="draft.duedate" type="date" /></FormField>
       </CustomFields>
       <LoadingSpinner v-if="loadingSprints" />

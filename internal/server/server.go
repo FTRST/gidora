@@ -35,6 +35,7 @@ import (
 	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/trash"
 	"github.com/occupysaas/gidora/internal/users"
+	"github.com/occupysaas/gidora/internal/versions"
 	"github.com/occupysaas/gidora/internal/webhooks"
 	"github.com/occupysaas/gidora/internal/workflows"
 )
@@ -114,6 +115,7 @@ func New(c Config) (http.Handler, error) {
 	issueList.WatchRoutes(mux)
 	issueList.BulkRoutes(mux)
 	issueList.VoteRoutes(mux)
+	issueList.WorklogRoutes(mux)
 	if c.Webhooks == nil {
 		c.Webhooks = &webhooks.Service{DB: c.DB}
 	}
@@ -147,11 +149,14 @@ func New(c Config) (http.Handler, error) {
 	issueList.LinkRoutes(mux)
 	issueList.WebLinkRoutes(mux)
 	issueParts(mux, map[string]issuePart{
+		"worklog":    {"id", accounts.Require(issueList.GetWorklog)},
 		"comment":    {"id", accounts.Require(commentList.Get)},
 		"remotelink": {"linkId", accounts.Require(issueList.GetWebLinks)},
 	})
 	components.Routes(mux, accounts, projectList)
 	issueList.ComponentRoutes(mux)
+	versions.Routes(mux, accounts, projectList)
+	issueList.VersionRoutes(mux)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r), c.Version))

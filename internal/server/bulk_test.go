@@ -118,6 +118,45 @@ func TestBulkComponentsAndRules(t *testing.T) {
 	equal(t, "no rules", r.count("SELECT count(*) FROM automation_events"), 0)
 }
 
+func TestBulkVersions(t *testing.T) {
+	t.Parallel()
+	s, ada, _, _, _ := newIssueSite(t)
+	ada.want(201, "POST", issuePath, newIssueBody("One"))
+	one, two := newVersion(ada, "DEMO", "1.0", ""), newVersion(ada, "DEMO", "2.0", "")
+	set := func(mode, version string) string {
+		return `{"selectedActions":["fixVersions"],"selectedIssueIdsOrKeys":["DEMO-1"],"editedFieldsInput":{"multipleVersionPickerFields":[{"fieldId":"fixVersions","bulkEditMultiSelectFieldOption":"` + mode + `","versions":[{"versionId":"` + version + `"}]}]}}`
+	}
+	for _, step := range [][3]string{{"ADD", one, "1.0"}, {"ADD", two, "1.0, 2.0"}, {"REMOVE", one, "2.0"}, {"REPLACE", one, "1.0"}} {
+		ada.want(201, "POST", bulkPath+"issues/fields", set(step[0], step[1]))
+		bulkStep(t, s)
+		var names []string
+		for _, v := range ada.want(200, "GET", issuePath+"/DEMO-1", "").at("fields", "fixVersions").([]any) {
+			names = append(names, v.(map[string]any)["name"].(string))
+		}
+		equal(t, step[0], strings.Join(names, ", "), step[2])
+	}
+	ada.want(400, "POST", bulkPath+"issues/fields", strings.Replace(set("ADD", one), `"fieldId":"fixVersions"`, `"fieldId":"summary"`, 1))
+}
+
+// One issue that always fails must not hold up the others, or other people.
+func TestBulkUnexpectedFailure(t *testing.T) {
+	t.Parallel()
+	s, ada, mei, _, _ := newIssueSite(t)
+	id := ada.want(201, "POST", issuePath, newIssueBody("One")).at("id").(string)
+	ada.want(201, "POST", issuePath, newIssueBody("Two"))
+	if _, err := s.db.Exec(t.Context(), `CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'broken'; END $$;
+		CREATE TRIGGER refuse BEFORE INSERT OR UPDATE ON issue_watchers FOR EACH ROW WHEN (NEW.issue_id = `+id+`) EXECUTE FUNCTION refuse()`); err != nil {
+		t.Fatal(err)
+	}
+	mei.want(201, "POST", bulkPath+"issues/watch", `{"selectedIssueIdsOrKeys":["DEMO-1","DEMO-2"]}`)
+	bulkStep(t, s)
+	bulkStep(t, s)
+	job := mei.want(200, "GET", bulkJobs, "")
+	equal(t, "failed", job.at(0, "failed"), float64(1))
+	equal(t, "done", job.at(0, "done"), float64(1))
+	equal(t, "status", job.at(0, "status"), "COMPLETE")
+}
+
 func TestBulkDisabledAndExpired(t *testing.T) {
 	t.Parallel()
 	s, ada, mei, _, _ := newIssueSite(t)

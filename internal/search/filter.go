@@ -42,9 +42,16 @@ func (f *Filter) After(others int) (string, []any, error) {
 // TimedOut if that isn't possible. The querier gives each query a plan of its
 // own, and reads everything as of one moment. Don't use another connection in fn.
 func Filtered(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, fn func(metadata.Querier, *Filter) error) error {
+	// Whoever saved it couldn't use what only server administrators can.
+	u.Administrator = false
+	return FilteredAs(ctx, db, u, query, fn)
+}
+
+// FilteredAs is Filtered for a query that isn't meant for everyone. It can use all that u
+// can use in a search.
+func FilteredAs(ctx context.Context, db *pgxpool.Pool, u auth.User, query string, fn func(metadata.Querier, *Filter) error) error {
 	return read(ctx, db, func(tx pgx.Tx, all []fields.Field) error {
-		// Whoever saved it couldn't use what only server administrators can.
-		q, err := jql.NewCatalog(all, false).Parse(query)
+		q, err := jql.NewCatalog(all, u.Administrator).Parse(query)
 		if err != nil {
 			return BadFilter
 		}

@@ -14,6 +14,9 @@ const { formatDate, formatMoment } = useDates()
 const name = useNames()
 
 const labels: Record<string, string> = {
+  timeSpent: 'work.timeSpent',
+  originalEstimate: 'work.originalEstimate',
+  remainingEstimate: 'work.remainingEstimate',
   security: 'issue.security',
   summary: 'issue.summary',
   description: 'issue.description',
@@ -26,6 +29,8 @@ const labels: Record<string, string> = {
   assignee: 'issue.assignee',
   labels: 'issue.labels',
   components: 'issue.components',
+  versions: 'issue.versions',
+  fixVersions: 'issue.fixVersions',
   duedate: 'issue.dueDate',
   reporter: 'issue.reporter',
   attachment: 'attachment.title',

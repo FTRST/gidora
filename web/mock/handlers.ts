@@ -4,6 +4,7 @@ import { bulkHandlers } from './bulk.ts'
 import { act } from './actions.ts'
 import { activeFields, customChanges, customMeta, defaults, details, fieldHandlers, setCustom } from './fields.ts'
 import { chooseComponents, componentAssignee, componentChanges, componentHandlers, componentsOf, shortComponent } from './components.ts'
+import { chooseVersions, shortVersion, versionChanges, versionHandlers, versionsOf } from './versions.ts'
 import { catalogue, changeScreens, checkScreen, screen } from './screens.ts'
 import { estimateField, estimateHandlers, estimates } from './estimates.ts'
 import { createHash, randomUUID } from 'node:crypto'
@@ -19,6 +20,7 @@ import { dashboardHandlers } from './dashboards.ts'
 import { filterHandlers } from './filters.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { managerOf, provisioningHandlers } from './provisioning.ts'
+import { reportHandlers } from './reports.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
 import { boardHandlers, boardIn, boardName, boardOf, fitsBoard } from './boards.ts'
@@ -28,6 +30,8 @@ import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireA
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
 import { linkHandlers } from './links.ts'
+import { duration } from '../src/issues/duration.ts'
+import { setEstimates, workHandlers } from './worklogs.ts'
 import { webLinkHandlers } from './webLinks.ts'
 import { deleteFamily, epicHandlers, familyOf, follows, levelOf, parentChanges, setParent, takeParent } from './parents.ts'
 import { draftHandlers } from './drafts.ts'
@@ -199,6 +203,8 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
     reporter: (i) => state.users.find((u) => u.accountId === i.reporter)?.displayName ?? '',
     assignee: (i) => state.users.find((u) => u.accountId === i.assignee)?.displayName ?? '',
     labels: (i) => i.labels.join(' '),
+    originalEstimate: (i) => duration(i.original),
+    remainingEstimate: (i) => duration(i.remaining),
     duedate: (i) => i.duedate ?? '',
   }
   settle(state, issue)
@@ -210,7 +216,7 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   })).filter((x) =>
     x.from !== x.to || (x.field === 'assignee' && before.assignee !== issue.assignee) || (x.field === 'sprint' && before.sprintId !== issue.sprintId))
   if (JSON.stringify(issue.description) !== JSON.stringify(before.description)) items.push({ field: 'description', from: '', to: '' })
-  items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue), ...componentChanges(state, before, issue))
+  items.push(...customChanges(state, before, issue), ...parentChanges(state, before, issue), ...componentChanges(state, before, issue), ...versionChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
 /** The people that the description and the long text fields mention and didn't before, each once. */
@@ -243,6 +249,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
   update = { ...update }
   const parent = move ? undefined : takeParent(input, update)
   chooseComponents(state, issue, input, update)
+  chooseVersions(state, issue, input, update)
   for (const [key, ops] of Object.entries(update ?? {})) {
     if (move && (!Array.isArray(ops) || !ops.length || ops.some(op => !isObject(op) || Object.keys(op).length !== 1))) throw new ApiError(400, '', { [key]: 'Invalid update.' })
     if (key !== 'security' && !key.startsWith('customfield_')) {
@@ -262,6 +269,7 @@ function applyFields(state: State, before: MockIssue, input: Record<string, unkn
     if (key in input || !Array.isArray(ops) || ops.length !== 1 || !isObject(ops[0]) || !('set' in ops[0]) || Object.keys(ops[0]).length !== 1) throw new ApiError(400, '', { [key]: 'Use one set operation.' })
     input[key] = ops[0].set
   }
+  if ('timetracking' in input) setEstimates(state, issue, input.timetracking)
   if ('votes' in input) throw new ApiError(400, '', { votes: 'This field cannot be set.' })
   if ('watches' in input) throw new ApiError(400, '', { watches: 'This field cannot be set.' })
   if ('reporter' in input) {
@@ -434,7 +442,7 @@ function boardIssues(c: Any, place: Place, statuses?: string[]) {
 }
 
 const schema = (type: string, system: string, items?: string) => ({ type, system, ...(items && { items }) })
-function editableFields(view: Views, types: { id: string }[], level?: number, parts: components['schemas']['ProjectComponent'][] = []) {
+function editableFields(view: Views, types: { id: string }[], level?: number, parts: components['schemas']['ProjectComponent'][] = [], shipped: components['schemas']['Version'][] = []) {
   return [
     { key: 'summary', name: 'Summary', required: true, operations: ['set'], schema: schema('string', 'summary') },
     { key: 'issuetype', name: 'Issue type', required: true, operations: ['set'], schema: schema('issuetype', 'issuetype'), allowedValues: types.map((t) => view.issueType(t.id)) },
@@ -443,7 +451,10 @@ function editableFields(view: Views, types: { id: string }[], level?: number, pa
     { key: 'priority', name: 'Priority', required: false, operations: ['set'], schema: schema('priority', 'priority'), allowedValues: priorities.map((p) => view.priority(p.id)), hasDefaultValue: true, defaultValue: view.priority('3') },
     { key: 'assignee', name: 'Assignee', required: false, operations: ['set'], schema: schema('user', 'assignee') },
     { key: 'labels', name: 'Labels', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'labels', 'string') },
+    { key: 'timetracking', name: 'Time tracking', required: false, operations: ['set'], schema: schema('timetracking', 'timetracking') },
     { key: 'components', name: 'Components', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'components', 'component'), allowedValues: parts },
+    { key: 'versions', name: 'Affected versions', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'versions', 'version'), allowedValues: shipped },
+    { key: 'fixVersions', name: 'Fix versions', required: false, operations: ['add', 'set', 'remove'], schema: schema('array', 'fixVersions', 'version'), allowedValues: shipped },
     { key: 'duedate', name: 'Due date', required: false, operations: ['set'], schema: schema('date', 'duedate') },
   ]
 }
@@ -452,6 +463,9 @@ const readOnlyFields = [
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
   { key: 'issuelinks', name: 'Linked issues', schema: schema('array', 'issuelinks', 'issuelinks') },
   { key: 'subtasks', name: 'Sub-tasks', schema: schema('array', 'subtasks', 'issuelinks') },
+  { key: 'timespent', name: 'Time spent', schema: schema('number', 'timespent') },
+  { key: 'timeestimate', name: 'Remaining estimate', schema: schema('number', 'timeestimate') },
+  { key: 'timeoriginalestimate', name: 'Original estimate', schema: schema('number', 'timeoriginalestimate') },
   { key: 'votes', name: 'Votes', schema: schema('votes', 'votes') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
@@ -466,7 +480,8 @@ const readOnlyFields = [
 
 function form(state: State, view: Views, project: string, type: string, mode: 'create' | 'edit', screenId?: string, issue?: MockIssue, finishes = false) {
   const level = levelOf(state, type)
-  const all = [...editableFields(view, typesOf(state, project), level, componentsOf(state, project).map((c) => shortComponent(view.api, c))), ...customMeta(state, view.api, project, type),
+  const all = [...editableFields(view, typesOf(state, project), level, componentsOf(state, project).map((c) => shortComponent(view.api, c)),
+    versionsOf(state, project).filter((v) => !v.archived).map((v) => shortVersion(view.api, v))), ...customMeta(state, view.api, project, type),
     { key: 'project', name: 'Project', operations: mode === 'create' ? ['set'] : [], schema: schema('project', 'project') },
     { key: 'reporter', name: 'Reporter', operations: ['set'], hasDefaultValue: true, schema: schema('user', 'reporter') },
     { key: 'comment', name: 'Comment', operations: ['add'], schema: schema('comments-page', 'comment') },
@@ -819,7 +834,7 @@ export const handlers: Handlers = {
     const time = now()
     const issue: MockIssue = {
       id: newId(state), key: `${project.key}-${last + 1}`, projectId: project.id, typeId: '1', statusId: flowOf(state, project.id).transitions.find((t) => t.type === 'INITIAL')!.toStatusReference, priorityId: '3',
-      summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], created: time, updated: time, duedate: null,
+      summary: '', description: null, assignee: null, reporter: state.me, labels: [], components: [], versions: [], fixVersions: [], created: time, updated: time, duedate: null,
       inBacklog: false, notifications: [], comments: [], files: [], changes: [], watches: new Map(), voters: new Set(),
     }
     if (sprint !== undefined) {
@@ -1093,6 +1108,8 @@ export const handlers: Handlers = {
   ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
   ...componentHandlers(record),
+  ...workHandlers(issueOf, limitOf, commentBody),
+  ...versionHandlers(record),
   ...webLinkHandlers(issueOf),
   ...linkHandlers(findIssue, (state, issue, input) => {
     requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
@@ -1309,6 +1326,7 @@ export const handlers: Handlers = {
   moveIssuesToBoard: (c) => rankIssues(c, 'board'),
   moveIssuesToSprintAndRank: (c) => rankIssues(c, sprintOf(c)),
   ...sprintHandlers(record),
+  ...reportHandlers,
   ...epicHandlers(findIssue, record, boardOf, (state, project) => state.issues.filter((i) => i.projectId === project).sort((a, b) => rankOf(a) - rankOf(b))),
   ...estimateHandlers(issueOf, applyFields),
 }
@@ -1334,9 +1352,12 @@ const choices = (state: State, issue: MockIssue) => [
 ]
 /** Reads a comment. Its limit is null for everyone, and undefined when nothing changes. */
 function newComment(state: State, issue: MockIssue, { visibility, ...rest }: { body?: unknown; visibility?: unknown }, before?: MockComment): NewComment {
-  const body = commentBody(rest)
-  if (visibility === undefined) return { body }
-  if (visibility === null) return { body, limit: null }
+  return { body: commentBody(rest), limit: limitOf(state, issue, visibility, before) }
+}
+
+function limitOf(state: State, issue: MockIssue, visibility: unknown, before?: Pick<MockComment, 'limit'>) {
+  if (visibility === undefined) return
+  if (visibility === null) return null
   const refuse = (message: string) => new ApiError(400, '', { visibility: message })
   if (!isObject(visibility) || !['role', 'group'].includes(String(visibility.type)) || Object.keys(visibility).some((k) => !['type', 'value', 'identifier'].includes(k))) throw refuse('Send a type with a value or an identifier.')
   const same = (limit: NonNullable<MockComment['limit']>) => {
@@ -1344,10 +1365,10 @@ function newComment(state: State, issue: MockIssue, { visibility, ...rest }: { b
     const equal = (sent: unknown, own?: string | null) => !sent || String(sent).toLowerCase() === own?.toLowerCase()
     return has.type === visibility.type && equal(visibility.value, has.value) && equal(visibility.identifier, has.identifier) && (!!(visibility.value || visibility.identifier) || !has.value)
   }
-  if (before?.limit && same(before.limit)) return { body }
+  if (before?.limit && same(before.limit)) return
   const limit = choices(state, issue).find(same)
   if (!limit) throw refuse('Choose a role that you have or a group that you are in.')
-  return { body, limit }
+  return limit
 }
 
 function commentOnMove(state: State, issue: MockIssue, operations: { add?: unknown }[]) {

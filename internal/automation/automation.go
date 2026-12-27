@@ -56,6 +56,8 @@ var notFound = httpapi.Fail(http.StatusNotFound, "The rule was not found.")
 type rule struct {
 	id, project      int64
 	name, event, jql string
+	schedule         *api.AutomationSchedule
+	nextRun          *time.Time
 	actions          []rules.Action
 	active           bool
 	stopped, problem *string
@@ -75,12 +77,12 @@ func read(ctx context.Context, tx pgx.Tx, viewer string, project int64, more str
 	return pgx.CollectRows(rows, scan)
 }
 
-const columns = `SELECT r.id, r.project_id, r.name, r.event, r.jql, r.actions, r.active, r.stopped, r.problem, r.version, r.created_at, r.changed_at, ` + auth.Columns + `
+const columns = `SELECT r.id, r.project_id, r.name, r.event, r.jql, r.actions, r.active, r.stopped, r.problem, r.version, r.created_at, r.changed_at, r.schedule, r.next_run, ` + auth.Columns + `
 		FROM automation_rules r JOIN users u ON u.account_id = r.actor`
 
 func scan(row pgx.CollectableRow) (r rule, err error) {
 	p := &r.person
-	err = row.Scan(&r.id, &r.project, &r.name, &r.event, &r.jql, &r.actions, &r.active, &r.stopped, &r.problem, &r.version, &r.created, &r.changed,
+	err = row.Scan(&r.id, &r.project, &r.name, &r.event, &r.jql, &r.actions, &r.active, &r.stopped, &r.problem, &r.version, &r.created, &r.changed, &r.schedule, &r.nextRun,
 		&p.AccountID, &p.Email, &p.DisplayName, &p.Administrator, &p.Active, &p.TimeZone)
 	return r, err
 }
@@ -114,9 +116,12 @@ func (s *Service) show(r *http.Request, tx pgx.Tx, u auth.User, found ...rule) (
 	}
 	out := make([]api.AutomationRule, len(found))
 	for n, f := range found {
+		if f.nextRun != nil {
+			f.nextRun = new(f.nextRun.UTC())
+		}
 		out[n] = api.AutomationRule{
 			Id: strconv.FormatInt(f.id, 10), Name: f.name, Event: api.AutomationEvent(f.event), Actions: []api.AutomationAction{},
-			Active: f.active, Stopped: (*api.AutomationRuleStopped)(f.stopped), Problem: f.problem,
+			Schedule: f.schedule, NextRun: f.nextRun, Active: f.active, Stopped: (*api.AutomationRuleStopped)(f.stopped), Problem: f.problem,
 			Person: f.person.API(s.auth.Origin(r), u), Version: f.version, Created: f.created.UTC(), Changed: f.changed.UTC(),
 		}
 		for _, a := range f.actions {
@@ -216,12 +221,20 @@ func (r *rule) apply(in api.AutomationRuleChange) map[string]string {
 		r.event = string(*in.Event)
 		switch r.event {
 		case "created", "changed", "moved", "commented":
+			r.schedule = nil
+		case "scheduled":
 		default:
-			errs["event"] = "Choose created, changed, moved or commented."
+			errs["event"] = "Choose created, changed, moved, commented or scheduled."
 		}
+	}
+	if in.Schedule != nil {
+		r.schedule = in.Schedule
 	}
 	if in.Jql != nil {
 		r.jql = strings.TrimSpace(*in.Jql)
+		if strings.ContainsRune(r.jql, 0) {
+			errs["jql"] = "Remove null characters."
+		}
 	}
 	if in.Actions != nil {
 		r.actions = nil
@@ -238,6 +251,7 @@ func (r *rule) apply(in api.AutomationRuleChange) map[string]string {
 	if in.Active != nil {
 		r.active = *in.Active
 	}
+	r.setNext(time.Now(), errs)
 	return errs
 }
 
@@ -277,7 +291,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	var out []api.AutomationRule
 	err = s.administer(r, u, true, func(tx pgx.Tx, project int64, grants access.Grants) error {
 		n := rule{project: project, active: true, person: u}
-		if errs := n.apply(api.AutomationRuleChange{Name: &in.Name, Event: &in.Event, Jql: in.Jql, Actions: &in.Actions, Active: in.Active}); len(errs) > 0 {
+		if errs := n.apply(api.AutomationRuleChange{Name: &in.Name, Event: &in.Event, Schedule: in.Schedule, Jql: in.Jql, Actions: &in.Actions, Active: in.Active}); len(errs) > 0 {
 			return httpapi.Invalid(errs)
 		}
 		var count int
@@ -290,8 +304,9 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if err := n.check(ctx, tx, grants); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, "INSERT INTO automation_rules (project_id, name, event, jql, actions, actor, active) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
-			project, n.name, n.event, n.jql, n.actions, u.AccountID, n.active).Scan(&n.id); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO automation_rules (project_id, name, event, jql, actions, actor, active, schedule, next_run)
+			SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9 WHERE $1::bigint IN (SELECT visible_projects($6)) RETURNING id`,
+			project, n.name, n.event, n.jql, n.actions, u.AccountID, n.active, n.schedule, n.nextRun).Scan(&n.id); err != nil {
 			return err
 		}
 		r.SetPathValue("id", strconv.FormatInt(n.id, 10))
@@ -328,9 +343,10 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if errs := after.apply(in); len(errs) > 0 {
 			return httpapi.Invalid(errs)
 		}
-		if in.Active != nil && !*in.Active && in.Name == nil && in.Event == nil && in.Jql == nil && in.Actions == nil {
+		if in.Active != nil && !*in.Active && in.Name == nil && in.Event == nil && in.Schedule == nil && in.Jql == nil && in.Actions == nil {
 			// Anyone who administers the project can stop a rule, whatever is wrong with it.
-			_, err = tx.Exec(ctx, "UPDATE automation_rules SET active = false, version = version + 1, changed_at = now() WHERE id = $1", after.id)
+			_, err = tx.Exec(ctx, `UPDATE automation_rules SET active = false, next_run = NULL, version = version + 1, changed_at = now()
+				WHERE id = $1 AND project_id IN (SELECT visible_projects($2))`, after.id, u.AccountID)
 		} else {
 			after.person = u
 			if in.Jql == nil {
@@ -345,14 +361,15 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request, u auth.User) er
 			if err := after.check(ctx, tx, grants); err != nil {
 				return err
 			}
-			_, err = tx.Exec(ctx, `UPDATE automation_rules SET name = $2, event = $3, jql = $4, actions = $5, actor = $6, active = $7,
-				stopped = NULL, problem = NULL, failures = 0, version = version + 1, changed_at = now() WHERE id = $1`,
-				after.id, after.name, after.event, after.jql, after.actions, u.AccountID, after.active)
+			_, err = tx.Exec(ctx, `UPDATE automation_rules SET name = $2, event = $3, jql = $4, actions = $5, actor = $6, active = $7, schedule = $8, next_run = $9,
+				stopped = NULL, problem = NULL, failures = 0, version = version + 1, changed_at = now()
+				WHERE id = $1 AND project_id IN (SELECT visible_projects($6))`,
+				after.id, after.name, after.event, after.jql, after.actions, u.AccountID, after.active, after.schedule, after.nextRun)
 		}
 		if err != nil {
 			return err
 		}
-		if !after.active || after.event != before.event {
+		if !after.active || after.event != before.event || before.schedule != nil {
 			if err := drop(ctx, tx, after.id); err != nil {
 				return err
 			}
@@ -414,13 +431,15 @@ func (s *Service) runs(w http.ResponseWriter, r *http.Request, u auth.User) erro
 		if err := tx.QueryRow(ctx, "SELECT count(*)"+from, found.id, u.AccountID).Scan(&out.Total); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, "SELECT n.id::text, n.ran_at, i.id::text, p.key || '-' || i.number, n.action, n.problem"+from+" ORDER BY n.id DESC LIMIT $3 OFFSET $4",
+		rows, err := tx.Query(ctx, `SELECT n.id::text, n.ran_at, i.id::text, p.key || '-' || i.number, n.action, n.problem,
+			CASE WHEN n.limited_by IS NOT NULL AND cardinality(n.limited_by) = (
+				SELECT count(*) FROM issues m WHERE m.id = ANY(n.limited_by) AND `+access.VisibleIssue("m", "$2")+`) THEN true END`+from+" ORDER BY n.id DESC LIMIT $3 OFFSET $4",
 			found.id, u.AccountID, size, start)
 		if err != nil {
 			return err
 		}
 		out.Values, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (v api.AutomationRun, err error) {
-			err = row.Scan(&v.Id, &v.Time, &v.Issue.Id, &v.Issue.Key, &v.Action, &v.Problem)
+			err = row.Scan(&v.Id, &v.Time, &v.Issue.Id, &v.Issue.Key, &v.Action, &v.Problem, &v.Limited)
 			v.Time = v.Time.UTC()
 			return v, err
 		})
@@ -458,12 +477,19 @@ func (s *Service) try(w http.ResponseWriter, r *http.Request, u auth.User) error
 		if !found.shown(u, readable[0]) {
 			return httpapi.Fail(http.StatusConflict, "The condition of this rule names something that you can’t see, so you can’t try it.")
 		}
-		issue, err := issues.Find(request(ctx, in.Issue), tx, u)
-		if err != nil {
-			return err
-		}
-		if issue.ProjectID != project {
-			return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+		var issueID int64
+		if found.schedule == nil {
+			if in.Issue == nil || strings.ContainsRune(*in.Issue, 0) {
+				return httpapi.Invalid(map[string]string{"issue": "Choose an issue."})
+			}
+			issue, err := issues.Find(request(ctx, *in.Issue), tx, u)
+			if err != nil {
+				return err
+			}
+			if issue.ProjectID != project {
+				return httpapi.Fail(http.StatusNotFound, "The issue was not found.")
+			}
+			issueID = issue.ID
 		}
 		found.person = u
 		if err := found.check(ctx, tx, grants); err != nil {
@@ -474,10 +500,13 @@ func (s *Service) try(w http.ResponseWriter, r *http.Request, u auth.User) error
 			out.Problem = &problem
 			return errTried
 		}
+		if found.schedule != nil {
+			return scheduledTrial(ctx, tx, found, &out)
+		}
 		out.Matches = true
 		if found.jql != "" {
 			var problem string
-			if out.Matches, problem, err = search.Match(ctx, tx, u, found.jql, issue.ID); err != nil {
+			if out.Matches, problem, err = search.Match(ctx, tx, u, found.jql, issueID); err != nil {
 				return err
 			}
 			if problem != "" {
@@ -487,7 +516,7 @@ func (s *Service) try(w http.ResponseWriter, r *http.Request, u auth.User) error
 		if !out.Matches {
 			return errTried
 		}
-		if err := s.preview(ctx, tx, found, issue.ID, &out); err != nil {
+		if err := s.preview(ctx, tx, found, issueID, &out); err != nil {
 			return err
 		}
 		return errTried

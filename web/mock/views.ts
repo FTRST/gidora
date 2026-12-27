@@ -1,8 +1,10 @@
 // Turns the mock's plain records into the shapes the API contract describes.
+import { tracking } from './worklogs.ts'
 import { markOf } from './automation.ts'
 import { renderCustom } from './fields.ts'
 import type { components } from '../src/api/schema'
 import { componentsOf, shortComponent } from './components.ts'
+import { presentVersions } from './versions.ts'
 import type { MockBoard, MockChange, MockComment, MockFile, MockIssue, MockLinkType, MockProject, MockSprint, MockUser, State } from './data.ts'
 import { presentLinks } from './links.ts'
 import { parentOf, subtasksOf } from './parents.ts'
@@ -108,6 +110,7 @@ export function views(state: State, origin: string) {
   const sprint = (s: MockSprint) => presentSprint(state, s, origin)
   const fields = (i: MockIssue): S['IssueFields'] => ({
     security: securityOf(state, i.projectId)?.levels.filter(l => l.id === i.level).map(l => levelInfo(api, l))[0] ?? null,
+    ...tracking(state, i),
     votes: votes(i),
     watches: watches(i),
     summary: i.summary,
@@ -121,6 +124,8 @@ export function views(state: State, origin: string) {
     reporter: person(i.reporter),
     labels: i.labels,
     components: componentsOf(state, i.projectId).filter((c) => i.components.includes(c.id)).map((c) => shortComponent(api, c)),
+    versions: presentVersions(state, i, 'versions', api),
+    fixVersions: presentVersions(state, i, 'fixVersions', api),
     created: i.created,
     updated: i.updated,
     duedate: i.duedate,

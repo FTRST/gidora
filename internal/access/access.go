@@ -29,6 +29,11 @@ const (
 	AssignableUser       Permission = "ASSIGNABLE_USER"
 	ModifyReporter       Permission = "MODIFY_REPORTER"
 	DeleteIssues         Permission = "DELETE_ISSUES"
+	WorkOnIssues         Permission = "WORK_ON_ISSUES"
+	EditOwnWorklogs      Permission = "EDIT_OWN_WORKLOGS"
+	EditAllWorklogs      Permission = "EDIT_ALL_WORKLOGS"
+	DeleteOwnWorklogs    Permission = "DELETE_OWN_WORKLOGS"
+	DeleteAllWorklogs    Permission = "DELETE_ALL_WORKLOGS"
 	AddComments          Permission = "ADD_COMMENTS"
 	EditOwnComments      Permission = "EDIT_OWN_COMMENTS"
 	DeleteAllComments    Permission = "DELETE_ALL_COMMENTS"
@@ -64,6 +69,11 @@ var rules = map[Permission]rule{
 	AssignableUser:       {name: "Be assigned issues"},
 	ModifyReporter:       {name: "Change the reporter", serverAdmin: true},
 	DeleteIssues:         {name: "Delete issues", serverAdmin: true, onIssue: true},
+	WorkOnIssues:         {name: "Work on issues", serverAdmin: true, onIssue: true},
+	EditOwnWorklogs:      {name: "Edit own worklogs", serverAdmin: true, onIssue: true},
+	EditAllWorklogs:      {name: "Edit all worklogs", serverAdmin: true, onIssue: true},
+	DeleteOwnWorklogs:    {name: "Delete own worklogs", serverAdmin: true, onIssue: true},
+	DeleteAllWorklogs:    {name: "Delete all worklogs", serverAdmin: true, onIssue: true},
 	AddComments:          {name: "Add comments", serverAdmin: true, onIssue: true},
 	EditOwnComments:      {name: "Edit own comments", serverAdmin: true, onIssue: true},
 	DeleteAllComments:    {name: "Delete any comment", serverAdmin: true, onIssue: true},

@@ -5,10 +5,12 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/occupysaas/gidora/internal/auth"
 	"github.com/occupysaas/gidora/internal/events"
@@ -102,7 +104,14 @@ func BulkStep(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 		})
 		if err != nil {
 			var known *httpapi.Error
-			if !errors.As(err, &known) {
+			var broken *pgconn.PgError
+			switch {
+			case errors.As(err, &known):
+			case errors.As(err, &broken) && lasting(broken.Code):
+				// Trying again would fail again and hold up everyone's jobs.
+				slog.Error("a bulk change failed", "job", job, "issue", id, "error", err)
+				known = httpapi.Fail(http.StatusInternalServerError, "")
+			default:
 				return err
 			}
 			switch known.Status {
@@ -134,6 +143,12 @@ func BulkStep(ctx context.Context, db *pgxpool.Pool) (bool, error) {
 		return err
 	})
 	return worked, err
+}
+
+// lasting says whether an error of the database would come back. Conflicts with others,
+// lost connections, a full disk and a stopping server pass, so those are tried again.
+func lasting(code string) bool {
+	return !slices.Contains([]string{"08", "40", "53", "55", "57", "58"}, code[:min(2, len(code))])
 }
 
 func finishBulk(ctx context.Context, tx pgx.Tx, job int64, status string) error {
