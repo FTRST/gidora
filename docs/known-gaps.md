@@ -69,9 +69,9 @@ sign-in attempts.
 - Each person and [group](designs/p5-groups.md) has one role per project.
 - Administrators can manage other people's watches only through the API.
 - [Time tracking](designs/a9-time-tracking.md) uses five eight-hour days per week. The remaining
-  estimate is shared even when the work entry is private. Sprint reports and Jira import leave
+  estimate is shared even when the work entry is private. Sprint reports leave
   worklogs out. There are no worklog properties, alternative providers or bulk moves and deletes.
-- [Votes](designs/a12-issue-likes.md) are always enabled and frozen while an issue is resolved. Jira import reports votes it leaves behind.
+- [Votes](designs/a12-issue-likes.md) are always enabled and frozen while an issue is resolved.
 - An administrator has to send the links for new accounts and forgotten passwords.
 - The [workflow editor](designs/s3-workflow-editor.md) saves shared status edits
   separately after the graph. When two people change the same thing, the second one
@@ -91,7 +91,7 @@ sign-in attempts.
   Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
 - [Epics and sub-tasks](designs/a6-epics-subtasks.md) have three fixed levels, and a parent is in
-  the same project. The Jira import leaves parents out. Epics have no colors, no page with their
+  the same project. The Jira import leaves other parents out. Epics have no colors, no page with their
   progress and no order of their own. Sub-tasks can't be ranked by themselves.
 - [Components](designs/a7-components.md) belong to one project. The simple search doesn't offer them,
   results can't be sorted by them, and an action of a move can't set them. The import from Jira brings
@@ -101,9 +101,9 @@ sign-in attempts.
   can't be sorted by them, JQL can't compare them with `<` or `>`, and an action of a move can't set them.
   Webhooks and notifications don't tell when a version is released, merged or deleted, or which
   issues that changed. The import from Jira brings neither their start dates nor versions without issues.
-- [Web links](designs/a11-web-links.md) show the title and host only. The app does not load previews or icons. The Jira import skips these links.
+- [Web links](designs/a11-web-links.md) show the title and host only. The app does not load previews or icons.
 - [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
-  web app, the Jira import leaves them out, and webhooks have no events of their own for them.
+  web app, and webhooks have no events of their own for them.
   A link to another project, or to an issue with a security level, doesn't change when an issue was
   updated. Moves don't check whether an issue is blocked. JQL has `linkedIssues()` but no
   `issueLinkType`.
@@ -232,7 +232,8 @@ in English.
   and choices before importing, including choices from restricted issues. Other projects
   get them too until you limit the fields.
   Database copies contain original issue data. It was [tried with a real site](compat/observations/2026-12-27-import.md),
-  but only with 66 issues and one person. Epics, parents, links, work logs and votes stay behind.
+  but only with 66 issues and one person. [History entries](designs/j7-import-links.md)
+  about parents, links and work logs stay behind. Reading web links takes one request for each issue.
   The [import page](designs/j5-import-page.md) accepts only sites directly under
   atlassian.net. Enter the token again after a restart. Clearing the report
   leaves imported records in place. Resume unfinished projects with the command
