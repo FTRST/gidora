@@ -18,6 +18,7 @@
 | Dashboard | לוח מחוונים | Keep distinct from לוח, the board. |
 | Gadget | גאדג׳ט | One part of a dashboard. |
 | API token | אסימון API | Join a Hebrew prefix with a maqaf as in ה־API. |
+| Commit | קומיט | A record in version control, not any change of code. |
 
 Use action nouns on controls and plural imperatives in instructions.
 Quote with ”…”, the same mark on both sides.
