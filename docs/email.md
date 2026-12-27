@@ -30,7 +30,8 @@ yourself a test message. If it fails, the page shows what the server said.
 
 Some mail providers don't take a password, and ask for a token from a token
 endpoint instead (OAuth 2.0, RFC 6749). Gidora then signs in with OAUTHBEARER
-(RFC 7628), which the mail server must offer. Set these in place of the password:
+(RFC 7628), or with XOAUTH2 when the mail server offers only that. Set these in
+place of the password:
 
 ```bash
 GIDORA_SMTP_USERNAME=...
@@ -56,14 +57,15 @@ GIDORA_SMTP_OAUTH_REFRESH_TOKEN=...
   refuses, emails wait and are tried again, and the log says why, without any
   secret. The test message shows an administrator what the endpoint or the mail
   server said.
-- When the endpoint answers a refresh with a new refresh token, Gidora uses it
-  for as long as the server runs, and logs once that the one in the environment
-  is out of date: it cannot store it.
+- A provider that replaces the refresh token on every use only works with the
+  client's ID and secret. Gidora keeps a new refresh token only for as long as
+  the server runs, and logs once that the one in the environment is out of date:
+  it cannot store it.
 - The Email page says how Gidora signs in: not at all, with a password, or with
   OAuth.
 
-Only OAUTHBEARER is built. A mail server that offers only XOAUTH2 isn't
-supported yet.
+OAUTHBEARER comes first when the server offers it. XOAUTH2 is in no RFC:
+Google's and Microsoft's public developer documentation describe it.
 
 ## What it sends
 

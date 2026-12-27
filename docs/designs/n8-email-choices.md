@@ -50,10 +50,10 @@ And some mail providers no longer take a password.
   Gidora uses it for as long as the server runs and logs once, without it, that
   the one in the environment is out of date: it cannot store it.
 - `golang.org/x/oauth2`, which Gidora has already, does both.
-- **Signing in to the mail server** uses OAUTHBEARER from RFC 7628, and only
-  when the server offers it. XOAUTH2 is not built: it is in no RFC, Google's and
-  Microsoft's public developer documentation describe it, and CLEAN_ROOM.md
-  doesn't list those, so that part needs the maintainer's agreement.
+- **Signing in to the mail server** uses OAUTHBEARER from RFC 7628 when the
+  server offers it, and XOAUTH2 otherwise. XOAUTH2 is in no RFC: Google's and
+  Microsoft's public developer documentation describe it, and the maintainer
+  allowed those for the protocol only.
 - A token follows the rule for the password: never without TLS, except to the
   same computer. Secrets and tokens are never logged.
 - **Settings:** `GIDORA_SMTP_OAUTH_TOKEN_URL`, `GIDORA_SMTP_OAUTH_CLIENT_ID`,
