@@ -18,9 +18,10 @@
 | A very large ID of an issue type in its properties caused a server error | Not found |
 | Deleting an issue type locked accounts and projects in another order than the rest, so requests at the same moment could block each other | The same order. If PostgreSQL still has to end one of two requests, the answer is 409 and says to try again |
 | Someone could keep connections open by sending a body very slowly | A body has 30 seconds, and one more for each kilobyte that arrives. Working and answering have 5 minutes, files more by their size |
-| An import from Jira could be pointed at some addresses in the server's own network | Only public addresses, for the site and for files, as for webhooks. If the server uses a proxy, the proxy decides for the site |
+| The command `gidora import-jira` connected to any address, also inside the server's own network | Only public addresses, as for webhooks. With a proxy, the proxy decides for the site. Imports in the web app also refuse a few more special addresses |
 
-An import can only be started by a server administrator, so the last one was not open to others.
+The last one mattered little: whoever runs the command is on the server already, and the web app only took
+`atlassian.net` sites at public addresses.
 
 ## Fine already
 
