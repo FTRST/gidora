@@ -63,7 +63,7 @@ test('creates all eight kinds, edits one at a time and keeps the name at the tim
     expect((await request.put(path + '/' + ids[0], { data: { name: 'Updated ' + key } })).ok()).toBe(true)
     await page.reload()
     await expect(page.getByRole('button', { name: 'Edit: Updated ' + key })).toBeVisible()
-    await page.getByRole('button', { name: 'History' }).click()
+    await page.getByRole('tab', { name: 'History' }).click()
     await expect(page.locator('dt').getByText(names[0]!, { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Edit all' }).click()

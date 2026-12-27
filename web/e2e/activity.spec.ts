@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { checkPage, doc, newIssue, open, paragraph } from './helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
 const box = (page: Page) => page.getByRole('textbox', { name: 'Comment' })
 const comments = (page: Page) => page.locator('[data-comment]')
 const addComment = async (page: Page, key: string, text: string) =>
@@ -56,9 +57,9 @@ test('a comment that isn’t saved stays, and asks before it’s lost', async ({
   await expect(box(page)).toHaveAccessibleDescription(/could not be saved/)
 
   // Looking at the history doesn't lose it.
-  await button(page, 'History').click()
+  await tab(page, 'History').click()
   await expect(box(page)).toBeHidden()
-  await button(page, 'Comments').click()
+  await tab(page, 'Comments').click()
   await expect(box(page)).toHaveText('Half done')
 
   const question = page.getByRole('dialog', { name: 'Discard your changes?' })
@@ -94,9 +95,9 @@ test('long lists come in pages, and a new comment shows after the others', async
 test('the history shows who changed what, and is in the address', async ({ page }) => {
   const key = await newIssue(page.request, { priority: { name: 'Low' }, labels: ['old'] })
   await open(page, `/browse/${key}`)
-  await button(page, 'History').click()
+  await tab(page, 'History').click()
   await expect(page).toHaveURL(`/browse/${key}?activity=history`)
-  await expect(button(page, 'History')).toHaveAttribute('aria-pressed', 'true')
+  await expect(tab(page, 'History')).toHaveAttribute('aria-selected', 'true')
   const entries = page.locator('ol > li')
   await expect(entries).toHaveText([/Ada Bello[^]*Created the issue/])
 
@@ -114,7 +115,7 @@ test('the history shows who changed what, and is in the address', async ({ page 
   await expect(entries).toHaveCount(3)
   const last = entries.last().locator('dl > div')
   await expect(last).toHaveText([/Summary\s*Before:\s*It breaks\s*After:\s*It works/, /Description\s*Changed/, /Priority\s*Before:\s*Low\s*After:\s*High/, /Labels\s*Before:\s*old\s*After:\s*None/])
-  await button(page, 'Comments').click()
+  await tab(page, 'Comments').click()
   await expect(page).toHaveURL(`/browse/${key}`)
 })
 
@@ -146,8 +147,8 @@ for (const [locale, theme] of [['en', 'dark'], ['de', 'light'], ['he', 'light']]
     }
     await fits()
     const buttons = page.locator('.issue-activity').getByRole('button')
-    await expect(buttons).toHaveCount(6) // three views, edit, delete and add
-    for (const one of await buttons.all()) expect((await one.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await expect(buttons).toHaveCount(4) // log work, edit, delete and add
+    for (const one of [...await buttons.all(), ...await page.locator('.issue-activity').getByRole('tab').all()]) expect((await one.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await page.locator('[data-add]').click()
     await expect(page.locator('.issue-activity [contenteditable=true]')).toBeFocused()
     await fits()

@@ -14,6 +14,7 @@ async function check(page: Page) {
   expect((await axe.analyze()).violations).toEqual([])
 }
 const button = (page: Page | Locator, name: string) => page.getByRole('button', { name, exact: true })
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
 const dialog = (page: Page) => page.locator('dialog[open]')
 const people = (from: number, to: number) => Array.from({ length: to - from }, (_, n) => ({
   user: { accountId: `p${from + n}`, displayName: `Person ${from + n}`, emailAddress: `p${from + n}@example.com`, active: true }, administrator: false,
@@ -223,7 +224,7 @@ test('only the open filter is the current one, and the focus stays when it goes'
 test('forced colors still show what is chosen', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   await open(page, `/browse/${await newIssue(page.request)}`)
-  const background = (name: string) => button(page, name).evaluate((e) => getComputedStyle(e).backgroundColor)
-  await expect(button(page, 'Comments')).toHaveAttribute('aria-pressed', 'true')
+  const background = (name: string) => tab(page, name).evaluate((e) => getComputedStyle(e).backgroundColor)
+  await expect(tab(page, 'Comments')).toHaveAttribute('aria-selected', 'true')
   expect(await background('Comments')).not.toBe(await background('History'))
 })

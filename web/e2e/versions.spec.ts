@@ -127,7 +127,7 @@ test('give an issue versions, and read them in the history', async ({ page }) =>
   await page.getByRole('button', { name: 'Remove 2.0' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(field(page).locator('..')).toContainText('None')
-  await page.getByRole('button', { name: 'History' }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
   await expect(main(page).getByRole('listitem').filter({ hasText: 'Fix versions' })).toHaveCount(1)
 })
 
