@@ -9,7 +9,8 @@ import (
 // MostTold is how many people one mention of a group tells at most. A group
 // with more members who can see the text tells nobody. The web app doesn't
 // repeat the number: it asks which groups are too large, see
-// findGroupsToMention in internal/users.
+// findGroupsToMention in internal/users. Only the mock server that it is
+// developed with does, in web/mock/notifications.ts.
 const MostTold = 50
 
 // Mentionable is SQL for the groups g that a text in a project can mention, with

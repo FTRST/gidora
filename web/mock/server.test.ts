@@ -1084,6 +1084,44 @@ describe('notifications', () => {
     expect(values.map((n: { kind: string }) => n.kind)).toEqual(['mention', 'mention', 'mention'])
   })
 
+  it('tells the members of a mentioned group, as the server does', async () => {
+    const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
+    const mention = (...ids: string[]) => ({ type: 'doc', version: 1, content: [{ type: 'paragraph', content: ids.map((id) => ({ type: 'mention', attrs: { id, text: '@Someone' } })) }] })
+    const kinds = async () => (await call('GET', path)).body.values.map((n: { kind: string }) => n.kind)
+    const { groupId } = (await call('POST', '/rest/api/3/group', { name: 'Elsewhere' })).body
+    await call('POST', '/rest/api/3/group/user?groupId=' + groupId, { accountId: 'user-lucia' })
+    await call('POST', '/rest/api/3/project/DEMO/role/3', { groupId: ['group-support', 'group-everyone'] })
+
+    // Mei and Noam are in the group. Everyone, a group without a role here and an unknown ID tell nobody.
+    const write = async (description: object) => expect((await call('PUT', issue, { fields: { description } })).status).toBe(204)
+    await write(mention('group-support', 'group-everyone', groupId, 'nobody'))
+    // Neither of them can read a comment for administrators.
+    const visibility = { type: 'role', value: 'Administrator' }
+    expect((await call('POST', issue + '/comment', { body: mention('group-support'), visibility })).status).toBe(201)
+    // By name and through the group is once, and only the name starts a watch.
+    await write(doc('Quiet'))
+    await write(mention('group-support', 'user-mei'))
+    expect((await call('POST', issue + '/comment', { body: mention('group-support') })).status).toBe(201)
+    const { watchers } = (await call('GET', issue + '/watchers')).body
+    expect(watchers.map((w: { accountId: string }) => w.accountId).sort()).toEqual(['user-ada', 'user-mei'])
+    await as('lucia')
+    expect(await kinds()).toEqual([])
+    for (const name of ['noam', 'mei']) {
+      await as(name)
+      expect(await kinds(), name).toEqual(['mention', 'mention', 'mention'])
+    }
+
+    // A group with more members than a mention tells is too large, and tells nobody.
+    await as('ada')
+    for (let n = 2; n <= 50; n++) {
+      const { accountId } = (await call('POST', '/rest/api/3/user', { emailAddress: `crowd${n}@example.com`, products: [] })).body
+      await call('POST', '/rest/api/3/group/user?groupId=group-support', { accountId })
+    }
+    expect((await call('POST', issue + '/comment', { body: mention('group-support') })).status).toBe(201)
+    await as('noam')
+    expect(await kinds()).toEqual(['mention', 'mention', 'mention'])
+  })
+
   it('hides a limited comment and its message from others', async () => {
     const as = (name: string) => call('POST', '/rest/gidora/1/session', { email: name + '@example.com', password: 'any' })
     const mention = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'mention', attrs: { id: 'user-mei', text: '@Mei' } }] }] }
