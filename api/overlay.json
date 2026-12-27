@@ -99,6 +99,18 @@
             "$ref": "#/components/schemas/ProjectComponent"
           }
         },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Version"
+          }
+        },
+        "fixVersions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Version"
+          }
+        },
         "issuelinks": {
           "type": "array",
           "items": {

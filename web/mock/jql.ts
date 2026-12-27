@@ -3,6 +3,7 @@ import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
 import { inGroup, knownLevels, seesIssue, canWatch, visibleUsers, visibleVoters, voterIds, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
 import { componentIds } from './components.ts'
+import { functionVersions, versionFunctions, versionIds } from './versions.ts'
 import { existsFor, knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
 import { ApiError } from './errors.ts'
@@ -12,6 +13,8 @@ import { parentOf } from './parents.ts'
 type Clause = Schemas['JqlQueryClause']
 type Operand = Schemas['JqlQueryUnitaryOperand']
 
+const versions = ['fixVersion', 'affectedVersion']
+const isVersion = (field: string) => versions.includes(field)
 const people = ['assignee', 'reporter', 'voter', 'watcher']
 function personId(state: State, value: string) {
   const visible = new Set(visibleUsers(state).map((u) => u.accountId))
@@ -106,7 +109,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
   }
   function field() {
     const raw = literal().toLowerCase()
-    const key = ['issuekey', 'issue', 'id'].includes(raw) ? 'key' : raw === 'due' ? 'duedate' : raw === 'statuscategory' ? 'statusCategory' : raw
+    const key = ['issuekey', 'issue', 'id'].includes(raw) ? 'key' : raw === 'due' ? 'duedate' : raw === 'statuscategory' ? 'statusCategory' : versions.find((v) => v.toLowerCase() === raw) ?? raw
     if (Object.hasOwn(fields, key)) return { name: key === 'issuetype' ? 'type' : key }
     if (key === 'createddate' || key === 'updateddate') return { name: key.slice(0, -4) }
     if (custom.has(key)) return { name: key }
@@ -125,6 +128,15 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     if (value.includes('\0')) invalid()
     return value
   }
+  const versionCall = () => tokens[at + 1]?.[0] === '(' && Object.hasOwn(versionFunctions, peek() ?? '') ? versionFunctions[peek()!] : undefined
+  function versionOperand(): Operand {
+    const { name, list } = versionCall()!
+    at += 2
+    if (list && accept(')')) return { function: name, arguments: [] }
+    const project = argument()
+    if (!project || !accept(')') || (validate && !functionVersions(state, name, project))) invalid()
+    return { function: name, arguments: [project] }
+  }
   function operand(field: string): Operand {
     const f = custom.get(field)
     if (peek() === 'currentuser' && tokens[at + 1]?.[0] === '(') {
@@ -139,6 +151,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (!accept(')')) invalid()
       return { function: name.replace('sprints', 'Sprints'), arguments: [] }
     }
+    if (isVersion(field) && versionCall()) return versionOperand()
     if (peek() === 'empty' || peek() === 'null') invalid()
     const value = argument()
     if ((f?.kind === 'float' || field === 'votes') && !/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,3})?$/.test(value)) invalid('Expected a decimal number.')
@@ -158,6 +171,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (person(field, f) && !personId(state, value)) invalid()
       if (field === 'level' && !levelIds(state, value).length) invalid()
       if (field === 'component' && !componentIds(state, value).length) invalid()
+      if (isVersion(field) && !versionIds(state, value).length) invalid()
       if (field === 'sprint' && !sprintIds(state, value).length) invalid()
       const choices = field === 'type' ? visibleTypes(state) : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
@@ -174,7 +188,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     }
     const f = field()
     const kind = custom.get(f.name)?.kind
-    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'voter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent', 'component'].includes(f.name)
+    const nullable = !!kind || ['priority', 'resolution', 'assignee', 'reporter', 'voter', 'watcher', 'labels', 'duedate', 'description', 'level', 'sprint', 'attachments', 'parent', 'component', ...versions].includes(f.name)
     const words = kind === 'textfield' || kind === 'textarea' || ['text', 'summary', 'description'].includes(f.name)
     if (accept('is')) {
       if (!nullable) invalid()
@@ -209,6 +223,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (f.name === 'sprint' && sprintStates[peek() ?? ''] && tokens[at + 1]?.[0] === '(') {
         return { field: f, operator: negative ? 'not in' : 'in', operand: { values: [operand(f.name)] } }
       }
+      if (isVersion(f.name) && versionCall()?.list) return { field: f, operator: negative ? 'not in' : 'in', operand: { values: [operand(f.name)] } }
       if (!accept('(')) invalid()
       const values = [operand(f.name)]
       while (accept(',')) {
@@ -225,7 +240,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     at++
     const value = nullable && (op === '=' || op === '!=') && (accept('empty') || accept('null'))
       ? { keyword: 'empty' as const } : operand(f.name)
-    if (f.name === 'sprint' && 'function' in value) invalid('Use this function with IN or NOT IN.')
+    if ('function' in value && (f.name === 'sprint' || versionFunctions[value.function.toLowerCase()]?.list)) invalid('Use this function with IN or NOT IN.')
     return { field: f, operator: (op === '!~' ? '~=' : op) as Schemas['FieldValueClause']['operator'], operand: value }
   }
   function expression(depth: number): Clause {
@@ -245,7 +260,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
     do {
       const f = field()
       const kind = custom.get(f.name)?.kind
-      if (f.name === 'text' || f.name === 'attachments' || f.name === 'parent' || f.name === 'component' || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
+      if (f.name === 'text' || f.name === 'attachments' || f.name === 'parent' || f.name === 'component' || isVersion(f.name) || kind === 'textarea' || kind?.startsWith('multi')) invalid('Choose a sortable field.')
       const desc = accept('desc')
       if (!desc) accept('asc')
       tree.orderBy.fields.push({ field: f, direction: desc ? 'desc' : 'asc' })
@@ -290,12 +305,14 @@ export function mockSearch(state: State, jql: string): MockIssue[] {
       const issue = state.issues.find((x) => seesIssue(state, x) && issueKeys(state, x).some((k) => k.toLowerCase() === key!.toLowerCase()))!
       return linkedTo(state, issue, description)!.has(i) === ((op === 'in') !== negated)
     }
-    if ((f || ['voter', 'level', 'parent', 'component'].includes(node.field.name)) && empty) return false
+    if ((f || ['voter', 'level', 'parent', 'component', ...versions].includes(node.field.name)) && empty) return false
     const values = 'values' in node.operand ? node.operand.values : [node.operand]
     const wanted = values.flatMap((v) => {
+      if ('function' in v && isVersion(node.field.name)) return functionVersions(state, v.function, v.arguments[0]) ?? []
       if ('function' in v) return sprintStates[v.function.toLowerCase()] ? sprintIds(state, v.function, true) : state.me
       if (node.field.name === 'level' && 'value' in v) return levelIds(state, v.value)
       if (node.field.name === 'component' && 'value' in v) return componentIds(state, v.value)
+      if (isVersion(node.field.name) && 'value' in v) return versionIds(state, v.value)
       if (node.field.name === 'sprint' && 'value' in v) return sprintIds(state, v.value)
       if (!('value' in v)) return 'empty'
       if (f?.kind.endsWith('select')) return choiceIds(state, f, v.value)
@@ -381,6 +398,8 @@ const fields = {
   level: ((_, i) => i.level ? [i.level] : []) as Values,
   labels: ((_, i) => i.labels) as Values,
   component: ((_, i) => i.components) as Values,
+  fixVersion: ((_, i) => i.fixVersions) as Values,
+  affectedVersion: ((_, i) => i.versions) as Values,
   sprint: ((s, i) => s.sprints.filter((x) => x.id === i.sprintId || x.issues.has(i.id)).map((x) => String(x.id))) as Values,
   key: ((state, i) => issueKeys(state, i)) as Values,
   parent: ((state, i) => {

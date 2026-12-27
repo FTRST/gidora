@@ -51,7 +51,7 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 					raw = v
 				}
 			}
-			given = raw != nil || (k == "labels" || k == "components") && len(ops) > 0
+			given = raw != nil || (k == "labels" || listProblems[k] != "") && len(ops) > 0
 		}
 		if !f.Required || !creating && !moving && !given {
 			continue
@@ -64,6 +64,10 @@ func (i issue) checkScreen(ctx context.Context, tx pgx.Tx, u auth.User, in input
 			empty = len(i.labels) == 0
 		case "components":
 			empty = len(i.components) == 0
+		case "versions":
+			empty = len(i.versions) == 0
+		case "fixVersions":
+			empty = len(i.fixVersions) == 0
 		case "duedate":
 			empty = i.due == nil
 		case "description":

@@ -47,16 +47,18 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 export const fieldOf = ({ fields }: Reference, name: string) => fields.find((f) => same(f.name, name) || (!!f.id && same(f.id, name)))
 
 const plain = (text: string): Option['label'] => [{ text }]
-/** The functions with an argument. They stand for a whole list, never inside one. */
-const withArgument = ['membersOf()', 'linkedIssues()']
+/** The functions that need an argument, and what it is. */
+const withArgument: Record<string, Place['kind']> = {
+  'membersOf()': 'group', 'linkedIssues()': 'linked', 'latestReleasedVersion()': 'project', 'earliestUnreleasedVersion()': 'project',
+}
 /** The caret is at such an argument, which ends with ). */
-const isArgument = (place: Place) => place.kind === 'group' || place.kind === 'linked'
+const isArgument = (place: Place) => Object.values(withArgument).includes(place.kind)
 
 /** Whether the server knows values for this place. */
 export function asks(place: Place, reference: Reference) {
   if ([...place.typed].length > 255) return false
   const field = fieldOf(reference, place.field)
-  if (isArgument(place)) return reference.functions.some((f) => f.text === withArgument[place.kind === 'group' ? 0 : 1] && fits(f, field))
+  if (isArgument(place)) return reference.functions.some((f) => withArgument[f.text] === place.kind && fits(f, field))
   return place.kind === 'value' && !!field?.values && !place.operator.startsWith('is') && field.operators.includes(place.operator)
 }
 
@@ -87,11 +89,13 @@ export function suggest(place: Place, reference: Reference): Option[] {
       if (place.operator === 'is') return words('EMPTY', 'NOT EMPTY')
       if (place.operator === 'is not') return words('EMPTY')
       const functions = reference.functions.filter((f) => fits(f, field) && f.text.toLowerCase().includes(typed) &&
-        (place.list === 'before' || (place.list ? !withArgument.includes(f.text) : !f.list && ['=', '!='].includes(place.operator))))
+        (place.list === 'before' || (place.list ? !f.list || !(f.text in withArgument) : !f.list && ['=', '!='].includes(place.operator))))
       return [
         ...functions.map((f): Option => ({
           label: plain(f.text),
-          insert: withArgument.includes(f.text) ? f.text.slice(0, -1) : f.list && place.list === 'before' ? `${f.text} ` : inList(f.text, place),
+          // A list with an argument is never inside another one.
+          insert: f.text in withArgument ? (place.list === 'before' && !f.list ? '(' : '') + f.text.slice(0, -1)
+            : f.list && place.list === 'before' ? `${f.text} ` : inList(f.text, place),
         })),
         ...(['=', '!='].includes(place.operator) && field.operators.includes('is') ? words('EMPTY') : []),
       ]
@@ -99,7 +103,8 @@ export function suggest(place: Place, reference: Reference): Option[] {
     case 'join': return words('AND', 'OR', ...(place.top ? ['ORDER BY'] : []))
     case 'direction': return words('ASC', 'DESC').map((o) => ({ ...o, insert: o.insert.trim() }))
     case 'group':
-    case 'linked': return []
+    case 'linked':
+    case 'project': return []
   }
 }
 const fits = (f: Reference['functions'][number], field?: Field) => f.types.some((type) => field?.types.includes(type))

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- [Versions](docs/designs/a8-versions.md): plan what a project releases, with dates and an order, and see how
+  far each version is. Issues say which versions they affect and which fix them. Releasing a version can
+  move its unfinished issues to another one, and two versions can become one. JQL has `fixVersion`,
+  `affectedVersion` and functions such as `releasedVersions()`, search results have two more columns,
+  and the import from Jira brings versions along. The default screen gets both fields, which show only in
+  projects that have versions. Other screens stay as they are until an administrator adds them.
 - [Reports over time](docs/designs/r3-progress-reports.md): each project has a page with its velocity, which compares what was
   planned and finished in the last ten closed sprints, and with its issues by status on each day. Each saved
   filter has a page with the issues created and finished by week or day. Open them from the board, the backlog, the

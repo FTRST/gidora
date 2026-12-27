@@ -274,6 +274,17 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getComponentRelatedIssues: ['/rest/api/3/component/60000/relatedIssueCounts'],
   getProjectComponentsPaginated: ['/rest/api/3/project/DEMO/component?orderBy=-issueCount'],
   getProjectComponents: ['/rest/api/3/project/DEMO/components'],
+  createVersion: ['/rest/api/3/version', { project: 'DEMO', name: '2.0', description: 'The big one', startDate: '2027-01-04', releaseDate: '2027-03-31' }],
+  getVersion: ['/rest/api/3/version/60000?expand=issuesstatus'],
+  updateVersion: ['/rest/api/3/version/60000', { name: '2.0.1', released: true }],
+  moveVersion: ['/rest/api/3/version/60000/move', { position: 'First' }],
+  mergeVersions: ['/rest/api/3/version/60000/mergeto/60001'],
+  deleteAndReplaceVersion: ['/rest/api/3/version/60000/removeAndSwap', {}],
+  getVersionRelatedIssues: ['/rest/api/3/version/60000/relatedIssueCounts'],
+  getVersionUnresolvedIssues: ['/rest/api/3/version/60000/unresolvedIssueCount'],
+  getProjectVersionsPaginated: ['/rest/api/3/project/DEMO/version?orderBy=-releaseDate'],
+  getProjectVersions: ['/rest/api/3/project/DEMO/versions'],
+  getAllVersions: [`${board}/version`],
   getRemoteIssueLinks: [remote],
   createOrUpdateRemoteIssueLink: [remote, webLink],
   deleteRemoteIssueLinkByGlobalId: [remote + '?globalId=doc'],
@@ -500,6 +511,8 @@ describe('the contract', () => {
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (path.includes('/component') && id !== 'createComponent') await call('POST', ...examples.createComponent)
+    if (id !== 'createVersion' && /\/version(s|\/|$)/.test(path)) await call('POST', ...examples.createVersion)
+    if (id === 'mergeVersions') await call('POST', '/rest/api/3/version', { project: 'DEMO', name: '3.0' })
     if (path.includes('remotelink/{linkId}') || id === 'deleteRemoteIssueLinkByGlobalId') await call('POST', remote, webLink)
     else if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
@@ -535,6 +548,7 @@ describe('the contract', () => {
     if (!(content as Record<string, { schema?: object }>)[type]?.schema) {
       if (path.endsWith('/estimation')) return expect(reply.body).toEqual({ fieldId: 'customfield_10001', value: method === 'PUT' ? '2.5' : null })
       if (path.includes('/epic')) return expect(reply.body.values?.[0] ?? reply.body).toMatchObject({ id: 20000, done: false })
+      if (id === 'getAllVersions') return expect(reply.body.values).toMatchObject([{ name: '2.0', released: false }])
       // The specification doesn't say what sprints look like. The overlay does.
       expect(path).toContain('sprint')
       for (const item of reply.body.values ?? [reply.body]) {
@@ -1716,6 +1730,91 @@ describe('components', () => {
     expect((await call('GET', `${api}/component/${cart}`)).status).toBe(404)
     await call('POST', api + '/project/DEMO/restore')
     expect(await names('DEMO-1')).toEqual(['Cart'])
+  })
+})
+
+describe('versions', () => {
+  const api = '/rest/api/3'
+  const add = async (name: string, more = {}) => (await call('POST', api + '/version', { project: 'DEMO', name, ...more })).body.id as string
+  const fields = async (key: string) => (await call('GET', `${api}/issue/${key}`)).body.fields
+  const names = async (key: string, field = 'fixVersions') => (await fields(key))[field].map((v: { name: string }) => v.name)
+  const give = (key: string, fixVersions: string[], versions: string[] = []) => call('PUT', `${api}/issue/${key}`, { fields: { fixVersions: fixVersions.map((id) => ({ id })), versions: versions.map((id) => ({ id })) } })
+  const found = async (jql: string) => (await call('POST', api + '/search/jql', { jql: jql + ' ORDER BY key', fields: ['summary'] })).body.issues?.map((i: { key: string }) => i.key)
+  const order = async () => (await call('GET', api + '/project/DEMO/versions')).body.map((v: { name: string }) => v.name)
+  const signIn = (name: string) => call('POST', '/rest/gidora/1/session', { email: `${name}@example.com`, password: 'any' })
+
+  it('checks names and dates, and only lets those who manage the project change them', async () => {
+    const id = await add('1.0', { startDate: '2027-01-04', releaseDate: '2027-02-01' })
+    expect((await call('POST', api + '/version', { project: 'DEMO', name: ' 1.0 ' })).body.errors).toHaveProperty('name')
+    expect((await call('POST', api + '/version', { project: 'DEMO', name: '2.0', startDate: '2027-02-30' })).body.errors).toHaveProperty('startDate')
+    expect((await call('PUT', `${api}/version/${id}`, { releaseDate: '2027-01-01' })).body.errors).toHaveProperty('releaseDate')
+    expect((await call('PUT', `${api}/version/${id}`, { releaseDate: '' })).body).not.toHaveProperty('releaseDate')
+    await signIn('mei')
+    expect((await call('GET', `${api}/version/${id}`)).body).toMatchObject({ name: '1.0', startDate: '2027-01-04', overdue: false })
+    expect((await call('PUT', `${api}/version/${id}`, { name: 'Mine' })).status).toBe(403)
+    expect((await call('POST', `${api}/version/${id}/removeAndSwap`, {})).status).toBe(403)
+  })
+
+  it('keeps an order', async () => {
+    const [one, , three] = [await add('1'), await add('2'), await add('3')]
+    const move = (id: string, body: object) => call('POST', `${api}/version/${id}/move`, body)
+    await move(three, { position: 'Earlier' })
+    expect(await order()).toEqual(['1', '3', '2'])
+    await move(one, { after: `http://localhost${api}/version/${three}` })
+    expect(await order()).toEqual(['3', '1', '2'])
+    expect((await move(one, {})).status).toBe(400)
+  })
+
+  it('gives issues versions, but no archived ones', async () => {
+    const listed = async () => Object.keys((await call('GET', issue + '/editmeta')).body.fields)
+    expect(await listed()).not.toContain('fixVersions')
+    const one = await add('1.0'), two = await add('2.0')
+    expect(await listed()).toEqual(expect.arrayContaining(['versions', 'fixVersions']))
+    expect((await give('DEMO-1', [two, one], [one])).status).toBe(204)
+    expect(await names('DEMO-1')).toEqual(['1.0', '2.0'])
+    await call('PUT', `${api}/version/${one}`, { archived: true })
+    expect((await give('DEMO-1', [one])).status).toBe(204)
+    expect((await give('DEMO-2', [one])).body.errors).toHaveProperty('fixVersions')
+    const { items } = (await call('GET', issue + '/changelog')).body.values.at(-1)
+    expect(items).toEqual([expect.objectContaining({ fieldId: 'versions', from: one, fromString: '1.0' }), expect.objectContaining({ fieldId: 'fixVersions', from: two, fromString: '2.0' })])
+  })
+
+  it('moves unfinished issues with a release, and all with a merge', async () => {
+    const one = await add('1.0'), two = await add('2.0')
+    const done = (await found('statusCategory = Done AND project = DEMO'))[0], open = (await found('statusCategory != Done AND project = DEMO'))[0]
+    await give(done, [one], [one])
+    await give(open, [one], [one])
+    const to = (id: string) => `http://localhost${api}/version/${id}`
+    expect((await call('PUT', `${api}/version/${one}`, { moveUnfixedIssuesTo: to(two) })).status).toBe(400)
+    expect((await call('PUT', `${api}/version/${one}`, { released: true, moveUnfixedIssuesTo: to(one) })).status).toBe(400)
+    expect((await call('PUT', `${api}/version/${one}`, { released: true, moveUnfixedIssuesTo: to(two) })).status).toBe(200)
+    expect([await names(done), await names(open), await names(open, 'versions')]).toEqual([['1.0'], ['2.0'], ['1.0']])
+    expect((await call('GET', `${api}/version/${two}/unresolvedIssueCount`)).body).toMatchObject({ issuesCount: 1, issuesUnresolvedCount: 1 })
+    expect((await call('PUT', `${api}/version/${one}/mergeto/${one}`)).status).toBe(400)
+    expect((await call('PUT', `${api}/version/${one}/mergeto/${two}`)).status).toBe(204)
+    expect([await names(done), await names(open, 'versions')]).toEqual([['2.0'], ['2.0']])
+    await call('DELETE', api + '/project/DEMO')
+    expect((await call('GET', `${api}/version/${two}`)).status).toBe(404)
+    await call('POST', api + '/project/DEMO/restore')
+    expect(await names(done)).toEqual(['2.0'])
+  })
+
+  it('finds issues by version and by function', async () => {
+    const one = await add('1.0', { released: true }), two = await add('2.0')
+    await add('0.9', { released: true, archived: true })
+    await give('DEMO-1', [one])
+    await give('DEMO-2', [two], [one])
+    expect(await found('fixVersion = 1.0')).toEqual(['DEMO-1'])
+    expect(await found(`fixVersion != ${one}`)).toEqual(['DEMO-2'])
+    expect(await found('affectedVersion is not EMPTY')).toEqual(['DEMO-2'])
+    expect(await found('fixVersion in releasedVersions()')).toEqual(['DEMO-1'])
+    expect(await found('fixVersion in unreleasedVersions(DEMO)')).toEqual(['DEMO-2'])
+    expect(await found('fixVersion = latestReleasedVersion(DEMO)')).toEqual(['DEMO-1'])
+    expect(await found('fixVersion in (earliestUnreleasedVersion(demo), 1.0)')).toEqual(['DEMO-1', 'DEMO-2'])
+    expect(await found('fixVersion = latestReleasedVersion(LANG)')).toEqual([])
+    for (const wrong of ['fixVersion = 3.0', 'fixVersion = releasedVersions()', 'fixVersion = latestReleasedVersion()', 'fixVersion in releasedVersions(NONE)', 'fixVersion > 1.0']) expect(await found(wrong), wrong).toBeUndefined()
+    const { results } = (await call('GET', api + '/jql/autocompletedata/suggestions?fieldName=fixVersion')).body
+    expect(results.map((r: { value: string }) => r.value)).toEqual(['2.0', '1.0', '0.9'])
   })
 })
 

@@ -57,6 +57,7 @@ export const router = createRouter({
     { path: '/projects/:key/columns', meta: { title: 'columns.title' }, component: () => import('./boards/ColumnsPage.vue') },
     { path: '/projects/:key/estimates', meta: { title: 'estimate.title' }, component: () => import('./boards/EstimatesPage.vue') },
     { path: '/projects/:key/components', meta: { title: 'issue.components' }, component: () => import('./projects/ComponentsPage.vue') },
+    { path: '/projects/:key/versions', meta: { title: 'version.title' }, component: () => import('./projects/VersionsPage.vue') },
     { path: '/projects/:key/rules', meta: { title: 'automation.title' }, component: () => import('./automation/RulesPage.vue') },
     { path: '/projects/:key/rules/:id', meta: { title: 'automation.one' }, component: () => import('./automation/RulePage.vue') },
     { path: '/projects/:key/sprints/:id(\\d+)', meta: { title: 'report.title' }, component: () => import('./boards/SprintReportPage.vue') },

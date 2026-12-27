@@ -31,12 +31,20 @@ type project struct {
 	key, name, description, lead string
 	members                      []string
 	components                   []component
+	versions                     []version
 	issues                       []issue
 	links                        []relation
 }
 
 // component is a part of a project. Its new issues go to the lead.
 type component struct{ name, description, lead string }
+
+// version is something that a project ships. The days count from today, and 0 is no date.
+type version struct {
+	name, description string
+	start, release    int
+	released          bool
+}
 
 // relation links two issues of a project by number. The first one blocks the other.
 type relation struct {
@@ -58,6 +66,7 @@ type issue struct {
 	reporter, assignee string
 	due                int // days from today, or 0 for no due date
 	labels, components []string
+	affects, fixedIn   []string // versions
 	text               []object
 	backlog            bool
 	comments           []comment

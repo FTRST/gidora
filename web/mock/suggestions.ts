@@ -1,6 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import { knownLevels, canWatch, seesIssue, visibleUsers, visibleTypes, priorities, statusCategories, type State } from './data.ts'
 import { visibleComponents } from './components.ts'
+import { versionFunctions, visibleVersions } from './versions.ts'
 import { ApiError } from './errors.ts'
 import { knowsOption } from './contexts.ts'
 import { activeFields, type MockField } from './fields.ts'
@@ -12,6 +13,7 @@ const empty = ['is', 'is not']
 const match = ['~', '!~']
 /** Name, field, type and operators. */
 const names: [string, string, string, string[]][] = [
+  ['affectedVersion', 'affectedVersion', 'version', [...equality, ...empty]],
   ['assignee', 'assignee', 'user', [...equality, ...empty]],
   ['attachments', 'attachments', 'attachment', empty],
   ['component', 'component', 'component', [...equality, ...empty]],
@@ -20,6 +22,7 @@ const names: [string, string, string, string[]][] = [
   ['description', 'description', 'string', [...match, ...empty]],
   ['due', 'duedate', 'date', [...equality, ...compare, ...empty]],
   ['duedate', 'duedate', 'date', [...equality, ...compare, ...empty]],
+  ['fixVersion', 'fixVersion', 'version', [...equality, ...empty]],
   ['id', 'key', 'issue', [...equality, ...compare]],
   ['issue', 'key', 'issue', [...equality, ...compare]],
   ['issuekey', 'key', 'issue', [...equality, ...compare]],
@@ -66,13 +69,14 @@ function customName(state: State, f: MockField) {
 
 export function reference(state: State): Schemas['JQLReferenceData'] {
   const functions: [string, string, boolean][] = [['currentUser()', 'user', false], ['membersOf()', 'user', true], ['linkedIssues()', 'issue', true],
-    ['openSprints()', 'sprint', true], ['closedSprints()', 'sprint', true], ['futureSprints()', 'sprint', true]]
+    ['openSprints()', 'sprint', true], ['closedSprints()', 'sprint', true], ['futureSprints()', 'sprint', true],
+    ...Object.values(versionFunctions).map((f): [string, string, boolean] => [f.name + '()', 'version', f.list])]
   return {
     jqlReservedWords: reserved,
     visibleFieldNames: [
       ...names.map(([name, field, type, operators]) => ({
         value: name, displayName: name, operators, types: [type], searchable: 'true' as const,
-        auto: flag(!!values(state, field)), orderable: flag(!['text', 'attachments', 'parent', 'component'].includes(field)),
+        auto: flag(!!values(state, field)), orderable: flag(!['text', 'attachments', 'parent', 'component', 'fixVersion', 'affectedVersion'].includes(field)),
       })),
       ...activeFields(state).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())).map((f) => ({
         value: customName(state, f), displayName: `${f.name} - cf[${f.context}]`, cfid: `cf[${f.context}]`, searchable: 'true' as const,
@@ -122,6 +126,12 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
     }
     case 'level': return named([...new Map(state.projects.flatMap((p) => knownLevels(state, p.id)).map((l) => [l.id, l])).values()])
     case 'component': return named(visibleComponents(state))
+    case 'fixVersion':
+    case 'affectedVersion': {
+      const place = (v: { archived: boolean; released: boolean }) => v.archived ? 2 : v.released ? 1 : 0
+      const all = visibleVersions(state).map((v, at) => ({ ...v, at: v.released ? -at : at }))
+      return named(all.sort((a, b) => place(a) - place(b) || a.at - b.at))
+    }
     case 'type': return named(visibleTypes(state))
     case 'status': return named(state.statuses)
     case 'priority': return named(priorities)

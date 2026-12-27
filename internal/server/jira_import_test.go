@@ -101,6 +101,16 @@ func TestJiraImport(t *testing.T) {
 	equal(t, "labels", fmt.Sprint(got.at("fields", "labels")), "[two-words]")
 	equal(t, "components", got.texts(got.at("fields", "components"), "name"), "Cart")
 	equal(t, "components of the project", len(ada.want(200, "GET", project+"/components", "").at().([]any)), 1)
+	// By release date, and those without one in the order in which they came.
+	equal(t, "affected versions", got.texts(got.at("fields", "versions"), "name"), "One, Two")
+	equal(t, "fix versions", got.texts(got.at("fields", "fixVersions"), "name"), "Two, Never")
+	shipped := ada.want(200, "GET", project+"/versions", "")
+	equal(t, "versions of the project", shipped.texts(shipped.at(), "name"), "One, Two, Never")
+	for field, want := range map[string]any{"description": "The first", "releaseDate": "2026-12-01", "released": true, "archived": false} {
+		equal(t, "version "+field, shipped.at(0, field), want)
+	}
+	equal(t, "a wrong date", shipped.at(2, "releaseDate"), nil)
+	equal(t, "archived", shipped.at(2, "archived"), true)
 	if strings.Contains(fmt.Sprint(got.body), "javascript:") {
 		t.Fatal("kept unsafe link")
 	}

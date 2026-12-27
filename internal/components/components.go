@@ -61,6 +61,9 @@ func Self(origin string, id int64) string {
 	return origin + "/rest/api/3/component/" + strconv.FormatInt(id, 10)
 }
 
+// Key names c in lists of an issue.
+func (c Component) Key() (int64, string) { return c.ID, c.Name }
+
 // Short is what issues say about c.
 func (c Component) Short(origin string) api.ProjectComponent {
 	return api.ProjectComponent{Self: new(Self(origin, c.ID)), Id: new(strconv.FormatInt(c.ID, 10)), Name: &c.Name, Description: &c.Description}

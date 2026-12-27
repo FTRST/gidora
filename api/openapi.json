@@ -1226,6 +1226,67 @@
         "x-gidora-item": "B4"
       }
     },
+    "/rest/agile/1.0/board/{boardId}/version": {
+      "get": {
+        "operationId": "getAllVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boardId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "released",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/software/swagger.v3.json (getAllVersions)",
+        "x-gidora-item": "A8"
+      }
+    },
     "/rest/agile/1.0/epic/none/issue": {
       "post": {
         "operationId": "removeIssuesFromEpic",
@@ -11590,6 +11651,143 @@
         "x-gidora-item": "A1"
       }
     },
+    "/rest/api/3/project/{projectIdOrKey}/version": {
+      "get": {
+        "operationId": "getProjectVersionsPaginated",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "enum": [
+                "description",
+                "-description",
+                "+description",
+                "name",
+                "-name",
+                "+name",
+                "releaseDate",
+                "-releaseDate",
+                "+releaseDate",
+                "sequence",
+                "-sequence",
+                "+sequence",
+                "startDate",
+                "-startDate",
+                "+startDate"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanVersion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectVersionsPaginated)",
+        "x-gidora-item": "A8"
+      }
+    },
+    "/rest/api/3/project/{projectIdOrKey}/versions": {
+      "get": {
+        "operationId": "getProjectVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectIdOrKey",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Version"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getProjectVersions)",
+        "x-gidora-item": "A8"
+      }
+    },
     "/rest/api/3/project/{projectId}/hierarchy": {
       "get": {
         "operationId": "getHierarchy",
@@ -13723,6 +13921,351 @@
         },
         "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getAllUsers)",
         "x-gidora-item": "A2"
+      }
+    },
+    "/rest/api/3/version": {
+      "post": {
+        "operationId": "createVersion",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Version"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitExceededResponseBean"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createVersion)",
+        "x-gidora-item": "A8"
+      }
+    },
+    "/rest/api/3/version/{id}": {
+      "get": {
+        "operationId": "getVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getVersion)",
+        "x-gidora-item": "A8"
+      },
+      "put": {
+        "operationId": "updateVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Version"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateVersion)",
+        "x-gidora-item": "A8"
+      }
+    },
+    "/rest/api/3/version/{id}/mergeto/{moveIssuesTo}": {
+      "put": {
+        "operationId": "mergeVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "moveIssuesTo",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (mergeVersions)",
+        "x-gidora-item": "A8"
+      }
+    },
+    "/rest/api/3/version/{id}/move": {
+      "post": {
+        "operationId": "moveVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionMoveBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (moveVersion)",
+        "x-gidora-item": "A8"
+      }
+    },
+    "/rest/api/3/version/{id}/relatedIssueCounts": {
+      "get": {
+        "operationId": "getVersionRelatedIssues",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionIssueCounts"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getVersionRelatedIssues)",
+        "x-gidora-item": "A8"
+      }
+    },
+    "/rest/api/3/version/{id}/removeAndSwap": {
+      "post": {
+        "operationId": "deleteAndReplaceVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAndReplaceVersionBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteAndReplaceVersion)",
+        "x-gidora-item": "A8"
+      }
+    },
+    "/rest/api/3/version/{id}/unresolvedIssueCount": {
+      "get": {
+        "operationId": "getVersionUnresolvedIssues",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionUnresolvedIssuesCount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getVersionUnresolvedIssues)",
+        "x-gidora-item": "A8"
       }
     },
     "/rest/api/3/workflow/{entityId}": {
@@ -21417,6 +21960,20 @@
         ],
         "type": "object"
       },
+      "CustomFieldReplacement": {
+        "additionalProperties": false,
+        "properties": {
+          "customFieldId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "moveTo": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CustomFieldUpdatedContextOptionsList": {
         "additionalProperties": false,
         "properties": {
@@ -21688,6 +22245,26 @@
         "required": [
           "scope"
         ],
+        "type": "object"
+      },
+      "DeleteAndReplaceVersionBean": {
+        "additionalProperties": false,
+        "properties": {
+          "customFieldReplacementList": {
+            "items": {
+              "$ref": "#/components/schemas/CustomFieldReplacement"
+            },
+            "type": "array"
+          },
+          "moveAffectedIssuesTo": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "moveFixIssuesTo": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "Device": {
@@ -23389,6 +23966,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProjectComponent"
+            }
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          "fixVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Version"
             }
           },
           "issuelinks": {
@@ -27080,6 +27669,48 @@
           "values": {
             "items": {
               "$ref": "#/components/schemas/UserDetails"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PageBeanVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/Version"
             },
             "readOnly": true,
             "type": "array"
@@ -32515,6 +33146,39 @@
         },
         "type": "object"
       },
+      "VersionIssueCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "customFieldUsage": {
+            "items": {
+              "$ref": "#/components/schemas/VersionUsageInCustomField"
+            },
+            "readOnly": true,
+            "type": "array"
+          },
+          "issueCountWithCustomFieldsShowingVersion": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "issuesAffectedCount": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "issuesFixedCount": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "VersionIssuesStatus": {
         "additionalProperties": true,
         "properties": {
@@ -32534,6 +33198,66 @@
             "type": "integer"
           },
           "unmapped": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "VersionMoveBean": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "format": "uri",
+            "type": "string"
+          },
+          "position": {
+            "enum": [
+              "Earlier",
+              "Later",
+              "First",
+              "Last"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VersionUnresolvedIssuesCount": {
+        "additionalProperties": false,
+        "properties": {
+          "issuesCount": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "issuesUnresolvedCount": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "VersionUsageInCustomField": {
+        "additionalProperties": false,
+        "properties": {
+          "customFieldId": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "fieldName": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "issueCountWithVersionInCustomField": {
             "format": "int64",
             "readOnly": true,
             "type": "integer"

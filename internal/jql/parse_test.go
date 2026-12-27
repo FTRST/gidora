@@ -27,6 +27,8 @@ func TestCanonical(t *testing.T) {
 		{`issue in linkedissues(demo-1) or id NOT in linkedIssues('DEMO-2' , 'is "really" blocked by')`, `key IN linkedIssues("demo-1") OR key NOT IN linkedIssues("DEMO-2", "is \"really\" blocked by")`},
 		{"Sprint in OPENsprints() and sprint not in (futureSprints ( ), 'openSprints()', 5)", `sprint IN (openSprints()) AND sprint NOT IN (futureSprints(), "openSprints()", 5)`},
 		{"sprint = 'Week 1' OR sprint is empty ORDER BY sprint", `sprint = "Week 1" OR sprint IS EMPTY ORDER BY sprint ASC`},
+		{"fixversion in RELEASEDversions ( ) or AffectedVersion not in unreleasedVersions('My shop')", `fixVersion IN (releasedVersions()) OR affectedVersion NOT IN (unreleasedVersions("My shop"))`},
+		{"fixVersion != latestReleasedVersion(12) AND affectedVersion in (2.0, 'releasedVersions()', earliestUnreleasedVersion(DEMO))", `fixVersion != latestReleasedVersion("12") AND affectedVersion IN (2.0, "releasedVersions()", earliestUnreleasedVersion("DEMO"))`},
 		{`due IN (-7d, '2w', -4h, 30m, 2026/12/31)`, `duedate IN (-7d, 2w, -4h, 30m, "2026/12/31")`},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
@@ -52,11 +54,11 @@ func TestTree(t *testing.T) {
 		t.Fatalf("unexpected precedence or position in %+v", e)
 	}
 	key := e.Right.Left.Right
-	if key.Field != "key" || key.Op != Equal || key.Values[0] != (Value{Position{1, 24}, Number, "42"}) {
+	if key.Field != "key" || key.Op != Equal || key.Values[0] != (Value{Position{1, 24}, Number, "42", ""}) {
 		t.Fatalf("unexpected key comparison %+v", key)
 	}
 	due := e.Right.Right
-	if due.Field != "duedate" || due.Pos != (Position{2, 2}) || due.OpPos != (Position{2, 6}) || due.Values[0] != (Value{Position{2, 9}, RelativeDate, "-7d"}) {
+	if due.Field != "duedate" || due.Pos != (Position{2, 2}) || due.OpPos != (Position{2, 6}) || due.Values[0] != (Value{Position{2, 9}, RelativeDate, "-7d", ""}) {
 		t.Fatalf("unexpected date comparison %+v", due)
 	}
 	if len(q.OrderBy) != 1 || q.OrderBy[0] != (Sort{Position{2, 22}, "key", true}) {
@@ -107,6 +109,14 @@ func TestErrors(t *testing.T) {
 		{"sprint in openSprints", 1, 11, "expected ("},
 		{"sprint in openSprints(1)", 1, 23, "no arguments"},
 		{"status in openSprints()", 1, 11, "in place of a list"},
+		{"fixVersion = releasedVersions()", 1, 14, "IN or NOT IN"},
+		{"fixVersion = latestReleasedVersion()", 1, 36, "expected a project"},
+		{"fixVersion in latestReleasedVersion(DEMO)", 1, 15, "in place of a list"},
+		{"fixVersion in releasedVersions(DEMO, SHOP)", 1, 36, "expected )"},
+		{"fixVersion is releasedVersions()", 1, 15, "releasedVersions()"},
+		{"component in releasedVersions()", 1, 14, "in place of a list"},
+		{"fixVersion > 1", 1, 12, "expected an operator"},
+		{"ORDER BY fixVersion", 1, 10, "cannot sort"},
 		{"due = 2025-02-29", 1, 7, "expected a date"},
 		{`updated < "2026/01/01 24:00"`, 1, 11, "expected a date"},
 		{"created > -2y", 1, 11, "expected a date"},
