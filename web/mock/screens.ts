@@ -1,3 +1,4 @@
+import { requiredByList } from './fieldSchemes.ts'
 import type { Handlers } from './handlers.ts'
 import type { components } from '../src/api/schema'
 import { componentsOf } from './components.ts'
@@ -143,7 +144,7 @@ export function screen(state: State, project: string, type: string, screenId?: s
     return !custom || contextFor(custom, project, type)
   }).map(f => {
     const custom = state.fields.find(c => c.id === f.key)
-    return custom ? { ...f, kind: custom.kind, name: custom.name } : f
+    return custom ? { ...f, required: f.required || requiredByList(state, project, type, f.key), kind: custom.kind, name: custom.name } : f
   })
 }
 

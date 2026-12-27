@@ -16,6 +16,27 @@ func OAuthScope(pattern string) string {
 }
 
 var oauthScopes = map[string]string{
+	"GET /rest/api/3/config/fieldschemes":                         "manage:jira-configuration",
+	"POST /rest/api/3/config/fieldschemes":                        "manage:jira-configuration",
+	"DELETE /rest/api/3/config/fieldschemes/fields":               "manage:jira-configuration",
+	"PUT /rest/api/3/config/fieldschemes/fields":                  "manage:jira-configuration",
+	"DELETE /rest/api/3/config/fieldschemes/fields/parameters":    "manage:jira-configuration",
+	"PUT /rest/api/3/config/fieldschemes/fields/parameters":       "manage:jira-configuration",
+	"GET /rest/api/3/config/fieldschemes/projects":                "manage:jira-configuration",
+	"PUT /rest/api/3/config/fieldschemes/projects":                "manage:jira-configuration",
+	"DELETE /rest/api/3/config/fieldschemes/{}":                   "manage:jira-configuration",
+	"GET /rest/api/3/config/fieldschemes/{}":                      "manage:jira-configuration",
+	"PUT /rest/api/3/config/fieldschemes/{}":                      "manage:jira-configuration",
+	"POST /rest/api/3/config/fieldschemes/{}/clone":               "manage:jira-configuration",
+	"GET /rest/api/3/config/fieldschemes/{}/fields":               "manage:jira-configuration",
+	"GET /rest/api/3/config/fieldschemes/{}/fields/{}/parameters": "manage:jira-configuration",
+	"GET /rest/api/3/config/fieldschemes/{}/projects":             "manage:jira-configuration",
+	"DELETE /rest/api/3/field/association":                        "manage:jira-configuration",
+	"PUT /rest/api/3/field/association":                           "manage:jira-configuration",
+	"GET /rest/api/3/field/{}/association/project":                "read:jira-work",
+	"DELETE /rest/api/3/field/{}/context/{}/option/{}/issue":      "manage:jira-configuration",
+	"GET /rest/api/3/projects/fields":                             "read:jira-work",
+
 	"GET /rest/gidora/1/issue/{}/development":                                             "closed",
 	"POST /rest/devinfo/0.10/bulk":                                                        "send:gidora-development",
 	"GET /rest/devinfo/0.10/repository/{}":                                                "send:gidora-development",

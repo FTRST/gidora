@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Fields by project](docs/designs/a20-field-schemes.md) shows which fields each issue type has and why they are required. Administrators can share field lists and replace choices through the API.
+
 - [Commits, builds and deployments](docs/development.md) can show on issues. A program that an administrator allows sends them.
 - [Quick filters](docs/designs/a25-board-operations.md) narrow boards and backlogs. Combine filters and share the view by copying its address.
 - [People and security APIs](docs/designs/a23-people-operations.md) let clients find eligible people and projects, change personal settings, replace role members and manage issue security levels.

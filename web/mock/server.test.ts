@@ -52,6 +52,8 @@ const scheme = '/rest/api/3/permissionscheme/1'
 const file = '/rest/api/3/attachment/58002'
 const form = new FormData()
 form.append('file', new File(['Hello'], 'hello.txt', { type: 'text/plain' }))
+const lists = '/rest/api/3/config/fieldschemes'
+const direct = { fields: [{ type: 'FIELD_ID', identifier: 'customfield_10001' }], associationContexts: [{ type: 'PROJECT_ID', identifier: 10000 }] }
 const extra = field + '/customfield_10001'
 const options = extra + '/context/10001/option'
 const settings = '/rest/gidora/1/field/customfield_10001/context'
@@ -101,6 +103,26 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getIdsOfWorklogsModifiedSince: ['/rest/api/3/worklog/updated?since=0'],
   getWorklogsForIds: ['/rest/api/3/worklog/list', { ids: [1] }],
   getWorklogsByIssueIdAndWorklogId: ['/rest/internal/api/latest/worklog/bulk', { requests: [{ issueId: 20000, worklogId: 1 }] }],
+  getFieldAssociationSchemes: [lists],
+  createFieldAssociationScheme: [lists, { name: 'Small' }],
+  updateFieldAssociationScheme: [lists + '/1', { name: 'Usual' }],
+  deleteFieldAssociationScheme: [lists + '/1'],
+  cloneFieldAssociationScheme: [lists + '/1/clone', { name: 'Copy' }],
+  getFieldAssociationSchemeById: [lists + '/1'],
+  searchFieldAssociationSchemeFields: [lists + '/1/fields'],
+  getFieldAssociationSchemeItemParameters: [lists + '/1/fields/summary/parameters'],
+  searchFieldAssociationSchemeProjects: [lists + '/1/projects'],
+  getProjectsWithFieldSchemes: [lists + '/projects?projectId=10000'],
+  associateProjectsToFieldAssociationSchemes: [lists + '/projects', { 1: { projectIds: [10000] } }],
+  updateFieldsAssociatedWithSchemes: [lists + '/fields', { customfield_10001: [{ schemeIds: [1] }] }],
+  removeFieldsAssociatedWithSchemes: [lists + '/fields', { customfield_10001: { schemeIds: [1] } }],
+  updateFieldAssociationSchemeItemParameters: [lists + '/fields/parameters', { customfield_10001: [{ schemeIds: [1], parameters: { isRequired: true } }] }],
+  removeFieldAssociationSchemeItemParameters: [lists + '/fields/parameters', { customfield_10001: [{ schemeId: 1, workTypeIds: [1], parameters: ['isRequired'] }] }],
+  createAssociations: [field + '/association', direct],
+  removeAssociations: [field + '/association', direct],
+  getFieldProjectAssociations: [extra + '/association/project'],
+  replaceCustomFieldOption: [options + '/10001/issue'],
+  getProjectFields: ['/rest/api/3/projects/fields?projectId=10000&workTypeId=1'],
   getScreensForField: ['/rest/api/3/field/labels/screens'],
   getIssueTypeScreenSchemes: ['/rest/api/3/issuetypescreenscheme'],
   createIssueTypeScreenScheme: ['/rest/api/3/issuetypescreenscheme', {name: 'Types', issueTypeMappings: [{issueTypeId: 'default', screenSchemeId: '1'}]}],
@@ -696,6 +718,8 @@ describe('the contract', () => {
       const { body } = await call('POST', ...examples[create[id]])
       examples[id][0] = examples[id][0].replace(/\d+$/, String(body.id))
     }
+    if (id === 'deleteFieldAssociationScheme') examples[id][0] = lists + '/' + (await call('POST', ...examples.createFieldAssociationScheme)).body.id
+    if (path.startsWith(lists + '/fields') || path === field + '/association') await call('POST', field, definition)
     if (id === 'deleteScreenTab') await call('POST', ...examples.addScreenTab)
     if (id === 'removeMappingsFromIssueTypeScreenScheme') await call('PUT', ...examples.appendMappingsForIssueTypeScreenScheme)
     if (id === 'removeVote') await call('POST', ...examples.addVote)

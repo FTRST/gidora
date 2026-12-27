@@ -382,6 +382,7 @@ func (s service) remove(w http.ResponseWriter, r *http.Request, u auth.User) err
 		}
 		for _, sql := range []string{
 			"UPDATE field_contexts SET type_ids = array_remove(type_ids, $1) WHERE $1 = ANY(type_ids)",
+			"UPDATE field_scheme_items SET type_ids = array_remove(type_ids, $1) WHERE $1 = ANY(type_ids)",
 			// Also those of projects in the trash, or they would come back with them.
 			"UPDATE type_screen_schemes SET mappings = mappings - $1::integer::text WHERE mappings ? $1::integer::text",
 			"DELETE FROM issue_types WHERE id = $1",
@@ -428,7 +429,7 @@ func (s service) checkRemoval(ctx context.Context, tx pgx.Tx, u auth.User, old, 
 	var lacking []string
 	err := tx.QueryRow(ctx, `WITH affected AS (SELECT p.key, p.issue_type_scheme_id FROM projects p
 			WHERE EXISTS (SELECT 1 FROM issues i WHERE i.project_id = p.id AND i.type_id = $2 AND `+access.VisibleIssue("i", "$1")+`))
-		SELECT EXISTS (SELECT 1 FROM affected) OR EXISTS (SELECT 1 FROM field_contexts WHERE type_ids = ARRAY[$2::integer]),
+		SELECT EXISTS (SELECT 1 FROM affected) OR EXISTS (SELECT 1 FROM field_contexts WHERE type_ids = ARRAY[$2::integer]) OR EXISTS (SELECT 1 FROM field_scheme_items WHERE type_ids = ARRAY[$2::integer]),
 			ARRAY(SELECT key FROM affected WHERE NOT EXISTS (SELECT 1 FROM issue_type_scheme_items i
 				WHERE i.scheme_id = affected.issue_type_scheme_id AND i.type_id = $3) ORDER BY key)`, u.AccountID, old.ID, next.ID).Scan(&used, &lacking)
 	switch {
@@ -460,6 +461,7 @@ func replace(ctx context.Context, tx pgx.Tx, u auth.User, old, next metadata.Typ
 	}
 	for _, sql := range []string{
 		`UPDATE field_contexts SET type_ids = ARRAY(SELECT DISTINCT t FROM unnest(array_replace(type_ids, $1, $2)) t ORDER BY t) WHERE $1 = ANY(type_ids)`,
+		`UPDATE field_scheme_items SET type_ids = ARRAY(SELECT DISTINCT t FROM unnest(array_replace(type_ids, $1, $2)) t ORDER BY t) WHERE $1 = ANY(type_ids)`,
 		`UPDATE issue_type_schemes s SET default_type_id = $2 WHERE default_type_id = $1
 			AND EXISTS (SELECT 1 FROM issue_type_scheme_items i WHERE i.scheme_id = s.id AND i.type_id = $2)`,
 	} {

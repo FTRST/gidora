@@ -9,6 +9,7 @@ import type { Handlers } from './handlers.ts'
 // Where a field exists, as internal/fields/contexts.go in the server.
 export interface MockContext {
   id: string
+  detached?: boolean
   name?: string // the name of the field, without one
   description?: string
   projects: string[] | null // null for all without a context of their own
@@ -18,6 +19,13 @@ export interface MockContext {
 
 /** What counts in a project, if the field exists there. Without a type, any will do. */
 export function contextFor(f: MockField, project: string, type?: string) {
+  const id = f.lists?.projects.get(project)
+  if (id) {
+    const item = f.lists!.lists.find(l => l.id === id)?.items.get(f.id)
+    if (!item || type && item.types.length && !item.types.includes(type)) return
+    const c = f.contexts.find(c => c.id === item.context)
+    return c && { ...c, types: item.types }
+  }
   const found = f.contexts.find((c) => c.projects?.includes(project)) ?? f.contexts.find((c) => !c.projects)
   return found && (type === undefined || !found.types.length || found.types.includes(type)) ? found : undefined
 }
@@ -27,7 +35,8 @@ export const optionsOf = (f: MockField, c: MockContext) => f.options.filter((o) 
 /** Whether someone may know a choice: from a project or from an issue. */
 export function knowsOption(state: State, f: MockField, o: MockOption, offered = false) {
   const c = f.contexts.find((x) => x.id === o.context)
-  const shared = !!c && (!c.projects || state.admins.has(state.me) || c.projects.some((id) => state.projects.some((p) => p.id === id) && can(state, 'BROWSE_PROJECTS', id)))
+  const shared = !!c && (!c.projects || f.lists?.lists.some(l => l.items.get(f.id)?.context === c.id &&
+    state.projects.some(p => f.lists?.projects.get(p.id) === l.id && can(state, 'BROWSE_PROJECTS', p.id))) || state.admins.has(state.me) || c.projects.some((id) => state.projects.some((p) => p.id === id) && can(state, 'BROWSE_PROJECTS', id)))
   return (shared && !(offered && o.disabled)) || state.issues.some((i) => i.custom?.[f.id]?.includes(o.id) && existsFor(f, i) && seesIssue(state, i))
 }
 
@@ -61,8 +70,11 @@ export function contextHandlers({ field, page, check }: Tools) {
   const types = (state: State, ids?: string[]) => known(ids, state.types, 'An issue type', 'issueTypeIds').toSorted()
   /** Puts a new or changed context in its place, if it fits. */
   function save(f: MockField, c: MockContext) {
+    if (c.projects?.length && (c.projects.some(p => f.lists?.projects.has(p)) || f.lists?.lists.some(l => l.items.get(f.id)?.context === c.id))) throw new ApiError(409)
     const name = nameOf(f, c).trim()
     const others = f.contexts.filter((x) => x.id !== c.id)
+    if (!c.projects && others.some(x => x.detached)) throw new ApiError(409)
+    if (!c.projects || c.projects.length) delete c.detached
     if (!name || [...name].length > 255 || others.some((x) => nameOf(f, x).toLowerCase() === name.toLowerCase())) throw bad('name', 'Choose another name.')
     if (!c.projects && others.some((x) => !x.projects)) throw bad('projectIds', 'Another context is for all projects already.')
     if (others.some((x) => x.projects?.some((id) => c.projects?.includes(id)))) throw bad('projectIds', 'A project can be in one context of a field.')
@@ -105,6 +117,7 @@ export function contextHandlers({ field, page, check }: Tools) {
     updateCustomFieldContext: ({ state, params, body }) => change(state, params, (c) => ({ name: body.name ?? c.name, description: body.description ?? c.description })),
     deleteCustomFieldContext: ({ state, params }) => {
       const { f, c } = find(state, params)
+      if (f.lists?.lists.some(l => l.items.get(f.id)?.context === c.id)) throw new ApiError(409)
       if (f.contexts.length === 1) throw new ApiError(400, 'This is the only context. Move the field to the trash instead.')
       for (const o of optionsOf(f, c)) notInMoves(state, f.id, o.id)
       const used = (o: MockOption) => [...state.issues, ...state.trash.flatMap((x) => x.issues)].some((i) => i.custom?.[f.id]?.includes(o.id))

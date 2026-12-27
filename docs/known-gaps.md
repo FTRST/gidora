@@ -84,7 +84,10 @@ nothing limits repeated sign-in attempts.
   hides. The page of an issue links to the first board, even if its filter leaves the issue out.
   Only saved columns can have [limits](designs/s11-column-limits.md).
 - [Custom fields](designs/f8-field-contexts.md) have one default value for each group of
-  projects, and none for people. Nothing replaces a choice on all issues at once.
+  projects, and none for people. The API can replace a choice on up to 100 live issues at once.
+  [Shared field lists](designs/a20-field-schemes.md) are managed through the API.
+  They use general choices and defaults. Projects with local contexts keep their own settings.
+  System fields are fixed.
   Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
 - [Epics and sub-tasks](designs/a6-epics-subtasks.md) have three fixed levels, and a parent is in
@@ -171,7 +174,7 @@ in English.
 
 - [Screens](designs/f5-screens.md) only control forms and display. Hidden values
   remain readable through the API. [Screen operations](designs/a19-screen-operations.md)
-  support global screens. Required fields and form visibility are Gidora settings.
+  support global screens. Forms can require fields in addition to the shared field list.
   Use the API to name schemes and share them with another project. The older
   field configuration operations are unavailable.
 
