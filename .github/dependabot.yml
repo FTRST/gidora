@@ -16,7 +16,8 @@ updates:
     cooldown: {default-days: 7}
     groups:
       npm: {update-types: [minor, patch]}
-  # openapi-typescript 7, which writes the types here, only works with TypeScript 5.
+  # openapi-typescript 7, which writes the types here, needs functions that TypeScript 7
+  # no longer has. typescript-native-bridge adds them, so TypeScript itself can't replace it.
   - package-ecosystem: npm
     directory: /api
     schedule: {interval: monthly}
