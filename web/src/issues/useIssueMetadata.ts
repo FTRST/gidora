@@ -54,13 +54,14 @@ export function useIssueMetadata(key: () => string, fields: Ref<Fields>, canEdit
   const page = computed(() => screen.value.filter(f => f.page).map(f => {
     const definition = custom.value.find(c => c.key === f.key)
     const field = definition ?? (f.kind ? { key: f.key, kind: f.kind, name: f.name!, options: [] } : undefined)
-    return { ...f, field, edit: f.edit && !!metadata.value?.order.includes(f.key) }
+    return { ...f, field, edit: !!metadata.value?.order.includes(f.key) }
   }))
   const empty = computed(() => canEdit.value && page.value.some(f => f.field && !f.required && f.edit && fields.value[f.key] == null))
   const shown = computed(() => page.value.filter(f => !f.field || fields.value[f.key] != null || f.required || (f.edit && canEdit.value && showEmpty.value)))
   /** The fields in the order of the screen, for each part of the page. */
   const visible = computed(() => {
     const parts = { first: [] as typeof shown.value, text: [] as typeof shown.value, rest: [] as typeof shown.value }
+    if (new Set(shown.value.map(f => f.tab)).size > 1) return { ...parts, text: shown.value }
     for (const f of shown.value) {
       const part = ['assignee', 'priority'].includes(f.key) ? 'first' : f.key === 'description' || f.field?.kind === 'textarea' ? 'text' : 'rest'
       parts[part].push(f)

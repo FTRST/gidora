@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Screens](docs/designs/a19-screen-operations.md) now have tabs on issue forms, pages and workflow moves. Administrators can share screen choices across projects or make a project copy.
+
 - [OAuth programs](docs/oauth.md) can ask to act on your behalf. Review and revoke their access in Account.
 
 - [Archive](docs/designs/a17-archive.md) issues or whole projects that you no longer need. They leave searches, boards and

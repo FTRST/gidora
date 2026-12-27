@@ -15,6 +15,7 @@ import RichTextEditor from '../richtext/RichTextEditor.vue'
 import { textLength, type Doc } from '../richtext/doc'
 import { picturesKey } from '../richtext/pictures'
 import { toEditor } from '../richtext/schema'
+import ScreenTabs from './ScreenTabs.vue'
 import AppButton from '../ui/AppButton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import InlineEdit from '../ui/InlineEdit.vue'
@@ -293,7 +294,8 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <TypeName :type="fields.issuetype" />
         <template #editor><SelectInput v-model="draft.issuetype" :options="choices.issuetype ?? []" /></template>
       </InlineEdit>
-      <template v-for="(f, n) in visible[part]" :key="f.key">
+      <ScreenTabs :fields="visible[part]" v-slot="{ includes }">
+      <template v-for="(f, n) in visible[part].filter(row => includes(row.key))" :key="f.key">
         <InlineEdit v-if="f.key === 'description'" :class="n > 0 && 'mt-6'" :label="t('issue.description') + (f.required ? ' *' : '')" :save="f.edit && canEdit && editable ? saveDescription : undefined" @start="description = fields.description ?? null">
           <template #heading><h2 class="flex min-h-11 items-center text-lg">{{ t('issue.description') }}{{ f.required ? ' *' : '' }}</h2></template>
           <RichText v-if="fields.description" :doc="fields.description" />
@@ -340,6 +342,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         </InlineEdit>
         <CustomField v-else-if="f.field" :class="part === 'text' && n > 0 && 'mt-6'" :field="f.field" :required="f.required" :value="fields[f.key]" :members="members" :place="{ issueKey: id }" :save="f.edit && canEdit ? save : undefined" />
       </template>
+      </ScreenTabs>
       <IssueParent v-if="part === 'first' && level < levels.epic" :fields="fields" :save="canEdit && metadata?.order.includes('parent') ? save : undefined" />
       <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :fixed="!!archive" :refresh="refresh" @missing="status = 'missing'" />
       <Votes v-if="part === 'first' && fields.votes" :key="'votes-' + id" :issue="id" :summary="fields.votes" :resolved="!!fields.resolution || !!archive" :refresh="refresh" @missing="status = 'missing'" />

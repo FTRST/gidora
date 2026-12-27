@@ -1634,6 +1634,9 @@
         "required"
       ],
       "properties": {
+        "tabId": {
+          "type": "string"
+        },
         "key": {
           "type": "string"
         },
@@ -1659,6 +1662,12 @@
         "fields"
       ],
       "properties": {
+        "tabs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ScreenableTab"
+          }
+        },
         "id": {
           "type": "string"
         },
@@ -1681,6 +1690,18 @@
         "id"
       ],
       "properties": {
+        "create": {
+          "type": "string"
+        },
+        "edit": {
+          "type": "string"
+        },
+        "view": {
+          "type": "string"
+        },
+        "schemeId": {
+          "type": "string"
+        },
         "projectId": {
           "type": "string"
         },
@@ -1719,12 +1740,24 @@
     },
     "ScreenChange": {
       "type": "object",
-      "description": "Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit).",
+      "description": "Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit). Optional overrides choose create, edit and view screens. Set shared to change the mapping for all projects on the scheme. New tabs use temporary negative IDs.",
       "required": [
         "version",
         "action"
       ],
       "properties": {
+        "overrides": {
+          "$ref": "#/components/schemas/UpdateScreenTypes"
+        },
+        "shared": {
+          "type": "boolean"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ScreenableTab"
+          }
+        },
         "version": {
           "type": "integer"
         },
@@ -6560,7 +6593,7 @@
     },
     "/rest/gidora/1/screens": {
       "get": {
-        "operationId": "getScreens",
+        "operationId": "getScreenCatalogue",
         "responses": {
           "200": {
             "content": {

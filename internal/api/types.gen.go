@@ -2086,6 +2086,30 @@ func (e MoveChoiceType) Valid() bool {
 	}
 }
 
+// Defines values for MoveFieldBeanPosition.
+const (
+	MoveFieldBeanPositionEarlier MoveFieldBeanPosition = "Earlier"
+	MoveFieldBeanPositionFirst   MoveFieldBeanPosition = "First"
+	MoveFieldBeanPositionLast    MoveFieldBeanPosition = "Last"
+	MoveFieldBeanPositionLater   MoveFieldBeanPosition = "Later"
+)
+
+// Valid indicates whether the value is a known member of the MoveFieldBeanPosition enum.
+func (e MoveFieldBeanPosition) Valid() bool {
+	switch e {
+	case MoveFieldBeanPositionEarlier:
+		return true
+	case MoveFieldBeanPositionFirst:
+		return true
+	case MoveFieldBeanPositionLast:
+		return true
+	case MoveFieldBeanPositionLater:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationSettingsAssignment.
 const (
 	NotificationSettingsAssignmentAll  NotificationSettingsAssignment = "all"
@@ -4108,6 +4132,36 @@ func (e GetAllIssueTypeSchemesParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for GetIssueTypeScreenSchemesParamsOrderBy.
+const (
+	GetIssueTypeScreenSchemesParamsOrderById        GetIssueTypeScreenSchemesParamsOrderBy = "id"
+	GetIssueTypeScreenSchemesParamsOrderByMinusId   GetIssueTypeScreenSchemesParamsOrderBy = "-id"
+	GetIssueTypeScreenSchemesParamsOrderByMinusName GetIssueTypeScreenSchemesParamsOrderBy = "-name"
+	GetIssueTypeScreenSchemesParamsOrderByName      GetIssueTypeScreenSchemesParamsOrderBy = "name"
+	GetIssueTypeScreenSchemesParamsOrderByPlusId    GetIssueTypeScreenSchemesParamsOrderBy = "+id"
+	GetIssueTypeScreenSchemesParamsOrderByPlusName  GetIssueTypeScreenSchemesParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the GetIssueTypeScreenSchemesParamsOrderBy enum.
+func (e GetIssueTypeScreenSchemesParamsOrderBy) Valid() bool {
+	switch e {
+	case GetIssueTypeScreenSchemesParamsOrderById:
+		return true
+	case GetIssueTypeScreenSchemesParamsOrderByMinusId:
+		return true
+	case GetIssueTypeScreenSchemesParamsOrderByMinusName:
+		return true
+	case GetIssueTypeScreenSchemesParamsOrderByName:
+		return true
+	case GetIssueTypeScreenSchemesParamsOrderByPlusId:
+		return true
+	case GetIssueTypeScreenSchemesParamsOrderByPlusName:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ParseJqlQueriesParamsValidation.
 const (
 	ParseJqlQueriesParamsValidationNone   ParseJqlQueriesParamsValidation = "none"
@@ -4405,6 +4459,87 @@ func (e GetProjectVersionsPaginatedParamsOrderBy) Valid() bool {
 	}
 }
 
+// Defines values for GetScreensParamsScope.
+const (
+	GetScreensParamsScopeGLOBAL   GetScreensParamsScope = "GLOBAL"
+	GetScreensParamsScopePROJECT  GetScreensParamsScope = "PROJECT"
+	GetScreensParamsScopeTEMPLATE GetScreensParamsScope = "TEMPLATE"
+)
+
+// Valid indicates whether the value is a known member of the GetScreensParamsScope enum.
+func (e GetScreensParamsScope) Valid() bool {
+	switch e {
+	case GetScreensParamsScopeGLOBAL:
+		return true
+	case GetScreensParamsScopePROJECT:
+		return true
+	case GetScreensParamsScopeTEMPLATE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetScreensParamsOrderBy.
+const (
+	GetScreensParamsOrderById        GetScreensParamsOrderBy = "id"
+	GetScreensParamsOrderByMinusId   GetScreensParamsOrderBy = "-id"
+	GetScreensParamsOrderByMinusName GetScreensParamsOrderBy = "-name"
+	GetScreensParamsOrderByName      GetScreensParamsOrderBy = "name"
+	GetScreensParamsOrderByPlusId    GetScreensParamsOrderBy = "+id"
+	GetScreensParamsOrderByPlusName  GetScreensParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the GetScreensParamsOrderBy enum.
+func (e GetScreensParamsOrderBy) Valid() bool {
+	switch e {
+	case GetScreensParamsOrderById:
+		return true
+	case GetScreensParamsOrderByMinusId:
+		return true
+	case GetScreensParamsOrderByMinusName:
+		return true
+	case GetScreensParamsOrderByName:
+		return true
+	case GetScreensParamsOrderByPlusId:
+		return true
+	case GetScreensParamsOrderByPlusName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetScreenSchemesParamsOrderBy.
+const (
+	GetScreenSchemesParamsOrderById        GetScreenSchemesParamsOrderBy = "id"
+	GetScreenSchemesParamsOrderByMinusId   GetScreenSchemesParamsOrderBy = "-id"
+	GetScreenSchemesParamsOrderByMinusName GetScreenSchemesParamsOrderBy = "-name"
+	GetScreenSchemesParamsOrderByName      GetScreenSchemesParamsOrderBy = "name"
+	GetScreenSchemesParamsOrderByPlusId    GetScreenSchemesParamsOrderBy = "+id"
+	GetScreenSchemesParamsOrderByPlusName  GetScreenSchemesParamsOrderBy = "+name"
+)
+
+// Valid indicates whether the value is a known member of the GetScreenSchemesParamsOrderBy enum.
+func (e GetScreenSchemesParamsOrderBy) Valid() bool {
+	switch e {
+	case GetScreenSchemesParamsOrderById:
+		return true
+	case GetScreenSchemesParamsOrderByMinusId:
+		return true
+	case GetScreenSchemesParamsOrderByMinusName:
+		return true
+	case GetScreenSchemesParamsOrderByName:
+		return true
+	case GetScreenSchemesParamsOrderByPlusId:
+		return true
+	case GetScreenSchemesParamsOrderByPlusName:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetRoleDetailsJSONBodyDefault.
 const (
 	SetRoleDetailsJSONBodyDefaultTrue SetRoleDetailsJSONBodyDefault = true
@@ -4448,6 +4583,11 @@ type ActorsMap struct {
 	Group   *[]string `json:"group,omitempty"`
 	GroupId *[]string `json:"groupId,omitempty"`
 	User    *[]string `json:"user,omitempty"`
+}
+
+// AddFieldBean defines model for AddFieldBean.
+type AddFieldBean struct {
+	FieldId string `json:"fieldId"`
 }
 
 // AddGroupBean defines model for AddGroupBean.
@@ -6284,15 +6424,17 @@ type IssueScreen struct {
 	Fields []IssueScreenField `json:"fields"`
 	Id     string             `json:"id"`
 	Name   string             `json:"name"`
+	Tabs   *[]ScreenableTab   `json:"tabs,omitempty"`
 }
 
 // IssueScreenField defines model for IssueScreenField.
 type IssueScreenField struct {
-	Create   bool   `json:"create"`
-	Edit     bool   `json:"edit"`
-	Key      string `json:"key"`
-	Page     bool   `json:"page"`
-	Required bool   `json:"required"`
+	Create   bool    `json:"create"`
+	Edit     bool    `json:"edit"`
+	Key      string  `json:"key"`
+	Page     bool    `json:"page"`
+	Required bool    `json:"required"`
+	TabId    *string `json:"tabId,omitempty"`
 }
 
 // IssueSecurityChange defines model for IssueSecurityChange.
@@ -6759,6 +6901,61 @@ type IssueTypeSchemeUpdateDetails struct {
 	DefaultIssueTypeId *string `json:"defaultIssueTypeId,omitempty"`
 	Description        *string `json:"description,omitempty"`
 	Name               *string `json:"name,omitempty"`
+}
+
+// IssueTypeScreenScheme defines model for IssueTypeScreenScheme.
+type IssueTypeScreenScheme struct {
+	Description *string `json:"description,omitempty"`
+	Id          string  `json:"id"`
+	Name        string  `json:"name"`
+}
+
+// IssueTypeScreenSchemeDetails defines model for IssueTypeScreenSchemeDetails.
+type IssueTypeScreenSchemeDetails struct {
+	Description       *string                         `json:"description,omitempty"`
+	IssueTypeMappings *[]IssueTypeScreenSchemeMapping `json:"issueTypeMappings,omitempty"`
+	Name              *string                         `json:"name,omitempty"`
+}
+
+// IssueTypeScreenSchemeId defines model for IssueTypeScreenSchemeId.
+type IssueTypeScreenSchemeId struct {
+	Id *string `json:"id,omitempty"`
+}
+
+// IssueTypeScreenSchemeItem defines model for IssueTypeScreenSchemeItem.
+type IssueTypeScreenSchemeItem struct {
+	IssueTypeId             string `json:"issueTypeId"`
+	IssueTypeScreenSchemeId string `json:"issueTypeScreenSchemeId"`
+	ScreenSchemeId          string `json:"screenSchemeId"`
+}
+
+// IssueTypeScreenSchemeMapping defines model for IssueTypeScreenSchemeMapping.
+type IssueTypeScreenSchemeMapping struct {
+	IssueTypeId    *string `json:"issueTypeId,omitempty"`
+	ScreenSchemeId *string `json:"screenSchemeId,omitempty"`
+}
+
+// IssueTypeScreenSchemeMappingDetails defines model for IssueTypeScreenSchemeMappingDetails.
+type IssueTypeScreenSchemeMappingDetails struct {
+	IssueTypeMappings *[]IssueTypeScreenSchemeMapping `json:"issueTypeMappings,omitempty"`
+}
+
+// IssueTypeScreenSchemeProjectAssociation defines model for IssueTypeScreenSchemeProjectAssociation.
+type IssueTypeScreenSchemeProjectAssociation struct {
+	IssueTypeScreenSchemeId *string `json:"issueTypeScreenSchemeId,omitempty"`
+	ProjectId               *string `json:"projectId,omitempty"`
+}
+
+// IssueTypeScreenSchemeUpdateDetails defines model for IssueTypeScreenSchemeUpdateDetails.
+type IssueTypeScreenSchemeUpdateDetails struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
+// IssueTypeScreenSchemesProjects defines model for IssueTypeScreenSchemesProjects.
+type IssueTypeScreenSchemesProjects struct {
+	IssueTypeScreenScheme IssueTypeScreenScheme `json:"issueTypeScreenScheme"`
+	ProjectIds            []string              `json:"projectIds"`
 }
 
 // IssueTypeToContextMapping defines model for IssueTypeToContextMapping.
@@ -7324,6 +7521,15 @@ type MoveChoice struct {
 // MoveChoiceType defines model for MoveChoice.Type.
 type MoveChoiceType string
 
+// MoveFieldBean defines model for MoveFieldBean.
+type MoveFieldBean struct {
+	After    *string                `json:"after,omitempty"`
+	Position *MoveFieldBeanPosition `json:"position,omitempty"`
+}
+
+// MoveFieldBeanPosition defines model for MoveFieldBean.Position.
+type MoveFieldBeanPosition string
+
 // MoveNeed defines model for MoveNeed.
 type MoveNeed struct {
 	AnyOf []MoveChoice `json:"anyOf"`
@@ -7731,6 +7937,39 @@ type PageBeanIssueTypeSchemeProjects struct {
 	Values     *[]IssueTypeSchemeProjects `json:"values,omitempty"`
 }
 
+// PageBeanIssueTypeScreenScheme defines model for PageBeanIssueTypeScreenScheme.
+type PageBeanIssueTypeScreenScheme struct {
+	IsLast     *bool                    `json:"isLast,omitempty"`
+	MaxResults *int32                   `json:"maxResults,omitempty"`
+	NextPage   *string                  `json:"nextPage,omitempty"`
+	Self       *string                  `json:"self,omitempty"`
+	StartAt    *int64                   `json:"startAt,omitempty"`
+	Total      *int64                   `json:"total,omitempty"`
+	Values     *[]IssueTypeScreenScheme `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeScreenSchemeItem defines model for PageBeanIssueTypeScreenSchemeItem.
+type PageBeanIssueTypeScreenSchemeItem struct {
+	IsLast     *bool                        `json:"isLast,omitempty"`
+	MaxResults *int32                       `json:"maxResults,omitempty"`
+	NextPage   *string                      `json:"nextPage,omitempty"`
+	Self       *string                      `json:"self,omitempty"`
+	StartAt    *int64                       `json:"startAt,omitempty"`
+	Total      *int64                       `json:"total,omitempty"`
+	Values     *[]IssueTypeScreenSchemeItem `json:"values,omitempty"`
+}
+
+// PageBeanIssueTypeScreenSchemesProjects defines model for PageBeanIssueTypeScreenSchemesProjects.
+type PageBeanIssueTypeScreenSchemesProjects struct {
+	IsLast     *bool                             `json:"isLast,omitempty"`
+	MaxResults *int32                            `json:"maxResults,omitempty"`
+	NextPage   *string                           `json:"nextPage,omitempty"`
+	Self       *string                           `json:"self,omitempty"`
+	StartAt    *int64                            `json:"startAt,omitempty"`
+	Total      *int64                            `json:"total,omitempty"`
+	Values     *[]IssueTypeScreenSchemesProjects `json:"values,omitempty"`
+}
+
 // PageBeanIssueTypeToContextMapping defines model for PageBeanIssueTypeToContextMapping.
 type PageBeanIssueTypeToContextMapping struct {
 	IsLast     *bool                        `json:"isLast,omitempty"`
@@ -7786,6 +8025,17 @@ type PageBeanProject struct {
 	Values     *[]Project `json:"values,omitempty"`
 }
 
+// PageBeanProjectDetails defines model for PageBeanProjectDetails.
+type PageBeanProjectDetails struct {
+	IsLast     *bool             `json:"isLast,omitempty"`
+	MaxResults *int32            `json:"maxResults,omitempty"`
+	NextPage   *string           `json:"nextPage,omitempty"`
+	Self       *string           `json:"self,omitempty"`
+	StartAt    *int64            `json:"startAt,omitempty"`
+	Total      *int64            `json:"total,omitempty"`
+	Values     *[]ProjectDetails `json:"values,omitempty"`
+}
+
 // PageBeanResolutionJsonBean defines model for PageBeanResolutionJsonBean.
 type PageBeanResolutionJsonBean struct {
 	IsLast     *bool                 `json:"isLast,omitempty"`
@@ -7795,6 +8045,39 @@ type PageBeanResolutionJsonBean struct {
 	StartAt    *int64                `json:"startAt,omitempty"`
 	Total      *int64                `json:"total,omitempty"`
 	Values     *[]ResolutionJsonBean `json:"values,omitempty"`
+}
+
+// PageBeanScreen defines model for PageBeanScreen.
+type PageBeanScreen struct {
+	IsLast     *bool     `json:"isLast,omitempty"`
+	MaxResults *int32    `json:"maxResults,omitempty"`
+	NextPage   *string   `json:"nextPage,omitempty"`
+	Self       *string   `json:"self,omitempty"`
+	StartAt    *int64    `json:"startAt,omitempty"`
+	Total      *int64    `json:"total,omitempty"`
+	Values     *[]Screen `json:"values,omitempty"`
+}
+
+// PageBeanScreenScheme defines model for PageBeanScreenScheme.
+type PageBeanScreenScheme struct {
+	IsLast     *bool           `json:"isLast,omitempty"`
+	MaxResults *int32          `json:"maxResults,omitempty"`
+	NextPage   *string         `json:"nextPage,omitempty"`
+	Self       *string         `json:"self,omitempty"`
+	StartAt    *int64          `json:"startAt,omitempty"`
+	Total      *int64          `json:"total,omitempty"`
+	Values     *[]ScreenScheme `json:"values,omitempty"`
+}
+
+// PageBeanScreenWithTab defines model for PageBeanScreenWithTab.
+type PageBeanScreenWithTab struct {
+	IsLast     *bool            `json:"isLast,omitempty"`
+	MaxResults *int32           `json:"maxResults,omitempty"`
+	NextPage   *string          `json:"nextPage,omitempty"`
+	Self       *string          `json:"self,omitempty"`
+	StartAt    *int64           `json:"startAt,omitempty"`
+	Total      *int64           `json:"total,omitempty"`
+	Values     *[]ScreenWithTab `json:"values,omitempty"`
 }
 
 // PageBeanSecurityLevelMember defines model for PageBeanSecurityLevelMember.
@@ -8561,11 +8844,23 @@ type Scope struct {
 // ScopeType defines model for Scope.Type.
 type ScopeType string
 
+// Screen defines model for Screen.
+type Screen struct {
+	Description *string `json:"description,omitempty"`
+	Id          *int64  `json:"id,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Scope       *Scope  `json:"scope,omitempty"`
+}
+
 // ScreenAssignment defines model for ScreenAssignment.
 type ScreenAssignment struct {
-	Id          string `json:"id"`
-	IssueTypeId string `json:"issueTypeId"`
-	ProjectId   string `json:"projectId"`
+	Create      *string `json:"create,omitempty"`
+	Edit        *string `json:"edit,omitempty"`
+	Id          string  `json:"id"`
+	IssueTypeId string  `json:"issueTypeId"`
+	ProjectId   string  `json:"projectId"`
+	SchemeId    *string `json:"schemeId,omitempty"`
+	View        *string `json:"view,omitempty"`
 }
 
 // ScreenCatalogue defines model for ScreenCatalogue.
@@ -8575,19 +8870,78 @@ type ScreenCatalogue struct {
 	Version     int                `json:"version"`
 }
 
-// ScreenChange Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit).
+// ScreenChange Use the current catalogue version. Create takes name and fields. Update takes id and replaces only supplied properties. Delete takes id. Assign takes projectId, issueTypeId (empty for the project) and id (empty to inherit). Optional overrides choose create, edit and view screens. Set shared to change the mapping for all projects on the scheme. New tabs use temporary negative IDs.
 type ScreenChange struct {
 	Action      ScreenChangeAction  `json:"action"`
 	Fields      *[]IssueScreenField `json:"fields,omitempty"`
 	Id          *string             `json:"id,omitempty"`
 	IssueTypeId *string             `json:"issueTypeId,omitempty"`
 	Name        *string             `json:"name,omitempty"`
+	Overrides   *UpdateScreenTypes  `json:"overrides,omitempty"`
 	ProjectId   *string             `json:"projectId,omitempty"`
+	Shared      *bool               `json:"shared,omitempty"`
+	Tabs        *[]ScreenableTab    `json:"tabs,omitempty"`
 	Version     int                 `json:"version"`
 }
 
 // ScreenChangeAction defines model for ScreenChange.Action.
 type ScreenChangeAction string
+
+// ScreenDetails defines model for ScreenDetails.
+type ScreenDetails struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
+// ScreenScheme defines model for ScreenScheme.
+type ScreenScheme struct {
+	Description            *string                        `json:"description,omitempty"`
+	Id                     *int64                         `json:"id,omitempty"`
+	IssueTypeScreenSchemes *PageBeanIssueTypeScreenScheme `json:"issueTypeScreenSchemes,omitempty"`
+	Name                   *string                        `json:"name,omitempty"`
+	Screens                *ScreenTypes                   `json:"screens,omitempty"`
+}
+
+// ScreenSchemeDetails defines model for ScreenSchemeDetails.
+type ScreenSchemeDetails struct {
+	Description *string     `json:"description,omitempty"`
+	Name        *string     `json:"name,omitempty"`
+	Screens     ScreenTypes `json:"screens"`
+}
+
+// ScreenSchemeId defines model for ScreenSchemeId.
+type ScreenSchemeId struct {
+	Id *int64 `json:"id,omitempty"`
+}
+
+// ScreenTypes defines model for ScreenTypes.
+type ScreenTypes struct {
+	Create  *int64 `json:"create,omitempty"`
+	Default int64  `json:"default"`
+	Edit    *int64 `json:"edit,omitempty"`
+	View    *int64 `json:"view,omitempty"`
+}
+
+// ScreenWithTab defines model for ScreenWithTab.
+type ScreenWithTab struct {
+	Description *string        `json:"description,omitempty"`
+	Id          *int64         `json:"id,omitempty"`
+	Name        *string        `json:"name,omitempty"`
+	Scope       *Scope         `json:"scope,omitempty"`
+	Tab         *ScreenableTab `json:"tab,omitempty"`
+}
+
+// ScreenableField defines model for ScreenableField.
+type ScreenableField struct {
+	Id   *string `json:"id,omitempty"`
+	Name *string `json:"name,omitempty"`
+}
+
+// ScreenableTab defines model for ScreenableTab.
+type ScreenableTab struct {
+	Id   *int64 `json:"id,omitempty"`
+	Name string `json:"name"`
+}
 
 // SearchAndReconcileRequestBean defines model for SearchAndReconcileRequestBean.
 type SearchAndReconcileRequestBean struct {
@@ -9501,6 +9855,11 @@ type UpdateCustomFieldDetails struct {
 // UpdateCustomFieldDetailsSearcherKey defines model for UpdateCustomFieldDetails.SearcherKey.
 type UpdateCustomFieldDetailsSearcherKey string
 
+// UpdateDefaultScreenScheme defines model for UpdateDefaultScreenScheme.
+type UpdateDefaultScreenScheme struct {
+	ScreenSchemeId *string `json:"screenSchemeId,omitempty"`
+}
+
 // UpdateNotificationSchemeDetails defines model for UpdateNotificationSchemeDetails.
 type UpdateNotificationSchemeDetails struct {
 	Description          *string        `json:"description,omitempty"`
@@ -9533,6 +9892,27 @@ type UpdateResolutionDetails struct {
 	Description          *string        `json:"description,omitempty"`
 	Name                 *string        `json:"name,omitempty"`
 	AdditionalProperties map[string]any `json:"-"`
+}
+
+// UpdateScreenDetails defines model for UpdateScreenDetails.
+type UpdateScreenDetails struct {
+	Description *string `json:"description,omitempty"`
+	Name        *string `json:"name,omitempty"`
+}
+
+// UpdateScreenSchemeDetails defines model for UpdateScreenSchemeDetails.
+type UpdateScreenSchemeDetails struct {
+	Description *string            `json:"description,omitempty"`
+	Name        *string            `json:"name,omitempty"`
+	Screens     *UpdateScreenTypes `json:"screens,omitempty"`
+}
+
+// UpdateScreenTypes defines model for UpdateScreenTypes.
+type UpdateScreenTypes struct {
+	Create  *string `json:"create,omitempty"`
+	Default *string `json:"default,omitempty"`
+	Edit    *string `json:"edit,omitempty"`
+	View    *string `json:"view,omitempty"`
 }
 
 // UpdateUserToGroupBean defines model for UpdateUserToGroupBean.
@@ -10442,6 +10822,13 @@ type GetOptionsForContextParams struct {
 	MaxResults  *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 }
 
+// GetScreensForFieldParams defines parameters for GetScreensForField.
+type GetScreensForFieldParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Expand     *string `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
 // CreateFilterParams defines parameters for CreateFilter.
 type CreateFilterParams struct {
 	Expand                   *string `form:"expand,omitempty" json:"expand,omitempty"`
@@ -10781,6 +11168,40 @@ type GetIssueTypeSchemeForProjectsParams struct {
 	ProjectId  []int64 `form:"projectId" json:"projectId"`
 }
 
+// GetIssueTypeScreenSchemesParams defines parameters for GetIssueTypeScreenSchemes.
+type GetIssueTypeScreenSchemesParams struct {
+	StartAt     *int64                                  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32                                  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]int64                                `form:"id,omitempty" json:"id,omitempty"`
+	QueryString *string                                 `form:"queryString,omitempty" json:"queryString,omitempty"`
+	OrderBy     *GetIssueTypeScreenSchemesParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+	Expand      *string                                 `form:"expand,omitempty" json:"expand,omitempty"`
+}
+
+// GetIssueTypeScreenSchemesParamsOrderBy defines parameters for GetIssueTypeScreenSchemes.
+type GetIssueTypeScreenSchemesParamsOrderBy string
+
+// GetIssueTypeScreenSchemeMappingsParams defines parameters for GetIssueTypeScreenSchemeMappings.
+type GetIssueTypeScreenSchemeMappingsParams struct {
+	StartAt                 *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults              *int32   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	IssueTypeScreenSchemeId *[]int64 `form:"issueTypeScreenSchemeId,omitempty" json:"issueTypeScreenSchemeId,omitempty"`
+}
+
+// GetIssueTypeScreenSchemeProjectAssociationsParams defines parameters for GetIssueTypeScreenSchemeProjectAssociations.
+type GetIssueTypeScreenSchemeProjectAssociationsParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	ProjectId  []int64 `form:"projectId" json:"projectId"`
+}
+
+// GetProjectsForIssueTypeScreenSchemeParams defines parameters for GetProjectsForIssueTypeScreenScheme.
+type GetProjectsForIssueTypeScreenSchemeParams struct {
+	StartAt    *int64  `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32  `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Query      *string `form:"query,omitempty" json:"query,omitempty"`
+}
+
 // GetFieldAutoCompleteForQueryStringParams defines parameters for GetFieldAutoCompleteForQueryString.
 type GetFieldAutoCompleteForQueryStringParams struct {
 	FieldName      *string `form:"fieldName,omitempty" json:"fieldName,omitempty"`
@@ -11020,6 +11441,58 @@ type DeleteResolutionParams struct {
 type DeleteProjectRoleParams struct {
 	Swap *int64 `form:"swap,omitempty" json:"swap,omitempty"`
 }
+
+// GetScreensParams defines parameters for GetScreens.
+type GetScreensParams struct {
+	StartAt     *int64                   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32                   `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]int64                 `form:"id,omitempty" json:"id,omitempty"`
+	QueryString *string                  `form:"queryString,omitempty" json:"queryString,omitempty"`
+	Scope       *[]GetScreensParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+	OrderBy     *GetScreensParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+}
+
+// GetScreensParamsScope defines parameters for GetScreens.
+type GetScreensParamsScope string
+
+// GetScreensParamsOrderBy defines parameters for GetScreens.
+type GetScreensParamsOrderBy string
+
+// GetBulkScreenTabsParams defines parameters for GetBulkScreenTabs.
+type GetBulkScreenTabsParams struct {
+	ScreenId  *[]int64 `form:"screenId,omitempty" json:"screenId,omitempty"`
+	TabId     *[]int64 `form:"tabId,omitempty" json:"tabId,omitempty"`
+	StartAt   *int64   `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResult *int32   `form:"maxResult,omitempty" json:"maxResult,omitempty"`
+}
+
+// GetAllScreenTabsParams defines parameters for GetAllScreenTabs.
+type GetAllScreenTabsParams struct {
+	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+}
+
+// GetAllScreenTabFieldsParams defines parameters for GetAllScreenTabFields.
+type GetAllScreenTabFieldsParams struct {
+	ProjectKey *string `form:"projectKey,omitempty" json:"projectKey,omitempty"`
+}
+
+// AddScreenTabFieldParams defines parameters for AddScreenTabField.
+type AddScreenTabFieldParams struct {
+	SkipFieldAssociation *bool `form:"skipFieldAssociation,omitempty" json:"skipFieldAssociation,omitempty"`
+}
+
+// GetScreenSchemesParams defines parameters for GetScreenSchemes.
+type GetScreenSchemesParams struct {
+	StartAt     *int64                         `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults  *int32                         `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+	Id          *[]int64                       `form:"id,omitempty" json:"id,omitempty"`
+	Expand      *string                        `form:"expand,omitempty" json:"expand,omitempty"`
+	QueryString *string                        `form:"queryString,omitempty" json:"queryString,omitempty"`
+	OrderBy     *GetScreenSchemesParamsOrderBy `form:"orderBy,omitempty" json:"orderBy,omitempty"`
+}
+
+// GetScreenSchemesParamsOrderBy defines parameters for GetScreenSchemes.
+type GetScreenSchemesParamsOrderBy string
 
 // SearchAndReconsileIssuesUsingJqlParams defines parameters for SearchAndReconsileIssuesUsingJql.
 type SearchAndReconsileIssuesUsingJqlParams struct {
@@ -11645,6 +12118,24 @@ type AddIssueTypesToIssueTypeSchemeJSONRequestBody = IssueTypeIds
 // ReorderIssueTypesInIssueTypeSchemeJSONRequestBody defines body for ReorderIssueTypesInIssueTypeScheme for application/json ContentType.
 type ReorderIssueTypesInIssueTypeSchemeJSONRequestBody = OrderOfIssueTypes
 
+// CreateIssueTypeScreenSchemeJSONRequestBody defines body for CreateIssueTypeScreenScheme for application/json ContentType.
+type CreateIssueTypeScreenSchemeJSONRequestBody = IssueTypeScreenSchemeDetails
+
+// AssignIssueTypeScreenSchemeToProjectJSONRequestBody defines body for AssignIssueTypeScreenSchemeToProject for application/json ContentType.
+type AssignIssueTypeScreenSchemeToProjectJSONRequestBody = IssueTypeScreenSchemeProjectAssociation
+
+// UpdateIssueTypeScreenSchemeJSONRequestBody defines body for UpdateIssueTypeScreenScheme for application/json ContentType.
+type UpdateIssueTypeScreenSchemeJSONRequestBody = IssueTypeScreenSchemeUpdateDetails
+
+// AppendMappingsForIssueTypeScreenSchemeJSONRequestBody defines body for AppendMappingsForIssueTypeScreenScheme for application/json ContentType.
+type AppendMappingsForIssueTypeScreenSchemeJSONRequestBody = IssueTypeScreenSchemeMappingDetails
+
+// UpdateDefaultScreenSchemeJSONRequestBody defines body for UpdateDefaultScreenScheme for application/json ContentType.
+type UpdateDefaultScreenSchemeJSONRequestBody = UpdateDefaultScreenScheme
+
+// RemoveMappingsFromIssueTypeScreenSchemeJSONRequestBody defines body for RemoveMappingsFromIssueTypeScreenScheme for application/json ContentType.
+type RemoveMappingsFromIssueTypeScreenSchemeJSONRequestBody = IssueTypeIds
+
 // ParseJqlQueriesJSONRequestBody defines body for ParseJqlQueries for application/json ContentType.
 type ParseJqlQueriesJSONRequestBody = JqlQueriesToParse
 
@@ -11701,6 +12192,30 @@ type PartialUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
 
 // FullyUpdateProjectRoleJSONRequestBody defines body for FullyUpdateProjectRole for application/json ContentType.
 type FullyUpdateProjectRoleJSONRequestBody = CreateUpdateRoleRequestBean
+
+// CreateScreenJSONRequestBody defines body for CreateScreen for application/json ContentType.
+type CreateScreenJSONRequestBody = ScreenDetails
+
+// UpdateScreenJSONRequestBody defines body for UpdateScreen for application/json ContentType.
+type UpdateScreenJSONRequestBody = UpdateScreenDetails
+
+// AddScreenTabJSONRequestBody defines body for AddScreenTab for application/json ContentType.
+type AddScreenTabJSONRequestBody = ScreenableTab
+
+// RenameScreenTabJSONRequestBody defines body for RenameScreenTab for application/json ContentType.
+type RenameScreenTabJSONRequestBody = ScreenableTab
+
+// AddScreenTabFieldJSONRequestBody defines body for AddScreenTabField for application/json ContentType.
+type AddScreenTabFieldJSONRequestBody = AddFieldBean
+
+// MoveScreenTabFieldJSONRequestBody defines body for MoveScreenTabField for application/json ContentType.
+type MoveScreenTabFieldJSONRequestBody = MoveFieldBean
+
+// CreateScreenSchemeJSONRequestBody defines body for CreateScreenScheme for application/json ContentType.
+type CreateScreenSchemeJSONRequestBody = ScreenSchemeDetails
+
+// UpdateScreenSchemeJSONRequestBody defines body for UpdateScreenScheme for application/json ContentType.
+type UpdateScreenSchemeJSONRequestBody = UpdateScreenSchemeDetails
 
 // CountIssuesJSONRequestBody defines body for CountIssues for application/json ContentType.
 type CountIssuesJSONRequestBody = JQLCountRequestBean

@@ -10,7 +10,7 @@ export async function transition(issueIdOrKey: string, id: string) {
   return response.status
 }
 
-export type PageField = Schemas['IssueScreenField'] & { name?: string; kind?: string }
+export type PageField = Schemas['IssueScreenField'] & { name?: string; kind?: string; tab?: string }
 export type Fields = Schemas['IssueFields']
 /** What the server refused, by field. Empty when it failed as a whole. */
 export type Errors = Record<string, string>

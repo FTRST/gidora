@@ -86,7 +86,7 @@ func (s *Service) transitions(w http.ResponseWriter, r *http.Request, u auth.Use
 					}
 					meta = append(meta, moveFields(s.Auth.Origin(r), resolutions)...)
 				}
-				screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.kind.ID, entry.screen)
+				screen, err := fields.Form(r.Context(), s.DB, u.AccountID, i.projectID, i.kind.ID, entry.screen, "edit")
 				if err != nil {
 					return err
 				}

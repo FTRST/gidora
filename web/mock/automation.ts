@@ -217,7 +217,7 @@ export const automationHandlers = (record: Recorder) => ({
   getAutomationFields(c: Request): Schemas['AutomationField'][] {
     const { state } = c
     const { id } = projectOf(c)
-    const keys = new Set(['summary', ...typesOf(state, id).flatMap((type) => screen(state, id, type.id)).filter((f) => f.edit).map((f) => f.key)])
+    const keys = new Set(['summary', ...typesOf(state, id).flatMap((type) => screen(state, id, type.id, undefined, 'edit')).filter((f) => f.edit).map((f) => f.key)])
     return [...keys].flatMap((key) => {
       if (['summary', 'description', 'labels', 'priority', 'duedate'].includes(key)) return [{ id: key, kind: key }]
       const f = state.fields.find((x) => x.id === key)

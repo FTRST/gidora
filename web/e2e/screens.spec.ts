@@ -10,7 +10,7 @@ test('copy and arrange a screen with the keyboard', async ({ page }) => {
   await main.getByRole('button', { name: 'Copy' }).first().click()
   const dialog = page.getByRole('dialog')
   const name = crypto.randomUUID()
-  await dialog.getByRole('textbox', { name: 'Name' }).fill(name)
+  await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name)
   const row = dialog.getByRole('listitem').nth(1)
   await row.getByRole('button', { name: 'Move up' }).press('Enter')
   await expect(dialog.getByRole('listitem').first()).toContainText('Assignee')

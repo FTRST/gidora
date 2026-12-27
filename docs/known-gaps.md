@@ -163,9 +163,10 @@ in English.
 ## API
 
 - [Screens](designs/f5-screens.md) only control forms and display. Hidden values
-  remain readable through the API. Gidora has its own settings, without Jira’s
-  screens, tabs, screen schemes, issue type screen schemes or field configuration
-  operations.
+  remain readable through the API. [Screen operations](designs/a19-screen-operations.md)
+  support global screens. Required fields and form visibility are Gidora settings.
+  Use the API to name schemes and share them with another project. The older
+  field configuration operations are unavailable.
 
 - [Issue types](designs/a5-issue-types.md) keep the level they were added with, and their icons
   are a fixed set of drawings. They have no properties yet. Refused changes to schemes say how many issues
