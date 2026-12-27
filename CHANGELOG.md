@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- [Import from Jira](docs/import-from-jira.md) was tried with a real Jira Cloud site and has a guide. Jira’s own apps no longer become members, and the report counts issues that lose their epic.
+- [Import from Jira](docs/import-from-jira.md) brings epics, sub-tasks, links between issues, links to web pages, work logs, estimates and votes.
+- [Import from Jira](docs/import-from-jira.md) was tried with a real Jira Cloud site and has a guide. Jira’s own apps no longer become members.
 - [Fields by project](docs/designs/a20-field-schemes.md) shows which fields each issue type has and why they are required. Administrators can share field lists and replace choices through the API.
 - [Issue and workflow APIs](docs/designs/a24-issue-operations.md) let clients fetch comments and changes together, check JQL, list ZIP entries, inspect assignments and read saved workflow versions.
 - [Program webhooks](docs/oauth.md#program-webhooks) send signed updates about work you can see. Check their count in Account and revoke access to stop them.

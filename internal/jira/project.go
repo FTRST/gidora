@@ -173,6 +173,12 @@ func (p *importProject) finish(ctx context.Context, tx pgx.Tx) error {
 	if err := p.match(ctx, tx, p.people); err != nil {
 		return err
 	}
+	if err := p.saveParents(ctx, tx); err != nil {
+		return err
+	}
+	if err := p.saveLinks(ctx, tx); err != nil {
+		return err
+	}
 	if err := p.saveSprints(ctx, tx); err != nil {
 		return err
 	}
