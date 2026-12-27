@@ -150,6 +150,10 @@
         "email": {
           "type": "boolean",
           "description": "Whether this server can send email."
+        },
+        "push": {
+          "type": "boolean",
+          "description": "Whether this server can send alerts to devices."
         }
       }
     },
@@ -2072,6 +2076,85 @@
       "properties": {
         "revision": {
           "type": "string"
+        }
+      }
+    },
+    "Device": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "created",
+        "current"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "current": {
+          "type": "boolean",
+          "description": "Whether it is the browser that asks."
+        }
+      }
+    },
+    "Devices": {
+      "type": "object",
+      "required": [
+        "devices"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The server's public key for subscriptions. Left out while alerts are turned off for the server."
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Device"
+          }
+        }
+      }
+    },
+    "NewDevice": {
+      "type": "object",
+      "required": [
+        "endpoint",
+        "p256dh",
+        "auth",
+        "name"
+      ],
+      "properties": {
+        "endpoint": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "p256dh": {
+          "type": "string"
+        },
+        "auth": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "DeviceSettings": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
         }
       }
     }
@@ -4509,6 +4592,134 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "S10"
+      }
+    },
+    "/rest/gidora/1/news": {
+      "get": {
+        "operationId": "getNews",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {},
+          "429": {},
+          "503": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/devices": {
+      "get": {
+        "operationId": "getDevices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Devices"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      },
+      "put": {
+        "operationId": "setDevice",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {},
+          "409": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/devices/{id}": {
+      "delete": {
+        "operationId": "removeDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {},
+          "403": {},
+          "404": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      }
+    },
+    "/rest/gidora/1/device-settings": {
+      "get": {
+        "operationId": "getDeviceSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceSettings"
+                }
+              }
+            }
+          },
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
+      },
+      "put": {
+        "operationId": "setDeviceSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {},
+          "400": {},
+          "401": {},
+          "403": {}
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N9"
       }
     }
   }

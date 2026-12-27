@@ -62,6 +62,12 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getNotificationCount: ['/rest/gidora/1/notifications/count'],
   setNotificationRead: ['/rest/gidora/1/notifications/59001', { read: true }],
   readNotifications: ['/rest/gidora/1/notifications/read', { through: '59001' }],
+  getNews: ['/rest/gidora/1/news'],
+  getDevices: ['/rest/gidora/1/devices'],
+  setDevice: ['/rest/gidora/1/devices', { endpoint: 'https://push.example.net/1', p256dh: 'key', auth: 'secret', name: 'Firefox, Linux' }],
+  removeDevice: ['/rest/gidora/1/devices/60000'],
+  getDeviceSettings: ['/rest/gidora/1/device-settings'],
+  setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],
   testEmail: ['/rest/gidora/1/email/test'],
   emailPasswordLink: ['/rest/gidora/1/email/password-link', {}],
@@ -297,7 +303,8 @@ describe('the contract', () => {
     expect(operationList.map((o) => o.id).sort()).toEqual(ids.sort())
   })
 
-  it.each(operationList)('$id answers as the contract says', async ({ id, method, path, status }) => {
+  // The stream of getNews has no end to wait for. It has a test of its own.
+  it.each(operationList.filter((o) => o.id !== 'getNews'))('$id answers as the contract says', async ({ id, method, path, status }) => {
     if (id === 'linkOidc') handle = createMockServer('Example')
     if (id === 'unlinkOidc' || id === 'unlinkPersonOidc') {
       handle = createMockServer('Example')
@@ -334,6 +341,8 @@ describe('the contract', () => {
     if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
+    if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
+    if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
     if (id === 'getIssueEstimationForBoard' || id === 'estimateIssueForBoard') {
       await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
@@ -377,6 +386,19 @@ describe('the contract', () => {
 })
 
 describe('the mock server', () => {
+  it('tells open pages of news until someone signs out', async () => {
+    const reply = await handle(new Request('http://localhost/rest/gidora/1/news'))
+    expect(reply.headers.get('Content-Type')).toBe('text/event-stream')
+    const reader = reply.body!.pipeThrough(new TextDecoderStream()).getReader()
+    const news = { done: false, value: 'event: news\ndata: 1\n\n' }
+    expect(await reader.read()).toEqual(news)
+    await call('PUT', ...examples.setNotificationRead)
+    expect(await reader.read()).toEqual(news)
+    await call('DELETE', '/rest/gidora/1/session')
+    expect((await reader.read()).done).toBe(true)
+    expect((await handle(new Request('http://localhost/rest/gidora/1/news'))).status).toBe(401)
+  })
+
   it('limits membersOf to administrators even without validation', async () => {
     const count = async (jql: string) => (await call('POST', '/rest/api/3/search/approximate-count', { jql })).body.count
     const jql = 'assignee in membersOf("gidora-administrators")'

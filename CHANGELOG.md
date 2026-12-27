@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Notifications while the app is open, and on devices](docs/designs/n9-live-notifications.md):
+  they appear at once and all tabs agree. If a server administrator allows it, people can
+  also turn on alerts in each browser, which appear when Gidora is closed. A proxy must
+  not collect the answers of one address: see the [guide](docs/notifications.md).
 - [Several sign-in providers](docs/designs/l6-several-providers.md): add more OpenID Connect
   providers with `GIDORA_OIDC_PROVIDERS`. People link and remove them on their account page.
   Email domains name the providers they trust, and one provider decides about groups.

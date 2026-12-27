@@ -30,7 +30,12 @@ nothing limits repeated sign-in attempts.
   of these reach them in the app and by [email](email.md), in general and for single projects.
   [Emails](designs/n7-quiet-notifications.md) can come once a day and pause in quiet hours,
   which are the same on each chosen day. If Gidora doesn't run for a day, it drops the
-  emails that were due. The time zone someone chooses only counts for emails.
+  emails that were due. The time zone someone chooses only counts for emails and alerts.
+- [Alerts on devices](designs/n9-live-notifications.md) don't work on phones that allow
+  them only for installed apps, or if the server reaches the internet through a proxy. One
+  that is already on a screen stays there when the notification is read elsewhere. An open
+  page can take ten minutes to notice a change of a group's role in a project, of a permission
+  scheme, a security level or administrator rights. Boards and issues don't update by themselves.
 - [Issue security](designs/p7-issue-security.md) leaves gaps in issue numbers.
   It covers whole issues. Fields have no separate restrictions.
 - [Comments for a role or group](designs/p11-private-comments.md) don't change the

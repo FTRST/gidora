@@ -6,6 +6,7 @@ import NavLinks from './app/NavLinks.vue'
 import { pageTitle } from './app/title'
 import { hasUnsaved } from './app/unsaved'
 import { languages, type Locale } from './i18n'
+import { followSession } from './notifications/device'
 import NotificationBell from './notifications/NotificationBell.vue'
 import { useLocaleStore } from './stores/locale'
 import { useSessionStore } from './stores/session'
@@ -22,6 +23,7 @@ const locale = useLocaleStore()
 const theme = useThemeStore()
 const session = useSessionStore()
 const signedIn = computed(() => session.status === 'signedIn')
+followSession()
 const reload = () => location.reload()
 const language = computed<Locale>({ get: () => locale.locale, set: locale.choose })
 const languageOptions = languages.map((l) => ({ value: l.code, label: l.name, lang: l.code }))

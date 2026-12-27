@@ -2718,6 +2718,29 @@ type CustomFieldUpdatedContextOptionsList struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
 }
 
+// Device defines model for Device.
+type Device struct {
+	Created time.Time `json:"created"`
+
+	// Current Whether it is the browser that asks.
+	Current bool   `json:"current"`
+	Id      string `json:"id"`
+	Name    string `json:"name"`
+}
+
+// DeviceSettings defines model for DeviceSettings.
+type DeviceSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
+// Devices defines model for Devices.
+type Devices struct {
+	Devices []Device `json:"devices"`
+
+	// Key The server's public key for subscriptions. Left out while alerts are turned off for the server.
+	Key *string `json:"key,omitempty"`
+}
+
 // DocumentVersion defines model for DocumentVersion.
 type DocumentVersion struct {
 	Id            *string `json:"id,omitempty"`
@@ -3571,6 +3594,14 @@ type NewApiToken struct {
 	Name string `json:"name"`
 }
 
+// NewDevice defines model for NewDevice.
+type NewDevice struct {
+	Auth     string `json:"auth"`
+	Endpoint string `json:"endpoint"`
+	Name     string `json:"name"`
+	P256dh   string `json:"p256dh"`
+}
+
 // NewUserDetails defines model for NewUserDetails.
 type NewUserDetails struct {
 	ApplicationKeys      *[]string      `json:"applicationKeys,omitempty"`
@@ -4421,8 +4452,11 @@ type Session struct {
 
 	// Language The language of emails to this person. Empty until it is set.
 	Language *string `json:"language,omitempty"`
-	SignedIn bool    `json:"signedIn"`
-	User     *User   `json:"user,omitempty"`
+
+	// Push Whether this server can send alerts to devices.
+	Push     *bool `json:"push,omitempty"`
+	SignedIn bool  `json:"signedIn"`
+	User     *User `json:"user,omitempty"`
 }
 
 // SetDefaultResolutionRequest defines model for SetDefaultResolutionRequest.
@@ -6461,6 +6495,12 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
+
+// SetDeviceSettingsJSONRequestBody defines body for SetDeviceSettings for application/json ContentType.
+type SetDeviceSettingsJSONRequestBody = DeviceSettings
+
+// SetDeviceJSONRequestBody defines body for SetDevice for application/json ContentType.
+type SetDeviceJSONRequestBody = NewDevice
 
 // SetEmailNotificationsJSONRequestBody defines body for SetEmailNotifications for application/json ContentType.
 type SetEmailNotificationsJSONRequestBody = SetEmailNotificationsJSONBody
