@@ -43,7 +43,7 @@ func (s *Service) body(ctx context.Context, j job) (data []byte, err error) {
 		if owner := people[j.owner]; !owner.Active || !owner.Administrator {
 			return errOwner
 		}
-		out := map[string]any{"timestamp": j.created.UnixMilli(), "webhookEvent": j.kind}
+		out := map[string]any{"timestamp": j.happened.UnixMilli(), "webhookEvent": j.kind}
 		if actor, ok := people[j.actor]; ok {
 			out["user"] = actor.API(origin, viewer)
 		}

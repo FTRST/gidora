@@ -73,6 +73,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   changeWebhook: ['/rest/gidora/1/webhook/60000', { active: false, takeOver: true }],
   deleteWebhook: ['/rest/gidora/1/webhook/60000'],
   testWebhook: ['/rest/gidora/1/webhook/60000/test'],
+  getWebhookDeliveries: ['/rest/gidora/1/webhook/1/deliveries'],
+  sendWebhookAgain: ['/rest/gidora/1/webhook/1/deliveries/15/send'],
   getDeviceSettings: ['/rest/gidora/1/device-settings'],
   setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],

@@ -145,7 +145,7 @@ in English.
   [the decisions](compat/decisions.md) say where they differ.
   [More will follow](paths/README.md#rest-api).
 - One client has been tested, [jira-cli](compat/clients.md).
-- [Webhooks](webhooks.md) have no page yet and show no past deliveries. They send everything that
+- [Webhooks](webhooks.md) list past deliveries without what was sent. They send everything that
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps), and no

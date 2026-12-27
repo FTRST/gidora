@@ -44,6 +44,8 @@ const (
 	giveUpTries = 8
 	longestStop = 15 * time.Minute
 	mostRetry   = 6 * time.Hour
+
+	forgetPause = time.Hour // between removals of old deliveries
 )
 
 // pauses are those between the tries of one event.
@@ -57,6 +59,7 @@ func (s *Service) Run(ctx context.Context) {
 			// They take turns to look, so an event waits less than a second.
 			next := time.NewTimer(pollPause / senders * time.Duration(n))
 			defer next.Stop()
+			var forgot time.Time
 			for {
 				select {
 				case <-ctx.Done():
@@ -65,6 +68,12 @@ func (s *Service) Run(ctx context.Context) {
 				}
 				if err := s.SendDue(ctx); err != nil && ctx.Err() == nil {
 					slog.Error("webhook events were not sent", "error", err)
+				}
+				if n == 0 && time.Since(forgot) > forgetPause {
+					forgot = time.Now()
+					if err := s.Forget(ctx); err != nil && ctx.Err() == nil {
+						slog.Error("old webhook deliveries were not removed", "error", err)
+					}
 				}
 				next.Reset(pollPause)
 			}
@@ -96,18 +105,22 @@ type job struct {
 	webhook, turn, id           int64 // id is 0 if nothing is left to send
 	owner, url, secret, jql     string
 	identifier, kind, actor     string
+	about                       string
 	issue, sprint, project      int64
 	change, comment, attachment int64
 	body                        json.RawMessage
-	created                     time.Time
+	happened                    time.Time
 	attempts                    int
+	earlier                     int // tries before someone sent it again
 }
 
-func (s *Service) now(ctx context.Context, tx pgx.Tx) (now time.Time, err error) {
+func (s *Service) now(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) (now time.Time, err error) {
 	if s.Now != nil {
 		return s.Now().Truncate(time.Microsecond), nil
 	}
-	err = tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now)
+	err = db.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now)
 	return now, err
 }
 
@@ -147,9 +160,9 @@ func (s *Service) claim(ctx context.Context) (j job, err error) {
 		}
 		err = tx.QueryRow(ctx, `UPDATE webhook_events SET attempts = attempts + 1
 			WHERE id = (SELECT e.id FROM webhook_events e JOIN webhooks w ON w.id = $2 WHERE `+ready+` ORDER BY e.id LIMIT 1)
-			RETURNING id, identifier::text, kind, actor, coalesce(issue_id, 0), coalesce(sprint_id, 0), coalesce(project_id, 0),
-				coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0), body, created_at, attempts`, now, j.webhook).
-			Scan(&j.id, &j.identifier, &j.kind, &j.actor, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment, &j.body, &j.created, &j.attempts)
+			RETURNING id, identifier::text, kind, actor, about, coalesce(issue_id, 0), coalesce(sprint_id, 0), coalesce(project_id, 0),
+				coalesce(change_id, 0), coalesce(comment_id, 0), coalesce(attachment_id, 0), body, coalesce(happened_at, created_at), attempts, earlier`, now, j.webhook).
+			Scan(&j.id, &j.identifier, &j.kind, &j.actor, &j.about, &j.issue, &j.sprint, &j.project, &j.change, &j.comment, &j.attachment, &j.body, &j.happened, &j.attempts, &j.earlier)
 		if errors.Is(err, pgx.ErrNoRows) { // it was too old
 			_, err = tx.Exec(ctx, "UPDATE webhooks SET due_at = $2 WHERE id = $1", j.webhook, now)
 		}
@@ -188,7 +201,7 @@ func (s *Service) send(ctx context.Context, j job) error {
 		slog.Error("a webhook event could not be written", "webhook", j.webhook, "event", j.kind, "error", err)
 		return s.finish(ctx, j, &answer{own: true, again: true})
 	}
-	a := s.post(ctx, sendTimeout, j.url, j.secret, j.identifier, j.attempts-1, body)
+	a := s.post(ctx, sendTimeout, j.url, j.secret, j.identifier, j.earlier+j.attempts-1, body)
 	return s.finish(ctx, j, &a)
 }
 
@@ -212,6 +225,11 @@ func (s *Service) finish(ctx context.Context, j job, a *answer) error {
 		}
 		if err != nil {
 			return err
+		}
+		if a != nil && !a.own {
+			if err := record(ctx, tx, j, *a, now); err != nil {
+				return err
+			}
 		}
 		if sent {
 			if _, err := tx.Exec(ctx, "DELETE FROM webhook_events WHERE id = $1", j.id); err != nil || !mine {
@@ -271,6 +289,7 @@ type answer struct {
 	problem string
 	again   bool // whether another try can help
 	after   time.Duration
+	took    time.Duration
 	own     bool // Gidora couldn't write the event
 }
 
@@ -306,7 +325,9 @@ func signature(secret string, body []byte) string {
 }
 
 // post sends body once. Nothing in the answer or the log contains the address.
-func (s *Service) post(ctx context.Context, timeout time.Duration, address, secret, identifier string, retry int, body []byte) answer {
+func (s *Service) post(ctx context.Context, timeout time.Duration, address, secret, identifier string, retry int, body []byte) (out answer) {
+	start := time.Now()
+	defer func() { out.took = time.Since(start) }()
 	u, err := url.Parse(address)
 	if err != nil {
 		return answer{problem: "address"}
@@ -334,7 +355,7 @@ func (s *Service) post(ctx context.Context, timeout time.Duration, address, secr
 	// Reading a short answer keeps the connection for the next event.
 	_, _ = io.CopyN(io.Discard, res.Body, 4<<10)
 	_ = res.Body.Close()
-	out := answer{status: res.StatusCode}
+	out = answer{status: res.StatusCode}
 	switch {
 	case out.status == http.StatusRequestTimeout, out.status == http.StatusConflict, out.status == http.StatusTooEarly,
 		out.status == http.StatusTooManyRequests, out.status >= 500:

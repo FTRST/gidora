@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- [Page to manage webhooks](docs/designs/h2-webhook-pages.md): server administrators add, test,
+  change, turn off and delete webhooks in the web app. It explains what is wrong, lists the
+  deliveries of the last seven days, and sends one again. What was sent isn't kept.
 - [Faster with large projects](docs/designs/p13-large-projects.md): searches for watchers,
   words, sprints and people no longer slow down or time out with 100,000 issues. A board
   with more than 1,000 issues shows more of each column on demand, so every card can be reached.
@@ -16,10 +19,9 @@
   in which order, and which one new issues start with. Deleting a type gives its issues
   another one. Existing projects keep Task, Bug and Story.
 - [Webhooks](docs/designs/h1-webhooks.md): tell other systems about changes to issues, comments,
-  files, sprints and projects, signed and with repeated tries. Server administrators manage
-  them with the API for now. They send all that an administrator can see, also comments that only
-  some people can read. `GIDORA_WEBHOOK_NETWORKS` opens networks that aren't public:
-  see the [guide](docs/webhooks.md).
+  files, sprints and projects, signed and with repeated tries. They send all that an
+  administrator can see, also comments that only some people can read.
+  `GIDORA_WEBHOOK_NETWORKS` opens networks that aren't public: see the [guide](docs/webhooks.md).
 - [Notifications while the app is open, and on devices](docs/designs/n9-live-notifications.md):
   they appear at once and all tabs agree. If a server administrator allows it, people can
   also turn on alerts in each browser, which appear when Gidora is closed. A proxy must
