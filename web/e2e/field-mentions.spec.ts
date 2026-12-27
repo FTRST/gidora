@@ -8,6 +8,8 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const list = (page: Page) => page.getByRole('listbox', { name: 'People to mention' })
 const mention = (id: string, text: string) => ({ type: 'paragraph', content: [{ type: 'mention', attrs: { id, text } }] })
 const myself = async (request: APIRequestContext) => (await (await request.get('/rest/api/3/myself')).json()).accountId as string
+/** The place that the list next asks about: the issue, or the project of a new one. */
+const asked = async (page: Page) => [...new URL((await page.waitForRequest(r => r.url().includes('/user/viewissue/search'))).url()).searchParams.keys()]
 
 /** Adds a long text field for one issue, and deletes it after the test. Fields belong to the whole server. */
 async function withField(page: Page, run: (field: { key: string; id: string; name: string }) => Promise<void>) {
@@ -65,6 +67,7 @@ test('someone is mentioned in a long text field with the keyboard', async ({ pag
     await page.keyboard.press('Enter')
     await expect(list(page)).toHaveCount(0)
     await button(page, 'Save').click()
+    await expect(button(page, 'Edit: ' + name)).toBeVisible()
     await expect(page.getByRole('main').locator('[data-mention]')).toHaveText('@Ada Bello')
 
     const { fields } = await (await page.request.get(`/rest/api/3/issue/${key}`)).json()
@@ -82,7 +85,9 @@ test('a new issue offers the people of its project, and editing all fields those
     const box = dialog.getByRole('textbox', { name })
     await dialog.getByLabel('Summary').fill('With a mention')
     await more.click()
+    let place = asked(page)
     await box.pressSequentially('@ada')
+    expect(await place).toContain('projectKey')
     await expect(list(page).getByRole('option', { name: 'Ada Bello' })).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Enter')
     await expect(box.locator('[data-mention]')).toHaveText('@Ada Bello')
@@ -94,7 +99,9 @@ test('a new issue offers the people of its project, and editing all fields those
     await button(page, 'Edit all').click()
     await more.click()
     await expect(box.locator('[data-mention]')).toHaveText('@Ada Bello')
+    place = asked(page)
     await box.pressSequentially('@')
+    expect(await place).toContain('issueKey')
     await expect(list(page).getByRole('option').first()).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(list(page)).toBeHidden()

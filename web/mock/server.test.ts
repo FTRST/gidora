@@ -964,7 +964,7 @@ describe('notifications', () => {
     for (const fields of [{ [notes]: mention, [more]: mention }, { [notes]: mention }, { [notes]: doc('Quiet') }, { description: mention, [notes]: mention }]) {
       expect((await call('PUT', issue, { fields })).status).toBe(204)
     }
-    const made = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { id: '1' }, summary: 'New', [notes]: mention } })
+    const made = await call('POST', '/rest/api/3/issue', { fields: { project: { key: 'DEMO' }, issuetype: { name: 'Task' }, summary: 'New', [notes]: mention } })
     expect(made.status).toBe(201)
     await as('mei')
     const { values } = (await call('GET', path)).body
