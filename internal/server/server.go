@@ -31,6 +31,7 @@ import (
 	"github.com/occupysaas/gidora/internal/search"
 	"github.com/occupysaas/gidora/internal/trash"
 	"github.com/occupysaas/gidora/internal/users"
+	"github.com/occupysaas/gidora/internal/webhooks"
 	"github.com/occupysaas/gidora/internal/workflows"
 )
 
@@ -53,6 +54,8 @@ type Config struct {
 	Jira      *jira.Runner
 	// Live is nil if pages can't hear of news and have to ask.
 	Live *notifications.Live
+	// Webhooks is nil if nothing sends their events from here.
+	Webhooks *webhooks.Service
 }
 
 // New returns the handler for the whole site.
@@ -103,6 +106,10 @@ func New(c Config) (http.Handler, error) {
 	issueList.Routes(mux)
 	issueList.MoveRoutes(mux)
 	issueList.WatchRoutes(mux)
+	if c.Webhooks == nil {
+		c.Webhooks = &webhooks.Service{DB: c.DB}
+	}
+	c.Webhooks.Routes(mux, accounts, issueList)
 	perms := permissions{issueList}
 	mux.HandleFunc("GET /rest/api/3/permissions", accounts.Require(allPermissions))
 	mux.HandleFunc("GET /rest/api/3/mypermissions", accounts.Require(perms.mine))

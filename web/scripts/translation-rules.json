@@ -1,0 +1,40 @@
+{
+  "terms": [
+    { "en": "issue types?", "de": "Vorgangstyp", "fr": "types? de ticket", "he": "סוגי? ה?משימ", "pt-BR": "tipos? de ite(m|ns)" },
+    { "en": "issues?", "de": "Vorg[aä]ng", "fr": "ticket", "he": "משימ", "pt-BR": "ite(m|ns)(?!\\p{L})", "except": ["home.summary"] },
+    { "en": "labels?", "de": "Stichw[oö]rt", "fr": "étiquette", "he": "תווי", "pt-BR": "etiqueta" },
+    { "en": "boards?", "de": "board", "fr": "tableau", "he": "לוח", "pt-BR": "quadro" },
+    { "en": "backlog", "de": "Backlog", "fr": "backlog", "he": "צבר", "pt-BR": "backlog" },
+    { "en": "sprints?", "de": "Sprint", "fr": "sprint", "he": "ספרינט", "pt-BR": "sprint" },
+    { "en": "workflows?", "de": "Arbeitsabl[aä]uf", "fr": "flux de travail", "he": "תהלי(ך|כי) ה?עבודה", "pt-BR": "fluxos? de trabalho" },
+    { "en": "status(es)?", "de": "status", "fr": "état", "he": "סטטוס", "pt-BR": "status" },
+    { "en": "resolutions?", "de": "Lösung", "fr": "résolution", "he": "פתרון|פתרונות|החלט", "pt-BR": "resoluç" },
+    { "en": "roles?", "de": "rolle", "fr": "rôle", "he": "תפקיד", "pt-BR": "pape(l|is)|funç" },
+    { "en": "groups?", "de": "gruppe", "fr": "groupe", "he": "קבוצ", "pt-BR": "grupo" },
+    { "en": "comments?", "de": "komment", "fr": "comment", "he": "תגוב|הגב|גיב", "pt-BR": "coment" },
+    { "en": "filters?", "de": "filter", "fr": "filtre", "he": "מסנ|סינון", "pt-BR": "filtr" },
+    { "en": "servers?", "de": "server", "fr": "serveur", "he": "שרת", "pt-BR": "servidor" },
+    { "en": "security levels?", "de": "Sicherheitsstufe", "fr": "niveaux? de sécurité", "he": "רמ\\p{L}+ ה?אבטחה", "pt-BR": "níve(l|is) de segurança" },
+    { "en": "passwords?", "de": "passw[oö]rt", "fr": "mots? de passe", "he": "סיסמ", "pt-BR": "senha" },
+    { "en": "API tokens?", "de": "API-Token", "fr": "jetons? d’API", "he": "אסימונ?[ין]?ם? ה?־?API", "pt-BR": "tokens? de API" },
+    { "en": "access tokens?", "de": "Zugriffstoken", "fr": "jetons? d’accès", "he": "אסימו[נן]י? ה?גישה", "pt-BR": "tokens? de acesso" },
+    { "en": "quiet hours", "de": "Ruhezeit", "fr": "heures de silence", "he": "שעות ה?שקט", "pt-BR": "silêncio" }
+  ],
+  "never": {
+    "de": { "du|dich|dir|dein\\p{L}*|euch|eure\\p{L}*": "is informal: use Sie", "tickets?|issues?|labels?": "is an English term: see docs/translations/de.md" },
+    "fr": { "tu|toi|ton|ta|tes": "is informal: use vous", "libellés?|courriels?|mails?(?<!e-mails?)": "is not the term used here: see docs/translations/fr.md" },
+    "pt-BR": { "tu|teus?|tuas?": "is not the form used here: use você", "utilizador\\p{L}*|palavras?-passe|ficheiros?|guardar|ecrãs?|telemóve\\p{L}+": "is European Portuguese", "deletar|tickets?": "is not the term used here: see docs/translations/pt-BR.md" },
+    "he": {}
+  },
+  "names": ["Gidora", "Jira", "SCIM", "HTTPS", "JQL", "API", "OpenID", "SMTP", "TLS", "UTC", "GIDORA_\\w+"],
+  "differentNumbers": ["project.keyWrong", "workflow.invalidMove", "workflow.invalidName", "workflow.invalidStatus"],
+  "differentWords": {
+    "Apply": ["de"],
+    "Done": ["de", "he", "pt-BR"],
+    "Show more": ["fr", "he"],
+    "Watchers": ["fr"],
+    "Sign in": ["fr"],
+    "Nobody": ["he"],
+    "Active": ["pt-BR"]
+  }
+}

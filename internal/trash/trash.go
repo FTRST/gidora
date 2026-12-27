@@ -12,6 +12,7 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/projects"
@@ -106,8 +107,10 @@ func (s service) restore(ctx context.Context, u auth.User, idOrKey string, newKe
 		if out.LostKeys, err = formerKeys(ctx, tx, p, key); err != nil {
 			return err
 		}
-		out.Statuses, out.LeftBacklog, err = workflows.Repair(ctx, tx, u, p.ID)
-		return err
+		if out.Statuses, out.LeftBacklog, err = workflows.Repair(ctx, tx, u, p.ID); err != nil {
+			return err
+		}
+		return events.Queue(ctx, tx, events.Event{Kind: events.ProjectRestored, Actor: u.AccountID, Project: p.ID})
 	})
 	return out, err
 }

@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -422,5 +423,32 @@ func TestSeveralProvidersMigration(t *testing.T) {
 	}
 	if _, err := db.Exec(ctx, "INSERT INTO oidc_links VALUES ('https://one.example.org', '2', 'ada')"); err == nil {
 		t.Error("an account got two links to one provider")
+	}
+}
+
+func TestCompilingQueriesIsOff(t *testing.T) {
+	t.Parallel()
+	for set, want := range map[string]string{"": "off", "on": "on"} {
+		address, err := url.Parse(storetest.URL(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if set != "" {
+			q := address.Query()
+			q.Set("jit", set)
+			address.RawQuery = q.Encode()
+		}
+		db, err := store.Open(t.Context(), address.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(db.Close)
+		var got string
+		if err := db.QueryRow(t.Context(), "SHOW jit").Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("jit %q in the address: got %s, want %s", set, got, want)
+		}
 	}
 }

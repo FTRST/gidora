@@ -42,7 +42,7 @@ test('an administrator lets a domain in and turns passwords off', async ({ page,
   await signIn(page, 'ada')
   await expect(page).toHaveURL('/account')
   await page.goto('/people/sign-in')
-  await page.getByLabel('Email domains that get an account').fill('example.test')
+  await page.getByLabel('Email domains whose people get an account').fill('example.test')
   await page.getByRole('checkbox', { name: 'Allow signing in with a password' }).uncheck()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()

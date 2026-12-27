@@ -67,6 +67,12 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getDevices: ['/rest/gidora/1/devices'],
   setDevice: ['/rest/gidora/1/devices', { endpoint: 'https://push.example.net/1', p256dh: 'key', auth: 'secret', name: 'Firefox, Linux' }],
   removeDevice: ['/rest/gidora/1/devices/60000'],
+  getWebhooks: ['/rest/gidora/1/webhook'],
+  createWebhook: ['/rest/gidora/1/webhook', { name: 'Chat', url: 'https://chat.example.com/hook', events: ['jira:issue_created'], jql: 'project = DEMO', secret: 'a secret of enough length' }],
+  getWebhook: ['/rest/gidora/1/webhook/60000'],
+  changeWebhook: ['/rest/gidora/1/webhook/60000', { active: false, takeOver: true }],
+  deleteWebhook: ['/rest/gidora/1/webhook/60000'],
+  testWebhook: ['/rest/gidora/1/webhook/60000/test'],
   getDeviceSettings: ['/rest/gidora/1/device-settings'],
   setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],
@@ -394,6 +400,7 @@ describe('the contract', () => {
     if (['getIssueSecurityScheme', 'deleteSecurityScheme', 'getProjectIssueSecurityScheme', 'getIssueSecurityLevel', 'saveIssueSecurity'].includes(id)) await call('POST', ...examples.createIssueSecurityScheme)
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
+    if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)

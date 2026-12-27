@@ -239,14 +239,14 @@ func readValues(ctx context.Context, db metadata.Querier, viewer string, issues,
 	return out, err
 }
 
-func (s *Service) customPage(ctx context.Context, viewer string, found []issue, wanted fieldFilter, people map[string]bool) ([]fields.Field, map[int64]values, error) {
+func customPage(ctx context.Context, db metadata.Querier, viewer string, found []issue, wanted fieldFilter, people map[string]bool) ([]fields.Field, map[int64]values, error) {
 	if !wanted.all && !slices.ContainsFunc(slices.Collect(maps.Keys(wanted.include)), func(k string) bool { return strings.HasPrefix(k, "customfield_") }) {
 		return nil, nil, nil
 	}
 	all := wanted.custom
 	if all == nil {
 		var err error
-		all, err = fields.List(ctx, s.DB, nil)
+		all, err = fields.List(ctx, db, nil)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -259,7 +259,7 @@ func (s *Service) customPage(ctx context.Context, viewer string, found []issue, 
 	for _, i := range found {
 		issues = append(issues, i.id)
 	}
-	data, err := readValues(ctx, s.DB, viewer, issues, ids)
+	data, err := readValues(ctx, db, viewer, issues, ids)
 	for _, row := range data {
 		for _, list := range row {
 			for _, v := range list {

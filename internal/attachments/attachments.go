@@ -21,8 +21,10 @@ import (
 	"github.com/occupysaas/gidora/internal/access"
 	"github.com/occupysaas/gidora/internal/api"
 	"github.com/occupysaas/gidora/internal/auth"
+	"github.com/occupysaas/gidora/internal/events"
 	"github.com/occupysaas/gidora/internal/httpapi"
 	"github.com/occupysaas/gidora/internal/issues"
+	"github.com/occupysaas/gidora/internal/metadata"
 )
 
 const (
@@ -77,15 +79,19 @@ func (s *Service) find(r *http.Request, viewer auth.User) (issues.Attachment, er
 }
 
 func (s *Service) write(r *http.Request, viewer auth.User, found ...issues.Attachment) ([]map[string]any, error) {
+	return Write(r, s.DB, s.Auth.Origin(r), viewer, found...)
+}
+
+// Write returns files in the API's format.
+func Write(r *http.Request, db metadata.Querier, origin string, viewer auth.User, found ...issues.Attachment) ([]map[string]any, error) {
 	ids := make([]string, len(found))
 	for n, a := range found {
 		ids[n] = a.Author
 	}
-	people, err := s.Auth.Users(r.Context(), ids)
+	people, err := auth.ReadUsers(r.Context(), db, ids)
 	if err != nil {
 		return nil, err
 	}
-	origin := s.Auth.Origin(r)
 	out := make([]map[string]any, len(found))
 	for n, a := range found {
 		author := people[a.Author].API(origin, viewer)
@@ -279,7 +285,15 @@ func (s *Service) receive(r *http.Request, u auth.User, issueID int64, ids *[]in
 		for n, a := range found {
 			changes[n] = issues.Change{Field: "attachment", To: strconv.FormatInt(a.ID, 10), ToText: a.Filename}
 		}
-		return record(r.Context(), tx, u, issue, changes)
+		if err := record(r.Context(), tx, u, issue, changes); err != nil {
+			return err
+		}
+		for _, a := range found {
+			if err := events.Queue(r.Context(), tx, events.Event{Kind: events.AttachmentCreated, Actor: u.AccountID, Issue: issue.ID, Attachment: a.ID}); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	return found, err
 }
@@ -378,7 +392,16 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request, u auth.User) er
 		if done.RowsAffected() == 0 {
 			return errNotFound
 		}
-		return record(r.Context(), tx, u, issue, []issues.Change{{Field: "attachment", From: strconv.FormatInt(a.ID, 10), FromText: a.Filename}})
+		if err := record(r.Context(), tx, u, issue, []issues.Change{{Field: "attachment", From: strconv.FormatInt(a.ID, 10), FromText: a.Filename}}); err != nil {
+			return err
+		}
+		outside := u
+		outside.Outside = true
+		body, err := Write(r, tx, s.Auth.Origin(r), outside, a)
+		if err != nil {
+			return err
+		}
+		return events.Queue(r.Context(), tx, events.Event{Kind: events.AttachmentDeleted, Actor: u.AccountID, Issue: issue.ID, Attachment: a.ID, Body: body[0]})
 	})
 	if err != nil {
 		return err
