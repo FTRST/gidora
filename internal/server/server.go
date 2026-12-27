@@ -22,6 +22,7 @@ import (
 	"github.com/occupysaas/gidora/internal/issues"
 	"github.com/occupysaas/gidora/internal/issuetypes"
 	"github.com/occupysaas/gidora/internal/jira"
+	"github.com/occupysaas/gidora/internal/linktypes"
 	"github.com/occupysaas/gidora/internal/mail"
 	"github.com/occupysaas/gidora/internal/metadata"
 	"github.com/occupysaas/gidora/internal/notifications"
@@ -129,6 +130,8 @@ func New(c Config) (http.Handler, error) {
 	(&metadata.Service{DB: c.DB, Auth: accounts}).Routes(mux)
 	resolutions.Routes(mux, accounts)
 	issuetypes.Routes(mux, accounts)
+	linktypes.Routes(mux, accounts)
+	issueList.LinkRoutes(mux)
 	(&users.Service{DB: c.DB, Auth: accounts, Projects: projectList, Issues: issueList}).Routes(mux)
 	mux.HandleFunc("GET /rest/api/3/serverInfo", func(w http.ResponseWriter, r *http.Request) {
 		httpapi.JSON(w, http.StatusOK, serverInfo(origin(r), c.Version))

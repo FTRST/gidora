@@ -64,6 +64,7 @@ func TestNamedPermissions(t *testing.T) {
 				{"BROWSE_PROJECTS", visible, "GET", one, "", 200},
 				{"CREATE_ISSUES", write, "POST", issuePath, newIssueBody("New"), 201},
 				{"EDIT_ISSUES", write, "PUT", one, `{"fields":{"summary":"Edited"}}`, 204},
+				{"LINK_ISSUES", write, "POST", linkPath, linkBody("Blocks", "DEMO-1", "DEMO-2"), 201},
 				{"ASSIGN_ISSUES", write, "PUT", one + "/assignee", `{"accountId":null}`, 204},
 				{"ASSIGNABLE_USER", write && !server, "PUT", one + "/assignee", `{"accountId":"` + id + `"}`, 204},
 				{"MODIFY_REPORTER", server, "PUT", one, `{"fields":{"summary":"Mixed","reporter":{"accountId":"` + noam + `"}},"update":{"assignee":[{"set":null}]}}`, 204},
@@ -102,6 +103,8 @@ func TestNamedPermissions(t *testing.T) {
 					switch {
 					case op.key == "ASSIGNABLE_USER" || op.key == "MODIFY_REPORTER" && write:
 						want = 400
+					case op.key == "LINK_ISSUES":
+						want = 404
 					case !visible && op.key != "ADMINISTER" && op.key != "CREATE_PROJECT":
 						want = 404
 					}

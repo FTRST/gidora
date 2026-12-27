@@ -47,7 +47,8 @@ export interface MockChange {
   id: string
   author: string
   created: string
-  items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string }[]
+  /** `linked` is the ID of another issue that the texts name. */
+  items: { field: string; name?: string; from: string; to: string; fromId?: string; toId?: string; linked?: string }[]
 }
 export interface MockDevice {
   id: string
@@ -175,7 +176,15 @@ const resolutions = (): MockResolution[] => [
   { id: '1', name: 'Done', description: 'The work is finished.', default: true },
   { id: '2', name: 'Won’t do', description: 'The work will not happen.', default: false },
 ]
-const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
+export type MockLinkType = { id: string; name: string; inward: string; outward: string }
+export type MockLink = { id: string; typeId: string; source: string; destination: string }
+const linkTypes = (): MockLinkType[] => [
+  { id: '1', name: 'Blocks', inward: 'is blocked by', outward: 'blocks' },
+  { id: '2', name: 'Duplicate', inward: 'is duplicated by', outward: 'duplicates' },
+  { id: '3', name: 'Relates', inward: 'relates to', outward: 'relates to' },
+  { id: '4', name: 'Causes', inward: 'is caused by', outward: 'causes' },
+]
+const member = ['BROWSE_PROJECTS', 'CREATE_ISSUES', 'EDIT_ISSUES', 'LINK_ISSUES', 'DELETE_ISSUES', 'TRANSITION_ISSUES',
   'SCHEDULE_ISSUES', 'MANAGE_SPRINTS_PERMISSION', 'ASSIGN_ISSUES', 'ASSIGNABLE_USER', 'ADD_COMMENTS', 'EDIT_OWN_COMMENTS', 'DELETE_OWN_COMMENTS', 'CREATE_ATTACHMENTS', 'DELETE_OWN_ATTACHMENTS']
 export const projectPermissions = [...member, 'DELETE_ALL_COMMENTS', 'DELETE_ALL_ATTACHMENTS', 'MANAGE_WATCHERS', 'ADMINISTER_PROJECTS', 'SET_ISSUE_SECURITY']
 function initialRoles() {
@@ -311,7 +320,7 @@ export function seed() {
     ],
   }]
   return { types: issueTypes(), typeSchemes: [{ id: '1', name: 'Default issue type scheme', description: '', types: ['1', '2', '3'] }] as MockTypeScheme[], projectTypeSchemes: new Map<string, string>(),
-    webhooks: [] as MockWebhook[], news: new Set<() => void>(), push: false, devices: [] as MockDevice[], trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], withoutFinished: new Set<string>(), estimates: new Map<string, string>(), screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), defaultScheme: 1, projectSchemes: new Map(projects.map(p => [p.id, 1])), providers: [] as { id: string; name: string }[], linking: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as { domain: string; provider: string }[], groupsProvider: 'main', groupsSource: 'signIn' as 'signIn' | 'scim', groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Map<string, Set<string>>(), scimAccess: new Map<string, Pick<components['schemas']['Provisioning'], 'tokenCreated' | 'oldTokenUntil' | 'lastCall' | 'problem' | 'problemAt'>>(), managed: new Map<string, { provider: string; active: boolean }>(), workflows, drafts: new Map<string, components['schemas']['WorkflowDraft']>(), assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), resolutions: resolutions(), autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), projectNotify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), schedules: new Map<string, components['schemas']['EmailSchedule']>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, components['schemas']['BoardColumn'][]>() }
+    webhooks: [] as MockWebhook[], news: new Set<() => void>(), push: false, devices: [] as MockDevice[], trash: [] as Trashed[], security: [] as SecurityScheme[], projectSecurity: new Map<string, number>(), sprints: [] as MockSprint[], withoutFinished: new Set<string>(), estimates: new Map<string, string>(), screens: initialScreens(), groups: groups(), projectGroups: new Map<string, number>(), roles: initialRoles(), schemes: initialSchemes(), defaultScheme: 1, projectSchemes: new Map(projects.map(p => [p.id, 1])), providers: [] as { id: string; name: string }[], linking: '', viaProvider: false, signInSettings: { passwords: true, accountDomains: [] as { domain: string; provider: string }[], groupsProvider: 'main', groupsSource: 'signIn' as 'signIn' | 'scim', groups: [] as { providerGroup: string; groupId: string }[], administratorGroups: [] as string[] }, oidcLinks: new Map<string, Set<string>>(), scimAccess: new Map<string, Pick<components['schemas']['Provisioning'], 'tokenCreated' | 'oldTokenUntil' | 'lastCall' | 'problem' | 'problemAt'>>(), managed: new Map<string, { provider: string; active: boolean }>(), workflows, drafts: new Map<string, components['schemas']['WorkflowDraft']>(), assignments: new Map<string, string>(), statuses: statuses.map((s) => ({ ...s, description: '' })), resolutions: resolutions(), linkTypes: linkTypes(), issueLinks: [] as MockLink[], autoWatch: new Map<string, boolean>(), emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>' }, noEmails: new Set<string>(), notify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), projectNotify: new Map<string, Record<string, 'all' | 'app' | 'none'>>(), schedules: new Map<string, components['schemas']['EmailSchedule']>(), languages: new Map<string, string>(), fields: [] as MockField[], nextField: 10001, nextOption: 10001, admins: new Set(['user-ada']), links: new Map<string, { hash: string; until: number }>(), passwords: new Map<string, string>(), me: 'user-ada', signedIn: true, tokens, nextId: 60000, users, projects, issues, filters, boards, roleMembers, boardColumns: new Map<string, components['schemas']['BoardColumn'][]>() }
 }
 export type State = ReturnType<typeof seed>
 

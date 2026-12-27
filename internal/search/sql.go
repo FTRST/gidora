@@ -165,6 +165,9 @@ func (b *builder) params(e *jql.Expr) (string, error) {
 		}
 		return "SELECT account_id FROM group_people WHERE group_id = " + b.bind(id) + "::text::uuid", nil
 	}
+	if e.Values[0].Kind == jql.LinkedIssues {
+		return b.linked(e)
+	}
 	var params []string
 	for _, v := range e.Values {
 		value, err := b.value(e.Field, v)

@@ -65,7 +65,8 @@ The body has `webhookEvent`, `timestamp` in milliseconds, `user` who did it, and
 ```
 
 `issue`, `comment` and `attachment` look as in the API's own answers, as they are **when the event is
-sent**, not when it happened. The `changelog` says what changed. Something that was deleted
+sent**, not when it happened. The `changelog` says what changed. A link between issues sends
+`jira:issue_updated` for both, with the field `Link`. Something that was deleted
 looks as it last did. Links in it start with `GIDORA_URL`, so set that.
 
 ### JQL

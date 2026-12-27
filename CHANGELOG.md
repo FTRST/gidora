@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Links between issues](docs/designs/a4-issue-links.md): say that an issue blocks, duplicates,
+  causes or relates to another one. Both show it, and an issue names the open issues that
+  block it. JQL finds them with `issue in linkedIssues(DEMO-1)`. Server administrators can add,
+  rename and delete link types. Nobody sees a link to an issue that they can't see. The new
+  permission to link issues goes to everyone who can edit them.
 - [Your own issue types](docs/designs/a5-issue-types.md): server administrators add, rename
   and delete issue types and choose their icons. Schemes say which types a project offers,
   in which order, and which one new issues start with. Deleting a type gives its issues

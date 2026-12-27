@@ -219,6 +219,15 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteResolution: ['/rest/api/3/resolution/2?replaceWith=1'],
   setDefaultResolution: ['/rest/api/3/resolution/default', { id: '2' }],
   moveResolutions: ['/rest/api/3/resolution/move', { ids: ['2'], position: 'First' }],
+  linkIssues: ['/rest/api/3/issueLink', { type: { name: 'Blocks' }, inwardIssue: { key: 'DEMO-1' }, outwardIssue: { key: 'DEMO-2' } }],
+  getIssueLink: ['/rest/api/3/issueLink/60000'],
+  deleteIssueLink: ['/rest/api/3/issueLink/60000'],
+  getIssueLinkTypes: ['/rest/api/3/issueLinkType'],
+  getIssueLinkType: ['/rest/api/3/issueLinkType/1'],
+  createIssueLinkType: ['/rest/api/3/issueLinkType', { name: 'Tests', inward: 'is tested by', outward: 'tests' }],
+  updateIssueLinkType: ['/rest/api/3/issueLinkType/1', { name: 'Stops' }],
+  deleteIssueLinkType: ['/rest/api/3/issueLinkType/4'],
+  getIssueLinkTypesInUse: ['/rest/gidora/1/issue-link-types'],
   createStatuses: ['/rest/api/3/statuses', { scope: { type: 'GLOBAL' }, statuses: [{ name: 'Review', statusCategory: 'TODO' }] }],
   updateStatuses: ['/rest/api/3/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO' }] }],
   saveStatuses: ['/rest/gidora/1/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO', seen: { name: 'To Do', description: '', statusCategory: 'TODO' } }] }],
@@ -401,6 +410,7 @@ describe('the contract', () => {
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
+    if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
@@ -679,6 +689,35 @@ describe('the mock server', () => {
     expect(keys((await call('GET', `${boardIssues}/backlog?maxResults=100`)).body)).not.toContain('DEMO-1')
     await call('PUT', '/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: false })
     expect(await properties()).toMatchObject({ inBacklog: true, listed: true })
+  })
+
+  it('shows a link only to people who see both issues', async () => {
+    const link = (inward: string, outward: string, type = 'Blocks') => call('POST', '/rest/api/3/issueLink', { type: { name: type }, inwardIssue: { key: inward }, outwardIssue: { key: outward } })
+    const links = async (key: string) => (await call('GET', '/rest/api/3/issue/' + key)).body.fields.issuelinks
+      .map((l: { inwardIssue?: { key: string }; outwardIssue?: { key: string } }) => l.outwardIssue ? '> ' + l.outwardIssue.key : '< ' + l.inwardIssue!.key)
+    const history = async (key: string) => (await call('GET', `/rest/api/3/issue/${key}/changelog`)).body.values.flatMap((x: { items: { toString: string }[] }) => x.items.map((i) => i.toString))
+    const found = async (jql: string) => (await call('POST', '/rest/api/3/search/approximate-count', { jql })).body.count
+    expect((await link('DEMO-1', 'DEMO-3')).status).toBe(201)
+    expect((await link('DEMO-1', 'DEMO-3')).status).toBe(201)
+    expect((await link('DEMO-1', 'LANG-1', 'Relates')).status).toBe(201)
+    expect((await link('LANG-1', 'DEMO-1', 'relates')).status).toBe(201)
+    expect((await link('DEMO-1', 'DEMO-1')).status).toBe(400)
+    expect((await link('DEMO-1', 'DEMO-3', 'Nothing')).status).toBe(404)
+    expect(await links('DEMO-1')).toEqual(['> DEMO-3', '> LANG-1'])
+    expect(await links('DEMO-3')).toEqual(['< DEMO-1'])
+    expect(await history('DEMO-1')).toEqual(expect.arrayContaining(['blocks DEMO-3', 'relates to LANG-1']))
+    expect(await found('issue in linkedIssues(DEMO-1)')).toBe(2)
+    expect(await found('issue in linkedIssues(DEMO-3, "is blocked by")')).toBe(1)
+    expect((await call('POST', '/rest/api/3/search/approximate-count', { jql: 'issue in linkedIssues(DEMO-1, nothing)' })).status).toBe(400)
+
+    // Mei leaves the project with the other issue.
+    expect((await call('DELETE', '/rest/api/3/project/LANG/role/2?user=user-mei')).status).toBe(204)
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    expect(await links('DEMO-1')).toEqual(['> DEMO-3'])
+    expect(await history('DEMO-1')).not.toContain('relates to LANG-1')
+    expect(await found('issue in linkedIssues(DEMO-1)')).toBe(1)
+    expect((await call('GET', '/rest/gidora/1/issue-link-types')).status).toBe(403)
+    expect((await call('DELETE', '/rest/api/3/issueLinkType/1')).status).toBe(404)
   })
 
   it('finds issues with and without files', async () => {

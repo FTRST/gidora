@@ -6092,6 +6092,292 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/api/3/issueLink": {
+      "post": {
+        "operationId": "linkIssues",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIssueRequestJsonBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (linkIssues)",
+        "x-gidora-item": "A4"
+      }
+    },
+    "/rest/api/3/issueLink/{linkId}": {
+      "delete": {
+        "operationId": "deleteIssueLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "linkId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueLink)",
+        "x-gidora-item": "A4"
+      },
+      "get": {
+        "operationId": "getIssueLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "linkId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLink)",
+        "x-gidora-item": "A4"
+      }
+    },
+    "/rest/api/3/issueLinkType": {
+      "get": {
+        "operationId": "getIssueLinkTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkTypes"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLinkTypes)",
+        "x-gidora-item": "A4"
+      },
+      "post": {
+        "operationId": "createIssueLinkType",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueLinkType"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkType"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueLinkType)",
+        "x-gidora-item": "A4"
+      }
+    },
+    "/rest/api/3/issueLinkType/{issueLinkTypeId}": {
+      "delete": {
+        "operationId": "deleteIssueLinkType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueLinkTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueLinkType)",
+        "x-gidora-item": "A4"
+      },
+      "get": {
+        "operationId": "getIssueLinkType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueLinkTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkType"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLinkType)",
+        "x-gidora-item": "A4"
+      },
+      "put": {
+        "operationId": "updateIssueLinkType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueLinkTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueLinkType"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkType"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateIssueLinkType)",
+        "x-gidora-item": "A4"
+      }
+    },
     "/rest/api/3/issuesecurityschemes": {
       "get": {
         "operationId": "getIssueSecuritySchemes",
@@ -11752,6 +12038,34 @@
         "x-gidora-item": "P5"
       }
     },
+    "/rest/gidora/1/issue-link-types": {
+      "get": {
+        "operationId": "getIssueLinkTypesInUse",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IssueLinkTypeInUse"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A4"
+      }
+    },
     "/rest/gidora/1/issue-types": {
       "get": {
         "operationId": "getIssueTypeCatalogue",
@@ -17302,6 +17616,59 @@
         ],
         "type": "object"
       },
+      "Fields": {
+        "additionalProperties": false,
+        "properties": {
+          "assignee": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "issueType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueTypeDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "issuetype": {
+            "$ref": "#/components/schemas/IssueTypeDetails"
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "summary": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "timetracking": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TimeTrackingDetails"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
       "Filter": {
         "additionalProperties": false,
         "properties": {
@@ -18161,6 +18528,12 @@
               "$ref": "#/components/schemas/Attachment"
             }
           },
+          "issuelinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueLinkEnd"
+            }
+          },
           "security": {
             "nullable": true,
             "allOf": [
@@ -18170,6 +18543,138 @@
             ]
           }
         }
+      },
+      "IssueLink": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "inwardIssue": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedIssue"
+              }
+            ]
+          },
+          "outwardIssue": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedIssue"
+              }
+            ]
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueLinkType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inwardIssue",
+          "outwardIssue",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueLinkEnd": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "self",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "self": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IssueLinkType"
+          },
+          "inwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          },
+          "outwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          }
+        }
+      },
+      "IssueLinkType": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "inward": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IssueLinkTypeInUse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "inward",
+          "outward",
+          "links"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "inward": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "links": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "IssueLinkTypes": {
+        "additionalProperties": false,
+        "properties": {
+          "issueLinkTypes": {
+            "items": {
+              "$ref": "#/components/schemas/IssueLinkType"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
       },
       "IssueScreen": {
         "type": "object",
@@ -20216,6 +20721,54 @@
             "type": "string"
           },
           "scope_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LinkIssueRequestJsonBean": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {
+            "$ref": "#/components/schemas/Comment"
+          },
+          "inwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          },
+          "outwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IssueLinkType"
+          }
+        },
+        "required": [
+          "inwardIssue",
+          "outwardIssue",
+          "type"
+        ],
+        "type": "object"
+      },
+      "LinkedIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Fields"
+              }
+            ],
+            "readOnly": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
             "type": "string"
           }
         },
@@ -25549,6 +26102,39 @@
           "submitted",
           "submittedBy"
         ],
+        "type": "object"
+      },
+      "TimeTrackingDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "originalEstimate": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "originalEstimateSeconds": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "remainingEstimate": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "remainingEstimateSeconds": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "timeSpent": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "timeSpentSeconds": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "TransitionUpdateDTO": {

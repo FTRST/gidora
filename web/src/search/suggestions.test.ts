@@ -39,6 +39,8 @@ test('suggests what fits in each place', () => {
   expect(at('assignee = ')).toEqual(['currentUser()', 'EMPTY'])
   expect(at('assignee in ')).toEqual(['currentUser()', 'membersOf()'])
   expect(at('assignee in (')).toEqual(['currentUser()'])
+  expect(at('issue in ')).toEqual(['linkedIssues()'])
+  expect(at('issue in (')).toEqual([])
   expect(at('sprint = ')).toEqual(['EMPTY'])
   expect(at('sprint in (a, ')).toEqual(['openSprints()', 'closedSprints()', 'futureSprints()'])
   expect(at('project = 1 ')).toEqual(['AND', 'OR', 'ORDER BY'])
@@ -66,6 +68,7 @@ test('everything it inserts can be parsed', () => {
     if (!place || depth > 6) throw new Error('stuck at ' + query)
     const options = suggest(place, data).filter((o) => !['NOT', 'ORDER BY'].includes(text(o)))
     if (place.kind === 'group') options.push(valueOption(place, data, 'Customer support'))
+    if (place.kind === 'linked') options.push(valueOption(place, data, 'DEMO-1'))
     if (place.kind === 'value' && !place.operator.startsWith('is')) {
       const type = data.fields.find((f) => f.name.toLowerCase() === place.field.toLowerCase() || f.id === place.field)!.types[0]!
       options.push(valueOption(place, data, values[type] ?? (type.startsWith('date') ? '2027-01-31' : '5')))
@@ -96,6 +99,8 @@ test('a value is written so that it stays one value', () => {
   expect(put('status = d  AND a = 1', 'Done', 10)).toBe('status = Done AND a = 1')
   expect(put('assignee in membersOf(', 'Day team')).toBe('assignee in membersOf("Day team") ')
   expect(put('assignee in membersOf(d)', 'Day team', 23)).toBe('assignee in membersOf("Day team")')
+  expect(put('issue in linkedIssues(', 'DEMO-1')).toBe('issue in linkedIssues(DEMO-1) ')
+  expect(put('issue in linkedIssues(d)', 'DEMO-1', 23)).toBe('issue in linkedIssues(DEMO-1)')
   for (const value of ['Order', 'EMPTY', 'a"b\\', "it's", 'x) OR (y', '100%', '{', 'currentUser()', 'שלום', '-1', '😀', '=', ' ']) {
     expect(parse(put('labels = ', value), state).where, value).toMatchObject({ operand: { value } })
   }
@@ -114,4 +119,5 @@ test('asks the server only where it has values', () => {
   expect(['status = ', 'cf[10002] in (', '"tech lead" != m', 'assignee in membersOf('].map((q) => asked(q))).toEqual([true, true, true, true])
   expect(['summary ~ ', 'due > ', 'priority is ', 'status ~ ', 'nothing = ', 'status', 'labels = "' + 'x'.repeat(256), 'status in membersOf('].map((q) => asked(q))).toEqual(Array(8).fill(false))
   expect(asked('assignee in membersOf(', start('user-mei').data)).toBe(false)
+  expect(['issue in linkedIssues(', 'status in linkedIssues('].map((q) => asked(q))).toEqual([true, false])
 })

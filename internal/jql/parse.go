@@ -206,6 +206,10 @@ func (p *parser) comparison() (*Expr, error) {
 		e.Values = []Value{{Pos: t.pos, Kind: MembersOf, Text: name.text}}
 		return e, nil
 	}
+	if list && p.peek().is("linkedIssues") && p.tokens[1].is("(") {
+		e.Values, err = p.linkedIssues(field)
+		return e, err
+	}
 	// A function can take the place of a list.
 	bare := list && field == "sprint" && p.peek().kind == word && sprintFunction(p.peek().text) != "" && p.tokens[1].is("(")
 	if list && !bare && !p.accept("(") {
@@ -232,6 +236,32 @@ func (p *parser) comparison() (*Expr, error) {
 		return nil, p.peek().pos.errorf("expected a comma or ) after the value")
 	}
 	return e, nil
+}
+
+// linkedIssues reads the function with the key of an issue and, if it is there,
+// the description of a kind of link.
+func (p *parser) linkedIssues(field Field) ([]Value, error) {
+	t := p.take()
+	p.take()
+	if field != "key" {
+		return nil, t.pos.errorf("use linkedIssues() with issue")
+	}
+	key := p.take()
+	if !key.literal() || strings.ContainsRune(key.text, 0) || key.text == "" {
+		return nil, key.pos.errorf("expected the key of an issue")
+	}
+	values := []Value{{Pos: key.pos, Kind: LinkedIssues, Text: key.text}}
+	if p.accept(",") {
+		description := p.take()
+		if !description.literal() || strings.ContainsRune(description.text, 0) || description.text == "" {
+			return nil, description.pos.errorf("expected the description of a link, such as \"blocks\"")
+		}
+		values = append(values, Value{Pos: description.pos, Text: description.text})
+	}
+	if !p.accept(")") {
+		return nil, p.peek().pos.errorf("expected ) after the values of linkedIssues")
+	}
+	return values, nil
 }
 
 func (p *parser) field() (Field, error) {
@@ -316,8 +346,8 @@ func (p *parser) value(field Field, op Operator) (Value, error) {
 		}
 		v.Kind, v.Text = Sprints, sprintFunction(t.text)+"()"
 	case t.kind == word && p.accept("("):
-		if t.is("membersOf") {
-			return v, t.pos.errorf("use membersOf() in place of the list after IN or NOT IN")
+		if t.is("membersOf") || t.is("linkedIssues") {
+			return v, t.pos.errorf("use %s() in place of the list after IN or NOT IN", t.text)
 		}
 		if !t.is("currentUser") {
 			return v, t.pos.errorf("function %s() is not supported yet", t.text)

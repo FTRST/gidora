@@ -61,7 +61,12 @@ nothing limits repeated sign-in attempts.
   projects, and none for people. Nothing replaces a choice on all issues at once.
   Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
-- No [sub-tasks](paths/a6-epics-subtasks.md) or [links between issues](paths/a4-issue-links.md).
+- No [sub-tasks](paths/a6-epics-subtasks.md).
+- [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
+  web app, the Jira import leaves them out, and webhooks have no events of their own for them.
+  A link to another project, or to an issue with a security level, doesn't change when an issue was
+  updated. Moves don't check whether an issue is blocked. JQL has `linkedIssues()` but no
+  `issueLinkType`.
 - No [reports or dashboards](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
 - The board shows at most 1,000 issues and has no filters. Column counts

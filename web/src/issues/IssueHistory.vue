@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
 import { useDates } from '../app/dates'
 import { showMore } from '../app/focus'
+import { isolate } from './attachments'
 import AppButton from '../ui/AppButton.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -25,7 +26,8 @@ const list = useTemplateRef<HTMLElement>('list')
 onMounted(() => load())
 // After a change, the next page is what's new. With older ones still to come,
 // "Show more" gets there.
-watch(() => props.fields.updated, () => {
+// A link to an issue that not everyone here sees leaves the time alone.
+watch(() => [props.fields.updated, ...(props.fields.issuelinks ?? []).map((l) => l.id)].join(), () => {
   if (!items.value || items.value.length >= total.value) void load()
 })
 
@@ -44,6 +46,7 @@ const labels: Record<string, string> = {
   duedate: 'issue.dueDate',
   reporter: 'issue.reporter',
   attachment: 'attachment.title',
+  Link: 'links.entry',
 }
 const kinds: Record<string, Kind> = { issuetype: 'type', status: 'status', resolution: 'resolution', priority: 'priority' }
 type Item = Schemas['ChangeDetails']
@@ -53,6 +56,8 @@ const exact = /^\d{4}-\d\d-\d\dT[\d:.]+\+0000$/
 function value(item: Item, text?: string, id?: string) {
   if (!text) return ''
   if (item.fieldId?.startsWith('customfield_') && id && exact.test(id)) return formatMoment(id)
+  // Such as "blocks DEMO-2". The ID is the key of the other issue.
+  if (item.fieldId === 'Link' && id && text.endsWith(' ' + id)) return `${name('link', text.slice(0, -id.length - 1))} ${isolate(id)}`
   if (item.fieldId === 'location') return t(text === 'Backlog' ? 'nav.backlog' : 'nav.board')
   if (item.fieldId === 'duedate') return formatDate(text)
   const kind = kinds[item.fieldId ?? '']

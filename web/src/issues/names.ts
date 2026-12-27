@@ -7,6 +7,12 @@ const keys = {
   type: new Map([['Task', 'name.task'], ['Bug', 'name.bug'], ['Story', 'name.story']]),
   status: new Map([['To Do', 'name.toDo'], ['In Progress', 'name.inProgress'], ['Done', 'name.done']]),
   resolution: new Map([['Done', 'name.done']]),
+  linkType: new Map([['Blocks', 'name.blocks'], ['Duplicate', 'name.duplicate'], ['Relates', 'name.relates'], ['Causes', 'name.causes']]),
+  /** What a link says about an issue. */
+  link: new Map([
+    ['blocks', 'link.blocks'], ['is blocked by', 'link.blockedBy'], ['duplicates', 'link.duplicates'], ['is duplicated by', 'link.duplicatedBy'],
+    ['relates to', 'link.relatesTo'], ['causes', 'link.causes'], ['is caused by', 'link.causedBy'],
+  ]),
   priority: new Map([['Highest', 'name.highest'], ['High', 'name.high'], ['Medium', 'name.medium'], ['Low', 'name.low'], ['Lowest', 'name.lowest']]),
 }
 export type Kind = keyof typeof keys
