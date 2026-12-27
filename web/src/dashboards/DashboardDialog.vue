@@ -22,7 +22,7 @@ const error = ref('')
 const before = computed(() => props.mode === 'create' ? undefined : props.dashboard)
 const dirty = computed(() => name.value !== (props.mode === 'edit' ? before.value?.name : '') || description.value !== (before.value?.description ?? ''))
 const texts = {
-  create: ['dashboard.create', 'action.create'], copy: ['dashboard.copy', 'tokens.copy'], edit: ['dashboard.edit', 'action.save'],
+  create: ['dashboard.create', 'action.create'], copy: ['dashboard.copy', 'action.duplicate'], edit: ['dashboard.edit', 'action.save'],
 } as const
 watch(open, () => {
   name.value = props.mode === 'edit' ? before.value?.name ?? '' : ''

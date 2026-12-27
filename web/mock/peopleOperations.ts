@@ -1,3 +1,4 @@
+import languages from '../src/locales/languages.json' with { type: 'json' }
 import type { Handlers } from './handlers.ts'
 import { isFound, rolesOf, visibleUsers, type State } from './data.ts'
 import { operationPage, can, findProject, projectPermissionKeys, requireAccess } from './permissions.ts'
@@ -60,7 +61,7 @@ export const peopleOperations = {
     if (query.get('key') === 'jira.user.timezone') {
       notificationHandlers.setEmailSchedule({ state, body: { ...notificationHandlers.getEmailSchedule({ state }), timeZone: body } })
     } else if (language(query)) {
-      if (!['de', 'en', 'fr', 'he', 'pt-BR'].includes(body)) throw bad()
+      if (!languages.some((l) => l.code === body)) throw bad()
       state.languages.set(state.me, body)
     } else {
       if (!['true', 'false'].includes(body)) throw bad()

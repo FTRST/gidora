@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import { i18n, languages } from '../i18n'
+import { i18n, languages, loadLanguage } from '../i18n'
 import { refusal, upload } from './attachments'
 
 vi.mock('../api/client', () => ({ api: { POST: vi.fn() } }))
@@ -33,8 +33,9 @@ it('returns why a file was not added', async () => {
   expect(await upload('DEMO-1', file)).toEqual({ problem: 'attachment.failed' })
 })
 
-it('names the file and no size in every language', () => {
+it('names the file and no size in every language', async () => {
   for (const { code } of languages) {
+    await loadLanguage(code)
     for (const room of ['none', 'some']) {
       const text = i18n.global.t(refusal({ errors: { room } }), { name: 'a.txt' }, { locale: code })
       expect(text, code).toContain('a.txt')

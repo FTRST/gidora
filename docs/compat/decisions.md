@@ -864,6 +864,12 @@ from them on purpose. Newest last.
 | Program events | Allow issue, comment and sprint events shared with H1 and single A15 issue property writes. Reject version and other events. Match visible history field IDs on updates and exact property keys on property events. Use 1–100 entries of 1–255 characters per supplied filter. | Versions have no event source. Property events use the current value or just the key after removal. Bulk changes stay silent. |
 | Program queue | Two dedicated senders share H1 retries, oldest due first. Skip new entries at 200 waiting per webhook and trim concurrent excess on claim. | A stalled program cannot occupy the eight site senders. |
 | Failed program deliveries | Return failed attempts among the last 100 tries per live hook within seven days. Rebuild visible bodies and omit hidden events. Use exclusive epoch milliseconds for after and include all ties. Pages default to 100 and cap the request at 100. | Reuse H2 retention without saving bodies or losing ties between pages. |
+| Interface and mail languages | Use one list for browser choices and accepted preferences. Keep the current five complete. Missing optional messages use English including its plural rules. | People can use a partial translation while it grows. |
+| Browser language | Prefer a saved choice. For each browser preference try the tag then its base. Map no and nn to nb. Defer zh-CN for zh-TW, zh-HK and traditional script until other choices run out. | Respect script preferences when an alternative exists. |
+| Language changes | Load the selected catalog before showing it, with English for optional languages. Keep the last successful choice on failure. At startup fall back to English and explain. | Keep direction and text together and avoid saving failed choices. |
+| Integer plurals | Use pipe-separated forms in order of first occurrence at 1, 2, 3, 5, 0, 11 and 100. Fold special million and older Hebrew tens forms into the ordinary plural. | Keep the browser and mail in agreement across locale data versions. |
+| Translation review | Report changed English by a per-key digest for optional translations. Require notes on ambiguous short labels. | Keep useful translations visible while identifying work for reviewers. |
+| Display conventions | Sort by the displayed language, keep protocol and uniqueness rules stable, let the browser form capitals by language and use installed fonts for scripts outside the shipped font. | Respect local writing conventions without downloading fonts. |
 
 ### D1. Email addresses
 

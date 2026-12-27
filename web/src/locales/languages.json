@@ -1,0 +1,7 @@
+[
+  { "code": "en", "name": "English", "dir": "ltr", "required": true },
+  { "code": "de", "name": "Deutsch", "dir": "ltr", "required": true },
+  { "code": "fr", "name": "Français", "dir": "ltr", "required": true },
+  { "code": "pt-BR", "name": "Português (Brasil)", "dir": "ltr", "required": true },
+  { "code": "he", "name": "עברית", "dir": "rtl", "required": true }
+]

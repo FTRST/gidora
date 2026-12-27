@@ -30,7 +30,7 @@ const actions = defineModel<Action[]>({ required: true })
 /** Whether an action is being added or changed. */
 const busy = defineModel<boolean>('busy', { required: true })
 const emit = defineEmits<{ person: [id: string, name: string]; options: [field: string, options: NonNullable<ActionNames['fields'][number]['options']>] }>()
-const { t, locale } = useI18n()
+const { t, n, locale } = useI18n()
 const session = useSessionStore()
 const messageEditor = useTemplateRef('messageEditor')
 const text = useActionText(() => props.names)
@@ -130,7 +130,7 @@ function submit() {
   errors.value = {}
   message.value = ''
   if (!what.value) errors.value.what = t('actions.chooseKind')
-  else if (changing.value === undefined && actions.value.length >= max.value) errors.value.what = t(rule.value ? 'automation.full' : 'actions.full', { max: max.value })
+  else if (changing.value === undefined && actions.value.length >= max.value) errors.value.what = t(rule.value ? 'automation.full' : 'actions.full', { max: n(max.value) }, max.value)
   else if (needsField(what.value) && !field.value) errors.value.field = t('actions.chooseField')
   else {
     const old = changing.value === undefined ? undefined : actions.value[changing.value]

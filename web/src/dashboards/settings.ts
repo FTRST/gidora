@@ -11,7 +11,7 @@ export const modules = [
   { key: 'gidora:filter-results', title: 'Filter results', name: 'dashboard.filterResults' },
   { key: 'gidora:my-issues', title: 'My open issues', name: 'dashboard.myIssues' },
   { key: 'gidora:field-counts', title: 'Issues by field', name: 'dashboard.fieldCounts' },
-  { key: 'gidora:text', title: 'Text', name: 'editor.text' },
+  { key: 'gidora:text', title: 'Text', name: 'dashboard.text' },
   { key: 'gidora:status-history', title: 'Issues by status', name: 'progress.statuses' },
   { key: 'gidora:created-finished', title: 'Created and finished', name: 'progress.createdAndFinished' },
   { key: 'gidora:sprint-burndown', title: 'Sprint burndown', name: 'dashboard.burndown' },
