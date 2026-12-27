@@ -19,6 +19,7 @@ func TestPlainText(t *testing.T) {
 	item := func(content ...string) string { return in("listItem", content...) }
 	const (
 		line    = `{"type":"hardBreak"}`
+		rule    = `{"type":"rule"}`
 		mention = `{"type":"mention","attrs":{"id":"mei","text":"@Mei Tanaka","accessLevel":""}}`
 		picture = `{"type":"mediaSingle","attrs":{"layout":"center"},"content":[{"type":"media","attrs":{"type":"file","id":"7","alt":"A chart"}}]}`
 		table   = `{"type":"table","content":[{"type":"tableRow","content":[{"type":"tableCell","content":[{"type":"paragraph","content":[{"type":"text","text":"Cell"}]}]}]}]}`
@@ -41,7 +42,10 @@ func TestPlainText(t *testing.T) {
 		{"attributes of another kind", doc(in("paragraph", `{"type":"mention","attrs":"Mei"}`, `{"type":"mention","attrs":{"text":5}}`, `{"type":"mention"}`)),
 			"[not text][not text][not text]"},
 		{"picture", doc(para("Before"), picture, para("After")), "Before\n\n[not text]\n\nAfter"},
-		{"unknown block", doc(table, `{"type":"rule"}`, `{"type":"extension","attrs":{"extensionKey":"chart"}}`), "[not text]\n\n[not text]\n\n[not text]"},
+		{"unknown block", doc(table, `{"type":"extension","attrs":{"extensionKey":"chart"}}`), "[not text]\n\n[not text]"},
+		{"rule", doc(para("One"), rule, para("Two"), rule), "One\n\nTwo"},
+		{"only a rule", doc(rule), ""},
+		{"rule in a quote and in a list", doc(in("blockquote", para("One"), rule, para("Two")), in("bulletList", item(para("Three"), rule), item(rule))), "> One\n>\n> Two\n\n- Three"},
 		{"heading and code", doc(`{"type":"heading","attrs":{"level":2},"content":[`+text("Title")+`]}`,
 			`{"type":"codeBlock","attrs":{"language":"go"},"content":[`+text(`a := 1\nb := 2`)+`]}`), "Title\n\na := 1\nb := 2"},
 		{"quote", doc(in("blockquote", para("One"), para("Two")), para("Three")), "> One\n>\n> Two\n\nThree"},

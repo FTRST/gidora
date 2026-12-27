@@ -19,6 +19,7 @@ And some mail providers no longer take a password.
   comment's text under the line that says who did what. It is plain text with its
   paragraphs and line breaks. A mention shows the saved name. A picture or
   anything else that isn't text becomes a short note in the reader's language.
+  A line between paragraphs is left out, because it has nothing to read.
 - A single email has up to 2,000 characters of it, a summary up to 200 for each
   comment. What is cut ends with a mark.
 - **The text is read when the email is written**, with the checks of today: the

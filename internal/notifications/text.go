@@ -17,7 +17,8 @@ type part struct {
 
 // plainText returns a document as text for an email. Paragraphs have an empty
 // line between them. A mention shows the name that was saved with it. note
-// stands for each picture and for whatever else isn't text.
+// stands for each picture and for whatever else isn't text. A line between
+// paragraphs is left out.
 func plainText(doc []byte, note string) string {
 	var root part
 	if json.Unmarshal(doc, &root) != nil {
@@ -53,6 +54,8 @@ func (p part) block(note string) string {
 		text = p.list(note)
 	case "listItem":
 		text = p.inside(note, "\n")
+	case "rule":
+		// A line between paragraphs has nothing to read, so it gets no note.
 	default:
 		text = p.words(note)
 	}
