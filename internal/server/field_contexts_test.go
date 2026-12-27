@@ -294,7 +294,7 @@ func TestFieldContextSearch(t *testing.T) {
 	theirs := newTask(ada, "SHOP", "Task", `,"`+field+`":{"id":"`+shopRed+`"}`)
 	find := func(c *client, query string) string {
 		c.site.t.Helper()
-		got := c.want(200, "POST", "/rest/api/3/search/jql", searchBody(query+" ORDER BY created"))
+		got := c.want(200, "POST", "/rest/api/3/search/jql", fmt.Sprintf(`{"jql":%q,"fields":["summary"]}`, query+" ORDER BY created"))
 		return got.texts(got.at("issues"), "key")
 	}
 	equal(t, "by name", find(ada, "Extra = red"), first+", "+theirs)
