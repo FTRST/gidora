@@ -350,6 +350,20 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getFields: ['/rest/api/3/field'],
   getIssueAllTypes: ['/rest/api/3/issuetype'],
   searchPriorities: ['/rest/api/3/priority/search'],
+  createPriority: ['/rest/api/3/priority', { name: 'Risk', statusColor: '#667085' }],
+  getPriority: ['/rest/api/3/priority/2'],
+  updatePriority: ['/rest/api/3/priority/2', { name: 'Defect', statusColor: '#175cd3', avatarId: 4 }],
+  deletePriority: ['/rest/api/3/priority/'],
+  movePriorities: ['/rest/api/3/priority/move', { ids: ['2'], position: 'First' }],
+  setDefaultPriority: ['/rest/api/3/priority/default', { id: '2' }],
+  getPriorityCatalogue: ['/rest/gidora/1/priorities'],
+  getPrioritySchemes: ['/rest/api/3/priorityscheme'],
+  createPriorityScheme: ['/rest/api/3/priorityscheme', { name: 'Support', priorityIds: [1, 2], defaultPriorityId: 1 }],
+  updatePriorityScheme: ['/rest/api/3/priorityscheme/1', { name: 'Everything' }],
+  deletePriorityScheme: ['/rest/api/3/priorityscheme/'],
+  getPrioritiesByPriorityScheme: ['/rest/api/3/priorityscheme/1/priorities'],
+  getProjectsByPriorityScheme: ['/rest/api/3/priorityscheme/1/projects'],
+  getAvailablePrioritiesByPriorityScheme: ['/rest/api/3/priorityscheme/priorities/available?schemeId=1'],
   createIssueType: ['/rest/api/3/issuetype', { name: 'Incident', description: 'Something needs quick help.' }],
   getIssueType: ['/rest/api/3/issuetype/2'],
   updateIssueType: ['/rest/api/3/issuetype/2', { name: 'Defect', avatarId: 4 }],
@@ -669,6 +683,8 @@ describe('the contract', () => {
     }
     if (id === 'getWorklog' || id === 'deleteWorklog' || id === 'updateWorklog') examples[id][0] = work + '/' + (await call('POST', ...examples.addWorklog)).body.id
     if (id === 'deleteIssueTypeScheme') examples[id][0] = '/rest/api/3/issuetypescheme/' + (await call('POST', ...examples.createIssueTypeScheme)).body.issueTypeSchemeId
+    if (id === 'deletePriority') examples[id][0] = '/rest/api/3/priority/' + (await call('POST', ...examples.createPriority)).body.id
+    if (id === 'deletePriorityScheme') examples[id][0] = '/rest/api/3/priorityscheme/' + (await call('POST', ...examples.createPriorityScheme)).body.id
     if (id === 'deleteStatusesById') {
       const created = await call('POST', ...examples.createStatuses)
       examples[id][0] = '/rest/api/3/statuses?id=' + created.body[0].id

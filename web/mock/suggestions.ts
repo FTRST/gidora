@@ -1,5 +1,5 @@
 import type { Schemas } from '../src/api/client'
-import { knownLevels, canWatch, isFound, visibleUsers, visibleTypes, priorities, statusCategories, type State } from './data.ts'
+import { knownLevels, canWatch, isFound, seesIssue, visibleUsers, visibleTypes, visiblePriorities, statusCategories, type State } from './data.ts'
 import { visibleComponents } from './components.ts'
 import { versionFunctions, visibleVersions } from './versions.ts'
 import { ApiError } from './errors.ts'
@@ -139,7 +139,7 @@ function values(state: State, field: string, f?: MockField): Value[] | undefined
     }
     case 'type': return named(visibleTypes(state))
     case 'status': return named(state.statuses)
-    case 'priority': return named(priorities)
+    case 'priority': return named(visiblePriorities(state))
     case 'resolution': return named(state.resolutions)
     case 'statusCategory': return statusCategories.map((c) => ({ name: c.name, value: c.name }))
   }

@@ -1,7 +1,7 @@
 import type { Schemas } from '../src/api/client'
 import type { MockIssue, State } from './data.ts'
 import { placeOf } from './sprints.ts'
-import { inGroup, knownLevels, seesIssue, isFound, canWatch, visibleUsers, visibleVoters, voterIds, watcherIds, categoryOf, visibleTypes, priorities } from './data.ts'
+import { inGroup, knownLevels, seesIssue, isFound, canWatch, visibleUsers, visibleVoters, voterIds, watcherIds, categoryOf, visibleTypes, visiblePriorities } from './data.ts'
 import { seconds } from '../src/issues/duration.ts'
 import { tracking, visibleWork } from './worklogs.ts'
 import { componentIds } from './components.ts'
@@ -179,7 +179,7 @@ export function parse(jql: string, state: State, validate = true, custom = catal
       if (field === 'component' && !componentIds(state, value).length) invalid()
       if (isVersion(field) && !versionIds(state, value).length) invalid()
       if (field === 'sprint' && !sprintIds(state, value).length) invalid()
-      const choices = field === 'type' ? visibleTypes(state) : field === 'status' ? state.statuses : field === 'priority' ? priorities : undefined
+      const choices = field === 'type' ? visibleTypes(state) : field === 'status' ? state.statuses : field === 'priority' ? visiblePriorities(state) : undefined
       if (choices && !choices.some((c) => equal(c.id) || equal(c.name))) invalid()
     }
     return { value }
@@ -352,7 +352,8 @@ export function mockSearch(state: State, jql: string, boardQueries?: string[]): 
   return found.sort((a, b) => {
     for (const { field, direction } of tree.orderBy?.fields ?? [{ field: { name: 'created' }, direction: 'desc' }]) {
       const sortValue = (i: MockIssue) => ['watcher', 'voter'].includes(field.name) ? read(field.name, i).join(',') : field.name === 'sprint' ? firstSprint(state, i)
-        : field.name === 'resolution' ? place(state, i) : read(field.name, i)[0]
+        : field.name === 'priority' ? String(state.priorities.find((p) => p.id === i.priorityId)?.position ?? 0)
+          : field.name === 'resolution' ? place(state, i) : read(field.name, i)[0]
       const x = sortValue(a), y = sortValue(b)
       if (x === y) continue
       const f = custom.get(field.name)
@@ -392,7 +393,7 @@ const fields = {
   type,
   issuetype: type,
   status: ((s, i) => named(s.statuses, i.statusId)) as Values,
-  priority: ((_, i) => named(priorities, i.priorityId)) as Values,
+  priority: ((s, i) => named(s.priorities, i.priorityId)) as Values,
   statusCategory: ((s, i) => {
     const c = categoryOf(s, i.statusId)
     return [String(c.id), c.key, c.name]
