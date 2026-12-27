@@ -19236,6 +19236,281 @@
         "x-gidora-item": "A8"
       }
     },
+    "/rest/api/3/webhook": {
+      "delete": {
+        "operationId": "deleteWebhookById",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerForWebhookIDs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work",
+          "manage:jira-webhook"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteWebhookById)",
+        "x-gidora-item": "H4"
+      },
+      "get": {
+        "operationId": "getDynamicWebhooksForApp",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startAt",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "default": 100,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageBeanWebhook"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work",
+          "manage:jira-webhook"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getDynamicWebhooksForApp)",
+        "x-gidora-item": "H4"
+      },
+      "post": {
+        "operationId": "registerDynamicWebhooks",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookRegistrationDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerForRegisteredWebhooks"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work",
+          "manage:jira-webhook"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (registerDynamicWebhooks)",
+        "x-gidora-item": "H4"
+      }
+    },
+    "/rest/api/3/webhook/failed": {
+      "get": {
+        "operationId": "getFailedWebhooks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailedWebhooks"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work",
+          "manage:jira-webhook"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getFailedWebhooks)",
+        "x-gidora-item": "H4"
+      }
+    },
+    "/rest/api/3/webhook/refresh": {
+      "put": {
+        "operationId": "refreshWebhooks",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerForWebhookIDs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhooksExpirationDate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorCollection"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "x-oauth-scopes": [
+          "read:jira-work",
+          "manage:jira-webhook"
+        ],
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (refreshWebhooks)",
+        "x-gidora-item": "H4"
+      }
+    },
     "/rest/api/3/workflow/{entityId}": {
       "delete": {
         "operationId": "deleteInactiveWorkflow",
@@ -29129,6 +29404,34 @@
           }
         }
       },
+      "ContainerForRegisteredWebhooks": {
+        "additionalProperties": false,
+        "properties": {
+          "webhookRegistrationResult": {
+            "items": {
+              "$ref": "#/components/schemas/RegisteredWebhook"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ContainerForWebhookIDs": {
+        "additionalProperties": false,
+        "properties": {
+          "webhookIds": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "webhookIds"
+        ],
+        "type": "object"
+      },
       "ContainerOfWorkflowSchemeAssociations": {
         "additionalProperties": false,
         "properties": {
@@ -30442,6 +30745,54 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "FailedWebhook": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "failureTime": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "failureTime",
+          "id",
+          "url"
+        ],
+        "type": "object"
+      },
+      "FailedWebhooks": {
+        "additionalProperties": false,
+        "properties": {
+          "maxResults": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "next": {
+            "format": "uri",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FailedWebhook"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "maxResults",
+          "values"
+        ],
         "type": "object"
       },
       "Field": {
@@ -37727,6 +38078,48 @@
         },
         "type": "object"
       },
+      "PageBeanWebhook": {
+        "additionalProperties": false,
+        "properties": {
+          "isLast": {
+            "readOnly": true,
+            "type": "boolean"
+          },
+          "maxResults": {
+            "format": "int32",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "nextPage": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "startAt": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/Webhook"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "PageBeanWorkflowScheme": {
         "additionalProperties": false,
         "properties": {
@@ -38345,6 +38738,10 @@
           "id"
         ],
         "properties": {
+          "webhookCount": {
+            "type": "integer",
+            "format": "int32"
+          },
           "name": {
             "type": "string"
           },
@@ -38422,6 +38819,10 @@
           "scopes"
         ],
         "properties": {
+          "webhookCount": {
+            "type": "integer",
+            "format": "int32"
+          },
           "id": {
             "type": "string"
           },
@@ -39567,6 +39968,22 @@
             }
           }
         }
+      },
+      "RegisteredWebhook": {
+        "additionalProperties": false,
+        "properties": {
+          "createdWebhookId": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
       },
       "RemoteIssueLink": {
         "additionalProperties": false,
@@ -44071,6 +44488,73 @@
         },
         "type": "object"
       },
+      "Webhook": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "enum": [
+                "jira:issue_created",
+                "jira:issue_updated",
+                "jira:issue_deleted",
+                "comment_created",
+                "comment_updated",
+                "comment_deleted",
+                "issue_property_set",
+                "issue_property_deleted",
+                "sprint_created",
+                "sprint_updated",
+                "sprint_closed",
+                "sprint_deleted",
+                "sprint_started",
+                "jira:version_released",
+                "jira:version_unreleased",
+                "jira:version_created",
+                "jira:version_moved",
+                "jira:version_updated",
+                "jira:version_merged",
+                "jira:version_deleted"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "expirationDate": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "fieldIdsFilter": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "issuePropertyKeysFilter": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "jqlFilter": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "events",
+          "id",
+          "jqlFilter",
+          "url"
+        ],
+        "type": "object"
+      },
       "WebhookChange": {
         "type": "object",
         "description": "What is left out stays.",
@@ -44223,6 +44707,59 @@
           }
         }
       },
+      "WebhookDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "enum": [
+                "jira:issue_created",
+                "jira:issue_updated",
+                "jira:issue_deleted",
+                "comment_created",
+                "comment_updated",
+                "comment_deleted",
+                "issue_property_set",
+                "issue_property_deleted",
+                "sprint_created",
+                "sprint_updated",
+                "sprint_closed",
+                "sprint_deleted",
+                "sprint_started",
+                "jira:version_released",
+                "jira:version_unreleased",
+                "jira:version_created",
+                "jira:version_moved",
+                "jira:version_updated",
+                "jira:version_merged",
+                "jira:version_deleted"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fieldIdsFilter": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "issuePropertyKeysFilter": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "jqlFilter": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "events",
+          "jqlFilter"
+        ],
+        "type": "object"
+      },
       "WebhookEvent": {
         "type": "string",
         "enum": [
@@ -44261,6 +44798,25 @@
         ],
         "description": "address also stands for a name that doesn't exist."
       },
+      "WebhookRegistrationDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "webhooks": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookDetails"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "url",
+          "webhooks"
+        ],
+        "type": "object"
+      },
       "WebhookTry": {
         "type": "object",
         "required": [
@@ -44280,6 +44836,20 @@
             "$ref": "#/components/schemas/WebhookProblem"
           }
         }
+      },
+      "WebhooksExpirationDate": {
+        "additionalProperties": false,
+        "properties": {
+          "expirationDate": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expirationDate"
+        ],
+        "type": "object"
       },
       "WorkflowAssociationStatusMapping": {
         "additionalProperties": false,

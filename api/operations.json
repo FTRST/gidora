@@ -42,6 +42,7 @@
     "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"],
     "A8": ["createVersion", "getVersion", "updateVersion", "moveVersion", "mergeVersions", "deleteAndReplaceVersion", "getVersionRelatedIssues", "getVersionUnresolvedIssues", "getProjectVersionsPaginated", "getProjectVersions"],
     "A21": ["getEvents", "notify", "getNotificationSchemes", "createNotificationScheme", "getNotificationSchemeToProjectMappings", "getNotificationScheme", "updateNotificationScheme", "addNotifications", "deleteNotificationScheme", "removeNotificationFromNotificationScheme", "getNotificationSchemeForProject"],
+    "H4": ["deleteWebhookById", "getDynamicWebhooksForApp", "registerDynamicWebhooks", "getFailedWebhooks", "refreshWebhooks"],
     "A17": ["archiveIssues", "unarchiveIssues", "archiveIssuesAsync", "archiveProject"]
   },
   "software": {

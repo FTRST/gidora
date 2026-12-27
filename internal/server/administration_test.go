@@ -38,6 +38,7 @@ func TestAdministrativeWrites(t *testing.T) {
 		"linktypes/linktypes":     "createIssueLinkType deleteIssueLinkType updateIssueLinkType",
 		"automation/automation":   "createAutomationRule changeAutomationRule deleteAutomationRule",
 		"webhooks/webhooks":       "createWebhook changeWebhook deleteWebhook",
+		"webhooks/apps":           "registerDynamicWebhooks refreshWebhooks deleteWebhookById",
 		"jira/import":             "changeJiraRun",
 		"server/administration":   "setBanner setServerSettings",
 	}

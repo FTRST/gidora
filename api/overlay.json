@@ -4140,6 +4140,7 @@
         "id"
       ],
       "properties": {
+        "webhookCount": { "type": "integer", "format": "int32" },
         "name": {
           "type": "string"
         },
@@ -4180,6 +4181,7 @@
         "scopes"
       ],
       "properties": {
+        "webhookCount": { "type": "integer", "format": "int32" },
         "id": {
           "type": "string"
         },

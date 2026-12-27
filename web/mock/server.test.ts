@@ -138,6 +138,11 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   editProgram: ['/rest/gidora/1/oauth/apps/reports', { name: 'Report', active: false, confidential: false, description: '', scopes: ['read:jira-work'], redirects: ['https://reports.example.org/back'] }],
   deleteProgram: ['/rest/gidora/1/oauth/apps/reports'],
   renewProgramSecret: ['/rest/gidora/1/oauth/apps/60000/secret'],
+  getDynamicWebhooksForApp: ['/rest/api/3/webhook'],
+  registerDynamicWebhooks: ['/rest/api/3/webhook', { url: 'https://reports.example.org/events', webhooks: [{ events: ['comment_created'], jqlFilter: '' }] }],
+  deleteWebhookById: ['/rest/api/3/webhook', { webhookIds: [1] }],
+  refreshWebhooks: ['/rest/api/3/webhook/refresh', { webhookIds: [1] }],
+  getFailedWebhooks: ['/rest/api/3/webhook/failed'],
   listGrants: ['/rest/gidora/1/oauth/grants'],
   withdrawGrant: ['/rest/gidora/1/oauth/grants/reports'],
   programConsent: ['/rest/gidora/1/oauth/consent', { query: 'client_id=reports&redirect_uri=https://reports.example.org/back&response_type=code&scope=read:jira-work&code_challenge_method=S256&code_challenge=' + 'a'.repeat(43) }],
@@ -670,6 +675,8 @@ describe('the contract', () => {
     if (id === 'resetPassword' || id === 'emailPasswordLink') Object.assign(examples[id][1]!, (await call('POST', ...examples.passwordLink)).body)
     if (id === 'emailInvitation') await withoutPasswords()
     const reply = await call(method, ...examples[id])
+    // The browser mock only has a session, never a delegated access token.
+    if (path.startsWith('/rest/api/3/webhook')) return expect(reply.status).toBe(403)
     expect(reply.status, JSON.stringify(reply.body)).toBe(status)
     if (status === 204 || status === 302) return expect(reply.body).toBeUndefined()
     if (id === 'getAttachmentThumbnail') return expect(reply.body).toBeTruthy()
