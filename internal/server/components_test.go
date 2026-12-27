@@ -472,7 +472,7 @@ func TestComponentWebhooks(t *testing.T) {
 	shop := newComponent(h.ada, "DEMO", "Shop", "")
 	cart := newComponent(h.ada, "DEMO", "Cart", "")
 	newTask(h.mei, "DEMO", "Task", "")
-	h.hook("/parts", "issue_updated", `,"jql":"component = Shop"`)
+	h.hook("/parts", "jira:issue_updated", `,"jql":"component = Shop"`)
 	h.mei.want(204, "PUT", issuePath+"/DEMO-1", `{"fields":{"components":[{"name":"Shop"}]}}`)
 	arrived := h.deliver()
 	equal(t, "events", len(arrived), 1)

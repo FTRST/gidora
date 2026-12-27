@@ -7,6 +7,7 @@
     "Q1": ["parseJqlQueries"],
     "Q2": ["searchAndReconsileIssuesUsingJql", "searchAndReconsileIssuesUsingJqlPost", "countIssues"],
     "Q4": ["createFilter", "getFilter", "updateFilter", "deleteFilter", "getMyFilters", "getFavouriteFilters", "getFiltersPaginated", "setFavouriteForFilter", "deleteFavouriteForFilter"],
+    "R4": ["getAllDashboards", "createDashboard", "bulkEditDashboards", "getAllAvailableDashboardGadgets", "getDashboardsPaginated", "getAllGadgets", "addGadget", "removeGadget", "updateGadget", "getDashboardItemPropertyKeys", "deleteDashboardItemProperty", "getDashboardItemProperty", "setDashboardItemProperty", "deleteDashboard", "getDashboard", "updateDashboard", "copyDashboard"],
     "A13": ["getDefaultShareScope", "setDefaultShareScope", "changeFilterOwner", "getSharePermissions", "addSharePermission", "deleteSharePermission", "getSharePermission", "getIssueNavigatorDefaultColumns", "setIssueNavigatorDefaultColumns"],
     "A1": ["getFields", "getIssueAllTypes", "searchPriorities", "searchResolutions", "getStatuses", "getStatusCategories", "getAllStatuses", "getAllLabels"],
     "A2": ["getUser", "findUsers", "findAssignableUsers", "getAllUsers", "findGroups", "bulkGetGroups", "getUsersFromGroup", "getMyPermissions"],
@@ -15,6 +16,7 @@
     "F1": ["createCustomField", "updateCustomField", "trashCustomField", "restoreCustomField", "deleteCustomField", "getFieldsPaginated", "getContextsForField", "getOptionsForContext", "createCustomFieldOption", "updateCustomFieldOption", "reorderCustomFieldOptions", "deleteCustomFieldOption", "getCustomFieldOption"],
     "P3": ["getAllPermissions", "getBulkPermissions"],
     "N1": ["getIssueWatchers", "addWatcher", "removeWatcher"],
+    "A12": ["getVotes", "addVote", "removeVote"],
     "F2": ["getTrashedFieldsPaginated"],
     "P4": ["createProjectRole", "getProjectRoleById", "partialUpdateProjectRole", "fullyUpdateProjectRole", "deleteProjectRole"],
     "P5": ["createGroup", "removeGroup", "addUserToGroup", "removeUserFromGroup", "getUserGroups"],
@@ -30,6 +32,7 @@
     "F8": ["createCustomFieldContext", "updateCustomFieldContext", "deleteCustomFieldContext", "assignProjectsToCustomFieldContext", "removeCustomFieldContextFromProjects", "addIssueTypesToContext", "removeIssueTypesFromContext", "getProjectContextMapping", "getIssueTypeMappingsForContexts", "getCustomFieldContextsForProjectsAndIssueTypes", "getContextDefaultValues", "setContextDefaultValues"],
     "A5": ["createIssueType", "getIssueTypesForProject", "getIssueType", "updateIssueType", "deleteIssueType", "getAlternativeIssueTypes", "getAllIssueTypeSchemes", "createIssueTypeScheme", "updateIssueTypeScheme", "deleteIssueTypeScheme", "getIssueTypeSchemesMapping", "getIssueTypeSchemeForProjects", "assignIssueTypeSchemeToProject", "addIssueTypesToIssueTypeScheme", "reorderIssueTypesInIssueTypeScheme", "removeIssueTypeFromIssueTypeScheme"],
     "A4": ["linkIssues", "deleteIssueLink", "getIssueLink", "getIssueLinkTypes", "createIssueLinkType", "deleteIssueLinkType", "getIssueLinkType", "updateIssueLinkType"],
+    "A11": ["deleteRemoteIssueLinkByGlobalId", "getRemoteIssueLinks", "createOrUpdateRemoteIssueLink", "deleteRemoteIssueLinkById", "getRemoteIssueLinkById", "updateRemoteIssueLink"],
     "A6": ["getHierarchy"],
     "A7": ["findComponentsForProjects", "createComponent", "deleteComponent", "getComponent", "updateComponent", "getComponentRelatedIssues", "getProjectComponentsPaginated", "getProjectComponents"]
   },

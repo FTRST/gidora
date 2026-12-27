@@ -75,6 +75,7 @@ export interface MockNotification {
   commentId?: string
 }
 export interface MockIssue {
+  webLinks?: (components['schemas']['RemoteIssueLinkRequest'] & { id: number; self: string })[]
   /** The IDs of its components. */
   components: string[]
   /** The ID of the issue above it. */
@@ -93,6 +94,7 @@ export interface MockIssue {
   summary: string
   description: Doc | null
   assignee: string | null
+  voters: Set<string>
   watches: Map<string, boolean>
   reporter: string
   labels: string[]
@@ -116,6 +118,10 @@ export interface MockFilter {
   stars: Set<string>
   shares: MockShare[]
   columns?: string[]
+}
+export interface MockDashboard extends Omit<MockFilter, 'jql' | 'columns'> {
+  gadgets: components['schemas']['DashboardGadget'][]
+  settings: Map<number, Map<string, unknown>>
 }
 export interface MockSprint {
   id: number
@@ -296,6 +302,7 @@ export function seed() {
       assignee,
       reporter: 'user-ada',
       notifications: [],
+      voters: new Set(),
       watches: new Map(['user-ada', ...(assignee ? [assignee] : [])].map((id) => [id, true])),
       labels: [...labels],
       components: [],
@@ -377,6 +384,7 @@ export function seed() {
     resolutions: resolutions(),
     linkTypes: linkTypes(),
     issueLinks: [] as MockLink[],
+    nextWebLink: 1,
     autoWatch: new Map<string, boolean>(),
     emails: { server: 'smtp.example.com:587', from: 'Gidora <gidora@example.com>', commentText: false, signIn: 'password' as const },
     noEmails: new Set<string>(),
@@ -398,6 +406,11 @@ export function seed() {
     projects,
     issues,
     filters,
+    dashboards: [{
+      id: '51000', name: 'Overview', owner: 'user-ada', description: '', stars: new Set<string>(), shares: [],
+      gadgets: [{ id: 51001, moduleKey: 'gidora:text', color: 'blue', title: 'Text', position: { column: 0, row: 0 } }],
+      settings: new Map([[51001, new Map([['config', { text: 'Notes' }]])]]),
+    }] as MockDashboard[],
     /** Whose new filters are shared with everyone, unless they say otherwise. */
     sharing: new Set<string>(),
     usualColumns: undefined as string[] | undefined,
@@ -472,6 +485,15 @@ export const holds = (state: State, key: string, project: string, id: string, is
 /** Whether someone can see the project. */
 export function canWatch(state: State, project: string, id: string) {
   return state.users.some((u) => u.accountId === id && u.active) && (state.admins.has(id) || holds(state, 'BROWSE_PROJECTS', project, id))
+}
+
+export function voterIds(state: State, issue: MockIssue) {
+  return [...issue.voters].filter((id) => seesIssue(state, issue, id)).sort()
+}
+
+export function visibleVoters(state: State, issue: MockIssue) {
+  const ids = voterIds(state, issue)
+  return visibleUsers(state).filter((u) => ids.includes(u.accountId))
 }
 
 export function watcherIds(state: State, issue: MockIssue) {

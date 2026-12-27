@@ -125,6 +125,7 @@ const ifAllowed = <T,>(save: T) => (manage.value ? save : undefined)
     <div class="flex flex-wrap gap-x-6">
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: { project: project.key } }">{{ t('nav.board') }}</RouterLink>
       <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/components`">{{ t('issue.components') }}</RouterLink>
+      <RouterLink v-if="manage" class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="`/projects/${project.key}/rules`">{{ t('automation.title') }}</RouterLink>
     </div>
     <InlineEdit :label="t('project.key')" :hint="t('project.keyChangeHint')" :save="ifAllowed(saveKey)" @start="draft.key = project.key ?? ''" @saved="followKey">
       <bdi class="font-bold">{{ project.key }}</bdi>

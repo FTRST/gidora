@@ -146,7 +146,7 @@ func (s *Service) createSprint(w http.ResponseWriter, r *http.Request, u auth.Us
 		return err
 	}
 	delete(body, "state")
-	sprint := issues.Sprint{ProjectID: b.ProjectID, BoardID: b.ID, State: api.Future}
+	sprint := issues.Sprint{ProjectID: b.ProjectID, BoardID: b.ID, State: api.SprintStateFuture}
 	if err := apply(&sprint, body, true); err != nil {
 		return err
 	}
@@ -197,7 +197,7 @@ func apply(sprint *issues.Sprint, body map[string]json.RawMessage, full bool) er
 		}
 		sprint.Goal = goal
 	}
-	if sprint.State != api.Closed {
+	if sprint.State != api.SprintStateClosed {
 		for field, target := range map[string]**time.Time{"startDate": &sprint.Start, "endDate": &sprint.End} {
 			value, changed := text(field)
 			if !changed {
@@ -254,11 +254,11 @@ func (s *Service) updateSprint(full bool) func(http.ResponseWriter, *http.Reques
 			if state != nil {
 				sprint.State = *state
 			}
-			starts, ends := before == api.Future && sprint.State == api.Active, before == api.Active && sprint.State == api.Closed
+			starts, ends := before == api.SprintStateFuture && sprint.State == api.SprintStateActive, before == api.SprintStateActive && sprint.State == api.SprintStateClosed
 			if !starts && !ends && sprint.State != before {
 				return httpapi.Invalid(map[string]string{"state": "A future sprint can become active, and an active one closed. Nothing else is possible."})
 			}
-			if sprint.State == api.Active && (sprint.Start == nil || sprint.End == nil) {
+			if sprint.State == api.SprintStateActive && (sprint.Start == nil || sprint.End == nil) {
 				return httpapi.Invalid(map[string]string{"endDate": "An active sprint needs a start and an end."})
 			}
 			if starts {
@@ -313,7 +313,7 @@ func closeSprint(ctx context.Context, tx pgx.Tx, u auth.User, sprint *issues.Spr
 	if err := issues.EmptySprint(ctx, tx, u, *sprint, to); err != nil {
 		return err
 	}
-	sprint.State = api.Closed
+	sprint.State = api.SprintStateClosed
 	if err := tx.QueryRow(ctx, "UPDATE sprints SET state = 'closed', completed_at = clock_timestamp() WHERE id = $1 RETURNING completed_at", sprint.ID).Scan(&sprint.Completed); err != nil {
 		return err
 	}
@@ -322,7 +322,7 @@ func closeSprint(ctx context.Context, tx pgx.Tx, u auth.User, sprint *issues.Spr
 
 func (s *Service) deleteSprint(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	err := s.change(r, u, func(ctx context.Context, tx pgx.Tx, sprint issues.Sprint) error {
-		if sprint.State == api.Closed {
+		if sprint.State == api.SprintStateClosed {
 			// This removes the record of what the team finished.
 			if _, err := access.Require(ctx, tx, u.AccountID, sprint.ProjectID, access.AdministerProjects); err != nil {
 				return err
@@ -358,7 +358,7 @@ func (s *Service) swapSprint(w http.ResponseWriter, r *http.Request, u auth.User
 		if err != nil {
 			return err
 		}
-		if other.ProjectID != sprint.ProjectID || sprint.State != api.Future || other.State != api.Future {
+		if other.ProjectID != sprint.ProjectID || sprint.State != api.SprintStateFuture || other.State != api.SprintStateFuture {
 			return httpapi.Invalid(map[string]string{"sprintToSwapWith": "Only future sprints of the same board can swap places."})
 		}
 		_, err = tx.Exec(ctx, `UPDATE sprints s SET position = coalesce(o.position, o.id) FROM sprints o
@@ -399,7 +399,7 @@ func (s *Service) sprintCounts(w http.ResponseWriter, r *http.Request, u auth.Us
 		return err
 	}
 	var out api.SprintCounts
-	if sprint.State == api.Closed {
+	if sprint.State == api.SprintStateClosed {
 		counts, err := s.closedCounts(r.Context(), u, sprint.ID)
 		if err != nil {
 			return err
@@ -418,7 +418,7 @@ func (s *Service) completeSprint(w http.ResponseWriter, r *http.Request, u auth.
 		return err
 	}
 	err = s.change(r, u, func(ctx context.Context, tx pgx.Tx, sprint issues.Sprint) error {
-		if sprint.State != api.Active {
+		if sprint.State != api.SprintStateActive {
 			return httpapi.Fail(http.StatusConflict, "This sprint isn't active any more.")
 		}
 		var to *issues.Sprint

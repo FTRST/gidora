@@ -125,7 +125,7 @@ func (p Place) filter(ctx context.Context, db metadata.Querier, viewer auth.User
 		return " AND i.in_backlog = $6 AND NOT " + Follows("i"), true, nil
 	case p.Backlog:
 		return " AND NOT " + Follows("i") + " AND i.sprint_id IS NULL AND $6 AND NOT " + leftOut, true, nil
-	case sprints[0].State != api.Active:
+	case sprints[0].State != api.SprintStateActive:
 		return " AND $6", false, nil
 	}
 	return " AND i.sprint_id = $6", sprints[0].ID, nil
@@ -150,7 +150,7 @@ func (p Place) target(ctx context.Context, tx pgx.Tx, viewer auth.User, project 
 		return nil, false, httpapi.Fail(400, "The board shows the active sprint, and there is none. Start a sprint first.")
 	case len(found) == 0:
 		return nil, false, ErrNoSprint
-	case found[0].State == api.Closed:
+	case found[0].State == api.SprintStateClosed:
 		return nil, false, errClosedSprint
 	}
 	return &found[0], true, nil

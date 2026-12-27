@@ -98,8 +98,8 @@ func (s *Service) sprintReport(w http.ResponseWriter, r *http.Request, u auth.Us
 		out.Field = &api.EstimateField{Id: field.Key(), Name: field.Name}
 	}
 	without := func(why api.SprintReportNoBurndown) { out.NoBurndown = &why }
-	closed := sprint.State == api.Closed
-	if sprint.State == api.Future || closed && sprint.Completed == nil {
+	closed := sprint.State == api.SprintStateClosed
+	if sprint.State == api.SprintStateFuture || closed && sprint.Completed == nil {
 		without(api.SprintReportNoBurndownUnknown)
 		if !closed {
 			without(api.SprintReportNoBurndownNotStarted)

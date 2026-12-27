@@ -26,7 +26,7 @@ type Service struct {
 	Auth *auth.Service
 }
 
-// Routes adds the comment operations.
+// Routes adds the comment operations, apart from Get.
 func (s *Service) Routes(mux *http.ServeMux) {
 	const all = "/rest/api/3/issue/{issueIdOrKey}/comment"
 	mux.HandleFunc("GET "+all, s.Auth.Require(s.page))
@@ -34,16 +34,6 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT "+all+"/{id}", s.Auth.Require(s.edit))
 	mux.HandleFunc("DELETE "+all+"/{id}", s.Auth.Require(s.remove))
 	mux.HandleFunc("GET /rest/gidora/1/issue/{issueIdOrKey}/comment-visibility", s.Auth.Require(s.choices))
-	// With "comment" in the pattern, ServeMux couldn't choose between this and
-	// issue/createmeta/{projectIdOrKey}/issuetypes, and refuses to start.
-	get := s.Auth.Require(s.get)
-	mux.HandleFunc("GET /rest/api/3/issue/{issueIdOrKey}/{part}/{id}", httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
-		if r.PathValue("part") != "comment" {
-			return httpapi.Fail(http.StatusNotFound, "There is nothing at this address.")
-		}
-		get(w, r)
-		return nil
-	}))
 }
 
 type comment struct {
@@ -199,7 +189,8 @@ func (s *Service) page(w http.ResponseWriter, r *http.Request, u auth.User) erro
 	return nil
 }
 
-func (s *Service) get(w http.ResponseWriter, r *http.Request, u auth.User) error {
+// Get answers with one comment. The server routes to it, see issueParts.
+func (s *Service) Get(w http.ResponseWriter, r *http.Request, u auth.User) error {
 	issue, err := issues.Find(r, s.DB, u)
 	if err != nil {
 		return err
