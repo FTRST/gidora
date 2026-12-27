@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Doc } from '../richtext/doc'
+import type { Place } from '../richtext/people'
 import { toEditor } from '../richtext/schema'
 import AppButton from '../ui/AppButton.vue'
 import FormField from '../ui/FormField.vue'
@@ -10,7 +11,8 @@ import CustomControl from './CustomControl.vue'
 import { draftFor, encode, peopleField, timeZone, type Custom, type Draft } from './customFields'
 import type { Errors, Fields } from './useIssue'
 
-const props = defineProps<{ order: string[]; required: string[]; fields: Custom[]; initial?: Fields; members: Option[]; errors: Errors }>()
+// `place` is where the form's texts are, for mentions in a long text.
+const props = defineProps<{ order: string[]; required: string[]; fields: Custom[]; initial?: Fields; members: Option[]; errors: Errors; place?: Place }>()
 const { t, locale } = useI18n()
 const expanded = ref(false)
 const first = computed(() => props.fields.find(f => !props.required.includes(f.key))?.key)
@@ -76,7 +78,7 @@ defineExpose({ dirty, collect })
       <template v-if="expanded || required.includes(key)">
         <p v-if="locked(f)" class="wrap-anywhere"><bdi>{{ f.name }}</bdi> {{ t('custom.locked') }}</p>
         <FormField v-else :label="f.name + (required.includes(key) ? ' *' : '')" :hint="hint(f)" :error="errors[f.key]">
-          <CustomControl :field="f" :members="members" :model-value="draftOf(f)"
+          <CustomControl :field="f" :members="members" :place="place" :model-value="draftOf(f)"
             @update:model-value="update(f, $event)" />
         </FormField>
       </template>

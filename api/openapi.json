@@ -11737,6 +11737,70 @@
         "x-gidora-item": "P5"
       }
     },
+    "/rest/gidora/1/group/mention/search": {
+      "get": {
+        "operationId": "findGroupsToMention",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issueKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "projectKey",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxResults",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 50,
+              "description": "At most 100."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MentionableGroup"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "N10"
+      }
+    },
     "/rest/gidora/1/group/{groupId}": {
       "put": {
         "operationId": "renameGroup",
@@ -20371,6 +20435,26 @@
           },
           "schemes": {
             "type": "integer"
+          }
+        }
+      },
+      "MentionableGroup": {
+        "type": "object",
+        "required": [
+          "groupId",
+          "name",
+          "tooLarge"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tooLarge": {
+            "type": "boolean",
+            "description": "A mention of this group there would tell more people than one mention may, so it tells nobody."
           }
         }
       },

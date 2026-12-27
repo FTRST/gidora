@@ -12,7 +12,7 @@ import type { Doc, Flow, MockComment, MockFile, MockFilter, MockIssue, State } f
 import { levelInfo, securityHandlers } from './security.ts'
 import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
-import { forget, mentioned, notificationHandlers, notify } from './notifications.ts'
+import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { managerOf, provisioningHandlers } from './provisioning.ts'
 import { roleHandlers } from './roles.ts'
@@ -220,10 +220,16 @@ function record(state: State, issue: MockIssue, before: MockIssue) {
   items.push(...customChanges(state, before, issue))
   if (items.length > 0) issue.changes.push({ id: newId(state), author: state.me, created: now(), items })
 }
+/** The people that the description and the long text fields mention and didn't before, each once. */
+function newlyMentioned(state: State, issue: MockIssue, before?: MockIssue) {
+  const long = activeFields(state).filter((f) => f.kind === 'textarea')
+  const text = (of: MockIssue | undefined, field: string) => of?.custom?.[field]?.[0] as Doc | undefined
+  return [...new Set([...mentioned(issue.description, before?.description), ...long.flatMap((f) => mentioned(text(issue, f.id), text(before, f.id)))])]
+}
 /** Tells people about an edit. Changing a workflow stays quiet. */
 function announce(state: State, issue: MockIssue, before: MockIssue, comment?: MockComment) {
   const assignee = before.assignee !== issue.assignee ? issue.assignee : null
-  const people = mentioned(issue.description, before.description)
+  const people = newlyMentioned(state, issue, before)
   for (const id of people) autoWatch(state, issue, id)
   notify(state, issue, { assignee, mentioned: people, status: before.statusId !== issue.statusId, changeId: issue.changes.at(-1)?.id,
     commentId: comment?.id, inComment: mentioned(comment?.body) })
@@ -853,7 +859,7 @@ export const handlers: Handlers = {
     applyFields(state, issue, { summary: '', ...input }, body.update, true)
     autoWatch(state, issue, issue.reporter)
     issue.changes = []
-    const people = mentioned(issue.description)
+    const people = newlyMentioned(state, issue)
     for (const id of people) autoWatch(state, issue, id)
     notify(state, issue, { assignee: issue.assignee, mentioned: people })
     issue.rank = Math.max(0, ...state.issues.filter((i) => i.projectId === project.id).map(rankOf)) + step
@@ -1171,11 +1177,13 @@ export const handlers: Handlers = {
     return page(query, found).values.map(view.user)
   },
   findUsersWithBrowsePermission: ({ state, view, query }) => {
-    const issueIdOrKey = query.get('issueKey')
-    if (!issueIdOrKey && !query.get('projectKey')) throw new ApiError(400, 'Send issueKey or projectKey.')
-    const issue = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }) : undefined
-    const project = issue?.projectId ?? findProject(state, query.get('projectKey')).id
-    return page(query, people(state, query).filter((u) => issue ? seesIssue(state, issue, u.accountId) : canWatch(state, project, u.accountId))).values.map(view.user)
+    const sees = mentionPlace(state, query)
+    return page(query, people(state, query).filter((u) => sees(u.accountId))).values.map(view.user)
+  },
+  findGroupsToMention: ({ state, query }) => {
+    const sees = mentionPlace(state, query)
+    const found = mentionable(state, sees.project).filter((g) => matches(query.get('query'), g.name)).sort((a, b) => a.name.localeCompare(b.name))
+    return page(query, found).values.map((g) => ({ groupId: g.groupId, name: g.name, tooLarge: !groupReaders(state, g, sees) }))
   },
   bulkGetUsers: ({ state, view, query }) => {
     const ids = query.getAll('accountId')
@@ -1186,7 +1194,11 @@ export const handlers: Handlers = {
   getAllUsers: ({ state, view, query }) => page(query, visibleUsers(state)).values.map(view.user),
   ...groupHandlers,
   ...provisioningHandlers,
-  bulkGetGroups: ({ state, view, query }) => page(query, [...state.groups].sort((a, b) => a.name.localeCompare(b.name)).map(view.group)),
+  bulkGetGroups: ({ state, view, query }) => {
+    const [ids, names] = [query.getAll('groupId'), query.getAll('groupName')]
+    const wanted = state.groups.filter((g) => (!ids.length && !names.length) || ids.includes(g.groupId) || names.includes(g.name))
+    return page(query, wanted.sort((a, b) => a.name.localeCompare(b.name)).map(view.group))
+  },
   getUsersFromGroup: ({ state, view, query }) => {
     admin(state)
     const group = findGroup(state, query.get('groupId'), query.get('groupname'))
@@ -1403,6 +1415,14 @@ function commentOnMove(state: State, issue: MockIssue, operations: { add?: unkno
   }
 }
 
+/** Who can see the issue, or else the project, that a text is in. Only people who can see it themselves get an answer. */
+function mentionPlace(state: State, query: URLSearchParams) {
+  const issueIdOrKey = query.get('issueKey')
+  if (!issueIdOrKey && !query.get('projectKey')) throw new ApiError(400, 'Send issueKey or projectKey.')
+  const issue = issueIdOrKey ? issueOf({ state, query, params: { issueIdOrKey } }) : undefined
+  const project = issue?.projectId ?? findProject(state, query.get('projectKey')).id
+  return Object.assign((id: string) => (issue ? seesIssue(state, issue, id) : canWatch(state, project, id)), { project })
+}
 function people(state: State, query: URLSearchParams) {
   return visibleUsers(state).filter((u) => u.active && (!query.has('accountId') || u.accountId === query.get('accountId')) &&
     matches(query.get('query'), u.displayName, state.admins.has(state.me) ? u.emailAddress : ''))
