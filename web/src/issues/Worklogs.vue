@@ -125,7 +125,7 @@ async function submit() {
 
 <template>
   <section ref="root" class="mt-6 border-t border-rule pt-4">
-    <h3 tabindex="-1" class="mb-2 text-lg">{{ t('work.title') }}</h3>
+    <h3 tabindex="-1" class="mb-2 font-bold tracking-normal normal-case">{{ t('work.title') }}</h3>
     <EmptyState v-if="failed" :title="t('error.title')" :text="t('error.text')"><AppButton @click="items = undefined; load()">{{ t('error.retry') }}</AppButton></EmptyState>
     <LoadingSpinner v-else-if="!items" />
     <p v-else-if="!items.length" class="mb-3 text-muted">{{ t('work.empty') }}</p>
@@ -135,7 +135,7 @@ async function submit() {
           <p :id="'work-' + item.id"><bdi class="font-bold">{{ item.author?.displayName }}</bdi> · {{ formatTime(item.started!) }} · <bdi>{{ duration(item.timeSpentSeconds) }}</bdi></p>
           <p v-if="item.visibility" class="text-sm">{{ note(item.visibility) }}</p>
           <RichText v-if="item.comment" :doc="item.comment as Doc" />
-          <div class="flex flex-wrap gap-2">
+          <div class="mt-1 flex flex-wrap gap-2">
             <AppButton v-if="allowed('EDIT', item) && toEditor(item.comment as Doc ?? null) !== null" :aria-describedby="'work-' + item.id" @click="start(item)">{{ t('work.edit') }}</AppButton>
             <AppButton v-if="allowed('DELETE', item)" :aria-describedby="'work-' + item.id" @click="start(item, true)">{{ t('work.delete') }}</AppButton>
           </div>
@@ -151,7 +151,7 @@ async function submit() {
           <FormField :label="t('work.timeSpent')" :hint="t('work.hint')" :error="errors.spent"><TextInput v-model="spent" dir="ltr" /></FormField>
           <FormField :label="t('work.started')" :error="errors.started"><DateTimeInput v-model="started" /></FormField>
           <FormField :label="t('comment.text')" :error="errors.comment"><RichTextEditor v-model="comment" :place="{ issueKey: issue }" /></FormField>
-          <CommentReaders v-model="readers" :issue="issue" :before="entry?.visibility" :open-hint="t('work.openHint')" :error="errors.readers" />
+          <CommentReaders v-model="readers" :issue="issue" :before="entry?.visibility" work :error="errors.readers" />
         </template>
         <FormField :label="t('work.remainingEstimate')" :hint="t('work.shared')"><SelectInput v-model="adjust" :options="choices" /></FormField>
         <FormField v-if="adjust === 'manual' || adjust === 'new'" :label="t(adjust === 'new' ? 'work.replace' : deleting ? 'work.increase' : 'work.reduce')" :hint="t('work.hint')" :error="errors.amount"><TextInput v-model="amount" dir="ltr" /></FormField>
