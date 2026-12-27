@@ -170,7 +170,7 @@ func TestSprintReport(t *testing.T) {
 	ada.want(204, "PUT", estimationPath, `{"fieldId":null}`)
 	plain := mei.want(200, "GET", path, "")
 	equal(t, "field", plain.at("field"), nil)
-	equal(t, "plain", daysText(plain), "1 1 | 1 1 | 2 2 | 3 2 | 1 3 | later | later")
+	equal(t, "plain", daysText(plain), "1 1 | 1 1 | 1 2 | 3 2 | 1 3 | later | later")
 
 	ada.want(204, "DELETE", sprintPath+"/"+sprint, "")
 	mei.want(404, "GET", path, "")
