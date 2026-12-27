@@ -475,6 +475,13 @@
       "bulkSetIssuePropertiesByIssue",
       "bulkDeleteIssueProperty",
       "bulkSetIssueProperty"
+    ],
+    "H4": [
+      "deleteWebhookById",
+      "getDynamicWebhooksForApp",
+      "registerDynamicWebhooks",
+      "getFailedWebhooks",
+      "refreshWebhooks"
     ]
   },
   "software": {

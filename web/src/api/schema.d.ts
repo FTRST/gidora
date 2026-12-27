@@ -4276,6 +4276,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDynamicWebhooksForApp"];
+        put?: never;
+        post: operations["registerDynamicWebhooks"];
+        delete: operations["deleteWebhookById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/webhook/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFailedWebhooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/webhook/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["refreshWebhooks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/workflow/{entityId}": {
         parameters: {
             query?: never;
@@ -7385,6 +7433,12 @@ export interface components {
             revision?: string;
             location?: string;
         };
+        ContainerForRegisteredWebhooks: {
+            webhookRegistrationResult?: components["schemas"]["RegisteredWebhook"][];
+        };
+        ContainerForWebhookIDs: {
+            webhookIds: number[];
+        };
         ContainerOfWorkflowSchemeAssociations: {
             values: components["schemas"]["WorkflowSchemeAssociations"][];
         };
@@ -7789,6 +7843,20 @@ export interface components {
             total?: number;
         } & {
             [key: string]: unknown;
+        };
+        FailedWebhook: {
+            body?: string;
+            /** Format: int64 */
+            failureTime: number;
+            id: string;
+            url: string;
+        };
+        FailedWebhooks: {
+            /** Format: int32 */
+            maxResults: number;
+            /** Format: uri */
+            next?: string;
+            values: components["schemas"]["FailedWebhook"][];
         };
         Field: {
             /** Format: int64 */
@@ -10079,6 +10147,20 @@ export interface components {
             readonly total?: number;
             readonly values?: components["schemas"]["Version"][];
         };
+        PageBeanWebhook: {
+            readonly isLast?: boolean;
+            /** Format: int32 */
+            readonly maxResults?: number;
+            /** Format: uri */
+            readonly nextPage?: string;
+            /** Format: uri */
+            readonly self?: string;
+            /** Format: int64 */
+            readonly startAt?: number;
+            /** Format: int64 */
+            readonly total?: number;
+            readonly values?: components["schemas"]["Webhook"][];
+        };
         PageBeanWorkflowScheme: {
             readonly isLast?: boolean;
             /** Format: int32 */
@@ -10346,6 +10428,8 @@ export interface components {
             statusColor?: string;
         };
         Program: {
+            /** Format: int32 */
+            webhookCount?: number;
             name: string;
             description: string;
             redirects: string[];
@@ -10364,6 +10448,8 @@ export interface components {
             active: boolean;
         };
         ProgramGrant: {
+            /** Format: int32 */
+            webhookCount?: number;
             id: string;
             name: string;
             scopes: string[];
@@ -10713,6 +10799,11 @@ export interface components {
             to: string;
             /** @description The days on which the quiet hours start. */
             days: ("monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday")[];
+        };
+        RegisteredWebhook: {
+            /** Format: int64 */
+            createdWebhookId?: number;
+            errors?: string[];
         };
         RemoteIssueLink: {
             application?: components["schemas"]["Application"];
@@ -12145,6 +12236,17 @@ export interface components {
             readonly watchCount?: number;
             readonly watchers?: components["schemas"]["UserDetails"][];
         };
+        Webhook: {
+            events: ("jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "issue_property_set" | "issue_property_deleted" | "sprint_created" | "sprint_updated" | "sprint_closed" | "sprint_deleted" | "sprint_started" | "jira:version_released" | "jira:version_unreleased" | "jira:version_created" | "jira:version_moved" | "jira:version_updated" | "jira:version_merged" | "jira:version_deleted")[];
+            /** Format: int64 */
+            readonly expirationDate?: number;
+            fieldIdsFilter?: string[];
+            /** Format: int64 */
+            id: number;
+            issuePropertyKeysFilter?: string[];
+            jqlFilter: string;
+            url: string;
+        };
         /** @description What is left out stays. */
         WebhookChange: {
             name?: string;
@@ -12206,6 +12308,12 @@ export interface components {
             /** @description Whether the event can be sent again while the webhook is on. Only the last try of an event says so. */
             again: boolean;
         };
+        WebhookDetails: {
+            events: ("jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "issue_property_set" | "issue_property_deleted" | "sprint_created" | "sprint_updated" | "sprint_closed" | "sprint_deleted" | "sprint_started" | "jira:version_released" | "jira:version_unreleased" | "jira:version_created" | "jira:version_moved" | "jira:version_updated" | "jira:version_merged" | "jira:version_deleted")[];
+            fieldIdsFilter?: string[];
+            issuePropertyKeysFilter?: string[];
+            jqlFilter: string;
+        };
         /** @enum {string} */
         WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "worklog_created" | "worklog_updated" | "worklog_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_archived" | "project_restored_archived" | "project_deleted";
         /**
@@ -12213,6 +12321,10 @@ export interface components {
          * @enum {string}
          */
         WebhookProblem: "address" | "certificate" | "timeout" | "connection";
+        WebhookRegistrationDetails: {
+            url: string;
+            webhooks: components["schemas"]["WebhookDetails"][];
+        };
         /** @description The status of the answer, or why there was none. */
         WebhookTry: {
             /** Format: date-time */
@@ -12220,6 +12332,10 @@ export interface components {
             /** Format: int32 */
             status?: number;
             problem?: components["schemas"]["WebhookProblem"];
+        };
+        WebhooksExpirationDate: {
+            /** Format: int64 */
+            readonly expirationDate: number;
         };
         WorkflowAssociationStatusMapping: {
             newStatusId?: string;
@@ -31938,6 +32054,212 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getDynamicWebhooksForApp: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageBeanWebhook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    registerDynamicWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookRegistrationDetails"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerForRegisteredWebhooks"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    deleteWebhookById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContainerForWebhookIDs"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    getFailedWebhooks: {
+        parameters: {
+            query?: {
+                maxResults?: number;
+                after?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedWebhooks"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+        };
+    };
+    refreshWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContainerForWebhookIDs"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhooksExpirationDate"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorCollection"];
+                };
             };
         };
     };

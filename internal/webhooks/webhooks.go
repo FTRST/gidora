@@ -89,7 +89,7 @@ func read(ctx context.Context, db interface {
 	rows, err := db.Query(ctx, `SELECT w.id, w.name, w.url, w.secret, w.jql, w.events, w.active, coalesce(w.stopped, ''), w.created_at,
 			w.failures, w.failing_since, w.tried_at, w.status, w.problem, w.query_problem, w.lost,
 			(SELECT count(*) FROM webhook_events e WHERE e.webhook_id = w.id), `+auth.Columns+`
-		FROM webhooks w JOIN users u ON u.account_id = w.owner `+where, args...)
+		FROM webhooks w JOIN users u ON u.account_id = w.owner AND w.grant_id IS NULL `+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -297,7 +297,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request, u auth.User) er
 	ctx := r.Context()
 	err = s.administer(ctx, u, func(tx pgx.Tx) error {
 		var count int
-		if err := tx.QueryRow(ctx, "SELECT count(*) FROM webhooks").Scan(&count); err != nil {
+		if err := tx.QueryRow(ctx, "SELECT count(*) FROM webhooks WHERE grant_id IS NULL").Scan(&count); err != nil {
 			return err
 		}
 		if count >= most {
