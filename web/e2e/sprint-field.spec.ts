@@ -104,7 +104,7 @@ test('without scheduling permission the sprint stays text', async ({ page }) => 
     await route.fulfill({ response, json })
   })
   await open(page, '/browse/' + issue)
-  await expect(page.getByText('Read only', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Details' }).getByText('Read only', { exact: true })).toBeVisible()
   await expect(edit(page)).toHaveCount(0)
   await page.locator('header').getByRole('button', { name: 'Create issue' }).click()
   await dialog(page).getByLabel('Priority').waitFor()
