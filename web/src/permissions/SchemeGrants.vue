@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collator } from '../i18n'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IconButton from '../ui/IconButton.vue'
@@ -16,7 +17,7 @@ const groups = computed(() => permissionGroups.map(({ title, keys }) => ({
   permissions: keys.map((key) => ({
     key,
     holders: props.grants.filter((g) => g.permission === key).map((grant) => ({ grant, name: props.holderName(grant) }))
-      .sort((a, b) => order(a.grant) - order(b.grant) || a.name.localeCompare(b.name)),
+      .sort((a, b) => order(a.grant) - order(b.grant) || collator.value.compare(a.name, b.name)),
   })),
 })))
 </script>

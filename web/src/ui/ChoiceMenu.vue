@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import { nextTick, ref, useTemplateRef } from 'vue'
+import { sameText } from '../i18n'
 import AppIcon, { type IconName } from './AppIcon.vue'
 import IconButton from './IconButton.vue'
 
@@ -27,11 +28,22 @@ function choose(value: T) {
   if (props.modelValue === undefined) emit('choose', value)
   else emit('update:modelValue', value)
 }
+// Letters typed within a second move to the next name that starts with them.
+let typed = ''
+let last = 0
+function find(event: KeyboardEvent, all: HTMLElement[], at: number) {
+  if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return -1
+  typed = event.timeStamp - last < 1000 ? typed + event.key : event.key
+  last = event.timeStamp
+  const start = typed.length === 1 ? at + 1 : at
+  const names = all.map((_, i) => (start + i) % all.length)
+  return names.find((i) => sameText([...all[i]!.innerText.trim()].slice(0, [...typed].length).join(''), typed)) ?? -1
+}
 function move(event: KeyboardEvent) {
   const all = items()
   const at = all.indexOf(document.activeElement as HTMLElement)
-  const to = { ArrowDown: (at + 1) % all.length, ArrowUp: (at - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[event.key]
-  if (to === undefined) return
+  const to = { ArrowDown: (at + 1) % all.length, ArrowUp: (at - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[event.key] ?? find(event, all, at)
+  if (to < 0) return
   event.preventDefault()
   all[to]?.focus()
 }
@@ -47,7 +59,7 @@ function onFocusOut(event: FocusEvent) {
       v-if="open"
       role="menu"
       :aria-label="label"
-      class="absolute end-0 top-full z-10 mt-1 grid w-max max-w-[calc(100vw-2rem)] min-w-48 rounded border border-rule bg-bg p-1 text-ink shadow-lg"
+      class="absolute end-0 top-full z-10 mt-1 grid max-h-[70dvh] overflow-y-auto w-max max-w-[calc(100vw-2rem)] min-w-48 rounded border border-rule bg-bg p-1 text-ink shadow-lg"
       @keydown="move"
     >
       <button

@@ -1,3 +1,4 @@
+import { lower } from '../i18n'
 import { api, type Schemas } from '../api/client'
 import { quote } from '../search/query'
 
@@ -32,7 +33,8 @@ export const findInProject = (key: string, text: string) => findAmong(`project =
 async function findAmong(among: string, text: string) {
   const recent = await find(`${among} ORDER BY updated DESC`)
   const part = text.trim().toLowerCase()
-  const has = ({ key, fields }: Found) => `${key} ${fields?.summary}`.toLowerCase().includes(part)
+  const query = lower(text.trim())
+  const has = ({ key, fields }: Found) => key?.toLowerCase().includes(part) || lower(fields?.summary ?? '').includes(query)
   const found = recent.issues.filter(has)
   if (part && !recent.whole) {
     // The others can only be found by whole words or by their key.

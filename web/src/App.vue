@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import NavLinks from './app/NavLinks.vue'
 import { pageTitle } from './app/title'
 import { hasUnsaved } from './app/unsaved'
-import { languages, type Locale } from './i18n'
+import { collator, languages, type Locale } from './i18n'
 import { followSession } from './notifications/device'
 import NotificationBell from './notifications/NotificationBell.vue'
 import { useLocaleStore } from './stores/locale'
@@ -27,7 +27,8 @@ const signedIn = computed(() => session.status === 'signedIn')
 followSession()
 const reload = () => location.reload()
 const language = computed<Locale>({ get: () => locale.locale, set: locale.choose })
-const languageOptions = languages.map((l) => ({ value: l.code, label: l.name, lang: l.code }))
+const languageOptions = computed(() => languages.map((l) => ({ value: l.code, label: l.name, lang: l.code }))
+  .sort((a, b) => collator.value.compare(a.label, b.label)))
 const themeNames = { system: 'theme.system', light: 'theme.light', dark: 'theme.dark' }
 const themeOptions = computed(() => themes.map((value) => ({ value, label: t(themeNames[value]) })))
 const menuOpen = ref(false)
@@ -101,6 +102,7 @@ router.afterEach(async (to, from, failure) => {
         <IconButton v-if="signedIn" to="/account" icon="account" :label="t('account.title')" />
       </div>
     </header>
+    <p v-if="locale.failed" role="alert" class="p-4 font-bold text-accent">{{ t('language.failed') }}</p>
     <Announcement />
     <div class="flex grow">
       <nav v-if="signedIn" :aria-label="t('nav.label')" class="hidden w-60 shrink-0 border-e-4 border-rule py-4 lg:block"><NavLinks /></nav>

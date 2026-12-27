@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collator } from '../i18n'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
@@ -25,7 +26,7 @@ const isOwn = (f?: Schemas['Filter']) => f?.owner?.accountId === session.user?.a
 const own = computed(() => isOwn(props.current))
 // The filter in the address can be someone else's without a star. It isn't one of the saved ones.
 const list = computed(() => (filters.value ?? []).filter((f) => isOwn(f) || f.favourite).sort((a, b) =>
-  Number(!!b.favourite) - Number(!!a.favourite) || a.name.localeCompare(b.name)))
+  Number(!!b.favourite) - Number(!!a.favourite) || collator.value.compare(a.name, b.name)))
 const expanded = ref(false)
 const open = ref(false)
 const sharing = ref(false)

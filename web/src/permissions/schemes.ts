@@ -30,7 +30,7 @@ export function usePermissionNames() {
   const { t, te } = useI18n()
   return (key: string, hint = false) => {
     const message = `roles.${key}${hint ? '.hint' : ''}`
-    return te(message, 'en') ? t(message) : hint ? '' : key
+    return te(message) || te(message, 'en') ? t(message) : hint ? '' : key
   }
 }
 

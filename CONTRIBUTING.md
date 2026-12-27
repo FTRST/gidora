@@ -23,7 +23,7 @@
   request, for a release or on a schedule. Start it by hand and compare on the
   same computer: `go run ./scripts/large`, or the workflow `large`. A required
   test may have a generous time limit only to end one that hangs.
-- **All interface text is translatable** and present in every language.
+- **All interface text is translatable** and present in every required language.
   Layouts work right to left. Follow the [translation guide](docs/translations/README.md).
 - **Interface work follows [docs/ui-ux.md](docs/ui-ux.md).** Form rows use the
   shared `FormRow`, so inputs and buttons line up.

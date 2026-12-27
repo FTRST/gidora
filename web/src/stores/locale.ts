@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import { i18n, languages, matchLocale, type Locale } from '../i18n'
+import { i18n, languages, loadLanguage, matchLocale, type Locale } from '../i18n'
 
 const KEY = 'gidora.locale'
 
@@ -26,8 +26,29 @@ export const useLocaleStore = defineStore('locale', () => {
     { immediate: true, flush: 'sync' },
   )
 
-  /** Switch language and remember it. Detected languages are not remembered. */
-  function choose(code: Locale) {
+  const failed = ref(false)
+  let request = 0
+
+  async function start() {
+    try {
+      await loadLanguage(locale.value)
+    } catch {
+      await loadLanguage('en')
+      locale.value = 'en'
+      failed.value = true
+    }
+  }
+
+  async function choose(code: Locale) {
+    const id = ++request
+    failed.value = false
+    try {
+      await loadLanguage(code)
+    } catch {
+      if (id === request) failed.value = true
+      return
+    }
+    if (id !== request) return
     locale.value = code
     try {
       localStorage.setItem(KEY, code)
@@ -36,5 +57,5 @@ export const useLocaleStore = defineStore('locale', () => {
     }
   }
 
-  return { locale, choose }
+  return { locale, choose, start, failed }
 })

@@ -61,7 +61,7 @@ async function signOut() {
   </PageHeader>
   <div role="alert">
     <p v-if="linkProblem" class="mb-4 font-bold text-accent">{{ t(linkProblem) }}</p>
-    <p v-if="failed" class="mb-4 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p>
+    <p v-if="failed" class="mb-4 font-bold text-accent">{{ t('error.connection') }}</p>
   </div>
   <div class="grid max-w-3xl gap-8">
     <div v-if="session.user" class="min-w-0 wrap-anywhere">

@@ -29,7 +29,7 @@ it('measures bytes, not characters', () => {
 })
 
 it('translates only titles that nobody chose', () => {
-  expect(usualTitle('gidora:text', 'Text')).toBe('editor.text')
+  expect(usualTitle('gidora:text', 'Text')).toBe('dashboard.text')
   expect(usualTitle('gidora:my-issues', 'Text')).toBeUndefined()
 })
 

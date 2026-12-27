@@ -5,32 +5,32 @@ import (
 	"html"
 	"html/template"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode"
 
 	"github.com/occupysaas/gidora/web/src/locales"
+	"golang.org/x/text/feature/plural"
+	"golang.org/x/text/language"
 )
 
 const fallback = "en"
 
-// catalogs has the messages of each language by key.
+var languages = locales.Languages()
+
 var catalogs = sync.OnceValue(func() map[string]map[string]string {
-	files, err := locales.Files.ReadDir(".")
-	if err != nil {
-		panic(err) // the files are part of the program
-	}
 	all := map[string]map[string]string{}
-	for _, f := range files {
-		data, err := locales.Files.ReadFile(f.Name())
-		messages := map[string]string{}
-		if err == nil {
-			err = json.Unmarshal(data, &messages)
-		}
+	for _, l := range languages {
+		data, err := locales.Files.ReadFile(l.Code + ".json")
 		if err != nil {
 			panic(err)
 		}
-		all[strings.TrimSuffix(f.Name(), ".json")] = messages
+		messages := map[string]string{}
+		if err := json.Unmarshal(data, &messages); err != nil {
+			panic(err)
+		}
+		all[l.Code] = messages
 	}
 	return all
 })
@@ -41,17 +41,49 @@ func Known(language string) bool {
 	return ok
 }
 
-// Translate returns the message for key, in English if there is no such language.
+// Translate falls back to English for individual missing messages too.
 func Translate(language, key string) string {
-	if !Known(language) {
-		language = fallback
+	return translate(catalogs(), language, key, 0)
+}
+
+func translate(all map[string]map[string]string, code, key string, n int) string {
+	if all[code][key] == "" {
+		code = fallback
 	}
-	return catalogs()[language][key]
+	return form(code, all[code][key], n)
+}
+
+func form(code, text string, n int) string {
+	if !strings.Contains(text, "|") {
+		return text
+	}
+	tag := language.Make(code)
+	selectForm := func(i int) plural.Form {
+		f := plural.Cardinal.MatchPlural(tag, i, 0, 0, 0, 0)
+		// Older CLDR versions give Hebrew multiples of ten their own form.
+		if code == "he" && f == plural.Many {
+			return plural.Other
+		}
+		return f
+	}
+	forms := strings.Split(text, "|")
+	seen := map[plural.Form]bool{}
+	want := selectForm(n)
+	for _, sample := range []int{1, 2, 3, 5, 0, 11, 100} {
+		f := selectForm(sample)
+		if f == want && len(seen) < len(forms) {
+			return strings.TrimSpace(forms[len(seen)])
+		}
+		seen[f] = true
+	}
+	return strings.TrimSpace(forms[len(forms)-1])
 }
 
 func direction(language string) string {
-	if language == "he" {
-		return "rtl"
+	for _, l := range languages {
+		if l.Code == language {
+			return l.Dir
+		}
 	}
 	return "ltr"
 }
@@ -65,7 +97,8 @@ type Phrase struct {
 var place = regexp.MustCompile(`\{\w+\}`)
 
 func (p Phrase) fill(language string, words, value func(string) string) string {
-	text := Translate(language, p.Key)
+	n, _ := strconv.Atoi(p.Values["count"])
+	text := translate(catalogs(), language, p.Key, n)
 	var out strings.Builder
 	end := 0
 	for _, at := range place.FindAllStringIndex(text, -1) {

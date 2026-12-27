@@ -126,7 +126,7 @@ const removeLabel = (provider?: Access) => t(provider?.tokenCreated ? 'scim.remo
     <p class="mb-4">{{ t('scim.about') }}</p>
     <FormRow>
       <FormField :label="t('scim.address')"><TextInput :model-value="address" readonly dir="ltr" /></FormField>
-      <FormActions v-if="canCopy"><AppButton :aria-label="`${t('tokens.copy')}, ${t('scim.address')}`" @click="copy(address)">{{ t(copied === address ? 'tokens.copied' : 'tokens.copy') }}</AppButton><p role="status" class="sr-only">{{ copied === address ? t('tokens.copied') : '' }}</p></FormActions>
+      <FormActions v-if="canCopy"><AppButton :aria-label="t('scim.copyAddress')" @click="copy(address)">{{ t(copied === address ? 'tokens.copied' : 'tokens.copy') }}</AppButton><p role="status" class="sr-only">{{ copied === address ? t('tokens.copied') : '' }}</p></FormActions>
     </FormRow>
     <ul>
       <li v-for="p in list" :key="p.id" class="border-t border-hair py-4">
@@ -158,7 +158,7 @@ const removeLabel = (provider?: Access) => t(provider?.tokenCreated ? 'scim.remo
         <p>{{ t('scim.createText') }}</p>
         <CheckBox v-if="replacing" v-model="keepOld" class="mt-3" :label="t('scim.keepOld')" :hint="t('scim.keepOldHint')" />
       </form>
-      <div role="alert"><p v-if="actionFailed" class="mt-3 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p></div>
+      <div role="alert"><p v-if="actionFailed" class="mt-3 font-bold text-accent">{{ t('error.connection') }}</p></div>
       <template #footer>
         <AppButton v-if="token" variant="primary" @click="creating = false">{{ t('action.close') }}</AppButton>
         <template v-else>
@@ -178,7 +178,7 @@ const removeLabel = (provider?: Access) => t(provider?.tokenCreated ? 'scim.remo
         <p>{{ t('scim.accounts', { count: chosen?.accounts ?? 0 }) }}</p>
         <p class="mt-3">{{ t('scim.releaseHint') }}</p>
       </template>
-      <div role="alert"><p v-if="actionFailed" class="mt-3 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p></div>
+      <div role="alert"><p v-if="actionFailed" class="mt-3 font-bold text-accent">{{ t('error.connection') }}</p></div>
       <template #footer>
         <AppButton @click="removing = false">{{ t('action.cancel') }}</AppButton>
         <AppButton variant="danger" @click="remove">{{ removeLabel(chosen) }}</AppButton>

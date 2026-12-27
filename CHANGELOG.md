@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Languages](docs/designs/i6-many-languages.md) load on demand. Translators can check plural forms and list missing or outdated messages with notes.
+
 - [Fields by project](docs/designs/a20-field-schemes.md) shows which fields each issue type has and why they are required. Administrators can share field lists and replace choices through the API.
 - [Issue and workflow APIs](docs/designs/a24-issue-operations.md) let clients fetch comments and changes together, check JQL, list ZIP entries, inspect assignments and read saved workflow versions.
 - [Program webhooks](docs/oauth.md#program-webhooks) send signed updates about work you can see. Check their count in Account and revoke access to stop them.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lower } from '../i18n'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, type Schemas } from '../api/client'
@@ -31,7 +32,7 @@ const email = ref('')
 const token = ref('')
 const keys = ref<string[]>([])
 const filter = ref('')
-const matches = (text: string) => text.toLowerCase().includes(filter.value.trim().toLowerCase())
+const matches = (text: string) => lower(text).includes(lower(filter.value.trim()))
 const projects = computed(() => run.value?.projects.filter((p) => matches(p.key + ' ' + p.name)) ?? [])
 const people = computed(() => run.value?.people.filter((p) => matches(p.name + ' ' + p.id + ' ' + p.email)) ?? [])
 const addresses = computed(() => edits(run.value?.people ?? []))

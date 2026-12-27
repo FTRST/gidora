@@ -10,7 +10,7 @@ import { isolate, uploadLimit, useFileDrop, useFileSizes } from './attachments'
 
 const props = defineProps<{ allowed: boolean; loading: boolean }>()
 const files = defineModel<File[]>({ required: true })
-const { t } = useI18n()
+const { t, n } = useI18n()
 const { sizeText, tooLarge } = useFileSizes()
 const root = useTemplateRef('root')
 const limit = ref<number>()
@@ -34,7 +34,7 @@ function choose(chosen: File[]) {
   const next = [...files.value]
   for (const file of chosen) {
     if (file.size > limit.value) problems.value.push(tooLarge(file, limit.value))
-    else if (next.length >= maxFiles) problems.value.push(t('attachment.tooMany', { name: isolate(file.name), count: maxFiles }))
+    else if (next.length >= maxFiles) problems.value.push(t('attachment.tooMany', { name: isolate(file.name), count: n(maxFiles) }, maxFiles))
     else next.push(file)
   }
   files.value = next

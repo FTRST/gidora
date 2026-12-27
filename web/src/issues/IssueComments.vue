@@ -173,7 +173,7 @@ async function remove() {
 
     <AppDialog v-model:open="removing" :title="t('comment.deleteTitle')">
       <p>{{ t('comment.deleteText') }}</p>
-      <div role="alert"><p v-if="removeFailed" class="mt-3 font-bold text-accent">{{ `${t('error.title')}. ${t('error.text')}` }}</p></div>
+      <div role="alert"><p v-if="removeFailed" class="mt-3 font-bold text-accent">{{ t('error.connection') }}</p></div>
       <template #footer>
         <AppButton @click="removing = false">{{ t('action.cancel') }}</AppButton>
         <AppButton variant="danger" @click="remove">{{ t('action.delete') }}</AppButton>
