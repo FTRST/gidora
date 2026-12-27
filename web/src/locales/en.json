@@ -84,7 +84,7 @@
   "archive.restoreIssue": "Bring back issue",
   "archive.restoreIssueText": "People can find and change the issue again, together with its sub-tasks. It goes to the end of the project’s list, without a sprint.",
   "archive.restoreProject": "Bring back project",
-  "archive.restoreProjectText": "People can find and change the project and its issues again. Rules on a schedule go on. Issues that were archived separately stay archived.",
+  "archive.restoreProjectText": "People can find and change the project and its issues again. Scheduled rules run again. Issues that were archived separately stay archived.",
   "archive.restored": "This issue is back:",
   "archive.start": "Archive",
   "archive.startIssue": "Archive issue",

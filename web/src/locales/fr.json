@@ -1580,7 +1580,7 @@
   "screens.fallback": "Un type hérite de l’écran du projet. Un projet hérite de l’écran par défaut.",
   "screens.fixed": "Le projet, le type et le résumé sont toujours en tête et obligatoires.",
   "screens.inMoves": "Lors des transitions",
-  "screens.inScheme": "Retirez d’abord cet écran des modèles suivants.",
+  "screens.inScheme": "Retirez d’abord cet écran des profils suivants.",
   "screens.inWorkflow": "Retirez d’abord cet écran des flux de travail suivants.",
   "screens.inherit": "Hériter",
   "screens.invalid": "Saisissez un nom unique de 1 à 255 caractères.",
