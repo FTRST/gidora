@@ -980,6 +980,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/api/3/issueLink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["linkIssues"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issueLink/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueLink"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteIssueLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issueLinkType": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueLinkTypes"];
+        put?: never;
+        post: operations["createIssueLinkType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/api/3/issueLinkType/{issueLinkTypeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueLinkType"];
+        put: operations["updateIssueLinkType"];
+        post?: never;
+        delete: operations["deleteIssueLinkType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/api/3/issuesecurityschemes": {
         parameters: {
             query?: never;
@@ -2036,6 +2100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/board/{boardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateBoard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/device-settings": {
         parameters: {
             query?: never;
@@ -2269,6 +2349,22 @@ export interface paths {
         };
         get?: never;
         put: operations["renameGroup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/issue-link-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIssueLinkTypesInUse"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2548,6 +2644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/oidc/signed-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["finishSignOut"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/oidc/start": {
         parameters: {
             query?: never;
@@ -2767,6 +2879,23 @@ export interface paths {
         get: operations["getColumnIssues"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/project/{projectIdOrKey}/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The boards of a project with their filters, the first one first. Only for people who can change them. */
+        get: operations["getProjectBoards"];
+        put?: never;
+        post: operations["createProjectBoard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3125,6 +3254,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rest/gidora/1/webhook/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getWebhookDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rest/gidora/1/webhook/{id}/deliveries/{deliveryId}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Puts the event back into the queue. If it can't be sent, errors has one of the keys waiting, off, owner, jql and gone. */
+        post: operations["sendWebhookAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rest/gidora/1/webhook/{id}/test": {
         parameters: {
             query?: never;
@@ -3403,6 +3565,11 @@ export interface components {
                 [key: string]: number;
             };
             estimates?: components["schemas"]["Estimates"];
+            /**
+             * @description Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works.
+             * @enum {string}
+             */
+            filter?: "works" | "unknown" | "slow";
         };
         BoardColumnsChange: {
             columns: components["schemas"]["BoardColumn"][];
@@ -3865,6 +4032,15 @@ export interface components {
             operator: "was" | "was in" | "was not in" | "was not";
             predicates: components["schemas"]["JqlQueryClauseTimePredicate"][];
         };
+        Fields: {
+            readonly assignee?: components["schemas"]["UserDetails"];
+            readonly issueType?: components["schemas"]["IssueTypeDetails"];
+            issuetype?: components["schemas"]["IssueTypeDetails"];
+            readonly priority?: components["schemas"]["Priority"];
+            readonly status?: components["schemas"]["StatusDetails"];
+            readonly summary?: string;
+            readonly timetracking?: components["schemas"]["TimeTrackingDetails"];
+        };
         Filter: {
             /** Format: date-time */
             readonly approximateLastUsed?: string;
@@ -4101,9 +4277,44 @@ export interface components {
             sprint?: components["schemas"]["Sprint"] | null;
             closedSprints?: components["schemas"]["Sprint"][];
             attachment?: components["schemas"]["Attachment"][];
+            issuelinks?: components["schemas"]["IssueLinkEnd"][];
             security?: components["schemas"]["SecurityLevel"] | null;
         } & {
             [key: string]: unknown;
+        };
+        IssueLink: {
+            readonly id?: string;
+            inwardIssue: components["schemas"]["LinkedIssue"];
+            outwardIssue: components["schemas"]["LinkedIssue"];
+            /** Format: uri */
+            readonly self?: string;
+            type: components["schemas"]["IssueLinkType"];
+        };
+        IssueLinkEnd: {
+            id: string;
+            self: string;
+            type: components["schemas"]["IssueLinkType"];
+            inwardIssue?: components["schemas"]["LinkedIssue"];
+            outwardIssue?: components["schemas"]["LinkedIssue"];
+        };
+        IssueLinkType: {
+            id?: string;
+            inward?: string;
+            name?: string;
+            outward?: string;
+            /** Format: uri */
+            readonly self?: string;
+        };
+        IssueLinkTypeInUse: {
+            id: string;
+            name: string;
+            inward: string;
+            outward: string;
+            /** Format: int64 */
+            links: number;
+        };
+        IssueLinkTypes: {
+            readonly issueLinkTypes?: components["schemas"]["IssueLinkType"][];
         };
         IssueScreen: {
             id: string;
@@ -4705,6 +4916,19 @@ export interface components {
             message?: string;
             scope_id?: string;
         };
+        LinkIssueRequestJsonBean: {
+            comment?: components["schemas"]["Comment"];
+            inwardIssue: components["schemas"]["LinkedIssue"];
+            outwardIssue: components["schemas"]["LinkedIssue"];
+            type: components["schemas"]["IssueLinkType"];
+        };
+        LinkedIssue: {
+            readonly fields?: components["schemas"]["Fields"];
+            id?: string;
+            key?: string;
+            /** Format: uri */
+            readonly self?: string;
+        };
         ListOperand: {
             encodedOperand?: string;
             values: components["schemas"]["JqlQueryUnitaryOperand"][];
@@ -4760,6 +4984,10 @@ export interface components {
             p256dh: string;
             auth: string;
             name: string;
+        };
+        NewProjectBoard: {
+            name: string;
+            jql?: string;
         };
         NewProvisioningToken: {
             keepOld: boolean;
@@ -5303,6 +5531,22 @@ export interface components {
             issueTypeId: string;
             projectId: string;
         };
+        ProjectBoard: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** @description Empty without a filter. */
+            jql: string;
+        };
+        /** @description What is left out stays as it is. */
+        ProjectBoardChange: {
+            name?: string;
+            /** @description Empty text removes the filter. */
+            jql?: string;
+        };
+        ProjectBoards: {
+            values: components["schemas"]["ProjectBoard"][];
+        };
         ProjectCategory: {
             description?: string;
             readonly id?: string;
@@ -5455,6 +5699,16 @@ export interface components {
         ProviderGroup: {
             providerGroup: string;
             groupId: string;
+        };
+        ProviderSettings: {
+            id: string;
+            name: string;
+            groupsClaim: string;
+            signOut: boolean;
+            /** @enum {string} */
+            groupsProblem?: "missing" | "unusable" | "userinfo" | "person";
+            /** Format: date-time */
+            groupsProblemAt?: string;
         };
         Provisioning: {
             id: string;
@@ -5752,13 +6006,16 @@ export interface components {
         SignInSettings: {
             passwords: boolean;
             accountDomains: components["schemas"]["AccountDomain"][];
-            providers: components["schemas"]["SignInProvider"][];
+            providers: components["schemas"]["ProviderSettings"][];
             viaProvider: boolean;
             groupsProvider: string;
             groups: components["schemas"]["ProviderGroup"][];
             administratorGroups: string[];
             /** @enum {string} */
             groupsSource: "signIn" | "scim";
+        };
+        SignedOut: {
+            url: string;
         };
         SimpleLink: {
             href?: string;
@@ -6270,6 +6527,17 @@ export interface components {
             /** Format: int64 */
             submittedBy: number;
         };
+        TimeTrackingDetails: {
+            readonly originalEstimate?: string;
+            /** Format: int64 */
+            readonly originalEstimateSeconds?: number;
+            readonly remainingEstimate?: string;
+            /** Format: int64 */
+            readonly remainingEstimateSeconds?: number;
+            readonly timeSpent?: string;
+            /** Format: int64 */
+            readonly timeSpentSeconds?: number;
+        };
         TransitionUpdateDTO: {
             actions?: components["schemas"]["WorkflowRuleConfiguration"][];
             conditions?: components["schemas"]["ConditionGroupUpdate"];
@@ -6503,6 +6771,54 @@ export interface components {
             active?: boolean;
             /** @description Makes the caller the owner, whose view is sent. */
             takeOver?: boolean;
+        };
+        WebhookDeliveries: {
+            values: components["schemas"]["WebhookDelivery"][];
+            /** Format: int64 */
+            startAt: number;
+            /** Format: int32 */
+            maxResults: number;
+            /** Format: int64 */
+            total: number;
+            isLast: boolean;
+        };
+        /** @description One try to send an event. Neither what was sent nor what the receiver wrote is kept. */
+        WebhookDelivery: {
+            id: string;
+            /** @description As in X-Atlassian-Webhook-Identifier, the same in every try. */
+            identifier: string;
+            event: components["schemas"]["WebhookEvent"];
+            about: {
+                /** @enum {string} */
+                type: "issue" | "sprint" | "project";
+                id: string;
+                /** @description The key of the issue or the name, if the caller can see it now. */
+                name?: string;
+            };
+            /** Format: date-time */
+            happened: string;
+            /**
+             * Format: date-time
+             * @description When it was tried.
+             */
+            time: string;
+            /**
+             * Format: int32
+             * @description How long the try took.
+             */
+            milliseconds: number;
+            /**
+             * Format: int32
+             * @description The number of the try, from 1.
+             */
+            attempt: number;
+            /** Format: int32 */
+            status?: number;
+            problem?: components["schemas"]["WebhookProblem"];
+            /** @description This was the last try so far, and there will be another. */
+            waiting: boolean;
+            /** @description Whether the event can be sent again while the webhook is on. Only the last try of an event says so. */
+            again: boolean;
         };
         /** @enum {string} */
         WebhookEvent: "jira:issue_created" | "jira:issue_updated" | "jira:issue_deleted" | "comment_created" | "comment_updated" | "comment_deleted" | "attachment_created" | "attachment_deleted" | "sprint_created" | "sprint_updated" | "sprint_started" | "sprint_closed" | "sprint_deleted" | "project_created" | "project_updated" | "project_soft_deleted" | "project_restored_deleted" | "project_deleted";
@@ -11437,6 +11753,359 @@ export interface operations {
             };
         };
     };
+    linkIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIssueRequestJsonBean"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueLink"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteIssueLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueLinkTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueLinkTypes"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createIssueLinkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueLinkType"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueLinkType"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIssueLinkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueLinkTypeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueLinkType"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateIssueLinkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueLinkTypeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueLinkType"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueLinkType"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteIssueLinkType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueLinkTypeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getIssueSecuritySchemes: {
         parameters: {
             query?: never;
@@ -15711,6 +16380,60 @@ export interface operations {
             };
         };
     };
+    updateBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectBoardChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBoard"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getDeviceSettings: {
         parameters: {
             query?: never;
@@ -16581,6 +17304,40 @@ export interface operations {
             };
         };
     };
+    getIssueLinkTypesInUse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssueLinkTypeInUse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getIssueTypeCatalogue: {
         parameters: {
             query?: never;
@@ -17404,6 +18161,27 @@ export interface operations {
             };
         };
     };
+    finishSignOut: {
+        parameters: {
+            query?: {
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     startOidc: {
         parameters: {
             query?: {
@@ -18053,7 +18831,10 @@ export interface operations {
     };
     getBoardColumns: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A board of this project. Without it, the first one. */
+                boardId?: number;
+            };
             header?: never;
             path: {
                 projectIdOrKey: string;
@@ -18089,7 +18870,10 @@ export interface operations {
     };
     setBoardColumns: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A board of this project. Without it, the first one. */
+                boardId?: number;
+            };
             header?: never;
             path: {
                 projectIdOrKey: string;
@@ -18153,6 +18937,10 @@ export interface operations {
                 nextPageToken?: string;
                 maxResults?: number;
                 fields?: string[];
+                /** @description A board of this project. Without it, the first one. */
+                boardId?: number;
+                /** @description Only this issue, if it is among them. */
+                issueId?: number;
             };
             header?: never;
             path: {
@@ -18180,6 +18968,103 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProjectBoards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBoards"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createProjectBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectIdOrKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProjectBoard"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBoard"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19120,6 +20005,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
+            };
             /** @description No Content */
             204: {
                 headers: {
@@ -19702,6 +20596,108 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getWebhookDeliveries: {
+        parameters: {
+            query?: {
+                startAt?: number;
+                maxResults?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDeliveries"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendWebhookAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                deliveryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

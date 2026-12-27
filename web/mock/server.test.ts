@@ -73,6 +73,8 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   changeWebhook: ['/rest/gidora/1/webhook/60000', { active: false, takeOver: true }],
   deleteWebhook: ['/rest/gidora/1/webhook/60000'],
   testWebhook: ['/rest/gidora/1/webhook/60000/test'],
+  getWebhookDeliveries: ['/rest/gidora/1/webhook/1/deliveries'],
+  sendWebhookAgain: ['/rest/gidora/1/webhook/1/deliveries/15/send'],
   getDeviceSettings: ['/rest/gidora/1/device-settings'],
   setDeviceSettings: ['/rest/gidora/1/device-settings', { enabled: true }],
   getEmailSettings: ['/rest/gidora/1/email'],
@@ -105,6 +107,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   releaseAccount: ['/rest/gidora/1/people/user-mei/provider'],
   startOidc: ['/rest/gidora/1/oidc/start'],
   finishOidc: ['/rest/gidora/1/oidc/callback'],
+  finishSignOut: ['/rest/gidora/1/oidc/signed-out'],
   finishOidcAt: ['/rest/gidora/1/oidc/callback/partners'],
   getSession: ['/rest/gidora/1/session'],
   signIn: ['/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' }],
@@ -221,6 +224,15 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   deleteResolution: ['/rest/api/3/resolution/2?replaceWith=1'],
   setDefaultResolution: ['/rest/api/3/resolution/default', { id: '2' }],
   moveResolutions: ['/rest/api/3/resolution/move', { ids: ['2'], position: 'First' }],
+  linkIssues: ['/rest/api/3/issueLink', { type: { name: 'Blocks' }, inwardIssue: { key: 'DEMO-1' }, outwardIssue: { key: 'DEMO-2' } }],
+  getIssueLink: ['/rest/api/3/issueLink/60000'],
+  deleteIssueLink: ['/rest/api/3/issueLink/60000'],
+  getIssueLinkTypes: ['/rest/api/3/issueLinkType'],
+  getIssueLinkType: ['/rest/api/3/issueLinkType/1'],
+  createIssueLinkType: ['/rest/api/3/issueLinkType', { name: 'Tests', inward: 'is tested by', outward: 'tests' }],
+  updateIssueLinkType: ['/rest/api/3/issueLinkType/1', { name: 'Stops' }],
+  deleteIssueLinkType: ['/rest/api/3/issueLinkType/4'],
+  getIssueLinkTypesInUse: ['/rest/gidora/1/issue-link-types'],
   createStatuses: ['/rest/api/3/statuses', { scope: { type: 'GLOBAL' }, statuses: [{ name: 'Review', statusCategory: 'TODO' }] }],
   updateStatuses: ['/rest/api/3/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO' }] }],
   saveStatuses: ['/rest/gidora/1/statuses', { statuses: [{ id: '1', name: 'Open', statusCategory: 'TODO', seen: { name: 'To Do', description: '', statusCategory: 'TODO' } }] }],
@@ -301,7 +313,7 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   getPermissionSchemeGrants: [scheme + '/permission'],
   createPermissionGrant: [scheme + '/permission', { permission: 'EDIT_ISSUES', holder: { type: 'reporter' } }],
   getPermissionSchemeGrant: [scheme + '/permission/1'],
-  deletePermissionSchemeEntity: [scheme + '/permission/20'],
+  deletePermissionSchemeEntity: [scheme + '/permission/21'],
   getAssignedPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme'],
   assignPermissionScheme: ['/rest/api/3/project/DEMO/permissionscheme', { id: 1 }],
   getProjectAccess: ['/rest/gidora/1/project/DEMO/access?accountId=user-mei'],
@@ -311,7 +323,10 @@ const examples: Record<OperationId, [path: string, body?: unknown]> = {
   addActorUsers: ['/rest/api/3/project/DEMO/role/1', { user: ['user-mei'] }],
   deleteActor: ['/rest/api/3/project/DEMO/role/2?user=user-mei'],
   getAllBoards: ['/rest/agile/1.0/board?projectKeyOrId=DEMO'],
-  createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 1, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
+  getProjectBoards: ['/rest/gidora/1/project/DEMO/boards'],
+  createProjectBoard: ['/rest/gidora/1/project/DEMO/boards', { name: 'Bugs', jql: 'type = Bug' }],
+  updateBoard: ['/rest/gidora/1/board/1', { name: 'Everything', jql: '' }],
+  createBoard: ['/rest/agile/1.0/board', { name: 'Second', type: 'kanban', filterId: 50000, location: { type: 'project', projectKeyOrId: 'DEMO' } }],
   getBoard: [board],
   deleteBoard: [board],
   getConfiguration: [`${board}/configuration`],
@@ -413,6 +428,7 @@ describe('the contract', () => {
     if (id === 'getProjectIssueSecurityScheme') await call('PUT', ...examples.saveIssueSecurity)
     if (id === 'restore' || id === 'restoreProject') await call('DELETE', ...examples.deleteProject)
     if (path.startsWith('/rest/gidora/1/webhook/')) await call('POST', ...examples.createWebhook)
+    if (path.includes('{linkId}')) await call('POST', ...examples.linkIssues)
     if (id === 'setDevice' || id === 'removeDevice') await call('PUT', ...examples.setDeviceSettings)
     if (id === 'removeDevice') await call('PUT', ...examples.setDevice)
     if (id === 'deletePermissionScheme') await call('POST', ...examples.createPermissionScheme)
@@ -420,6 +436,8 @@ describe('the contract', () => {
       await call('POST', field, { ...definition, type: definition.type.replace('select', 'float') })
       await call('PUT', '/rest/gidora/1/project/DEMO/estimation', { fieldId: 'customfield_10001' })
     }
+    // The last board of a project stays.
+    if (id === 'deleteBoard') await call('POST', ...examples.createProjectBoard)
     if (path.includes('{sprintId}')) await call('POST', ...examples.createSprint)
     if (id === 'swapSprint') await call('POST', ...examples.createSprint)
     if (id === 'getClosedSprints') {
@@ -585,7 +603,7 @@ describe('the mock server', () => {
       { permission: 'BROWSE_PROJECTS', holder: { type: 'projectRole', value: '2' } },
       { permission: 'EDIT_ISSUES', holder: { type: 'assignee' } },
     ] })
-    expect(saved.body.permissions).toHaveLength(21)
+    expect(saved.body.permissions).toHaveLength(22)
     expect((await call('PUT', scheme, { name: 'Default', version: 1 })).status).toBe(409)
 
     await signIn('mei@example.com')
@@ -692,6 +710,35 @@ describe('the mock server', () => {
     expect(keys((await call('GET', `${boardIssues}/backlog?maxResults=100`)).body)).not.toContain('DEMO-1')
     await call('PUT', '/rest/gidora/1/project/DEMO/backlog-settings', { withoutFinished: false })
     expect(await properties()).toMatchObject({ inBacklog: true, listed: true })
+  })
+
+  it('shows a link only to people who see both issues', async () => {
+    const link = (inward: string, outward: string, type = 'Blocks') => call('POST', '/rest/api/3/issueLink', { type: { name: type }, inwardIssue: { key: inward }, outwardIssue: { key: outward } })
+    const links = async (key: string) => (await call('GET', '/rest/api/3/issue/' + key)).body.fields.issuelinks
+      .map((l: { inwardIssue?: { key: string }; outwardIssue?: { key: string } }) => l.outwardIssue ? '> ' + l.outwardIssue.key : '< ' + l.inwardIssue!.key)
+    const history = async (key: string) => (await call('GET', `/rest/api/3/issue/${key}/changelog`)).body.values.flatMap((x: { items: { toString: string }[] }) => x.items.map((i) => i.toString))
+    const found = async (jql: string) => (await call('POST', '/rest/api/3/search/approximate-count', { jql })).body.count
+    expect((await link('DEMO-1', 'DEMO-3')).status).toBe(201)
+    expect((await link('DEMO-1', 'DEMO-3')).status).toBe(201)
+    expect((await link('DEMO-1', 'LANG-1', 'Relates')).status).toBe(201)
+    expect((await link('LANG-1', 'DEMO-1', 'relates')).status).toBe(201)
+    expect((await link('DEMO-1', 'DEMO-1')).status).toBe(400)
+    expect((await link('DEMO-1', 'DEMO-3', 'Nothing')).status).toBe(404)
+    expect(await links('DEMO-1')).toEqual(['> DEMO-3', '> LANG-1'])
+    expect(await links('DEMO-3')).toEqual(['< DEMO-1'])
+    expect(await history('DEMO-1')).toEqual(expect.arrayContaining(['blocks DEMO-3', 'relates to LANG-1']))
+    expect(await found('issue in linkedIssues(DEMO-1)')).toBe(2)
+    expect(await found('issue in linkedIssues(DEMO-3, "is blocked by")')).toBe(1)
+    expect((await call('POST', '/rest/api/3/search/approximate-count', { jql: 'issue in linkedIssues(DEMO-1, nothing)' })).status).toBe(400)
+
+    // Mei leaves the project with the other issue.
+    expect((await call('DELETE', '/rest/api/3/project/LANG/role/2?user=user-mei')).status).toBe(204)
+    await call('POST', '/rest/gidora/1/session', { email: 'mei@example.com', password: 'any' })
+    expect(await links('DEMO-1')).toEqual(['> DEMO-3'])
+    expect(await history('DEMO-1')).not.toContain('relates to LANG-1')
+    expect(await found('issue in linkedIssues(DEMO-1)')).toBe(1)
+    expect((await call('GET', '/rest/gidora/1/issue-link-types')).status).toBe(403)
+    expect((await call('DELETE', '/rest/api/3/issueLinkType/1')).status).toBe(404)
   })
 
   it('finds issues with and without files', async () => {
@@ -926,6 +973,33 @@ it('keeps the old workflow until every used status has a replacement', async () 
   expect((await call('GET', issue + '/transitions')).body.transitions).toEqual([])
   expect((await call('GET', board + '/configuration')).body.columnConfig.columns).toHaveLength(1)
   expect((await call('DELETE', '/rest/api/3/workflow/' + workflowId)).status).toBe(409)
+})
+
+it('has several boards for a project, each with its own filter and columns', async () => {
+  const boards = '/rest/gidora/1/project/DEMO/boards'
+  const { id } = (await call('POST', boards, { name: 'Bugs', jql: 'type = Bug' })).body
+  const cards = async (n: number) => (await call('GET', `/rest/software/1.0/board/${n}/issue?maxResults=100`)).body.issues as { id: string; key: string; fields: { issuetype: { name: string } } }[]
+  const bugs = await cards(id)
+  expect(new Set(bugs.map((i) => i.fields.issuetype.name))).toEqual(new Set(['Bug']))
+  const other = (await cards(1)).find((i) => i.fields.issuetype.name !== 'Bug')!
+  const columns = '/rest/gidora/1/project/DEMO/board-columns'
+  const filtered = (await call('GET', `${columns}?boardId=${id}`)).body
+  expect(filtered.filter).toBe('works')
+  expect(Object.values(filtered.counts as Record<string, number>).reduce((a, b) => a + b)).toBe(bugs.length)
+  for (const [issueId, found] of [[bugs[0]!.id, 1], [other.id, 0]] as const) {
+    expect((await call('GET', `/rest/gidora/1/project/DEMO/board-issues?status=1&status=2&status=3&boardId=${id}&issueId=${issueId}`)).body.issues).toHaveLength(found)
+  }
+  await call('PUT', `${columns}?boardId=${id}`, { columns: [{ name: 'All', statuses: ['1', '2', '3'] }] })
+  expect((await call('GET', columns)).body.columns).toHaveLength(3)
+
+  const { id: sprintId } = (await call('POST', '/rest/agile/1.0/sprint', { name: 'Week 1', originBoardId: id })).body
+  for (const jql of ['type = Bug ORDER BY created', 'type =', 'type = Nothing']) {
+    expect((await call('PUT', `/rest/gidora/1/board/${id}`, { jql })).body.errors.jql).toBeTruthy()
+  }
+  expect((await call('DELETE', `/rest/agile/1.0/board/${id}`)).status).toBe(204)
+  expect((await call('GET', `/rest/agile/1.0/sprint/${sprintId}`)).body.originBoardId).toBe(1)
+  expect((await call('DELETE', board)).status).toBe(403)
+  expect((await call('GET', `${columns}?boardId=${id}`)).status).toBe(404)
 })
 
 it('refuses to overwrite what someone else changed meanwhile', async () => {

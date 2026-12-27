@@ -3,7 +3,7 @@
 // The server's parser is the only judge of a query.
 
 export type Place = {
-  kind: 'field' | 'operator' | 'value' | 'group' | 'join' | 'sort' | 'direction'
+  kind: 'field' | 'operator' | 'value' | 'group' | 'linked' | 'join' | 'sort' | 'direction'
   /** What was typed of the thing so far, without its quote. */
   typed: string
   /** The text that a suggestion replaces. */
@@ -39,7 +39,7 @@ function tokens(text: string): Token[] {
 const comparisons = ['=', '!=', '~', '!~', '<', '<=', '>', '>=']
 const syntax = ['and', 'or', 'not', 'order', 'by', 'asc', 'desc', 'in', 'is', 'was', 'changed']
 
-type State = 'field' | 'operator' | 'not' | 'is' | 'is not' | 'value' | 'list' | 'values' | 'after value' | 'call' | 'join' | 'order' | 'sort' | 'direction' | 'sorted' | 'group' | 'after group'
+type State = 'field' | 'operator' | 'not' | 'is' | 'is not' | 'value' | 'list' | 'values' | 'after value' | 'call' | 'join' | 'order' | 'sort' | 'direction' | 'sorted' | 'group' | 'after group' | 'linked' | 'after linked' | 'description'
 
 export function scan(text: string, caret: number): Place | undefined {
   const all = tokens(text)
@@ -106,8 +106,14 @@ export function scan(text: string, caret: number): Place | undefined {
         case 'list': return symbol === '(' ? 'values' : called ? value('join') : undefined
         case 'values': return value('after value')
         case 'after value': return symbol === ',' ? 'values' : symbol === ')' ? 'join' : undefined
-        case 'call': return before[i - 1]!.text.toLowerCase() === 'membersof' ? 'group' : 'after group'
-        case 'group': return literal ? 'after group' : undefined
+        case 'call': {
+          const name = before[i - 1]!.text.toLowerCase()
+          return name === 'membersof' ? 'group' : name === 'linkedissues' ? 'linked' : 'after group'
+        }
+        case 'group':
+        case 'description': return literal ? 'after group' : undefined
+        case 'linked': return literal ? 'after linked' : undefined
+        case 'after linked': return symbol === ',' ? 'description' : symbol === ')' ? back : undefined
         case 'after group': return symbol === ')' ? back : undefined
         case 'join':
           if (['and', 'or'].includes(word) || symbol === '&&' || symbol === '||') return 'field'
@@ -146,7 +152,7 @@ export function scan(text: string, caret: number): Place | undefined {
   }
   const kinds: Partial<Record<State, Place['kind']>> = {
     field: 'field', operator: 'operator', not: 'operator', is: 'value', 'is not': 'value', value: 'value', list: 'value',
-    values: 'value', join: 'join', order: 'join', sort: 'sort', direction: 'direction', group: 'group',
+    values: 'value', join: 'join', order: 'join', sort: 'sort', direction: 'direction', group: 'group', linked: 'linked',
   }
   const kind = kinds[state]
   if (!kind) return
@@ -165,6 +171,7 @@ export function scan(text: string, caret: number): Place | undefined {
       operator: false,
       value: state === 'values' ? [',', ')'].includes(next) : [...joins, ')'].includes(next),
       group: next === ')',
+      linked: next === ')',
       join: ![...joins, 'by'].includes(next),
       sort: ['asc', 'desc', ','].includes(next),
       direction: next === ',',

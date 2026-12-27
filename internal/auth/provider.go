@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/occupysaas/gidora/internal/api"
 	"golang.org/x/oauth2"
 )
 
@@ -26,6 +27,7 @@ func secureEndpoint(raw string) bool {
 // openID signs people in through the providers.
 type openID struct {
 	accounts  *Service
+	origin    string
 	providers []*provider
 }
 
@@ -42,6 +44,8 @@ type endpoints struct {
 	verifier *oidc.IDTokenVerifier
 	// sendsIssuer promises the parameter iss in every callback (RFC 9207).
 	sendsIssuer bool
+	// userinfo and endSession are empty if the provider has none that can be used.
+	userinfo, endSession string
 }
 
 // provider finds a provider by its ID. Without one, it is the first.
@@ -92,6 +96,7 @@ func (p *provider) discover(ctx context.Context) (*endpoints, error) {
 		Keys        string   `json:"jwks_uri"`
 		Algorithms  []string `json:"id_token_signing_alg_values_supported"`
 		SendsIssuer any      `json:"authorization_response_iss_parameter_supported"`
+		EndSession  any      `json:"end_session_endpoint"`
 	}
 	if about.Claims(&metadata) != nil || !secureEndpoint(endpoint.AuthURL) || !secureEndpoint(endpoint.TokenURL) || !secureEndpoint(metadata.Keys) {
 		return nil, errors.New("invalid provider endpoints")
@@ -127,6 +132,13 @@ func (p *provider) discover(ctx context.Context) (*endpoints, error) {
 		verifier:    about.VerifierContext(oidc.ClientContext(context.Background(), providerHTTP), &oidc.Config{ClientID: p.ClientID, SupportedSigningAlgs: algorithms}),
 		sendsIssuer: metadata.SendsIssuer == true,
 	}
+	// Signing in works without these two.
+	if secureEndpoint(about.UserInfoEndpoint()) {
+		p.found.userinfo = about.UserInfoEndpoint()
+	}
+	if address, _ := metadata.EndSession.(string); secureEndpoint(address) {
+		p.found.endSession = address
+	}
 	return p.found, nil
 }
 
@@ -134,6 +146,8 @@ type identity struct {
 	issuer, subject, email, name string
 	verified                     bool
 	groups                       []string // nil if the provider didn't say
+	// groupsProblem is why groups is nil, if it is.
+	groupsProblem api.ProviderSettingsGroupsProblem
 }
 
 func (p *endpoints) verify(ctx context.Context, raw, issuer, nonce, groupsClaim string) (*identity, error) {
@@ -152,5 +166,7 @@ func (p *endpoints) verify(ctx context.Context, raw, issuer, nonce, groupsClaim 
 	}
 	email, _ := claims["email"].(string)
 	name, _ := claims["name"].(string)
-	return &identity{issuer: issuer, subject: token.Subject, email: email, name: name, verified: claims["email_verified"] == true, groups: groupNames(claims[groupsClaim])}, nil
+	person := &identity{issuer: issuer, subject: token.Subject, email: email, name: name, verified: claims["email_verified"] == true}
+	person.readGroups(claims, groupsClaim)
+	return person, nil
 }

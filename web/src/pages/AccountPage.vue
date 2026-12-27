@@ -37,8 +37,11 @@ onMounted(async () => {
   }
 })
 async function signOut() {
-  failed.value = !(await session.signOut())
-  if (!failed.value) void forget()
+  const { done, url } = await session.signOut()
+  failed.value = !done
+  if (!done) return
+  await forget()
+  if (url) location.assign(url)
 }
 </script>
 
@@ -49,6 +52,7 @@ async function signOut() {
     <RouterLink v-if="session.administrator" to="/screens" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('screens.title') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/issue-types" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('fields.types') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/resolutions" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('resolution.title') }}</RouterLink>
+    <RouterLink v-if="session.administrator" to="/link-types" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('linkTypes.title') }}</RouterLink>
     <RouterLink v-if="session.administrator" to="/workflows" class="inline-flex min-h-11 items-center font-bold text-accent underline">{{ t('workflow.title') }}</RouterLink>
     <AppButton @click="signOut">{{ t('account.signOut') }}</AppButton>
   </PageHeader>

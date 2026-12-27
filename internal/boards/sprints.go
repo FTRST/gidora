@@ -154,8 +154,8 @@ func (s *Service) createSprint(w http.ResponseWriter, r *http.Request, u auth.Us
 		if _, err := access.Require(ctx, tx, u.AccountID, b.ProjectID, access.ManageSprints); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, "INSERT INTO sprints (project_id, name, goal, start_at, end_at) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-			b.ProjectID, sprint.Name, sprint.Goal, sprint.Start, sprint.End).Scan(&sprint.ID); err != nil {
+		if err := tx.QueryRow(ctx, "INSERT INTO sprints (project_id, name, goal, start_at, end_at, board_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+			b.ProjectID, sprint.Name, sprint.Goal, sprint.Start, sprint.End, b.ID).Scan(&sprint.ID); err != nil {
 			return err
 		}
 		return events.Queue(ctx, tx, events.Event{Kind: events.SprintCreated, Actor: u.AccountID, Sprint: sprint.ID})
@@ -380,7 +380,7 @@ func (s *Service) sprintIssues(w http.ResponseWriter, r *http.Request, u auth.Us
 	if err != nil {
 		return err
 	}
-	return s.page(w, r, u, sprint.ProjectID, issues.Place{Sprint: sprint.ID})
+	return s.page(w, r, u, board{ProjectID: sprint.ProjectID}, issues.Place{Sprint: sprint.ID})
 }
 
 // countSprint counts the issues of an active or future sprint.

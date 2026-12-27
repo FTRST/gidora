@@ -6092,6 +6092,292 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/api/3/issueLink": {
+      "post": {
+        "operationId": "linkIssues",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIssueRequestJsonBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "413": {
+            "description": "Payload Too Large"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (linkIssues)",
+        "x-gidora-item": "A4"
+      }
+    },
+    "/rest/api/3/issueLink/{linkId}": {
+      "delete": {
+        "operationId": "deleteIssueLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "linkId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueLink)",
+        "x-gidora-item": "A4"
+      },
+      "get": {
+        "operationId": "getIssueLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "linkId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLink)",
+        "x-gidora-item": "A4"
+      }
+    },
+    "/rest/api/3/issueLinkType": {
+      "get": {
+        "operationId": "getIssueLinkTypes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkTypes"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLinkTypes)",
+        "x-gidora-item": "A4"
+      },
+      "post": {
+        "operationId": "createIssueLinkType",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueLinkType"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkType"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (createIssueLinkType)",
+        "x-gidora-item": "A4"
+      }
+    },
+    "/rest/api/3/issueLinkType/{issueLinkTypeId}": {
+      "delete": {
+        "operationId": "deleteIssueLinkType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueLinkTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (deleteIssueLinkType)",
+        "x-gidora-item": "A4"
+      },
+      "get": {
+        "operationId": "getIssueLinkType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueLinkTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkType"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (getIssueLinkType)",
+        "x-gidora-item": "A4"
+      },
+      "put": {
+        "operationId": "updateIssueLinkType",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "issueLinkTypeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueLinkType"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueLinkType"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json (updateIssueLinkType)",
+        "x-gidora-item": "A4"
+      }
+    },
     "/rest/api/3/issuesecurityschemes": {
       "get": {
         "operationId": "getIssueSecuritySchemes",
@@ -11134,6 +11420,58 @@
         "x-gidora-item": "N1"
       }
     },
+    "/rest/gidora/1/board/{boardId}": {
+      "put": {
+        "operationId": "updateBoard",
+        "parameters": [
+          {
+            "name": "boardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBoardChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBoard"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S12"
+      }
+    },
     "/rest/gidora/1/device-settings": {
       "get": {
         "operationId": "getDeviceSettings",
@@ -11843,6 +12181,34 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P5"
+      }
+    },
+    "/rest/gidora/1/issue-link-types": {
+      "get": {
+        "operationId": "getIssueLinkTypesInUse",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IssueLinkTypeInUse"
+                  }
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "A4"
       }
     },
     "/rest/gidora/1/issue-types": {
@@ -12667,6 +13033,34 @@
         "x-gidora-item": "L2"
       }
     },
+    "/rest/gidora/1/oidc/signed-out": {
+      "get": {
+        "operationId": "finishSignOut",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "L8"
+      }
+    },
     "/rest/gidora/1/oidc/start": {
       "get": {
         "operationId": "startOidc",
@@ -13241,6 +13635,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "boardId",
+            "in": "query",
+            "description": "A board of this project. Without it, the first one.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
@@ -13273,6 +13676,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "boardId",
+            "in": "query",
+            "description": "A board of this project. Without it, the first one.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           }
         ],
@@ -13358,6 +13770,24 @@
                 "type": "string"
               }
             }
+          },
+          {
+            "name": "boardId",
+            "in": "query",
+            "description": "A board of this project. Without it, the first one.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "issueId",
+            "in": "query",
+            "description": "Only this issue, if it is among them.",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
@@ -13383,6 +13813,94 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "P13"
+      }
+    },
+    "/rest/gidora/1/project/{projectIdOrKey}/boards": {
+      "get": {
+        "operationId": "getProjectBoards",
+        "description": "The boards of a project with their filters, the first one first. Only for people who can change them.",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBoards"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S12"
+      },
+      "post": {
+        "operationId": "createProjectBoard",
+        "parameters": [
+          {
+            "name": "projectIdOrKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProjectBoard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBoard"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "S12"
       }
     },
     "/rest/gidora/1/project/{projectIdOrKey}/closed-sprints": {
@@ -14235,6 +14753,16 @@
       "delete": {
         "operationId": "signOut",
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
           "204": {
             "description": "No Content"
           }
@@ -14697,6 +15225,106 @@
         },
         "x-source": "Gidora's own operation",
         "x-gidora-item": "H1"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}/deliveries": {
+      "get": {
+        "operationId": "getWebhookDeliveries",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startAt",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxResults",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveries"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H2"
+      }
+    },
+    "/rest/gidora/1/webhook/{id}/deliveries/{deliveryId}/send": {
+      "post": {
+        "operationId": "sendWebhookAgain",
+        "description": "Puts the event back into the queue. If it can't be sent, errors has one of the keys waiting, off, owner, jql and gone.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "x-source": "Gidora's own operation",
+        "x-gidora-item": "H2"
       }
     },
     "/rest/gidora/1/webhook/{id}/test": {
@@ -15786,6 +16414,15 @@
           },
           "estimates": {
             "$ref": "#/components/schemas/Estimates"
+          },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "works",
+              "unknown",
+              "slow"
+            ],
+            "description": "Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works."
           }
         }
       },
@@ -17533,6 +18170,59 @@
         ],
         "type": "object"
       },
+      "Fields": {
+        "additionalProperties": false,
+        "properties": {
+          "assignee": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "issueType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueTypeDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "issuetype": {
+            "$ref": "#/components/schemas/IssueTypeDetails"
+          },
+          "priority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusDetails"
+              }
+            ],
+            "readOnly": true
+          },
+          "summary": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "timetracking": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TimeTrackingDetails"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "type": "object"
+      },
       "Filter": {
         "additionalProperties": false,
         "properties": {
@@ -18392,6 +19082,12 @@
               "$ref": "#/components/schemas/Attachment"
             }
           },
+          "issuelinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueLinkEnd"
+            }
+          },
           "security": {
             "nullable": true,
             "allOf": [
@@ -18401,6 +19097,138 @@
             ]
           }
         }
+      },
+      "IssueLink": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "inwardIssue": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedIssue"
+              }
+            ]
+          },
+          "outwardIssue": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedIssue"
+              }
+            ]
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IssueLinkType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inwardIssue",
+          "outwardIssue",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueLinkEnd": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "self",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "self": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IssueLinkType"
+          },
+          "inwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          },
+          "outwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          }
+        }
+      },
+      "IssueLinkType": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "inward": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IssueLinkTypeInUse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "inward",
+          "outward",
+          "links"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "inward": {
+            "type": "string"
+          },
+          "outward": {
+            "type": "string"
+          },
+          "links": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "IssueLinkTypes": {
+        "additionalProperties": false,
+        "properties": {
+          "issueLinkTypes": {
+            "items": {
+              "$ref": "#/components/schemas/IssueLinkType"
+            },
+            "readOnly": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
       },
       "IssueScreen": {
         "type": "object",
@@ -20452,6 +21280,54 @@
         },
         "type": "object"
       },
+      "LinkIssueRequestJsonBean": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {
+            "$ref": "#/components/schemas/Comment"
+          },
+          "inwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          },
+          "outwardIssue": {
+            "$ref": "#/components/schemas/LinkedIssue"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IssueLinkType"
+          }
+        },
+        "required": [
+          "inwardIssue",
+          "outwardIssue",
+          "type"
+        ],
+        "type": "object"
+      },
+      "LinkedIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Fields"
+              }
+            ],
+            "readOnly": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "self": {
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ListOperand": {
         "properties": {
           "encodedOperand": {
@@ -20657,6 +21533,20 @@
           "name": {
             "type": "string",
             "maxLength": 100
+          }
+        }
+      },
+      "NewProjectBoard": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string"
           }
         }
       },
@@ -22435,6 +23325,54 @@
         ],
         "type": "object"
       },
+      "ProjectBoard": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "jql"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string",
+            "description": "Empty without a filter."
+          }
+        }
+      },
+      "ProjectBoardChange": {
+        "type": "object",
+        "description": "What is left out stays as it is.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "jql": {
+            "type": "string",
+            "description": "Empty text removes the filter."
+          }
+        }
+      },
+      "ProjectBoards": {
+        "type": "object",
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectBoard"
+            }
+          }
+        }
+      },
       "ProjectCategory": {
         "additionalProperties": false,
         "properties": {
@@ -23007,6 +23945,42 @@
           },
           "groupId": {
             "type": "string"
+          }
+        }
+      },
+      "ProviderSettings": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "groupsClaim",
+          "signOut"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "groupsClaim": {
+            "type": "string"
+          },
+          "signOut": {
+            "type": "boolean"
+          },
+          "groupsProblem": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "unusable",
+              "userinfo",
+              "person"
+            ]
+          },
+          "groupsProblemAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -24093,7 +25067,7 @@
           "providers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SignInProvider"
+              "$ref": "#/components/schemas/ProviderSettings"
             }
           },
           "viaProvider": {
@@ -24120,6 +25094,17 @@
               "signIn",
               "scim"
             ]
+          }
+        }
+      },
+      "SignedOut": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
           }
         }
       },
@@ -25802,6 +26787,39 @@
         ],
         "type": "object"
       },
+      "TimeTrackingDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "originalEstimate": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "originalEstimateSeconds": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "remainingEstimate": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "remainingEstimateSeconds": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          },
+          "timeSpent": {
+            "readOnly": true,
+            "type": "string"
+          },
+          "timeSpentSeconds": {
+            "format": "int64",
+            "readOnly": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "TransitionUpdateDTO": {
         "additionalProperties": true,
         "properties": {
@@ -26560,6 +27578,125 @@
           "takeOver": {
             "type": "boolean",
             "description": "Makes the caller the owner, whose view is sent."
+          }
+        }
+      },
+      "WebhookDeliveries": {
+        "type": "object",
+        "required": [
+          "values",
+          "startAt",
+          "maxResults",
+          "total",
+          "isLast"
+        ],
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookDelivery"
+            }
+          },
+          "startAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxResults": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "isLast": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WebhookDelivery": {
+        "type": "object",
+        "required": [
+          "id",
+          "identifier",
+          "event",
+          "about",
+          "happened",
+          "time",
+          "milliseconds",
+          "attempt",
+          "waiting",
+          "again"
+        ],
+        "description": "One try to send an event. Neither what was sent nor what the receiver wrote is kept.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "identifier": {
+            "type": "string",
+            "description": "As in X-Atlassian-Webhook-Identifier, the same in every try."
+          },
+          "event": {
+            "$ref": "#/components/schemas/WebhookEvent"
+          },
+          "about": {
+            "type": "object",
+            "required": [
+              "type",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "issue",
+                  "sprint",
+                  "project"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "The key of the issue or the name, if the caller can see it now."
+              }
+            }
+          },
+          "happened": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was tried."
+          },
+          "milliseconds": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How long the try took."
+          },
+          "attempt": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The number of the try, from 1."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/WebhookProblem"
+          },
+          "waiting": {
+            "type": "boolean",
+            "description": "This was the last try so far, and there will be another."
+          },
+          "again": {
+            "type": "boolean",
+            "description": "Whether the event can be sent again while the webhook is on. Only the last try of an event says so."
           }
         }
       },

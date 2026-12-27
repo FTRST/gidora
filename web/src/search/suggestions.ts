@@ -47,14 +47,16 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 export const fieldOf = ({ fields }: Reference, name: string) => fields.find((f) => same(f.name, name) || (!!f.id && same(f.id, name)))
 
 const plain = (text: string): Option['label'] => [{ text }]
-/** The only function with an argument. It stands for a whole list, never inside one. */
-const withArgument = 'membersOf()'
+/** The functions with an argument. They stand for a whole list, never inside one. */
+const withArgument = ['membersOf()', 'linkedIssues()']
+/** The caret is at such an argument, which ends with ). */
+const isArgument = (place: Place) => place.kind === 'group' || place.kind === 'linked'
 
 /** Whether the server knows values for this place. */
 export function asks(place: Place, reference: Reference) {
   if ([...place.typed].length > 255) return false
   const field = fieldOf(reference, place.field)
-  if (place.kind === 'group') return reference.functions.some((f) => f.text === withArgument && fits(f, field))
+  if (isArgument(place)) return reference.functions.some((f) => f.text === withArgument[place.kind === 'group' ? 0 : 1] && fits(f, field))
   return place.kind === 'value' && !!field?.values && !place.operator.startsWith('is') && field.operators.includes(place.operator)
 }
 
@@ -85,18 +87,19 @@ export function suggest(place: Place, reference: Reference): Option[] {
       if (place.operator === 'is') return words('EMPTY', 'NOT EMPTY')
       if (place.operator === 'is not') return words('EMPTY')
       const functions = reference.functions.filter((f) => fits(f, field) && f.text.toLowerCase().includes(typed) &&
-        (place.list === 'before' || (place.list ? f.text !== withArgument : !f.list && ['=', '!='].includes(place.operator))))
+        (place.list === 'before' || (place.list ? !withArgument.includes(f.text) : !f.list && ['=', '!='].includes(place.operator))))
       return [
         ...functions.map((f): Option => ({
           label: plain(f.text),
-          insert: f.text === withArgument ? f.text.slice(0, -1) : f.list && place.list === 'before' ? `${f.text} ` : inList(f.text, place),
+          insert: withArgument.includes(f.text) ? f.text.slice(0, -1) : f.list && place.list === 'before' ? `${f.text} ` : inList(f.text, place),
         })),
         ...(['=', '!='].includes(place.operator) && field.operators.includes('is') ? words('EMPTY') : []),
       ]
     }
     case 'join': return words('AND', 'OR', ...(place.top ? ['ORDER BY'] : []))
     case 'direction': return words('ASC', 'DESC').map((o) => ({ ...o, insert: o.insert.trim() }))
-    case 'group': return []
+    case 'group':
+    case 'linked': return []
   }
 }
 const fits = (f: Reference['functions'][number], field?: Field) => f.types.some((type) => field?.types.includes(type))
@@ -106,8 +109,11 @@ const inList = (text: string, place: Place) => (place.list ? (place.list === 'be
 export function valueOption(place: Place, reference: Reference, value: string, displayName = value): Option {
   const bare = /^[\p{L}\p{N}_][\p{L}\p{N}_.@+-]*$/u.test(value) && !reference.reserved.has(value.toLowerCase())
   const text = place.quoted || place.kind === 'group' || !bare ? quote(value) : value
-  return { label: readHTML(displayName), insert: place.kind === 'group' ? `${text}) ` : inList(text, place) }
+  return { label: readHTML(displayName), insert: isArgument(place) ? `${text}) ` : inList(text, place) }
 }
+
+/** What the server says about a value, without the marks of the matching part. */
+export const plainText = (html: string) => readHTML(html).map((l) => l.text).join('')
 
 /** The server marks the matching part with <b>. This reads the text and never adds HTML to the page. */
 function readHTML(html: string): Option['label'] {
@@ -120,7 +126,7 @@ export function insert(query: string, place: Place, option: Option) {
   const before = query.slice(0, place.from)
   let after = query.slice(place.to)
   let text = (/[^\s(]$/.test(before) ? ' ' : '') + option.insert
-  if (place.kind === 'group' && after.trimStart().startsWith(')')) text = text.slice(0, -2)
+  if (isArgument(place) && after.trimStart().startsWith(')')) text = text.slice(0, -2)
   else if (/^[),]/.test(after)) text = text.trimEnd()
   else if (text.endsWith(' ')) after = after.trimStart()
   return { query: before + text + after, caret: before.length + text.length }

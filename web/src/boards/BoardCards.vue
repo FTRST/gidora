@@ -2,6 +2,7 @@
 import SecurityTag from '../issues/SecurityTag.vue'
 import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { catchFocus } from '../app/focus'
 import TransitionDialog from '../issues/TransitionDialog.vue'
 import { useNames } from '../issues/names'
 import TypeName from '../issues/TypeName.vue'
@@ -15,7 +16,7 @@ import EstimateDialog from './EstimateDialog.vue'
 import { estimateOf, useEstimates, type EstimateField, type Sums } from './estimates'
 import { holds, inColumn, useMoves, type Card, type Column, type Move, type Status } from './moves'
 
-const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; counts?: Record<string, number>; outside: Status[]; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean }>()
+const props = defineProps<{ issues: Card[]; columns: Column[]; boardId: number; backlog: boolean; counts?: Record<string, number>; outside: Status[]; sprints: boolean; hasMore: Record<string, boolean>; schedule: boolean; transitionAll: boolean; transitionIds: Set<string>; notice?: string; estimate?: EstimateField; sums?: Sums; mayEstimate?: boolean; fits?: (card: Card) => Promise<boolean> }>()
 const emit = defineEmits<{ refresh: []; changed: [] }>()
 const canMove = (card: Card) => props.backlog ? props.schedule : props.transitionAll || props.transitionIds.has(card.id!)
 defineSlots<{ header?(props: { column: Column; count: string; estimate?: string }): unknown; after?(props: { column: Column }): unknown }>()
@@ -31,7 +32,7 @@ const moveDialog = useTemplateRef('moveDialog')
 const { cards, append, submit: enqueue, choices, message, error } = useMoves(
   props.issues, props.boardId, props.backlog, props.sprints, focus,
   (key, fields, move) => moveDialog.value!.show(key, fields, move),
-  () => emit('refresh'), () => emit('changed'),
+  () => emit('refresh'), () => emit('changed'), props.fits,
 )
 function submit(move: Move) {
   if (!canMove(move.card) || (move.transfer && !props.schedule)) {
@@ -93,7 +94,7 @@ function focus(move: Move) {
   } else if (move.transfer) {
     const remaining = groups.value.find((g) => g.id === move.column.id)?.cards
     void focusCard(remaining?.[move.index] ?? remaining?.at(-1))
-  }
+  } else void catchFocus(() => board.value) // The card has left this board.
 }
 
 function transfer(card: Card) {
@@ -220,7 +221,7 @@ const { press, dragging, drop, before, start, track, finish, cancel, click } = u
       {{ t('board.hidden', { count: hiddenCount }) }}
       <template v-for="(status, i) in hiddenIn" :key="status">{{ i ? ' · ' : '' }}<bdi>{{ status }}</bdi></template>
     </p>
-    <p v-if="!backlog && !cards.length && !hiddenCount && !groups.some((g) => g.count)" class="mb-4 text-muted">{{ t(sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
+    <p v-if="!backlog && !cards.length && !hiddenCount && !groups.some((g) => g.count)" class="mb-4 text-muted">{{ t(fits ? 'board.noMatch' : sprints ? 'sprint.emptyBoard' : 'board.start') }}</p>
     <div v-if="!backlog" class="mb-4 flex flex-wrap gap-2 md:hidden">
       <AppButton v-for="column in groups" :key="column.id" :data-column="column.id" :aria-pressed="active === column.id"
         :class="{ 'outline-4 outline-accent': drop?.column.id === column.id }"

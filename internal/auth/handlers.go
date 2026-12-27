@@ -128,12 +128,18 @@ func (s *Service) startSession(w http.ResponseWriter, r *http.Request, issuer st
 }
 
 func (s *Service) signOut(w http.ResponseWriter, r *http.Request) error {
+	var issuer string
 	if cookie, err := r.Cookie(cookieName); err == nil {
-		if _, err := s.DB.Exec(r.Context(), "DELETE FROM sessions WHERE token_hash = $1", hashSecret(cookie.Value)); err != nil {
+		err := s.DB.QueryRow(r.Context(), "DELETE FROM sessions WHERE token_hash = $1 RETURNING coalesce(issuer, '')", hashSecret(cookie.Value)).Scan(&issuer)
+		if err != nil && err != pgx.ErrNoRows {
 			return err
 		}
 	}
 	s.setCookie(w, r, "", -1)
+	if address := s.openID.signOutAddress(w, issuer); address != "" {
+		httpapi.JSON(w, http.StatusOK, api.SignedOut{Url: address})
+		return nil
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

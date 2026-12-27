@@ -3,8 +3,8 @@
 Gidora can tell other systems when something changes, such as a chat, a build server or a
 script of your own. It sends each event as JSON to an address that you choose.
 
-Only server administrators manage webhooks. There is no page for it yet, so use the API with an
-access token from your account page.
+Only server administrators manage webhooks: on the page **Webhooks**, which is linked from People, or
+with the API and an access token from their account page.
 
 > **What a webhook sends is what its owner can see, and administrators see everything outside
 > the trash.** That includes private projects, issues with a security level and comments that only
@@ -12,6 +12,9 @@ access token from your account page.
 > with JQL, and send only to systems that may know this.
 
 ## Set one up
+
+On the page, choose **Add webhook**. Gidora can make a random secret and shows it once. **Send test**
+says whether the receiver answers. The same with the API:
 
 ```bash
 curl -u you@example.com:TOKEN https://gidora.example.com/rest/gidora/1/webhook \
@@ -65,7 +68,8 @@ The body has `webhookEvent`, `timestamp` in milliseconds, `user` who did it, and
 ```
 
 `issue`, `comment` and `attachment` look as in the API's own answers, as they are **when the event is
-sent**, not when it happened. The `changelog` says what changed. Something that was deleted
+sent**, not when it happened. The `changelog` says what changed. A link between issues sends
+`jira:issue_updated` for both, with the field `Link`. Something that was deleted
 looks as it last did. Links in it start with `GIDORA_URL`, so set that.
 
 ### JQL
@@ -113,6 +117,20 @@ are queued and `lost` how many were given up.
 | `ownerLost` | The owner is no longer an active administrator. Send `{"takeOver": true}` to become the owner. |
 
 Once the cause is gone, `{"active": true}` turns a webhook on again. What happened in between isn't sent.
+
+## Past deliveries
+
+The page of a webhook lists its last 100 tries of the past seven days: the event, what it was about, when
+it was sent, how long it took and the status or problem. Neither what was sent nor what the receiver
+wrote is kept. The test isn't listed.
+
+**Send again** puts an event back into the queue. It is written again, with what the owner can see now,
+and keeps its identifier and `timestamp`. It arrives after newer events of the same issue. What was
+deleted can't be sent again.
+
+With the API, `GET /rest/gidora/1/webhook/1/deliveries` lists them, with `startAt` and `maxResults`, and
+`POST /rest/gidora/1/webhook/1/deliveries/{id}/send` sends one again. A 409 says why it can't, with one of the
+keys `waiting`, `off`, `owner`, `jql` or `gone` in `errors`.
 
 ## What isn't sent
 

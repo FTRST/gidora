@@ -36,16 +36,18 @@ const messages = new Map([
   ['oidc-inactive', 'oidc.inactive'],
 ])
 const failure = ref('')
+const signedOut = ref(false)
 const failureText = computed(() => passwords.value === false && ['oidc.failed', 'oidc.refused', 'oidc.unavailable'].includes(failure.value) ? 'oidc.failedOnly' : failure.value)
 
 onMounted(async () => {
   const saved = takeOidcReturn()
-  const { error, ...query } = route.query
+  const { error, 'signed-out': back, ...query } = route.query
+  signedOut.value = back !== undefined
   if (error !== undefined) {
     failure.value = (typeof error === 'string' && messages.get(error)) || 'oidc.failed'
     if (query.to === undefined && saved && saved !== '/') query.to = afterSignIn(saved)
-    void router.replace({ query, hash: route.hash })
   }
+  if (error !== undefined || signedOut.value) void router.replace({ query, hash: route.hash })
   try {
     const { data } = await api.GET('/rest/gidora/1/oidc')
     providers.value = data?.providers ?? []
@@ -76,6 +78,7 @@ async function submit() {
     <div role="alert">
       <p v-if="failure && passwords !== undefined" class="mb-4 font-bold text-accent">{{ t(failureText) }}</p>
     </div>
+    <p role="status" :class="{ 'mb-4': signedOut }">{{ signedOut ? t('oidc.signedOut') : '' }}</p>
     <p v-if="passwords === false && !providers.length" class="mb-4">{{ t('signIn.nobody') }}</p>
     <form v-if="passwords" id="sign-in" novalidate @submit.prevent="submit">
       <FormField :label="t('signIn.email')" :error="emailError"><TextInput v-model="email" type="email" autocomplete="username" /></FormField>

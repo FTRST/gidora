@@ -14,7 +14,8 @@ nothing limits repeated sign-in attempts.
   [SCIM](single-sign-on.md#let-the-provider-manage-accounts), changes there arrive when
   someone signs in again, and nobody is deactivated. SCIM hasn't been tried with a real
   provider, has no groups inside groups, and can't give the address of a deleted person to
-  a new one. Nobody is told by email about a new link to their account. An older invitation
+  a new one. Gidora doesn't notice when someone [signs out](designs/l8-provider-groups-signout.md)
+  at the provider only. Nobody is told by email about a new link to their account. An older invitation
   may show the removal button before a password was set. Ask an administrator
   for a password link first.
 - [Sprints](designs/b4-sprints.md) have no reports. A board shows
@@ -56,16 +57,23 @@ nothing limits repeated sign-in attempts.
   them as a [draft](designs/s10-workflow-diagram.md).
 - An import from Jira that hasn't finished can't be resumed after someone changes the
   statuses or moves of its workflow.
-- A project has one board. Only saved columns can have
-  [limits](designs/s11-column-limits.md).
+- [Boards](designs/s12-several-boards.md) show one project. All boards of a project share its
+  sprints and backlog, and completing a sprint also counts issues that a board's filter
+  hides. The page of an issue links to the first board, even if its filter leaves the issue out.
+  Only saved columns can have [limits](designs/s11-column-limits.md).
 - [Custom fields](designs/f8-field-contexts.md) have one default value for each group of
   projects, and none for people. Nothing replaces a choice on all issues at once.
   Unless you choose [columns](designs/f9-search-columns.md),
   search results show the first five custom fields used in JQL.
-- No [sub-tasks](paths/a6-epics-subtasks.md) or [links between issues](paths/a4-issue-links.md).
+- No [sub-tasks](paths/a6-epics-subtasks.md).
+- [Links between issues](designs/a4-issue-links.md) can't be added while creating an issue in the
+  web app, the Jira import leaves them out, and webhooks have no events of their own for them.
+  A link to another project, or to an issue with a security level, doesn't change when an issue was
+  updated. Moves don't check whether an issue is blocked. JQL has `linkedIssues()` but no
+  `issueLinkType`.
 - No [reports or dashboards](paths/README.md#reports-and-dashboards).
   The home page is almost empty.
-- The board has no filters. With [more than 1,000 issues](designs/p13-large-projects.md) it
+- People can't filter a board only for themselves. With [more than 1,000 issues](designs/p13-large-projects.md) it
   shows the first 100 of each column and more on demand. "Bottom" is then only offered
   when a column is loaded to its end. For people who can't change the order, a card that they
   move may appear in another place of the new column until they reload.
@@ -145,7 +153,7 @@ in English.
   [the decisions](compat/decisions.md) say where they differ.
   [More will follow](paths/README.md#rest-api).
 - One client has been tested, [jira-cli](compat/clients.md).
-- [Webhooks](webhooks.md) have no page yet and show no past deliveries. They send everything that
+- [Webhooks](webhooks.md) list past deliveries without what was sent. They send everything that
   their owner, an administrator, can see, and nothing about changes to many issues at once.
   Jira’s own operations for webhooks are missing.
 - No [apps](paths/README.md#webhooks-and-apps), and no

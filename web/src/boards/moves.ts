@@ -61,6 +61,8 @@ export async function offered(issueIdOrKey: string) {
 export function useMoves(
   initial: Card[], boardId: number, backlog: boolean, sprints: boolean, focus: (move: Move) => void,
   ask: (key: string, fields: Fields, move: string) => Promise<boolean>, refresh: () => void, changed: () => void,
+  /** Whether the filter of the board still finds the card. Left out without a filter. */
+  fits?: (card: Card) => Promise<boolean>,
 ) {
   const { t } = useI18n()
   const name = useNames()
@@ -78,6 +80,12 @@ export function useMoves(
     for (const card of added) seen.add(card.id)
     saved.value = saved.value.concat(added)
     return added
+  }
+
+  /** Takes a card away that the board no longer shows. */
+  function leave(id: string, why: string) {
+    saved.value = saved.value.filter((c) => c.id !== id)
+    if (why) message.value = why
   }
 
   let sending = Promise.resolve()
@@ -127,6 +135,7 @@ export function useMoves(
       let partial = false
       let code = 0
       let notOffered = false
+      let leaves = false
       try {
         if (relocates) {
           // One request, so that the issue can't get there without its position.
@@ -188,6 +197,10 @@ export function useMoves(
           if (fresh?.data?.fields) card.fields = fresh.data.fields
           else error.value = t('board.refreshFailed', { key })
           partial = true
+          leaves = !!fits && !await fits(card).catch(() => {
+            error.value = t('board.refreshFailed', { key })
+            return true
+          })
           code = 0
         }
         if (rank && !relocates) {
@@ -202,6 +215,7 @@ export function useMoves(
         else if (sprints && backlog) message.value = t('sprint.moved', { key, place: move.column.name, position })
         else if (backlog) message.value = t('backlog.reordered', { key, position })
         else message.value = t('board.moved', { key, status: name('status', to?.name ?? move.column.name), position })
+        if (leaves) leave(id, t('board.left', { key, status: name('status', to!.name) }))
         if (to || relocates || move.transfer) changed()
       } catch {
         paused.value = false
@@ -211,10 +225,11 @@ export function useMoves(
           : code === 404 && destination ? t('board.stale') : reason(code)
         if (partial) error.value = t('board.partial', { key, reason: why })
         else refuse(move.card, why)
+        if (leaves) leave(id, '')
         refresh()
       }
-      queue.value = queue.value.slice(1)
-      if (failed && !queue.value.length) focus(move)
+      queue.value = queue.value.slice(1).filter((m) => !leaves || m.card.id !== id)
+      if (leaves || failed && !queue.value.length) focus(move)
     }
   }
   return { cards, append, submit, choices, message, error }

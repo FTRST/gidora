@@ -189,6 +189,7 @@ async function submit() {
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/email">{{ t('email.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/device-alerts">{{ t('device.title') }}</RouterLink>
     <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/jira-import">{{ t('jira.title') }}</RouterLink>
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" to="/people/webhooks">{{ t('webhook.title') }}</RouterLink>
     <AppButton @click="start('people.add')">{{ t('people.add') }}</AppButton>
   </PageHeader>
   <div class="max-w-3xl">

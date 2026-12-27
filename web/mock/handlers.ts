@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
-import type { Doc, Flow, MockComment, MockFile, MockFilter, MockIssue, State } from './data.ts'
+import type { Doc, Flow, MockBoard, MockComment, MockFile, MockFilter, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
 import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
@@ -17,11 +17,13 @@ import { findGroup, groupHandlers } from './groups.ts'
 import { managerOf, provisioningHandlers } from './provisioning.ts'
 import { roleHandlers } from './roles.ts'
 import { schemeHandlers } from './schemes.ts'
+import { boardHandlers, boardIn, boardName, boardOf, fitsBoard } from './boards.ts'
 import { catalog, mockSearch, parse } from './jql.ts'
 import { reference, suggestions } from './suggestions.ts'
 import { can, findProject, getAllPermissions, getBulkPermissions, mine, requireAccess } from './permissions.ts'
 import { boardType, activeSprint, hasSprints, isIn, isListed, setSprint, sprintHandlers, sprintOf, type Place } from './sprints.ts'
 import { jira } from './jira.ts'
+import { linkHandlers } from './links.ts'
 import { draftHandlers } from './drafts.ts'
 import { workflowHandlers, flowOf, offered, unavailable, columns } from './workflows.ts'
 import { issueTypeHandlers } from './issueTypes.ts'
@@ -41,7 +43,7 @@ export interface Context<Id extends OperationId> {
   files?: Omit<MockFile, 'id' | 'author' | 'created'>[]
 }
 type MoveOperation = 'rankIssues' | 'moveIssuesToBacklogForBoard' | 'moveIssuesToBoard' | 'moveIssuesToSprintAndRank'
-export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : never) }
+export type Handlers = { [Id in OperationId]: (c: Context<Id>) => Reply<Id> | (Id extends MoveOperation | 'getNews' | 'startOidc' | 'finishOidc' | 'finishOidcAt' | 'finishSignOut' | 'getAttachmentContent' | 'getAttachmentThumbnail' ? Response : Id extends 'signOut' ? undefined | Response : never) }
 
 type Any = Pick<Context<OperationId>, 'state' | 'params' | 'query'>
 const newId = (state: State) => String(state.nextId++)
@@ -165,11 +167,6 @@ function filterWithColumns(c: Any) {
   const f = c.state.filters.find((x) => x.owner === c.state.me && x.id === c.params.id)
   if (!f) throw new ApiError(400, 'Filter not found.')
   return f
-}
-function boardOf({ state, params }: Any) {
-  const b = state.boards.find((x) => String(x.id) === params.boardId)
-  if (!b || !can(state, 'BROWSE_PROJECTS', b.projectId)) throw notFound('The board')
-  return b
 }
 function userOf(state: State, accountId: string | null | undefined) {
   const u = state.users.find((x) => x.accountId === accountId)
@@ -401,7 +398,10 @@ function rankIssues(c: Context<MoveOperation>, to?: Place) {
 }
 
 function boardIssues(c: Any, place: Place, statuses?: string[]) {
-  const board = typeof place === 'object' ? place : statuses ? { projectId: projectOf(c).id } : boardOf(c)
+  const board = typeof place === 'object' ? place : statuses ? boardIn(c) : boardOf(c)
+  const only = statuses && c.query.get('issueId')
+  if (only && !/^[1-9]\d*$/.test(only)) throw new ApiError(400, 'issueId must be the ID of an issue.')
+  const fits = place === 'board' && 'jql' in board ? fitsBoard(c.state, board) : () => true
   if (c.query.has('jql')) throw new ApiError(400, 'Board issues cannot be filtered with jql yet.')
   if (c.query.has('startAt')) throw new ApiError(400, 'Use nextPageToken instead of startAt for board issues.')
   const token = c.query.get('nextPageToken')
@@ -411,7 +411,7 @@ function boardIssues(c: Any, place: Place, statuses?: string[]) {
     || token.split('.').some((part) => BigInt(part) > 9223372036854775807n))) throw new ApiError(400, 'Invalid page token.')
   const [rank, id] = (token ?? '0.0').split('.').map(Number)
   const size = Math.min(100, Number(max ?? 50))
-  const found = c.state.issues.filter((i) => i.projectId === board.projectId && seesIssue(c.state, i) && isIn(c.state, i, place) && (!statuses || statuses.includes(i.statusId)) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
+  const found = c.state.issues.filter((i) => i.projectId === board.projectId && seesIssue(c.state, i) && isIn(c.state, i, place) && fits(i) && (!only || i.id === only) && (!statuses || statuses.includes(i.statusId)) && (rankOf(i) > rank! || rankOf(i) === rank && Number(i.id) > id!))
   const issues = found.slice(0, size)
   const last = issues.at(-1)
   return { issues, isLast: found.length <= size, ...(last && found.length > size && { nextPageToken: `${rankOf(last)}.${last.id}` }) }
@@ -432,6 +432,7 @@ function editableFields(view: Views, types: { id: string }[]) {
 const readOnlyFields = [
   { key: 'security', name: 'Security level', schema: schema('securitylevel', 'security') },
   { key: 'attachment', name: 'Attachments', schema: schema('array', 'attachment', 'attachment') },
+  { key: 'issuelinks', name: 'Linked issues', schema: schema('array', 'issuelinks', 'issuelinks') },
   { key: 'watches', name: 'Watchers', schema: schema('watches', 'watches') },
   { key: 'sprint', name: 'Sprint', schema: schema('sprint', 'sprint') },
   { key: 'closedSprints', name: 'Closed sprints', schema: schema('sprints', 'closedSprints') },
@@ -584,7 +585,8 @@ export const handlers: Handlers = {
   getOidc: ({ state }) => ({ passwords: state.signInSettings.passwords, providers: state.providers }),
   getSignInSettings: ({ state }) => {
     admin(state)
-    return { ...state.signInSettings, providers: state.providers, viaProvider: state.viaProvider }
+    const providers = state.providers.map((p) => ({ ...p, groupsClaim: 'groups', signOut: state.signsOutThere.has(p.id) }))
+    return { ...state.signInSettings, providers, viaProvider: !!state.viaProvider }
   },
   changeSignInSettings: ({ state, body }) => {
     admin(state)
@@ -625,11 +627,14 @@ export const handlers: Handlers = {
     if (!mei.active) return redirect('/sign-in?error=oidc-inactive')
     links.add(provider.id)
     state.me = mei.accountId
-    state.signedIn = state.viaProvider = true
+    state.signedIn = true
+    state.viaProvider = provider.id
     return redirect(dest)
   },
   finishOidc: ({ state }) => finishLink(state, 'main'),
   finishOidcAt: ({ state, params }) => finishLink(state, params.providerId!),
+  // The way back from the provider, which isn't part of the mock.
+  finishSignOut: ({ query }) => redirect(query.get('state') === 'mock' ? '/sign-in?signed-out' : '/sign-in'),
   getOidcLink: ({ state }) => ({
     hasPassword: state.passwords.get(state.me) !== '',
     links: [
@@ -669,7 +674,7 @@ export const handlers: Handlers = {
     passwordsAllowed(c.state)
     const found = c.state.users.find((u) => u.active && u.emailAddress === c.body.email.trim().toLowerCase())
     if (!found || !c.body.password || (c.state.passwords.has(found.accountId) && c.state.passwords.get(found.accountId) !== hash(c.body.password))) throw new ApiError(401, 'The email address or password is wrong.')
-    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: false })
+    Object.assign(c.state, { me: found.accountId, signedIn: true, viaProvider: '' })
     c.state.devices = c.state.devices.filter((d) => !d.current)
     return session(c)
   },
@@ -677,7 +682,9 @@ export const handlers: Handlers = {
     state.signedIn = false
     state.devices = state.devices.filter((d) => !d.current)
     state.news.forEach((send) => send())
-    return undefined
+    const there = state.signsOutThere.has(state.viaProvider)
+    state.viaProvider = ''
+    return there ? Response.json({ url: '/rest/gidora/1/oidc/signed-out?state=mock' }) : undefined
   },
   getApiTokens: ({ state }) => state.tokens,
   createApiToken: ({ state, body }) => {
@@ -796,7 +803,7 @@ export const handlers: Handlers = {
     const id = newId(state)
     state.projectSchemes.set(id, state.defaultScheme)
     state.projects.push({ id, key: body.key, name: body.name.trim(), description: body.description ?? '', leadAccountId: lead.accountId })
-    state.boards.push({ id: Number(newId(state)), name: body.name.trim(), type: 'kanban', projectId: id })
+    state.boards.push({ id: Number(newId(state)), projectId: id, jql: '' })
     state.roleMembers.add(`${id}/1/${lead.accountId}`)
     return { id: Number(id), key: body.key, self: `${view.api}/project/${id}` }
   },
@@ -811,11 +818,7 @@ export const handlers: Handlers = {
       p.key = key
       for (const i of c.state.issues) if (i.projectId === p.id) i.key = i.key.replace(/^[^-]+/, key)
     }
-    if (c.body.name !== undefined) {
-      p.name = c.body.name
-      const board = c.state.boards.find((b) => b.projectId === p.id)
-      if (board) board.name = p.name
-    }
+    if (c.body.name !== undefined) p.name = c.body.name
     if (c.body.description !== undefined) p.description = c.body.description
     if (c.body.leadAccountId) p.leadAccountId = userOf(c.state, c.body.leadAccountId).accountId
     setRole(c.state, p.id, p.leadAccountId, 1)
@@ -898,6 +901,7 @@ export const handlers: Handlers = {
     requireAccess(c.state, issueOf(c).projectId, 'DELETE_ISSUES', issueOf(c))
     const issue = issueOf(c)
     c.state.issues = c.state.issues.filter((i) => i !== issue)
+    c.state.issueLinks = c.state.issueLinks.filter((l) => l.source !== issue.id && l.destination !== issue.id)
     return undefined
   },
   assignIssue: (c) => {
@@ -1015,7 +1019,8 @@ export const handlers: Handlers = {
   getChangeLogs: (c) => {
     const ids = new Set(activeFields(c.state).map((f) => f.id))
     const changes = issueOf(c).changes.map((entry) => ({
-      ...entry, items: entry.items.filter((x) => !x.field.startsWith('customfield_') || ids.has(x.field)),
+      ...entry, items: entry.items.filter((x) => (!x.field.startsWith('customfield_') || ids.has(x.field))
+        && (!x.linked || c.state.issues.some((i) => i.id === x.linked && seesIssue(c.state, i)))),
     }))
     return page(c.query, changes.filter((x) => x.items.length).map(c.view.change))
   },
@@ -1154,6 +1159,11 @@ export const handlers: Handlers = {
   searchPriorities: ({ view, query }) => page(query, priorities.map((p) => view.priority(p.id))),
   ...issueTypeHandlers(admin, page, record),
   ...resolutionHandlers(admin, page, record),
+  ...linkHandlers(findIssue, (state, issue, input) => {
+    requireAccess(state, issue.projectId, 'ADD_COMMENTS', issue)
+    const comment = addComment(state, issue, newComment(state, issue, input))
+    notify(state, issue, { commentId: comment.id, inComment: mentioned(comment.body) })
+  }),
   getStatuses: ({ state, view }) => state.statuses.map((s) => view.status(s.id)),
   getStatusCategories: ({ view }) => statusCategories.map((c) => view.category(c.id)),
   getAllStatuses: (c) => {
@@ -1274,43 +1284,39 @@ export const handlers: Handlers = {
     const order = query.get('orderBy')?.trim() || 'name'
     if (!['name', '+name', '-name'].includes(order)) throw new ApiError(400, 'Choose a board name order.')
     const found = state.boards.filter((b) => can(state, 'BROWSE_PROJECTS', b.projectId) && (!wanted || project === b.projectId)
-      && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), b.name)
+      && ((!other && (!location || located === b.projectId)) !== negate) && matches(query.get('name'), boardName(state, b))
       && (!query.has('type') || query.get('type') === boardType(state, b)) && !query.has('filterId'))
-    found.sort((a, b) => (order === '-name' ? -1 : 1) * a.name.localeCompare(b.name) || a.id - b.id)
+    found.sort((a, b) => (order === '-name' ? -1 : 1) * boardName(state, a).localeCompare(boardName(state, b)) || a.id - b.id)
     return page(query, found.map(view.board))
   },
-  createBoard: ({ state, view, body }) => {
-    if (!body.name?.trim()) throw new ApiError(400, 'Enter a name.')
-    const project = findProject(state, body.location?.projectKeyOrId)
-    requireAccess(state, project.id)
-    const board = { id: Number(newId(state)), name: body.name.trim(), type: body.type ?? 'kanban', projectId: project.id }
-    state.boards.push(board)
-    return view.board(board)
-  },
+  ...boardHandlers,
   getBoard: (c) => c.view.board(boardOf(c)),
-  deleteBoard: (c) => {
-    const board = boardOf(c)
-    requireAccess(c.state, board.projectId)
-    c.state.boards = c.state.boards.filter((b) => b !== board)
-    return undefined
-  },
   getBoardColumns: (c) => {
     const { state, view } = c
-    const { id } = projectOf(c)
+    const board = boardIn(c)
+    const id = board.projectId
     const counts: Record<string, number> = {}
     const all = can(state, 'TRANSITION_ISSUES', id)
     const ids: string[] = []
+    const shown = boardColumns(state, board)
+    const rest = { automatic: !board.columns, columns: shown, statuses: columns(state, id).map((x) => view.status(x.id)) }
+    let fits: ReturnType<typeof fitsBoard>
+    try {
+      fits = fitsBoard(state, board)
+    } catch {
+      return { ...rest, counts, filter: 'unknown' as const }
+    }
+    const shows = (i: MockIssue) => isIn(state, i, 'board') && fits(i)
     for (const i of state.issues) {
-      if (i.projectId !== id || !seesIssue(state, i) || !isIn(state, i, 'board')) continue
+      if (i.projectId !== id || !seesIssue(state, i) || !shows(i)) continue
       counts[i.statusId] = (counts[i.statusId] ?? 0) + 1
       if (!all && can(state, 'TRANSITION_ISSUES', id, state.me, i)) ids.push(i.id)
     }
-    const shown = boardColumns(state, id)
     const sums = estimates(state, id, (i) => {
-      const at = isIn(state, i, 'board') ? shown.findIndex((x) => x.statuses.includes(i.statusId)) : -1
+      const at = shows(i) ? shown.findIndex((x) => x.statuses.includes(i.statusId)) : -1
       return at < 0 ? undefined : String(at)
     })
-    return { automatic: !state.boardColumns.has(id), counts, transitionIssueIds: ids.length ? ids : undefined, estimates: sums, columns: shown, statuses: columns(state, id).map((x) => view.status(x.id)) }
+    return { ...rest, counts, transitionIssueIds: ids.length ? ids : undefined, estimates: sums, ...(board.jql && { filter: 'works' as const }) }
   },
   getColumnIssues: (c) => {
     const statuses = c.query.getAll('status')
@@ -1320,10 +1326,11 @@ export const handlers: Handlers = {
   },
   setBoardColumns: (c) => {
     const { state, body } = c
-    const { id } = projectOf(c)
+    const board = boardIn(c)
+    const id = board.projectId
     if (!can(state, 'ADMINISTER_PROJECTS', id)) throw new ApiError(403, 'You don’t have permission to make this change.')
-    if (body.seen && (body.seen.automatic === state.boardColumns.has(id) || JSON.stringify(body.seen.columns.map((x) => [x.name, x.statuses, x.min, x.max]))
-      !== JSON.stringify(boardColumns(state, id).map((x) => [x.name, x.statuses, x.min, x.max])))) throw new ApiError(409, 'The columns changed.')
+    if (body.seen && (body.seen.automatic === !!board.columns || JSON.stringify(body.seen.columns.map((x) => [x.name, x.statuses, x.min, x.max]))
+      !== JSON.stringify(boardColumns(state, board).map((x) => [x.name, x.statuses, x.min, x.max])))) throw new ApiError(409, 'The columns changed.')
     const names = body.columns.map((x) => x.name.trim().toLowerCase())
     const used = body.columns.flatMap((x) => x.statuses)
     const known = columns(state, id).map((x) => x.id)
@@ -1335,14 +1342,13 @@ export const handlers: Handlers = {
         throw new ApiError(400, '', { columns: 'Check the column limits.' })
       }
     }
-    if (names.length) state.boardColumns.set(id, body.columns.map((x) => ({ name: x.name.trim(), statuses: [...x.statuses], min: x.min ?? undefined, max: x.max ?? undefined })))
-    else state.boardColumns.delete(id)
+    board.columns = names.length ? body.columns.map((x) => ({ name: x.name.trim(), statuses: [...x.statuses], min: x.min ?? undefined, max: x.max ?? undefined })) : undefined
     return undefined
   },
   getConfiguration: (c) => {
     const board = boardOf(c)
     const { id, self, name, type, location } = c.view.board(board)
-    const groups = boardColumns(c.state, board.projectId)
+    const groups = boardColumns(c.state, board)
     const constraintType = groups.some((x) => x.min !== undefined || x.max !== undefined) ? 'issueCount' : 'none'
     const field = estimateField(c.state, board.projectId)
     const estimation = field ? { type: 'field', field: { fieldId: field.id, displayName: field.name } } : type === 'scrum' ? { type: 'none' } : undefined
@@ -1371,10 +1377,9 @@ export const handlers: Handlers = {
   ...estimateHandlers(issueOf, applyFields),
 }
 
-function boardColumns(state: State, project: string): components['schemas']['BoardColumn'][] {
-  const all = columns(state, project)
-  const chosen = state.boardColumns.get(project)
-  return chosen?.map((x) => ({ ...x, statuses: all.map((y) => y.id).filter((id) => x.statuses.includes(id)) }))
+function boardColumns(state: State, board: MockBoard): components['schemas']['BoardColumn'][] {
+  const all = columns(state, board.projectId)
+  return board.columns?.map((x) => ({ ...x, statuses: all.map((y) => y.id).filter((id) => x.statuses.includes(id)) }))
     ?? all.map((x) => ({ name: x.name, statuses: [x.id] }))
 }
 

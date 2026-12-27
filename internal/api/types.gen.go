@@ -106,6 +106,27 @@ func (e ApprovalConfigurationExclude) Valid() bool {
 	}
 }
 
+// Defines values for BoardColumnsFilter.
+const (
+	BoardColumnsFilterSlow    BoardColumnsFilter = "slow"
+	BoardColumnsFilterUnknown BoardColumnsFilter = "unknown"
+	BoardColumnsFilterWorks   BoardColumnsFilter = "works"
+)
+
+// Valid indicates whether the value is a known member of the BoardColumnsFilter enum.
+func (e BoardColumnsFilter) Valid() bool {
+	switch e {
+	case BoardColumnsFilterSlow:
+		return true
+	case BoardColumnsFilterUnknown:
+		return true
+	case BoardColumnsFilterWorks:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CompoundClauseOperator.
 const (
 	And CompoundClauseOperator = "and"
@@ -1723,6 +1744,30 @@ func (e ProjectNotificationChoicesStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProviderSettingsGroupsProblem.
+const (
+	ProviderSettingsGroupsProblemMissing  ProviderSettingsGroupsProblem = "missing"
+	ProviderSettingsGroupsProblemPerson   ProviderSettingsGroupsProblem = "person"
+	ProviderSettingsGroupsProblemUnusable ProviderSettingsGroupsProblem = "unusable"
+	ProviderSettingsGroupsProblemUserinfo ProviderSettingsGroupsProblem = "userinfo"
+)
+
+// Valid indicates whether the value is a known member of the ProviderSettingsGroupsProblem enum.
+func (e ProviderSettingsGroupsProblem) Valid() bool {
+	switch e {
+	case ProviderSettingsGroupsProblemMissing:
+		return true
+	case ProviderSettingsGroupsProblemPerson:
+		return true
+	case ProviderSettingsGroupsProblemUnusable:
+		return true
+	case ProviderSettingsGroupsProblemUserinfo:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisioningProblem.
 const (
 	ProvisioningProblemAddress       ProvisioningProblem = "address"
@@ -2299,6 +2344,27 @@ func (e VisibilityType) Valid() bool {
 	case VisibilityTypeGroup:
 		return true
 	case VisibilityTypeRole:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebhookDeliveryAboutType.
+const (
+	WebhookDeliveryAboutTypeIssue   WebhookDeliveryAboutType = "issue"
+	WebhookDeliveryAboutTypeProject WebhookDeliveryAboutType = "project"
+	WebhookDeliveryAboutTypeSprint  WebhookDeliveryAboutType = "sprint"
+)
+
+// Valid indicates whether the value is a known member of the WebhookDeliveryAboutType enum.
+func (e WebhookDeliveryAboutType) Valid() bool {
+	switch e {
+	case WebhookDeliveryAboutTypeIssue:
+		return true
+	case WebhookDeliveryAboutTypeProject:
+		return true
+	case WebhookDeliveryAboutTypeSprint:
 		return true
 	default:
 		return false
@@ -3189,12 +3255,18 @@ type BoardColumns struct {
 	Counts map[string]int `json:"counts"`
 
 	// Estimates Omitted while estimates are off.
-	Estimates *Estimates      `json:"estimates,omitempty"`
-	Statuses  []StatusDetails `json:"statuses"`
+	Estimates *Estimates `json:"estimates,omitempty"`
+
+	// Filter Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works.
+	Filter   *BoardColumnsFilter `json:"filter,omitempty"`
+	Statuses []StatusDetails     `json:"statuses"`
 
 	// TransitionIssueIds Visible board issue IDs with an issue grant for TRANSITION_ISSUES. Omitted for project-wide transition permission or no matches.
 	TransitionIssueIds *[]string `json:"transitionIssueIds,omitempty"`
 }
+
+// BoardColumnsFilter Whether the board could be filtered for this person. Left out without a filter. The counts are empty unless it works.
+type BoardColumnsFilter string
 
 // BoardColumnsChange defines model for BoardColumnsChange.
 type BoardColumnsChange struct {
@@ -3783,6 +3855,17 @@ type FieldWasClause struct {
 // FieldWasClauseOperator defines model for FieldWasClause.Operator.
 type FieldWasClauseOperator string
 
+// Fields defines model for Fields.
+type Fields struct {
+	Assignee     *UserDetails         `json:"assignee,omitempty"`
+	IssueType    *IssueTypeDetails    `json:"issueType,omitempty"`
+	Issuetype    *IssueTypeDetails    `json:"issuetype,omitempty"`
+	Priority     *Priority            `json:"priority,omitempty"`
+	Status       *StatusDetails       `json:"status,omitempty"`
+	Summary      *string              `json:"summary,omitempty"`
+	Timetracking *TimeTrackingDetails `json:"timetracking,omitempty"`
+}
+
 // Filter defines model for Filter.
 type Filter struct {
 	ApproximateLastUsed *time.Time               `json:"approximateLastUsed,omitempty"`
@@ -4027,6 +4110,7 @@ type IssueFields struct {
 	Created              *string           `json:"created,omitempty"`
 	Description          *RichTextDocument `json:"description"`
 	Duedate              *string           `json:"duedate"`
+	Issuelinks           *[]IssueLinkEnd   `json:"issuelinks,omitempty"`
 	Issuetype            *IssueTypeDetails `json:"issuetype,omitempty"`
 	Labels               *[]string         `json:"labels,omitempty"`
 	Priority             *Priority         `json:"priority,omitempty"`
@@ -4040,6 +4124,47 @@ type IssueFields struct {
 	Updated              *string           `json:"updated,omitempty"`
 	Watches              *Watchers         `json:"watches,omitempty"`
 	AdditionalProperties map[string]any    `json:"-"`
+}
+
+// IssueLink defines model for IssueLink.
+type IssueLink struct {
+	Id           *string       `json:"id,omitempty"`
+	InwardIssue  LinkedIssue   `json:"inwardIssue"`
+	OutwardIssue LinkedIssue   `json:"outwardIssue"`
+	Self         *string       `json:"self,omitempty"`
+	Type         IssueLinkType `json:"type"`
+}
+
+// IssueLinkEnd defines model for IssueLinkEnd.
+type IssueLinkEnd struct {
+	Id           string        `json:"id"`
+	InwardIssue  *LinkedIssue  `json:"inwardIssue,omitempty"`
+	OutwardIssue *LinkedIssue  `json:"outwardIssue,omitempty"`
+	Self         string        `json:"self"`
+	Type         IssueLinkType `json:"type"`
+}
+
+// IssueLinkType defines model for IssueLinkType.
+type IssueLinkType struct {
+	Id      *string `json:"id,omitempty"`
+	Inward  *string `json:"inward,omitempty"`
+	Name    *string `json:"name,omitempty"`
+	Outward *string `json:"outward,omitempty"`
+	Self    *string `json:"self,omitempty"`
+}
+
+// IssueLinkTypeInUse defines model for IssueLinkTypeInUse.
+type IssueLinkTypeInUse struct {
+	Id      string `json:"id"`
+	Inward  string `json:"inward"`
+	Links   int64  `json:"links"`
+	Name    string `json:"name"`
+	Outward string `json:"outward"`
+}
+
+// IssueLinkTypes defines model for IssueLinkTypes.
+type IssueLinkTypes struct {
+	IssueLinkTypes *[]IssueLinkType `json:"issueLinkTypes,omitempty"`
 }
 
 // IssueScreen defines model for IssueScreen.
@@ -4764,6 +4889,22 @@ type LimitExceededResponseBean struct {
 	ScopeId         *string `json:"scope_id,omitempty"`
 }
 
+// LinkIssueRequestJsonBean defines model for LinkIssueRequestJsonBean.
+type LinkIssueRequestJsonBean struct {
+	Comment      *Comment      `json:"comment,omitempty"`
+	InwardIssue  LinkedIssue   `json:"inwardIssue"`
+	OutwardIssue LinkedIssue   `json:"outwardIssue"`
+	Type         IssueLinkType `json:"type"`
+}
+
+// LinkedIssue defines model for LinkedIssue.
+type LinkedIssue struct {
+	Fields *Fields `json:"fields,omitempty"`
+	Id     *string `json:"id,omitempty"`
+	Key    *string `json:"key,omitempty"`
+	Self   *string `json:"self,omitempty"`
+}
+
 // ListOperand defines model for ListOperand.
 type ListOperand struct {
 	EncodedOperand *string                  `json:"encodedOperand,omitempty"`
@@ -4841,6 +4982,12 @@ type NewDevice struct {
 	Endpoint string `json:"endpoint"`
 	Name     string `json:"name"`
 	P256dh   string `json:"p256dh"`
+}
+
+// NewProjectBoard defines model for NewProjectBoard.
+type NewProjectBoard struct {
+	Jql  *string `json:"jql,omitempty"`
+	Name string  `json:"name"`
 }
 
 // NewProvisioningToken defines model for NewProvisioningToken.
@@ -5359,6 +5506,27 @@ type ProjectAndIssueTypePair struct {
 	ProjectId   string `json:"projectId"`
 }
 
+// ProjectBoard defines model for ProjectBoard.
+type ProjectBoard struct {
+	Id int64 `json:"id"`
+
+	// Jql Empty without a filter.
+	Jql  string `json:"jql"`
+	Name string `json:"name"`
+}
+
+// ProjectBoardChange What is left out stays as it is.
+type ProjectBoardChange struct {
+	// Jql Empty text removes the filter.
+	Jql  *string `json:"jql,omitempty"`
+	Name *string `json:"name,omitempty"`
+}
+
+// ProjectBoards defines model for ProjectBoards.
+type ProjectBoards struct {
+	Values []ProjectBoard `json:"values"`
+}
+
 // ProjectCategory defines model for ProjectCategory.
 type ProjectCategory struct {
 	Description *string `json:"description,omitempty"`
@@ -5552,6 +5720,19 @@ type ProviderGroup struct {
 	GroupId       string `json:"groupId"`
 	ProviderGroup string `json:"providerGroup"`
 }
+
+// ProviderSettings defines model for ProviderSettings.
+type ProviderSettings struct {
+	GroupsClaim     string                         `json:"groupsClaim"`
+	GroupsProblem   *ProviderSettingsGroupsProblem `json:"groupsProblem,omitempty"`
+	GroupsProblemAt *time.Time                     `json:"groupsProblemAt,omitempty"`
+	Id              string                         `json:"id"`
+	Name            string                         `json:"name"`
+	SignOut         bool                           `json:"signOut"`
+}
+
+// ProviderSettingsGroupsProblem defines model for ProviderSettings.GroupsProblem.
+type ProviderSettingsGroupsProblem string
 
 // Provisioning defines model for Provisioning.
 type Provisioning struct {
@@ -5906,12 +6087,17 @@ type SignInSettings struct {
 	GroupsProvider      string                     `json:"groupsProvider"`
 	GroupsSource        SignInSettingsGroupsSource `json:"groupsSource"`
 	Passwords           bool                       `json:"passwords"`
-	Providers           []SignInProvider           `json:"providers"`
+	Providers           []ProviderSettings         `json:"providers"`
 	ViaProvider         bool                       `json:"viaProvider"`
 }
 
 // SignInSettingsGroupsSource defines model for SignInSettings.GroupsSource.
 type SignInSettingsGroupsSource string
+
+// SignedOut defines model for SignedOut.
+type SignedOut struct {
+	Url string `json:"url"`
+}
 
 // SimpleLink defines model for SimpleLink.
 type SimpleLink struct {
@@ -6430,6 +6616,16 @@ type TaskProgressBeanObject struct {
 // TaskProgressBeanObjectStatus defines model for TaskProgressBeanObject.Status.
 type TaskProgressBeanObjectStatus string
 
+// TimeTrackingDetails defines model for TimeTrackingDetails.
+type TimeTrackingDetails struct {
+	OriginalEstimate         *string `json:"originalEstimate,omitempty"`
+	OriginalEstimateSeconds  *int64  `json:"originalEstimateSeconds,omitempty"`
+	RemainingEstimate        *string `json:"remainingEstimate,omitempty"`
+	RemainingEstimateSeconds *int64  `json:"remainingEstimateSeconds,omitempty"`
+	TimeSpent                *string `json:"timeSpent,omitempty"`
+	TimeSpentSeconds         *int64  `json:"timeSpentSeconds,omitempty"`
+}
+
 // TransitionUpdateDTO defines model for TransitionUpdateDTO.
 type TransitionUpdateDTO struct {
 	Actions              *[]*WorkflowRuleConfiguration `json:"actions,omitempty"`
@@ -6689,6 +6885,54 @@ type WebhookChange struct {
 	TakeOver *bool   `json:"takeOver,omitempty"`
 	Url      *string `json:"url,omitempty"`
 }
+
+// WebhookDeliveries defines model for WebhookDeliveries.
+type WebhookDeliveries struct {
+	IsLast     bool              `json:"isLast"`
+	MaxResults int32             `json:"maxResults"`
+	StartAt    int64             `json:"startAt"`
+	Total      int64             `json:"total"`
+	Values     []WebhookDelivery `json:"values"`
+}
+
+// WebhookDelivery One try to send an event. Neither what was sent nor what the receiver wrote is kept.
+type WebhookDelivery struct {
+	About struct {
+		Id string `json:"id"`
+
+		// Name The key of the issue or the name, if the caller can see it now.
+		Name *string                  `json:"name,omitempty"`
+		Type WebhookDeliveryAboutType `json:"type"`
+	} `json:"about"`
+
+	// Again Whether the event can be sent again while the webhook is on. Only the last try of an event says so.
+	Again bool `json:"again"`
+
+	// Attempt The number of the try, from 1.
+	Attempt  int32        `json:"attempt"`
+	Event    WebhookEvent `json:"event"`
+	Happened time.Time    `json:"happened"`
+	Id       string       `json:"id"`
+
+	// Identifier As in X-Atlassian-Webhook-Identifier, the same in every try.
+	Identifier string `json:"identifier"`
+
+	// Milliseconds How long the try took.
+	Milliseconds int32 `json:"milliseconds"`
+
+	// Problem address also stands for a name that doesn't exist.
+	Problem *WebhookProblem `json:"problem,omitempty"`
+	Status  *int32          `json:"status,omitempty"`
+
+	// Time When it was tried.
+	Time time.Time `json:"time"`
+
+	// Waiting This was the last try so far, and there will be another.
+	Waiting bool `json:"waiting"`
+}
+
+// WebhookDeliveryAboutType defines model for WebhookDelivery.About.Type.
+type WebhookDeliveryAboutType string
 
 // WebhookEvent defines model for WebhookEvent.
 type WebhookEvent string
@@ -7776,6 +8020,11 @@ type LinkOidcJSONBody struct {
 	Provider *string `json:"provider,omitempty"`
 }
 
+// FinishSignOutParams defines parameters for FinishSignOut.
+type FinishSignOutParams struct {
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+}
+
 // StartOidcParams defines parameters for StartOidc.
 type StartOidcParams struct {
 	Return   *string `form:"return,omitempty" json:"return,omitempty"`
@@ -7794,12 +8043,30 @@ type GetProjectAccessParams struct {
 	AccountId string `form:"accountId" json:"accountId"`
 }
 
+// GetBoardColumnsParams defines parameters for GetBoardColumns.
+type GetBoardColumnsParams struct {
+	// BoardId A board of this project. Without it, the first one.
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+}
+
+// SetBoardColumnsParams defines parameters for SetBoardColumns.
+type SetBoardColumnsParams struct {
+	// BoardId A board of this project. Without it, the first one.
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+}
+
 // GetColumnIssuesParams defines parameters for GetColumnIssues.
 type GetColumnIssuesParams struct {
 	Status        []string  `form:"status" json:"status"`
 	NextPageToken *string   `form:"nextPageToken,omitempty" json:"nextPageToken,omitempty"`
 	MaxResults    *int32    `form:"maxResults,omitempty" json:"maxResults,omitempty"`
 	Fields        *[]string `form:"fields,omitempty" json:"fields,omitempty"`
+
+	// BoardId A board of this project. Without it, the first one.
+	BoardId *int64 `form:"boardId,omitempty" json:"boardId,omitempty"`
+
+	// IssueId Only this issue, if it is among them.
+	IssueId *int64 `form:"issueId,omitempty" json:"issueId,omitempty"`
 }
 
 // GetClosedSprintsParams defines parameters for GetClosedSprints.
@@ -7840,6 +8107,12 @@ type SetRoleDetailsJSONBody struct {
 
 // SetRoleDetailsJSONBodyDefault defines model for SetRoleDetailsJSONBody.Default.
 type SetRoleDetailsJSONBodyDefault bool
+
+// GetWebhookDeliveriesParams defines parameters for GetWebhookDeliveries.
+type GetWebhookDeliveriesParams struct {
+	StartAt    *int64 `form:"startAt,omitempty" json:"startAt,omitempty"`
+	MaxResults *int32 `form:"maxResults,omitempty" json:"maxResults,omitempty"`
+}
 
 // DiscardWorkflowDraftParams defines parameters for DiscardWorkflowDraft.
 type DiscardWorkflowDraftParams struct {
@@ -7990,6 +8263,15 @@ type DoTransitionJSONRequestBody = IssueUpdateDetails
 // AddWatcherJSONRequestBody defines body for AddWatcher for application/json ContentType.
 type AddWatcherJSONRequestBody = AddWatcherJSONBody
 
+// LinkIssuesJSONRequestBody defines body for LinkIssues for application/json ContentType.
+type LinkIssuesJSONRequestBody = LinkIssueRequestJsonBean
+
+// CreateIssueLinkTypeJSONRequestBody defines body for CreateIssueLinkType for application/json ContentType.
+type CreateIssueLinkTypeJSONRequestBody = IssueLinkType
+
+// UpdateIssueLinkTypeJSONRequestBody defines body for UpdateIssueLinkType for application/json ContentType.
+type UpdateIssueLinkTypeJSONRequestBody = IssueLinkType
+
 // CreateIssueSecuritySchemeJSONRequestBody defines body for CreateIssueSecurityScheme for application/json ContentType.
 type CreateIssueSecuritySchemeJSONRequestBody = CreateIssueSecuritySchemeDetails
 
@@ -8089,6 +8371,9 @@ type UpdateWorkflowsJSONRequestBody = WorkflowUpdateRequest
 // SetAutoWatchJSONRequestBody defines body for SetAutoWatch for application/json ContentType.
 type SetAutoWatchJSONRequestBody = SetAutoWatchJSONBody
 
+// UpdateBoardJSONRequestBody defines body for UpdateBoard for application/json ContentType.
+type UpdateBoardJSONRequestBody = ProjectBoardChange
+
 // SetDeviceSettingsJSONRequestBody defines body for SetDeviceSettings for application/json ContentType.
 type SetDeviceSettingsJSONRequestBody = DeviceSettings
 
@@ -8157,6 +8442,9 @@ type SetBacklogSettingsJSONRequestBody = BacklogSettings
 
 // SetBoardColumnsJSONRequestBody defines body for SetBoardColumns for application/json ContentType.
 type SetBoardColumnsJSONRequestBody = BoardColumnsChange
+
+// CreateProjectBoardJSONRequestBody defines body for CreateProjectBoard for application/json ContentType.
+type CreateProjectBoardJSONRequestBody = NewProjectBoard
 
 // SetEstimationJSONRequestBody defines body for SetEstimation for application/json ContentType.
 type SetEstimationJSONRequestBody = EstimationChange
@@ -9403,6 +9691,14 @@ func (a *IssueFields) UnmarshalJSON(b []byte) error {
 		delete(object, "duedate")
 	}
 
+	if raw, found := object["issuelinks"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Issuelinks)
+		if err != nil {
+			return fmt.Errorf("error reading 'issuelinks': %w", err)
+		}
+		delete(object, "issuelinks")
+	}
+
 	if raw, found := object["issuetype"]; found {
 		err = runtime.JSONUnmarshal(raw, &a.Issuetype)
 		if err != nil {
@@ -9557,6 +9853,13 @@ func (a IssueFields) MarshalJSON() ([]byte, error) {
 		object["duedate"], err = runtime.JSONMarshal(a.Duedate)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'duedate': %w", err)
+		}
+	}
+
+	if a.Issuelinks != nil {
+		object["issuelinks"], err = runtime.JSONMarshal(a.Issuelinks)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'issuelinks': %w", err)
 		}
 	}
 

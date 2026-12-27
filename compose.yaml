@@ -24,6 +24,7 @@ services:
       GIDORA_OIDC_NAME: ${GIDORA_OIDC_NAME:-}
       GIDORA_OIDC_GROUPS_CLAIM: ${GIDORA_OIDC_GROUPS_CLAIM:-}
       GIDORA_OIDC_SCOPES: ${GIDORA_OIDC_SCOPES:-}
+      GIDORA_OIDC_SIGN_OUT: ${GIDORA_OIDC_SIGN_OUT:-}
       # More providers go into compose.override.yaml: see docs/single-sign-on.md.
       # The largest file on an issue, in MiB.
       GIDORA_ATTACHMENT_MB: ${GIDORA_ATTACHMENT_MB:-}

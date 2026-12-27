@@ -127,6 +127,7 @@ func (c Catalog) Functions() []Function {
 	if c.canSeeMembers {
 		out = append(out, Function{"membersOf", true, "assignee"})
 	}
+	out = append(out, Function{"linkedIssues", true, "key"})
 	for _, name := range sprintFunctions {
 		out = append(out, Function{name, true, "sprint"})
 	}

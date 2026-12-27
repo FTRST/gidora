@@ -22,6 +22,10 @@ const { t } = useI18n()
 const display = useNames()
 const route = useRoute()
 const project = computed(() => String(route.params.key))
+// Without an ID, this is about the first board of the project.
+const board = computed(() => route.query.board ? Number(route.query.board) : undefined)
+const boardName = ref('')
+const inPath = computed(() => ({ path: { projectIdOrKey: project.value }, query: board.value === undefined ? {} : { boardId: board.value } }))
 const { can, failed: permissionsFailed, missing, pending, loadPermissions } = usePermissions('projectKey', () => project.value)
 
 type Draft = { key: string; name: string; min?: number; max?: number }
@@ -74,10 +78,14 @@ function limitError(column: Draft, field: 'min' | 'max') {
 async function load() {
   status.value = 'loading'
   message.value = ''
-  const wanted = project.value
+  const wanted = inPath.value
   try {
-    const { data, response } = await api.GET(path, { params: { path: { projectIdOrKey: wanted } } })
-    if (wanted !== project.value) return
+    const [{ data, response }, named] = await Promise.all([
+      api.GET(path, { params: wanted }),
+      board.value === undefined ? undefined : api.GET('/rest/agile/1.0/board/{boardId}', { params: { path: { boardId: board.value } } }),
+    ])
+    if (wanted !== inPath.value) return
+    boardName.value = named?.data?.name ?? ''
     if (!data) {
       status.value = response.status === 404 ? 'missing' : 'failed'
       return
@@ -91,10 +99,10 @@ async function load() {
     tried.value = false
     status.value = 'ready'
   } catch {
-    if (wanted === project.value) status.value = 'failed'
+    if (wanted === inPath.value) status.value = 'failed'
   }
 }
-watch(project, load, { immediate: true })
+watch(inPath, load, { immediate: true })
 
 const nameField = (key: string) => document.querySelector<HTMLElement>(`[data-column="${key}"] input`)
 async function add() {
@@ -128,7 +136,7 @@ async function save(reset = false) {
   if (!reset && columns.value.some((c) => problem(c) || limitError(c, 'min') || limitError(c, 'max'))) return focusError('#board-columns')
   busy.value = true
   try {
-    const { response } = await api.PUT(path, { params: { path: { projectIdOrKey: project.value } }, body: { columns: reset ? [] : body.value, seen } })
+    const { response } = await api.PUT(path, { params: inPath.value, body: { columns: reset ? [] : body.value, seen } })
     if (response.ok) {
       await load()
       message.value = 'columns.saved'
@@ -147,15 +155,17 @@ async function save(reset = false) {
 
 <template>
   <PageHeader :title="t('columns.title')">
-    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: { project } }">{{ t('nav.board') }}</RouterLink>
+    <RouterLink class="inline-flex min-h-11 items-center font-bold text-accent underline" :to="{ path: '/board', query: { project, board } }">{{ t('nav.board') }}</RouterLink>
   </PageHeader>
-  <EmptyState v-if="status === 'missing' || missing" :title="t('project.notFound')" :text="t('project.notFoundText')" />
+  <EmptyState v-if="status === 'missing' && board !== undefined && !missing" :title="t('boards.notFound')" :text="t('boards.notFoundText')" />
+  <EmptyState v-else-if="status === 'missing' || missing" :title="t('project.notFound')" :text="t('project.notFoundText')" />
   <EmptyState v-else-if="status === 'failed' || permissionsFailed" :title="t('error.title')" :text="t('error.text')">
     <AppButton @click="load(); loadPermissions()">{{ t('error.retry') }}</AppButton>
   </EmptyState>
   <LoadingSpinner v-else-if="pending || !statuses.length && status === 'loading'" />
   <p v-else-if="!can('ADMINISTER_PROJECTS')" class="max-w-prose">{{ t('columns.denied') }}</p>
   <form v-else id="board-columns" class="max-w-3xl wrap-anywhere" novalidate @submit.prevent="save()">
+    <p v-if="boardName" class="mb-4 text-lg font-bold"><bdi>{{ boardName }}</bdi></p>
     <p class="mb-4 max-w-prose">{{ t(automatic ? 'columns.automatic' : 'columns.about') }}</p>
     <p class="mb-4 max-w-prose">{{ t('columns.limits') }}</p>
     <ol class="divide-y divide-hair border-y border-hair">

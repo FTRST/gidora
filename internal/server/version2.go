@@ -20,6 +20,7 @@ func version2(mux *http.ServeMux) {
 	for _, pattern := range []string{
 		"GET /rest/api/2/serverInfo", "GET /rest/api/2/myself", "GET /rest/api/2/field",
 		"POST /rest/api/2/issue", "PUT " + issue, "DELETE " + issue, "POST " + issue + "/comment", "POST " + issue + "/transitions",
+		"GET /rest/api/2/issueLinkType", "POST /rest/api/2/issueLink", "DELETE /rest/api/2/issueLink/{linkId}",
 	} {
 		mux.HandleFunc(pattern, httpapi.Handle(func(w http.ResponseWriter, r *http.Request) error {
 			body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
@@ -48,6 +49,11 @@ func fromVersion2(body []byte) []byte {
 	richText(in, "body")
 	if publicOnly(in["properties"]) {
 		delete(in, "properties")
+	}
+	var comment map[string]json.RawMessage
+	if json.Unmarshal(in["comment"], &comment) == nil && comment != nil {
+		richText(comment, "body")
+		in["comment"], _ = json.Marshal(comment)
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(in["fields"], &fields) == nil && fields != nil {

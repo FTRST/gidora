@@ -86,4 +86,7 @@ const (
 	CurrentUser
 	MembersOf // Text is the group name.
 	Sprints   // openSprints(), closedSprints() or futureSprints()
+	// Text is the key of an issue. The description of a kind of link can follow as
+	// a second value.
+	LinkedIssues
 )

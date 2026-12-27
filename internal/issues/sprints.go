@@ -13,7 +13,8 @@ import (
 	"github.com/occupysaas/gidora/internal/metadata"
 )
 
-// Sprint is one sprint of a project's board.
+// Sprint is one sprint of a project. All its boards share it. BoardID is the one
+// on which it was created, or the first one of the project if that is gone.
 type Sprint struct {
 	ID, ProjectID, BoardID int64
 	State                  api.SprintState
@@ -21,7 +22,7 @@ type Sprint struct {
 	Start, End, Completed  *time.Time
 }
 
-const sprintColumns = "s.id, s.project_id, p.board_id, s.state::text, s.name, s.goal, s.start_at, s.end_at, s.completed_at"
+const sprintColumns = "s.id, s.project_id, coalesce(s.board_id, (SELECT min(b.id) FROM boards b WHERE b.project_id = s.project_id)), s.state::text, s.name, s.goal, s.start_at, s.end_at, s.completed_at"
 
 // SprintOrder sorts the sprints s of a project.
 const SprintOrder = "coalesce(s.position, s.id), s.id"
@@ -90,6 +91,11 @@ type Place struct {
 	Backlog bool
 	// Statuses limits a page to issues with one of them. Nil means any.
 	Statuses []int64
+	// Issue limits a page to one issue. Zero means any.
+	Issue int64
+	// Filter returns one more condition for a page and its arguments. Their numbers
+	// go on after that of the viewer and as many others as it is told.
+	Filter func(others int) (string, []any, error)
 }
 
 // leftOut is true for a finished issue that the backlog of a board with sprints

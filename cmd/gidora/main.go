@@ -59,8 +59,9 @@ Settings, from the environment:
   GIDORA_OIDC_CLIENT_ID      registered client ID
   GIDORA_OIDC_CLIENT_SECRET  leave empty for a public client
   GIDORA_OIDC_NAME           button label, single sign-on by default
-  GIDORA_OIDC_GROUPS_CLAIM   claim in the ID token with someone's groups, groups by default
+  GIDORA_OIDC_GROUPS_CLAIM   claim with someone's groups, groups by default. A dot goes into a claim
   GIDORA_OIDC_SCOPES         more scopes to ask for, separated by spaces
+  GIDORA_OIDC_SIGN_OUT       true to go on to the provider after signing out, to sign out there too
   GIDORA_OIDC_PROVIDERS      IDs of more providers, such as partners. Each has the settings above
                              with its ID in the name, such as GIDORA_OIDC_PARTNERS_ISSUER
   GIDORA_ATTACHMENT_MB       largest file on an issue in MiB, 25 by default; 0 turns files off

@@ -23,6 +23,8 @@ import CustomField from './CustomField.vue'
 import { useIssueMetadata } from './useIssueMetadata'
 import IssueAttachments from './IssueAttachments.vue'
 import IssueActivity from './IssueActivity.vue'
+import IssueLinks from './IssueLinks.vue'
+import { openBlockers } from './links'
 import TransitionDialog from './TransitionDialog.vue'
 import UnavailableMoves from './UnavailableMoves.vue'
 import IssueDialog from './IssueDialog.vue'
@@ -58,6 +60,7 @@ const listed = computed(() => {
   if (!hasPlace.value) return
   return { path: '/board', text: 'backlog.onBoard' }
 })
+const blockers = computed(() => openBlockers(fields.value.issuelinks))
 const canEdit = computed(() => can('EDIT_ISSUES'))
 const editable = computed(() => toEditor(fields.value.description) !== null)
 const description = ref<Doc | null>(null)
@@ -212,6 +215,14 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
         <template #heading><PageHeader plain :title="fields.summary ?? ''" /></template>
         <template #editor><TextInput v-model="draft.summary" dir="auto" autocomplete="off" /></template>
       </InlineEdit>
+      <div v-if="blockers.length" class="mt-3 flex flex-wrap items-center gap-x-3 rounded border border-rule bg-accent-soft px-3 py-2">
+        <p id="blocked" class="font-bold">{{ t('links.blocked') }}</p>
+        <ul class="flex min-w-0 flex-wrap gap-x-3" aria-labelledby="blocked">
+          <li v-for="blocker in blockers" :key="blocker.id">
+            <RouterLink :to="`/browse/${blocker.key}`" :title="blocker.fields?.summary" class="inline-flex min-h-11 items-center font-bold text-accent underline hover:text-accent-hover"><bdi>{{ blocker.key }}</bdi></RouterLink>
+          </li>
+        </ul>
+      </div>
     </div>
 
     <component :is="part === 'first' ? 'div' : 'section'" v-for="part in parts" :key="part" :class="['issue-' + part, part === 'text' ? 'min-w-0' : 'grid content-start gap-3']"
@@ -267,6 +278,7 @@ const saveAssignee = () => store({ assignee: draft.value.assignee ? { accountId:
       </template>
       <Watchers v-if="part === 'first' && fields.watches" :key="id" :issue="id" :summary="fields.watches" :refresh="refresh" @missing="status = 'missing'" />
       <IssueAttachments v-if="part === 'text'" class="mt-8" :issue="id" :files="fields.attachment ?? []" :can="can" @changed="refresh" />
+      <IssueLinks v-if="part === 'text'" class="mt-8" :issue="id" :links="fields.issuelinks ?? []" :can-link="can('LINK_ISSUES')" :refresh="refreshAfterMove" />
       <IssueActivity v-if="part === 'text'" ref="activity" class="issue-activity" :issue="id" :fields="fields" :can="can" @changed="refresh" />
       <template v-if="part === 'rest'">
         <SprintField :issue="id" :in-backlog="inBacklog" :fields="fields" :allowed="can('SCHEDULE_ISSUES')" :refresh="refreshAfterMove" />

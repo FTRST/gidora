@@ -18,9 +18,12 @@ type OIDCConfig struct {
 	ID                                   string
 	Issuer, ClientID, ClientSecret, Name string
 	// GroupsClaim names the claim with someone's groups, "groups" if it's empty.
+	// A dot goes into a claim: see findClaim.
 	GroupsClaim string
 	// Scopes are asked for on top of the usual ones, separated by spaces.
 	Scopes string
+	// SignOut is "true" if signing out here goes on to the provider.
+	SignOut string
 }
 
 const (
@@ -42,7 +45,7 @@ func (c OIDCConfig) variable(name string) string {
 func (c *OIDCConfig) values() map[string]*string {
 	return map[string]*string{
 		"ISSUER": &c.Issuer, "CLIENT_ID": &c.ClientID, "CLIENT_SECRET": &c.ClientSecret,
-		"NAME": &c.Name, "GROUPS_CLAIM": &c.GroupsClaim, "SCOPES": &c.Scopes,
+		"NAME": &c.Name, "GROUPS_CLAIM": &c.GroupsClaim, "SCOPES": &c.Scopes, "SIGN_OUT": &c.SignOut,
 	}
 }
 
@@ -120,6 +123,9 @@ func checkOIDC(all []OIDCConfig, origin string) ([]OIDCConfig, error) {
 		}
 		if c.GroupsClaim == "" {
 			c.GroupsClaim = "groups"
+		}
+		if c.SignOut != "" && c.SignOut != "true" && c.SignOut != "false" {
+			return nil, errors.New(c.variable("SIGN_OUT") + " must be true or false")
 		}
 		for _, other := range all[:i] {
 			// Their people and links would be the same, whichever button was used.
