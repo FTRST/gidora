@@ -37,8 +37,10 @@ yourself a test message. If it fails, the page shows what the server said.
 - **Password links**, when an administrator chooses **Send by email** after adding
   a person or resetting a password.
 - **Invitations**, where passwords are turned off. Adding a person gives no password
-  link there, because the account is all they need. The email says who added them
-  and has a button to the sign-in page. It has no secret, so it can be sent again.
+  link there, because the account is all they need. The dialog offers **Send by email**
+  instead. The email says who added them and has a button to the sign-in page. It has
+  no secret, so it can be sent again: choose **Send invitation** beside the person on
+  **Account → People**.
 
 On their account page, people choose events, also for single projects, and when emails
 arrive: at once or once a day, in which time zone, and quiet hours in which nothing is
@@ -53,16 +55,13 @@ answer, which may include an address.
 ## The text of comments
 
 An email about a comment says who wrote it, not what. Email leaves your server,
-and a comment may not be meant for a mailbox. A server administrator can turn the
-text on for the whole server. Then an email about a new comment, or about a mention
-in one, has up to 2,000 characters of it, and a summary up to 200 for each comment.
-It is plain text. A picture, or anything else that isn't text, becomes a short note.
+and a comment may not be meant for a mailbox. To turn the text on for the whole
+server, open **Account → People → Email** as an administrator, choose **Put the text
+of comments in emails** and save. You can do that before a mail server is set up.
+Then an email about a new comment, or about a mention in one, has up to 2,000
+characters of it, and a summary up to 200 for each comment. It is plain text. A
+picture, or anything else that isn't text, becomes a short note.
 
 The text is read when the email is written, and only for people who can still see
 the issue and the comment then. An edit within the minute that an email waits is
 what gets sent, and a deleted comment sends nothing.
-
-The Email page doesn't offer these two yet. Until it does, a server administrator
-who is signed in to the web app can send `PUT /rest/gidora/1/email` with
-`{"commentText": true}`, and `POST /rest/gidora/1/people/{accountId}/invitation`
-for an invitation. API tokens can't do either.
