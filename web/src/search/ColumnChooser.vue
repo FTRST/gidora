@@ -2,14 +2,19 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteUpdate } from 'vue-router'
+import { api } from '../api/client'
+import { useSessionStore } from '../stores/session'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import CheckBox from '../ui/CheckBox.vue'
 import { extras, isFixed, most, type Column } from './columns'
 
 const props = defineProps<{ all: Map<string, Column>; shown: string[]; standard: string[]; inFilter: boolean }>()
-const emit = defineEmits<{ choose: [ids: string[]] }>()
+const emit = defineEmits<{ choose: [ids: string[]]; defaults: [ids: string[]] }>()
 const { t } = useI18n()
+const session = useSessionStore()
+const busy = ref(false)
+const failed = ref(false)
 const open = ref(false)
 const ids = ref<string[]>([])
 const initial = ref('')
@@ -22,6 +27,7 @@ onBeforeRouteUpdate(() => !open.value)
 function start() {
   ids.value = [...props.shown]
   initial.value = ids.value.join()
+  failed.value = false
   open.value = true
 }
 function toggle(id: string, on: boolean) {
@@ -40,6 +46,21 @@ function apply() {
   if (count.value > most) return
   open.value = false
   emit('choose', ids.value)
+}
+async function applyForAll() {
+  if (count.value > most || busy.value) return
+  busy.value = true
+  failed.value = false
+  try {
+    const { response } = await api.PUT('/rest/api/3/settings/columns', { body: { columns: ids.value }, parseAs: 'text' })
+    if (!response.ok) throw new Error()
+    open.value = false
+    emit('defaults', ids.value)
+  } catch {
+    failed.value = true
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 
@@ -70,9 +91,10 @@ function apply() {
     <template #footer="{ close }">
       <div class="min-w-0 grow basis-60 wrap-anywhere">
         <p v-if="inFilter" class="text-sm text-muted">{{ t('results.inFilter') }}</p>
-        <p role="alert" class="font-bold text-accent">{{ count > most ? t('results.limit', { max: most, count }) : '' }}</p>
+        <p role="alert" class="font-bold text-accent">{{ count > most ? t('results.limit', { max: most, count }) : failed ? t('issue.saveFailed') : '' }}</p>
       </div>
       <AppButton @click="close">{{ t('action.cancel') }}</AppButton>
+      <AppButton v-if="session.administrator" @click="applyForAll">{{ t('results.forAll') }}</AppButton>
       <AppButton form="choose-columns" type="submit" variant="primary">{{ t('results.apply') }}</AppButton>
     </template>
   </AppDialog>

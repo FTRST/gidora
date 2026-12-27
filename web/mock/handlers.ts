@@ -8,11 +8,12 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { components } from '../src/api/schema'
 import { isBlank } from '../src/richtext/doc.ts'
 import type { OperationId, Reply, RequestBody } from './contract.ts'
-import type { Doc, Flow, MockBoard, MockComment, MockFile, MockFilter, MockIssue, State } from './data.ts'
+import type { Doc, Flow, MockBoard, MockComment, MockFile, MockIssue, State } from './data.ts'
 import { levelInfo, securityHandlers } from './security.ts'
 import { securityOf, seesComment, seesIssue, canWatch, roleOf, rolesOf, visibleUsers, watcherIds, categoryOf, groupsOf, inGroup, projectGroups, typesOf, typeScheme, visibleTypes, priorities, statusCategories } from './data.ts'
 import { ApiError, notFound } from './errors.ts'
 import { forget, groupReaders, mentionable, mentioned, notificationHandlers, notify } from './notifications.ts'
+import { filterHandlers } from './filters.ts'
 import { findGroup, groupHandlers } from './groups.ts'
 import { managerOf, provisioningHandlers } from './provisioning.ts'
 import { roleHandlers } from './roles.ts'
@@ -156,17 +157,6 @@ function fileOf({ state, params }: Any) {
     if (file && seesIssue(state, issue)) return { issue, file }
   }
   throw notFound('The attachment')
-}
-function filterOf({ state, params }: Any) {
-  const f = state.filters.find((x) => x.owner === state.me && x.id === params.id)
-  if (!f) throw notFound('The filter')
-  return f
-}
-/** These operations say 400, not 404, when a filter is missing. */
-function filterWithColumns(c: Any) {
-  const f = c.state.filters.find((x) => x.owner === c.state.me && x.id === c.params.id)
-  if (!f) throw new ApiError(400, 'Filter not found.')
-  return f
 }
 function userOf(state: State, accountId: string | null | undefined) {
   const u = state.users.find((x) => x.accountId === accountId)
@@ -462,58 +452,6 @@ function form(state: State, view: Views, project: string, type: string, mode: 'c
   const def = !issue && choices.find(l => l.isDefault)
   return [...fields, { key: 'security', name: 'Security level', schema: schema('securitylevel', 'security'), required: false,
     operations: ['set'], allowedValues: choices.map(l => levelInfo(view.api, l)), hasDefaultValue: !issue && levels.some(l => l.isDefault), defaultValue: def ? levelInfo(view.api, def) : undefined }]
-}
-
-function saveFilter(state: State, filter: MockFilter, body: components['schemas']['Filter']) {
-  if (!body || typeof body.name !== 'string' || (body.jql != null && typeof body.jql !== 'string') ||
-      (body.description != null && typeof body.description !== 'string') || (body.favourite != null && typeof body.favourite !== 'boolean')) {
-    throw new ApiError(400, 'Invalid filter.')
-  }
-  for (const key of ['sharePermissions', 'editPermissions', 'sharedUsers', 'subscriptions']) {
-    if (Object.hasOwn(body, key)) throw new ApiError(400, '', { [key]: 'Filters are private.' })
-  }
-  const name = body.name?.trim()
-  const own = state.filters.filter((f) => f.owner === state.me)
-  if (!name || [...name].length > 255 || own.some((f) => f !== filter && f.name.toLowerCase() === name.toLowerCase())) {
-    throw new ApiError(400, '', { name: 'Choose a different name.' })
-  }
-  if (!own.includes(filter) && own.length >= 500) throw new ApiError(400, '', { filter: 'Too many filters.' })
-  if (body.jql != null) {
-    try {
-      parse(body.jql, state, false)
-    } catch (error) {
-      if (!(error instanceof ApiError)) throw error
-      throw new ApiError(400, '', { jql: error.message })
-    }
-  }
-  Object.assign(filter, { name, description: body.description ?? filter.description, jql: body.jql ?? filter.jql, favourite: body.favourite ?? filter.favourite })
-}
-
-function myFilters(state: State, query = new URLSearchParams()) {
-  for (const field of ['startAt', 'maxResults']) {
-    if (query.has(field) && !/^\d+$/.test(query.get(field)!)) throw new ApiError(400, 'Invalid page.')
-  }
-  const sort = query.get('orderBy') || 'name'
-  const key = sort.replace(/^[+-]/, '')
-  const ids = query.getAll('id').flatMap((id) => id.split(','))
-  const sub = query.get('isSubstringMatch') ?? 'false'
-  if (!['name', 'id', 'owner', 'description', 'is_shared', 'is_favourite', 'favourite_count'].includes(key) ||
-      !['true', 'false'].includes(sub) || ids.some((id) => !/^\d+$/.test(id))) throw new ApiError(400, 'Invalid filter search.')
-  const name = query.get('filterName')?.toLowerCase()
-  const owner = query.get('owner')?.toLowerCase()
-  const account = query.get('accountId')
-  if (['groupId', 'groupname', 'projectId'].some((k) => query.has(k)) || (account && account !== state.me) ||
-      (owner && owner !== userOf(state, state.me).displayName.toLowerCase())) return []
-  const value = (f: MockFilter) => {
-    if (key === 'id') return Number(f.id)
-    if (key === 'name' || key === 'description') return f[key].toLowerCase()
-    return key === 'is_favourite' || key === 'favourite_count' ? Number(f.favourite) : 0
-  }
-  return state.filters.filter((f) => f.owner === state.me && (!ids.length || ids.includes(f.id)) &&
-    (!name || (sub === 'true' ? matches(name, f.name) : f.name.toLowerCase() === name))).sort((a, b) => {
-    const x = value(a), y = value(b)
-    return x === y ? Number(a.id) - Number(b.id) : (x < y ? -1 : 1) * (sort.startsWith('-') ? -1 : 1)
-  })
 }
 
 const redirect = (Location: string) => new Response(null, { status: 302, headers: { Location } })
@@ -1087,64 +1025,7 @@ export const handlers: Handlers = {
   },
   countIssues: ({ state, body }) => ({ count: search(state, body.jql).length }),
 
-  createFilter: ({ state, view, body }) => {
-    const filter: MockFilter = { id: newId(state), name: '', description: '', jql: '', owner: state.me, favourite: false }
-    saveFilter(state, filter, body)
-    state.filters.push(filter)
-    return view.filter(filter)
-  },
-  getFilter: (c) => c.view.filter(filterOf(c)),
-  updateFilter: (c) => {
-    const filter = filterOf(c)
-    saveFilter(c.state, filter, c.body)
-    return c.view.filter(filter)
-  },
-  deleteFilter: (c) => {
-    const filter = filterOf(c)
-    c.state.filters = c.state.filters.filter((f) => f !== filter)
-    return undefined
-  },
-  getColumns: (c) => {
-    const { columns } = filterWithColumns(c)
-    if (!columns) throw new ApiError(404, 'This filter has no columns of its own.')
-    const names = columnNames(c)
-    return columns.filter((id) => names.has(id)).map((id) => ({ label: names.get(id)!, value: id }))
-  },
-  setColumns: (c) => {
-    const filter = filterWithColumns(c)
-    const columns = c.body?.columns ?? []
-    const names = columnNames(c)
-    if (!Array.isArray(columns) || columns.some((id) => !names.has(id)) || new Set(columns).size !== columns.length ||
-        columns.filter((id) => id !== 'issuekey' && id !== 'summary').length > 10) throw new ApiError(400, '', { columns: 'Choose up to 10 different fields.' })
-    filter.columns = columns
-    return {}
-  },
-  resetColumns: (c) => {
-    delete filterWithColumns(c).columns
-    return undefined
-  },
-  getMyFilters: ({ state, view }) => myFilters(state).map(view.filter),
-  getFavouriteFilters: ({ state, view }) => myFilters(state).filter((f) => f.favourite).map(view.filter),
-  getFiltersPaginated: ({ state, view, query }) => {
-    const all = myFilters(state, query)
-    const startAt = Number(query.get('startAt'))
-    const maxResults = Math.min(100, Number(query.get('maxResults') ?? 50))
-    const values = all.slice(startAt, startAt + maxResults).map((f) => {
-      const { id, name, description, jql, owner, favourite, favouritedCount, self, viewUrl } = view.filter(f)
-      return { id, name, description, jql, owner, favourite, favouritedCount, self, viewUrl }
-    })
-    return { startAt, maxResults, values, total: all.length, isLast: startAt + values.length >= all.length }
-  },
-  setFavouriteForFilter: (c) => {
-    const filter = filterOf(c)
-    filter.favourite = true
-    return c.view.filter(filter)
-  },
-  deleteFavouriteForFilter: (c) => {
-    const filter = filterOf(c)
-    filter.favourite = false
-    return c.view.filter(filter)
-  },
+  ...filterHandlers(columnNames),
 
   ...fieldHandlers((view) => [...editableFields(view, []), ...readOnlyFields].map((f) => ({
     id: f.key, key: f.key, name: f.name, schema: f.schema,

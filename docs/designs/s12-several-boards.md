@@ -32,10 +32,10 @@ board's sprints or backlog answer with those of its project, without the filter.
 boards are added. Sprints from before, and those whose board was deleted, have the first
 board of the project. The published description says only that a new sprint needs one.
 
-**A filter is a copy of a query, not a reference to a saved filter.** Saved filters are private
-to their owner here. With a reference the owner could change or delete what others see without
+**A filter is a copy of a query, not a reference to a saved filter.** Only its owner can change
+a saved filter. With a reference the owner could change or delete what others see without
 knowing it, and the board would have to say whose filter it is. So `createBoard` takes the ID of one of
-the caller's own filters and copies its query. `getConfiguration` leaves out `filter`, and `filterId`
+the filters whose query the caller can read ([A13](a13-shared-filters.md)) and copies its query. `getConfiguration` leaves out `filter`, and `filterId`
 in `getAllBoards` still matches nothing.
 
 **The query runs with the rights of the person who looks.** `currentUser()` is that person too. It

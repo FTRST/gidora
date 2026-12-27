@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Shared filters](docs/designs/a13-shared-filters.md): share a saved filter with a project, a role in
+  it, a group or everyone signed in, star the filters of others, and give a filter to someone
+  else. Everyone finds only issues that they can see, and a query that names something hidden
+  from its reader isn't shown to them. Server administrators can choose the default columns.
 - [Several boards for a project](docs/designs/s12-several-boards.md): administrators of a project
   add, rename and delete boards, each with columns and limits of its own and, if they like,
   a JQL filter. Sprints, the backlog and the order of the issues stay shared. The present

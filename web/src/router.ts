@@ -58,6 +58,7 @@ export const router = createRouter({
     { path: '/projects/:key/estimates', meta: { title: 'estimate.title' }, component: () => import('./boards/EstimatesPage.vue') },
     { path: '/projects/:key/sprints', meta: { title: 'sprint.closedTitle' }, component: () => import('./boards/ClosedSprintsPage.vue') },
     { path: '/projects/:key', meta: { title: 'issue.project' }, component: () => import('./projects/ProjectPage.vue') },
+    { path: '/filters', meta: { title: 'filter.title' }, component: () => import('./search/FiltersPage.vue') },
     { path: '/notifications', meta: { title: 'notification.title' }, component: () => import('./notifications/NotificationsPage.vue') },
     { path: '/account', meta: { title: 'account.title' }, component: AccountPage },
     { path: '/sign-in', meta: { title: 'signIn.title', public: true }, component: SignInPage },

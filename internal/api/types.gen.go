@@ -430,6 +430,27 @@ func (e CustomFieldDefinitionJsonBeanSearcherKey) Valid() bool {
 	}
 }
 
+// Defines values for DefaultShareScopeScope.
+const (
+	DefaultShareScopeScopeAUTHENTICATED DefaultShareScopeScope = "AUTHENTICATED"
+	DefaultShareScopeScopeGLOBAL        DefaultShareScopeScope = "GLOBAL"
+	DefaultShareScopeScopePRIVATE       DefaultShareScopeScope = "PRIVATE"
+)
+
+// Valid indicates whether the value is a known member of the DefaultShareScopeScope enum.
+func (e DefaultShareScopeScope) Valid() bool {
+	switch e {
+	case DefaultShareScopeScopeAUTHENTICATED:
+		return true
+	case DefaultShareScopeScopeGLOBAL:
+		return true
+	case DefaultShareScopeScopePRIVATE:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EmailSettingsSignIn.
 const (
 	EmailSettingsSignInNone     EmailSettingsSignIn = "none"
@@ -1939,6 +1960,36 @@ func (e SharePermissionType) Valid() bool {
 	}
 }
 
+// Defines values for SharePermissionInputBeanType.
+const (
+	SharePermissionInputBeanTypeAuthenticated SharePermissionInputBeanType = "authenticated"
+	SharePermissionInputBeanTypeGlobal        SharePermissionInputBeanType = "global"
+	SharePermissionInputBeanTypeGroup         SharePermissionInputBeanType = "group"
+	SharePermissionInputBeanTypeProject       SharePermissionInputBeanType = "project"
+	SharePermissionInputBeanTypeProjectRole   SharePermissionInputBeanType = "projectRole"
+	SharePermissionInputBeanTypeUser          SharePermissionInputBeanType = "user"
+)
+
+// Valid indicates whether the value is a known member of the SharePermissionInputBeanType enum.
+func (e SharePermissionInputBeanType) Valid() bool {
+	switch e {
+	case SharePermissionInputBeanTypeAuthenticated:
+		return true
+	case SharePermissionInputBeanTypeGlobal:
+		return true
+	case SharePermissionInputBeanTypeGroup:
+		return true
+	case SharePermissionInputBeanTypeProject:
+		return true
+	case SharePermissionInputBeanTypeProjectRole:
+		return true
+	case SharePermissionInputBeanTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SignInChangeGroupsSource.
 const (
 	SignInChangeGroupsSourceScim   SignInChangeGroupsSource = "scim"
@@ -3330,6 +3381,11 @@ type ChangeDetails struct {
 	ToString   *string `json:"toString,omitempty"`
 }
 
+// ChangeFilterOwner defines model for ChangeFilterOwner.
+type ChangeFilterOwner struct {
+	AccountId string `json:"accountId"`
+}
+
 // Changelog defines model for Changelog.
 type Changelog struct {
 	Author          *UserDetails     `json:"author,omitempty"`
@@ -3592,6 +3648,14 @@ type CustomFieldOptionUpdate struct {
 type CustomFieldUpdatedContextOptionsList struct {
 	Options *[]CustomFieldOptionUpdate `json:"options,omitempty"`
 }
+
+// DefaultShareScope defines model for DefaultShareScope.
+type DefaultShareScope struct {
+	Scope DefaultShareScopeScope `json:"scope"`
+}
+
+// DefaultShareScopeScope defines model for DefaultShareScope.Scope.
+type DefaultShareScopeScope string
 
 // Device defines model for Device.
 type Device struct {
@@ -6040,6 +6104,20 @@ type SharePermission struct {
 // SharePermissionType defines model for SharePermission.Type.
 type SharePermissionType string
 
+// SharePermissionInputBean defines model for SharePermissionInputBean.
+type SharePermissionInputBean struct {
+	AccountId     *string                      `json:"accountId,omitempty"`
+	GroupId       *string                      `json:"groupId,omitempty"`
+	Groupname     *string                      `json:"groupname,omitempty"`
+	ProjectId     *string                      `json:"projectId,omitempty"`
+	ProjectRoleId *string                      `json:"projectRoleId,omitempty"`
+	Rights        *int32                       `json:"rights,omitempty"`
+	Type          SharePermissionInputBeanType `json:"type"`
+}
+
+// SharePermissionInputBeanType defines model for SharePermissionInputBean.Type.
+type SharePermissionInputBeanType string
+
 // SignInChange defines model for SignInChange.
 type SignInChange struct {
 	AccountDomains      []AccountDomain           `json:"accountDomains"`
@@ -8224,6 +8302,9 @@ type RemoveCustomFieldContextFromProjectsJSONRequestBody = ProjectIds
 // CreateFilterJSONRequestBody defines body for CreateFilter for application/json ContentType.
 type CreateFilterJSONRequestBody = Filter
 
+// SetDefaultShareScopeJSONRequestBody defines body for SetDefaultShareScope for application/json ContentType.
+type SetDefaultShareScopeJSONRequestBody = DefaultShareScope
+
 // UpdateFilterJSONRequestBody defines body for UpdateFilter for application/json ContentType.
 type UpdateFilterJSONRequestBody = Filter
 
@@ -8232,6 +8313,12 @@ type SetColumnsJSONRequestBody = ColumnRequestBody
 
 // SetColumnsMultipartRequestBody defines body for SetColumns for multipart/form-data ContentType.
 type SetColumnsMultipartRequestBody = ColumnRequestBody
+
+// ChangeFilterOwnerJSONRequestBody defines body for ChangeFilterOwner for application/json ContentType.
+type ChangeFilterOwnerJSONRequestBody = ChangeFilterOwner
+
+// AddSharePermissionJSONRequestBody defines body for AddSharePermission for application/json ContentType.
+type AddSharePermissionJSONRequestBody = SharePermissionInputBean
 
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = AddGroupBean
@@ -8349,6 +8436,9 @@ type CountIssuesJSONRequestBody = JQLCountRequestBean
 
 // SearchAndReconsileIssuesUsingJqlPostJSONRequestBody defines body for SearchAndReconsileIssuesUsingJqlPost for application/json ContentType.
 type SearchAndReconsileIssuesUsingJqlPostJSONRequestBody = SearchAndReconcileRequestBean
+
+// SetIssueNavigatorDefaultColumnsMultipartRequestBody defines body for SetIssueNavigatorDefaultColumns for multipart/form-data ContentType.
+type SetIssueNavigatorDefaultColumnsMultipartRequestBody = ColumnRequestBody
 
 // CreateStatusesJSONRequestBody defines body for CreateStatuses for application/json ContentType.
 type CreateStatusesJSONRequestBody = StatusCreateRequest
